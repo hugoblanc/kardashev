@@ -1,47 +1,52 @@
 using Kardashev.Sim.Commands;
+using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 
 namespace Kardashev.Bots.Skirmish;
 
 /// <summary>
-/// Age 1 systems, driven by the ethical stance (<see cref="BotProfile"/>), the same rules as
-/// <see cref="BasicBot"/>: decrees, research, hosting the genius, and the Planetary project
-/// (spaceport, launches, start). Balanced ignores them. Separately from the stance, every level
-/// but Easy sends its whole army at an enemy spaceport whose Planetary project has started.
+/// Age 1 systems for every stance and level: decrees, research, the genius, launches and the
+/// Planetary project. Choices come from the content (<see cref="SystemValuation"/>), so new
+/// technologies, decrees or plants are used without code changes. The stance filters by ethical
+/// tag; the level sets when the bot starts, how often it reviews its decrees, how far ahead a
+/// technology must pay back, and when it goes for the Planetary victory (<see cref="PlanetaryPlan"/>).
+/// Runs before army production, so what it buys is not spent on units first.
+/// Separately, every level but Easy sends its whole army at an enemy spaceport whose Planetary
+/// project has started.
 /// </summary>
 internal sealed class SystemsModule
 {
-    private const int Progressive = 1, TaxHaven = 2, FourDayWeek = 1, Deregulation = 2, StatusQuo = 0;
+    private readonly PlanetaryPlan _plan = new();
+    private int _lastDecreeReview = -1000;
+
+    /// <summary>Updated by the bot before construction, which reads the plan's stage.</summary>
+    public PlanetaryPlan Plan => _plan;
 
     public void Think(BotContext c)
     {
-        if (c.Stance == BotProfile.Balanced) return;
-        ChooseDecrees(c);
-        foreach (var b in c.Buildings)
-            if (b.IsComplete && b.ResearchQueue.Count == 0) Research(c, b);
-        if (c.Sim.GeniusCanBeHosted(c.Player)) c.Issue(Command.HostGenius(c.Player));
-        TryStartPlanetaryProject(c);
+        if (c.Minute < c.Profile.SystemsFromMinute) return;
+        var economy = SystemValuation.Estimate(c);
+        if (c.Second - _lastDecreeReview >= c.Profile.SystemsReviewSeconds)
+        {
+            _lastDecreeReview = c.Second;
+            ChooseDecrees(c, economy);
+        }
+        if (c.Sim.GeniusCanBeHosted(c.Player)) Buy(c, Command.HostGenius(c.Player), c.Sim.GeniusOf(c.Player)!.HostCost);
+        if (c.PlanetaryPrep) AdvancePlanetary(c);
+        ResearchBest(c, economy);
     }
 
-    /// <summary>Next building toward the Planetary project, once the army buildings stand.</summary>
+    // Buildings ---------------------------------------------------------------------------------
+
+    /// <summary>Next building toward the Planetary project: the spaceport, then power up to the requirement once committed.</summary>
     public static string? NextBuilding(BotContext c)
     {
-        if (c.Stance == BotProfile.Balanced || c.CountBuildings("factory") == 0 || c.Workers.Count < 20 || c.Minute < 10) return null;
-        var spaceport = c.Sim.Content.Rules.SpaceportKey;
-        if (c.CountBuildings(spaceport) == 0) return spaceport;
-        if (c.CountBuildings("business") < 3) return "business";
-        if (c.Me.EnergyProduced < c.Sim.Content.Rules.RequiredMegawatts + c.Me.EnergyConsumed / 2) return PowerPlant(c);
+        if (!c.PlanetaryPrep) return null;
+        var rules = c.Sim.Content.Rules;
+        if (c.CountBuildings(rules.SpaceportKey) == 0) return rules.SpaceportKey;
+        if (c.PlanetaryCommitted && PlanetaryPlan.PlannedMw(c) < rules.RequiredMegawatts) return EnergyPlanner.PowerPlant(c);
         return null;
     }
-
-    /// <summary>Power plant of the stance: fossil for the predator, clean for the virtuous.</summary>
-    public static string PowerPlant(BotContext c) => c.Stance switch
-    {
-        BotProfile.Predator => "thermal",
-        BotProfile.Virtuous when c.Sim.MeetsRequirements(c.Player, c.Sim.Content.Buildings["fusion"]) => "fusion",
-        BotProfile.Virtuous => "solar",
-        _ => c.Profile.Level == BotDifficulty.Normal && c.CountBuildings("thermal") > c.CountBuildings("solar") ? "solar" : "thermal",
-    };
 
     /// <summary>The enemy spaceport running a Planetary project, if any: it must fall before the project ends.</summary>
     public static Entity? EnemyPlanetarySpaceport(BotContext c)
@@ -52,60 +57,156 @@ internal sealed class SystemsModule
         return null;
     }
 
-    private static void ChooseDecrees(BotContext c)
-    {
-        int tax = c.Sim.Content.Decrees.IndexOf("tax"), labor = c.Sim.Content.Decrees.IndexOf("labor");
-        if (c.Stance == BotProfile.Virtuous)
-        {
-            SetDecree(c, tax, Progressive);
-            SetDecree(c, labor, FourDayWeek);
-            return;
-        }
-        // Brain drain blocks the genius the Planetary project needs: buy social peace back once the spaceport stands.
-        if (!c.Me.GeniusHosted && c.Sim.GeniusBrainDrain(c.Player) && c.Sim.HasCompletedBuilding(c.Player, c.Sim.Content.Rules.SpaceportKey))
-        {
-            SetDecree(c, tax, StatusQuo);
-            SetDecree(c, labor, StatusQuo);
-            return;
-        }
-        SetDecree(c, tax, TaxHaven);
-        int cohesion = c.Me.Cohesion.ToIntFloor();
-        if (cohesion < 20) SetDecree(c, labor, StatusQuo);
-        else if (cohesion > 32) SetDecree(c, labor, Deregulation);
-    }
+    // Decrees -----------------------------------------------------------------------------------
 
-    private static void SetDecree(BotContext c, int decree, int option)
+    /// <summary>
+    /// Each decree takes the option worth most: its modifiers, the cohesion it leads to (bonus,
+    /// malus, strikes, riots, brain drain), and the stance. A change must beat the current option
+    /// by a margin, so the bot does not flip-flop on noise.
+    /// </summary>
+    private static void ChooseDecrees(BotContext c, SystemValuation.Economy e)
     {
-        if (c.Me.DecreeOption(decree) != option && c.Sim.DecreeCooldownRemaining(c.Player, decree) == 0)
-            c.Issue(Command.SetDecree(c.Player, decree, option));
-    }
-
-    private static void Research(BotContext c, Entity building)
-    {
-        var key = c.Sim.BuildingDef(building).Key;
-        string[] wanted = key == c.Sim.Content.Rules.SpaceportKey ? ["reusable_launchers", "launch"]
-            : c.Stance == BotProfile.Virtuous ? ["solar_learning", "agroecology", "fusion"]
-            : ["fracking", "fertilizers"];
-        foreach (var techKey in wanted)
+        double target = c.Me.CohesionTarget.ToIntFloor();
+        int bestDecree = -1, bestOption = 0;
+        double bestGain = 0;
+        foreach (var decree in c.Sim.Content.Decrees.All)
         {
-            var tech = c.Sim.Content.Techs[techKey];
-            if (tech.IsLaunch && c.Me.Launches >= c.Sim.Content.Rules.RequiredLaunches) continue;
-            if (!tech.Repeatable && c.Me.HasTech(tech.Index)) continue;
-            if (techKey == "fusion" && !c.Sim.HasCompletedBuilding(c.Player, c.Sim.Content.Rules.SpaceportKey)) return;
-            if (c.Sim.ResearchBlocker(c.Player, building, tech) == null) c.Issue(Command.Research(c.Player, building.Id, tech.Index));
-            return; // keep resources for the next item in order rather than skipping ahead
-        }
-    }
-
-    private static void TryStartPlanetaryProject(BotContext c)
-    {
-        if (c.Sim.PlanetaryBlocker(c.Player) != null) return;
-        foreach (var b in c.Buildings)
-            if (b.IsComplete && c.Sim.BuildingDef(b).Key == c.Sim.Content.Rules.SpaceportKey
-                && c.Me.CanAfford(c.Sim.PlanetaryCost(c.Player, c.Sim.PlanetaryPathFor(c.Player))))
+            if (c.Sim.DecreeCooldownRemaining(c.Player, decree.Index) > 0) continue;
+            int current = c.Me.DecreeOption(decree.Index);
+            var active = decree.Options[current];
+            // The option in force keeps its drift so far; another one would start fresh and drift over the horizon.
+            double activePoints = SystemValuation.CohesionPoints(active.Modifiers, c, c.Me.DecreeChangedTick(decree.Index));
+            double baseTarget = target - activePoints;
+            double currentScore = OptionScore(c, active, target, e) + 0.05 * e.Total + 5;
+            for (int o = 0; o < decree.Options.Length; o++)
             {
-                c.Issue(Command.StartPlanetaryProject(c.Player, b.Id));
-                return;
+                if (o == current) continue;
+                var option = decree.Options[o];
+                double gain = OptionScore(c, option, baseTarget + SystemValuation.CohesionPoints(option.Modifiers), e) - currentScore;
+                if (gain > bestGain) { bestGain = gain; bestDecree = decree.Index; bestOption = o; }
             }
+        }
+        // One change per review: decrees interact through cohesion, so each change is judged on the last one's outcome.
+        if (bestDecree >= 0) c.Issue(Command.SetDecree(c.Player, bestDecree, bestOption));
+    }
+
+    /// <summary>Worth of a decree option leading to <paramref name="target"/> cohesion; a forbidden tag is worth far less than anything allowed.</summary>
+    private static double OptionScore(BotContext c, DecreeOption option, double target, SystemValuation.Economy e)
+    {
+        double bias = SystemValuation.Bias(c, option.Tag, e);
+        return SystemValuation.Modifiers(c, option.Modifiers, e) + SystemValuation.Cohesion(c, target, e)
+               + (double.IsNegativeInfinity(bias) ? -1e6 : bias);
+    }
+
+    // Research ----------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The technology with the shortest payback among those the idle research buildings offer,
+    /// if it pays back within the level's horizon and can start now. One purchase per think.
+    /// </summary>
+    private static void ResearchBest(BotContext c, SystemValuation.Economy e)
+    {
+        TechDef? best = null;
+        Entity? where = null;
+        double bestPayback = c.Profile.ResearchHorizonMinutes;
+        double target = c.Me.CohesionTarget.ToIntFloor();
+        double cohesionNow = SystemValuation.Cohesion(c, target, e);
+        foreach (var b in c.Buildings)
+        {
+            if (!b.IsComplete || b.ResearchQueue.Count > 0) continue;
+            var key = c.Sim.BuildingDef(b).Key;
+            foreach (var tech in c.Sim.Content.Techs.All)
+            {
+                if (tech.Building != key || tech.IsLaunch || tech.Key == c.Sim.Content.Rules.RequiredTech
+                    || c.Me.HasTech(tech.Index) || QueuedAnywhere(c, tech.Index)
+                    || System.Array.IndexOf(c.ForbiddenTechs, tech.Key) >= 0) continue;
+                double bias = SystemValuation.Bias(c, tech.Tag, e);
+                if (double.IsNegativeInfinity(bias)) continue;
+                double value = SystemValuation.Modifiers(c, tech.Modifiers, e) + SystemValuation.Unlocks(c, tech) + bias
+                               + SystemValuation.Cohesion(c, target + SystemValuation.CohesionPoints(tech.Modifiers), e) - cohesionNow;
+                if (value <= 0) continue;
+                double payback = SystemValuation.Value(c.Sim.TechCost(c.Player, tech)) / value;
+                // Only what can start now: the bot cannot tell a missing prerequisite from a missing
+                // price, so it never saves for a technology that may still be locked.
+                if (payback >= bestPayback || !c.CanAfford(c.Sim.TechCost(c.Player, tech))
+                    || c.Sim.ResearchBlocker(c.Player, b, tech) != null) continue;
+                bestPayback = payback;
+                best = tech;
+                where = b;
+            }
+        }
+        if (best == null) return;
+        Buy(c, Command.Research(c.Player, where!.Id, best.Index), c.Sim.TechCost(c.Player, best));
+    }
+
+    private static bool QueuedAnywhere(BotContext c, int tech)
+    {
+        foreach (var b in c.Buildings) if (b.ResearchQueue.Contains(tech)) return true;
+        return false;
+    }
+
+    // Planetary project -------------------------------------------------------------------------
+
+    /// <summary>Research the required technology, launch satellites, then start the project, saving for each step once committed.</summary>
+    private void AdvancePlanetary(BotContext c)
+    {
+        var rules = c.Sim.Content.Rules;
+        if (c.Me.PlanetaryActive) return;
+        var required = c.Sim.Content.Techs[rules.RequiredTech];
+        if (!c.Me.HasTech(required.Index)) { Step(c, required); return; }
+        if (PlanetaryPlan.LaunchTech(c) is { } launch && c.Me.Launches + QueuedLaunches(c) < rules.RequiredLaunches)
+        {
+            // Before committing, satellites only take what the army leaves unspent.
+            if (c.PlanetaryCommitted || Floating(c, c.Sim.TechCost(c.Player, launch))) Step(c, launch);
+            if (c.Me.Launches + QueuedLaunches(c) < rules.RequiredLaunches) return;
+        }
+        if (!c.PlanetaryCommitted && c.Sim.PlanetaryBlocker(c.Player) != null) return;
+        if (PlanetaryPlan.PlannedMw(c) < rules.RequiredMegawatts || c.Me.Launches + QueuedLaunches(c) < rules.RequiredLaunches) return;
+        var cost = c.Sim.PlanetaryCost(c.Player, c.Sim.PlanetaryPathFor(c.Player));
+        if (c.Sim.PlanetaryBlocker(c.Player) == null && c.CanAfford(cost))
+        {
+            foreach (var b in c.Buildings)
+                if (b.IsComplete && c.Sim.BuildingDef(b).Key == rules.SpaceportKey)
+                {
+                    Buy(c, Command.StartPlanetaryProject(c.Player, b.Id), cost);
+                    return;
+                }
+        }
+        else if (c.PlanetaryCommitted) c.Reserve(cost);
+    }
+
+    /// <summary>Queues one planetary step where it is researched; once committed, saves for it when short.</summary>
+    private static void Step(BotContext c, TechDef tech)
+    {
+        var cost = c.Sim.TechCost(c.Player, tech);
+        foreach (var b in c.Buildings)
+        {
+            if (!b.IsComplete || c.Sim.BuildingDef(b).Key != tech.Building) continue;
+            if (b.ResearchQueue.Contains(tech.Index) && !tech.Repeatable) return;
+            if (b.ResearchQueue.Count > 0) continue;
+            if (c.CanAfford(cost) && c.Sim.ResearchBlocker(c.Player, b, tech) == null) { Buy(c, Command.Research(c.Player, b.Id, tech.Index), cost); return; }
+            if (c.PlanetaryCommitted) c.Reserve(cost);
+            return;
+        }
+    }
+
+    /// <summary>Enough banked to pay three times the cost: the army is not short of it.</summary>
+    private static bool Floating(BotContext c, Cost cost) =>
+        c.CanAfford(new Cost(cost.Food * 3, cost.Materials * 3, cost.Credits * 3));
+
+    private static int QueuedLaunches(BotContext c)
+    {
+        int n = 0;
+        foreach (var b in c.Buildings)
+            foreach (int t in b.ResearchQueue)
+                if (c.Sim.Content.Techs[t].IsLaunch) n++;
+        return n;
+    }
+
+    /// <summary>Issues a purchase and keeps its cost away from the modules that run after this one.</summary>
+    private static void Buy(BotContext c, Command command, Cost cost)
+    {
+        c.Issue(command);
+        c.Reserve(cost);
     }
 }
