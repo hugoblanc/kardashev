@@ -18,6 +18,8 @@ public sealed class SkirmishBot : IBot
     public int Player { get; }
     public DifficultyProfile Profile { get; }
     public BotProfile Stance { get; }
+    /// <summary>Technology keys this bot never researches, to measure what one technology is worth (headless experiments).</summary>
+    public string[] ForbiddenTechs { get; init; } = [];
 
     private readonly List<Command> _out = new();
     private readonly BotContext _ctx = new();
@@ -53,6 +55,7 @@ public sealed class SkirmishBot : IBot
         if (sim.Players[Player].Defeated || (sim.Tick + offset) % Profile.ThinkInterval != 0) return _out;
         _ctx.Profile = Profile;
         _ctx.Stance = Stance;
+        _ctx.ForbiddenTechs = ForbiddenTechs;
         _ctx.Rng = _rng;
         _ctx.Refresh(sim, Player, _out);
         if (_ctx.Hq == null) return _out;

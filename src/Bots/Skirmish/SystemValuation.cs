@@ -76,7 +76,7 @@ internal static class SystemValuation
         double v = 0;
         EnergyPlanner.EnergyOutlook? energy = null; // computed once, only if a modifier needs it
         foreach (var m in mods)
-            if (m.Stat != Stat.CohesionTarget) v += StatValue(c, m.Stat, Average(m), e, energy ??= EnergyPlanner.Outlook(c));
+            if (m.Stat != Stat.CohesionTarget) v += StatValue(c, m.Stat, Average(m), m.Building, e, energy ??= EnergyPlanner.Outlook(c));
         return v;
     }
 
@@ -127,7 +127,7 @@ internal static class SystemValuation
         _ => 0,
     };
 
-    private static double StatValue(BotContext c, Stat stat, double pct, Economy e, EnergyPlanner.EnergyOutlook energy)
+    private static double StatValue(BotContext c, Stat stat, double pct, string? building, Economy e, EnergyPlanner.EnergyOutlook energy)
     {
         double k = pct / 100;
         return stat switch
@@ -148,6 +148,16 @@ internal static class SystemValuation
             Stat.PlanetaryCost => c.PlanetaryPrep ? -k * Value(c.Sim.Content.Rules.TransitionCost) / Horizon : 0,
             Stat.ClimateFarmResilience => k * FarmPenaltyPercent(c) / 100.0 * e.Farm,
             Stat.HomeDefense => k * e.ArmyValue / 30,
+            Stat.MaterialsGather => k * (e.Gather - e.Farm),
+            Stat.FossilFuel => -k * FuelPerMinute(c),
+            Stat.FusionOutput => k * c.Me.EnergyFusion * energy.MwValue,
+            Stat.MilitaryProductionSpeed => k * e.Production,
+            Stat.InfantryArmor => k * ArmyValue(c, ArmorClass.Infantry) / 30,
+            Stat.VehicleArmor => k * ArmyValue(c, ArmorClass.Vehicle) / 30,
+            // Scoped to a building type, in absolute units per building (the next one counted too):
+            // MW, then population (a house slot is worth about 1 per minute).
+            Stat.BuildingEnergy => pct * (c.CountBuildings(building ?? "") + 1) * energy.MwValue,
+            Stat.BuildingPop => pct * (c.CountBuildings(building ?? "") + 1),
             // A stat added after this bot was written: assume a positive number helps a little.
             _ => k * e.Gather * 0.2,
         };
@@ -159,6 +169,20 @@ internal static class SystemValuation
         BotProfile.Balanced => 0.2,
         _ => 0,
     };
+
+    private static double FuelPerMinute(BotContext c)
+    {
+        double fuel = 0;
+        foreach (var b in c.Buildings) fuel += c.Sim.BuildingDef(b).FuelCentiPerSecond * 0.6;
+        return fuel;
+    }
+
+    private static double ArmyValue(BotContext c, ArmorClass armor)
+    {
+        double v = 0;
+        foreach (var u in c.Army) if (c.Sim.UnitDef(u).Armor == armor) v += c.Value(u);
+        return v;
+    }
 
     private static double VehicleUpkeep(BotContext c)
     {

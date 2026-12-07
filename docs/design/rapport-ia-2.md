@@ -128,6 +128,7 @@ Mesures sur 40 parties Normal contre Difficile (20 de chaque côté), en ne chan
 
 - `--series` et `--bots ... --games G` affichent deux nouveaux tableaux : « Systèmes de l'âge 1 » (technologies, décrets changés, génie, lancements, projets lancés et annulés, victoires planétaires) et « Composition des armées produites » (part de la valeur par type, véhicules en valeur et en nombre d'unités).
 - Chaque partie affiche une ligne de plus : technologies, décrets, heure du génie, lancements, heure du projet, unités produites par type ; le vainqueur indique le type de victoire.
+- Un bot peut se voir interdire des technologies pour mesurer ce qu'elles valent : `--bots normal,normal-housing_raise` (tout ce qui suit un tiret est interdit à ce bot ; `SkirmishBot.ForbiddenTechs`).
 - Une partie commentée (`--bots normal,hard --seed 4`) affiche chaque minute la Cohésion, les décrets, la jauge du génie, l'état du projet et le plan (engagé ou non, temps estimés).
 
 ## 5. Pour l'agent des améliorations de bâtiments
@@ -162,15 +163,61 @@ Rien à faire côté bot pour qu'une nouvelle technologie soit utilisée, à con
 6. Fusion avec l'agent menu et multijoueur : il a changé le choix de cible dans `BotContext` (`PickTarget`, `TargetArmy`).
    `PlanetaryPlan` estime la conquête avec `EnemyArmy` (tous les ennemis) ; après fusion, `TargetArmy` serait plus juste en chacun pour soi.
 
-## 7. Vérifications
+## 7. Après la fusion des améliorations de bâtiments
+
+`main` (27 améliorations avec prérequis et rivales, `GameContent.Upgrades.cs`) est fusionné dans la branche sans conflit.
+Le bot les achète sans retouche de sa logique de choix : il ne considère que ce que `ResearchBlocker` accepte, donc prérequis et rivales sont respectés.
+J'ai seulement appris à `SystemValuation` les nouveaux `Stat` (récolte de matériaux, combustible fossile, fusion, production militaire, blindage de l'infanterie et des véhicules, énergie et population par bâtiment), qui sinon comptaient comme un petit bonus par défaut.
+Le test `Bots_buy_building_upgrades_within_their_prerequisites_and_rivals` vérifie sur un match de 20 minutes que chaque bot en achète (13 et 11 ici) et qu'aucun ne viole un prérequis ou une rivalité.
+
+### Série après fusion (profil Équilibré, 10 graines)
+
+| Affrontement | Victoires A / B / nuls | Durée moyenne [min, max] |
+| --- | --- | --- |
+| Facile contre Facile | 6 / 4 / 0 | 31,5 min [30,4 ; 32,6] |
+| Facile contre Normal | 0 / 10 / 0 | 14,1 min |
+| Facile contre Difficile | 0 / 10 / 0 | 12,8 min |
+| Normal contre Normal | 7 / 3 / 0 | 20,9 min [16,7 ; 43,5] |
+| Normal contre Difficile | 4 / 6 / 0 | 16,8 min |
+| Difficile contre Difficile | 5 / 4 / 1 | 17,4 min |
+
+Technologies achetées par partie : Facile 10,5, Normal 15,1, Difficile 15,4 (3 avant la fusion).
+Facile attaque toujours à 12 min 00 pile.
+Normal contre Difficile à 6 contre 4 sur 10 graines m'a inquiété : sur 40 parties (`--bots`, 20 de chaque côté) Difficile gagne 32 fois, contre 36 avant la fusion.
+Raccourcir l'horizon de remboursement de Difficile n'aide pas (horizon 8 min : 31 sur 40 ; 6 min : 22 sur 40), je garde 12.
+Les projets planétaires deviennent plus rares en Normal (4 sur 40) : les améliorations prennent les ressources que le bot épargnait.
+
+Profils (10 graines) : vertueux contre prédateur 10/0 en Facile, 9/1 en Normal, 4/6 en Difficile.
+
+### Surélévation et Barrage de résidus : ce qu'ils valent
+
+Mesure : le même bot contre lui-même privé d'une amélioration, 20 parties de chaque côté (40 au total), nations États-Unis et Chine.
+
+| Bot | Avec l'amélioration | Sans | Nuls |
+| --- | --- | --- | --- |
+| Normal, Surélévation | 26 | 13 | 1 |
+| Difficile, Surélévation | 21 | 17 | 2 |
+| Normal prédateur, Barrage de résidus | 24 | 16 | 0 |
+| Difficile prédateur, Barrage de résidus | 31 | 9 | 0 |
+| Normal Équilibré, Barrage de résidus | 11 | 29 | 0 |
+
+Lecture :
+
+- La revue des améliorations a raison : la Surélévation (150 de coût, +5 de population par Quartier, donc l'équivalent de plusieurs Quartiers gratuits) fait gagner Normal deux fois plus souvent ; l'effet est plus faible en Difficile, qui construit ses Quartiers en avance.
+- Le Barrage de résidus (50 Matériaux, +20 % de matériaux) est décisif pour le prédateur Difficile : 31 contre 9.
+- Pour le bot Équilibré, il est au contraire perdant (11 contre 29) : sa Cohésion -5 s'ajoute à celle du Paradis fiscal et fait passer le pays sous le seuil du malus.
+  Le bot Équilibré se trompe donc en l'achetant ; ma valorisation de la Cohésion, prise amélioration par amélioration, sous-estime l'effet cumulé.
+  À corriger dans un prochain passage (par exemple un biais contre les options prédatrices pour l'Équilibré), ou à régler côté contenu si le Barrage est jugé trop fort.
+
+## 8. Vérifications
 
 - `dotnet build Kardashev.slnx` : 0 avertissement, 0 erreur.
-- `dotnet test Kardashev.slnx` : Sim 98 réussis et 1 ignoré (déjà ignoré sur `main`), Net 28 réussis.
-- `--selftest` : 93/93 en 1600x900 et en 1280x720, captures regardées (je ne touche pas au client).
+- `dotnet test Kardashev.slnx` : Sim 113 réussis et 1 ignoré (déjà ignoré sur `main`), Net 28 réussis, après la fusion de `main`.
+- `--selftest` après la fusion de `main` : 104/104 en 1600x900 et 102/102 en 1280x720, captures regardées (je ne touche pas au client).
 - Tests ajoutés (`src/Sim.Tests/SkirmishSystemsTests.cs`) : Facile contre Facile se termine avant 45 minutes avec un projet lancé après la minute 24 ; le bot Équilibré recherche, change un décret et accueille son génie ; vertueux et prédateur respectent leurs étiquettes ; une technologie ajoutée au contenu est recherchée sans toucher au bot.
-- Revue adverse : voir la section 8.
+- Revue adverse : voir la section 9.
 
-## 8. Revue adverse
+## 9. Revue adverse
 
 Un sous-agent a relu le diff sans modifier le code ; rapport : `_sessions/2026-12-07-rts-futuriste-mvp/revue-ia-2.md`.
 Rien de bloquant, 5 points à corriger, une dizaine de mineurs.

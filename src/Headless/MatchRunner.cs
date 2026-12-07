@@ -38,10 +38,16 @@ internal static class MatchRunner
     /// <summary>"level" or "level:profile", e.g. "hard" or "normal:virtuous" (basic, easy, normal, hard; balanced, virtuous, predator).</summary>
     public static IBot CreateBot(string spec, int player, ulong seed)
     {
+        // "normal-housing_raise-mine_tailings": the bot never researches the technologies after the dashes.
+        var banned = spec.Split('-');
+        spec = banned[0];
         var parts = spec.Split(':');
         var level = Enum.Parse<BotLevel>(parts[0], ignoreCase: true);
         var profile = parts.Length > 1 ? Enum.Parse<BotProfile>(parts[1], ignoreCase: true) : BotProfile.Balanced;
-        return BotFactory.CreateBot(level, player, profile, seed);
+        var bot = BotFactory.CreateBot(level, player, profile, seed);
+        return banned.Length > 1 && bot is SkirmishBot sb
+            ? new SkirmishBot(player, sb.Profile.Level, seed, profile) { ForbiddenTechs = banned[1..] }
+            : bot;
     }
 
     /// <summary>Nations by seat. Nations have different bonuses: use one nation for all seats to measure the bots alone.</summary>

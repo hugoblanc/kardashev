@@ -22,6 +22,8 @@ internal sealed class BotContext
     public DifficultyProfile Profile = null!;
     /// <summary>Ethical stance: decrees, research, power plants and the Planetary project.</summary>
     public BotProfile Stance;
+    /// <summary>Technology keys never researched (see <see cref="SkirmishBot.ForbiddenTechs"/>).</summary>
+    public string[] ForbiddenTechs = [];
     public DetRandom Rng = null!;
     public List<Command> Out = null!;
 

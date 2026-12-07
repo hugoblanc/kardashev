@@ -118,7 +118,8 @@ internal sealed class SystemsModule
             foreach (var tech in c.Sim.Content.Techs.All)
             {
                 if (tech.Building != key || tech.IsLaunch || tech.Key == c.Sim.Content.Rules.RequiredTech
-                    || c.Me.HasTech(tech.Index) || QueuedAnywhere(c, tech.Index)) continue;
+                    || c.Me.HasTech(tech.Index) || QueuedAnywhere(c, tech.Index)
+                    || System.Array.IndexOf(c.ForbiddenTechs, tech.Key) >= 0) continue;
                 double bias = SystemValuation.Bias(c, tech.Tag, e);
                 if (double.IsNegativeInfinity(bias)) continue;
                 double value = SystemValuation.Modifiers(c, tech.Modifiers, e) + SystemValuation.Unlocks(c, tech) + bias

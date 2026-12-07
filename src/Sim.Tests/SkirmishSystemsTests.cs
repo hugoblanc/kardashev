@@ -77,6 +77,26 @@ public class SkirmishSystemsTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Bots_buy_building_upgrades_within_their_prerequisites_and_rivals()
+    {
+        var (sim, _) = Play(5, new SkirmishBot(0, BotDifficulty.Hard, 5), new SkirmishBot(1, BotDifficulty.Normal, 5, BotProfile.Predator), 20);
+        for (int p = 0; p < 2; p++)
+        {
+            var player = sim.Players[p];
+            int upgrades = 0;
+            foreach (var tech in sim.Content.Techs.All)
+            {
+                if (!player.HasTech(tech.Index)) continue;
+                if (tech.IsUpgrade) upgrades++;
+                if (tech.Requires != null) Assert.True(sim.HasTech(p, tech.Requires), $"p{p}: {tech.Key} without {tech.Requires}");
+                if (tech.Excludes != null) Assert.False(sim.HasTech(p, tech.Excludes), $"p{p}: {tech.Key} with its rival {tech.Excludes}");
+            }
+            output.WriteLine($"p{p}: {upgrades} upgrades");
+            Assert.True(upgrades >= 2, $"p{p} bought {upgrades} building upgrades");
+        }
+    }
+
+    [Fact]
     public void A_technology_added_to_the_content_is_researched_without_bot_changes()
     {
         var content = GameContent.CreateDefault();
