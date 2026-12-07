@@ -53,6 +53,15 @@ public sealed class Entity
     public Fix CarryAmount { get; internal set; }
     /// <summary>Last resource node or farm gathered, to go back to after dropping cargo.</summary>
     public int GatherTargetId { get; internal set; }
+    /// <summary>
+    /// What the last source was (node def or farm def) and where it stood: once it is exhausted and
+    /// removed, the worker still knows which kind of source to look for, and around which point.
+    /// </summary>
+    internal int GatherSourceDef = -1;
+    internal bool GatherSourceIsFarm;
+    internal FixVec2 GatherSourcePos;
+    /// <summary>Where the worker stands to gather, build or repair: its own spot around the target, so workers do not stack.</summary>
+    public FixVec2 WorkSpot { get; internal set; }
     internal int AttackCooldown;
     /// <summary>Tick of the last attack, for the renderer (muzzle flash).</summary>
     public int LastAttackTick { get; internal set; } = -1000;

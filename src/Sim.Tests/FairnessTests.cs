@@ -73,7 +73,12 @@ public class FairnessTests
             ids[i] = sim.SandboxSpawnUnit("tank", 0, new FixVec2(Fix.FromInt(12 + i % 6), Fix.FromInt(24 + i / 6))).Id;
         var goal = new FixVec2(Fix.FromInt(48), Fix.FromInt(30));
         sim.Run(40 * Simulation.TicksPerSecond, Command.Move(0, ids, goal));
+        // Each tank has its own slot of the formation around the goal: it must have reached it.
         foreach (int id in ids)
-            Assert.True(FixVec2.Distance(sim.Get(id)!.Position, goal) < Fix.FromInt(6), $"unit {id} stuck at {sim.Get(id)!.Position}");
+        {
+            var u = sim.Get(id)!;
+            Assert.True(FixVec2.Distance(u.TargetPos, goal) < Fix.FromInt(7), $"slot of unit {id} far from the goal: {u.TargetPos}");
+            Assert.True(FixVec2.Distance(u.Position, u.TargetPos) < Fix.Cents(150), $"unit {id} stuck at {u.Position}, slot {u.TargetPos}");
+        }
     }
 }
