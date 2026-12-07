@@ -44,6 +44,9 @@ MATERIALS = {
     "soil": ((0.43, 0.32, 0.22), 0.95, 0.0, 0.0),
     "rock": ((0.47, 0.45, 0.43), 0.95, 0.0, 0.0),
     "ore": ((0.85, 0.55, 0.20), 0.35, 0.4, 0.35),
+
+    # Effets : visibles un instant seulement (flamme de bouche au tir)
+    "muzzle_flash": ((1.00, 0.80, 0.42), 0.5, 0.0, 2.0),
 }
 
 

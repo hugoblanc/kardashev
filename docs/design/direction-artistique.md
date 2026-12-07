@@ -31,6 +31,7 @@ Un nom de palette devient un matériau du même nom dans le `.glb` : réutiliser
 | Signalisation | `hardhat`, `safety_orange`, `reflective` | Jaune et orange réservés aux civils, aux chantiers et à la sécurité : un casque jaune veut dire « ouvrier ». |
 | Nature et ressources | `wood`, `wood_light`, `leaves`, `leaves_dark`, `crop`, `crop_green`, `soil`, `rock`, `ore` | Couleurs naturelles ; le minerai (`ore`, orange légèrement émissif) doit se repérer de loin. |
 | Équipe | `team`, `team_glow` | Seules couleurs saturées bleu ou rouge du monde (voir ci-dessous). |
+| Effets | `muzzle_flash` | Émissifs, visibles un instant seulement (flamme de bouche au tir). |
 
 ## 3. Couleur d'équipe
 

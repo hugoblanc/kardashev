@@ -66,6 +66,7 @@ class Kit:
         self.armature = None
         self.actions = []
         self.pivots = {}
+        self.parents = {}
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.context.scene.render.fps = FPS
 
@@ -129,6 +130,41 @@ class Kit:
                 v.co.z *= height / radius
         return self._finish_part(name, bm, at, (0, 0, 0), mat, 0.0, bone, group, smooth=False)
 
+    def extrude(self, name, profile, width, at, mat, bevel=0.012, rot=(0, 0, 0), bone=None, group=None):
+        """Profil (x, z) fermé, dans le plan de côté, extrudé sur width le long de Y et centré sur at.
+
+        Pour les volumes que les pavés rendent mal : glacis de caisse, chenille en stade, cabine à pare-brise incliné.
+        Avec rot=(90, 0, 0), le profil devient une vue de dessus (x, -y) extrudée vers le haut (tourelle, coque).
+        """
+        bm = bmesh.new()
+        sides = []
+        for y in (-width / 2, width / 2):
+            sides.append([bm.verts.new((x, y, z)) for x, z in profile])
+        bm.faces.new(sides[0])
+        bm.faces.new(list(reversed(sides[1])))
+        n = len(profile)
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new((sides[0][i], sides[0][j], sides[1][j], sides[1][i]))
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        return self._finish_part(name, bm, at, rot, mat, bevel, bone, group, smooth=False)
+
+    def tube(self, name, radius, inner, height, at, mat, segments=16, bevel=0.006, rot=(0, 0, 0), bone=None, group=None):
+        """Anneau vertical (carénage d'hélice, couronne de tourelle), centré sur at."""
+        bm = bmesh.new()
+        rings = []
+        for z in (-height / 2, height / 2):
+            for r in (radius, inner):
+                rings.append([bm.verts.new((r * math.cos(a), r * math.sin(a), z))
+                              for a in (2 * math.pi * i / segments for i in range(segments))])
+        outer_lo, inner_lo, outer_hi, inner_hi = rings
+        for i in range(segments):
+            j = (i + 1) % segments
+            for a, b in ((outer_lo, outer_hi), (inner_hi, inner_lo), (outer_hi, inner_hi), (inner_lo, outer_lo)):
+                bm.faces.new((a[i], a[j], b[j], b[i]))
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        return self._finish_part(name, bm, at, rot, mat, bevel, bone, group, smooth=False)
+
     def _finish_part(self, name, bm, at, rot, mat, bevel, bone, group, smooth):
         if bevel > 0:
             bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, offset_type="OFFSET", segments=1,
@@ -149,6 +185,14 @@ class Kit:
     def pivot(self, group, point):
         """Origine d'un groupe (centre d'une roue, axe d'une pale) : Godot le fait tourner autour de ce point."""
         self.pivots[group] = Vector(point)
+
+    def parent(self, child, parent):
+        """Accroche un groupe à un autre (tube sur berceau, berceau sur tourelle) : il suit ses rotations dans Godot.
+
+        Modèles sans squelette seulement (un groupe lié à un os garde son os). Les deux groupes devraient avoir un
+        pivot ; le lien se fait sans rotation, la position locale est la différence des origines.
+        """
+        self.parents[child] = parent
 
     # Squelette et animations ---------------------------------------------------------------------
 
@@ -260,6 +304,14 @@ class Kit:
                     bpy.context.view_layer.update()
                     body.matrix_world = world
             result.append(body)
+        named = {o.name: o for o in result}
+        origins = {name: o.location.copy() for name, o in named.items()}
+        for child, parent in self.parents.items():
+            assert child in named and parent in named, f"groupe inconnu : {child} -> {parent}"
+            c = named[child]
+            c.parent = named[parent]
+            c.matrix_parent_inverse = Matrix.Identity(4)
+            c.location = origins[child] - origins[parent]
         self._rest_pose(False)
         return result
 
@@ -302,7 +354,7 @@ class Kit:
         """Vignette 3/4 face au repos (les pistes d'animation sont coupées), sur un sol neutre."""
         scene = bpy.context.scene
         self._rest_pose(True)
-        meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+        meshes = [o for o in bpy.data.objects if o.type == "MESH" and not o.hide_render]
         pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
         lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
         hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))

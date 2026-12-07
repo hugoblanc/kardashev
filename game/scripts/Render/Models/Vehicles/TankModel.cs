@@ -1,31 +1,76 @@
 using Godot;
-using static Kardashev.Client.Render.Models.ModelKit;
 
 namespace Kardashev.Client.Render.Models;
 
-/// <summary>Blindé: hull, tracks and a turret that turns towards its target.</summary>
-public sealed class TankModel : Model
+/// <summary>
+/// Blindé: built by art/models/tank.py. The track cleats scroll and the road wheels turn with the ground speed,
+/// the turret follows its target, the gun recoils with a muzzle flash and the hull rocks back away from the shot.
+/// </summary>
+public sealed class TankModel : GlbModel
 {
-    public static readonly ModelSpec Spec = new("tank", ModelKind.Unit, 0.8f, 1, (owner, seed) => new TankModel(owner, seed));
+    public static readonly ModelSpec Spec = new("tank", ModelKind.Unit, 0.7f, 1, (owner, seed) => new TankModel(owner, seed),
+    [
+        new("Repos", ModelState.Default, 1f),
+        new("Roulement", ModelState.Default with { Speed = DriveSpeed }, VehicleMotion.TreadPeriod(CleatPitch, DriveSpeed)),
+        new("Visée", ModelState.Default with { Aiming = true, AimYaw = 0.9f }, 1.2f),
+        new("Tir, départ", Shot(0.02f), 1.2f),
+        new("Tir, recul", Shot(0.12f), 1.2f),
+        new("Tir, retour", Shot(0.35f), 1.2f),
+    ]);
 
-    private readonly Node3D _turret;
+    /// <summary>World speed of the tank in the content (1.7 tiles per second).</summary>
+    private const float DriveSpeed = 1.7f;
+    /// <summary>Spacing of the cleats in art/models/tank.py: the tread group slides one pitch, then jumps back.</summary>
+    private const float CleatPitch = 0.076f;
+    private const float WheelRadius = 0.068f;
+
+    private const float HalfLength = 0.5f;
+
+    private readonly VehicleMotion.Recoil _recoil = new(Distance: 0.11f, Rock: 0.05f);
+    private readonly VehicleMotion.ShotClock _shot = new();
+    private readonly Node3D? _turret, _barrel, _flash, _treads;
+    private readonly Node3D?[] _wheels;
+    private readonly Vector3 _barrelRest, _treadsRest;
+    private float _cleat, _wheel, _bob;
 
     private TankModel(int owner, int seed) : base("tank", owner, seed)
     {
-        var r = Root;
-        var team = Team(owner);
-        var dark = Palette.Mat(Palette.Asphalt);
-        foreach (var z in new[] { -0.3f, 0.3f })
-            Box(r, new Vector3(1.05f, 0.24f, 0.18f), new Vector3(0, 0.13f, z), dark);
-        Box(r, new Vector3(0.98f, 0.24f, 0.56f), new Vector3(0, 0.3f, 0), team);
-        Prism(r, new Vector3(0.2f, 0.16f, 0.56f), new Vector3(0.52f, 0.25f, 0), team).RotationDegrees = new Vector3(0, 0, -90);
-        _turret = Pivot(r, "Turret", new Vector3(-0.08f, 0.5f, 0));
-        Box(_turret, new Vector3(0.5f, 0.18f, 0.44f), Vector3.Zero, Palette.Mat(new Color(0.35f, 0.38f, 0.34f)));
-        Box(_turret, new Vector3(0.52f, 0.04f, 0.46f), new Vector3(0, 0.1f, 0), team);
-        var barrel = Cyl(_turret, 0.035f, 0.045f, 0.65f, new Vector3(0.55f, 0.02f, 0), Palette.Mat(Palette.Metal, 0.4f, 0.6f), 8);
-        barrel.RotationDegrees = new Vector3(0, 0, -90);
-        Box(_turret, new Vector3(0.08f, 0.05f, 0.08f), new Vector3(-0.15f, 0.12f, 0.12f), TeamGlow(owner));
+        _turret = Part("Turret");
+        _barrel = Part("Barrel");
+        _flash = Part("Flash");
+        _treads = Part("Treads");
+        _barrelRest = _barrel?.Position ?? default;
+        _treadsRest = _treads?.Position ?? default;
+        _wheels = new Node3D?[10];
+        for (int i = 0; i < 5; i++)
+        {
+            _wheels[i] = Part($"wheel_l{i}");
+            _wheels[5 + i] = Part($"wheel_r{i}");
+        }
+        if (_flash != null) _flash.Visible = false;
     }
 
-    public override void Animate(in ModelState s) => Turrets.Aim(_turret, s);
+    private static ModelState Shot(float since) =>
+        ModelState.Default with { Action = UnitAction.Attack, Aiming = true, AimYaw = 0.6f, SinceShot = since };
+
+    public override void Animate(in ModelState s)
+    {
+        float travel = s.Dt * s.Speed / EntityVisual.UnitScale;
+        _cleat = Mathf.PosMod(_cleat + travel, CleatPitch);
+        if (_treads != null) _treads.Position = _treadsRest + new Vector3(_cleat, 0, 0);
+        _wheel = Mathf.PosMod(_wheel - travel / WheelRadius, Mathf.Tau);
+        foreach (var w in _wheels) if (w != null) w.Rotation = new Vector3(0, 0, _wheel);
+
+        if (_turret != null) Turrets.Aim(_turret, s);
+        float yaw = _turret?.Rotation.Y ?? 0f;
+        float since = _shot.Read(s);
+        if (_barrel != null) _barrel.Position = _barrelRest - new Vector3(_recoil.Slide(since), 0, 0);
+        if (_flash != null) _flash.Visible = since < 0.07f;
+
+        // Rolling: a slight pitch from the suspension, in step with the distance driven.
+        _bob = Mathf.PosMod(_bob + travel * 18f, Mathf.Tau);
+        float bob = s.Moving ? Mathf.Sin(_bob) * 0.008f : 0f;
+        Scene.Quaternion = _recoil.Tilt(since, yaw) * new Quaternion(Vector3.Back, bob);
+        Scene.Position = new Vector3(0, _recoil.Lift(since, HalfLength) + Mathf.Abs(bob) * HalfLength, 0);
+    }
 }
