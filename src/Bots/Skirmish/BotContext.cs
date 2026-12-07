@@ -36,6 +36,10 @@ internal sealed class BotContext
     public Entity? EnemyHq;
     /// <summary>Resources promised to the next building, so unit production does not starve it.</summary>
     public Cost Reserved;
+    /// <summary>The Planetary project is on the way: spaceport, required research, launches (see <see cref="PlanetaryPlan"/>).</summary>
+    public bool PlanetaryPrep;
+    /// <summary>The bot aims at the Planetary victory: power up to the requirement, resources saved for the project.</summary>
+    public bool PlanetaryCommitted;
     /// <summary>Units already ordered during this think (lookup only, never iterated).</summary>
     public readonly HashSet<int> Busy = new();
 
@@ -109,6 +113,10 @@ internal sealed class BotContext
             && Me.Materials >= Fix.FromInt(cost.Materials + r.Materials)
             && Me.Credits >= Fix.FromInt(cost.Credits + r.Credits);
     }
+
+    /// <summary>Keeps resources away from the modules that run next (a purchase issued, or a goal saved for).</summary>
+    public void Reserve(Cost cost) =>
+        Reserved = new Cost(Reserved.Food + cost.Food, Reserved.Materials + cost.Materials, Reserved.Credits + cost.Credits);
 
     public bool PopRoom(int pop) => Me.PopUsed + pop <= Me.PopCap;
 

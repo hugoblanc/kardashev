@@ -1,0 +1,93 @@
+using System.Collections.Generic;
+using Kardashev.Bots;
+using Kardashev.Bots.Skirmish;
+using Kardashev.Sim.Commands;
+using Kardashev.Sim.Content;
+using Kardashev.Sim.Entities;
+using Xunit.Abstractions;
+
+namespace Kardashev.Sim.Tests;
+
+/// <summary>The skirmish bot and the age 1 systems: research, decrees, genius, Planetary project.</summary>
+public class SkirmishSystemsTests(ITestOutputHelper output)
+{
+    private static (Simulation Sim, List<SimEvent> Projects) Play(ulong seed, IBot first, IBot second, int maxMinutes, GameContent? content = null)
+    {
+        var sim = Simulation.Create(new MatchSetup { Seed = seed }, content);
+        var bots = new[] { first, second };
+        var commands = new List<Command>();
+        var projects = new List<SimEvent>();
+        while (!sim.IsOver && sim.Tick < maxMinutes * 60 * Simulation.TicksPerSecond)
+        {
+            commands.Clear();
+            foreach (var bot in bots) commands.AddRange(bot.Think(sim));
+            sim.Step(commands);
+            foreach (var ev in sim.Events)
+                if (ev.Type == SimEventType.PlanetaryProjectStarted) projects.Add(ev);
+        }
+        return (sim, projects);
+    }
+
+    [Fact]
+    public void Easy_against_easy_ends_before_45_minutes_with_a_planetary_project()
+    {
+        var (sim, projects) = Play(1, new SkirmishBot(0, BotDifficulty.Easy, 1), new SkirmishBot(1, BotDifficulty.Easy, 1), 45);
+        output.WriteLine($"{sim.Victory} by team {sim.WinningTeam} at {sim.Tick / Simulation.TicksPerSecond / 60} min, projects at {string.Join(", ", projects.ConvertAll(p => p.Tick / Simulation.TicksPerSecond))} s");
+        Assert.True(sim.IsOver, "two Easy bots must finish their match");
+        Assert.NotEmpty(projects);
+        Assert.True(projects[0].Tick >= 24 * 60 * Simulation.TicksPerSecond, "Easy commits to the project at minute 24 at the earliest");
+    }
+
+    [Fact]
+    public void Balanced_bot_researches_sets_decrees_and_hosts_its_genius()
+    {
+        var (sim, _) = Play(2, new SkirmishBot(0, BotDifficulty.Normal, 2), new SkirmishBot(1, BotDifficulty.Normal, 2), 18);
+        for (int p = 0; p < 2; p++)
+        {
+            var player = sim.Players[p];
+            int techs = 0, decrees = 0;
+            for (int t = 0; t < sim.Content.Techs.Count; t++) if (player.HasTech(t)) techs++;
+            for (int d = 0; d < sim.Content.Decrees.Count; d++) if (player.DecreeChangedTick(d) != PlayerState.NeverChanged) decrees++;
+            output.WriteLine($"p{p}: {techs} techs, {decrees} decrees changed, genius {player.GeniusHosted}");
+            Assert.True(techs >= 2, $"p{p} researched {techs} technologies");
+            Assert.True(decrees >= 1, $"p{p} never changed a decree");
+            Assert.True(player.GeniusHosted, $"p{p} did not host its genius");
+        }
+    }
+
+    [Fact]
+    public void Virtuous_and_predator_bots_keep_to_their_tags()
+    {
+        var (sim, _) = Play(3, new SkirmishBot(0, BotDifficulty.Hard, 3, BotProfile.Virtuous),
+                               new SkirmishBot(1, BotDifficulty.Hard, 3, BotProfile.Predator), 14);
+        var forbidden = new[] { EthicsTag.Predatory, EthicsTag.Virtuous };
+        for (int p = 0; p < 2; p++)
+        {
+            int own = 0;
+            for (int t = 0; t < sim.Content.Techs.Count; t++)
+            {
+                if (!sim.Players[p].HasTech(t)) continue;
+                Assert.NotEqual(forbidden[p], sim.Content.Techs[t].Tag);
+                if (sim.Content.Techs[t].Tag != EthicsTag.Neutral) own++;
+            }
+            foreach (var decree in sim.Content.Decrees.All)
+                Assert.NotEqual(forbidden[p], decree.Options[sim.Players[p].DecreeOption(decree.Index)].Tag);
+            Assert.True(own > 0, $"p{p} researched no technology of its own stance");
+        }
+    }
+
+    [Fact]
+    public void A_technology_added_to_the_content_is_researched_without_bot_changes()
+    {
+        var content = GameContent.CreateDefault();
+        content.Add(new TechDef
+        {
+            Key = "test_irrigation", Name = "Irrigation", Description = "Fermes +40%.", Building = "farm",
+            Cost = new(0, 60, 0), ResearchTicks = 20 * Simulation.TicksPerSecond,
+            Modifiers = [new(Stat.FarmYield, 40)],
+        });
+        var (sim, _) = Play(4, new SkirmishBot(0, BotDifficulty.Normal, 4), new SkirmishBot(1, BotDifficulty.Easy, 4), 12, content);
+        Assert.True(sim.HasTech(0, "test_irrigation"), "Normal should research a cheap farm technology");
+        Assert.True(sim.HasTech(1, "test_irrigation"), "Easy too");
+    }
+}

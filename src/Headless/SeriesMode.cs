@@ -77,16 +77,58 @@ internal static class SeriesMode
         }
 
         Console.WriteLine();
-        Console.WriteLine($"== Perf : {results.Average(r => r.AvgTickMs):0.000} ms/tick en moyenne, pire tick {results.Max(r => r.WorstTickMs):0.00} ms (matchs en parallèle, donc pessimiste)");
+        PrintSystems(levels, results);
+        Console.WriteLine();
+        PrintArmies(levels, results);
+
+        Console.WriteLine();
+        Console.WriteLine($"== Perf :{results.Average(r => r.AvgTickMs):0.000} ms/tick en moyenne, pire tick {results.Max(r => r.WorstTickMs):0.00} ms (matchs en parallèle, donc pessimiste)");
         Console.WriteLine();
         Console.WriteLine("== Exemple de partie (première graine de chaque affrontement)");
         k = 0;
         foreach (var _ in pairings) { PrintMatch(results[k]); k += games; }
     }
 
+    /// <summary>Age 1 systems by level: research, decrees, genius, launches, Planetary project.</summary>
+    public static void PrintSystems(IEnumerable<string> levels, List<MatchResult> results)
+    {
+        Console.WriteLine("== Systèmes de l'âge 1 par niveau (moyennes par partie)");
+        Console.WriteLine("niveau            technos  décrets changés  génie (parties / heure moy.)  lancements  projet lancé (parties / heure moy.)  annulés  victoires planétaires");
+        foreach (var level in levels)
+        {
+            var ps = results.SelectMany(r => r.Players.Select((p, i) => (r, p, i))).Where(x => x.p.Bot == level).ToList();
+            if (ps.Count == 0) continue;
+            var genius = ps.Where(x => x.p.GeniusSecond >= 0).Select(x => x.p.GeniusSecond).ToList();
+            var project = ps.Where(x => x.p.PlanetarySecond >= 0).Select(x => x.p.PlanetarySecond).ToList();
+            int planetaryWins = ps.Count(x => x.r.Victory == VictoryKind.Planetary && x.r.WinningTeam == x.i);
+            string When(List<int> v) => v.Count == 0 ? $"0/{ps.Count}" : $"{v.Count}/{ps.Count} {MatchRunner.Clock((int)v.Average())}";
+            Console.WriteLine($"{level,-17} {ps.Average(x => x.p.Techs),5:0.0}  {ps.Average(x => x.p.DecreeChanges),10:0.0}       {When(genius),-28} {ps.Average(x => x.p.Launches),6:0.0}      " +
+                              $"{When(project),-36} {ps.Sum(x => x.p.PlanetaryCancelled),5}    {planetaryWins,5}");
+        }
+    }
+
+    /// <summary>Army mix by level: share of the trained value per unit type, and vehicles among trained units.</summary>
+    public static void PrintArmies(IEnumerable<string> levels, List<MatchResult> results)
+    {
+        Console.WriteLine("== Composition des armées produites (part de la valeur ; véhicules = blindés + drones + artillerie)");
+        Console.WriteLine("niveau            fantassins  blindés  drones  artillerie  véhicules (valeur / unités)  unités produites par partie");
+        foreach (var level in levels)
+        {
+            var ps = results.SelectMany(r => r.Players).Where(p => p.Bot == level).ToList();
+            if (ps.Count == 0) continue;
+            double total = Math.Max(1, ps.Sum(p => p.TrainedValue.Values.Sum()));
+            int units = Math.Max(1, ps.Sum(p => p.Trained.Values.Sum()));
+            double Share(string key) => ps.Sum(p => p.TrainedValue.GetValueOrDefault(key)) * 100 / total;
+            int vehicles = ps.Sum(p => p.Trained.GetValueOrDefault("tank") + p.Trained.GetValueOrDefault("drone") + p.Trained.GetValueOrDefault("artillery"));
+            double vehicleValue = Share("tank") + Share("drone") + Share("artillery");
+            Console.WriteLine($"{level,-17} {Share("infantry"),7:0}%   {Share("tank"),5:0}%  {Share("drone"),5:0}%  {Share("artillery"),7:0}%     " +
+                              $"{vehicleValue,5:0}% / {vehicles * 100.0 / units,3:0}%                  {units / (double)ps.Count,6:0}");
+        }
+    }
+
     public static void PrintMatch(MatchResult r)
     {
-        string winner = r.WinningTeam >= 0 ? $"p{r.WinningTeam} ({r.Players[r.WinningTeam].Bot})" : "aucun";
+        string winner = r.WinningTeam >= 0 ? $"p{r.WinningTeam} ({r.Players[r.WinningTeam].Bot}, {r.Victory})" : "aucun";
         Console.WriteLine($"graine {r.Seed}: vainqueur {winner} en {MatchRunner.Clock(r.Ticks / Simulation.TicksPerSecond)}, hash={r.Hash:x16}");
         for (int p = 0; p < r.Players.Length; p++)
         {
@@ -94,6 +136,9 @@ internal static class SeriesMode
             Console.WriteLine($"   p{p} {s.Bot,-7} 20 ouvriers {MatchRunner.Clock(s.Workers20)}, armée {MatchRunner.Clock(s.FirstArmy)}, " +
                               $"1er coup sur bâtiment {MatchRunner.Clock(s.FirstBuildingHit)}, attaques {s.Attacks}, pic armée {s.PeakArmyPop} pop, " +
                               $"tués {s.UnitsKilled} perdus {s.UnitsLost}, collecté {s.Gathered}, crédits bas {s.LowCreditsSeconds * 100 / Math.Max(1, s.Seconds)}%");
+            string army = string.Join(" ", s.Trained.OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => $"{k.Key}={k.Value}"));
+            Console.WriteLine($"      technos {s.Techs}, décrets {s.DecreeChanges}, génie {MatchRunner.Clock(s.GeniusSecond)}, lancements {s.Launches}, " +
+                              $"projet {MatchRunner.Clock(s.PlanetarySecond)}{(s.PlanetaryCancelled > 0 ? $" (annulé {s.PlanetaryCancelled})" : "")}, produit : {army}");
         }
     }
 }

@@ -7,10 +7,10 @@ namespace Kardashev.Bots.Skirmish;
 
 /// <summary>
 /// Skirmish computer opponent with three difficulty levels. Each think rebuilds a
-/// <see cref="BotContext"/> from the simulation, then runs four short modules in order:
-/// construction (reserves resources for its next building), economy (workers), army
-/// (production), systems (decrees, research, Planetary project, by ethical stance) and tactics
-/// (orders to the army).
+/// <see cref="BotContext"/> from the simulation, updates its Planetary plan, then runs five short
+/// modules in order: construction (reserves resources for its next building), systems (decrees,
+/// research, genius, Planetary project; before the army so that units do not eat its budget),
+/// economy (workers), army (production) and tactics (orders to the army).
 /// Reproducible: same seed and same match give the same commands (seeded RNG, entity-order loops).
 /// </summary>
 public sealed class SkirmishBot : IBot
@@ -41,6 +41,9 @@ public sealed class SkirmishBot : IBot
     public string Phase => _tactics.PhaseName;
     /// <summary>Launch time (seconds) and population of each attack wave.</summary>
     public IReadOnlyList<(int Second, int Pop)> Waves => _tactics.Waves;
+    /// <summary>Planetary plan, for match summaries: committed, and the last estimates in minutes.</summary>
+    public string PlanetaryStatus =>
+        $"{(_systems.Plan.Committed ? "engagé" : "-")} ETA projet {_systems.Plan.EtaPlanetary:0.0} conquête {_systems.Plan.EtaConquest:0.0}";
 
     public IReadOnlyList<Command> Think(Simulation sim)
     {
@@ -53,10 +56,11 @@ public sealed class SkirmishBot : IBot
         _ctx.Rng = _rng;
         _ctx.Refresh(sim, Player, _out);
         if (_ctx.Hq == null) return _out;
+        _systems.Plan.Update(_ctx);
         _construction.Think(_ctx, _economy);
+        _systems.Think(_ctx);
         _economy.Think(_ctx, _army.InfantryShare);
         _army.Think(_ctx);
-        _systems.Think(_ctx);
         _tactics.Think(_ctx);
         return _out;
     }

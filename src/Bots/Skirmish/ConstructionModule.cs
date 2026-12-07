@@ -19,6 +19,7 @@ internal sealed class ConstructionModule
         if (c.Hq == null) return;
         KeepSitesStaffed(c);
         int maxSites = c.Profile.Level == BotDifficulty.Hard ? 3 : c.Profile.Level == BotDifficulty.Normal ? 2 : 1;
+        if (c.PlanetaryCommitted) maxSites++;
         if (c.UnderConstruction() >= maxSites) return;
         var wish = NextWish(c, eco);
         if (wish == null) return;
@@ -39,7 +40,7 @@ internal sealed class ConstructionModule
 
         if (!houseBuilding && c.Me.PopCap < c.Sim.Content.PopulationHardCap
             && c.Me.PopCap - c.Me.PopUsed <= p.HouseMargin + production) return "housing";
-        if (NeedsPower(c)) return PowerPlant(c);
+        if (NeedsPower(c) && EnergyPlanner.PowerPlant(c) is { } plant) return plant;
         if (eco.DesiredFoodWorkers > eco.FarmSlots && !Building(c, "farm")) return "farm";
         if (p.BuildMines && eco.BestNode != null && eco.BestNodeDropOffTiles > 7 && !Building(c, "mine") && workers >= 8) return "mine";
 
@@ -84,8 +85,6 @@ internal sealed class ConstructionModule
         int margin = 8 + c.Minute / 2;
         return produced < consumed + margin;
     }
-
-    private static string PowerPlant(BotContext c) => SystemsModule.PowerPlant(c);
 
     private void Place(BotContext c, BuildingDef def, Entity? nearNode)
     {

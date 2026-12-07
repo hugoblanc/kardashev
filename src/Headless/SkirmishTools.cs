@@ -45,5 +45,9 @@ internal static class SkirmishTools
         foreach (var r in results) if (r.WinningTeam >= 0) wins[r.WinningTeam]++; else draws++;
         Console.WriteLine($"wins {string.Join(" ", wins.Select((w, i) => $"p{i}({bots[i]})={w}"))} draws={draws} " +
                           $"avg duration {results.Average(r => r.Ticks) / Simulation.TicksPerSecond / 60:0.0} min");
+        Console.WriteLine();
+        SeriesMode.PrintSystems(bots.Distinct(), results);
+        Console.WriteLine();
+        SeriesMode.PrintArmies(bots.Distinct(), results);
     }
 }
