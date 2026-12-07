@@ -1,29 +1,43 @@
 using Godot;
-using static Kardashev.Client.Render.Models.ModelKit;
 
 namespace Kardashev.Client.Render.Models;
 
-/// <summary>Centre d'affaires (3x3).</summary>
-public sealed class BusinessModel : BuildingModel
+/// <summary>
+/// Centre d'affaires (3x3): built by art/models/business.py. Once open, the panoramic lift rides up and down
+/// the front of the tower, pausing at the top and at the bottom, the shop is lit and the spire beacon blinks.
+/// </summary>
+public sealed class BusinessModel : GlbModel
 {
-    public static readonly ModelSpec Spec = new("business", ModelKind.Building, 3.5f, 3, (owner, seed) => new BusinessModel(owner, seed));
+    public static readonly ModelSpec Spec = new("business", ModelKind.Building, 3.5f, 3, (owner, seed) => new BusinessModel(owner, seed),
+    [
+        new("Chantier 30 %", ModelState.Default with { Progress = 0.3f }),
+        new("Chantier 70 %", ModelState.Default with { Progress = 0.7f }),
+        new("En marche", ModelState.Default, LiftCycle),
+        new("Grève", ModelState.Default with { OnStrike = true }, LiftCycle),
+    ]);
 
-    private BusinessModel(int owner, int seed) : base("business", owner, seed)
+    /// <summary>Lift round trip in seconds, and its travel height (Blender lift shaft, in metres).</summary>
+    private const float LiftCycle = 8f, LiftTravel = 2.1f;
+    private readonly Vector3 _liftRest;
+    private float _lift;
+
+    private BusinessModel(int owner, int seed) : base("business", owner, seed) => _liftRest = Part("Lift")?.Position ?? Vector3.Zero;
+
+    public override void Animate(in ModelState s)
     {
-        var r = Root;
-        var team = TeamMat;
-        var glow = Glow;
-        Box(r, new Vector3(2.9f, 0.08f, 2.9f), new Vector3(0, 0.04f, 0), Palette.Mat(new Color(0.72f, 0.72f, 0.7f)));
-        var glass = Palette.Mat(new Color(0.2f, 0.34f, 0.46f), 0.22f, 0.45f);
-        Box(r, new Vector3(1.3f, 2.9f, 1.3f), new Vector3(-0.35f, 1.53f, -0.35f), glass);
-        for (int i = 0; i < 9; i++)
-            Box(r, new Vector3(1.34f, 0.04f, 1.34f), new Vector3(-0.35f, 0.4f + i * 0.32f, -0.35f), Palette.Mat(Palette.Concrete));
-        Box(r, new Vector3(1.36f, 0.16f, 1.36f), new Vector3(-0.35f, 3.03f, -0.35f), Palette.Mat(Palette.Concrete));
-        Box(r, new Vector3(0.9f, 0.18f, 0.9f), new Vector3(-0.35f, 3.18f, -0.35f), Palette.Mat(Palette.ConcreteDark));
-        Box(r, new Vector3(1.38f, 0.05f, 1.38f), new Vector3(-0.35f, 3.1f, -0.35f), glow);
-        Cyl(r, 0.02f, 0.02f, 0.4f, new Vector3(-0.35f, 3.42f, -0.35f), Palette.Mat(Palette.MetalLight), 6);
-        Box(r, new Vector3(1.0f, 0.65f, 1.7f), new Vector3(0.85f, 0.4f, 0.35f), Palette.Mat(Palette.Concrete));
-        Box(r, new Vector3(1.02f, 0.2f, 1.72f), new Vector3(0.85f, 0.5f, 0.35f), glass);
-        Box(r, new Vector3(1.04f, 0.06f, 1.74f), new Vector3(0.85f, 0.76f, 0.35f), team);
+        ModelKit.Grow(Root, s);
+        bool running = s.Complete && !s.OnStrike;
+        if (running) _lift = Mathf.Wrap(_lift + s.Dt, 0f, LiftCycle);
+        if (Part("Lift") is { } lift) lift.Position = _liftRest + Vector3.Up * LiftTravel * LiftHeight((_lift + Seed * 1.7f) / LiftCycle);
+        Show("Beacon", running && (s.Time + Seed * 0.31f) % 1.5f < 0.4f);
+        Show("lit", running);
+    }
+
+    /// <summary>0 at the bottom, 1 at the top: a pause at each end, a smooth ride in between.</summary>
+    private static float LiftHeight(float cycle)
+    {
+        float u = cycle - Mathf.Floor(cycle);
+        float ride = u < 0.5f ? Mathf.Clamp((u - 0.1f) / 0.35f, 0f, 1f) : 1f - Mathf.Clamp((u - 0.6f) / 0.35f, 0f, 1f);
+        return Mathf.SmoothStep(0f, 1f, ride);
     }
 }
