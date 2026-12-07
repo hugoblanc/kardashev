@@ -1,0 +1,134 @@
+using System;
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Sockets;
+using System.Threading;
+
+namespace Kardashev.Net.Transport;
+
+/// <summary>Host side of a direct TCP game: listens on a port, every accepted client becomes peer 1, 2, ...</summary>
+public sealed class TcpHostTransport : ITransport
+{
+    private static readonly TimeSpan DrainTimeout = TimeSpan.FromSeconds(2);
+
+    private readonly TcpListener _listener;
+    private readonly ConcurrentQueue<TransportEvent> _events = new();
+    private readonly ConcurrentDictionary<int, FramedConnection> _connections = new();
+    private readonly Thread _acceptor;
+    private int _nextPeer;
+    private volatile bool _disposed;
+
+    private TcpHostTransport(TcpListener listener)
+    {
+        _listener = listener;
+        _acceptor = new Thread(AcceptLoop) { IsBackground = true, Name = "net-accept" };
+    }
+
+    /// <summary>Listens on every interface, IPv4 and IPv6. Port 0 picks a free port (see <see cref="Port"/>).</summary>
+    public static TcpHostTransport Listen(int port)
+    {
+        var listener = new TcpListener(IPAddress.IPv6Any, port);
+        listener.Server.DualMode = true;
+        listener.Start();
+        var transport = new TcpHostTransport(listener);
+        transport._acceptor.Start();
+        return transport;
+    }
+
+    public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
+
+    public void Send(int peer, byte[] data)
+    {
+        if (_connections.TryGetValue(peer, out var c)) c.Send(data);
+    }
+
+    public bool TryReceive(out TransportEvent e)
+    {
+        if (!_events.TryDequeue(out e)) return false;
+        if (e.Kind == TransportEventKind.Disconnected) _connections.TryRemove(e.Peer, out _);
+        return true;
+    }
+
+    public void Disconnect(int peer)
+    {
+        if (_connections.TryGetValue(peer, out var c)) c.Close(DrainTimeout);
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _listener.Stop();
+        foreach (var c in _connections.Values) c.Close(DrainTimeout);
+    }
+
+    private void AcceptLoop()
+    {
+        while (!_disposed)
+        {
+            TcpClient client;
+            try { client = _listener.AcceptTcpClient(); }
+            catch (Exception e) when (e is SocketException or ObjectDisposedException or InvalidOperationException) { return; }
+            int peer = Interlocked.Increment(ref _nextPeer);
+            var connection = new FramedConnection(client, peer, _events);
+            _connections[peer] = connection;
+            // Connected must be queued before the reader can queue any Data from this peer.
+            _events.Enqueue(new TransportEvent(TransportEventKind.Connected, peer, []));
+            connection.Start();
+        }
+    }
+}
+
+/// <summary>Client side of a direct TCP game: one connection to the host, addressed as <see cref="Peers.Host"/>.</summary>
+public sealed class TcpClientTransport : ITransport
+{
+    private static readonly TimeSpan DrainTimeout = TimeSpan.FromSeconds(2);
+
+    private readonly ConcurrentQueue<TransportEvent> _events = new();
+    private readonly FramedConnection _connection;
+
+    private TcpClientTransport(TcpClient client)
+    {
+        _connection = new FramedConnection(client, Peers.Host, _events);
+        _events.Enqueue(new TransportEvent(TransportEventKind.Connected, Peers.Host, []));
+        _connection.Start();
+    }
+
+    /// <exception cref="TimeoutException">The host did not answer in time.</exception>
+    /// <exception cref="SocketException">The host refused the connection or the name does not resolve.</exception>
+    public static TcpClientTransport Connect(string host, int port, TimeSpan timeout)
+    {
+        var client = new TcpClient(AddressFamily.InterNetworkV6) { NoDelay = true };
+        client.Client.DualMode = true;
+        bool connected;
+        try
+        {
+            connected = client.ConnectAsync(host, port).Wait(timeout);
+        }
+        catch (AggregateException e) when (e.InnerException is SocketException se)
+        {
+            client.Dispose();
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(se);
+            throw;
+        }
+        if (!connected)
+        {
+            client.Dispose();
+            throw new TimeoutException($"No answer from {host}:{port} after {timeout.TotalSeconds:0}s.");
+        }
+        return new TcpClientTransport(client);
+    }
+
+    public void Send(int peer, byte[] data)
+    {
+        if (peer == Peers.Host) _connection.Send(data);
+    }
+
+    public bool TryReceive(out TransportEvent e) => _events.TryDequeue(out e);
+
+    public void Disconnect(int peer)
+    {
+        if (peer == Peers.Host) _connection.Close(DrainTimeout);
+    }
+
+    public void Dispose() => _connection.Close(DrainTimeout);
+}

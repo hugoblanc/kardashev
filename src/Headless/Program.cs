@@ -5,11 +5,17 @@ using Kardashev.Sim.Commands;
 
 // Headless bot-vs-bot matches: the fast feedback loop for engine, balance and AI work.
 // Usage: dotnet run --project src/Headless -c Release -- [--seed N] [--minutes M] [--size S] [--games G] [--quiet]
+// Network, replay and desync tools: see NetPlay (--host, --join, --replay, --diff).
 var opts = new Dictionary<string, string>();
 for (int i = 0; i < args.Length; i++)
 {
     if (!args[i].StartsWith("--")) continue;
     opts[args[i][2..]] = i + 1 < args.Length && !args[i + 1].StartsWith("--") ? args[++i] : "true";
+}
+if (Kardashev.Headless.NetPlay.Handles(opts))
+{
+    Environment.ExitCode = Kardashev.Headless.NetPlay.Run(opts, args);
+    return;
 }
 ulong seed = ulong.Parse(opts.GetValueOrDefault("seed", "1"));
 int minutes = int.Parse(opts.GetValueOrDefault("minutes", "40"));

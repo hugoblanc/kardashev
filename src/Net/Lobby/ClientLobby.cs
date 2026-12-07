@@ -1,0 +1,66 @@
+using System.Collections.Generic;
+using Kardashev.Net.Protocol;
+using Kardashev.Net.Transport;
+using Kardashev.Sim.Content;
+
+namespace Kardashev.Net.Lobby;
+
+public enum ClientLobbyState { Connecting, WaitingForStart, Started, Rejected, Lost }
+
+/// <summary>
+/// Client side of the handshake: says hello with its protocol version and content fingerprint,
+/// then waits for the host's match or refusal.
+/// </summary>
+public sealed class ClientLobby
+{
+    private readonly ITransport _transport;
+    private readonly HelloMessage _hello;
+
+    public ClientLobby(ITransport transport, GameContent content, string name, int protocolVersion = MessageCodec.ProtocolVersion)
+    {
+        _transport = transport;
+        _hello = new HelloMessage(protocolVersion, ContentFingerprint.Compute(content), name);
+    }
+
+    public ClientLobbyState State { get; private set; } = ClientLobbyState.Connecting;
+    /// <summary>Why the host refused us, in French for the player.</summary>
+    public string? RejectReason { get; private set; }
+    public LobbyResult? Result { get; private set; }
+
+    public void Poll()
+    {
+        // Stops right after Start: what follows belongs to the lockstep session.
+        while (State is ClientLobbyState.Connecting or ClientLobbyState.WaitingForStart && _transport.TryReceive(out var e))
+        {
+            switch (e.Kind)
+            {
+                case TransportEventKind.Connected:
+                    _transport.Send(Peers.Host, MessageCodec.Encode(_hello));
+                    State = ClientLobbyState.WaitingForStart;
+                    break;
+                case TransportEventKind.Disconnected:
+                    State = ClientLobbyState.Lost;
+                    break;
+                case TransportEventKind.Data:
+                    OnMessage(MessageCodec.TryDecode(e.Data));
+                    break;
+            }
+        }
+    }
+
+    private void OnMessage(NetMessage? message)
+    {
+        switch (message)
+        {
+            case RejectMessage m:
+                RejectReason = m.Reason;
+                State = ClientLobbyState.Rejected;
+                break;
+            case StartMessage m:
+                m.Match.Validate();
+                Result = new LobbyResult(m.Match, m.Seat, _transport, new Dictionary<int, int> { [Peers.Host] = 0 });
+                State = ClientLobbyState.Started;
+                break;
+        }
+    }
+}
