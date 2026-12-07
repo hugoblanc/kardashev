@@ -66,7 +66,7 @@ public sealed partial class MatchScene : Node3D
         Camera = new RtsCamera { Name = "Camera", MapSize = new Vector2(_sim.Map.Width, _sim.Map.Height) };
         AddChild(Camera);
         var hq = _sim.Entities.First(e => e.Owner == LocalPlayer && e.Kind == EntityKind.Building);
-        Camera.LookAtPoint(SimBridge.ToWorld(hq.Position) + new Vector3(2, 0, 3));
+        Camera.LookAtPoint(SimBridge.ToWorld(hq.Position) + new Vector3(3, 0, 4));
         Camera.SetZoom(24f);
         Camera.EdgeScroll = !_options.Autoplay;
         _directorTarget = Camera.Focus;
@@ -165,7 +165,7 @@ public sealed partial class MatchScene : Node3D
             _directorTimer = 1.5;
             if (FightFocus() is { } fight) _directorTarget = fight;
             else if (_sim.Entities.FirstOrDefault(e => e.Owner == LocalPlayer && e.Kind == EntityKind.Building && _sim.BuildingDef(e).IsHeadquarters) is { } hq)
-                _directorTarget = SimBridge.ToWorld(hq.Position) + new Vector3(3, 0, 4);
+                _directorTarget = SimBridge.ToWorld(hq.Position) + new Vector3(2, 0, 1);
         }
         Camera.LookAtPoint(Camera.Focus.Lerp(_directorTarget, 1f - Mathf.Exp(-(float)delta * 2.5f)));
     }

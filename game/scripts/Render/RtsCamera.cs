@@ -18,6 +18,8 @@ public sealed partial class RtsCamera : Node3D
     /// <summary>Asked for each pan key's logical keycode: true means that key is busy with a command right now.</summary>
     public Func<Key, bool>? IsKeyReserved { get; set; }
     public Vector2 MapSize { get; set; } = new(96, 96);
+    /// <summary>Fraction of the camera distance: the bottom HUD hides about a quarter of the screen.</summary>
+    public float HudCompensation { get; set; } = 0.09f;
 
     private float _distance = 26f;
     private float _targetDistance = 26f;
@@ -106,7 +108,8 @@ public sealed partial class RtsCamera : Node3D
     private void ApplyTransform()
     {
         if (Camera == null) return;
-        Position = _focus;
+        // Aim a little in front of the focus so it sits in the middle of the area left free by the HUD.
+        Position = _focus + new Vector3(0, 0, _distance * HudCompensation);
         float pitch = Mathf.DegToRad(PitchDegrees);
         Camera.Position = new Vector3(0, Mathf.Sin(pitch) * _distance, Mathf.Cos(pitch) * _distance);
         Camera.RotationDegrees = new Vector3(-PitchDegrees, 0, 0);

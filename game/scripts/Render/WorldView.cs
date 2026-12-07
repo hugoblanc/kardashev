@@ -130,11 +130,11 @@ public sealed partial class WorldView : Node3D
         (Color color, float width, float life) style = from.Key switch
         {
             "worker" => (new Color(1f, 0.9f, 0.6f), 0f, 0.1f),
-            "infantry" => (new Color(1f, 0.85f, 0.35f), 0.035f, 0.09f),
-            "tank" => (new Color(1f, 0.55f, 0.2f), 0.08f, 0.14f),
-            "drone" => (new Color(0.4f, 0.95f, 1f), 0.045f, 0.1f),
-            "artillery" => (new Color(1f, 0.45f, 0.15f), 0.11f, 0.22f),
-            _ => (new Color(0.5f, 0.85f, 1f), 0.05f, 0.12f),
+            "infantry" => (new Color(1f, 0.85f, 0.35f), 0.04f, 0.16f),
+            "tank" => (new Color(1f, 0.55f, 0.2f), 0.09f, 0.22f),
+            "drone" => (new Color(0.4f, 0.95f, 1f), 0.05f, 0.16f),
+            "artillery" => (new Color(1f, 0.45f, 0.15f), 0.12f, 0.3f),
+            _ => (new Color(0.5f, 0.85f, 1f), 0.06f, 0.18f),
         };
         if (style.width > 0)
         {
@@ -151,6 +151,11 @@ public sealed partial class WorldView : Node3D
             beam.LookAt(target, Mathf.Abs((target - start).Normalized().Y) > 0.99f ? Vector3.Right : Vector3.Up);
             beam.Scale = new Vector3(1, 1, len);
             AddEffect(beam, style.life, (fx, t) => fx.Node.Scale = new Vector3(1 - t, 1 - t, fx.Node.Scale.Z));
+        }
+        if (style.width > 0)
+        {
+            var muzzle = Flash(start, style.color, style.width * 2.2f);
+            AddEffect(muzzle, 0.08f, (fx, t) => fx.Node.Scale = Vector3.One * (1f - t));
         }
         var flash = Flash(target, style.color, from.Key == "artillery" ? 0.45f : 0.16f);
         AddEffect(flash, style.life * 1.6f, (fx, t) => fx.Node.Scale = Vector3.One * (0.6f + t));
