@@ -267,7 +267,7 @@ public sealed partial class Simulation
             else if (e.Kind == EntityKind.Building && e.IsComplete)
             {
                 var d = BuildingDef(e);
-                p.PopCap += d.PopProvided;
+                p.PopCap += BuildingPop(p.Index, d);
                 AddBuildingEnergy(p, e, d);
                 if (d.IsHeadquarters) p.Home ??= e.Position;
             }

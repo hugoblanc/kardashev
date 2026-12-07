@@ -18,7 +18,7 @@ public sealed partial class Simulation
             var player = _players[b.Owner];
             if (def.Damage > 0) UpdateBuildingDefense(b, def);
             if (b.IsOnStrike(Tick)) continue;
-            if (def.FuelCentiPerSecond > 0) PayFuel(player, def);
+            if (def.FuelCentiPerSecond > 0) PayFuel(player, player.Scale(Stat.FossilFuel, def.FuelCentiPerSecond));
 
             if (def.CreditsPerSecond > 0)
             {
@@ -36,7 +36,7 @@ public sealed partial class Simulation
     {
         var unit = Content.Units[b.ProductionQueue[0]];
         var total = Fix.FromInt(unit.TrainTicks);
-        if (b.ProductionProgress < total) b.ProductionProgress += player.Scale(Stat.UnitProductionSpeed, player.EnergyRatio);
+        if (b.ProductionProgress < total) b.ProductionProgress += player.Scale(Stat.UnitProductionSpeed, player.EnergyRatio) * MilitaryPercent(player, unit) / 100;
         if (b.ProductionProgress < total) return;
 
         if (player.PopUsed + unit.Pop > player.PopCap)
@@ -63,9 +63,13 @@ public sealed partial class Simulation
         }
     }
 
+    /// <summary>Combat units also follow the military production upgrades; workers do not.</summary>
+    private static int MilitaryPercent(PlayerState player, UnitDef unit) =>
+        unit.Damage > 0 && !unit.CanGather ? player.Percent(Stat.MilitaryProductionSpeed) : 100;
+
     /// <summary>Fossil plants burn fuel: an empty treasury does not stop them, it just stays at zero.</summary>
-    private static void PayFuel(PlayerState player, BuildingDef def) =>
-        player.Credits = Fix.Max(Fix.Zero, player.Credits - Fix.Ratio(def.FuelCentiPerSecond, 100 * TicksPerSecond));
+    private static void PayFuel(PlayerState player, int centiPerSecond) =>
+        player.Credits = Fix.Max(Fix.Zero, player.Credits - Fix.Ratio(centiPerSecond, 100 * TicksPerSecond));
 
     private Entity? EntityAtTile(int x, int y) => Map.InBounds(x, y) ? Get(Map.GetOccupant(x, y)) : null;
 

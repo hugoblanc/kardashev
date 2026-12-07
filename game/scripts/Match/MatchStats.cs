@@ -101,7 +101,8 @@ public sealed class MatchStats
                 break;
             case SimEventType.ResearchCompleted:
                 var tech = _sim.Content.Techs[ev.C];
-                if (tech.Tag != EthicsTag.Neutral) _choices.Add(new(s, ev.B, tech.Name, tech.Tag));
+                // Building upgrades weigh through Cohesion only: nine of them would drown the decrees and the climate in the verdict.
+                if (tech.Tag != EthicsTag.Neutral && !tech.IsUpgrade) _choices.Add(new(s, ev.B, tech.Name, tech.Tag));
                 break;
             case SimEventType.DecreeChanged:
                 var decree = _sim.Content.Decrees[ev.C];
