@@ -17,7 +17,7 @@ public sealed partial class CommandButton : Button
     {
         Slot = slot;
         OnUse = onUse;
-        CustomMinimumSize = new Vector2(60, 60);
+        CustomMinimumSize = CommandGrid.ButtonSize;
         TooltipText = tooltip;
         FocusMode = FocusModeEnum.None;
         ClipContents = true;
@@ -31,12 +31,12 @@ public sealed partial class CommandButton : Button
                 MouseFilter = MouseFilterEnum.Ignore,
             };
             tr.SetAnchorsPreset(LayoutPreset.FullRect);
-            tr.OffsetLeft = 6; tr.OffsetRight = -6; tr.OffsetTop = 2; tr.OffsetBottom = cost.Length > 0 ? -14 : -4;
+            tr.OffsetLeft = 5; tr.OffsetRight = -5; tr.OffsetTop = 3; tr.OffsetBottom = cost.Length > 0 ? -13 : -4;
             AddChild(tr);
         }
         else
         {
-            var g = UiTheme.Label(glyph, 24, UiTheme.Text, true);
+            var g = UiTheme.Label(glyph, 22, UiTheme.Text, true);
             g.HorizontalAlignment = HorizontalAlignment.Center;
             g.VerticalAlignment = VerticalAlignment.Center;
             g.SetAnchorsPreset(LayoutPreset.FullRect);
@@ -55,10 +55,10 @@ public sealed partial class CommandButton : Button
 
         // Cost line in BBCode: each amount in the colour of its resource in the top bar.
         _cost = new RichTextLabel { BbcodeEnabled = true, Text = $"[center]{cost}[/center]", ScrollActive = false, FitContent = false, AutowrapMode = TextServer.AutowrapMode.Off };
-        _cost.AddThemeFontSizeOverride("normal_font_size", 11);
+        _cost.AddThemeFontSizeOverride("normal_font_size", 10);
         _cost.AddThemeFontOverride("normal_font", UiTheme.Bold);
         _cost.SetAnchorsPreset(LayoutPreset.BottomWide);
-        _cost.OffsetTop = -16;
+        _cost.OffsetTop = -15;
         _cost.OffsetBottom = 0;
         _cost.MouseFilter = MouseFilterEnum.Ignore;
         AddChild(_cost);

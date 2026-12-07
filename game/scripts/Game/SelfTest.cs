@@ -26,7 +26,14 @@ public sealed partial class SelfTest : Node
         _screenshot = screenshot;
     }
 
-    public override void _Ready() => _ = Run();
+    /// <summary>Canvas (1600 x 900 virtual) to window pixels: synthetic events are read in window pixels, like a real mouse.</summary>
+    private static Transform2D _toWindow = Transform2D.Identity;
+
+    public override void _Ready()
+    {
+        _toWindow = GetViewport().GetFinalTransform();
+        _ = Run();
+    }
 
     private PlayerInput In => _match.PlayerInput;
     private Kardashev.Sim.Simulation Sim => _match.Sim;
@@ -344,12 +351,16 @@ public sealed partial class SelfTest : Node
         Check(w.Order == OrderKind.Move && (w.TargetPos.TileX - (int)dest.X) is >= -1 and <= 1, "clic droit sur la minicarte : déplacement");
 
         var focus = _match.Camera.Focus;
-        var m0 = new Vector2(800, 380);
+        var m0 = _toWindow * new Vector2(800, 380);
+        var m1 = _toWindow * new Vector2(680, 380);
         Send(new InputEventMouseButton { Position = m0, GlobalPosition = m0, ButtonIndex = MouseButton.Middle, Pressed = true });
-        Send(new InputEventMouseMotion { Position = m0 + new Vector2(-120, 0), GlobalPosition = m0 + new Vector2(-120, 0), Relative = new Vector2(-120, 0) });
-        Send(new InputEventMouseButton { Position = m0 + new Vector2(-120, 0), GlobalPosition = m0, ButtonIndex = MouseButton.Middle, Pressed = false });
+        Send(new InputEventMouseMotion { Position = m1, GlobalPosition = m1, Relative = m1 - m0, ButtonMask = MouseButtonMask.Middle });
+        await Frames(1);
+        Send(new InputEventMouseButton { Position = m1, GlobalPosition = m1, ButtonIndex = MouseButton.Middle, Pressed = false });
         await Frames(2);
         Check(_match.Camera.Focus.X > focus.X + 2f, "clic molette glissé : fait défiler la carte");
+
+        await Tooltips(w);
 
         Key(Godot.Key.F1);
         await Frames(10);
@@ -358,6 +369,48 @@ public sealed partial class SelfTest : Node
         Key(Godot.Key.F1);
         await Frames(2);
         Check(!Hud.HelpVisible, "F1 : referme l'aide");
+    }
+
+    /// <summary>Hover texts: the credits breakdown in the top bar and the fusion plant's build button.</summary>
+    private async Task Tooltips(Entity worker)
+    {
+        await Frames(35); // tooltips refresh twice a second
+        var credits = FindControl(Hud, c => c.TooltipText.StartsWith("Crédits"));
+        Check(credits != null && credits.TooltipText.Contains("Impôt de base") && credits.TooltipText.Contains("Centres d'affaires")
+              && credits.TooltipText.Contains("Fiscalité") && credits.TooltipText.Contains("Combustible"), "infobulle Crédits : sources, décret et combustible");
+        Check(FindControl(Hud, c => c.TooltipText.StartsWith("Nourriture")) != null && FindControl(Hud, c => c.TooltipText.StartsWith("Énergie")) != null,
+              "infobulles des autres ressources");
+        if (credits != null)
+        {
+            var at = credits.GetGlobalRect().GetCenter();
+            Move(at + new Vector2(-2, 0));
+            Move(at);
+            await Frames(70);
+            Save(Shot("infobulle-credits"));
+        }
+
+        Click(Screen(worker));
+        await Frames(3);
+        var fusion = Hud.Buttons.FirstOrDefault(b => b.Slot == Kardashev.Client.Ui.CommandGrid.SlotOf["fusion"]);
+        Check(fusion != null && fusion.TooltipText.Contains("Centrale à fusion") && fusion.TooltipText.Contains("Fusion compacte") && fusion.Disabled,
+              "bouton de la centrale à fusion : nom, prérequis technologique, grisé");
+        if (fusion != null)
+        {
+            var at = fusion.GetGlobalRect().GetCenter();
+            Move(at + new Vector2(-2, 0));
+            Move(at);
+            await Frames(70);
+            Save(Shot("infobulle-fusion"));
+            Move(new Vector2(700, 300));
+        }
+    }
+
+    private static Control? FindControl(Node root, System.Func<Control, bool> match)
+    {
+        if (root is Control c && match(c)) return c;
+        foreach (var child in root.GetChildren())
+            if (FindControl(child, match) is { } found) return found;
+        return null;
     }
 
     private static Button? FindButton(Node root, System.Func<Button, bool> match, int index)
@@ -429,16 +482,24 @@ public sealed partial class SelfTest : Node
 
     private static void Send(InputEvent e) => Input.ParseInputEvent(e);
 
-    private static void Move(Vector2 p) => Send(new InputEventMouseMotion { Position = p, GlobalPosition = p });
+    private static void Move(Vector2 p)
+    {
+        p = _toWindow * p;
+        Send(new InputEventMouseMotion { Position = p, GlobalPosition = p });
+    }
 
     private static void Press(Vector2 p, MouseButton button = MouseButton.Left, bool shift = false, bool ctrl = false)
     {
         Move(p);
+        p = _toWindow * p;
         Send(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = button, Pressed = true, ShiftPressed = shift, CtrlPressed = ctrl });
     }
 
-    private static void Release(Vector2 p, MouseButton button = MouseButton.Left, bool shift = false, bool ctrl = false) =>
+    private static void Release(Vector2 p, MouseButton button = MouseButton.Left, bool shift = false, bool ctrl = false)
+    {
+        p = _toWindow * p;
         Send(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = button, Pressed = false, ShiftPressed = shift, CtrlPressed = ctrl });
+    }
 
     private static void Click(Vector2 p, bool shift = false, bool ctrl = false)
     {

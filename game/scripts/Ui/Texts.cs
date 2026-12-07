@@ -21,12 +21,13 @@ public static class Texts
         ["housing"] = "Loge 10 habitants de plus.",
         ["farm"] = "Source de nourriture inépuisable, 3 ouvriers à la fois.",
         ["mine"] = "Dépôt de matériaux à placer près des gisements et des forêts.",
-        ["thermal"] = "Beaucoup d'énergie, bon marché, mais réchauffe le climat.",
+        ["thermal"] = "Beaucoup d'énergie, bon marché, mais brûle du combustible payé en Crédits et réchauffe le climat.",
         ["solar"] = "Énergie propre, plus chère et moins puissante.",
-        ["business"] = "Produit des crédits en continu.",
+        ["business"] = "Produit des Crédits en continu (+2/s), consomme de l'énergie.",
         ["barracks"] = "Forme les fantassins.",
         ["factory"] = "Forme blindés, drones et artillerie.",
-        ["spaceport"] = "Première étape vers l'âge planétaire.",
+        ["spaceport"] = "Première étape vers l'âge planétaire : lancements de satellites et Projet planétaire.",
+        ["fusion"] = "Énorme production d'énergie propre, sans combustible ni CO2. Débloquée par la technologie Fusion compacte.",
         ["worker"] = "Récolte, construit et répare.",
         ["infantry"] = "Polyvalent, efficace contre les drones.",
         ["tank"] = "Lourd, écrase l'infanterie.",
@@ -54,6 +55,12 @@ public static class Texts
         ResourceKind.Materials => "matériaux",
         _ => "crédits",
     };
+
+    /// <summary>A number the French way: 0,6 rather than 0.6.</summary>
+    public static string Number(double v, string format = "0.#") =>
+        v.ToString(format, System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',');
+
+    public static string Signed(double v) => System.Math.Abs(v) < 0.05 ? "0" : (v > 0 ? "+" : "-") + Number(System.Math.Abs(v));
 
     public static string CostText(Cost c)
     {

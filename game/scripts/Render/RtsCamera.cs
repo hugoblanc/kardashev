@@ -85,6 +85,8 @@ public sealed partial class RtsCamera : Node3D
     public override void _Process(double delta)
     {
         float dt = (float)delta;
+        // The release may happen over the HUD and never reach us.
+        if (_dragPan && !Input.IsMouseButtonPressed(MouseButton.Middle)) _dragPan = false;
         var move = Vector2.Zero;
         if (KeyboardEnabled)
         {

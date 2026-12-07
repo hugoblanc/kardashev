@@ -15,7 +15,7 @@ public static class ModelFactory
     public static float HeightOf(string key) => key switch
     {
         "hq" => 2.9f, "housing" => 2.1f, "farm" => 1.2f, "mine" => 1.9f, "thermal" => 2.4f,
-        "solar" => 0.8f, "business" => 3.5f, "barracks" => 1.6f, "factory" => 2.0f, "spaceport" => 3.4f,
+        "solar" => 0.8f, "fusion" => 2.3f, "business" => 3.5f, "barracks" => 1.6f, "factory" => 2.0f, "spaceport" => 3.4f,
         "worker" => 0.85f, "infantry" => 0.95f, "tank" => 0.8f, "drone" => 1.9f, "artillery" => 0.95f,
         "forest" => 1.4f, "ore" => 0.8f,
         _ => 1f,
@@ -34,6 +34,7 @@ public static class ModelFactory
             case "mine": Mine(root, team); break;
             case "thermal": Thermal(root, team); break;
             case "solar": Solar(root, team); break;
+            case "fusion": Fusion(root, team, glow); break;
             case "business": Business(root, team, glow); break;
             case "barracks": Barracks(root, team, glow); break;
             case "factory": Factory(root, team, glow); break;
@@ -162,6 +163,28 @@ public static class ModelFactory
         Cyl(r, 0.08f, 0.12f, 2.1f, new Vector3(1.15f, 1.1f, -0.1f), concrete, 10);
         Cyl(r, 0.085f, 0.09f, 0.25f, new Vector3(1.15f, 1.95f, -0.1f), team, 10);
         Smoke(r, new Vector3(1.15f, 2.2f, -0.1f), new Color(0.35f, 0.35f, 0.37f, 0.5f), 0.18f);
+    }
+
+    /// <summary>A tokamak hall: white dome over a glowing plasma ring, team-coloured service block and heat exchangers.</summary>
+    private static void Fusion(Node3D r, Material team, Material glow)
+    {
+        var concrete = Palette.Mat(Palette.Concrete);
+        Box(r, new Vector3(2.9f, 0.08f, 2.9f), new Vector3(0, 0.04f, 0), Palette.Mat(Palette.ConcreteDark));
+        Cyl(r, 1.05f, 1.15f, 0.9f, new Vector3(-0.2f, 0.53f, -0.15f), concrete, 24);
+        Hemisphere(r, 1.05f, new Vector3(-0.2f, 0.98f, -0.15f), Palette.Mat(new Color(0.92f, 0.93f, 0.95f), 0.35f));
+        var ring = new MeshInstance3D
+        {
+            Mesh = CachedTorus(1.1f, 1.32f), Position = new Vector3(-0.2f, 1.02f, -0.15f),
+            MaterialOverride = Palette.Mat(new Color(0.35f, 0.8f, 1f), 0.3f, 0f, 2.4f),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        };
+        r.AddChild(ring);
+        Cyl(r, 0.08f, 0.08f, 0.5f, new Vector3(-0.2f, 2.2f, -0.15f), Palette.Mat(Palette.MetalLight), 8);
+        Sphere(r, 0.11f, new Vector3(-0.2f, 2.48f, -0.15f), glow, 10, 6);
+        Box(r, new Vector3(0.9f, 0.75f, 0.7f), new Vector3(0.85f, 0.45f, 0.95f), Palette.Mat(Palette.MetalLight));
+        Box(r, new Vector3(0.94f, 0.12f, 0.74f), new Vector3(0.85f, 0.86f, 0.95f), team);
+        foreach (var x in new[] { 0.75f, 1.1f })
+            Cyl(r, 0.14f, 0.16f, 0.7f, new Vector3(x, 0.43f, -0.95f), Palette.Mat(Palette.Metal), 12);
     }
 
     private static void Solar(Node3D r, Material team)

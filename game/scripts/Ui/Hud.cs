@@ -28,6 +28,11 @@ public sealed partial class Hud : Control
     private Label _food = null!, _materials = null!, _credits = null!, _pop = null!, _energy = null!, _climate = null!, _clock = null!, _speed = null!;
     private VBoxContainer _info = null!;
     private GridContainer _commands = null!;
+    private HBoxContainer _orders = null!;
+    private Control _ordersRule = null!;
+    private Control _foodBox = null!, _materialsBox = null!, _creditsBox = null!, _popBox = null!, _energyBox = null!, _climateBox = null!;
+    private readonly ResourceRates _rates = new();
+    private double _tooltipTimer;
     private VBoxContainer _messages = null!;
     private readonly List<CommandButton> _buttons = new();
     private string _selectionSignature = "";
@@ -89,13 +94,13 @@ public sealed partial class Hud : Control
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 26);
         bar.AddChild(row);
-        _food = Resource(row, "Nourriture", UiTheme.Food);
-        _materials = Resource(row, "Matériaux", UiTheme.Materials);
-        _credits = Resource(row, "Crédits", UiTheme.Credits);
+        (_food, _foodBox) = Resource(row, "Nourriture", UiTheme.Food);
+        (_materials, _materialsBox) = Resource(row, "Matériaux", UiTheme.Materials);
+        (_credits, _creditsBox) = Resource(row, "Crédits", UiTheme.Credits);
         row.AddChild(Separator());
-        _pop = Resource(row, "Population", new Color(0.8f, 0.85f, 0.95f));
-        _energy = Resource(row, "Énergie", UiTheme.Energy);
-        _climate = Resource(row, "Climat", new Color(1f, 0.55f, 0.35f));
+        (_pop, _popBox) = Resource(row, "Population", new Color(0.8f, 0.85f, 0.95f));
+        (_energy, _energyBox) = Resource(row, "Énergie", UiTheme.Energy);
+        (_climate, _climateBox) = Resource(row, "Climat", new Color(1f, 0.55f, 0.35f));
         row.AddChild(Separator());
         _clock = UiTheme.Label("00:00", 16, UiTheme.Text, true);
         row.AddChild(_clock);
@@ -123,9 +128,10 @@ public sealed partial class Hud : Control
         return s;
     }
 
-    private static Label Resource(HBoxContainer row, string name, Color color)
+    /// <summary>One resource of the top bar; the whole box shows a tooltip (see <see cref="ResourceTips"/>).</summary>
+    private static (Label, Control) Resource(HBoxContainer row, string name, Color color)
     {
-        var box = new HBoxContainer();
+        var box = new HBoxContainer { MouseFilter = MouseFilterEnum.Stop, MouseDefaultCursorShape = CursorShape.Help };
         box.AddThemeConstantOverride("separation", 7);
         var dot = new Panel { CustomMinimumSize = new Vector2(10, 10), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         var ds = new StyleBoxFlat { BgColor = color };
@@ -136,7 +142,7 @@ public sealed partial class Hud : Control
         var value = UiTheme.Label("0", 16, UiTheme.Text, true);
         box.AddChild(value);
         row.AddChild(box);
-        return value;
+        return (value, box);
     }
 
     private void BuildBottom(WorldView world, RtsCamera camera)
@@ -166,12 +172,25 @@ public sealed partial class Hud : Control
         _info.AddThemeConstantOverride("separation", 6);
         infoPanel.AddChild(_info);
 
-        var cmdPanel = new PanelContainer { CustomMinimumSize = new Vector2(CommandGrid.Columns * 60 + 4 * 6 + 26, 0) };
+        // Constructions and production on top, unit orders below a rule. Everything fits the panel at
+        // 1600 x 900 virtual pixels (the canvas never gets smaller); the scroll is only a last resort.
+        float gridWidth = CommandGrid.Columns * CommandGrid.ButtonSize.X + (CommandGrid.Columns - 1) * CommandGrid.Gap;
+        var cmdPanel = new PanelContainer { CustomMinimumSize = new Vector2(gridWidth + 24, 0) };
         bottom.AddChild(cmdPanel);
+        var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, VerticalScrollMode = ScrollContainer.ScrollMode.Auto };
+        cmdPanel.AddChild(scroll);
+        var col = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        col.AddThemeConstantOverride("separation", 6);
+        scroll.AddChild(col);
         _commands = new GridContainer { Columns = CommandGrid.Columns };
-        _commands.AddThemeConstantOverride("h_separation", 6);
-        _commands.AddThemeConstantOverride("v_separation", 6);
-        cmdPanel.AddChild(_commands);
+        _commands.AddThemeConstantOverride("h_separation", CommandGrid.Gap);
+        _commands.AddThemeConstantOverride("v_separation", CommandGrid.Gap);
+        col.AddChild(_commands);
+        _ordersRule = new ColorRect { Color = new Color(1, 1, 1, 0.10f), CustomMinimumSize = new Vector2(gridWidth, 1) };
+        col.AddChild(_ordersRule);
+        _orders = new HBoxContainer();
+        _orders.AddThemeConstantOverride("separation", CommandGrid.Gap);
+        col.AddChild(_orders);
     }
 
     private void BuildMessages()
@@ -283,7 +302,7 @@ public sealed partial class Hud : Control
             grid.AddChild(UiTheme.Label(what, 14, UiTheme.Text));
         }
         col.AddChild(grid);
-        var foot = UiTheme.Label("Les boutons de commande suivent la position des touches : rangées " + RowLabel(0) + ", " + RowLabel(5) + " et " + RowLabel(10) + ".   F1 : fermer", 13, UiTheme.TextDim);
+        var foot = UiTheme.Label("Les boutons suivent la position des touches : constructions sur " + RowLabel(0) + " et " + RowLabel(CommandGrid.Columns) + ", ordres sur " + RowLabel(CommandGrid.OrdersRow) + ".\nOuvrier sélectionné : ces touches construisent, la caméra défile aux flèches, aux bords ou au clic molette.   F1 : fermer", 13, UiTheme.TextDim);
         col.AddChild(foot);
         panel.AddChild(col);
         holder.AddChild(panel);
@@ -291,15 +310,15 @@ public sealed partial class Hud : Control
         _help = holder;
     }
 
-    private static string RowLabel(int first) => string.Join(" ", Enumerable.Range(first, 5).Select(CommandGrid.Label));
+    private static string RowLabel(int first) => string.Join(" ", Enumerable.Range(first, CommandGrid.Columns).Select(CommandGrid.Label));
 
     public static IEnumerable<(string Key, string What)> Shortcuts() =>
     [
         ("Maj + clic droit", "Ajouter un ordre à la file (drapeaux)"),
         ("Maj + pose", "Enchaîner plusieurs chantiers"),
-        ("A ou " + CommandGrid.Label(CommandGrid.AttackMoveSlot), "Attaque-déplacement"),
-        ("P ou " + CommandGrid.Label(CommandGrid.PatrolSlot), "Patrouille"),
-        ("S ou " + CommandGrid.Label(CommandGrid.StopSlot), "Stop (vide la file)"),
+        (CommandGrid.Label(CommandGrid.AttackMoveSlot) + " (A pour une armée)", "Attaque-déplacement"),
+        (CommandGrid.Label(CommandGrid.PatrolSlot) + " (ou P)", "Patrouille"),
+        (CommandGrid.Label(CommandGrid.StopSlot) + " (S pour une armée)", "Stop (vide la file)"),
         ("Ctrl + 0..9", "Créer un groupe"),
         ("0..9", "Rappeler (deux fois : centrer)"),
         ("Maj + 0..9", "Ajouter au groupe"),
@@ -320,7 +339,7 @@ public sealed partial class Hud : Control
         ("Clic molette", "Faire glisser la carte"),
         ("Clic droit minicarte", "Ordre de déplacement"),
         ("F3", "Pause (solo)"),
-        ("+ / -", "Vitesse du jeu (solo)"),
+        ("+ / - (AZERTY : = / ))", "Vitesse du jeu (solo)"),
         ("Échap", "Annuler / désélectionner"),
         ("F1", "Cette aide"),
     ];
@@ -342,6 +361,19 @@ public sealed partial class Hud : Control
         foreach (var b in _buttons) b.Refresh();
         UpdateIdleButtons();
         _pauseBanner.Visible = _driver.Paused;
+        _rates.Sample(_sim, _player);
+        _tooltipTimer -= delta;
+        if (_tooltipTimer <= 0)
+        {
+            _tooltipTimer = 0.5;
+            var tips = new ResourceTips(_sim, _player, _rates);
+            _foodBox.TooltipText = tips.Food();
+            _materialsBox.TooltipText = tips.Materials();
+            _creditsBox.TooltipText = tips.Credits();
+            _popBox.TooltipText = tips.Population();
+            _energyBox.TooltipText = tips.Energy();
+            _climateBox.TooltipText = tips.Climate();
+        }
         FadeMessages(delta);
         if (_sim.IsOver && _endScreen == null) ShowEndScreen();
     }
@@ -587,6 +619,8 @@ public sealed partial class Hud : Control
     private void RebuildCommands()
     {
         foreach (var c in _commands.GetChildren()) { _commands.RemoveChild(c); c.QueueFree(); }
+        foreach (var c in _orders.GetChildren()) { _orders.RemoveChild(c); c.QueueFree(); }
+        _ordersRule.Visible = false;
         _buttons.Clear();
         var list = _input.SelectedEntities.Where(e => e.Owner == _player).ToList();
         if (list.Count == 0) return;
@@ -610,7 +644,7 @@ public sealed partial class Hud : Control
                 if (!CommandGrid.SlotOf.TryGetValue(d.Key, out int slot) || grid[slot] != null) continue;
                 grid[slot] = new CommandButton(_icons.Get(d.Key, _player), "", slot, ShortCost(d.Cost), BuildTooltip(d, slot), _ => _input.StartBuild(d.Index))
                 {
-                    Blocker = () => !_sim.MeetsRequirements(_player, d) ? "Prérequis manquant" : !me.CanAfford(d.Cost) ? "Ressources insuffisantes" : null,
+                    Blocker = () => !_sim.MeetsRequirements(_player, d) ? MissingRequirement(d) : !me.CanAfford(d.Cost) ? "Ressources insuffisantes" : null,
                 };
             }
 
@@ -645,11 +679,20 @@ public sealed partial class Hud : Control
             grid[CommandGrid.PatrolSlot] = new CommandButton(null, "⇄", CommandGrid.PatrolSlot, "", $"Patrouille ({p} ou P, puis clic) : va-et-vient entre ici et le point, en combattant", _ => _input.BeginPatrol());
         }
 
-        int lastUsed = Array.FindLastIndex(grid, b => b != null);
-        for (int i = 0; i <= lastUsed; i++)
+        Fill(_commands, grid, 0, CommandGrid.OrdersRow);
+        Fill(_orders, grid, CommandGrid.OrdersRow, CommandGrid.Slots);
+        _ordersRule.Visible = _commands.GetChildCount() > 0 && _orders.GetChildCount() > 0;
+    }
+
+    /// <summary>Lays out slots [from, to) up to the last used one, with blanks so each button stays under its key.</summary>
+    private void Fill(Container into, CommandButton?[] grid, int from, int to)
+    {
+        int last = -1;
+        for (int i = from; i < to; i++) if (grid[i] != null) last = i;
+        for (int i = from; i <= last; i++)
         {
-            if (grid[i] is { } b) { _commands.AddChild(b); _buttons.Add(b); }
-            else _commands.AddChild(new Control { CustomMinimumSize = new Vector2(60, 60), MouseFilter = MouseFilterEnum.Ignore });
+            if (grid[i] is { } b) { into.AddChild(b); _buttons.Add(b); }
+            else into.AddChild(new Control { CustomMinimumSize = CommandGrid.ButtonSize, MouseFilter = MouseFilterEnum.Ignore });
         }
     }
 
@@ -677,17 +720,29 @@ public sealed partial class Hud : Control
         return string.Join(" ", parts);
     }
 
+    /// <summary>Hover text of a build button: role, cost, energy, income, prerequisites.</summary>
     private string BuildTooltip(BuildingDef d, int slot)
     {
         var sb = new StringBuilder();
-        sb.Append(d.Name).Append(" (").Append(CommandGrid.Label(slot)).Append(", Maj + clic : plusieurs)\n");
+        sb.Append(d.Name).Append("   (touche ").Append(CommandGrid.Label(slot)).Append(", Maj + clic : en poser plusieurs)\n");
+        if (Texts.Blurb.TryGetValue(d.Key, out var blurb)) sb.Append(blurb).Append('\n');
         sb.Append("Coût : ").Append(Texts.CostText(d.Cost)).Append('\n');
-        if (d.EnergyDelta != 0) sb.Append(d.EnergyDelta > 0 ? $"Produit {d.EnergyDelta} MW\n" : $"Consomme {-d.EnergyDelta} MW\n");
-        if (d.PopProvided > 0) sb.Append($"Population +{d.PopProvided}\n");
-        if (d.RequiresBuildings.Length > 0)
-            sb.Append("Nécessite : ").Append(string.Join(", ", d.RequiresBuildings.Select(k => _sim.Content.Buildings[k].Name))).Append('\n');
-        if (Texts.Blurb.TryGetValue(d.Key, out var blurb)) sb.Append(blurb);
+        if (d.EnergyDelta != 0) sb.Append(d.EnergyDelta > 0 ? $"Énergie : produit {d.EnergyDelta} MW\n" : $"Énergie : consomme {-d.EnergyDelta} MW\n");
+        if (d.CreditsPerSecond > 0) sb.Append($"Crédits : +{d.CreditsPerSecond}/s\n");
+        if (d.FuelCentiPerSecond > 0) sb.Append($"Combustible : -{Texts.Number(d.FuelCentiPerSecond / 100.0)} Crédit/s\n");
+        if (d.PopProvided > 0) sb.Append($"Population : +{d.PopProvided}\n");
+        if (d.EmissionsMilliDegPerMinute > 0) sb.Append("Émet du CO2 : réchauffe le climat\n");
+        var reqs = d.RequiresBuildings.Select(k => _sim.Content.Buildings[k].Name).ToList();
+        if (d.RequiresTech != null) reqs.Add("technologie " + _sim.Content.Techs[d.RequiresTech].Name);
+        if (reqs.Count > 0) sb.Append("Nécessite : ").Append(string.Join(", ", reqs)).Append('\n');
         return sb.ToString().TrimEnd();
+    }
+
+    private string MissingRequirement(BuildingDef d)
+    {
+        foreach (var k in d.RequiresBuildings)
+            if (!_sim.HasCompletedBuilding(_player, k)) return $"Nécessite : {_sim.Content.Buildings[k].Name}";
+        return d.RequiresTech != null ? $"Nécessite la technologie {_sim.Content.Techs[d.RequiresTech].Name}" : "Prérequis manquant";
     }
 
     private string TrainTooltip(UnitDef u, int slot)

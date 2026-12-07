@@ -262,7 +262,9 @@ public sealed partial class PlayerInput : Node
             if (Mode != InputMode.Normal) CancelMode(); else Selection.Clear();
             return true;
         }
-        if (code >= Key.Key0 && code <= Key.Key9) { GroupKey(code == Key.Key0 ? 10 : (int)(code - Key.Key0), ctrl, key.ShiftPressed); return true; }
+        // Digits by position: on AZERTY the unshifted key gives & é " ' ( ...
+        var digit = key.PhysicalKeycode is >= Key.Key0 and <= Key.Key9 ? key.PhysicalKeycode : code is >= Key.Key0 and <= Key.Key9 ? code : Key.None;
+        if (digit != Key.None) { GroupKey(digit == Key.Key0 ? 10 : (int)(digit - Key.Key0), ctrl, key.ShiftPressed); return true; }
         if (HotkeyHandler != null && !ctrl && HotkeyHandler(key)) return true;
         switch (code)
         {
@@ -279,9 +281,12 @@ public sealed partial class PlayerInput : Node
             case Key.Backspace: _camera.BackToPreviousView(); return true;
             case Key.F1: HelpToggled?.Invoke(); return true;
             case Key.F3 or Key.Pause: TogglePause(); return true;
-            case Key.Plus or Key.Equal or Key.KpAdd: ChangeSpeed(+1); return true;
-            case Key.Minus or Key.KpSubtract: ChangeSpeed(-1); return true;
+            case Key.Plus or Key.KpAdd: ChangeSpeed(+1); return true;
+            case Key.KpSubtract: ChangeSpeed(-1); return true;
         }
+        // The two keys right of the digits, by position: = and - on QWERTY, ) and = on AZERTY.
+        if (key.PhysicalKeycode == Key.Equal) { ChangeSpeed(+1); return true; }
+        if (key.PhysicalKeycode == Key.Minus) { ChangeSpeed(-1); return true; }
         // Same keys by position, for layouts where . and , need Shift (AZERTY).
         if (key.PhysicalKeycode == Key.Period) { SelectIdle(false, ctrl); return true; }
         if (key.PhysicalKeycode == Key.Comma) { SelectIdle(true, ctrl); return true; }
@@ -420,10 +425,17 @@ public sealed partial class PlayerInput : Node
         }
     }
 
-    /// <summary>A move order on a ground point (right click on the map or on the minimap).</summary>
+    /// <summary>A move order on a ground point (right click on the map or on the minimap); in attack-move or patrol mode, that order.</summary>
     public void OrderAt(Vector3 ground, bool shift)
     {
         var units = OwnUnitIds();
+        if (units.Length > 0 && Mode is InputMode.AttackMove or InputMode.Patrol)
+        {
+            var pos = SimBridge.ToFix(ground);
+            Submit(Mode == InputMode.Patrol ? Command.Patrol(_player, units, pos) : Command.AttackMove(_player, units, pos), shift);
+            if (!shift) CancelMode();
+            return;
+        }
         if (units.Length == 0)
         {
             foreach (var e in SelectedEntities)
