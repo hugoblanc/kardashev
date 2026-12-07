@@ -71,7 +71,12 @@ public sealed partial class Simulation
             }
             return;
         }
-        if (u.Path.Count == 0 && u.RepathCooldown == 0) RequestPath(u, u.TargetPos, 0);
+        if (u.Path.Count == 0 && u.RepathCooldown == 0)
+        {
+            RequestPath(u, u.TargetPos, 0);
+            // An unreachable goal gives an empty path: without a cooldown the full search ran every tick.
+            u.RepathCooldown = ChaseRepathTicks;
+        }
         if (FollowPath(u, def, u.TargetPos)) ResetOrderKeepCargo(u);
     }
 

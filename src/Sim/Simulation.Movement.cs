@@ -6,6 +6,9 @@ namespace Kardashev.Sim;
 
 public sealed partial class Simulation
 {
+    /// <summary>Diagnostics only: path searches and A* nodes expanded since the start (not part of the state).</summary>
+    public (long Searches, long Expanded) PathStats => (_pathfinder.Searches, _pathfinder.Expanded);
+
     private void RequestPath(Entity u, FixVec2 goal, int ignoreOccupant)
     {
         u.Path.Clear();

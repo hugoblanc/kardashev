@@ -36,19 +36,27 @@ internal static class PerfMode
         var commands = new List<Command>();
         var sw = new Stopwatch();
         int peakUnits = 0;
+        var slow = new List<(int Tick, double Ms, int Commands, int Searches, int Expanded)>();
         while (!sim.IsOver && sim.Tick < minutes * 60 * Simulation.TicksPerSecond)
         {
             commands.Clear();
             sw.Restart();
             foreach (var bot in bots) commands.AddRange(bot.Think(sim));
             botTimes.Add(sw.Elapsed.TotalMilliseconds);
+            var before = sim.PathStats;
             sw.Restart();
             sim.Step(commands);
             times.Add(sw.Elapsed.TotalMilliseconds);
+            var after = sim.PathStats;
+            if (sw.Elapsed.TotalMilliseconds > 5)
+                slow.Add((sim.Tick, sw.Elapsed.TotalMilliseconds, commands.Count, (int)(after.Searches - before.Searches), (int)(after.Expanded - before.Expanded)));
             if (sim.Tick % 1200 == 0) peakUnits = Math.Max(peakUnits, sim.Entities.Count(e => e.Kind == EntityKind.Unit));
         }
         Report("simulation", times);
         Report("4 bots", botTimes);
+        Console.WriteLine($"   A* : {sim.PathStats.Searches} recherches, {sim.PathStats.Expanded / Math.Max(1, sim.PathStats.Searches)} cases explorées en moyenne");
+        foreach (var t in slow.OrderByDescending(t => t.Ms).Take(8))
+            Console.WriteLine($"   tick lent {t.Tick}: {t.Ms:0.0} ms, {t.Commands} ordres, {t.Searches} recherches A*, {t.Expanded} cases explorées");
         Console.WriteLine($"   fin à {MatchRunner.Clock(sim.Tick / Simulation.TicksPerSecond)}, unités au pic (relevé par minute) {peakUnits}, " +
                           $"population finale {string.Join(" ", sim.Players.Select(p => p.PopUsed))}, hash={sim.ComputeHash():x16}");
     }
