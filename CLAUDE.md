@@ -52,6 +52,20 @@ dotnet run --project src/Headless -c Release -- --games 20 --minutes 40       # 
 
 Godot .NET : `/Applications/Godot_mono.app/Contents/MacOS/Godot` (version 4.7.2, lancer avec `DOTNET_ROOT` exporté).
 
+Client (`game/`), à lancer depuis la racine du dépôt après `dotnet build game/Game.csproj` :
+
+```sh
+GODOT=/Applications/Godot_mono.app/Contents/MacOS/Godot
+$GODOT --path game                                                    # menu principal
+$GODOT --path game --autostart --seed 3 --nation china                # partie directe
+$GODOT --path game --selftest /tmp/autotest.png                       # joue les contrôles, vérifie, capture
+$GODOT --path game --autoplay --fast 12 --sim-seconds 180 --screenshot /tmp/3min.png
+game/tools/captures.sh /tmp/captures                                  # toute la série de captures de contrôle
+```
+
+La boucle de match passe par `ICommandChannel` (`game/scripts/Match`) : la couche réseau lockstep s'y branche à la place de `LocalCommandChannel`.
+Le seul passage float vers `Fix` du client est `SimBridge.ToFix`.
+
 ## Conventions
 
 - Code en anglais, textes affichés au joueur en français.

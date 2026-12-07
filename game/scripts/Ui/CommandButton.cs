@@ -1,0 +1,70 @@
+using System;
+using Godot;
+
+namespace Kardashev.Client.Ui;
+
+/// <summary>A square HUD action: icon, hotkey letter, optional cost line, tooltip.</summary>
+public sealed partial class CommandButton : Button
+{
+    public Key Hotkey { get; }
+    public Action OnUse { get; }
+    public Func<string?>? Blocker { get; set; }
+    private readonly RichTextLabel _cost;
+
+    public CommandButton(Texture2D? icon, string glyph, Key hotkey, string cost, string tooltip, Action onUse)
+    {
+        Hotkey = hotkey;
+        OnUse = onUse;
+        CustomMinimumSize = new Vector2(60, 60);
+        TooltipText = tooltip;
+        FocusMode = FocusModeEnum.None;
+        ClipContents = true;
+        Pressed += () => OnUse();
+
+        if (icon != null)
+        {
+            var tr = new TextureRect
+            {
+                Texture = icon, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            tr.SetAnchorsPreset(LayoutPreset.FullRect);
+            tr.OffsetLeft = 6; tr.OffsetRight = -6; tr.OffsetTop = 2; tr.OffsetBottom = cost.Length > 0 ? -14 : -4;
+            AddChild(tr);
+        }
+        else
+        {
+            var g = UiTheme.Label(glyph, 24, UiTheme.Text, true);
+            g.HorizontalAlignment = HorizontalAlignment.Center;
+            g.VerticalAlignment = VerticalAlignment.Center;
+            g.SetAnchorsPreset(LayoutPreset.FullRect);
+            g.MouseFilter = MouseFilterEnum.Ignore;
+            AddChild(g);
+        }
+
+        if (hotkey != Key.None)
+        {
+            var hk = UiTheme.Label(hotkey == Key.Escape ? "Échap" : OS.GetKeycodeString(hotkey), 12, UiTheme.Accent, true);
+            hk.Position = new Vector2(5, 2);
+            hk.MouseFilter = MouseFilterEnum.Ignore;
+            AddChild(hk);
+        }
+
+        // Cost line in BBCode: each amount in the colour of its resource in the top bar.
+        _cost = new RichTextLabel { BbcodeEnabled = true, Text = $"[center]{cost}[/center]", ScrollActive = false, FitContent = false, AutowrapMode = TextServer.AutowrapMode.Off };
+        _cost.AddThemeFontSizeOverride("normal_font_size", 11);
+        _cost.AddThemeFontOverride("normal_font", UiTheme.Bold);
+        _cost.SetAnchorsPreset(LayoutPreset.BottomWide);
+        _cost.OffsetTop = -16;
+        _cost.OffsetBottom = 0;
+        _cost.MouseFilter = MouseFilterEnum.Ignore;
+        AddChild(_cost);
+    }
+
+    public void Refresh()
+    {
+        string? reason = Blocker?.Invoke();
+        Disabled = reason != null;
+        Modulate = Disabled ? new Color(1, 1, 1, 0.55f) : Colors.White;
+    }
+}

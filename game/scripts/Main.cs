@@ -1,0 +1,134 @@
+using System.Collections.Generic;
+using Godot;
+using Kardashev.Client.Game;
+using Kardashev.Client.Ui;
+
+namespace Kardashev.Client;
+
+/// <summary>
+/// Entry point: switches between the main menu and a match, and reads the command-line options
+/// used to check the game without a human (see <see cref="Usage"/>).
+/// </summary>
+public sealed partial class Main : Node
+{
+    public const string Usage =
+        "--autostart              lance directement une partie (graine 1)\n" +
+        "--seed N                 graine de carte\n" +
+        "--nation usa|china       pays du joueur\n" +
+        "--autoplay               un bot joue aussi le joueur humain\n" +
+        "--fast [X]               accélère la simulation (x8 par défaut)\n" +
+        "--reveal                 désactive le brouillard de guerre\n" +
+        "--screenshot F.png       capture la fenêtre puis quitte\n" +
+        "--frames N               ... après N images\n" +
+        "--sim-seconds S          ... après S secondes de jeu simulées\n" +
+        "--fight                  ... puis attend un combat visible et le cadre (avec --autoplay)\n" +
+        "--zoom D                 distance de la caméra\n" +
+        "--selftest F.png         joue les contrôles par événements simulés, vérifie, capture et quitte\n" +
+        "--foe-resigns-at S       l'IA abandonne à S secondes de jeu (teste l'écran de fin)";
+
+    private readonly Dictionary<string, string> _args = new();
+    private Node? _current;
+    private MatchScene? _match;
+    private int _frames;
+    private string? _screenshot;
+    private int _shotFrames = -1;
+    private double _shotSimSeconds = -1;
+    private int _settleFrames = -1;
+
+    public override void _Ready()
+    {
+        ParseArgs();
+        GetWindow().Title = "Kardashev";
+        GetWindow().MinSize = new Vector2I(1280, 720);
+        if (_args.ContainsKey("help")) GD.Print(Usage);
+        _screenshot = _args.GetValueOrDefault("screenshot");
+        if (_args.TryGetValue("frames", out var f)) _shotFrames = int.Parse(f);
+        if (_args.TryGetValue("sim-seconds", out var s)) _shotSimSeconds = double.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
+        if (_screenshot != null && _shotFrames < 0 && _shotSimSeconds < 0) _shotFrames = 120;
+
+        if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest")) StartMatch(_args.GetValueOrDefault("nation", "usa"), ulong.Parse(_args.GetValueOrDefault("seed", "1")));
+        else ShowMenu();
+    }
+
+    private void ParseArgs()
+    {
+        var all = new List<string>(OS.GetCmdlineArgs());
+        all.AddRange(OS.GetCmdlineUserArgs());
+        for (int i = 0; i < all.Count; i++)
+        {
+            if (!all[i].StartsWith("--")) continue;
+            string key = all[i][2..];
+            int eq = key.IndexOf('=');
+            if (eq > 0) { _args[key[..eq]] = key[(eq + 1)..]; continue; }
+            _args[key] = i + 1 < all.Count && !all[i + 1].StartsWith("--") ? all[++i] : "true";
+        }
+    }
+
+    private void ShowMenu()
+    {
+        Swap(null);
+        var menu = new MainMenu { Name = "Menu" };
+        menu.StartSolo += StartMatch;
+        AddChild(menu);
+        _current = menu;
+    }
+
+    private void StartMatch(string nation, ulong seed)
+    {
+        double speed = 1;
+        if (_args.TryGetValue("fast", out var fast)) speed = fast == "true" ? 8 : double.Parse(fast, System.Globalization.CultureInfo.InvariantCulture);
+        bool autoplay = _args.ContainsKey("autoplay");
+        var match = new MatchScene { Name = "Match" };
+        match.Setup(new MatchOptions
+        {
+            Seed = seed,
+            HumanNation = nation,
+            Autoplay = autoplay,
+            Speed = speed,
+            RevealMap = _args.ContainsKey("reveal"),
+            Director = autoplay,
+            FoeResignsAt = _args.TryGetValue("foe-resigns-at", out var r) ? double.Parse(r, System.Globalization.CultureInfo.InvariantCulture) : -1,
+        });
+        Swap(match);
+        match.Exit += () => CallDeferred(MethodName.ShowMenu);
+        if (_args.TryGetValue("zoom", out var z)) match.Camera.SetZoom(float.Parse(z, System.Globalization.CultureInfo.InvariantCulture));
+        if (_args.TryGetValue("selftest", out var shot)) match.AddChild(new SelfTest(match, shot == "true" ? "selftest.png" : shot));
+    }
+
+    private void Swap(Node? next)
+    {
+        _current?.QueueFree();
+        _current = next;
+        _match = next as MatchScene;
+        if (next != null) AddChild(next);
+    }
+
+    public override void _Process(double delta)
+    {
+        _frames++;
+        if (_screenshot == null) return;
+        if (_settleFrames < 0)
+        {
+            bool framesOk = _shotFrames < 0 || _frames >= _shotFrames;
+            bool simOk = _shotSimSeconds < 0 || (_match != null && _match.Sim.Tick >= _shotSimSeconds * Sim.Simulation.TicksPerSecond) || (_match?.Sim.IsOver ?? false);
+            if (!framesOk || !simOk) return;
+            // Let the picture settle at normal speed: camera on the action, effects alive.
+            if (_match != null && _shotSimSeconds >= 0)
+            {
+                // --fight: wait (up to two more minutes of game) for a fight to frame.
+                bool waitFight = _args.ContainsKey("fight") &&!_match.Sim.IsOver && _match.Sim.Tick < (_shotSimSeconds + 120) * Sim.Simulation.TicksPerSecond;
+                if (!_match.SnapDirector() && waitFight) return;
+                _match.Driver.Speed = 1;
+                _settleFrames = 40;
+            }
+            else _settleFrames = 0;
+        }
+        if (_settleFrames-- > 0) return;
+        var img = GetViewport().GetTexture().GetImage();
+        string path = System.IO.Path.GetFullPath(_screenshot);
+        var err = img.SavePng(path);
+        GD.Print(err == Error.Ok ? $"capture : {path} ({img.GetWidth()}x{img.GetHeight()}, tick {_match?.Sim.Tick})" : $"échec de la capture : {err}");
+        _screenshot = null;
+        GetTree().Quit();
+    }
+}
