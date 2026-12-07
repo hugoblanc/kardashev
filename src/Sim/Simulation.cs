@@ -31,7 +31,7 @@ public sealed partial class Simulation
     /// <summary>Winning team, or -1 while running or after a draw.</summary>
     public int WinningTeam { get; private set; } = -1;
     /// <summary>Global warming in nano-degrees above pre-industrial (shared by every player).</summary>
-    public long ClimateNanoDeg { get; private set; } = StartClimateNanoDeg;
+    public long ClimateNanoDeg { get; internal set; } = StartClimateNanoDeg;
     public Fix ClimateDeg => Fix.Ratio(ClimateNanoDeg / 1000, 1_000_000);
 
     private readonly List<PlayerState> _players = new();
