@@ -8,6 +8,8 @@ namespace Kardashev.Sim;
 public sealed partial class Simulation
 {
     public const int MaxQueue = 5;
+    /// <summary>Shift-click waypoints per unit; more are ignored.</summary>
+    public const int MaxOrderQueue = 24;
 
     /// <summary>
     /// Applies one command. Invalid commands (foreign units, unaffordable, blocked tile) are ignored:
@@ -20,18 +22,17 @@ public sealed partial class Simulation
         {
             case CommandType.Move:
             case CommandType.AttackMove:
+            case CommandType.Patrol:
                 foreach (var u in OwnUnits(cmd))
-                {
-                    ResetOrder(u);
-                    u.Order = cmd.Type == CommandType.Move ? OrderKind.Move : OrderKind.AttackMove;
-                    u.TargetPos = ClampToMap(cmd.TargetPos);
-                    RequestPath(u, u.TargetPos, 0);
-                }
+                    if (!TryQueue(u, cmd.Queued, new QueuedOrder(cmd.Type, 0, ClampToMap(cmd.TargetPos))))
+                        StartPositional(u, cmd.Type, cmd.TargetPos);
                 break;
             case CommandType.Interact:
                 var target = Get(cmd.TargetId);
                 if (target == null) return;
-                foreach (var u in OwnUnits(cmd)) AssignInteraction(u, target);
+                foreach (var u in OwnUnits(cmd))
+                    if (!TryQueue(u, cmd.Queued, new QueuedOrder(cmd.Type, target.Id, target.Position)))
+                        AssignInteraction(u, target);
                 break;
             case CommandType.Build:
                 ApplyBuild(cmd);
@@ -42,13 +43,15 @@ public sealed partial class Simulation
             case CommandType.CancelTrain:
                 var b = OwnBuilding(cmd);
                 if (b == null || b.ProductionQueue.Count == 0) return;
-                int last = b.ProductionQueue[^1];
-                b.ProductionQueue.RemoveAt(b.ProductionQueue.Count - 1);
-                if (b.ProductionQueue.Count == 0) b.ProductionProgress = Fix.Zero;
-                _players[cmd.Player].Refund(Content.Units[last].Cost);
+                int slot = cmd.TargetId > 0 ? cmd.TargetId - 1 : b.ProductionQueue.Count - 1;
+                if (slot >= b.ProductionQueue.Count) return;
+                int cancelled = b.ProductionQueue[slot];
+                b.ProductionQueue.RemoveAt(slot);
+                if (slot == 0) b.ProductionProgress = Fix.Zero;
+                _players[cmd.Player].Refund(Content.Units[cancelled].Cost);
                 break;
             case CommandType.Stop:
-                foreach (var u in OwnUnits(cmd)) ResetOrder(u);
+                foreach (var u in OwnUnits(cmd)) { u.OrderQueue.Clear(); ResetOrder(u); }
                 break;
             case CommandType.SetRally:
                 var rb = OwnBuilding(cmd);
@@ -83,6 +86,43 @@ public sealed partial class Simulation
         Fix.Clamp(p.X, Fix.One, Fix.FromInt(Map.Width - 1)),
         Fix.Clamp(p.Y, Fix.One, Fix.FromInt(Map.Height - 1)));
 
+    /// <summary>
+    /// Shift-click: appends the order and returns true, unless the unit has nothing to wait for.
+    /// Endless orders (gathering, patrolling) give way at once. A direct order empties the queue.
+    /// </summary>
+    private bool TryQueue(Entity u, bool queued, QueuedOrder order)
+    {
+        if (!queued) { u.OrderQueue.Clear(); return false; }
+        bool endless = u.Order is OrderKind.Idle or OrderKind.Gather or OrderKind.ReturnCargo or OrderKind.Patrol;
+        if (endless && u.OrderQueue.Count == 0) return false;
+        if (u.OrderQueue.Count < MaxOrderQueue) u.OrderQueue.Add(order);
+        return true;
+    }
+
+    private void StartPositional(Entity u, CommandType type, FixVec2 pos)
+    {
+        ResetOrder(u);
+        u.Order = type switch { CommandType.Move => OrderKind.Move, CommandType.Patrol => OrderKind.Patrol, _ => OrderKind.AttackMove };
+        u.TargetPos = ClampToMap(pos);
+        u.PatrolFrom = u.Position;
+        RequestPath(u, u.TargetPos, 0);
+    }
+
+    /// <summary>Runs queued orders until one sticks (a dead target is skipped).</summary>
+    private void StartNextQueued(Entity u)
+    {
+        while (u.Order == OrderKind.Idle && u.OrderQueue.Count > 0)
+        {
+            var next = u.OrderQueue[0];
+            u.OrderQueue.RemoveAt(0);
+            if (next.Type == CommandType.Interact)
+            {
+                if (Get(next.TargetId) is { } target) AssignInteraction(u, target);
+            }
+            else StartPositional(u, next.Type, next.TargetPos);
+        }
+    }
+
     /// <summary>Right-click semantics: enemy = attack, resource or own farm = gather, own unfinished building = build.</summary>
     private void AssignInteraction(Entity u, Entity target)
     {
@@ -114,6 +154,14 @@ public sealed partial class Simulation
             if (BuildingDef(target).IsFarm && def.CanGather)
             {
                 StartGather(u, target);
+                return;
+            }
+            if (def.CanBuild && target.Hp < BuildingDef(target).Hp)
+            {
+                ResetOrder(u);
+                u.Order = OrderKind.Repair;
+                u.TargetId = target.Id;
+                RequestPath(u, target.Position, target.Id);
                 return;
             }
             if (u.CarryAmount > Fix.Zero && IsDropOffFor(target, u.CarryKind))
@@ -162,6 +210,7 @@ public sealed partial class Simulation
         foreach (var u in OwnUnits(cmd))
         {
             if (!UnitDef(u).CanBuild) continue;
+            if (TryQueue(u, cmd.Queued, new QueuedOrder(CommandType.Interact, site.Id, site.Position))) continue;
             ResetOrder(u);
             u.Order = OrderKind.Build;
             u.TargetId = site.Id;

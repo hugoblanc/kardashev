@@ -34,6 +34,8 @@ public enum CommandType : byte
     HostGenius = 13,
     /// <summary>Spaceport Units[0] starts the Planetary project (the cheapest eligible path).</summary>
     StartPlanetaryProject = 14,
+    /// <summary>Units walk back and forth between where they stand and TargetPos, fighting on the way.</summary>
+    Patrol = 15,
 }
 
 /// <summary>
@@ -50,6 +52,8 @@ public sealed class Command
     public int DefIndex { get; init; }
     public int TileX { get; init; }
     public int TileY { get; init; }
+    /// <summary>Shift-click: the order goes to the end of each unit's order queue instead of replacing it.</summary>
+    public bool Queued { get; init; }
 
     public static Command Move(int player, int[] units, FixVec2 pos) => new() { Type = CommandType.Move, Player = player, Units = units, TargetPos = pos };
     public static Command AttackMove(int player, int[] units, FixVec2 pos) => new() { Type = CommandType.AttackMove, Player = player, Units = units, TargetPos = pos };
@@ -65,6 +69,16 @@ public sealed class Command
     public static Command SetDecree(int player, int decree, int option) => new() { Type = CommandType.SetDecree, Player = player, DefIndex = decree, TargetId = option };
     public static Command HostGenius(int player) => new() { Type = CommandType.HostGenius, Player = player };
     public static Command StartPlanetaryProject(int player, int spaceport) => new() { Type = CommandType.StartPlanetaryProject, Player = player, Units = [spaceport] };
+    public static Command Patrol(int player, int[] units, FixVec2 pos) => new() { Type = CommandType.Patrol, Player = player, Units = units, TargetPos = pos };
+    /// <summary>Removes the unit at <paramref name="slot"/> of the production queue (TargetId = slot + 1; 0 means the last one).</summary>
+    public static Command CancelTrainAt(int player, int building, int slot) => new() { Type = CommandType.CancelTrain, Player = player, Units = [building], TargetId = slot + 1 };
+
+    /// <summary>The same order, appended to the unit queues instead of replacing the current order.</summary>
+    public Command AsQueued() => new()
+    {
+        Type = Type, Player = Player, Units = Units, TargetId = TargetId, TargetPos = TargetPos,
+        DefIndex = DefIndex, TileX = TileX, TileY = TileY, Queued = true,
+    };
 
     public void Write(BinaryWriter w)
     {
@@ -78,6 +92,7 @@ public sealed class Command
         w.Write((short)DefIndex);
         w.Write((short)TileX);
         w.Write((short)TileY);
+        w.Write((byte)(Queued ? 1 : 0));
     }
 
     public static Command Read(BinaryReader r)
@@ -93,6 +108,7 @@ public sealed class Command
         {
             Type = type, Player = player, Units = units, TargetId = target, TargetPos = pos,
             DefIndex = r.ReadInt16(), TileX = r.ReadInt16(), TileY = r.ReadInt16(),
+            Queued = (r.ReadByte() & 1) != 0,
         };
     }
 
@@ -116,5 +132,5 @@ public sealed class Command
         return list;
     }
 
-    public override string ToString() => $"{Type} p{Player} [{string.Join(",", Units)}] t={TargetId} pos={TargetPos} def={DefIndex} tile=({TileX},{TileY})";
+    public override string ToString() => $"{Type} p{Player} [{string.Join(",", Units)}] t={TargetId} pos={TargetPos} def={DefIndex} tile=({TileX},{TileY})" + (Queued ? " queued" : "");
 }
