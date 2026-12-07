@@ -35,44 +35,44 @@ public sealed partial class GameContent
         {
             Key = "worker", Name = "Ouvrier", Cost = new(50, 0, 0), Hp = 30, Armor = ArmorClass.Civilian,
             Speed = TilesPerSecond(220), Damage = 2, Range = Fix.Cents(60), AttackCooldownTicks = 30,
-            CanGather = true, CanBuild = true, TrainTicks = Seconds(10), SightTiles = 6,
+            CanGather = true, CanBuild = true, TrainTicks = Seconds(13), SightTiles = 6,
         });
         c.Add(new UnitDef
         {
             Key = "infantry", Name = "Fantassin", Cost = new(50, 0, 20), Hp = 60, Armor = ArmorClass.Infantry,
             Speed = TilesPerSecond(220), Damage = 6, Range = Fix.FromInt(4), AttackCooldownTicks = 20,
-            Bonuses = [new(ArmorClass.Air, 100), new(ArmorClass.Vehicle, -40), new(ArmorClass.Building, -50)], TrainTicks = Seconds(12),
+            Bonuses = [new(ArmorClass.Air, 100), new(ArmorClass.Vehicle, -40), new(ArmorClass.Building, -50)], TrainTicks = Seconds(15),
         });
         c.Add(new UnitDef
         {
             Key = "tank", Name = "Blindé", Cost = new(0, 120, 60), Hp = 250, Armor = ArmorClass.Vehicle,
             Speed = TilesPerSecond(170), Radius = Fix.Cents(55), Damage = 14, Range = Fix.FromInt(5), AttackCooldownTicks = 30,
-            Bonuses = [new(ArmorClass.Infantry, 150), new(ArmorClass.Civilian, 100), new(ArmorClass.Air, -60), new(ArmorClass.Building, -25)], TrainTicks = Seconds(20), Pop = 2, EnergyUpkeep = 3,
+            Bonuses = [new(ArmorClass.Infantry, 150), new(ArmorClass.Civilian, 100), new(ArmorClass.Air, -60), new(ArmorClass.Building, -25)], TrainTicks = Seconds(24), Pop = 2, EnergyUpkeep = 3,
         });
         c.Add(new UnitDef
         {
             Key = "drone", Name = "Drone d'attaque", Cost = new(0, 60, 50), Hp = 40, Armor = ArmorClass.Air,
             Speed = TilesPerSecond(400), Radius = Fix.Cents(35), Damage = 8, Range = Fix.FromInt(3), AttackCooldownTicks = 20,
-            Bonuses = [new(ArmorClass.Vehicle, 300), new(ArmorClass.Siege, 100), new(ArmorClass.Building, -50)], Flying = true, TrainTicks = Seconds(14), EnergyUpkeep = 1, SightTiles = 9,
+            Bonuses = [new(ArmorClass.Vehicle, 300), new(ArmorClass.Siege, 100), new(ArmorClass.Building, -50)], Flying = true, TrainTicks = Seconds(17), EnergyUpkeep = 1, SightTiles = 9,
         });
         c.Add(new UnitDef
         {
             Key = "artillery", Name = "Artillerie", Cost = new(0, 150, 80), Hp = 100, Armor = ArmorClass.Siege,
             Speed = TilesPerSecond(120), Radius = Fix.Cents(55), Damage = 30, Range = Fix.FromInt(11), AttackCooldownTicks = 70,
-            Bonuses = [new(ArmorClass.Building, 300)], TrainTicks = Seconds(25), Pop = 2, SightTiles = 9,
+            Bonuses = [new(ArmorClass.Building, 300)], TrainTicks = Seconds(30), Pop = 2, SightTiles = 9,
         });
 
         // Buildings ---------------------------------------------------------------------
         c.Add(new BuildingDef
         {
-            Key = "hq", Name = "Centre de gouvernement", Cost = new(0, 400, 300), Hp = 7000, Size = 4, BuildTicks = Seconds(90),
+            Key = "hq", Name = "Centre de gouvernement", Cost = new(0, 400, 300), Hp = 9000, Size = 4, BuildTicks = Seconds(90),
             EnergyDelta = 20, PopProvided = 10, Trains = ["worker"],
             DropOff = [ResourceKind.Food, ResourceKind.Materials], IsHeadquarters = true,
-            Damage = 15, Range = Fix.FromInt(7), AttackCooldownTicks = 20, SightTiles = 10,
+            Damage = 25, Range = Fix.FromInt(8), AttackCooldownTicks = 20, SightTiles = 10,
         });
         c.Add(new BuildingDef
         {
-            Key = "housing", Name = "Quartier résidentiel", Cost = new(0, 80, 0), Hp = 500, Size = 2, BuildTicks = Seconds(20),
+            Key = "housing", Name = "Quartier résidentiel", Cost = new(0, 100, 0), Hp = 500, Size = 2, BuildTicks = Seconds(20),
             EnergyDelta = -2, PopProvided = 10,
         });
         c.Add(new BuildingDef
@@ -98,7 +98,7 @@ public sealed partial class GameContent
         c.Add(new BuildingDef
         {
             Key = "business", Name = "Centre d'affaires", Cost = new(0, 200, 0), Hp = 800, Size = 3, BuildTicks = Seconds(40),
-            EnergyDelta = -5, CreditsPerSecond = 4,
+            EnergyDelta = -5, CreditsPerSecond = 3,
         });
         c.Add(new BuildingDef
         {

@@ -43,21 +43,21 @@ public sealed record DifficultyProfile
         BotDifficulty.Easy => new DifficultyProfile
         {
             Level = level, ThinkInterval = 40, MaxWorkers = 16, MaxBarracks = 1, MaxFactories = 1, MaxBusiness = 1,
-            CounterStrength = 0, CompositionRefreshSeconds = 120, FirstAttackMinute = 14,
+            CounterStrength = 0, CompositionRefreshSeconds = 120, FirstAttackMinute = 16,
             AttackValueBase = 1200, AttackValuePerMinute = 40, AttackAdvantage = 0, RetreatRatio = 0, HouseMargin = 2,
             Regroup = false, FocusFire = false, WoundedRetreat = false, Harass = false, BuildMines = false, RecallToDefend = false,
         },
         BotDifficulty.Normal => new DifficultyProfile
         {
             Level = level, ThinkInterval = 20, MaxWorkers = 28, UnitQueue = 2, MaxBarracks = 2, MaxFactories = 2, MaxBusiness = 2,
-            CounterStrength = 0.6, CompositionRefreshSeconds = 45, FirstAttackMinute = 10,
+            CounterStrength = 0.6, CompositionRefreshSeconds = 45, FirstAttackMinute = 13,
             AttackValueBase = 1500, AttackValuePerMinute = 80, AttackAdvantage = 1.1, RetreatRatio = 0.55, HouseMargin = 4,
             Regroup = true, FocusFire = false, WoundedRetreat = false, Harass = false, BuildMines = true, RecallToDefend = true,
         },
         _ => new DifficultyProfile
         {
             Level = level, ThinkInterval = 8, MaxWorkers = 36, WorkerQueue = 2, UnitQueue = 2, MaxBarracks = 3, MaxFactories = 3, MaxBusiness = 3,
-            CounterStrength = 1.2, CompositionRefreshSeconds = 10, FirstAttackMinute = 8,
+            CounterStrength = 1.2, CompositionRefreshSeconds = 10, FirstAttackMinute = 11,
             AttackValueBase = 1400, AttackValuePerMinute = 90, AttackAdvantage = 1.25, RetreatRatio = 0.75, HouseMargin = 6,
             Regroup = true, FocusFire = true, WoundedRetreat = true, Harass = true, BuildMines = true, RecallToDefend = true,
         },
