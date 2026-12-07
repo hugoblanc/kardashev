@@ -170,6 +170,11 @@ public sealed class EntityVisual
         s.Progress = e.IsComplete ? 1f : Mathf.Clamp(SimBridge.ToFloat(e.BuildProgress) / def.BuildTicks, 0f, 0.999f);
         s.Producing = e.ProductionQueue.Count > 0 || e.ResearchQueue.Count > 0;
         s.OnStrike = e.IsOnStrike(sim.Tick);
+        if (e.Owner >= 0 && sim.Players[e.Owner] is { PlanetaryActive: true } owner && owner.PlanetarySpaceportId == e.Id)
+        {
+            s.Producing = true;
+            s.TargetKey = Models.SpaceportModel.ProjectTarget;
+        }
         if (_scaffold != null) _scaffold.Visible = !e.IsComplete;
     }
 

@@ -61,6 +61,10 @@ public sealed partial class FogOfWar : Node3D
         return IsVisible(e.Position.TileX, e.Position.TileY);
     }
 
+    /// <summary>Whether the local player sees this entity's live state right now, not just a memory of it.</summary>
+    public bool InSight(Entity e) =>
+        Disabled || e.Owner == _player || (e.Owner >= 0 && !_sim.AreEnemies(_player, e.Owner)) || IsVisible(e.Position.TileX, e.Position.TileY);
+
     public override void _Process(double delta)
     {
         if (_sim == null) return;

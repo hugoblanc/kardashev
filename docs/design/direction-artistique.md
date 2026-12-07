@@ -25,11 +25,11 @@ Un nom de palette devient un matériau du même nom dans le `.glb` : réutiliser
 
 | Rôle | Matériaux | Règle |
 | --- | --- | --- |
-| Structure | `concrete`, `concrete_dark`, `asphalt`, `metal`, `metal_light` | Gris neutres et désaturés : ils servent de fond à la couleur d'équipe. |
-| Vitrages et énergie | `glass`, `solar` | Bleus sombres, brillants, jamais confondables avec le bleu d'équipe (plus foncés, plus métalliques). |
-| Personnages | `skin`, `skin_dark`, `hair`, `eye`, `denim`, `shirt`, `boot`, `olive` | Tons chauds et terreux ; l'uniforme militaire est `olive`. |
+| Structure | `concrete`, `concrete_dark`, `asphalt`, `metal`, `metal_light`, `steel_edge`, `rubber`, `cladding`, `paint_white`, `plaster`, `pearl`, `soot`, `coal` | Gris neutres et désaturés : ils servent de fond à la couleur d'équipe. |
+| Vitrages et énergie | `glass`, `solar`, `window_lit`, `lamp`, `beacon`, `plasma` | Bleus sombres, brillants, jamais confondables avec le bleu d'équipe (plus foncés, plus métalliques). |
+| Personnages | `skin`, `skin_dark`, `hair`, `hair_grey`, `eye`, `denim`, `shirt`, `boot`, `olive`, `olive_dark`, `suit` | Tons chauds et terreux ; l'uniforme militaire est `olive`. |
 | Signalisation | `hardhat`, `safety_orange`, `reflective` | Jaune et orange réservés aux civils, aux chantiers et à la sécurité : un casque jaune veut dire « ouvrier ». |
-| Nature et ressources | `wood`, `wood_light`, `leaves`, `leaves_dark`, `leaves_light`, `bark_birch`, `crop`, `crop_green`, `soil`, `rock`, `rock_dark`, `ore`, `ore_crystal` | Couleurs naturelles ; le minerai (`ore`, orange légèrement émissif, et ses cristaux `ore_crystal`, émission 0,9) doit se repérer de loin. |
+| Nature et ressources | `wood`, `wood_light`, `leaves`, `leaves_dark`, `leaves_light`, `bark_birch`, `crop`, `crop_green`, `hay`, `soil`, `rock`, `rock_dark`, `ore`, `ore_crystal` | Couleurs naturelles ; le minerai (`ore`, orange légèrement émissif, et ses cristaux `ore_crystal`, émission 0,9) doit se repérer de loin. |
 | Équipe | `team`, `team_glow` | Seules couleurs saturées bleu ou rouge du monde (voir ci-dessous). |
 | Effets | `muzzle_flash` | Émissifs, visibles un instant seulement (flamme de bouche au tir). |
 
@@ -210,7 +210,7 @@ Le contrat (`Render/Models/Core/Model.cs`) :
 | Personnages | `worker`, `infantry`, `genius` (galerie seulement) | `Models/Characters/` |
 | Véhicules | `tank`, `drone`, `artillery` | `Models/Vehicles/` |
 | Bâtiments civils | `hq`, `housing`, `business` | `Models/Civil/` |
-| Énergie et ressources | `farm`, `mine`, `thermal`, `solar`, `fusion` (pas encore de modèle : boîte provisoire) | `Models/Production/` |
+| Énergie et ressources | `farm`, `mine`, `thermal`, `solar`, `fusion` | `Models/Production/` |
 | Militaire et spatial | `barracks`, `factory`, `spaceport` | `Models/Military/` |
 | Nature et terrain | `forest`, `ore`, rochers et sol (`TerrainBuilder.cs`) | `Models/Nature/` |
 

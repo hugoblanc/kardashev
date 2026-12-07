@@ -211,6 +211,8 @@ class Kit:
         out = bmesh.ops.convex_hull(bm, input=verts)
         bmesh.ops.delete(bm, geom=[v for v in out["geom_interior"] + out["geom_unused"] if isinstance(v, bmesh.types.BMVert)], context="VERTS")
         bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(1), verts=list(bm.verts), edges=list(bm.edges))
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        return self._finish_part(name, bm, at, rot, mat, bevel, bone, group, smooth=False)
 
     def extrude(self, name, profile, width, at, mat, bevel=0.012, rot=(0, 0, 0), bone=None, group=None):
         """Profil (x, z) fermé, dans le plan de côté, extrudé sur width le long de Y et centré sur at.

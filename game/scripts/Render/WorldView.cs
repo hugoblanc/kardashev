@@ -93,7 +93,9 @@ public sealed partial class WorldView : Node3D
                 _visuals[e.Id] = v;
                 AddChild(v.Root);
             }
-            v.Update(_sim, _driver, e, dt, _time);
+            // Remembered enemy buildings and explored resources keep their last seen state:
+            // updating them would show production, strikes or damage through the fog.
+            if (Fog.InSight(e)) v.Update(_sim, _driver, e, dt, _time);
             bool visible = Fog.CanSee(e);
             v.Root.Visible = visible;
             bool sel = _selected.Contains(e.Id) && visible;

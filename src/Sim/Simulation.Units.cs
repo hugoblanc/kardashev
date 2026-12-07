@@ -101,7 +101,12 @@ public sealed partial class Simulation
             }
             return;
         }
-        if (u.Path.Count == 0 && u.RepathCooldown == 0) RequestPath(u, u.TargetPos, 0);
+        if (u.Path.Count == 0 && u.RepathCooldown == 0)
+        {
+            RequestPath(u, u.TargetPos, 0);
+            // Same as attack-move: an unreachable leg gives an empty path, so wait before searching again.
+            u.RepathCooldown = ChaseRepathTicks;
+        }
         if (!FollowPath(u, def, u.TargetPos)) return;
         var back = u.PatrolFrom;
         u.PatrolFrom = u.TargetPos;
