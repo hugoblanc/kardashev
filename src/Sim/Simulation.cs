@@ -5,6 +5,7 @@ using Kardashev.Sim.Content;
 using Kardashev.Sim.Core;
 using Kardashev.Sim.Entities;
 using Kardashev.Sim.Math;
+using Kardashev.Sim.Scenarios;
 using Kardashev.Sim.World;
 
 namespace Kardashev.Sim;
@@ -57,6 +58,7 @@ public sealed partial class Simulation
     public static Simulation Create(MatchSetup setup, GameContent? content = null)
     {
         content ??= GameContent.CreateDefault();
+        var scenario = ScenarioCatalog.Get(setup.Scenario);
         var rng = new DetRandom(setup.Seed);
         var gen = MapGenerator.Generate(setup.MapSize, setup.Players.Count, rng);
         var sim = new Simulation(content, setup, gen.Map, rng);
@@ -81,6 +83,7 @@ public sealed partial class Simulation
                 sim.SpawnUnitNear(worker.Index, p, hq);
         }
         sim.RecomputePlayerStats();
+        sim.ApplyScenario(scenario);
         return sim;
     }
 

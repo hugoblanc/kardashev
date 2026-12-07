@@ -16,7 +16,7 @@ public sealed record ReplayFrame(int Tick, byte[] Commands);
 public sealed class Replay
 {
     private const uint Magic = 0x5052444B; // "KDRP"
-    private const int FormatVersion = 2;
+    private const int FormatVersion = 3;
 
     public required string ContentFingerprint { get; init; }
     public required MatchSetup Setup { get; init; }

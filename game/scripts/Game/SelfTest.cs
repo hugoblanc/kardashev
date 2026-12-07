@@ -15,7 +15,7 @@ namespace Kardashev.Client.Game;
 /// </summary>
 public sealed partial class SelfTest : Node
 {
-    private readonly MatchScene _match;
+    private MatchScene _match;
     private readonly string _screenshot;
     private readonly List<string> _failures = new();
     private int _checks;
@@ -84,7 +84,9 @@ public sealed partial class SelfTest : Node
         await Frames(40);
         Save(_screenshot);
 
-        await PlanetaryRace(hq);
+        await QuickSaveRoundTrip();
+        await SwitchToScenario("spatial");
+        await PlanetaryRace();
         string report = $"AUTOTEST {_checks - _failures.Count}/{_checks} OK" + (_failures.Count > 0 ? "\nÉCHECS :\n - " + string.Join("\n - ", _failures) : "");
         GD.Print(report);
         GetTree().Quit(_failures.Count == 0 ? 0 : 1);
@@ -596,40 +598,24 @@ public sealed partial class SelfTest : Node
     }
 
     /// <summary>
-    /// Both players race to the Planetary project with plain commands, paid by the rich start: the opponent's
-    /// project must raise the red alert, ours the countdown, and ours, started first, must win the match.
+    /// From the "spatial" starting point, both players launch their satellites and race to the Planetary
+    /// project with plain commands: the opponent's project must raise the red alert, ours the countdown,
+    /// and ours, started first, must win the match.
     /// </summary>
-    private async Task PlanetaryRace(Entity hq)
+    private async Task PlanetaryRace()
     {
         const int foe = 1;
         int me = MatchScene.LocalPlayer;
-        var foeHq = Sim.Entities.First(e => e.Alive && e.Owner == foe && e.Kind == EntityKind.Building && Sim.BuildingDef(e).IsHeadquarters);
         _match.Driver.Speed = 30;
-        // Clean power (fusion), so the shared climate stays below the floods while both players build.
-        var fusion = Sim.Content.Techs["fusion"];
-        Submit(Kardashev.Sim.Commands.Command.Research(me, hq.Id, fusion.Index));
-        Submit(Kardashev.Sim.Commands.Command.Research(foe, foeHq.Id, fusion.Index));
-        foreach (var key in new[] { "barracks", "factory", "spaceport" })
-        {
-            BuildFor(foe, foeHq, key, 1);
-            await Until(() => Sim.HasCompletedBuilding(foe, key), 4000, $"{key} adverse construit");
-        }
         var launchers = Sim.Content.Techs["reusable_launchers"];
         var launch = Sim.Content.Techs["launch"];
         foreach (int p in new[] { me, foe })
-        {
-            var port = Spaceport(p);
-            if (port == null) continue;
-            if (!Sim.Players[p].HasTech(launchers.Index) && !port.ResearchQueue.Contains(launchers.Index)) Submit(Kardashev.Sim.Commands.Command.Research(p, port.Id, launchers.Index));
-            for (int i = 0; i < 3; i++) Submit(Kardashev.Sim.Commands.Command.Research(p, port.Id, launch.Index));
-        }
-        await Until(() => Sim.Players[me].HasTech(fusion.Index) && Sim.Players[foe].HasTech(fusion.Index), 6000, "Fusion compacte des deux côtés");
-        BuildFor(me, hq, "fusion", 4);
-        BuildFor(foe, foeHq, "fusion", 4);
+            if (Spaceport(p) is { } port)
+                for (int i = 0; i < 3; i++) Submit(Kardashev.Sim.Commands.Command.Research(p, port.Id, launch.Index));
         var rules = Sim.Content.Rules;
         bool Ready(int p) => Sim.Players[p].Launches >= rules.RequiredLaunches && Sim.Players[p].HasTech(launchers.Index) && Sim.Players[p].EnergyProduced >= rules.RequiredMegawatts;
-        await Until(() => Ready(me) && Ready(foe), 9000, "lancements, lanceurs et 400 MW des deux côtés");
-        await Until(() => Sim.Players[me].GeniusGauge.ToIntFloor() >= rules.GeniusGaugeMax && Sim.Players[foe].GeniusGauge.ToIntFloor() >= rules.GeniusGaugeMax, 9000, "jauges de génie pleines");
+        await Until(() => Ready(me) && Ready(foe), 3000, "lancements, lanceurs et 400 MW des deux côtés");
+        Check(Sim.Players[me].GeniusGauge.ToIntFloor() >= rules.GeniusGaugeMax && Sim.Players[foe].GeniusGauge.ToIntFloor() >= rules.GeniusGaugeMax, "scénario spatial : jauges de génie pleines");
         _match.Driver.Speed = 1;
         Check(Sim.PlanetaryBlocker(me) == "Un génie doit être accueilli", $"Projet planétaire : il ne manque plus que le génie ({Sim.PlanetaryBlocker(me)})");
         Click(Hud.GovernmentButton.GetGlobalRect().GetCenter());
@@ -673,22 +659,6 @@ public sealed partial class SelfTest : Node
         Sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.IsComplete && Sim.BuildingDef(e).Key == "spaceport");
 
     private void Submit(Kardashev.Sim.Commands.Command c) => _match.Driver.Submit(c);
-
-    /// <summary>Orders <paramref name="count"/> buildings of a type for a player, shared between its builders (queued orders).</summary>
-    private void BuildFor(int player, Entity hq, string key, int count)
-    {
-        var def = Sim.Content.Buildings[key];
-        var builders = Sim.Entities.Where(e => e.Alive && e.Owner == player && e.Kind == EntityKind.Unit && Sim.UnitDef(e).CanBuild).Select(e => e.Id).ToArray();
-        if (builders.Length == 0) return;
-        var taken = new List<(int X, int Y)>();
-        for (int i = 0; i < count; i++)
-        {
-            var spot = OpenGround(hq, def.Size, player == MatchScene.LocalPlayer, taken);
-            taken.Add(spot);
-            var cmd = Kardashev.Sim.Commands.Command.Build(player, count == 1 ? builders : [builders[i % builders.Length]], def.Index, spot.X, spot.Y);
-            Submit(i < builders.Length ? cmd : cmd.AsQueued());
-        }
-    }
 
     /// <summary>Waits for <paramref name="done"/>; a timeout fails with <paramref name="what"/> instead of a later, misleading check.</summary>
     private async Task Until(System.Func<bool> done, int maxFrames, string what)

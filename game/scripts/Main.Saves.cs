@@ -1,0 +1,59 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Godot;
+using Kardashev.Client.Game;
+using Kardashev.Net.Replays;
+using Kardashev.Sim.Scenarios;
+
+namespace Kardashev.Client;
+
+/// <summary>Starting points (--scenario) and resuming a saved match (--load, F9).</summary>
+public sealed partial class Main
+{
+    private string ScenarioArg()
+    {
+        string key = _args.GetValueOrDefault("scenario", ScenarioCatalog.Default);
+        if (ScenarioCatalog.Find(key) != null) return key;
+        GD.PushWarning($"--scenario {key} inconnu ({ScenarioCatalog.Keys}) : {ScenarioCatalog.Default}");
+        return ScenarioCatalog.Default;
+    }
+
+    private void LoadQuickSaveLater() => Callable.From(() =>
+    {
+        if (File.Exists(QuickSave.QuickPath)) LoadSave(QuickSave.QuickPath);
+        else _match?.Hud.ShowMessage("Aucune sauvegarde rapide : F5 pour sauvegarder");
+    }).CallDeferred();
+
+    /// <summary>Replaces the current screen with the saved match. On failure the current screen stays, with the reason.</summary>
+    private void LoadSave(string path)
+    {
+        var match = new MatchScene { Name = "Match" };
+        try
+        {
+            var save = SaveGame.Load(path);
+            match.Setup(SaveOptions.ToOptions(save) with { RevealMap = _args.ContainsKey("reveal") }, save);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or EndOfStreamException)
+        {
+            match.Free();
+            GD.PushError($"reprise impossible ({path}) : {ex.Message}");
+            if (_match != null) _match.Hud.ShowMessage("Reprise impossible : " + ex.Message);
+            else if (_current == null) ShowMenu();
+            return;
+        }
+        GD.Print($"partie reprise : {path}, tick {match.Sim.Tick} rejoué en {match.RestoreTime.TotalMilliseconds:0} ms, empreinte {match.Sim.ComputeHash():x16} identique à la sauvegarde");
+        Swap(match);
+        match.Exit += () => CallDeferred(MethodName.ShowMenu);
+        match.LoadRequested += LoadQuickSaveLater;
+    }
+
+    /// <summary>Test hook (selftest): a new match with other options, the current one is freed.</summary>
+    public MatchScene Restart(MatchOptions options)
+    {
+        var match = new MatchScene { Name = "Match" };
+        match.Setup(options);
+        Swap(match);
+        return match;
+    }
+}

@@ -40,12 +40,15 @@ internal static class MatchRunner
     /// <summary>Nations by seat. Nations have different bonuses: use one nation for all seats to measure the bots alone.</summary>
     public static string[] Nations = ["usa", "china", "india", "eu"];
 
+    /// <summary>Starting point of every match (--scenario), see ScenarioCatalog.</summary>
+    public static string Scenario = Kardashev.Sim.Scenarios.ScenarioCatalog.Default;
+
     public static MatchResult Run(ulong seed, int minutes, int size, string[] botSpecs, Action<Simulation, IBot[]>? perMinute = null)
     {
         var players = new List<PlayerSetup>();
         var nations = Nations;
         for (int p = 0; p < botSpecs.Length; p++) players.Add(new PlayerSetup(nations[p % nations.Length], p));
-        var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = size, Players = players });
+        var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = size, Players = players, Scenario = Scenario });
         var bots = new IBot[botSpecs.Length];
         var stats = new PlayerStats[botSpecs.Length];
         for (int p = 0; p < bots.Length; p++) { bots[p] = CreateBot(botSpecs[p], p, seed); stats[p] = new PlayerStats { Bot = botSpecs[p] }; }

@@ -1,0 +1,186 @@
+using System.Collections.Generic;
+using Kardashev.Sim.Entities;
+using Kardashev.Sim.Math;
+using Kardashev.Sim.Scenarios;
+
+namespace Kardashev.Sim;
+
+/// <summary>
+/// Builds the advanced starting state of a <see cref="ScenarioDef"/> at tick 0, the same for every
+/// player. Layouts are computed in a frame mirrored like the start kit (see MapGenerator), so each
+/// corner gets the same base at the same distances from its resources.
+/// </summary>
+public sealed partial class Simulation
+{
+    /// <summary>How far from its anchor (headquarters or ore) a scenario building may be placed.</summary>
+    private const int ScenarioPlacementRadius = 18;
+
+    public ScenarioDef Scenario { get; private set; } = ScenarioCatalog.Debut;
+
+    private void ApplyScenario(ScenarioDef scenario)
+    {
+        Scenario = scenario;
+        if (scenario.Key == ScenarioCatalog.Default) return;
+        var hqs = new List<Entity>();
+        foreach (var e in _entities)
+            if (e.Kind == EntityKind.Building && BuildingDef(e).IsHeadquarters) hqs.Add(e);
+        foreach (var hq in hqs) BuildScenarioBase(scenario, hq);
+        RecomputeModifiers();
+        RecomputePlayerStats();
+        if (!scenario.PlanetaryStarted) return;
+        foreach (var hq in hqs)
+        {
+            var p = _players[hq.Owner];
+            p.PlanetaryPath = PlanetaryPathFor(p.Index);
+            p.PlanetarySpaceportId = FirstOwned(p.Index, Content.Rules.SpaceportKey)?.Id ?? 0;
+        }
+    }
+
+    private void BuildScenarioBase(ScenarioDef s, Entity hq)
+    {
+        var p = _players[hq.Owner];
+        var frame = new MirrorFrame(hq, BuildingDef(hq).Size, Map.Width, Map.Height);
+        int hqCentre2 = BuildingDef(hq).Size - 1;
+
+        foreach (var key in s.Buildings)
+        {
+            var def = Content.Buildings[key];
+            var anchor = (X2: hqCentre2, Y2: hqCentre2);
+            if (def.DropOff.Length > 0 && !def.IsFarm && !def.IsHeadquarters && NearestNode(frame, "ore", hqCentre2, hqCentre2) is { } ore)
+                anchor = (2 * frame.ToLocalX(ore.TileX), 2 * frame.ToLocalY(ore.TileY));
+            PlaceScenarioBuilding(frame, def.Index, hq.Owner, anchor.X2, anchor.Y2);
+        }
+
+        foreach (var tech in s.Techs) p.TechTicks[Content.Techs.IndexOf(tech)] = Tick;
+        p.Launches = s.Launches;
+        if (s.GeniusReady || s.GeniusHosted) p.GeniusGauge = Fix.FromInt(Content.Rules.GeniusGaugeMax);
+        if (s.GeniusHosted) { p.GeniusHosted = true; p.GeniusHostedTick = Tick; p.GeniusReadyAnnounced = true; }
+        if (s.Stock is { } stock)
+        {
+            var start = Content.StartingResources;
+            p.Food = Fix.FromInt(System.Math.Max(stock.Food, start.Food));
+            p.Materials = Fix.FromInt(System.Math.Max(stock.Materials, start.Materials));
+            p.Credits = Fix.FromInt(System.Math.Max(stock.Credits, start.Credits));
+        }
+
+        var workerDef = Content.Units["worker"].Index;
+        var workers = new List<Entity>();
+        foreach (var e in _entities)
+            if (e.Kind == EntityKind.Unit && e.Owner == hq.Owner && e.DefIndex == workerDef) workers.Add(e);
+        while (workers.Count < s.Workers) workers.Add(SpawnUnitNear(workerDef, hq.Owner, hq));
+        PutWorkersToWork(frame, s, hq, workers);
+
+        foreach (var (unit, count) in s.Army)
+        {
+            var def = Content.Units[unit];
+            var home = FirstProducer(hq.Owner, unit) ?? hq;
+            for (int i = 0; i < count; i++) SpawnUnitNear(def.Index, hq.Owner, home);
+        }
+    }
+
+    /// <summary>Farms take three workers each, then <see cref="ScenarioDef.OreWorkers"/> go to ore, the rest to the forest.</summary>
+    private void PutWorkersToWork(MirrorFrame frame, ScenarioDef s, Entity hq, List<Entity> workers)
+    {
+        var farms = new List<Entity>();
+        foreach (var e in _entities)
+            if (e.Kind == EntityKind.Building && e.Owner == hq.Owner && BuildingDef(e).IsFarm) farms.Add(e);
+        int hqCentre2 = BuildingDef(hq).Size - 1;
+        var ore = NodesByDistance(frame, "ore", hqCentre2, hqCentre2);
+        var forest = NodesByDistance(frame, "forest", hqCentre2, hqCentre2);
+        int next = 0;
+        foreach (var farm in farms)
+            for (int slot = 0; slot < BuildingDef(farm).FarmWorkerSlots && next < workers.Count; slot++)
+                AssignInteraction(workers[next++], farm);
+        for (int i = 0; i < s.OreWorkers && next < workers.Count && ore.Count > 0; i++)
+            AssignInteraction(workers[next++], ore[i % ore.Count]);
+        for (int i = 0; next < workers.Count && forest.Count > 0; i++)
+            AssignInteraction(workers[next++], forest[i % forest.Count]);
+    }
+
+    private Entity? FirstProducer(int player, string unit)
+    {
+        foreach (var e in _entities)
+            if (e.Kind == EntityKind.Building && e.Owner == player && System.Array.IndexOf(BuildingDef(e).Trains, unit) >= 0) return e;
+        return null;
+    }
+
+    private Entity? FirstOwned(int player, string buildingKey)
+    {
+        int def = Content.Buildings.IndexOf(buildingKey);
+        foreach (var e in _entities)
+            if (e.Alive && e.Kind == EntityKind.Building && e.Owner == player && e.DefIndex == def) return e;
+        return null;
+    }
+
+    /// <summary>
+    /// Places a completed building as close as possible to an anchor given in doubled local
+    /// coordinates (so half tiles are integers), with a free tile all around it for paths.
+    /// Ties go to the smallest local y then x, which mirrors the same way for every corner.
+    /// </summary>
+    private void PlaceScenarioBuilding(MirrorFrame frame, int buildingDef, int owner, int anchorX2, int anchorY2)
+    {
+        int size = Content.Buildings[buildingDef].Size;
+        int ax = anchorX2 / 2, ay = anchorY2 / 2, r = ScenarioPlacementRadius;
+        long bestScore = long.MaxValue;
+        (int X, int Y) best = (0, 0);
+        for (int ly = ay - r; ly <= ay + r; ly++)
+            for (int lx = ax - r; lx <= ax + r; lx++)
+            {
+                long dx = 2 * lx + size - 1 - anchorX2, dy = 2 * ly + size - 1 - anchorY2;
+                long score = dx * dx + dy * dy;
+                if (score >= bestScore) continue;
+                var (x, y) = frame.ToMap(lx, ly, size);
+                if (!Map.CanPlace(x - 1, y - 1, size + 2)) continue;
+                bestScore = score;
+                best = (x, y);
+            }
+        if (bestScore == long.MaxValue)
+            throw new System.InvalidOperationException($"No room for {Content.Buildings[buildingDef].Key} of player {owner} in scenario {Scenario.Key}.");
+        SpawnBuilding(buildingDef, owner, best.X, best.Y, complete: true);
+    }
+
+    private Entity? NearestNode(MirrorFrame frame, string key, int fromX2, int fromY2)
+    {
+        var nodes = NodesByDistance(frame, key, fromX2, fromY2);
+        return nodes.Count > 0 ? nodes[0] : null;
+    }
+
+    /// <summary>Resource nodes of a kind within reach of the base, nearest first (ties by local y then x).</summary>
+    private List<Entity> NodesByDistance(MirrorFrame frame, string key, int fromX2, int fromY2)
+    {
+        int def = Content.Nodes.IndexOf(key);
+        var found = new List<(long Score, int Ly, int Lx, Entity Node)>();
+        foreach (var e in _entities)
+        {
+            if (!e.Alive || e.Kind != EntityKind.ResourceNode || e.DefIndex != def) continue;
+            int lx = frame.ToLocalX(e.TileX), ly = frame.ToLocalY(e.TileY);
+            long dx = 2 * lx - fromX2, dy = 2 * ly - fromY2;
+            long score = dx * dx + dy * dy;
+            if (score <= 4L * ScenarioPlacementRadius * ScenarioPlacementRadius) found.Add((score, ly, lx, e));
+        }
+        found.Sort((a, b) => a.Score != b.Score ? a.Score.CompareTo(b.Score) : a.Ly != b.Ly ? a.Ly.CompareTo(b.Ly) : a.Lx.CompareTo(b.Lx));
+        var result = new List<Entity>(found.Count);
+        foreach (var f in found) result.Add(f.Node);
+        return result;
+    }
+
+    /// <summary>
+    /// Local coordinates of a base: origin on the headquarters corner, axes pointing toward the map
+    /// centre. A building of local tiles [lx, lx + size - 1] lands on the mirrored map tiles.
+    /// </summary>
+    private readonly record struct MirrorFrame(int OriginX, int OriginY, int DirX, int DirY)
+    {
+        public MirrorFrame(Entity hq, int hqSize, int mapWidth, int mapHeight) : this(
+            hq.TileX * 2 + hqSize < mapWidth ? hq.TileX : hq.TileX + hqSize - 1,
+            hq.TileY * 2 + hqSize < mapHeight ? hq.TileY : hq.TileY + hqSize - 1,
+            hq.TileX * 2 + hqSize < mapWidth ? 1 : -1,
+            hq.TileY * 2 + hqSize < mapHeight ? 1 : -1) { }
+
+        public int ToLocalX(int x) => (x - OriginX) * DirX;
+        public int ToLocalY(int y) => (y - OriginY) * DirY;
+
+        public (int X, int Y) ToMap(int lx, int ly, int size) => (
+            DirX > 0 ? OriginX + lx : OriginX - lx - (size - 1),
+            DirY > 0 ? OriginY + ly : OriginY - ly - (size - 1));
+    }
+}

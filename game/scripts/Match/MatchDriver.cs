@@ -31,6 +31,8 @@ public sealed class MatchDriver
     public List<SimEvent> PendingEvents { get; } = new();
     /// <summary>Players whose Resign command has run (local or remote), for the end screen.</summary>
     public HashSet<int> Resigned { get; } = new();
+    /// <summary>Raised before each step with the tick and its commands (the save recorder listens).</summary>
+    public event System.Action<int, IReadOnlyList<Command>>? TickExecuted;
 
     private readonly List<IBot> _bots = new();
     private readonly List<Command> _tickCommands = new();
@@ -47,6 +49,7 @@ public sealed class MatchDriver
 
     /// <summary>A bot hosted on this machine. Its commands go through the channel like a human's.</summary>
     public void AddBot(IBot bot) => _bots.Add(bot);
+    public IReadOnlyList<IBot> Bots => _bots;
 
     public void Submit(Command command) => Channel.Submit(command);
 
@@ -77,11 +80,18 @@ public sealed class MatchDriver
         _tickCommands.Clear();
         if (!Channel.TryTakeTick(Sim.Tick, _tickCommands)) return false;
         SnapshotPositions();
-        foreach (var c in _tickCommands)
-            if (c.Type == CommandType.Resign) Resigned.Add(c.Player);
+        NoteResigns(_tickCommands);
+        TickExecuted?.Invoke(Sim.Tick, _tickCommands);
         Sim.Step(_tickCommands);
         PendingEvents.AddRange(Sim.Events);
         return true;
+    }
+
+    /// <summary>Also called for the ticks replayed when a save is loaded.</summary>
+    public void NoteResigns(IReadOnlyList<Command> commands)
+    {
+        foreach (var c in commands)
+            if (c.Type == CommandType.Resign) Resigned.Add(c.Player);
     }
 
     private void SnapshotPositions()
