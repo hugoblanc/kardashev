@@ -358,6 +358,7 @@ public sealed partial class Simulation
             h.Add(e.PatrolFrom.X.Raw); h.Add(e.PatrolFrom.Y.Raw);
             h.Add(e.WorkSpot.X.Raw); h.Add(e.WorkSpot.Y.Raw); h.Add(e.GatherTargetId); h.Add(e.GatherSourceDef);
             h.Add(e.GatherSourceIsFarm); h.Add(e.GatherSourcePos.X.Raw); h.Add(e.GatherSourcePos.Y.Raw);
+            h.Add(e.DropSpot.X.Raw); h.Add(e.DropSpot.Y.Raw);
         }
         HashSystems(ref h);
         return h.Value;

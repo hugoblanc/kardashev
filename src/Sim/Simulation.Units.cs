@@ -263,7 +263,13 @@ public sealed partial class Simulation
             if (taken > 0)
             {
                 source.Amount -= taken;
-                if (source.Amount <= 0) { source.Amount = 0; source.Hp = 0; }
+                if (source.Amount <= 0)
+                {
+                    source.Amount = 0;
+                    source.Hp = 0;
+                    // Free its tile at once: the lumberjacks moving on this very tick may need it to reach the next tree.
+                    Map.Free(source.TileX, source.TileY, 1, source.Id);
+                }
             }
         }
         else
@@ -297,6 +303,7 @@ public sealed partial class Simulation
     private Entity? FindReplacementSource(Entity u)
     {
         if (u.GatherSourceDef < 0) return null;
+        if (!u.GatherSourceIsFarm) return PickNode(u, u.GatherSourceDef, u.GatherSourcePos, ReplacementSourceTiles, null);
         var wanted = u.GatherSourceIsFarm ? EntityKind.Building : EntityKind.ResourceNode;
         Entity? best = null;
         Fix bestDist = Fix.FromInt(ReplacementSourceTiles * ReplacementSourceTiles), bestHome = Fix.MaxValue;
@@ -343,7 +350,7 @@ public sealed partial class Simulation
         if (drop == null) { ResetOrderKeepCargo(u); return; }
         u.Order = OrderKind.ReturnCargo;
         u.TargetId = drop.Id;
-        RequestPath(u, drop.Position, drop.Id);
+        PathToDropOff(u, drop);
     }
 
     private void UpdateReturnCargo(Entity u, UnitDef def)
@@ -354,12 +361,12 @@ public sealed partial class Simulation
             drop = FindNearestDropOff(u.Owner, u.Position, u.CarryKind);
             if (drop == null) { ResetOrderKeepCargo(u); return; }
             u.TargetId = drop.Id;
-            RequestPath(u, drop.Position, drop.Id);
+            PathToDropOff(u, drop);
         }
         if (!InRange(u, def.Radius, drop, InteractSlack))
         {
-            if (u.Path.Count == 0 && u.RepathCooldown == 0) { RequestPath(u, drop.Position, drop.Id); u.RepathCooldown = ChaseRepathTicks; }
-            FollowPath(u, def, drop.Position);
+            if (u.Path.Count == 0 && u.RepathCooldown == 0) { PathToDropOff(u, drop); u.RepathCooldown = ChaseRepathTicks; }
+            FollowPath(u, def, u.DropSpot);
             return;
         }
         var player = _players[u.Owner];
@@ -450,83 +457,9 @@ public sealed partial class Simulation
     private Entity? SourceAfterBuilding(Entity u, Entity building)
     {
         if (BuildingDef(building).IsFarm) return IsGatherable(u, building) ? building : null;
-        return BuildingDef(building).DropOff.Length > 0 ? NodeServedBy(building) : null;
+        if (BuildingDef(building).DropOff.Length == 0 || NodeServedBy(building) is not { } node) return null;
+        return PickNode(u, node.DefIndex, node.Position, AutoGatherTiles, node);
     }
-
-    // Work spots -----------------------------------------------------------------------------------------
-
-    private static readonly Fix WorkSpotOffset = Fix.Cents(35);
-    private static readonly Fix WorkSpotTolerance = Fix.Cents(30);
-    /// <summary>A spot already taken counts as this many tiles farther: workers spread before they share.</summary>
-    private static readonly Fix TakenSpotPenalty = Fix.FromInt(3);
-
-    /// <summary>
-    /// The worker's own spot around a target: one per free tile touching the footprint, just off its edge
-    /// (close enough to be in reach), the nearest one not already taken by another worker of the player.
-    /// Falls back to the target itself when no tile around is free.
-    /// </summary>
-    private FixVec2 PickWorkSpot(Entity u, Entity target)
-    {
-        int size = target.Kind == EntityKind.Building ? BuildingDef(target).Size : 1;
-        var min = new FixVec2(Fix.FromInt(target.TileX), Fix.FromInt(target.TileY));
-        var max = new FixVec2(Fix.FromInt(target.TileX + size), Fix.FromInt(target.TileY + size));
-        var best = target.Position;
-        Fix bestScore = Fix.MaxValue, bestHome = Fix.MaxValue;
-        var home = HomeOf(u.Owner, target.Position);
-        for (int y = target.TileY - 1; y <= target.TileY + size; y++)
-            for (int x = target.TileX - 1; x <= target.TileX + size; x++)
-            {
-                bool onRing = x == target.TileX - 1 || x == target.TileX + size || y == target.TileY - 1 || y == target.TileY + size;
-                if (!onRing || !Map.IsWalkable(x, y)) continue;
-                var center = FixVec2.TileCenter(x, y);
-                var edge = new FixVec2(Fix.Clamp(center.X, min.X, max.X), Fix.Clamp(center.Y, min.Y, max.Y));
-                var spot = edge + (center - edge).Normalized() * WorkSpotOffset;
-                var score = FixVec2.Distance(u.Position, spot) + TakenSpotPenalty * WorkersAtSpot(u, target, spot);
-                var toHome = FixVec2.DistanceSquared(spot, home);
-                if (score < bestScore || score == bestScore && toHome < bestHome) { bestScore = score; bestHome = toHome; best = spot; }
-            }
-        return best;
-    }
-
-    private int WorkersAtSpot(Entity u, Entity target, FixVec2 spot)
-    {
-        int n = 0;
-        foreach (var e in _entities)
-        {
-            if (e == u || !e.Alive || e.Kind != EntityKind.Unit || e.Owner != u.Owner || e.WorkSpot != spot) continue;
-            bool there = e.TargetId == target.Id && e.Order is OrderKind.Gather or OrderKind.Build or OrderKind.Repair;
-            // A worker away dropping its cargo keeps its spot for when it comes back.
-            bool coming = e.Order == OrderKind.ReturnCargo && e.GatherTargetId == target.Id;
-            if (there || coming) n++;
-        }
-        return n;
-    }
-
-    /// <summary>In reach of the target and on its own spot (a spot that has become blocked no longer counts).</summary>
-    private bool AtWork(Entity u, UnitDef def, Entity target)
-    {
-        if (!InRange(u, def.Radius, target, InteractSlack)) return false;
-        if (!Map.IsWalkable(u.WorkSpot.TileX, u.WorkSpot.TileY)) return true;
-        return FixVec2.DistanceSquared(u.Position, u.WorkSpot) <= WorkSpotTolerance * WorkSpotTolerance;
-    }
-
-    private void WalkToWork(Entity u, UnitDef def, Entity target)
-    {
-        if (u.Path.Count == 0 && u.RepathCooldown == 0) { PathToWorkSpot(u, target); u.RepathCooldown = ChaseRepathTicks; }
-        if (!FollowPath(u, def, u.WorkSpot)) return;
-        // Arrived as close as the ground allows: work from here if in reach.
-        if (InRange(u, def.Radius, target, InteractSlack)) { u.WorkSpot = u.Position; return; }
-        // Out of reach: pick a spot again, now and then. A tile around may have been freed since
-        // (the tree next to this one just fell), and a worker must never wait forever.
-        if (u.RepathCooldown > 0) return;
-        u.WorkSpot = PickWorkSpot(u, target);
-        PathToWorkSpot(u, target);
-        u.RepathCooldown = ChaseRepathTicks;
-    }
-
-    /// <summary>With no free tile around the target, the spot is the target itself: path into its footprint.</summary>
-    private void PathToWorkSpot(Entity u, Entity target) =>
-        RequestPath(u, u.WorkSpot, u.WorkSpot == target.Position ? target.Id : 0);
 
     // Geometry -----------------------------------------------------------------------------------------
 
