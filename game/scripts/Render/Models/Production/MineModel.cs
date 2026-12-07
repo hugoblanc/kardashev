@@ -1,41 +1,38 @@
 using Godot;
-using static Kardashev.Client.Render.Models.ModelKit;
 
 namespace Kardashev.Client.Render.Models;
 
-/// <summary>Mine (2x2).</summary>
-public sealed class MineModel : BuildingModel
+/// <summary>
+/// Mine (2x2), built by art/models/mine.py: team-painted headframe whose sheave wheel turns while it runs,
+/// a cage going up and down the shaft and ore chunks riding the conveyor to the pile.
+/// </summary>
+public sealed class MineModel : ProductionBuilding
 {
-    public static readonly ModelSpec Spec = new("mine", ModelKind.Building, 1.9f, 2, (owner, seed) => new MineModel(owner, seed));
+    public static readonly ModelSpec Spec = new("mine", ModelKind.Building, 2.0f, 2, (owner, seed) => new MineModel(owner, seed), Poses(2f));
 
-    private readonly Node3D _wheel;
+    private const int Chunks = 3;
+    private const float BeltSeconds = 2.4f, CageSeconds = 4f;
+    // Conveyor from the hopper to the pile, from mine.py (Blender x, y, z is Godot x, z, -y).
+    private static readonly Vector3 BeltStart = new(-0.2f, 0.54f, 0.12f), BeltEnd = new(0.6f, 0.28f, 0.44f);
 
-    private MineModel(int owner, int seed) : base("mine", owner, seed)
+    private float _belt, _cage;
+
+    private MineModel(int owner, int seed) : base("mine", owner, seed) { }
+
+    protected override void Run(in ModelState s)
     {
-        var r = Root;
-        var team = TeamMat;
-        var metal = Palette.Mat(Palette.Metal, 0.5f, 0.6f);
-        Box(r, new Vector3(1.9f, 0.08f, 1.9f), new Vector3(0, 0.04f, 0), Palette.Mat(Palette.Asphalt));
-        foreach (var (x, z) in new[] { (-0.55f, -0.65f), (-0.05f, -0.65f), (-0.55f, -0.15f), (-0.05f, -0.15f) })
-            Box(r, new Vector3(0.08f, 1.55f, 0.08f), new Vector3(x, 0.85f, z), metal);
-        for (int i = 0; i < 3; i++)
-            Box(r, new Vector3(0.58f, 0.05f, 0.58f), new Vector3(-0.3f, 0.5f + i * 0.45f, -0.4f), metal);
-        _wheel = new Node3D { Name = "Wheel", Position = new Vector3(-0.3f, 1.72f, -0.4f) };
-        r.AddChild(_wheel);
-        var w = Cyl(_wheel, 0.3f, 0.3f, 0.07f, Vector3.Zero, Palette.Mat(Palette.MetalLight, 0.4f, 0.6f), 10);
-        w.RotationDegrees = new Vector3(90, 0, 0);
-        Box(_wheel, new Vector3(0.56f, 0.05f, 0.09f), Vector3.Zero, metal);
-        Box(r, new Vector3(0.75f, 0.5f, 0.65f), new Vector3(0.5f, 0.33f, 0.45f), Palette.Mat(Palette.Concrete));
-        Box(r, new Vector3(0.79f, 0.1f, 0.69f), new Vector3(0.5f, 0.6f, 0.45f), team);
-        var pile = Sphere(r, 0.35f, new Vector3(-0.45f, 0.08f, 0.5f), Palette.Mat(new Color(0.55f, 0.38f, 0.22f)), 7, 4);
-        pile.Scale = new Vector3(1.2f, 0.6f, 1f);
-        var belt = Box(r, new Vector3(0.9f, 0.05f, 0.14f), new Vector3(-0.35f, 0.55f, 0.05f), metal);
-        belt.RotationDegrees = new Vector3(0, 90, 35);
-    }
-
-    public override void Animate(in ModelState s)
-    {
-        base.Animate(s);
-        if (s.Complete) _wheel.RotateZ(s.Dt * 2.5f);
+        float dt = s.Dt * Drive;
+        Part("Wheel")?.RotateZ(-dt * 3f);
+        _belt = (_belt + dt / BeltSeconds) % 1f;
+        for (int i = 0; i < Chunks; i++)
+            if (Part($"Ore{i}") is { } chunk)
+            {
+                float t = (_belt + i / (float)Chunks) % 1f;
+                chunk.Position = BeltStart + (BeltEnd - BeltStart) * t;
+                chunk.Visible = t < 0.96f;
+            }
+        _cage = (_cage + dt / CageSeconds) % 1f;
+        if (Part("Cage") is { } cage)
+            cage.Position = cage.Position with { Y = 0.25f + 0.85f * (0.5f - 0.5f * Mathf.Cos(_cage * Mathf.Tau)) };
     }
 }

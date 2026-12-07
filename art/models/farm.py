@@ -1,0 +1,93 @@
+"""Ferme (3x3) : deux parcelles cultivées, un hangar au toit d'équipe, un silo et une éolienne de pompage.
+
+Vue de dessus, le tiers droit porte les bâtiments (silo au fond, hangar au milieu, bottes de foin devant) ;
+les deux tiers gauches sont des champs bas, où les ouvriers travaillent sans être cachés.
+Le rotor de l'éolienne (groupe "Rotor") tourne quand la ferme est en marche (FarmModel.cs).
+Axes : +X à droite de l'écran, +Y vers le fond (la caméra de jeu regarde depuis -Y), Z vers le haut.
+"""
+
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib"))
+from kit import Kit  # noqa: E402
+
+k = Kit("farm")
+H = 1.45  # demi-emprise
+
+# Sol : terre des champs, cour gravillonnée sous les bâtiments
+k.box("ground", (2.9, 2.9, 0.05), (0, 0, 0.025), "soil", bevel=0.01)
+k.box("yard", (1.0, 2.84, 0.03), (0.92, 0, 0.06), "concrete_dark", bevel=0.01)
+
+# Parcelles : blé doré devant, légumes verts au fond, séparés par un chemin
+FX0, FX1 = -1.38, 0.34
+WY0, WY1 = -1.38, -0.12
+for i in range(7):
+    x = FX0 + 0.14 + i * 0.24
+    k.box(f"wheat_{i}", (0.19, WY1 - WY0 - 0.06, 0.12), (x, (WY0 + WY1) / 2, 0.1), "crop", bevel=0.012, taper=(0.75, 0.97))
+for i in range(5):
+    y = 0.2 + i * 0.25
+    k.box(f"veg_row_{i}", (FX1 - FX0 - 0.08, 0.12, 0.06), ((FX0 + FX1) / 2, y, 0.075), "leaves_dark", bevel=0.015)
+    for j in range(6):
+        x = FX0 + 0.16 + j * 0.27
+        k.sphere(f"veg_{i}_{j}", 0.085, (x + (i % 2) * 0.08, y, 0.12), "crop_green", segments=6, rings=4, scale=(1, 1, 0.75))
+
+# Clôture basse en bois autour des champs
+for name, size, at in [
+    ("fence_front", (FX1 - FX0, 0.035, 0.035), ((FX0 + FX1) / 2, -H + 0.04, 0.14)),
+    ("fence_back", (FX1 - FX0, 0.035, 0.035), ((FX0 + FX1) / 2, H - 0.04, 0.14)),
+    ("fence_left", (0.035, 2.82, 0.035), (-H + 0.04, 0, 0.14)),
+]:
+    k.box(name, size, at, "wood_light", bevel=0.008)
+for i, (x, y) in enumerate([(-H + 0.04, -H + 0.04), (-H + 0.04, H - 0.04), (FX1, -H + 0.04), (FX1, H - 0.04),
+                            (-H + 0.04, -0.47), (-H + 0.04, 0.47), (-0.52, -H + 0.04), (-0.52, H - 0.04)]):
+    k.box(f"post_{i}", (0.05, 0.05, 0.2), (x, y, 0.1), "wood", bevel=0.01)
+
+# Hangar : murs clairs, grand toit à deux pans aux couleurs de l'équipe, porte tournée vers la caméra
+BX, BY, BW, BD, WALL = 0.93, -0.12, 0.86, 1.06, 0.46
+k.box("barn_walls", (BW, BD, WALL), (BX, BY, 0.075 + WALL / 2), "concrete", bevel=0.012)
+k.box("barn_gable", (BW, BD, 0.3), (BX, BY, 0.075 + WALL + 0.15), "concrete", bevel=0.0, taper=(0.02, 1.0))
+for side in (-1, 1):
+    k.box(f"barn_roof_{side}", (0.56, BD + 0.12, 0.05), (BX + side * 0.235, BY, 0.075 + WALL + 0.155), "team",
+          bevel=0.012, rot=(0, side * 33, 0))
+k.box("barn_ridge", (0.07, BD + 0.14, 0.05), (BX, BY, 0.075 + WALL + 0.31), "metal", bevel=0.012)
+k.box("barn_door", (0.48, 0.03, 0.4), (BX, BY - BD / 2 - 0.012, 0.075 + 0.2), "wood", bevel=0.008)
+k.beam("barn_brace_a", (BX - 0.21, BY - BD / 2 - 0.03, 0.1), (BX + 0.21, BY - BD / 2 - 0.03, 0.45), 0.035, "wood_light", bevel=0.004)
+k.beam("barn_brace_b", (BX + 0.21, BY - BD / 2 - 0.03, 0.1), (BX - 0.21, BY - BD / 2 - 0.03, 0.45), 0.035, "wood_light", bevel=0.004)
+k.box("barn_door_frame", (0.54, 0.035, 0.05), (BX, BY - BD / 2 - 0.02, 0.5), "wood_light", bevel=0.006)
+
+# Silo : grand cylindre métallique, coiffe d'équipe, échelle
+SX, SY, SR, SH = 1.0, 0.98, 0.3, 1.25
+k.cyl("silo_base", SR + 0.04, 0.1, (SX, SY, 0.12), "concrete_dark", segments=14)
+k.lathe("silo", [(SR, 0.0), (SR, SH)], (SX, SY, 0.17), "concrete", segments=14, cap_bottom=False, cap_top=False)
+for z in (0.45, 0.85, 1.25):
+    k.cyl(f"silo_ring_{z}", SR + 0.012, 0.035, (SX, SY, 0.17 + z), "metal", segments=14, bevel=0.004)
+k.lathe("silo_cap", [(SR + 0.03, 0.0), (SR + 0.03, 0.04), (SR * 0.72, 0.2), (0.07, 0.3), (0.0, 0.31)], (SX, SY, 0.17 + SH),
+        "team", segments=14)
+k.box("silo_ladder", (0.04, 0.09, SH - 0.1), (SX - SR - 0.02, SY - 0.06, 0.2 + SH / 2), "metal", bevel=0.006)
+k.beam("silo_chute", (SX - 0.12, SY - SR + 0.02, 1.2), (BX + 0.1, BY + BD / 2 - 0.1, 0.075 + WALL + 0.22), 0.07, "metal")
+
+# Bottes de foin devant le hangar
+for i, (x, y) in enumerate([(0.72, -1.08), (1.08, -1.08), (0.9, -1.08)]):
+    z = 0.17 if i < 2 else 0.4
+    k.cyl(f"bale_{i}", 0.14, 0.26, (x, y, z), "hay", segments=10, rot=(90, 0, 0), bevel=0.02)
+
+# Éolienne de pompage au fond des champs : tour en treillis, rotor à pales face à la caméra
+WX, WY, WT = -1.08, 1.12, 1.4
+for i, (dx, dy) in enumerate([(-1, -1), (1, -1), (-1, 1), (1, 1)]):
+    k.beam(f"wind_leg_{i}", (WX + dx * 0.17, WY + dy * 0.17, 0.05), (WX + dx * 0.04, WY + dy * 0.04, WT), 0.04, "metal_light")
+for z, r in ((0.45, 0.13), (0.9, 0.09)):
+    k.box(f"wind_brace_{z}", (r * 2 + 0.04, r * 2 + 0.04, 0.03), (WX, WY, z), "metal_light", bevel=0.006)
+k.box("wind_head", (0.12, 0.2, 0.1), (WX, WY + 0.02, WT + 0.04), "metal", bevel=0.012)
+k.box("wind_tail", (0.03, 0.32, 0.22), (WX, WY + 0.27, WT + 0.08), "team", bevel=0.008, taper=(1, 0.6))
+ROTOR = (WX, WY - 0.11, WT + 0.05)
+k.cyl("wind_hub", 0.05, 0.06, ROTOR, "metal", rot=(90, 0, 0), segments=8, group="Rotor")
+for i in range(8):
+    a = math.radians(i * 45)
+    cx, cz = math.sin(a) * 0.19, math.cos(a) * 0.19
+    k.box(f"wind_blade_{i}", (0.07, 0.02, 0.27), (ROTOR[0] + cx, ROTOR[1], ROTOR[2] + cz), "concrete", bevel=0.004,
+          rot=(0, i * 45, 0), group="Rotor")
+k.pivot("Rotor", ROTOR)
+
+k.build()

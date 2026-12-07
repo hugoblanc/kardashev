@@ -1,28 +1,27 @@
 using Godot;
-using static Kardashev.Client.Render.Models.ModelKit;
 
 namespace Kardashev.Client.Render.Models;
 
-/// <summary>Parc solaire (3x3).</summary>
-public sealed class SolarModel : BuildingModel
+/// <summary>
+/// Parc solaire (3x3), built by art/models/solar.py: four tracker rows framed in the team colour and a team
+/// inverter. While it runs, the rows slowly sweep to follow the sun; during a strike they stay where they are.
+/// </summary>
+public sealed class SolarModel : ProductionBuilding
 {
-    public static readonly ModelSpec Spec = new("solar", ModelKind.Building, 0.8f, 3, (owner, seed) => new SolarModel(owner, seed));
+    public static readonly ModelSpec Spec = new("solar", ModelKind.Building, 1.0f, 3, (owner, seed) => new SolarModel(owner, seed), Poses(SweepSeconds));
 
-    private SolarModel(int owner, int seed) : base("solar", owner, seed)
+    private const int Rows = 4;
+    private const float SweepSeconds = 16f, MeanTilt = 0.42f, Swing = 0.38f;
+    private float _sun;
+
+    private SolarModel(int owner, int seed) : base("solar", owner, seed) { }
+
+    // A positive tilt turns the cells toward the camera (Godot +Z).
+    protected override void Run(in ModelState s)
     {
-        var r = Root;
-        var team = TeamMat;
-        Box(r, new Vector3(2.9f, 0.04f, 2.9f), new Vector3(0, 0.02f, 0), Palette.Mat(new Color(0.48f, 0.5f, 0.42f)));
-        var panel = Palette.Mat(Palette.Solar, 0.15f, 0.6f);
-        var frame = Palette.Mat(Palette.MetalLight);
-        for (int ix = 0; ix < 3; ix++)
-            for (int iz = 0; iz < 3; iz++)
-            {
-                var at = new Vector3(-0.92f + ix * 0.92f, 0.3f, -0.9f + iz * 0.88f);
-                Box(r, new Vector3(0.05f, 0.28f, 0.05f), at + new Vector3(0, -0.14f, 0), frame);
-                var p = Box(r, new Vector3(0.82f, 0.04f, 0.6f), at, panel);
-                p.RotationDegrees = new Vector3(28, 0, 0);
-            }
-        Box(r, new Vector3(0.3f, 0.3f, 0.25f), new Vector3(1.25f, 0.15f, 1.3f), team);
+        _sun += s.Dt * Drive / SweepSeconds;
+        float tilt = MeanTilt + Swing * Mathf.Sin(_sun * Mathf.Tau);
+        for (int i = 0; i < Rows; i++)
+            if (Part($"Row{i}") is { } row) row.Rotation = new Vector3(tilt, 0, 0);
     }
 }

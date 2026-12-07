@@ -129,6 +129,76 @@ class Kit:
                 v.co.z *= height / radius
         return self._finish_part(name, bm, at, (0, 0, 0), mat, 0.0, bone, group, smooth=False)
 
+    def lathe(self, name, profile, at, mat, segments=16, rot=(0, 0, 0), cap_top=True, cap_bottom=True, inside=False,
+              bone=None, group=None):
+        """Volume de révolution autour de la verticale (tour de refroidissement, silo, cuve).
+
+        profile : liste de (rayon, z) de bas en haut, en coordonnées locales ; at place la base.
+        Un rayon nul ferme la pièce en pointe. Les faces restent plates (style facettes).
+        inside=True tourne les faces vers l'axe : paroi intérieure d'une pièce ouverte (les faces arrière sont masquées).
+        """
+        bm = bmesh.new()
+        rings = []
+        for r, z in profile:
+            ring = [bm.verts.new((r * math.cos(2 * math.pi * i / segments), r * math.sin(2 * math.pi * i / segments), z))
+                    for i in range(segments)]
+            rings.append(ring)
+        for a, b in zip(rings, rings[1:]):
+            for i in range(segments):
+                j = (i + 1) % segments
+                bm.faces.new((a[i], a[j], b[j], b[i]))
+        if cap_bottom and profile[0][0] > 0:
+            bm.faces.new(list(reversed(rings[0])))
+        if cap_top and profile[-1][0] > 0:
+            bm.faces.new(rings[-1])
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        if inside:
+            bmesh.ops.reverse_faces(bm, faces=bm.faces)
+        return self._finish_part(name, bm, at, rot, mat, 0.0, bone, group, smooth=False)
+
+    def beam(self, name, start, end, thick, mat, bevel=0.008, bone=None, group=None):
+        """Poutre, câble ou tapis tendu entre deux points. thick : côté de la section, ou (largeur, épaisseur)."""
+        a, b = Vector(start), Vector(end)
+        w, t = (thick, thick) if isinstance(thick, (int, float)) else thick
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=1.0)
+        length = (b - a).length
+        for v in bm.verts:
+            v.co = Vector((v.co.x * t, v.co.y * w, v.co.z * length))
+        d = (b - a).normalized()
+        q = Vector((0, 0, 1)).rotation_difference(d)
+        # Garde la largeur à l'horizontale : la section ne vrille pas autour de la poutre.
+        side = Vector((0, 0, 1)).cross(d)
+        if side.length > 1e-4:
+            twist = (q @ Vector((0, 1, 0))).angle(side.normalized())
+            if (q @ Vector((0, 1, 0))).cross(side).dot(d) < 0:
+                twist = -twist
+            q = Quaternion(d, twist) @ q
+        if bevel > 0:
+            bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, offset_type="OFFSET", segments=1,
+                            profile=0.5, affect="EDGES", clamp_overlap=True)
+        bm.transform(q.to_matrix().to_4x4())
+        return self._finish_part(name, bm, (a + b) / 2, (0, 0, 0), mat, 0.0, bone, group, smooth=False)
+
+    def torus(self, name, major, minor, at, mat, segments=24, sides=6, rot=(0, 0, 0), bone=None, group=None):
+        """Anneau horizontal (anneau de plasma, couronne) : major est le rayon de l'anneau, minor celui du tube."""
+        bm = bmesh.new()
+        rings = []
+        for i in range(segments):
+            a = 2 * math.pi * i / segments
+            ring = []
+            for j in range(sides):
+                b = 2 * math.pi * j / sides
+                r = major + minor * math.cos(b)
+                ring.append(bm.verts.new((r * math.cos(a), r * math.sin(a), minor * math.sin(b))))
+            rings.append(ring)
+        for i in range(segments):
+            a, b = rings[i], rings[(i + 1) % segments]
+            for j in range(sides):
+                k = (j + 1) % sides
+                bm.faces.new((a[j], b[j], b[k], a[k]))
+        return self._finish_part(name, bm, at, rot, mat, 0.0, bone, group, smooth=False)
+
     def _finish_part(self, name, bm, at, rot, mat, bevel, bone, group, smooth):
         if bevel > 0:
             bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, offset_type="OFFSET", segments=1,

@@ -1,30 +1,22 @@
 using Godot;
-using static Kardashev.Client.Render.Models.ModelKit;
 
 namespace Kardashev.Client.Render.Models;
 
-/// <summary>Centrale thermique (3x3).</summary>
-public sealed class ThermalModel : BuildingModel
+/// <summary>
+/// Centrale thermique (3x3), built by art/models/thermal.py: the dirty building. White steam rises from the two
+/// cooling towers and thick black smoke from the chimney while it runs; everything stops during a strike.
+/// </summary>
+public sealed class ThermalModel : ProductionBuilding
 {
-    public static readonly ModelSpec Spec = new("thermal", ModelKind.Building, 2.4f, 3, (owner, seed) => new ThermalModel(owner, seed));
+    public static readonly ModelSpec Spec = new("thermal", ModelKind.Building, 2.9f, 3, (owner, seed) => new ThermalModel(owner, seed), Poses(2f));
 
     private ThermalModel(int owner, int seed) : base("thermal", owner, seed)
     {
-        var r = Root;
-        var team = TeamMat;
-        var concrete = Palette.Mat(Palette.Concrete);
-        Box(r, new Vector3(2.9f, 0.08f, 2.9f), new Vector3(0, 0.04f, 0), Palette.Mat(Palette.ConcreteDark));
-        foreach (var (x, z) in new[] { (-0.7f, -0.55f), (0.35f, -0.85f) })
-        {
-            Cyl(r, 0.42f, 0.62f, 1.1f, new Vector3(x, 0.63f, z), concrete, 16);
-            Cyl(r, 0.5f, 0.42f, 0.6f, new Vector3(x, 1.48f, z), concrete, 16);
-            Cyl(r, 0.44f, 0.44f, 0.02f, new Vector3(x, 1.78f, z), Palette.Mat(Palette.Metal), 16);
-            Smoke(r, new Vector3(x, 1.8f, z), new Color(0.95f, 0.95f, 0.95f, 0.55f), 0.45f);
-        }
-        Box(r, new Vector3(1.3f, 0.7f, 0.85f), new Vector3(0.55f, 0.43f, 0.75f), Palette.Mat(Palette.MetalLight));
-        Box(r, new Vector3(1.34f, 0.14f, 0.89f), new Vector3(0.55f, 0.72f, 0.75f), team);
-        Cyl(r, 0.08f, 0.12f, 2.1f, new Vector3(1.15f, 1.1f, -0.1f), concrete, 10);
-        Cyl(r, 0.085f, 0.09f, 0.25f, new Vector3(1.15f, 1.95f, -0.1f), team, 10);
-        Smoke(r, new Vector3(1.15f, 2.2f, -0.1f), new Color(0.35f, 0.35f, 0.37f, 0.5f), 0.18f);
+        // Tops printed by art/build.sh thermal (Blender x, y, z is Godot x, z, -y).
+        AddSmoke(new Vector3(-0.68f, 1.95f, -0.52f), new Color(0.96f, 0.96f, 0.96f, 0.55f), 0.42f, amount: 9, lifetime: 3.2f, speed: 0.4f);
+        AddSmoke(new Vector3(0.34f, 1.74f, -0.84f), new Color(0.96f, 0.96f, 0.96f, 0.55f), 0.38f, amount: 8, lifetime: 3.2f, speed: 0.4f);
+        AddSmoke(new Vector3(1.06f, 2.9f, -1.02f), new Color(0.1f, 0.095f, 0.09f, 0.92f), 0.25f, amount: 22, lifetime: 4.5f, speed: 0.55f);
     }
+
+    protected override void Run(in ModelState s) { }
 }
