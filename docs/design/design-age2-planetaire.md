@@ -114,15 +114,17 @@ Règles communes :
 
 | Génie (nom de jeu) | Pays | Inspiration | Émergence | Effet |
 | --- | --- | --- | --- | --- |
-| **Gerry Orbitz** | USA | Gerard K. O'Neill (habitats spatiaux) et les entrepreneurs du « déplacer l'industrie lourde en orbite » | Pas de tir construit + 100 Masse orbitale | Débloque la « Fonderie orbitale » : la Nanofabrique peut tourner en orbite, 0 Charge thermique |
+| **Gérard O'Neal** | USA | Gerard K. O'Neill (habitats spatiaux) et les entrepreneurs du « déplacer l'industrie lourde en orbite » | Pas de tir construit + 100 Masse orbitale | Débloque la « Fonderie orbitale » : la Nanofabrique peut tourner en orbite, 0 Charge thermique |
 | **Wang Xinghuo** (« étincelle ») | Chine | Les équipes du tokamak chinois EAST et Qian Xuesen | 2 Étoiles captives | Étoiles captives -30 % coût, +20 % production |
-| **Pan Mozi** | Chine | Pan Jianwei et le satellite quantique Micius | 1500 Calcul cumulé | Réseau quantique : vos unités orbitales sont immunes au Brouilleur, +20 % Calcul |
+| **Pan Jianwaï** | Chine | Pan Jianwei et le satellite quantique Micius | 1500 Calcul cumulé | Réseau quantique : vos unités orbitales sont immunes au Brouilleur, +20 % Calcul |
 | **Inès Cadarache** | France | Le projet ITER à Cadarache et Marie Curie | Tech Fusion compacte + Arcologie | Coopération : chaque tech partagée à l'IA adverse (traité) rapporte +30 % de Calcul en retour, +10 IBC |
 | **Hiro Tetsuzan** | Japon | Le projet d'ascenseur spatial annoncé par la société japonaise Obayashi pour 2050 | Tech Ascenseur spatial | Fil d'Horizon -35 % temps de construction, +1 PV par seconde pour la Merveille |
-| **Anvi Krishi** | Inde | M. S. Swaminathan (révolution verte) puis le virage agroécologique | 5 Arcologies | Agroécologie : Nourriture +25 %, +1 Biosphère/10 min ; peut nourrir les réfugiés climatiques sans malus |
-| **Chico Floresta** | Brésil | Chico Mendes et Marina Silva (défense de l'Amazonie) | 2 Réserves, IBC > 20 | Réserves x2 effet ; « Amazonie debout » : la forêt amazonienne de la carte devient un puits de -10 Charge thermique permanent |
+| **M. S. Souaminatan** | Inde | M. S. Swaminathan (révolution verte) puis le virage agroécologique | 5 Arcologies | Agroécologie : Nourriture +25 %, +1 Biosphère/10 min ; peut nourrir les réfugiés climatiques sans malus |
+| **Tchico Mendez** | Brésil | Chico Mendes et Marina Silva (défense de l'Amazonie) | 2 Réserves, IBC > 20 | Réserves x2 effet ; « Amazonie debout » : la forêt amazonienne de la carte devient un puits de -10 Charge thermique permanent |
 | **Mama Wanjiru Miti** (« arbres » en swahili) | Kenya, Afrique de l'Est | Wangari Maathai (Green Belt Movement) et la Grande Muraille verte | IBC > 30 + 1 Station climatique | Ses Ingénieurs plantent des forêts en 20 s par case : +1 Biosphère par 10 cases |
 | **Ada Turingham** | Royaume-Uni | Alan Turing, Ada Lovelace et les laboratoires de recherche en IA de Londres | IA niveau 2 | Recherche d'alignement x2 vitesse ; avec IA débridée, elle donne à la place un bonus de +50 % de Calcul mais quitte le joueur 10 min plus tard |
+
+Noms : règle d'Hugo du 2026-12-07 (vrai nom déformé de deux ou trois lettres) quand le génie s'inspire d'une seule personne ; les génies composites (Wang Xinghuo, Inès Cadarache, Hiro Tetsuzan, Ada Turingham) et l'héritière Mama Wanjiru Miti gardent leur nom inventé, voir `rapport-noms-parodiques.md`.
 
 Note : pas de génie russe ici, Nikolaï Kardashev lui-même pourrait être le génie russe de l'âge 3 (passage au type III).
 

@@ -81,8 +81,8 @@ Chaque joueur voit sa part de responsabilité (sa part des émissions depuis le 
 
 | Nation | Bonus | Génie (nom provisoire) | Émergence accélérée par | Accueil | Effet |
 | --- | --- | --- | --- | --- | --- |
-| États-Unis | Recherche +10% | Elian Rusk, le Magnat des fusées | Avoir un Centre spatial | 300 Cr | Lancements -25%, Centres d'affaires +25%, Cohésion -5 (ego) ; après 3 lancements, la Constellation Halo donne +3 Cr/s et Projet planétaire -20% |
-| Chine | Construction +15% plus rapide | Wang Voltai, le Roi des batteries | 3 parcs solaires | 250 Cr | Parcs solaires +25% de MW et -15% de coût, véhicules -30% de consommation |
+| États-Unis | Recherche +10% | Etton Musk, le Magnat des fusées | Avoir un Centre spatial | 300 Cr | Lancements -25%, Centres d'affaires +25%, Cohésion -5 (ego) ; après 3 lancements, la Constellation Halo donne +3 Cr/s et Projet planétaire -20% |
+| Chine | Construction +15% plus rapide | Wang Chouanfou, le Roi des batteries | 3 parcs solaires | 250 Cr | Parcs solaires +25% de MW et -15% de coût, véhicules -30% de consommation |
 
 La jauge d'émergence va de 0 à 100 : +1 point toutes les 10 s par Centre de gouvernement, doublé par la condition de la nation, bloqué sous 30 de Cohésion.
 Pleine, elle permet d'accueillir le génie contre son coût ; il reste toute la partie.
@@ -130,10 +130,10 @@ Principe d'architecture retenu (rapport des âges 3-4) : la carte gigogne, où l
 
 ## 6. Points à trancher par Hugo
 
-1. **Noms des génies inspirés de personnes vivantes.**
-   Aujourd'hui : parodies transparentes (Elian Rusk, Wang Voltai), toutes dans `src/Sim/Content/RealWorldNames.cs` pour renommer en une ligne.
-   Le rapport nations résume le risque : un jeu perso non diffusé ne risque presque rien ; dès une diffusion publique, même gratuite, le droit à l'image (France, article 9 du Code civil) et le *right of publicity* américain s'appliquent, et le nom parodique transparent garde le risque de reconnaissance (Hart v. EA) sans la protection d'un vrai archétype ; les marques (SpaceX, Starlink, BYD) sont un risque séparé et plus net, aucune n'est utilisée.
-   Recommandation du rapport : archétypes avec nom inventé non trompeur (« Rex Orbitan, le Magnat des fusées ») avant toute diffusion, et un avis d'avocat avant la vente.
+1. **Noms des génies inspirés de personnes vivantes** : tranché par Hugo le 2026-12-07.
+   Le génie porte le vrai nom légèrement déformé, deux ou trois lettres changées, reconnaissable par tous (« Etton Musk », « Wang Chouanfou ») ; les entreprises des scandales réels sont parodiées de la même façon (« Votalwagen »).
+   Tous ces noms vivent dans `src/Sim/Content/RealWorldNames.cs`, la table complète et ses raisons dans `rapport-noms-parodiques.md`, et le test `RealWorldNamesTests` refuse tout vrai nom dans un texte du jeu.
+   Risque signalé et accepté pour l'instant : le nom parodique transparent garde le risque de reconnaissance (droit à l'image, *right of publicity*, Hart v. EA) ; les marques (SpaceX, Starlink, BYD) restent exclues ; avis d'avocat avant toute diffusion publique ou vente.
 2. **Vraies nations ou nations fictives transparentes** : les vraies nations portent la vision (« la vraie vie ») mais exposent à des réactions politiques et à des soucis de distribution sur certains marchés.
 3. **Génie incarné ou abstrait** : unité héros sur la carte (rapport âge 1) ou conseiller avec bâtiment-vitrine attaquable (rapport nations) ; le MVP est abstrait.
 4. **Troisième nation** : la France (grève générale en gag de tutoriel) est la suivante logique.
