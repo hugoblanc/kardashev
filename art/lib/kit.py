@@ -17,6 +17,7 @@ Usage type (voir art/models/worker.py) :
 
 import math
 import os
+import random
 import sys
 from dataclasses import dataclass
 
@@ -129,7 +130,32 @@ class Kit:
                 v.co.z *= height / radius
         return self._finish_part(name, bm, at, (0, 0, 0), mat, 0.0, bone, group, smooth=False)
 
-    def _finish_part(self, name, bm, at, rot, mat, bevel, bone, group, smooth):
+    def blob(self, name, radius, at, mat, subdivisions=1, jitter=0.15, scale=(1, 1, 1), rot=(0, 0, 0), seed=0,
+             floor=None, accent=None, bone=None, group=None):
+        """Volume organique en facettes (houppier, rocher) : icosphère dont chaque sommet est poussé au hasard.
+
+        subdivisions : 1 donne un icosaèdre (20 faces), 2 en donne 80. jitter : écart relatif du rayon. floor : les sommets sous cette hauteur locale
+        (avant scale) y sont ramenés, pour un rocher qui pose à plat. accent = (matériau, test(centre, normale)) :
+        les faces qui passent le test prennent ce second matériau (veines d'un minerai, mousse au sommet d'un rocher).
+        """
+        rng = random.Random(seed)
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=subdivisions, radius=radius)
+        for v in bm.verts:
+            v.co *= 1.0 + rng.uniform(-jitter, jitter)
+            if floor is not None and v.co.z < floor:
+                v.co.z = floor
+            v.co = Vector((v.co.x * scale[0], v.co.y * scale[1], v.co.z * scale[2]))
+        extra = ()
+        if accent:
+            extra = (accent[0],)
+            bm.normal_update()
+            for f in bm.faces:
+                if accent[1](f.calc_center_median(), f.normal):
+                    f.material_index = 1
+        return self._finish_part(name, bm, at, rot, mat, 0.0, bone, group, smooth=False, extra=extra)
+
+    def _finish_part(self, name, bm, at, rot, mat, bevel, bone, group, smooth, extra=()):
         if bevel > 0:
             bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, offset_type="OFFSET", segments=1,
                             profile=0.5, affect="EDGES", clamp_overlap=True)
@@ -141,6 +167,8 @@ class Kit:
         for p in mesh.polygons:
             p.use_smooth = smooth
         mesh.materials.append(self.material(mat))
+        for extra_name in extra:
+            mesh.materials.append(self.material(extra_name))
         obj = bpy.data.objects.new(name, mesh)
         bpy.context.scene.collection.objects.link(obj)
         self.parts.append((obj, bone, group))

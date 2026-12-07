@@ -1,30 +1,106 @@
+using System.Collections.Generic;
 using Godot;
-using static Kardashev.Client.Render.Models.ModelKit;
 
 namespace Kardashev.Client.Render.Models;
 
-/// <summary>Forêt: one tree per node, conifer or broadleaf, varied by the seed.</summary>
-public sealed class ForestModel : Model
+/// <summary>
+/// Forêt: one tree per node, built by art/models/forest.py. The seed picks one of six species, its size, heading
+/// and leaf shade; the tree sways in the wind, shudders when an axe takes wood (the amount drops), and gives way
+/// to a stump with a felled log when the node is nearly exhausted.
+/// </summary>
+public sealed class ForestModel : GlbModel
 {
-    public static readonly ModelSpec Spec = new("forest", ModelKind.Node, 1.4f, 1, (owner, seed) => new ForestModel(owner, seed));
+    public static readonly ModelSpec Spec = new("forest", ModelKind.Node, 1.4f, 1, (owner, seed) => new ForestModel(owner, seed),
+    [
+        new("Plein", ModelState.Default, 4f),
+        new("À moitié", ModelState.Default with { Progress = 0.5f }, 4f),
+        new("Souche", ModelState.Default with { Progress = 0.1f }, 4f),
+    ]);
+
+    private const int Species = 6;
+    private const float StumpBelow = 0.2f;
+    /// <summary>Leaf shades applied on top of the palette, so neighbouring trees of one species differ.</summary>
+    private static readonly float[] Shades = [0.88f, 0.96f, 1.04f, 1.12f];
+    private static readonly Dictionary<(string, int), Material> Tinted = new();
+
+    private readonly Node3D? _tree;
+    private readonly Node3D? _stump;
+    private readonly float _phase, _scale;
+    private float _lastProgress = -1f, _shake, _scaledAt = -1f;
 
     private ForestModel(int owner, int seed) : base("forest", owner, seed)
     {
-        var rng = new RandomNumberGenerator { Seed = (ulong)(seed * 7919 + 13) };
-        float s = rng.RandfRange(0.85f, 1.2f);
-        var t = new Node3D { Name = "Tree", Position = new Vector3(rng.RandfRange(-0.15f, 0.15f), 0, rng.RandfRange(-0.15f, 0.15f)), Scale = Vector3.One * s };
-        Root.AddChild(t);
-        Cyl(t, 0.06f, 0.09f, 0.4f, new Vector3(0, 0.2f, 0), Palette.Mat(Palette.Wood), 6);
-        var leaves = Palette.Mat(rng.Randf() < 0.5f ? Palette.Leaves : Palette.LeavesDark);
-        if (rng.Randf() < 0.3f)
+        uint h = Hash((uint)seed);
+        int species = (int)(h % Species);
+        for (int i = 0; i < Species; i++)
+            if (i != species) Scene.FindChild($"tree_{i}", true, false)?.Free();
+        _tree = Part($"tree_{species}");
+        _stump = Part("stump");
+        if (_stump != null) _stump.Visible = false;
+
+        _scale = 0.86f + (h >> 8) % 100 / 100f * 0.28f;
+        _phase = (h >> 16) % 628 / 100f;
+        Scene.Rotation = new Vector3(0, (h >> 4) % 360 * Mathf.Pi / 180f, 0);
+        Scene.Position = new Vector3(((int)(h >> 12 & 0xff) % 21 - 10) / 100f, 0, ((int)(h >> 20 & 0xff) % 21 - 10) / 100f);
+        if (_tree == null) return;
+        _tree.Scale = Vector3.One * _scale;
+        Shade(_tree, (int)((h >> 24) % (uint)Shades.Length));
+    }
+
+    public override void Animate(in ModelState s)
+    {
+        if (_lastProgress >= 0f && s.Progress < _lastProgress - 1e-4f) _shake = 1f;
+        _lastProgress = s.Progress;
+        _shake = Mathf.Max(0f, _shake - s.Dt * 2.5f);
+
+        if (_tree == null || !Root.IsVisibleInTree()) return;  // fog or missing model: nothing to sway
+        bool stump = s.Progress < StumpBelow;
+        _tree.Visible = !stump;
+        if (_stump != null) _stump.Visible = stump;
+        if (stump) return;
+
+        // Wind: two slow sines per axis, out of phase between trees; an axe blow adds a short, fast shudder.
+        float t = s.Time + _phase;
+        float swayX = 0.022f * Mathf.Sin(t * 1.1f) + 0.008f * Mathf.Sin(t * 2.7f + 1f);
+        float swayZ = 0.016f * Mathf.Sin(t * 0.8f + 2f) + 0.006f * Mathf.Sin(t * 3.1f);
+        swayX += 0.06f * _shake * Mathf.Sin(s.Time * 45f);
+        _tree.Rotation = new Vector3(swayX, 0, swayZ);
+        // A grove being cut loses a little volume before it falls.
+        if (s.Progress != _scaledAt)
         {
-            Sphere(t, 0.36f, new Vector3(0, 0.72f, 0), Palette.Mat(new Color(0.3f, 0.5f, 0.22f)), 7, 5);
+            _scaledAt = s.Progress;
+            _tree.Scale = Vector3.One * _scale * (0.9f + 0.1f * s.Progress);
         }
-        else
-        {
-            Cyl(t, 0.0f, 0.42f, 0.7f, new Vector3(0, 0.68f, 0), leaves, 7);
-            Cyl(t, 0.0f, 0.32f, 0.55f, new Vector3(0, 1.02f, 0), leaves, 7);
-        }
-        t.RotationDegrees = new Vector3(0, rng.RandfRange(0, 360), 0);
+    }
+
+    /// <summary>Darkens or lightens the leaves of this tree with a shared, cached copy of the palette material.</summary>
+    private static void Shade(Node node, int shade)
+    {
+        if (node is MeshInstance3D { Mesh: { } mesh } mi)
+            for (int i = 0; i < mesh.GetSurfaceCount(); i++)
+                if (mesh.SurfaceGetMaterial(i) is StandardMaterial3D m && m.ResourceName.StartsWith("leaves"))
+                    mi.SetSurfaceOverrideMaterial(i, Tint(m, shade));
+        foreach (var c in node.GetChildren()) Shade(c, shade);
+    }
+
+    private static Material Tint(StandardMaterial3D m, int shade)
+    {
+        if (Tinted.TryGetValue((m.ResourceName, shade), out var t)) return t;
+        var copy = (StandardMaterial3D)m.Duplicate();
+        var c = m.AlbedoColor;
+        float k = Shades[shade];
+        // Lighter shades also drift toward yellow, darker ones toward blue-green: closer to real canopies than plain brightness.
+        copy.AlbedoColor = new Color(c.R * k * (k > 1f ? 1.06f : 0.94f), c.G * k, c.B * k * (k > 1f ? 0.9f : 1.05f), c.A);
+        Tinted[(m.ResourceName, shade)] = copy;
+        return copy;
+    }
+
+    /// <summary>Spreads consecutive entity ids over the whole range, so neighbouring nodes differ.</summary>
+    internal static uint Hash(uint x)
+    {
+        x ^= x >> 16; x *= 0x7feb352d;
+        x ^= x >> 15; x *= 0x846ca68b;
+        x ^= x >> 16;
+        return x;
     }
 }

@@ -29,7 +29,7 @@ Un nom de palette devient un matériau du même nom dans le `.glb` : réutiliser
 | Vitrages et énergie | `glass`, `solar` | Bleus sombres, brillants, jamais confondables avec le bleu d'équipe (plus foncés, plus métalliques). |
 | Personnages | `skin`, `skin_dark`, `hair`, `eye`, `denim`, `shirt`, `boot`, `olive` | Tons chauds et terreux ; l'uniforme militaire est `olive`. |
 | Signalisation | `hardhat`, `safety_orange`, `reflective` | Jaune et orange réservés aux civils, aux chantiers et à la sécurité : un casque jaune veut dire « ouvrier ». |
-| Nature et ressources | `wood`, `wood_light`, `leaves`, `leaves_dark`, `crop`, `crop_green`, `soil`, `rock`, `ore` | Couleurs naturelles ; le minerai (`ore`, orange légèrement émissif) doit se repérer de loin. |
+| Nature et ressources | `wood`, `wood_light`, `leaves`, `leaves_dark`, `leaves_light`, `bark_birch`, `crop`, `crop_green`, `soil`, `rock`, `rock_dark`, `ore`, `ore_crystal` | Couleurs naturelles ; le minerai (`ore`, orange légèrement émissif, et ses cristaux `ore_crystal`, émission 0,9) doit se repérer de loin. |
 | Équipe | `team`, `team_glow` | Seules couleurs saturées bleu ou rouge du monde (voir ci-dessous). |
 
 ## 3. Couleur d'équipe
