@@ -37,6 +37,8 @@ public sealed partial class Hud : Control
     private readonly Dictionary<string, double> _messageThrottle = new();
     private Minimap _minimap = null!;
     private IdleButton _idleWorkers = null!, _idleArmy = null!;
+    /// <summary>Top-left column: idle counters, then the Government button.</summary>
+    private VBoxContainer _leftColumn = null!;
     private Control _pauseBanner = null!;
     private Control? _help;
     private double _lastAlertTime = -100;
@@ -219,7 +221,7 @@ public sealed partial class Hud : Control
     private void BuildIdleButtons()
     {
         // Stacked, not side by side: the resource bar in the middle grows with the numbers.
-        var row = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        var row = _leftColumn = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 6);
         row.SetAnchorsPreset(LayoutPreset.TopLeft);
         row.Position = new Vector2(10, 8);

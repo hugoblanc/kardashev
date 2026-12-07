@@ -44,17 +44,15 @@ public sealed partial class Hud
         row.AddChild(Separator());
     }
 
-    /// <summary>Top left, under the bar, facing the objective card: always in sight, never in the way.</summary>
+    /// <summary>Top left, under the idle counters, facing the objective card: always in sight, never in the way.</summary>
     private void BuildGovernmentButton()
     {
         _govButton = new Button { Text = "Gouvernement (F4)", FocusMode = FocusModeEnum.None, TooltipText = "Décrets, génie, cohésion, indice Kardashev et Projet planétaire (F4)" };
         _govButton.AddThemeFontSizeOverride("font_size", 14);
-        _govButton.SetAnchorsPreset(LayoutPreset.TopLeft);
-        _govButton.OffsetLeft = 12;
-        _govButton.OffsetTop = 50;
-        _govButton.CustomMinimumSize = new Vector2(0, 36);
+        _govButton.CustomMinimumSize = new Vector2(150, 36);
+        _govButton.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _govButton.Pressed += ToggleGovernment;
-        AddChild(_govButton);
+        _leftColumn.AddChild(_govButton);
     }
 
     private void UpdateSystemsTopBar()
