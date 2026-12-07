@@ -1,7 +1,7 @@
 # Rapport : direction artistique 3D, pipeline des modèles et ouvrier de référence
 
 Session du 7 décembre 2026.
-Branche `worktree-agent-a161d7f0d78baf88b`, dernier commit indiqué en fin de document.
+Branche `worktree-agent-a161d7f0d78baf88b`, commits listés en fin de document.
 
 ## Ce qui a été fait
 
@@ -124,3 +124,7 @@ Corrigés :
 - L'icône HUD de l'ouvrier paraît petite : `Ui/IconFactory.cs` cadre le modèle entier ; un cadrage en buste serait meilleur, mais ce fichier appartient au chantier des contrôles.
 - Le bâtiment `fusion` n'a toujours pas de modèle (boîte d'équipe provisoire).
 - Pour exporter le jeu, il faudra inclure `assets/models/*.glb` dans le filtre d'export, car ils sont lus à l'exécution.
+
+## Branche et commits
+
+Branche `worktree-agent-a161d7f0d78baf88b`, commits locaux non poussés : `af11b9a` (découpage des modèles), `e287e10` (pipeline Blender, galerie, ouvrier, brouillard), `4b5f5ff` (direction artistique et corrections de la revue), puis ce rapport.
