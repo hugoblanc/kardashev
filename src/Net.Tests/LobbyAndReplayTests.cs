@@ -115,4 +115,21 @@ public class LobbyAndReplayTests
         Assert.InRange(check.FirstBadCheckpoint!.Value, removed.Tick + 1, removed.Tick + match.HashInterval);
         Assert.False(ReplayPlayer.Verify(replay, NetHarness.AlteredContent()).Ok);
     }
+
+    [Fact]
+    public void Match_setup_survives_the_wire_with_teams_and_options()
+    {
+        var setup = new MatchSetup
+        {
+            Seed = 77, MapSize = MapSizes.Medium, MapType = MapType.Highlands, StartingResources = ResourceLevel.High,
+            PlanetaryVictory = false,
+            Players = [new("usa", 0), new("china", 1), new("china", 0), new("usa", 1)],
+        };
+        using var stream = new MemoryStream();
+        MessageCodec.WriteSetup(new BinaryWriter(stream), setup);
+        stream.Position = 0;
+        var back = MessageCodec.ReadSetup(new BinaryReader(stream));
+        Assert.Equal(setup with { Players = [] }, back with { Players = [] });
+        Assert.Equal(setup.Players, back.Players);
+    }
 }

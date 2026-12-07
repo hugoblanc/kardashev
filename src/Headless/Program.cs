@@ -8,6 +8,7 @@ using Kardashev.Sim.Commands;
 //        [--profiles virtuous,predator] (balanced, virtuous or predator; sides swap every other game) [--nations usa,china]
 // Network, replay and desync tools: see NetPlay (--host, --join, --replay, --diff).
 // Skirmish AI, balance and performance tools: see SkirmishTools (--bots, --series, --bench, --fight, --perf).
+// 2 to 8 players, teams, map types and start fairness: see TeamsMode (--teams 2v2, --players 4, --map lakes, --fairness).
 var opts = new Dictionary<string, string>();
 for (int i = 0; i < args.Length; i++)
 {
@@ -17,6 +18,11 @@ for (int i = 0; i < args.Length; i++)
 if (Kardashev.Headless.NetPlay.Handles(opts))
 {
     Environment.ExitCode = Kardashev.Headless.NetPlay.Run(opts, args);
+    return;
+}
+if (Kardashev.Headless.TeamsMode.Handles(opts))
+{
+    Kardashev.Headless.TeamsMode.Run(opts);
     return;
 }
 if (Kardashev.Headless.SkirmishTools.Handles(opts))

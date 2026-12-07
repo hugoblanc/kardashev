@@ -56,7 +56,7 @@ public sealed partial class Simulation
                 if (rb != null) rb.RallyPoint = ClampToMap(cmd.TargetPos);
                 break;
             case CommandType.Resign:
-                Defeat(cmd.Player);
+                if (!_players[cmd.Player].Defeated) Defeat(cmd.Player);
                 break;
             case CommandType.Delete:
                 ApplyDelete(cmd);

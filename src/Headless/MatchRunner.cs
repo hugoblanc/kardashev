@@ -45,7 +45,14 @@ internal static class MatchRunner
         var players = new List<PlayerSetup>();
         var nations = Nations;
         for (int p = 0; p < botSpecs.Length; p++) players.Add(new PlayerSetup(nations[p % nations.Length], p));
-        var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = size, Players = players });
+        return Run(new MatchSetup { Seed = seed, MapSize = size, Players = players }, minutes, botSpecs, perMinute);
+    }
+
+    /// <summary>Any setup (teams, map type): one bot per player, in player order.</summary>
+    public static MatchResult Run(MatchSetup setup, int minutes, string[] botSpecs, Action<Simulation, IBot[]>? perMinute = null)
+    {
+        ulong seed = setup.Seed;
+        var sim = Simulation.Create(setup);
         var bots = new IBot[botSpecs.Length];
         var stats = new PlayerStats[botSpecs.Length];
         for (int p = 0; p < bots.Length; p++) { bots[p] = CreateBot(botSpecs[p], p, seed); stats[p] = new PlayerStats { Bot = botSpecs[p] }; }

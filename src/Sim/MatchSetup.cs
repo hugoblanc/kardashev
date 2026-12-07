@@ -1,13 +1,69 @@
+using System;
 using System.Collections.Generic;
 
 namespace Kardashev.Sim;
 
 public sealed record PlayerSetup(string Nation, int Team);
 
+/// <summary>What fills the land between the bases. Starts and their resources are the same on every type.</summary>
+public enum MapType : byte
+{
+    /// <summary>Open land with scattered lakes and rocky outcrops.</summary>
+    Continent,
+    /// <summary>A central lake and many smaller ones: longer walks, water to go around.</summary>
+    Lakes,
+    /// <summary>Mountain ridges between neighbouring bases, crossed by narrow passes.</summary>
+    Highlands,
+}
+
+/// <summary>Starting stock of food, materials and credits, relative to the content's default.</summary>
+public enum ResourceLevel : byte { Low, Standard, High }
+
 /// <summary>Everything needed to start the same match on every machine.</summary>
 public sealed record MatchSetup
 {
+    public const int MinPlayers = 2;
+    public const int MaxPlayers = 8;
+
     public ulong Seed { get; init; } = 1;
-    public int MapSize { get; init; } = 96;
+    public int MapSize { get; init; } = MapSizes.Small;
+    public MapType MapType { get; init; } = MapType.Continent;
+    public ResourceLevel StartingResources { get; init; } = ResourceLevel.Standard;
+    /// <summary>When false, nobody can launch the Planetary project: conquest is the only way to win.</summary>
+    public bool PlanetaryVictory { get; init; } = true;
+    /// <summary>One entry per player, in player index order. Players sharing a team number are allies.</summary>
     public IReadOnlyList<PlayerSetup> Players { get; init; } = [new("usa", 0), new("china", 1)];
+
+    /// <summary>Throws when the setup cannot make a playable match.</summary>
+    public void Validate()
+    {
+        if (Players.Count < MinPlayers || Players.Count > MaxPlayers)
+            throw new ArgumentException($"{Players.Count} players: a match takes {MinPlayers} to {MaxPlayers}.");
+        if (MapSize < MapSizes.MinFor(Players.Count))
+            throw new ArgumentException($"Map size {MapSize} is too small for {Players.Count} players (at least {MapSizes.MinFor(Players.Count)}).");
+        int firstTeam = Players[0].Team;
+        bool twoTeams = false;
+        foreach (var p in Players) if (p.Team != firstTeam) twoTeams = true;
+        if (!twoTeams) throw new ArgumentException("Every player is on the same team: nobody to fight.");
+    }
+
+    /// <summary>Starting stock in percent of the content's default.</summary>
+    public int StartingResourcesPercent => StartingResources switch
+    {
+        ResourceLevel.Low => 50,
+        ResourceLevel.High => 300,
+        _ => 100,
+    };
+}
+
+/// <summary>Map side lengths in tiles. Starts sit on a ring, so bigger maps mostly add room between bases.</summary>
+public static class MapSizes
+{
+    public const int Small = 96;
+    public const int Medium = 128;
+    public const int Large = 160;
+    public const int Huge = 208;
+
+    /// <summary>Smallest map where every start kit keeps its full resources (checked by the fairness tests).</summary>
+    public static int MinFor(int players) => players <= 4 ? Small : players <= 6 ? Medium : Large;
 }

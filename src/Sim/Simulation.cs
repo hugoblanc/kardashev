@@ -56,9 +56,10 @@ public sealed partial class Simulation
 
     public static Simulation Create(MatchSetup setup, GameContent? content = null)
     {
+        setup.Validate();
         content ??= GameContent.CreateDefault();
         var rng = new DetRandom(setup.Seed);
-        var gen = MapGenerator.Generate(setup.MapSize, setup.Players.Count, rng);
+        var gen = MapGenerator.Generate(setup, rng);
         var sim = new Simulation(content, setup, gen.Map, rng);
 
         foreach (var node in gen.Nodes)
@@ -68,9 +69,10 @@ public sealed partial class Simulation
         {
             var ps = new PlayerState(p, setup.Players[p].Nation, setup.Players[p].Team);
             sim.InitPlayerSystems(ps);
-            ps.Food = Fix.FromInt(content.StartingResources.Food);
-            ps.Materials = Fix.FromInt(content.StartingResources.Materials);
-            ps.Credits = Fix.FromInt(content.StartingResources.Credits);
+            int percent = setup.StartingResourcesPercent;
+            ps.Food = Fix.FromInt(content.StartingResources.Food * percent / 100);
+            ps.Materials = Fix.FromInt(content.StartingResources.Materials * percent / 100);
+            ps.Credits = Fix.FromInt(content.StartingResources.Credits * percent / 100);
             sim._players.Add(ps);
 
             var (sx, sy) = gen.Starts[p];

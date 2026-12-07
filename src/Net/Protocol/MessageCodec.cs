@@ -10,7 +10,7 @@ namespace Kardashev.Net.Protocol;
 public static class MessageCodec
 {
     /// <summary>Bump on any change of the encoding or of the lockstep rules.</summary>
-    public const int ProtocolVersion = 3;
+    public const int ProtocolVersion = 4;
 
     private const int MaxBlobBytes = 16 * 1024 * 1024;
 
@@ -82,6 +82,9 @@ public static class MessageCodec
     {
         w.Write(setup.Seed);
         w.Write(setup.MapSize);
+        w.Write((byte)setup.MapType);
+        w.Write((byte)setup.StartingResources);
+        w.Write(setup.PlanetaryVictory);
         w.Write((byte)setup.Players.Count);
         foreach (var p in setup.Players) { w.Write(p.Nation); w.Write(p.Team); }
     }
@@ -90,10 +93,18 @@ public static class MessageCodec
     {
         ulong seed = r.ReadUInt64();
         int size = r.ReadInt32();
+        var type = r.ReadByte();
+        var resources = r.ReadByte();
+        bool planetary = r.ReadBoolean();
+        if (type > (byte)MapType.Highlands || resources > (byte)ResourceLevel.High) throw new InvalidDataException($"Bad map type {type} or resource level {resources}.");
         int count = r.ReadByte();
         var players = new List<PlayerSetup>(count);
         for (int i = 0; i < count; i++) players.Add(new PlayerSetup(ReadText(r), r.ReadInt32()));
-        return new MatchSetup { Seed = seed, MapSize = size, Players = players };
+        return new MatchSetup
+        {
+            Seed = seed, MapSize = size, MapType = (MapType)type, StartingResources = (ResourceLevel)resources,
+            PlanetaryVictory = planetary, Players = players,
+        };
     }
 
     private static void WriteMatch(BinaryWriter w, NetMatch match)

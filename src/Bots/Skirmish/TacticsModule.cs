@@ -136,7 +136,7 @@ internal sealed class TacticsModule
         var p = c.Profile;
         if (p.CounterAttackMinute < 0 || c.Minute < p.CounterAttackMinute || c.EnemyHq == null || armyValue < 600) return false;
         var mine = CombatModel.Composition(c.Sim, _fighters);
-        var theirs = CombatModel.Composition(c.Sim, c.EnemyArmy);
+        var theirs = CombatModel.Composition(c.Sim, c.TargetArmy);
         if (CombatModel.Strength(mine, theirs) < 1.2 * CombatModel.Strength(theirs, mine)) return false;
         SetPhase(c, Phase.Attack);
         Attack(c);
@@ -236,7 +236,7 @@ internal sealed class TacticsModule
         // A big enough army goes anyway: two cautious bots must not wait for each other forever.
         if (p.AttackAdvantage <= 0 || armyValue >= 1.8 * threshold) return true;
         var mine = CombatModel.Composition(c.Sim, _fighters);
-        var theirs = CombatModel.Composition(c.Sim, c.EnemyArmy);
+        var theirs = CombatModel.Composition(c.Sim, c.TargetArmy);
         return CombatModel.Strength(mine, theirs) >= p.AttackAdvantage * CombatModel.Strength(theirs, mine);
     }
 

@@ -33,7 +33,13 @@ internal sealed class BotContext
     public readonly List<Entity> EnemyBuildings = new();
     public readonly List<Entity> Nodes = new();
     public Entity? Hq;
+    /// <summary>Headquarters of the enemy the bot attacks: the nearest one (see <see cref="Refresh"/>).</summary>
     public Entity? EnemyHq;
+    /// <summary>
+    /// Army of the player owning <see cref="EnemyHq"/>: what an attack on it meets. With several
+    /// enemies, <see cref="EnemyArmy"/> sums them all and would make every attack look hopeless.
+    /// </summary>
+    public readonly List<Entity> TargetArmy = new();
     /// <summary>Resources promised to the next building, so unit production does not starve it.</summary>
     public Cost Reserved;
     /// <summary>Units already ordered during this think (lookup only, never iterated).</summary>
@@ -51,7 +57,7 @@ internal sealed class BotContext
         Reserved = Cost.None;
         Busy.Clear();
         Workers.Clear(); Army.Clear(); Buildings.Clear();
-        EnemyArmy.Clear(); EnemyWorkers.Clear(); EnemyBuildings.Clear(); Nodes.Clear();
+        EnemyArmy.Clear(); EnemyWorkers.Clear(); EnemyBuildings.Clear(); Nodes.Clear(); TargetArmy.Clear();
         Hq = null; EnemyHq = null;
         foreach (var e in sim.Entities)
         {
@@ -69,10 +75,13 @@ internal sealed class BotContext
             if (def.CanGather) (mine ? Workers : EnemyWorkers).Add(e);
             else (mine ? Army : EnemyArmy).Add(e);
         }
+        // Target: the nearest enemy headquarters (allies are never in these lists, see AreEnemies).
         var home = Hq?.Position ?? FixVec2.Zero;
         foreach (var b in EnemyBuildings)
             if (sim.BuildingDef(b).IsHeadquarters && (EnemyHq == null || Dist2(b.Position, home) < Dist2(EnemyHq.Position, home)))
                 EnemyHq = b;
+        if (EnemyHq != null)
+            foreach (var e in EnemyArmy) if (e.Owner == EnemyHq.Owner) TargetArmy.Add(e);
     }
 
     // Counting ------------------------------------------------------------------------------------

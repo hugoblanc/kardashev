@@ -1,38 +1,43 @@
 using System.Collections.Generic;
 using Kardashev.Sim.Core;
+using Kardashev.Sim.Math;
 
 namespace Kardashev.Sim.World;
 
 /// <summary>
-/// Deterministic map generation. Every player gets the same start kit (resources at the same
-/// relative offsets, mirrored toward the map centre), so starts are fair by construction;
-/// random terrain only fills the space between bases.
+/// Deterministic map generation. Starts sit evenly on a ring around the centre, allies side by side;
+/// every player gets the same start kit (resources at the same relative offsets, mirrored toward
+/// the map centre), so starts are fair by construction. The map type only shapes the land between bases.
 /// </summary>
 internal static class MapGenerator
 {
     public const int StartInset = 14;
     // Covers the whole start kit, so terrain never eats a resource of one player only.
     private const int ClearRadius = 22;
+    private const long FullTurn = 360_000;
+    // The first start sits toward the top-left corner (tile 0, 0), the next ones follow around the ring.
+    private const long FirstStartAngle = 225_000;
 
     public sealed record NodePlacement(string NodeKey, int X, int Y);
 
     public sealed record Result(Map Map, List<(int X, int Y)> Starts, List<NodePlacement> Nodes);
 
-    public static Result Generate(int size, int playerCount, DetRandom rng)
+    public static Result Generate(MatchSetup setup, DetRandom rng)
     {
+        int size = setup.MapSize;
         var map = new Map(size, size);
-        var starts = StartPositions(size, playerCount);
+        var teams = new List<int>();
+        foreach (var p in setup.Players) teams.Add(p.Team);
+        var starts = StartPositions(size, teams);
         var nodes = new List<NodePlacement>();
         var taken = new bool[size * size];
 
-        // 1. Terrain blobs (lakes and rocky ridges) away from bases.
-        int blobs = size * size / 900;
-        for (int i = 0; i < blobs; i++)
+        // 1. Land between the bases.
+        switch (setup.MapType)
         {
-            var terrain = rng.Chance(55) ? Terrain.Water : Terrain.Rock;
-            int cx = rng.Range(4, size - 4), cy = rng.Range(4, size - 4);
-            int radius = rng.Range(2, 5);
-            PaintBlob(map, rng, cx, cy, radius, terrain, starts);
+            case MapType.Lakes: PaintLakes(map, rng, starts); break;
+            case MapType.Highlands: PaintHighlands(map, rng, starts, taken); break;
+            default: PaintContinent(map, rng, starts); break;
         }
         // Map border is rock, so units never walk off the edge.
         for (int i = 0; i < size; i++)
@@ -63,14 +68,56 @@ internal static class MapGenerator
                 TryPlace(map, nodes, taken, forest ? "forest" : "ore", cx + rng.Range(-3, 4), cy + rng.Range(-3, 4));
         }
 
+        // 4. Every base must reach every other on foot.
+        ConnectStarts(map, nodes, starts);
         return new Result(map, starts, nodes);
     }
 
-    private static List<(int, int)> StartPositions(int size, int playerCount)
+    // Starts -----------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Evenly spaced on a ring around the centre, as far out as the inset square allows, so every
+    /// player has the same distance to the centre and to both neighbours. Players are seated by
+    /// team, so allies are neighbours: 2v2 and 3v3 become side against side. Two or four players
+    /// land exactly in the corners.
+    /// </summary>
+    internal static List<(int X, int Y)> StartPositions(int size, IReadOnlyList<int> teams)
     {
-        int a = StartInset, b = size - 1 - StartInset;
-        var corners = new List<(int, int)> { (a, a), (b, b), (b, a), (a, b) };
-        return corners.GetRange(0, System.Math.Min(playerCount, 4));
+        int n = teams.Count;
+        var half = Fix.Ratio(size - 1 - 2 * StartInset, 2);
+        var centre = Fix.Ratio(size - 1, 2);
+        // The ring radius is set by the slot that hits the inset square first.
+        var widest = Fix.Zero;
+        for (int k = 0; k < n; k++)
+            widest = Fix.Max(widest, Fix.Max(Fix.Abs(FixTrig.Cos(SlotAngle(k, n))), Fix.Abs(FixTrig.Sin(SlotAngle(k, n)))));
+        var radius = half / widest;
+
+        var seats = SeatsByTeam(teams);
+        var starts = new (int X, int Y)[n];
+        for (int k = 0; k < n; k++)
+        {
+            long angle = SlotAngle(k, n);
+            int x = (centre + radius * FixTrig.Cos(angle)).ToIntRound();
+            int y = (centre + radius * FixTrig.Sin(angle)).ToIntRound();
+            starts[seats[k]] = (x, y);
+        }
+        return new List<(int X, int Y)>(starts);
+    }
+
+    private static long SlotAngle(int slot, int count) => FirstStartAngle + slot * FullTurn / count;
+
+    /// <summary>Player index for each ring slot: teams in order of first appearance, players in index order.</summary>
+    private static List<int> SeatsByTeam(IReadOnlyList<int> teams)
+    {
+        var order = new List<int>();
+        var seated = new bool[teams.Count];
+        for (int i = 0; i < teams.Count; i++)
+        {
+            if (seated[i]) continue;
+            for (int j = i; j < teams.Count; j++)
+                if (!seated[j] && teams[j] == teams[i]) { seated[j] = true; order.Add(j); }
+        }
+        return order;
     }
 
     /// <summary>Offsets relative to the HQ corner, expressed for a player whose centre direction is (+1, +1).</summary>
@@ -86,6 +133,147 @@ internal static class MapGenerator
         for (int i = 0; i < 5; i++) kit.Add(("ore", -4 + i % 3, 14 + i / 3));
         return kit;
     }
+
+    // Map types --------------------------------------------------------------------------------
+
+    private static void PaintContinent(Map map, DetRandom rng, List<(int X, int Y)> starts)
+    {
+        int size = map.Width;
+        int blobs = size * size / 900;
+        for (int i = 0; i < blobs; i++)
+        {
+            var terrain = rng.Chance(55) ? Terrain.Water : Terrain.Rock;
+            int cx = rng.Range(4, size - 4), cy = rng.Range(4, size - 4);
+            int radius = rng.Range(2, 5);
+            PaintBlob(map, rng, cx, cy, radius, terrain, starts);
+        }
+    }
+
+    /// <summary>A big lake in the middle and many smaller ones: armies walk around the water.</summary>
+    private static void PaintLakes(Map map, DetRandom rng, List<(int X, int Y)> starts)
+    {
+        int size = map.Width;
+        PaintBlob(map, rng, size / 2, size / 2, size / 9, Terrain.Water, starts);
+        int lakes = size * size / 700;
+        for (int i = 0; i < lakes; i++)
+        {
+            int cx = rng.Range(4, size - 4), cy = rng.Range(4, size - 4);
+            PaintBlob(map, rng, cx, cy, rng.Range(3, 7), Terrain.Water, starts);
+        }
+    }
+
+    /// <summary>
+    /// A rocky ridge between each pair of neighbouring bases, from near the centre to the map edge,
+    /// crossed by one narrow pass at the same distance on every ridge, plus a rocky massif in the
+    /// middle. Fights happen at the passes.
+    /// </summary>
+    private static void PaintHighlands(Map map, DetRandom rng, List<(int X, int Y)> starts, bool[] taken)
+    {
+        int size = map.Width, n = starts.Count;
+        var centre = Fix.Ratio(size - 1, 2);
+        PaintBlob(map, rng, size / 2, size / 2, size / 14, Terrain.Rock, starts);
+        int inner = size / 7, outer = size;
+        // Pass centred between the massif and the ring of bases, five tiles wide.
+        int passAt = size * 2 / 7, passHalf = 3;
+        for (int k = 0; k < n; k++)
+        {
+            long angle = SlotAngle(k, n) + FullTurn / (2 * n);
+            var cos = FixTrig.Cos(angle);
+            var sin = FixTrig.Sin(angle);
+            for (int step = inner * 2; step <= outer * 2; step++)
+            {
+                var r = Fix.Ratio(step, 2);
+                int x = (centre + r * cos).ToIntRound(), y = (centre + r * sin).ToIntRound();
+                bool pass = step >= (passAt - passHalf) * 2 && step <= (passAt + passHalf) * 2;
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        int tx = x + dx, ty = y + dy;
+                        if (!map.InBounds(tx, ty)) continue;
+                        // The pass stays clear of trees too, or a forest field could plug it.
+                        if (pass) { taken[ty * size + tx] = true; map.SetTerrain(tx, ty, Terrain.Grass); continue; }
+                        if (!NearAnyStart(starts, tx, ty, ClearRadius) && !taken[ty * size + tx]) map.SetTerrain(tx, ty, Terrain.Rock);
+                    }
+            }
+        }
+        int outcrops = size * size / 1800;
+        for (int i = 0; i < outcrops; i++)
+        {
+            int cx = rng.Range(4, size - 4), cy = rng.Range(4, size - 4);
+            PaintBlob(map, rng, cx, cy, rng.Range(2, 4), Terrain.Rock, starts);
+        }
+    }
+
+    // Connectivity -----------------------------------------------------------------------------
+
+    /// <summary>
+    /// Opens a three-tile corridor from each base the first base cannot reach, to the map centre and
+    /// from there to the first base. Terrain and resources on the corridor are cleared.
+    /// </summary>
+    private static void ConnectStarts(Map map, List<NodePlacement> nodes, List<(int X, int Y)> starts)
+    {
+        var reach = Reachable(map, nodes, starts[0]);
+        var corridor = new bool[map.Width * map.Height];
+        bool carved = false;
+        for (int i = 1; i < starts.Count; i++)
+        {
+            if (reach[starts[i].Y * map.Width + starts[i].X]) continue;
+            Carve(map, starts[i], corridor);
+            carved = true;
+        }
+        if (!carved) return;
+        Carve(map, starts[0], corridor);
+        nodes.RemoveAll(n => corridor[n.Y * map.Width + n.X]);
+    }
+
+    private static void Carve(Map map, (int X, int Y) from, bool[] corridor)
+    {
+        int c = map.Width / 2;
+        int x = from.X, y = from.Y;
+        while (true)
+        {
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    int tx = x + dx, ty = y + dy;
+                    if (tx < 1 || ty < 1 || tx >= map.Width - 1 || ty >= map.Height - 1) continue;
+                    map.SetTerrain(tx, ty, Terrain.Grass);
+                    corridor[ty * map.Width + tx] = true;
+                }
+            if (x == c && y == c) return;
+            if (x != c) x += x < c ? 1 : -1;
+            if (y != c) y += y < c ? 1 : -1;
+        }
+    }
+
+    /// <summary>Flood fill over walkable land (grass without a resource), four neighbours.</summary>
+    internal static bool[] Reachable(Map map, List<NodePlacement> nodes, (int X, int Y) from)
+    {
+        int w = map.Width;
+        var blocked = new bool[w * map.Height];
+        foreach (var n in nodes) blocked[n.Y * w + n.X] = true;
+        var seen = new bool[w * map.Height];
+        var queue = new Queue<(int X, int Y)>();
+        seen[from.Y * w + from.X] = true;
+        queue.Enqueue(from);
+        while (queue.Count > 0)
+        {
+            var (x, y) = queue.Dequeue();
+            Visit(x + 1, y); Visit(x - 1, y); Visit(x, y + 1); Visit(x, y - 1);
+        }
+        return seen;
+
+        void Visit(int x, int y)
+        {
+            if (!map.InBounds(x, y)) return;
+            int i = y * w + x;
+            if (seen[i] || blocked[i] || map.GetTerrain(x, y) != Terrain.Grass) return;
+            seen[i] = true;
+            queue.Enqueue((x, y));
+        }
+    }
+
+    // Painting ---------------------------------------------------------------------------------
 
     private static void TryPlace(Map map, List<NodePlacement> nodes, bool[] taken, string key, int x, int y)
     {

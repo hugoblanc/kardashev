@@ -22,6 +22,7 @@ public sealed partial class Simulation
     {
         var p = _players[player];
         var rules = Content.Rules;
+        if (!Setup.PlanetaryVictory) return "Victoire planétaire désactivée pour cette partie";
         if (p.PlanetaryActive) return "Projet déjà en cours";
         if (!HasCompletedBuilding(player, rules.SpaceportKey)) return "Centre spatial requis";
         if (!HasTech(player, rules.RequiredTech)) return "Lanceurs réutilisables requis";
