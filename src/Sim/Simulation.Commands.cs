@@ -108,7 +108,10 @@ public sealed partial class Simulation
         RequestPath(u, u.TargetPos, 0);
     }
 
-    /// <summary>Runs queued orders until one sticks (a dead target is skipped).</summary>
+    /// <summary>
+    /// Runs queued orders until one sticks (a dead target is skipped). Gathering and patrolling never
+    /// end, so they close the plan: whatever was queued behind them is dropped rather than left stuck.
+    /// </summary>
     private void StartNextQueued(Entity u)
     {
         while (u.Order == OrderKind.Idle && u.OrderQueue.Count > 0)
@@ -121,6 +124,7 @@ public sealed partial class Simulation
             }
             else StartPositional(u, next.Type, next.TargetPos);
         }
+        if (u.Order is OrderKind.Gather or OrderKind.Patrol) u.OrderQueue.Clear();
     }
 
     /// <summary>Right-click semantics: enemy = attack, resource or own farm = gather, own unfinished building = build.</summary>
@@ -156,18 +160,18 @@ public sealed partial class Simulation
                 StartGather(u, target);
                 return;
             }
-            if (def.CanBuild && target.Hp < BuildingDef(target).Hp)
-            {
-                ResetOrder(u);
-                u.Order = OrderKind.Repair;
-                u.TargetId = target.Id;
-                RequestPath(u, target.Position, target.Id);
-                return;
-            }
             if (u.CarryAmount > Fix.Zero && IsDropOffFor(target, u.CarryKind))
             {
                 ResetOrder(u);
                 u.Order = OrderKind.ReturnCargo;
+                u.TargetId = target.Id;
+                RequestPath(u, target.Position, target.Id);
+                return;
+            }
+            if (def.CanBuild && target.Hp < BuildingDef(target).Hp)
+            {
+                ResetOrder(u);
+                u.Order = OrderKind.Repair;
                 u.TargetId = target.Id;
                 RequestPath(u, target.Position, target.Id);
                 return;
@@ -202,7 +206,9 @@ public sealed partial class Simulation
         }
         if (!Map.CanPlace(cmd.TileX, cmd.TileY, def.Size)) return;
         bool hasBuilder = false;
-        foreach (var u in OwnUnits(cmd)) if (UnitDef(u).CanBuild) { hasBuilder = true; break; }
+        // A queued site needs a builder with room in its queue, or it would be paid for nothing.
+        foreach (var u in OwnUnits(cmd))
+            if (UnitDef(u).CanBuild && (!cmd.Queued || u.OrderQueue.Count < MaxOrderQueue)) { hasBuilder = true; break; }
         if (!hasBuilder) return;
 
         player.Pay(cost);

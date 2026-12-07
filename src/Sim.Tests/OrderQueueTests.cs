@@ -107,6 +107,38 @@ public class OrderQueueTests
     }
 
     [Fact]
+    public void A_queued_gather_closes_the_plan_instead_of_blocking_it()
+    {
+        var sim = TestUtil.NewMatch();
+        var w = sim.UnitsOf(0, "worker")[0];
+        var hq = sim.Hq(0);
+        var ore = sim.NearestNode(w, "ore");
+        var a = FreeTile(sim, hq, 7, 0);
+        sim.Step([Command.Move(0, [w.Id], Tile(a.X, a.Y)), Command.Interact(0, [w.Id], ore.Id).AsQueued(), Command.Move(0, [w.Id], Tile(a.X, a.Y + 3)).AsQueued()]);
+        Assert.Equal(2, w.OrderQueue.Count);
+        for (int t = 0; t < 30 * 20 && w.Order != OrderKind.Gather; t++) sim.Step([]);
+        Assert.Equal(OrderKind.Gather, w.Order);
+        Assert.Empty(w.OrderQueue);
+        // A new shift order is not stuck behind the endless gathering: it starts at once.
+        sim.Step([Command.Move(0, [w.Id], Tile(a.X, a.Y + 3)).AsQueued()]);
+        Assert.Equal(OrderKind.Move, w.Order);
+    }
+
+    [Fact]
+    public void A_loaded_worker_drops_cargo_at_a_damaged_headquarters_instead_of_repairing()
+    {
+        var sim = TestUtil.NewMatch();
+        var w = sim.UnitsOf(0, "worker")[0];
+        var hq = sim.Hq(0);
+        var ore = sim.NearestNode(w, "ore");
+        sim.Step([Command.Interact(0, [w.Id], ore.Id)]);
+        for (int t = 0; t < 60 * 20 && w.CarryAmount < Fix.FromInt(3); t++) sim.Step([]);
+        hq.Hp -= 200;
+        sim.Step([Command.Interact(0, [w.Id], hq.Id)]);
+        Assert.Equal(OrderKind.ReturnCargo, w.Order);
+    }
+
+    [Fact]
     public void Patrol_goes_back_and_forth()
     {
         var sim = TestUtil.NewMatch();
