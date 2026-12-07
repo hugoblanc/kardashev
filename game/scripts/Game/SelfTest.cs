@@ -706,12 +706,12 @@ public sealed partial class SelfTest : Node
         await Frames(2);
         Check(hq is { Alive: true } && In.DeleteArmed && In.LastDelete == null, "Suppr sur un bâtiment : demande une confirmation");
         Key(Godot.Key.Escape);
-        Click(Screen(worker));
+        await Frames(2); // the key is read on the next frame: it would clear the selection made below
+        In.Select(new[] { worker.Id }); // the minimap test moved the camera away from it
         await Frames(3);
         Key(PlayerInput.DeleteKey);
-        await Frames(2);
-        Check(In.DeleteHookWired ? In.LastDelete != null : In.LastDelete == null,
-              In.DeleteHookWired ? "Suppr sur un ouvrier : ordre de suppression envoyé" : "Suppr : point d'accroche prêt, commande Delete pas encore fusionnée");
+        Check(await Until(() => !worker.Alive || Sim.Get(worker.Id) == null, 30) && In.LastDelete != null && hq is { Alive: true },
+              $"Suppr sur un seul ouvrier : supprimé tout de suite, le Centre (non confirmé) reste (ordre {In.LastDelete != null}, vivant {worker.Alive}, sélection {In.Selection.Count})");
         Key(Godot.Key.Escape);
         await Frames(2);
     }

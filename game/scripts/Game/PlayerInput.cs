@@ -595,23 +595,15 @@ public sealed partial class PlayerInput : Node
             _deleteArmedAt = Time.GetTicksMsec() / 1000.0;
             _deleteArmedFor = key;
             string what = own.Count == 1 ? _sim.BuildingDef(buildings[0]).Name : buildings.Count == 0 ? $"{own.Count} unités" : $"{own.Count} unités et bâtiments";
+            if (buildings.Any(b => _sim.BuildingDef(b).IsHeadquarters)) what += " (sans le Centre de gouvernement, la partie est perdue)";
             Message?.Invoke($"Suppr à nouveau pour détruire : {what}");
             return;
         }
         _deleteArmedAt = -100;
-        if (BuildDeleteOrder(ids) is not { } cmd) { Message?.Invoke("Suppression pas encore disponible"); return; }
-        LastDelete = cmd;
-        _driver.Submit(cmd);
+        // No refund, and losing the last headquarters loses the match: hence the confirmation above.
+        LastDelete = Command.Delete(_player, ids);
+        _driver.Submit(LastDelete);
     }
-
-    /// <summary>
-    /// FUSION : point d'accroche de la commande Delete de la simulation (branche de l'autre agent).
-    /// Remplacer le corps par <c>Command.Delete(_player, ids)</c> une fois la commande fusionnée.
-    /// </summary>
-    private Command? BuildDeleteOrder(int[] ids) => null;
-
-    /// <summary>False until <see cref="BuildDeleteOrder"/> is wired to the simulation's Delete command.</summary>
-    public bool DeleteHookWired => BuildDeleteOrder([0]) != null;
 
     // Picking -------------------------------------------------------------------------------------
 
