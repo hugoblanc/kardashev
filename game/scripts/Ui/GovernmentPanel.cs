@@ -127,6 +127,8 @@ public sealed partial class GovernmentPanel : PanelContainer
         row.AddChild(right);
         var target = UiTheme.Label("", 14, UiTheme.Text);
         right.AddChild(target);
+        var sourcesLine = UiTheme.Label("", 12, UiTheme.TextDim);
+        right.AddChild(sourcesLine);
         var gauge = new CohesionGauge(_sim, _player) { CustomMinimumSize = new Vector2(0, 16) };
         right.AddChild(gauge);
         var effect = Wrapped("", 13, UiTheme.TextDim, 540);
@@ -137,9 +139,10 @@ public sealed partial class GovernmentPanel : PanelContainer
             int c = SystemsInfo.Cohesion(me), t = SystemsInfo.CohesionTarget(me);
             value.Text = c.ToString();
             value.AddThemeColorOverride("font_color", SystemsInfo.CohesionColor(_sim, c));
-            string trend = t > c ? "monte vers" : t < c ? "descend vers" : "stable à";
-            var sources = string.Join("   ", SystemsInfo.CohesionSources(_sim, _player).Select(s => s.Source == "Base" ? $"base {s.Points}" : $"{s.Source.ToLowerInvariant()} {Texts.Signed(s.Points)}"));
-            target.Text = $"{trend} {t}, {_sim.Content.Rules.CohesionPointsPerMinute} points par minute   ({sources})";
+            string trend = t > c ? "Monte vers" : t < c ? "Descend vers" : "Stable à";
+            var sources = string.Join(", ", SystemsInfo.CohesionSources(_sim, _player).Select(s => s.Source == "Base" ? $"base {s.Points}" : $"{s.Source.ToLowerInvariant()} {Texts.Signed(s.Points)}"));
+            target.Text = $"{trend} {t}, {_sim.Content.Rules.CohesionPointsPerMinute} points par minute";
+            sourcesLine.Text = $"Cible {t} = {sources}";
             effect.Text = SystemsInfo.CohesionEffect(_sim, _player);
             gauge.QueueRedraw();
         });
@@ -204,7 +207,7 @@ public sealed partial class GovernmentPanel : PanelContainer
         {
             int current = me.DecreeOption(decree.Index);
             int wait = _sim.DecreeCooldownRemaining(_player, decree.Index);
-            cooldown.Text = wait > 0 ? $"Modifiable dans {SystemsInfo.Seconds(wait)}" : $"Modifiable ({SystemsInfo.Seconds(decree.CooldownTicks)} entre deux changements)";
+            cooldown.Text = wait > 0 ? $"Modifiable dans {SystemsInfo.Seconds(wait)}" : $"Modifiable maintenant, puis {SystemsInfo.Seconds(decree.CooldownTicks)} d'attente";
             cooldown.AddThemeColorOverride("font_color", wait > 0 ? new Color(1f, 0.75f, 0.4f) : UiTheme.TextDim);
             for (int o = 0; o < buttons.Length; o++)
             {
@@ -318,8 +321,8 @@ public sealed partial class GovernmentPanel : PanelContainer
             k.Text = $"Indice {SystemsInfo.Kardashev(_sim, _player)} sur {SystemsInfo.RequiredIndex(_sim)} requis   ·   {me.EnergyProduced} MW produits   ·   énergie propre {me.CleanEnergyPercent} %";
             var tier = _sim.ClimateTier < _sim.Content.ClimateTiers.Count ? _sim.Content.ClimateTiers[_sim.ClimateTier] : null;
             string next = tier == null ? "tous les paliers sont franchis" : $"prochain palier : {tier.Name} à +{Texts.Number(tier.ThresholdNanoDeg / 1e9)} °C";
-            detail.Text = $"Fossile {me.EnergyFossil} MW, renouvelable {me.EnergyRenewable} MW, fusion {me.EnergyFusion} MW. Le Projet planétaire demande {rules.RequiredMegawatts} MW (indice {SystemsInfo.RequiredIndex(_sim)}) ; " +
-                          $"avec {rules.TransitionCleanPercent} % d'énergie propre, il coûte {Texts.CostText(rules.TransitionCost)} au lieu de {Texts.CostText(rules.PowerCost)}.\n" +
+            detail.Text = $"Production : fossile {me.EnergyFossil} MW   ·   renouvelable {me.EnergyRenewable} MW   ·   fusion {me.EnergyFusion} MW\n" +
+                          $"Projet planétaire : {rules.RequiredMegawatts} MW (indice {SystemsInfo.RequiredIndex(_sim)}). Avec {rules.TransitionCleanPercent} % d'énergie propre, il coûte {Texts.CostText(rules.TransitionCost)} au lieu de {Texts.CostText(rules.PowerCost)}.\n" +
                           $"Climat +{Texts.Number(_sim.ClimateNanoDeg / 1e9, "0.00")} °C, {next}. Votre part du réchauffement : {_sim.ClimateResponsibilityPercent(_player)} %.";
         });
     }

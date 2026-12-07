@@ -80,87 +80,9 @@ public sealed partial class Hud : Control
 
     // Layout -------------------------------------------------------------------------------------
 
-    private const float IdleColumnWidth = 172;
-    private Button _resign = null!;
-
-    private void BuildTopBar()
-    {
-        var bar = new PanelContainer { MouseFilter = MouseFilterEnum.Stop };
-        var style = UiTheme.Panel(0);
-        style.SetCornerRadiusAll(0);
-        style.CornerRadiusBottomLeft = style.CornerRadiusBottomRight = 10;
-        style.BorderWidthTop = style.BorderWidthLeft = style.BorderWidthRight = 0;
-        style.ContentMarginLeft = style.ContentMarginRight = 18;
-        style.ContentMarginTop = style.ContentMarginBottom = 7;
-        bar.AddThemeStyleboxOverride("panel", style);
-        var holder = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
-        holder.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
-        // Keep clear of the idle buttons in the top-left corner (symmetric, so the bar stays centred).
-        holder.OffsetLeft = IdleColumnWidth;
-        holder.OffsetRight = -IdleColumnWidth;
-        holder.AddChild(bar);
-        AddChild(holder);
-
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 14);
-        bar.AddChild(row);
-        (_food, _foodBox) = Resource(row, "Nourriture", UiTheme.Food);
-        (_materials, _materialsBox) = Resource(row, "Matériaux", UiTheme.Materials);
-        (_credits, _creditsBox) = Resource(row, "Crédits", UiTheme.Credits);
-        row.AddChild(Separator());
-        (_pop, _popBox) = Resource(row, "Population", new Color(0.8f, 0.85f, 0.95f));
-        (_energy, _energyBox) = Resource(row, "Énergie", UiTheme.Energy);
-        var climate = new ClimateGauge();
-        row.AddChild(climate);
-        climate.Init(_sim, _player, this);
-        row.AddChild(Separator());
-        AddSystemsToTopBar(row);
-        _clock = UiTheme.Label("00:00", 16, UiTheme.Text, true);
-        row.AddChild(_clock);
-        _speed = UiTheme.Label("", 13, UiTheme.Accent, true);
-        row.AddChild(_speed);
-
-        // Two clicks to resign: the first one arms the button for three seconds.
-        var resign = _resign = new Button { Text = "Abandonner", FocusMode = FocusModeEnum.None, TooltipText = "Quitter la partie (compte comme une défaite)" };
-        resign.AddThemeFontSizeOverride("font_size", 13);
-        double armedAt = -10;
-        resign.Pressed += () =>
-        {
-            double now = Time.GetTicksMsec() / 1000.0;
-            if (now - armedAt < 3) { _driver.Submit(Kardashev.Sim.Commands.Command.Resign(_player)); return; }
-            armedAt = now;
-            resign.Text = "Confirmer ?";
-            GetTree().CreateTimer(3).Timeout += () => { if (IsInstanceValid(resign)) resign.Text = "Abandonner"; };
-        };
-        row.AddChild(resign);
-    }
-
-    private static Control Separator()
-    {
-        var s = new ColorRect { Color = new Color(1, 1, 1, 0.12f), CustomMinimumSize = new Vector2(1, 22) };
-        return s;
-    }
-
-    /// <summary>One resource of the top bar; the whole box shows a tooltip (see <see cref="ResourceTips"/>).</summary>
-    private static (Label, Control) Resource(HBoxContainer row, string name, Color color)
-    {
-        var box = new HBoxContainer { MouseFilter = MouseFilterEnum.Stop, MouseDefaultCursorShape = CursorShape.Help };
-        box.AddThemeConstantOverride("separation", 7);
-        var dot = new Panel { CustomMinimumSize = new Vector2(10, 10), SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
-        var ds = new StyleBoxFlat { BgColor = color };
-        ds.SetCornerRadiusAll(5);
-        dot.AddThemeStyleboxOverride("panel", ds);
-        box.AddChild(dot);
-        box.AddChild(UiTheme.Label(name, 14, UiTheme.TextDim));
-        var value = UiTheme.Label("0", 16, UiTheme.Text, true);
-        box.AddChild(value);
-        row.AddChild(box);
-        return (value, box);
-    }
-
     private void BuildBottom(WorldView world, RtsCamera camera)
     {
-        var bottom = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        var bottom = _bottom = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         bottom.AddThemeConstantOverride("separation", 8);
         bottom.SetAnchorsPreset(LayoutPreset.BottomWide);
         bottom.OffsetTop = -BottomHeight - 10;
@@ -274,7 +196,7 @@ public sealed partial class Hud : Control
         var holder = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
         holder.SetAnchorsPreset(LayoutPreset.FullRect);
         holder.OffsetBottom = -BottomHeight - 20;
-        holder.OffsetTop = 50;
+        holder.OffsetTop = TopBarHeight + 8;
         var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Stop };
         var st = UiTheme.Panel(12);
         st.ContentMarginLeft = st.ContentMarginRight = 28;
@@ -734,7 +656,7 @@ public sealed partial class Hud : Control
             if (buildings.Count == 1 && buildings[0].ProductionQueue.Count > 0)
             {
                 var b = buildings[0];
-                grid[CommandGrid.CancelTrainSlot] = new CommandButton(null, "✕", CommandGrid.CancelTrainSlot, "", $"Annuler le dernier de la file, remboursé ({CommandGrid.Label(CommandGrid.CancelTrainSlot)})", _ => _input.CancelTrain(b.Id));
+                grid[CommandGrid.CancelTrainSlot] = new CommandButton(null, "✕", CommandGrid.CancelTrainSlot, UiTheme.Caption("unité"), $"Annuler le dernier de la file, remboursé ({CommandGrid.Label(CommandGrid.CancelTrainSlot)})", _ => _input.CancelTrain(b.Id));
             }
         }
 
