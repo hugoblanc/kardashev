@@ -63,8 +63,8 @@ public sealed partial class GameContent
             "Centrales thermiques +15% de MW et émissions -10%.",
             new(0, 150, 100), 40, [new(Stat.FossilOutput, 15), new(Stat.Emissions, -10)]);
         Upgrade(c, "thermal", "thermal_capture", "Captage de carbone", EthicsTag.Virtuous,
-            "Émissions des centrales thermiques -50%, mais -15% de MW (le captage consomme).",
-            new(0, 200, 150), 50, [new(Stat.Emissions, -50), new(Stat.FossilOutput, -15)],
+            "Émissions des centrales thermiques -50%, mais -15% de MW (le captage consomme). Cohésion +2.",
+            new(0, 200, 150), 50, [new(Stat.Emissions, -50), new(Stat.FossilOutput, -15), new(Stat.CohesionTarget, 2)],
             requires: "thermal_combined", excludes: "thermal_relaxed");
         Upgrade(c, "thermal", "thermal_relaxed", "Normes d'émission assouplies", EthicsTag.Predatory,
             "Combustible -40%, émissions +25%, Cohésion -3.",
@@ -77,8 +77,8 @@ public sealed partial class GameContent
             "Parcs solaires +15% de MW.",
             new(0, 100, 100), 40, [new(Stat.RenewableOutput, 15)]);
         Upgrade(c, "solar", "solar_recycling", "Recyclage des panneaux", EthicsTag.Virtuous,
-            "Filière de recyclage locale : Parcs solaires -10% de coût, Cohésion +3.",
-            new(0, 75, 75), 30, [new(Stat.RenewableCost, -10), new(Stat.CohesionTarget, 3)],
+            "Filière de recyclage locale : Parcs solaires -15% de coût, Cohésion +3.",
+            new(0, 75, 75), 30, [new(Stat.RenewableCost, -15), new(Stat.CohesionTarget, 3)],
             excludes: "solar_cheap");
         Upgrade(c, "solar", "solar_cheap", "Silicium au rabais", EthicsTag.Predatory,
             "Chaîne d'approvisionnement opaque, ne posez pas de questions : Parcs solaires -20% de coût, Cohésion -5.",
@@ -89,7 +89,7 @@ public sealed partial class GameContent
     {
         Upgrade(c, "fusion", "fusion_magnets", "Aimants supraconducteurs", EthicsTag.Neutral,
             "Centrales à fusion +25% de MW.",
-            new(0, 300, 300), 60, [new(Stat.FusionOutput, 25)]);
+            new(0, 200, 200), 45, [new(Stat.FusionOutput, 25)]);
         Upgrade(c, "fusion", "fusion_open", "Science ouverte", EthicsTag.Virtuous,
             "Les résultats sont publiés : Centrales à fusion +10% de MW, recherche +10%, Cohésion +2.",
             new(0, 200, 200), 45, [new(Stat.FusionOutput, 10), new(Stat.ResearchSpeed, 10), new(Stat.CohesionTarget, 2)],
@@ -102,8 +102,8 @@ public sealed partial class GameContent
     private static void AddBusinessUpgrades(GameContent c)
     {
         Upgrade(c, "business", "business_hft", "Trading haute fréquence", EthicsTag.Neutral,
-            "Centres d'affaires +25%, mais chacun consomme 3 MW de plus (serveurs).",
-            new(0, 150, 100), 40, [new(Stat.BusinessIncome, 25), new(Stat.BuildingEnergy, -3, Building: "business")]);
+            "Centres d'affaires +25%, mais chacun consomme 2 MW de plus (serveurs).",
+            new(0, 150, 100), 40, [new(Stat.BusinessIncome, 25), new(Stat.BuildingEnergy, -2, Building: "business")]);
         Upgrade(c, "business", "business_social", "Économie sociale et solidaire", EthicsTag.Virtuous,
             "Centres d'affaires +10%, Cohésion +5.",
             new(0, 100, 100), 35, [new(Stat.BusinessIncome, 10), new(Stat.CohesionTarget, 5)],
@@ -123,7 +123,7 @@ public sealed partial class GameContent
             new(0, 100, 75), 35, [new(Stat.BuildingEnergy, 1, Building: "housing"), new(Stat.CohesionTarget, 4)],
             excludes: "housing_cheap");
         Upgrade(c, "housing", "housing_cheap", "Rénovation à bas coût", EthicsTag.Predatory,
-            "Même gain pour quatre fois moins cher, avec des isolants douteux : 1 MW consommé au lieu de 2, Cohésion -5.",
+            "Même gain pour sept fois moins cher, avec des isolants douteux : 1 MW consommé au lieu de 2, Cohésion -5.",
             new(0, 25, 0), 15, [new(Stat.BuildingEnergy, 1, Building: "housing"), new(Stat.CohesionTarget, -5)]);
     }
 
@@ -147,11 +147,11 @@ public sealed partial class GameContent
             "Blindés : -20% de dégâts subis.",
             new(0, 150, 100), 45, [new(Stat.VehicleArmor, 20)]);
         Upgrade(c, "factory", "factory_electric", "Motorisation électrique", EthicsTag.Virtuous,
-            "Véhicules -25% de consommation de MW, Cohésion +2.",
+            "Blindés -25% de consommation de MW, Cohésion +2.",
             new(0, 150, 100), 40, [new(Stat.VehicleUpkeep, -25), new(Stat.CohesionTarget, 2)],
             excludes: "factory_defeat");
         Upgrade(c, "factory", "factory_defeat", "Calibrage optimisé", EthicsTag.Predatory,
-            "Le logiciel reconnaît les tests d'homologation : véhicules -40% de consommation de MW, Cohésion -4.",
+            "Le logiciel reconnaît les tests d'homologation : Blindés -40% de consommation de MW, Cohésion -4.",
             new(0, 0, 100), 25, [new(Stat.VehicleUpkeep, -40), new(Stat.CohesionTarget, -4)]);
     }
 }

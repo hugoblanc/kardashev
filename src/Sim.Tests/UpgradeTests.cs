@@ -23,6 +23,12 @@ public class UpgradeTests
         }
         foreach (var t in c.Techs.All)
         {
+            foreach (var m in t.Modifiers)
+            {
+                bool scoped = m.Stat is Stat.BuildingEnergy or Stat.BuildingPop;
+                Assert.Equal(scoped, m.Building != null);
+                if (scoped) Assert.True(c.Buildings.Contains(m.Building!));
+            }
             if (t.Requires != null) Assert.True(c.Techs.Contains(t.Requires));
             if (t.Excludes != null) Assert.True(c.Techs.Contains(t.Excludes));
         }
@@ -96,6 +102,10 @@ public class UpgradeTests
         Assert.Equal(-2, sim.BuildingEnergy(0, sim.Content.Buildings["farm"]));
         Assert.Equal(-1, sim.BuildingEnergy(0, sim.Content.Buildings["housing"]));
         Assert.Equal(-1, sim.BuildingEnergy(1, sim.Content.Buildings["farm"]));
+
+        sim.GrantTech(0, "housing_cheap"); // both rival cuts, forced: the bill falls to zero and never below
+        sim.Run(1);
+        Assert.Equal(0, sim.BuildingEnergy(0, sim.Content.Buildings["housing"]));
     }
 
     [Fact]
