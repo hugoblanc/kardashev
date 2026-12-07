@@ -87,6 +87,7 @@ public sealed partial class SelfTest : Node
         Save(_screenshot);
 
         await PlanetaryRace(hq);
+        await AudioChecks();
         string report = $"AUTOTEST {_checks - _failures.Count}/{_checks} OK" + (_failures.Count > 0 ? "\nÉCHECS :\n - " + string.Join("\n - ", _failures) : "");
         GD.Print(report);
         GetTree().Quit(_failures.Count == 0 ? 0 : 1);

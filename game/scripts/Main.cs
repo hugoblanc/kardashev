@@ -50,6 +50,7 @@ public sealed partial class Main : Node
         GetWindow().Title = "Kardashev";
         GetWindow().MinSize = new Vector2I(1280, 720);
         if (_args.ContainsKey("help")) GD.Print(Usage);
+        AddChild(new Audio.AudioManager { Name = "Audio" });
         _screenshot = _args.GetValueOrDefault("screenshot");
         if (_args.TryGetValue("frames", out var f)) _shotFrames = int.Parse(f);
         if (_args.TryGetValue("sim-seconds", out var s)) _shotSimSeconds = double.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
@@ -82,6 +83,7 @@ public sealed partial class Main : Node
         menu.StartSolo += StartMatch;
         AddChild(menu);
         _current = menu;
+        Audio.AudioManager.Instance?.Music.PlayMenu();
     }
 
     public override void _ExitTree() => Render.Models.GlbModel.ReleaseTemplates();
