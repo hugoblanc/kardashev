@@ -254,7 +254,8 @@ internal sealed class TacticsModule
         if (spent || c.Profile.RetreatRatio > 0 && LosingLocally(c, center))
         {
             var staging = StagingPoint(c);
-            foreach (var u in _fighters) c.Issue(Command.Move(c.Player, [u.Id], staging));
+            // One group order: the army falls back in formation instead of piling up on one point.
+            c.Issue(Command.Move(c.Player, _fighters.ConvertAll(u => u.Id).ToArray(), staging));
             SetPhase(c, Phase.Retreat);
             return;
         }
@@ -400,7 +401,7 @@ internal sealed class TacticsModule
         if (hurt || NearestEnemyWithin(c, center, 7))
         {
             var staging = StagingPoint(c);
-            foreach (var d in squad) c.Issue(Command.Move(c.Player, [d.Id], staging));
+            c.Issue(Command.Move(c.Player, squad.ConvertAll(d => d.Id).ToArray(), staging));
             _harassCooldownUntil = c.Second + 60;
             _harass.Clear();
             return;
