@@ -112,7 +112,7 @@ public sealed partial class SelfTest : Node
         var first = FindButton(Hud, b => b.TooltipText.StartsWith(solar.Name) && b.TooltipText.Contains("annuler"), 0);
         if (first != null) Click(first.GetGlobalRect().GetCenter());
         await Ticks(2);
-        Check(hq.ResearchQueue.SequenceEqual(new[] { agro.Index }) && Me.Credits > credits, $"clic sur la recherche en cours : annulée et remboursée, la suivante reste ({hq.ResearchQueue.Count})");
+        Check(hq.ResearchQueue.SequenceEqual(new[] { agro.Index }) && Me.Credits >= credits + Kardashev.Sim.Math.Fix.FromInt(Sim.TechCost(MatchScene.LocalPlayer, solar).Credits), $"clic sur la recherche en cours : annulée et remboursée, la suivante reste ({hq.ResearchQueue.Count})");
         Key(CommandGrid.PhysicalKeys[solarSlot]);
         await Frames(4);
         if (Slot(CommandGrid.TechSlotOf["fracking"]) is { } fracking)
@@ -166,7 +166,7 @@ public sealed partial class SelfTest : Node
             var builders = Own(e => e.Kind == EntityKind.Unit && Sim.UnitDef(e).CanBuild).Select(e => e.Id).ToArray();
             var spot = OpenGround(hq, def.Size);
             _match.Driver.Submit(Kardashev.Sim.Commands.Command.Build(MatchScene.LocalPlayer, builders, def.Index, spot.X, spot.Y));
-            for (int i = 0; i < 3000 && !Sim.HasCompletedBuilding(MatchScene.LocalPlayer, key); i++) await Frames(1);
+            await Until(() => Sim.HasCompletedBuilding(MatchScene.LocalPlayer, key), 3000, $"{def.Name} construit");
         }
         _match.Driver.Speed = 1;
         var port = Own(e => e.Kind == EntityKind.Building && e.IsComplete && Sim.BuildingDef(e).Key == "spaceport").FirstOrDefault();
@@ -587,7 +587,6 @@ public sealed partial class SelfTest : Node
         return (hq.TileX + 6, hq.TileY + 6);
     }
 
-    /// <summary>A free explored spot near the HQ with a one-tile margin, on screen or not (big buildings of the systems test).</summary>
     /// <summary>
     /// Both players race to the Planetary project with plain commands, paid by the rich start: the opponent's
     /// project must raise the red alert, ours the countdown, and ours, started first, must win the match.
@@ -605,7 +604,7 @@ public sealed partial class SelfTest : Node
         foreach (var key in new[] { "barracks", "factory", "spaceport" })
         {
             BuildFor(foe, foeHq, key, 1);
-            await Until(() => Sim.HasCompletedBuilding(foe, key), 4000);
+            await Until(() => Sim.HasCompletedBuilding(foe, key), 4000, $"{key} adverse construit");
         }
         var launchers = Sim.Content.Techs["reusable_launchers"];
         var launch = Sim.Content.Techs["launch"];
@@ -616,18 +615,18 @@ public sealed partial class SelfTest : Node
             if (!Sim.Players[p].HasTech(launchers.Index) && !port.ResearchQueue.Contains(launchers.Index)) Submit(Kardashev.Sim.Commands.Command.Research(p, port.Id, launchers.Index));
             for (int i = 0; i < 3; i++) Submit(Kardashev.Sim.Commands.Command.Research(p, port.Id, launch.Index));
         }
-        await Until(() => Sim.Players[me].HasTech(fusion.Index) && Sim.Players[foe].HasTech(fusion.Index), 6000);
+        await Until(() => Sim.Players[me].HasTech(fusion.Index) && Sim.Players[foe].HasTech(fusion.Index), 6000, "Fusion compacte des deux côtés");
         BuildFor(me, hq, "fusion", 4);
         BuildFor(foe, foeHq, "fusion", 4);
         var rules = Sim.Content.Rules;
         bool Ready(int p) => Sim.Players[p].Launches >= rules.RequiredLaunches && Sim.Players[p].HasTech(launchers.Index) && Sim.Players[p].EnergyProduced >= rules.RequiredMegawatts;
-        await Until(() => Ready(me) && Ready(foe), 9000);
-        await Until(() => Sim.Players[me].GeniusGauge.ToIntFloor() >= rules.GeniusGaugeMax && Sim.Players[foe].GeniusGauge.ToIntFloor() >= rules.GeniusGaugeMax, 9000);
+        await Until(() => Ready(me) && Ready(foe), 9000, "lancements, lanceurs et 400 MW des deux côtés");
+        await Until(() => Sim.Players[me].GeniusGauge.ToIntFloor() >= rules.GeniusGaugeMax && Sim.Players[foe].GeniusGauge.ToIntFloor() >= rules.GeniusGaugeMax, 9000, "jauges de génie pleines");
         _match.Driver.Speed = 1;
-        Check(Sim.PlanetaryBlocker(me) == "Un génie doit avoir émergé", $"Projet planétaire : il ne manque plus que le génie ({Sim.PlanetaryBlocker(me)})");
+        Check(Sim.PlanetaryBlocker(me) == "Un génie doit être accueilli", $"Projet planétaire : il ne manque plus que le génie ({Sim.PlanetaryBlocker(me)})");
         Click(Hud.GovernmentButton.GetGlobalRect().GetCenter());
         await Frames(4);
-        Check(!Hud.Government.HostButton.Disabled, "génie prêt : bouton Accueillir actif");
+        Check(Hud.GovernmentVisible && !Hud.Government.HostButton.Disabled, $"génie prêt : bouton Accueillir actif ({Hud.GovernmentVisible}, {Hud.Government.HostButton.TooltipText})");
         Click(Hud.Government.HostButton.GetGlobalRect().GetCenter());
         Submit(Kardashev.Sim.Commands.Command.HostGenius(foe));
         await Ticks(2);
@@ -655,7 +654,7 @@ public sealed partial class SelfTest : Node
         Save(Shot("compte-a-rebours"));
 
         _match.Driver.Speed = 30;
-        await Until(() => Sim.IsOver, 6000);
+        await Until(() => Sim.IsOver, 6000, "fin de la partie");
         _match.Driver.Speed = 1;
         await Frames(20);
         Check(Sim.IsOver && Sim.Victory == Kardashev.Sim.VictoryKind.Planetary && Sim.WinningTeam == Me.Team, $"victoire planétaire ({Sim.Victory}, équipe {Sim.WinningTeam})");
@@ -683,11 +682,14 @@ public sealed partial class SelfTest : Node
         }
     }
 
-    private async Task Until(System.Func<bool> done, int maxFrames)
+    /// <summary>Waits for <paramref name="done"/>; a timeout fails with <paramref name="what"/> instead of a later, misleading check.</summary>
+    private async Task Until(System.Func<bool> done, int maxFrames, string what)
     {
         for (int i = 0; i < maxFrames && !done(); i++) await Frames(1);
+        if (!done()) Check(false, $"délai dépassé : {what}");
     }
 
+    /// <summary>A free explored spot near the HQ with a one-tile margin, on screen or not (big buildings of the systems test).</summary>
     private (int X, int Y) OpenGround(Entity hq, int size, bool explored = true, List<(int X, int Y)>? taken = null)
     {
         for (int r = 4; r < 30; r++)

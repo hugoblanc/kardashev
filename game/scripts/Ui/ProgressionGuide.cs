@@ -38,6 +38,8 @@ public static class ProgressionGuide
         Item[] items = [Spaceport(sim, player, Step), Launchers(sim, player, Step), Launches(sim, player, Step), Genius(sim, player, Step), Power(sim, player, Step)];
         if (items.FirstOrDefault(i => i.State == State.Actionable) is { } next) return next.Step;
         if (items.FirstOrDefault(i => i.State == State.Waiting) is { } wait) return wait.Step;
+        // A nation without a genius stays blocked: say so rather than offer a launch the rules refuse.
+        if (sim.PlanetaryBlocker(player) is { } blocker) return Step("Projet planétaire hors d'atteinte", blocker + ".");
 
         var path = sim.PlanetaryPathFor(player);
         var cost = sim.PlanetaryCost(player, path);
@@ -45,7 +47,7 @@ public static class ProgressionGuide
         string pathText = $"Voie {SystemsInfo.PathName(path)} ({p.CleanEnergyPercent} % d'énergie propre) : {Texts.CostText(cost)}.";
         return missing.Length > 0
             ? Step("Réunissez le coût du Projet planétaire", $"{pathText} Encore {missing.Replace("il manque ", "")}.")
-            : Step("Lancez le Projet planétaire au Centre spatial !", pathText + " 3 minutes à tenir.", GuideAction.SelectBuilding, sim.Content.Rules.SpaceportKey);
+            : Step("Lancez le Projet planétaire au Centre spatial !", pathText + $" {SystemsInfo.Duration(sim.Content.Rules.PlanetaryTicks)} à tenir.", GuideAction.SelectBuilding, sim.Content.Rules.SpaceportKey);
     }
 
     /// <summary>The building chain toward the spaceport: the first one missing is the step.</summary>
@@ -110,7 +112,7 @@ public static class ProgressionGuide
         int queued = SystemsInfo.QueuedCount(sim, player, launch.Index);
         string counter = $"{p.Launches}/{rules.RequiredLaunches}";
         if (p.Launches + queued >= rules.RequiredLaunches)
-            return new(State.Waiting, step($"Lancements en cours : {counter}", "Chaque lancement prend 30 s au Centre spatial.", GuideAction.SelectBuilding, rules.SpaceportKey));
+            return new(State.Waiting, step($"Lancements en cours : {counter}", $"Chaque lancement prend {SystemsInfo.Duration(launch.ResearchTicks)} au Centre spatial.", GuideAction.SelectBuilding, rules.SpaceportKey));
         string missing = SystemsInfo.Missing(p, sim.TechCost(player, launch));
         return new(State.Actionable, step($"Lancez des satellites au Centre spatial : {counter}",
             $"Il en faut {rules.RequiredLaunches}. Coût : {Texts.CostText(sim.TechCost(player, launch))} chacun" + (missing.Length > 0 ? $" ({missing})." : "."), GuideAction.SelectBuilding, rules.SpaceportKey));
@@ -149,6 +151,6 @@ public static class ProgressionGuide
         string plant = fusion ? "fusion" : "solar";
         string choice = fusion ? "centrales à fusion (120 MW chacune)" : "parcs solaires (propres) ou des centrales thermiques (polluantes)";
         return new(State.Actionable, step($"Produisez {need} MW : {p.EnergyProduced} MW aujourd'hui",
-            $"Indice Kardashev {SystemsInfo.Kardashev(sim, player)} sur 0,80 requis. Construisez des {choice}. 70 % d'énergie propre rendent le projet moins cher.", GuideAction.Build, plant));
+            $"Indice Kardashev {SystemsInfo.Kardashev(sim, player)} sur {SystemsInfo.RequiredIndex(sim)} requis. Construisez des {choice}. {sim.Content.Rules.TransitionCleanPercent} % d'énergie propre rendent le projet moins cher.", GuideAction.Build, plant));
     }
 }

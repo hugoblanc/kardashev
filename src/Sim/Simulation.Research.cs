@@ -45,10 +45,12 @@ public sealed partial class Simulation
     {
         var b = OwnBuilding(cmd);
         if (b == null || b.ResearchQueue.Count == 0) return;
-        int last = b.ResearchQueue[^1];
-        b.ResearchQueue.RemoveAt(b.ResearchQueue.Count - 1);
-        if (b.ResearchQueue.Count == 0) b.ResearchProgress = Fix.Zero;
-        _players[cmd.Player].Refund(TechCost(cmd.Player, Content.Techs[last]));
+        int slot = cmd.TargetId > 0 ? cmd.TargetId - 1 : b.ResearchQueue.Count - 1;
+        if (slot >= b.ResearchQueue.Count) return;
+        int cancelled = b.ResearchQueue[slot];
+        b.ResearchQueue.RemoveAt(slot);
+        if (slot == 0) b.ResearchProgress = Fix.Zero;
+        _players[cmd.Player].Refund(TechCost(cmd.Player, Content.Techs[cancelled]));
     }
 
     /// <summary>Research runs at the grid ratio: an energy deficit slows it like everything else.</summary>

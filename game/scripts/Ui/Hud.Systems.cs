@@ -78,7 +78,7 @@ public sealed partial class Hud
                $"Actuelle {SystemsInfo.Cohesion(me)}, cible {SystemsInfo.CohesionTarget(me)} : elle s'en approche de {_sim.Content.Rules.CohesionPointsPerMinute} points par minute.\n" +
                $"Cible = {sources}.\n" +
                SystemsInfo.CohesionEffect(_sim, _player) + "\n" +
-               "Sous 30 : grèves et fuite des cerveaux (génie bloqué). Sous 15 : émeutes.\nDécrets dans Gouvernement (F4).";
+               $"Sous {_sim.Content.Rules.StrikesBelow} : grèves et fuite des cerveaux (génie bloqué). Sous {_sim.Content.Rules.RiotsBelow} : émeutes.\nDécrets dans Gouvernement (F4).";
     }
 
     private string KardashevTip()
@@ -87,7 +87,7 @@ public sealed partial class Hud
         var rules = _sim.Content.Rules;
         return "Indice Kardashev (échelle de la civilisation)\n" +
                $"Calculé sur les MW produits (formule de Sagan) : {me.EnergyProduced} MW donnent {SystemsInfo.Kardashev(_sim, _player)}.\n" +
-               $"{rules.RequiredMegawatts} MW donnent 0,80 : requis pour le Projet planétaire, la victoire par le passage au type I.\n" +
+               $"{rules.RequiredMegawatts} MW donnent {SystemsInfo.RequiredIndex(_sim)} : requis pour le Projet planétaire, la victoire par le passage au type I.\n" +
                $"Énergie propre (solaire, fusion) : {me.CleanEnergyPercent} %. À {rules.TransitionCleanPercent} %, le projet coûte {Texts.CostText(rules.TransitionCost)} au lieu de {Texts.CostText(rules.PowerCost)}.";
     }
 
@@ -110,11 +110,19 @@ public sealed partial class Hud
         _topColumn.AddChild(_government);
     }
 
+    private int _systemsTick = -1;
+
+    private void OpenGovernment()
+    {
+        if (!_government.Visible) ToggleGovernment();
+    }
+
     public void ToggleGovernment()
     {
         _government.Visible = !_government.Visible;
         if (_government.Visible && _help != null) _help.Visible = false;
         if (_government.Visible) _government.Refresh();
+        _systemsTick = -1;
     }
 
     private bool CloseOverlay()
@@ -183,7 +191,7 @@ public sealed partial class Hud
         switch (s.Action)
         {
             case GuideAction.OpenGovernment:
-                if (!_government.Visible) ToggleGovernment();
+                OpenGovernment();
                 break;
             case GuideAction.SelectBuilding when s.Key != null:
                 if (SystemsInfo.OwnBuilding(_sim, _player, s.Key, complete: false) is { } b) { _input.Select(new[] { b.Id }); _input.CenterOnSelection(); }
@@ -205,7 +213,7 @@ public sealed partial class Hud
     {
         foreach (var p in _sim.Players)
         {
-            bool active = p.PlanetaryActive && !_sim.IsOver;
+            bool active = Shown(p);
             if (!_countdowns.TryGetValue(p.Index, out var c))
             {
                 if (!active) continue;
@@ -221,9 +229,13 @@ public sealed partial class Hud
                 : $"ALERTE : l'adversaire ({Texts.Nation(p.Nation)}) achève son Projet planétaire dans {remaining}. Détruisez son Centre spatial !";
             c.Bar.Value = _sim.PlanetaryProgressPercent(p.Index);
         }
-        var alerts = _sim.Players.Where(p => p.PlanetaryActive && !_sim.IsOver).Select(p => _countdowns[p.Index].Text.Text).ToList();
-        _government.SetAlert(alerts.Count == 0 ? "" : alerts[^1], alerts.Count > 0 && _sim.Players.Any(p => p.PlanetaryActive && p.Index != _player));
+        var running = _sim.Players.Where(Shown).ToList();
+        var shown = running.FirstOrDefault(p => p.Index != _player) ?? running.FirstOrDefault();
+        _government.SetAlert(shown == null ? "" : _countdowns[shown.Index].Text.Text, shown != null && shown.Index != _player);
     }
+
+    /// <summary>A running project gets a banner when it is ours or an enemy's: an ally's is no threat.</summary>
+    private bool Shown(PlayerState p) => p.PlanetaryActive && !_sim.IsOver && (p.Index == _player || _sim.AreEnemies(_player, p.Index));
 
     private (PanelContainer, Label, ProgressBar) CountdownBanner(int player)
     {
@@ -253,6 +265,10 @@ public sealed partial class Hud
     {
         UpdateSystemsTopBar();
         UpdateCountdowns();
+        _guide.Visible = _guideStep != null && !_government.Visible && _endScreen == null;
+        // The guide scans every entity and the panel restyles its buttons: only when the simulation moved.
+        if (_sim.Tick == _systemsTick) return;
+        _systemsTick = _sim.Tick;
         UpdateGuide();
         if (_government.Visible) _government.Refresh();
     }
@@ -262,7 +278,7 @@ public sealed partial class Hud
     {
         var me = _sim.Players[_player];
         int researched = Enumerable.Range(0, _sim.Content.Techs.Count).Count(me.HasTech);
-        return $"|t{researched}l{me.Launches}p{(int)me.PlanetaryPath}{(int)_sim.PlanetaryPathFor(_player)}";
+        return $"|t{researched}l{me.Launches}g{me.GeniusHosted}p{(int)me.PlanetaryPath}{(int)_sim.PlanetaryPathFor(_player)}";
     }
 
     // Research and launch buttons ---------------------------------------------------------------------
@@ -284,7 +300,7 @@ public sealed partial class Hud
             {
                 Blocker = () => ResearchBlocker(buildings, tech),
                 TooltipSource = () => ResearchTooltip(buildings, tech, slot),
-                Badge = tech.IsLaunch ? () => $"{me.Launches}/{_sim.Content.Rules.RequiredLaunches}" : null,
+                Badge = tech.IsLaunch ? () => SystemsInfo.LaunchCounter(_sim, me) : null,
             };
         }
         if (bdef.Key == _sim.Content.Rules.SpaceportKey) grid[CommandGrid.PlanetarySlot] = PlanetaryButton(buildings);
@@ -328,11 +344,11 @@ public sealed partial class Hud
         sb.Append(tech.Description).Append('\n');
         sb.Append("Coût : ").Append(Texts.CostText(_sim.TechCost(_player, tech))).Append("   Durée : ").Append(SystemsInfo.Seconds(tech.ResearchTicks)).Append('\n');
         if (tech.IsLaunch)
-            sb.Append($"Satellites en orbite : {_sim.Players[_player].Launches}/{rules.RequiredLaunches} requis pour le Projet planétaire.\n");
+            sb.Append($"Satellites en orbite : {SystemsInfo.LaunchCounter(_sim, _sim.Players[_player])} requis pour le Projet planétaire.\n");
         if (tech.Key == rules.RequiredTech) sb.Append("Requise pour le Projet planétaire.\n");
         if (SystemsInfo.Researching(_sim, _player, tech.Index) is { } r) sb.Append($"En cours : {(int)(r.Progress * 100)} %\n");
         var blocker = ResearchBlocker(buildings, tech);
-        sb.Append(blocker != null ? $"Impossible : {blocker}" : "Clic : mettre en file (une recherche à la fois par bâtiment, file de 5).");
+        sb.Append(blocker != null ? $"Impossible : {blocker}" : $"Clic : mettre en file (une recherche à la fois par bâtiment, file de {Simulation.MaxQueue}).");
         return sb.ToString();
     }
 
@@ -342,7 +358,7 @@ public sealed partial class Hud
         var cost = _sim.PlanetaryCost(_player, _sim.PlanetaryPathFor(_player));
         return new CommandButton(null, "", slot, ShortCost(cost), "Projet planétaire", _ => StartPlanetary(spaceports), art: new VectorIcon(VectorGlyph.Planet))
         {
-            Blocker = PlanetaryButtonBlocker,
+            Blocker = () => spaceports.Any(b => b.IsComplete) ? PlanetaryButtonBlocker() : "Centre spatial en construction",
             TooltipSource = () => PlanetaryTooltip(slot),
         };
     }
@@ -365,7 +381,7 @@ public sealed partial class Hud
     {
         var sb = new StringBuilder();
         sb.Append("Projet planétaire   (touche ").Append(CommandGrid.Label(slot)).Append(")\n");
-        sb.Append("Victoire : le pays passe au type I de Kardashev au bout de 3 minutes.\n");
+        sb.Append($"Victoire : le pays passe au type I de Kardashev au bout de {SystemsInfo.Duration(_sim.Content.Rules.PlanetaryTicks)}.\n");
         foreach (var item in SystemsInfo.PlanetaryChecklist(_sim, _player))
             sb.Append(item.Done ? "  ✓ " : "  ✗ ").Append(item.Label).Append(item.Done || item.Progress.Length == 0 ? "" : $"   ({item.Progress})").Append('\n');
         sb.Append(GovernmentPanel.PlanetaryStatus(_sim, _player));
@@ -400,19 +416,19 @@ public sealed partial class Hud
                 ShowMessage($"Recherche terminée : {_sim.Content.Techs[ev.C].Name}", 0);
                 break;
             case SimEventType.SatelliteLaunched when mine:
-                ShowMessage($"Satellite en orbite : {ev.C}/{_sim.Content.Rules.RequiredLaunches}", 0);
+                ShowMessage($"Satellite en orbite : {System.Math.Min(ev.C, _sim.Content.Rules.RequiredLaunches)}/{_sim.Content.Rules.RequiredLaunches}", 0);
                 break;
             case SimEventType.GeniusReady when mine:
-                ShowMessage($"Votre génie {_sim.GeniusOf(_player)?.Name} est prêt : Gouvernement (F4) pour l'accueillir", 0, ToggleGovernment);
+                ShowMessage($"Votre génie {_sim.GeniusOf(_player)?.Name} est prêt : Gouvernement (F4) pour l'accueillir", 0, OpenGovernment);
                 break;
             case SimEventType.GeniusArrived when mine:
                 ShowMessage($"{_sim.Content.Geniuses[ev.C].Name} rejoint votre pays", 0);
                 break;
             case SimEventType.Strike when mine:
-                if (_sim.Get(ev.A) is { } struck) ShowMessage($"Grève : {_sim.BuildingDef(struck).Name} à l'arrêt 30 s", 0, null, UiTheme.Warning);
+                if (_sim.Get(ev.A) is { } struck) ShowMessage($"Grève : {_sim.BuildingDef(struck).Name} à l'arrêt {SystemsInfo.Duration(_sim.Content.Rules.StrikeTicks)}", 0, null, UiTheme.Warning);
                 break;
             case SimEventType.RiotsStarted when mine:
-                ShowMessage("Émeutes : plus aucune unité ne sort. Remontez la Cohésion (F4)", 0, ToggleGovernment, UiTheme.Warning);
+                ShowMessage("Émeutes : plus aucune unité ne sort. Remontez la Cohésion (F4)", 0, OpenGovernment, UiTheme.Warning);
                 break;
             case SimEventType.RiotsEnded when mine:
                 ShowMessage("Fin des émeutes", 0);
@@ -425,7 +441,7 @@ public sealed partial class Hud
                 ShowMessage($"Climat : palier franchi, {tier.Name}. {tier.Description}", 0, null, new Color(1f, 0.75f, 0.4f));
                 break;
             case SimEventType.PlanetaryProjectStarted:
-                if (mine) { ShowMessage("Projet planétaire lancé : tenez 3 minutes", 0); break; }
+                if (mine) { ShowMessage($"Projet planétaire lancé : tenez {SystemsInfo.Duration(_sim.Content.Rules.PlanetaryTicks)}", 0); break; }
                 if (_sim.AreEnemies(_player, ev.B)) ForeignProjectAlert(ev);
                 break;
             case SimEventType.PlanetaryProjectCancelled:

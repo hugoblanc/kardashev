@@ -43,6 +43,17 @@ public static class SystemsInfo
 
     public static string Seconds(int ticks) => $"{(ticks + Simulation.TicksPerSecond - 1) / Simulation.TicksPerSecond} s";
 
+    /// <summary>"3 minutes" or "45 s": a rule duration in words.</summary>
+    public static string Duration(int ticks)
+    {
+        int s = (ticks + Simulation.TicksPerSecond - 1) / Simulation.TicksPerSecond;
+        return s % 60 == 0 ? $"{s / 60} minute{(s >= 120 ? "s" : "")}" : $"{s} s";
+    }
+
+    /// <summary>The Kardashev index the Planetary project asks for, from its megawatts.</summary>
+    public static string RequiredIndex(Simulation sim) =>
+        Texts.Number(SimBridge.ToFloat(Sim.Math.KardashevScale.Index(sim.Content.Rules.RequiredMegawatts)), "0.00");
+
     public static string Clock(int ticks)
     {
         int s = (ticks + Simulation.TicksPerSecond - 1) / Simulation.TicksPerSecond;
@@ -50,6 +61,10 @@ public static class SystemsInfo
     }
 
     public static string Kardashev(Simulation sim, int player) => Texts.Number(SimBridge.ToFloat(sim.KardashevIndex(player)), "0.00");
+
+    /// <summary>Launches toward the requirement: the launch is repeatable, the counter stops at the goal.</summary>
+    public static string LaunchCounter(Simulation sim, PlayerState p) =>
+        $"{System.Math.Min(p.Launches, sim.Content.Rules.RequiredLaunches)}/{sim.Content.Rules.RequiredLaunches}";
 
     public static int Cohesion(PlayerState p) => p.Cohesion.ToIntFloor();
     public static int CohesionTarget(PlayerState p) => p.CohesionTarget.ToIntFloor();
@@ -98,7 +113,7 @@ public static class SystemsInfo
             new(tech.Name, tech.Name, p.HasTech(tech.Index), ""),
             new(genius == null ? "Génie accueilli" : $"Génie accueilli ({genius.Name})", "Génie", p.GeniusHosted, p.GeniusHosted ? "" : $"jauge {gauge}/{rules.GeniusGaugeMax}"),
             new($"{rules.RequiredLaunches} lancements de satellites", "Lancements", p.Launches >= rules.RequiredLaunches, $"{System.Math.Min(p.Launches, rules.RequiredLaunches)}/{rules.RequiredLaunches}"),
-            new($"{rules.RequiredMegawatts} MW (indice 0,80)", $"{rules.RequiredMegawatts} MW", p.EnergyProduced >= rules.RequiredMegawatts, $"{p.EnergyProduced}/{rules.RequiredMegawatts}"),
+            new($"{rules.RequiredMegawatts} MW (indice {RequiredIndex(sim)})", $"{rules.RequiredMegawatts} MW", p.EnergyProduced >= rules.RequiredMegawatts, $"{p.EnergyProduced}/{rules.RequiredMegawatts}"),
         ];
     }
 

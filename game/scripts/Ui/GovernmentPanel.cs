@@ -289,7 +289,7 @@ public sealed partial class GovernmentPanel : PanelContainer
             gaugeText.Text = $"Émergence {gauge}/{rules.GeniusGaugeMax}";
             var lines = new List<string>();
             if (_sim.GeniusBrainDrain(_player)) lines.Add($"Fuite des cerveaux : la jauge est arrêtée tant que la Cohésion reste sous {rules.GeniusBlockedBelowCohesion}.");
-            else lines.Add($"La jauge monte d'un point toutes les 10 s par Centre de gouvernement, deux fois plus vite si vous parvenez à {SystemsInfo.GeniusCondition(genius.Accelerator)}" +
+            else lines.Add($"La jauge monte d'un point toutes les {SystemsInfo.Duration(rules.GeniusTicksPerPoint)} par Centre de gouvernement, deux fois plus vite si vous parvenez à {SystemsInfo.GeniusCondition(genius.Accelerator)}" +
                            (_sim.GeniusAccelerated(_player) ? " (c'est le cas)." : " (pas encore)."));
             lines.Add("Requis pour le Projet planétaire.");
             status.Text = string.Join("\n", lines);
@@ -315,10 +315,10 @@ public sealed partial class GovernmentPanel : PanelContainer
         var rules = _sim.Content.Rules;
         _refresh.Add(() =>
         {
-            k.Text = $"Indice {SystemsInfo.Kardashev(_sim, _player)} sur 0,80 requis   ·   {me.EnergyProduced} MW produits   ·   énergie propre {me.CleanEnergyPercent} %";
+            k.Text = $"Indice {SystemsInfo.Kardashev(_sim, _player)} sur {SystemsInfo.RequiredIndex(_sim)} requis   ·   {me.EnergyProduced} MW produits   ·   énergie propre {me.CleanEnergyPercent} %";
             var tier = _sim.ClimateTier < _sim.Content.ClimateTiers.Count ? _sim.Content.ClimateTiers[_sim.ClimateTier] : null;
             string next = tier == null ? "tous les paliers sont franchis" : $"prochain palier : {tier.Name} à +{Texts.Number(tier.ThresholdNanoDeg / 1e9)} °C";
-            detail.Text = $"Fossile {me.EnergyFossil} MW, renouvelable {me.EnergyRenewable} MW, fusion {me.EnergyFusion} MW. Le Projet planétaire demande {rules.RequiredMegawatts} MW (indice 0,80) ; " +
+            detail.Text = $"Fossile {me.EnergyFossil} MW, renouvelable {me.EnergyRenewable} MW, fusion {me.EnergyFusion} MW. Le Projet planétaire demande {rules.RequiredMegawatts} MW (indice {SystemsInfo.RequiredIndex(_sim)}) ; " +
                           $"avec {rules.TransitionCleanPercent} % d'énergie propre, il coûte {Texts.CostText(rules.TransitionCost)} au lieu de {Texts.CostText(rules.PowerCost)}.\n" +
                           $"Climat +{Texts.Number(_sim.ClimateNanoDeg / 1e9, "0.00")} °C, {next}. Votre part du réchauffement : {_sim.ClimateResponsibilityPercent(_player)} %.";
         });
@@ -366,10 +366,11 @@ public sealed partial class GovernmentPanel : PanelContainer
     public static string PlanetaryStatus(Simulation sim, int player)
     {
         var p = sim.Players[player];
-        if (p.PlanetaryActive && sim.IsOver) return "Achevé : le pays est passé au type I.";
+        if (sim.IsOver && sim.Victory == VictoryKind.Planetary && sim.WinningTeam == p.Team) return "Achevé : le pays est passé au type I.";
+        if (sim.IsOver) return "La partie est terminée.";
         if (p.PlanetaryActive) return $"En cours : victoire dans {SystemsInfo.Clock(sim.PlanetaryTicksRemaining(player))} si le Centre spatial tient.";
         var path = sim.PlanetaryPathFor(player);
-        var cost = $"Voie {SystemsInfo.PathName(path)} : {Texts.CostText(sim.PlanetaryCost(player, path))}, 3 minutes à tenir, l'adversaire est averti.";
+        var cost = $"Voie {SystemsInfo.PathName(path)} : {Texts.CostText(sim.PlanetaryCost(player, path))}, {SystemsInfo.Duration(sim.Content.Rules.PlanetaryTicks)} à tenir, l'adversaire est averti.";
         return sim.PlanetaryBlocker(player) is { } blocker ? $"Bloqué : {blocker}. {cost}" : $"Prêt à lancer au Centre spatial. {cost}";
     }
 }

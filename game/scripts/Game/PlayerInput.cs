@@ -128,17 +128,7 @@ public sealed partial class PlayerInput : Node
     public void CancelResearch(int building) => _driver.Submit(Command.CancelResearch(_player, building));
     public void StartPlanetaryProject(int spaceport) => _driver.Submit(Command.StartPlanetaryProject(_player, spaceport));
 
-    /// <summary>
-    /// Cancels the research at <paramref name="slot"/> of the queue (refunded). The simulation only cancels the last
-    /// one, so the tail is cancelled and queued again in the same tick: the refund pays it back, the order is kept.
-    /// </summary>
-    public void CancelResearchAt(int building, int slot)
-    {
-        if (_sim.Get(building) is not { } b || slot < 0 || slot >= b.ResearchQueue.Count) return;
-        var tail = b.ResearchQueue.Skip(slot + 1).ToList();
-        for (int i = slot; i < b.ResearchQueue.Count; i++) CancelResearch(building);
-        foreach (int tech in tail) Research(building, tech);
-    }
+    public void CancelResearchAt(int building, int slot) => _driver.Submit(Command.CancelResearchAt(_player, building, slot));
 
     public void Select(IEnumerable<int> ids, bool add = false)
     {

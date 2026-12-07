@@ -413,7 +413,7 @@ public sealed partial class Hud : Control
         foreach (var e in _input.SelectedEntities)
         {
             sb.Append(e.Id).Append(e.IsComplete ? 'c' : 'u');
-            if (e.Kind == EntityKind.Building)
+            if (e.Kind == EntityKind.Building && e.Owner == _player)
                 sb.Append('q').Append(string.Join(",", e.ProductionQueue)).Append('r').Append(string.Join(",", e.ResearchQueue));
             sb.Append(';');
         }
@@ -507,6 +507,7 @@ public sealed partial class Hud : Control
                 int id = e.Id;
                 queues.Add(AddQueue(row2, items, i => _input.CancelTrainAt(id, i), !both, cur =>
                 {
+                    if (cur.ProductionQueue.Count == 0) return (false, 0f, "");
                     var unit = _sim.Content.Units[cur.ProductionQueue[0]];
                     float frac = Mathf.Clamp(SimBridge.ToFloat(cur.ProductionProgress) / unit.TrainTicks, 0f, 1f);
                     int left = (int)Mathf.Ceil((1 - frac) * unit.TrainTicks / Simulation.TicksPerSecond);
@@ -842,6 +843,8 @@ public sealed partial class Hud : Control
     {
         int slot = CommandGrid.SlotOfEvent(key);
         if (slot < 0) return false;
+        // A held key repeats: holding it must not queue five paid orders.
+        if (key.Echo) return _buttons.Any(b => b.Slot == slot);
         foreach (var b in _buttons)
         {
             if (b.Slot != slot) continue;
