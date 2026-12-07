@@ -1,35 +1,48 @@
 using Godot;
-using static Kardashev.Client.Render.Models.ModelKit;
 
 namespace Kardashev.Client.Render.Models;
 
-/// <summary>Fantassin. Still the first-generation primitive figure: to be redone at the level of <see cref="WorkerModel"/>.</summary>
-public sealed class InfantryModel : Model
+/// <summary>
+/// Fantassin: built by art/models/infantry.py. Rifle across the chest at rest and on the move,
+/// shouldered when it fights: the "fire" clip restarts on every shot so the recoil lands with the tracer.
+/// </summary>
+public sealed class InfantryModel : GlbModel
 {
-    public static readonly ModelSpec Spec = new("infantry", ModelKind.Unit, 0.95f, 1, (owner, seed) => new InfantryModel(owner, seed));
+    public static readonly ModelSpec Spec = new("infantry", ModelKind.Unit, 0.95f, 1, (owner, seed) => new InfantryModel(owner, seed),
+    [
+        new("Repos", ModelState.Default, 2f),
+        new("Marche", ModelState.Default with { Speed = WalkSpeed }, 0.5f),
+        new("Tir", ModelState.Default with { Action = UnitAction.Attack, SinceShot = 0.05f, Aiming = true, AimYaw = 0.5f }, 1f),
+        new("Visée", ModelState.Default with { Action = UnitAction.Attack, SinceShot = 3f, Aiming = true }, 2f),
+    ]);
 
-    private readonly Node3D _body;
-    private float _walkPhase;
+    /// <summary>World speed (m/s) at which the walk clip plays at 1x: the infantry's speed in the content.</summary>
+    private const float WalkSpeed = 2.2f;
+    /// <summary>Seconds after a shot during which the soldier keeps firing rather than just aiming (cooldown is 1 s).</summary>
+    private const float FireWindow = 1.4f;
 
-    private InfantryModel(int owner, int seed) : base("infantry", owner, seed)
-    {
-        _body = Pivot(Root, "Body");
-        var olive = Palette.Mat(new Color(0.3f, 0.33f, 0.26f));
-        Box(_body, new Vector3(0.15f, 0.28f, 0.22f), new Vector3(0, 0.14f, 0), olive);
-        Box(_body, new Vector3(0.22f, 0.3f, 0.32f), new Vector3(0, 0.43f, 0), Team(owner));
-        Sphere(_body, 0.1f, new Vector3(0, 0.67f, 0), Palette.Mat(Palette.Skin), 8, 5);
-        Hemisphere(_body, 0.12f, new Vector3(0, 0.69f, 0), olive);
-        Box(_body, new Vector3(0.45f, 0.06f, 0.06f), new Vector3(0.18f, 0.45f, 0.12f), Palette.Mat(Palette.Metal, 0.4f, 0.5f));
-        Box(_body, new Vector3(0.12f, 0.2f, 0.26f), new Vector3(-0.15f, 0.45f, 0), olive);
-    }
+    private float _lastSinceShot = float.MaxValue;
+    private float _turn;
+
+    private InfantryModel(int owner, int seed) : base("infantry", owner, seed) { }
 
     public override void Animate(in ModelState s)
     {
-        bool working = !s.Moving && s.Action is UnitAction.Gather or UnitAction.Build;
-        if (s.Moving) _walkPhase += s.Dt * 16f;
-        if (working) _walkPhase += s.Dt * 9f;
-        float bob = s.Moving ? Mathf.Abs(Mathf.Sin(_walkPhase)) * 0.05f : 0f;
-        _body.Position = new Vector3(0, bob, 0);
-        _body.Rotation = working ? new Vector3(0, 0, -0.25f + Mathf.Sin(_walkPhase) * 0.25f) : Vector3.Zero;
+        string clip = s.Moving ? "walk"
+            : s.Action == UnitAction.Attack ? (s.SinceShot < FireWindow ? "fire" : "aim")
+            : "idle";
+        float speed = s.Moving ? Mathf.Clamp(s.Speed / WalkSpeed, 0.5f, 1.6f) : 1f;
+        Play(clip, s.Dt, speed);
+        if (clip == "fire" && s.SinceShot < _lastSinceShot && Player != null) Player.Seek(s.SinceShot, true);
+        _lastSinceShot = s.SinceShot;
+        TurnTowardTarget(s);
+    }
+
+    /// <summary>Standing soldiers square up to their target; walking ones keep facing where they go.</summary>
+    private void TurnTowardTarget(in ModelState s)
+    {
+        float goal = s.Aiming && !s.Moving ? s.AimYaw : 0f;
+        _turn = s.Dt > 0f ? Mathf.LerpAngle(_turn, goal, 1f - Mathf.Exp(-s.Dt * 12f)) : _turn;
+        Scene.Rotation = new Vector3(0, _turn, 0);
     }
 }

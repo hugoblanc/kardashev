@@ -206,7 +206,7 @@ Le contrat (`Render/Models/Core/Model.cs`) :
 
 | Famille | Scripts Blender | Fichiers C# |
 | --- | --- | --- |
-| Personnages | `worker`, `infantry` | `Models/Characters/` |
+| Personnages | `worker`, `infantry`, `genius` (galerie seulement) | `Models/Characters/` |
 | Véhicules | `tank`, `drone`, `artillery` | `Models/Vehicles/` |
 | Bâtiments civils | `hq`, `housing`, `business` | `Models/Civil/` |
 | Énergie et ressources | `farm`, `mine`, `thermal`, `solar`, `fusion` (pas encore de modèle : boîte provisoire) | `Models/Production/` |
