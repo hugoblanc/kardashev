@@ -66,7 +66,7 @@ public sealed partial class GameContent
         c.Add(new BuildingDef
         {
             Key = "hq", Name = "Centre de gouvernement", Cost = new(0, 400, 300), Hp = 2400, Size = 4, BuildTicks = Seconds(90),
-            EnergyDelta = 20, PopProvided = 10, Trains = ["worker"],
+            EnergyDelta = 20, PopProvided = 10, Trains = ["worker"], CreditsPerSecond = 1,
             DropOff = [ResourceKind.Food, ResourceKind.Materials], IsHeadquarters = true,
             Damage = 6, Range = Fix.FromInt(6), AttackCooldownTicks = 30, SightTiles = 10,
         });
