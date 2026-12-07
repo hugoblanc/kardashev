@@ -1,0 +1,352 @@
+using System;
+using System.Collections.Generic;
+using Kardashev.Sim.Commands;
+using Kardashev.Sim.Content;
+using Kardashev.Sim.Core;
+using Kardashev.Sim.Entities;
+using Kardashev.Sim.Math;
+using Kardashev.Sim.World;
+
+namespace Kardashev.Sim;
+
+/// <summary>
+/// The whole game state of one match, advanced by <see cref="Step"/>.
+/// Rules for determinism (checked by tests): no float/double, no System.Random, no iteration
+/// over hash-based collections, no wall-clock time. Same setup + same commands = same state.
+/// </summary>
+public sealed partial class Simulation
+{
+    public const int TicksPerSecond = GameContent.TicksPerSecond;
+    /// <summary>Pre-industrial reference + 1.3 °C at the start (2025).</summary>
+    public const long StartClimateNanoDeg = 1_300_000_000;
+
+    public GameContent Content { get; }
+    public Map Map { get; }
+    public MatchSetup Setup { get; }
+    public int Tick { get; private set; }
+    public IReadOnlyList<PlayerState> Players => _players;
+    /// <summary>Entities in ascending Id order. Includes entities that died this tick until cleanup.</summary>
+    public IReadOnlyList<Entity> Entities => _entities;
+    public bool IsOver { get; private set; }
+    /// <summary>Winning team, or -1 while running or after a draw.</summary>
+    public int WinningTeam { get; private set; } = -1;
+    /// <summary>Global warming in nano-degrees above pre-industrial (shared by every player).</summary>
+    public long ClimateNanoDeg { get; private set; } = StartClimateNanoDeg;
+    public Fix ClimateDeg => Fix.Ratio(ClimateNanoDeg / 1000, 1_000_000);
+
+    private readonly List<PlayerState> _players = new();
+    private readonly List<Entity> _entities = new();
+    // Lookup only. Never iterate this dictionary: its order is not part of the contract.
+    private readonly Dictionary<int, Entity> _byId = new();
+    private readonly DetRandom _rng;
+    private readonly Pathfinder _pathfinder;
+    private int _nextId = 1;
+
+    /// <summary>Events of the last tick, for the renderer and sound (never read by the simulation).</summary>
+    public List<SimEvent> Events { get; } = new();
+
+    private Simulation(GameContent content, MatchSetup setup, Map map, DetRandom rng)
+    {
+        Content = content;
+        Setup = setup;
+        Map = map;
+        _rng = rng;
+        _pathfinder = new Pathfinder(map);
+    }
+
+    public static Simulation Create(MatchSetup setup, GameContent? content = null)
+    {
+        content ??= GameContent.CreateDefault();
+        var rng = new DetRandom(setup.Seed);
+        var gen = MapGenerator.Generate(setup.MapSize, setup.Players.Count, rng);
+        var sim = new Simulation(content, setup, gen.Map, rng);
+
+        foreach (var node in gen.Nodes)
+            sim.SpawnNode(content.Nodes.IndexOf(node.NodeKey), node.X, node.Y);
+
+        for (int p = 0; p < setup.Players.Count; p++)
+        {
+            var ps = new PlayerState(p, setup.Players[p].Nation, setup.Players[p].Team);
+            ps.Food = Fix.FromInt(content.StartingResources.Food);
+            ps.Materials = Fix.FromInt(content.StartingResources.Materials);
+            ps.Credits = Fix.FromInt(content.StartingResources.Credits);
+            sim._players.Add(ps);
+
+            var (sx, sy) = gen.Starts[p];
+            var hqDef = content.Buildings["hq"];
+            var hq = sim.SpawnBuilding(hqDef.Index, p, sx - hqDef.Size / 2, sy - hqDef.Size / 2, complete: true);
+            var worker = content.Units["worker"];
+            for (int i = 0; i < content.StartingWorkers; i++)
+                sim.SpawnUnitNear(worker.Index, p, hq);
+        }
+        sim.RecomputePlayerStats();
+        return sim;
+    }
+
+    // Queries -------------------------------------------------------------------------------
+
+    public Entity? Get(int id) => id != 0 && _byId.TryGetValue(id, out var e) && e.Alive ? e : null;
+
+    public UnitDef UnitDef(Entity e) => Content.Units[e.DefIndex];
+    public BuildingDef BuildingDef(Entity e) => Content.Buildings[e.DefIndex];
+    public ResourceNodeDef NodeDef(Entity e) => Content.Nodes[e.DefIndex];
+
+    public bool AreEnemies(int playerA, int playerB) =>
+        playerA >= 0 && playerB >= 0 && playerA != playerB && _players[playerA].Team != _players[playerB].Team;
+
+    public bool HasCompletedBuilding(int player, string key)
+    {
+        int def = Content.Buildings.IndexOf(key);
+        foreach (var e in _entities)
+            if (e.Alive && e.Kind == EntityKind.Building && e.Owner == player && e.DefIndex == def && e.IsComplete) return true;
+        return false;
+    }
+
+    public bool MeetsRequirements(int player, BuildingDef def)
+    {
+        foreach (var req in def.RequiresBuildings)
+            if (!HasCompletedBuilding(player, req)) return false;
+        return true;
+    }
+
+    public bool CanPlaceBuilding(int buildingDef, int tileX, int tileY) =>
+        Map.CanPlace(tileX, tileY, Content.Buildings[buildingDef].Size);
+
+    // Step ------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Advances one tick. <paramref name="commands"/> must be in the same order on every machine
+    /// (the lockstep layer sorts them by player, then by issue order).
+    /// </summary>
+    public void Step(IReadOnlyList<Command> commands)
+    {
+        Events.Clear();
+        if (IsOver) { Tick++; return; }
+
+        foreach (var cmd in commands) ApplyCommand(cmd);
+
+        RecomputePlayerStats();
+        UpdateBuildings();
+        BuildSpatialIndex();
+        for (int i = 0; i < _entities.Count; i++)
+        {
+            var e = _entities[i];
+            if (e.Alive && e.Kind == EntityKind.Unit) UpdateUnit(e);
+        }
+        SeparateUnits();
+        UpdateClimate();
+        CleanupDead();
+        CheckVictory();
+        Tick++;
+    }
+
+    // Spawning ---------------------------------------------------------------------------------
+
+    private Entity AddEntity(Entity e)
+    {
+        e.Id = _nextId++;
+        _entities.Add(e);
+        _byId.Add(e.Id, e);
+        return e;
+    }
+
+    internal Entity SpawnNode(int nodeDef, int x, int y)
+    {
+        var def = Content.Nodes[nodeDef];
+        var e = AddEntity(new Entity
+        {
+            Kind = EntityKind.ResourceNode, DefIndex = nodeDef, Owner = -1,
+            Position = FixVec2.TileCenter(x, y), TileX = x, TileY = y, Hp = 1, Amount = def.Amount, IsComplete = true,
+        });
+        Map.Occupy(x, y, 1, e.Id);
+        return e;
+    }
+
+    internal Entity SpawnBuilding(int buildingDef, int owner, int tileX, int tileY, bool complete)
+    {
+        var def = Content.Buildings[buildingDef];
+        var half = Fix.Ratio(def.Size, 2);
+        var e = AddEntity(new Entity
+        {
+            Kind = EntityKind.Building, DefIndex = buildingDef, Owner = owner,
+            Position = new FixVec2(Fix.FromInt(tileX) + half, Fix.FromInt(tileY) + half),
+            TileX = tileX, TileY = tileY,
+            IsComplete = complete,
+            Hp = complete ? def.Hp : System.Math.Max(1, def.Hp / 10),
+            BuildProgress = complete ? Fix.FromInt(def.BuildTicks) : Fix.Zero,
+        });
+        Map.Occupy(tileX, tileY, def.Size, e.Id);
+        return e;
+    }
+
+    internal Entity SpawnUnit(int unitDef, int owner, FixVec2 pos)
+    {
+        var def = Content.Units[unitDef];
+        return AddEntity(new Entity
+        {
+            Kind = EntityKind.Unit, DefIndex = unitDef, Owner = owner, Position = pos, Hp = def.Hp,
+        });
+    }
+
+    /// <summary>Spawns a unit on the first free tile around a building, scanning rings outward.</summary>
+    internal Entity SpawnUnitNear(int unitDef, int owner, Entity building, FixVec2? toward = null)
+    {
+        var tile = FindFreeTileAround(building, toward);
+        return SpawnUnit(unitDef, owner, FixVec2.TileCenter(tile.X, tile.Y));
+    }
+
+    private (int X, int Y) FindFreeTileAround(Entity building, FixVec2? toward)
+    {
+        int size = BuildingDef(building).Size;
+        (int, int) best = (building.TileX, building.TileY + size);
+        Fix bestScore = Fix.MaxValue;
+        for (int ring = 1; ring <= 6; ring++)
+        {
+            bool found = false;
+            for (int y = building.TileY - ring; y < building.TileY + size + ring; y++)
+                for (int x = building.TileX - ring; x < building.TileX + size + ring; x++)
+                {
+                    bool onRing = x == building.TileX - ring || x == building.TileX + size + ring - 1
+                               || y == building.TileY - ring || y == building.TileY + size + ring - 1;
+                    if (!onRing || !Map.IsWalkable(x, y)) continue;
+                    var center = FixVec2.TileCenter(x, y);
+                    var goal = toward ?? new FixVec2(building.Position.X, building.Position.Y + Fix.FromInt(size));
+                    var score = FixVec2.DistanceSquared(center, goal);
+                    // Spread spawns: prefer tiles with fewer units already standing there.
+                    score += Fix.FromInt(UnitsOnTile(x, y) * 4);
+                    if (score < bestScore) { bestScore = score; best = (x, y); found = true; }
+                }
+            if (found) return best;
+        }
+        return best;
+    }
+
+    private int UnitsOnTile(int x, int y)
+    {
+        int n = 0;
+        foreach (var e in _entities)
+            if (e.Alive && e.Kind == EntityKind.Unit && e.Position.TileX == x && e.Position.TileY == y) n++;
+        return n;
+    }
+
+    // Per-tick bookkeeping ------------------------------------------------------------------------
+
+    private void RecomputePlayerStats()
+    {
+        foreach (var p in _players)
+        {
+            p.PopUsed = 0; p.PopCap = 0; p.EnergyProduced = 0; p.EnergyConsumed = 0;
+        }
+        foreach (var e in _entities)
+        {
+            if (!e.Alive || e.Owner < 0) continue;
+            var p = _players[e.Owner];
+            if (e.Kind == EntityKind.Unit)
+            {
+                var d = UnitDef(e);
+                p.PopUsed += d.Pop;
+                p.EnergyConsumed += d.EnergyUpkeep;
+            }
+            else if (e.Kind == EntityKind.Building && e.IsComplete)
+            {
+                var d = BuildingDef(e);
+                p.PopCap += d.PopProvided;
+                if (d.EnergyDelta > 0) p.EnergyProduced += d.EnergyDelta; else p.EnergyConsumed -= d.EnergyDelta;
+            }
+        }
+        foreach (var p in _players) p.PopCap = System.Math.Min(p.PopCap, Content.PopulationHardCap);
+    }
+
+    private void UpdateClimate()
+    {
+        foreach (var e in _entities)
+        {
+            if (!e.Alive || e.Kind != EntityKind.Building || !e.IsComplete) continue;
+            int milli = BuildingDef(e).EmissionsMilliDegPerMinute;
+            // milli-degrees per minute -> nano-degrees per tick.
+            if (milli > 0) ClimateNanoDeg += (long)milli * 1_000_000 / (60 * TicksPerSecond);
+        }
+    }
+
+    private void CleanupDead()
+    {
+        bool any = false;
+        foreach (var e in _entities)
+        {
+            if (e.Alive) continue;
+            any = true;
+            if (e.Kind == EntityKind.Building) Map.Free(e.TileX, e.TileY, BuildingDef(e).Size, e.Id);
+            else if (e.Kind == EntityKind.ResourceNode) Map.Free(e.TileX, e.TileY, 1, e.Id);
+            _byId.Remove(e.Id);
+        }
+        if (any) _entities.RemoveAll(e => !e.Alive);
+    }
+
+    private void CheckVictory()
+    {
+        var hqAlive = new bool[_players.Count];
+        foreach (var e in _entities)
+            if (e.Alive && e.Kind == EntityKind.Building && e.Owner >= 0 && BuildingDef(e).IsHeadquarters)
+                hqAlive[e.Owner] = true;
+
+        for (int p = 0; p < _players.Count; p++)
+        {
+            if (_players[p].Defeated || hqAlive[p]) continue;
+            Defeat(p);
+        }
+
+        int aliveTeam = -1;
+        bool multipleTeams = false;
+        foreach (var p in _players)
+        {
+            if (p.Defeated) continue;
+            if (aliveTeam == -1) aliveTeam = p.Team;
+            else if (aliveTeam != p.Team) multipleTeams = true;
+        }
+        if (!multipleTeams)
+        {
+            IsOver = true;
+            WinningTeam = aliveTeam;
+            Events.Add(new SimEvent(SimEventType.MatchOver, 0, aliveTeam, Tick));
+        }
+    }
+
+    private void Defeat(int player)
+    {
+        _players[player].Defeated = true;
+        Events.Add(new SimEvent(SimEventType.PlayerDefeated, 0, player, Tick));
+        foreach (var e in _entities)
+            if (e.Owner == player && e.Alive) e.Hp = 0;
+        CleanupDead();
+    }
+
+    // Hash ------------------------------------------------------------------------------------------
+
+    /// <summary>Fingerprint of the whole state. Two machines in sync always have the same hash at the same tick.</summary>
+    public ulong ComputeHash()
+    {
+        var h = StateHasher.Create();
+        h.Add(Tick);
+        h.Add(_rng.State);
+        h.Add(_nextId);
+        h.Add(ClimateNanoDeg);
+        foreach (var p in _players)
+        {
+            h.Add(p.Food.Raw); h.Add(p.Materials.Raw); h.Add(p.Credits.Raw);
+            h.Add(p.Cohesion.Raw); h.Add(p.Defeated);
+        }
+        foreach (var e in _entities)
+        {
+            h.Add(e.Id); h.Add((int)e.Kind); h.Add(e.DefIndex); h.Add(e.Owner);
+            h.Add(e.Position.X.Raw); h.Add(e.Position.Y.Raw); h.Add(e.Hp);
+            h.Add((int)e.Order); h.Add(e.TargetId); h.Add(e.CarryAmount.Raw); h.Add(e.Amount);
+            h.Add(e.BuildProgress.Raw); h.Add(e.ProductionProgress.Raw); h.Add(e.ProductionQueue.Count);
+        }
+        return h.Value;
+    }
+}
+
+public enum SimEventType : byte { UnitTrained, BuildingCompleted, EntityDied, Attack, PlayerDefeated, MatchOver, NotEnoughResources, PopulationCapped }
+
+/// <summary>Something that happened during a tick. A = entity id when relevant, B = player or extra data.</summary>
+public readonly record struct SimEvent(SimEventType Type, int A, int B, int Tick);

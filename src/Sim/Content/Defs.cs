@@ -1,0 +1,119 @@
+using System.Collections.Generic;
+using Kardashev.Sim.Math;
+
+namespace Kardashev.Sim.Content;
+
+public enum ResourceKind : byte { Food = 0, Materials = 1, Credits = 2 }
+
+public enum ArmorClass : byte { Civilian, Infantry, Vehicle, Air, Siege, Building }
+
+/// <summary>Food, Materials, Credits. Energy is not a stock: it is a capacity in MW (see PlayerState).</summary>
+public readonly record struct Cost(int Food, int Materials, int Credits)
+{
+    public static readonly Cost None = new(0, 0, 0);
+    public int this[ResourceKind kind] => kind switch
+    {
+        ResourceKind.Food => Food,
+        ResourceKind.Materials => Materials,
+        _ => Credits,
+    };
+}
+
+public readonly record struct DamageBonus(ArmorClass Against, int Percent);
+
+public sealed class UnitDef
+{
+    public required string Key { get; init; }
+    public required string Name { get; init; }
+    public required Cost Cost { get; init; }
+    public int Pop { get; init; } = 1;
+    public required int Hp { get; init; }
+    public required ArmorClass Armor { get; init; }
+    /// <summary>Tiles per tick.</summary>
+    public required Fix Speed { get; init; }
+    /// <summary>Collision radius in tiles.</summary>
+    public Fix Radius { get; init; } = Fix.Cents(30);
+    public int SightTiles { get; init; } = 7;
+    public int Damage { get; init; }
+    public Fix Range { get; init; } = Fix.Cents(60);
+    public int AttackCooldownTicks { get; init; } = 20;
+    public DamageBonus[] Bonuses { get; init; } = [];
+    public bool CanGather { get; init; }
+    public bool CanBuild { get; init; }
+    /// <summary>Flying units ignore terrain and buildings when moving.</summary>
+    public bool Flying { get; init; }
+    public required int TrainTicks { get; init; }
+    /// <summary>MW consumed while alive.</summary>
+    public int EnergyUpkeep { get; init; }
+    public int CarryCapacity { get; init; } = 10;
+    /// <summary>Gather rate: resource units per tick.</summary>
+    public Fix GatherRate { get; init; } = Fix.Ratio(1, 20);
+    public Fix BuildRate { get; init; } = Fix.One;
+
+    public int Index { get; internal set; }
+}
+
+public sealed class BuildingDef
+{
+    public required string Key { get; init; }
+    public required string Name { get; init; }
+    public required Cost Cost { get; init; }
+    public required int Hp { get; init; }
+    /// <summary>Footprint is Size x Size tiles.</summary>
+    public required int Size { get; init; }
+    public required int BuildTicks { get; init; }
+    /// <summary>Positive produces MW, negative consumes MW once built.</summary>
+    public int EnergyDelta { get; init; }
+    public int PopProvided { get; init; }
+    public string[] Trains { get; init; } = [];
+    public ResourceKind[] DropOff { get; init; } = [];
+    public string[] RequiresBuildings { get; init; } = [];
+    /// <summary>Losing every HQ defeats the player.</summary>
+    public bool IsHeadquarters { get; init; }
+    /// <summary>A farm is an infinite food source that workers gather from.</summary>
+    public bool IsFarm { get; init; }
+    public int FarmWorkerSlots { get; init; } = 3;
+    /// <summary>Passive credits per second once built.</summary>
+    public int CreditsPerSecond { get; init; }
+    public int SightTiles { get; init; } = 8;
+    public int Damage { get; init; }
+    public Fix Range { get; init; } = Fix.Zero;
+    public int AttackCooldownTicks { get; init; } = 30;
+    /// <summary>Climate cost in thousandths of a degree per minute (fossil plants).</summary>
+    public int EmissionsMilliDegPerMinute { get; init; }
+
+    public int Index { get; internal set; }
+}
+
+public enum NodeKind : byte { Forest, Ore }
+
+public sealed class ResourceNodeDef
+{
+    public required string Key { get; init; }
+    public required string Name { get; init; }
+    public required NodeKind Kind { get; init; }
+    public required ResourceKind Gives { get; init; }
+    public required int Amount { get; init; }
+
+    public int Index { get; internal set; }
+}
+
+public sealed class Registry<T> where T : class
+{
+    private readonly List<T> _items = new();
+    private readonly Dictionary<string, int> _byKey = new();
+
+    public IReadOnlyList<T> All => _items;
+    public int Count => _items.Count;
+    public T this[int index] => _items[index];
+    public T this[string key] => _items[_byKey[key]];
+    public int IndexOf(string key) => _byKey[key];
+    public bool Contains(string key) => _byKey.ContainsKey(key);
+
+    internal int Add(string key, T item)
+    {
+        _byKey.Add(key, _items.Count);
+        _items.Add(item);
+        return _items.Count - 1;
+    }
+}

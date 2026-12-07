@@ -1,0 +1,130 @@
+using System.Collections.Generic;
+
+namespace Kardashev.Sim.World;
+
+/// <summary>
+/// Deterministic 8-directional A* on the tile grid. Integer costs (10 straight, 14 diagonal),
+/// ties broken by insertion order, so every machine computes the same path.
+/// </summary>
+public sealed class Pathfinder
+{
+    private const int StraightCost = 10;
+    private const int DiagonalCost = 14;
+    private static readonly int[] Dx = [1, -1, 0, 0, 1, 1, -1, -1];
+    private static readonly int[] Dy = [0, 0, 1, -1, 1, -1, 1, -1];
+
+    private readonly Map _map;
+    private readonly int[] _gScore;
+    private readonly int[] _cameFrom;
+    private readonly int[] _visitStamp;
+    private readonly bool[] _closed;
+    private int _stamp;
+    private readonly PriorityQueue<int, long> _open = new();
+
+    public int MaxExpandedNodes { get; set; } = 8000;
+
+    public Pathfinder(Map map)
+    {
+        _map = map;
+        int n = map.Width * map.Height;
+        _gScore = new int[n];
+        _cameFrom = new int[n];
+        _visitStamp = new int[n];
+        _closed = new bool[n];
+    }
+
+    private static int Heuristic(int x, int y, int gx, int gy)
+    {
+        int dx = x > gx ? x - gx : gx - x;
+        int dy = y > gy ? y - gy : gy - y;
+        int min = dx < dy ? dx : dy;
+        int max = dx < dy ? dy : dx;
+        return DiagonalCost * min + StraightCost * (max - min);
+    }
+
+    /// <summary>
+    /// Path from start to goal, excluding the start tile. When the goal is unreachable or blocked
+    /// (for example a building), returns the path to the explored tile closest to it.
+    /// <paramref name="ignoreOccupant"/> lets a unit path into the tiles of its own target.
+    /// </summary>
+    public List<(int X, int Y)> FindPath(int sx, int sy, int gx, int gy, int ignoreOccupant = 0)
+    {
+        var result = new List<(int, int)>();
+        if (!_map.InBounds(sx, sy) || !_map.InBounds(gx, gy)) return result;
+        if (sx == gx && sy == gy) return result;
+
+        _stamp++;
+        _open.Clear();
+        int w = _map.Width;
+        int start = sy * w + sx;
+        int goal = gy * w + gx;
+        long seq = 0;
+
+        Touch(start);
+        _gScore[start] = 0;
+        _cameFrom[start] = -1;
+        _open.Enqueue(start, Priority(Heuristic(sx, sy, gx, gy), seq++));
+
+        int best = start;
+        int bestH = Heuristic(sx, sy, gx, gy);
+        int expanded = 0;
+
+        while (_open.Count > 0 && expanded < MaxExpandedNodes)
+        {
+            int current = _open.Dequeue();
+            if (_closed[current]) continue;
+            _closed[current] = true;
+            expanded++;
+            if (current == goal) { best = goal; break; }
+
+            int cx = current % w, cy = current / w;
+            int h = Heuristic(cx, cy, gx, gy);
+            if (h < bestH) { bestH = h; best = current; }
+
+            for (int dir = 0; dir < 8; dir++)
+            {
+                int nx = cx + Dx[dir], ny = cy + Dy[dir];
+                if (!_map.InBounds(nx, ny)) continue;
+                int ni = ny * w + nx;
+                if (!Passable(nx, ny, ignoreOccupant)) continue;
+                // No corner cutting through blocked tiles.
+                if (dir >= 4 && (!Passable(cx + Dx[dir], cy, ignoreOccupant) || !Passable(cx, cy + Dy[dir], ignoreOccupant)))
+                    continue;
+
+                Touch(ni);
+                if (_closed[ni]) continue;
+                int g = _gScore[current] + (dir >= 4 ? DiagonalCost : StraightCost);
+                if (g < _gScore[ni])
+                {
+                    _gScore[ni] = g;
+                    _cameFrom[ni] = current;
+                    _open.Enqueue(ni, Priority(g + Heuristic(nx, ny, gx, gy), seq++));
+                }
+            }
+        }
+
+        for (int node = best; node != start && node >= 0; node = _cameFrom[node])
+            result.Add((node % w, node / w));
+        result.Reverse();
+        return result;
+    }
+
+    private bool Passable(int x, int y, int ignoreOccupant)
+    {
+        if (!_map.InBounds(x, y)) return false;
+        if (_map.GetTerrain(x, y) != Terrain.Grass) return false;
+        int occ = _map.GetOccupant(x, y);
+        return occ == 0 || (ignoreOccupant != 0 && occ == ignoreOccupant);
+    }
+
+    private void Touch(int i)
+    {
+        if (_visitStamp[i] == _stamp) return;
+        _visitStamp[i] = _stamp;
+        _gScore[i] = int.MaxValue;
+        _closed[i] = false;
+        _cameFrom[i] = -1;
+    }
+
+    private static long Priority(int f, long seq) => ((long)f << 32) | seq;
+}

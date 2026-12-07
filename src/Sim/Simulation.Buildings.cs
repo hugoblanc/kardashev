@@ -1,0 +1,71 @@
+using Kardashev.Sim.Entities;
+using Kardashev.Sim.Math;
+
+namespace Kardashev.Sim;
+
+public sealed partial class Simulation
+{
+    private void UpdateBuildings()
+    {
+        // Snapshot the count: units spawned this tick are appended and must not be updated now.
+        int count = _entities.Count;
+        for (int i = 0; i < count; i++)
+        {
+            var b = _entities[i];
+            if (!b.Alive || b.Kind != EntityKind.Building || !b.IsComplete) continue;
+            var def = BuildingDef(b);
+            var player = _players[b.Owner];
+
+            if (def.CreditsPerSecond > 0)
+                player.Credits += Fix.Ratio(def.CreditsPerSecond, TicksPerSecond) * player.EnergyRatio;
+
+            if (b.ProductionQueue.Count > 0) UpdateProduction(b, player);
+
+            if (def.Damage > 0) UpdateBuildingDefense(b, def);
+        }
+    }
+
+    private void UpdateProduction(Entity b, PlayerState player)
+    {
+        var unit = Content.Units[b.ProductionQueue[0]];
+        var total = Fix.FromInt(unit.TrainTicks);
+        if (b.ProductionProgress < total) b.ProductionProgress += player.EnergyRatio;
+        if (b.ProductionProgress < total) return;
+
+        if (player.PopUsed + unit.Pop > player.PopCap)
+        {
+            if (Tick % TicksPerSecond == 0) Events.Add(new SimEvent(SimEventType.PopulationCapped, b.Id, b.Owner, Tick));
+            return; // stalls until a house is built
+        }
+        b.ProductionQueue.RemoveAt(0);
+        b.ProductionProgress = Fix.Zero;
+        var spawned = SpawnUnitNear(unit.Index, b.Owner, b, b.RallyPoint);
+        player.PopUsed += unit.Pop;
+        Events.Add(new SimEvent(SimEventType.UnitTrained, spawned.Id, b.Owner, Tick));
+
+        if (b.RallyPoint is { } rally)
+        {
+            var onTarget = EntityAtTile(rally.TileX, rally.TileY);
+            if (onTarget != null && onTarget.Id != b.Id) AssignInteraction(spawned, onTarget);
+            else
+            {
+                spawned.Order = OrderKind.Move;
+                spawned.TargetPos = rally;
+                RequestPath(spawned, rally, 0);
+            }
+        }
+    }
+
+    private Entity? EntityAtTile(int x, int y) => Map.InBounds(x, y) ? Get(Map.GetOccupant(x, y)) : null;
+
+    private void UpdateBuildingDefense(Entity b, Content.BuildingDef def)
+    {
+        if (b.AttackCooldown > 0) { b.AttackCooldown--; return; }
+        if ((Tick + b.Id) % 4 != 0) return;
+        var reach = def.Range + Fix.FromInt(def.Size) / 2;
+        var target = FindNearestEnemy(b, reach);
+        if (target == null || target.Kind != EntityKind.Unit) return;
+        DealDamage(b, def.Damage, [], target);
+        b.AttackCooldown = def.AttackCooldownTicks;
+    }
+}

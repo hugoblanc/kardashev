@@ -1,0 +1,105 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Kardashev.Sim.Math;
+
+namespace Kardashev.Sim.Commands;
+
+public enum CommandType : byte
+{
+    /// <summary>Units move to TargetPos.</summary>
+    Move = 1,
+    /// <summary>Units move to TargetPos and fight on the way.</summary>
+    AttackMove = 2,
+    /// <summary>Contextual order on an entity: attack an enemy, gather a resource or farm, help build an own site.</summary>
+    Interact = 3,
+    /// <summary>Workers place a construction site of building DefIndex at tile (TileX, TileY) and build it.</summary>
+    Build = 4,
+    /// <summary>Building Units[0] queues unit DefIndex.</summary>
+    Train = 5,
+    /// <summary>Building Units[0] removes the last queued unit (refunded).</summary>
+    CancelTrain = 6,
+    Stop = 7,
+    /// <summary>Building Units[0] sets its rally point to TargetPos.</summary>
+    SetRally = 8,
+    /// <summary>The player concedes the match.</summary>
+    Resign = 9,
+}
+
+/// <summary>
+/// A player order. Commands are the only input of the simulation: local players, bots and
+/// remote players all produce them, which is what makes lockstep multiplayer and replays possible.
+/// </summary>
+public sealed class Command
+{
+    public CommandType Type { get; init; }
+    public int Player { get; init; }
+    public int[] Units { get; init; } = [];
+    public int TargetId { get; init; }
+    public FixVec2 TargetPos { get; init; }
+    public int DefIndex { get; init; }
+    public int TileX { get; init; }
+    public int TileY { get; init; }
+
+    public static Command Move(int player, int[] units, FixVec2 pos) => new() { Type = CommandType.Move, Player = player, Units = units, TargetPos = pos };
+    public static Command AttackMove(int player, int[] units, FixVec2 pos) => new() { Type = CommandType.AttackMove, Player = player, Units = units, TargetPos = pos };
+    public static Command Interact(int player, int[] units, int target) => new() { Type = CommandType.Interact, Player = player, Units = units, TargetId = target };
+    public static Command Build(int player, int[] workers, int buildingDef, int tileX, int tileY) => new() { Type = CommandType.Build, Player = player, Units = workers, DefIndex = buildingDef, TileX = tileX, TileY = tileY };
+    public static Command Train(int player, int building, int unitDef) => new() { Type = CommandType.Train, Player = player, Units = [building], DefIndex = unitDef };
+    public static Command CancelTrain(int player, int building) => new() { Type = CommandType.CancelTrain, Player = player, Units = [building] };
+    public static Command Stop(int player, int[] units) => new() { Type = CommandType.Stop, Player = player, Units = units };
+    public static Command SetRally(int player, int building, FixVec2 pos) => new() { Type = CommandType.SetRally, Player = player, Units = [building], TargetPos = pos };
+    public static Command Resign(int player) => new() { Type = CommandType.Resign, Player = player };
+
+    public void Write(BinaryWriter w)
+    {
+        w.Write((byte)Type);
+        w.Write((byte)Player);
+        w.Write((ushort)Units.Length);
+        foreach (int id in Units) w.Write(id);
+        w.Write(TargetId);
+        w.Write(TargetPos.X.Raw);
+        w.Write(TargetPos.Y.Raw);
+        w.Write((short)DefIndex);
+        w.Write((short)TileX);
+        w.Write((short)TileY);
+    }
+
+    public static Command Read(BinaryReader r)
+    {
+        var type = (CommandType)r.ReadByte();
+        int player = r.ReadByte();
+        int count = r.ReadUInt16();
+        var units = new int[count];
+        for (int i = 0; i < count; i++) units[i] = r.ReadInt32();
+        int target = r.ReadInt32();
+        var pos = new FixVec2(Fix.FromRaw(r.ReadInt64()), Fix.FromRaw(r.ReadInt64()));
+        return new Command
+        {
+            Type = type, Player = player, Units = units, TargetId = target, TargetPos = pos,
+            DefIndex = r.ReadInt16(), TileX = r.ReadInt16(), TileY = r.ReadInt16(),
+        };
+    }
+
+    public static byte[] Serialize(IReadOnlyList<Command> commands)
+    {
+        using var ms = new MemoryStream();
+        using var w = new BinaryWriter(ms);
+        w.Write((ushort)commands.Count);
+        foreach (var c in commands) c.Write(w);
+        w.Flush();
+        return ms.ToArray();
+    }
+
+    public static List<Command> Deserialize(ReadOnlySpan<byte> data)
+    {
+        using var ms = new MemoryStream(data.ToArray());
+        using var r = new BinaryReader(ms);
+        int n = r.ReadUInt16();
+        var list = new List<Command>(n);
+        for (int i = 0; i < n; i++) list.Add(Read(r));
+        return list;
+    }
+
+    public override string ToString() => $"{Type} p{Player} [{string.Join(",", Units)}] t={TargetId} pos={TargetPos} def={DefIndex} tile=({TileX},{TileY})";
+}

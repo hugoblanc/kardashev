@@ -1,0 +1,154 @@
+using Kardashev.Sim.Content;
+using Kardashev.Sim.Entities;
+using Kardashev.Sim.Math;
+
+namespace Kardashev.Sim;
+
+public sealed partial class Simulation
+{
+    private void RequestPath(Entity u, FixVec2 goal, int ignoreOccupant)
+    {
+        u.Path.Clear();
+        u.PathIndex = 0;
+        if (UnitDef(u).Flying) return; // flyers go straight
+        var path = _pathfinder.FindPath(u.Position.TileX, u.Position.TileY, goal.TileX, goal.TileY, ignoreOccupant);
+        u.Path.AddRange(path);
+    }
+
+    /// <summary>
+    /// Moves the unit one tick along its path, then straight to <paramref name="finalPos"/>.
+    /// Returns true once the unit has arrived (or cannot get closer).
+    /// </summary>
+    private bool FollowPath(Entity u, UnitDef def, FixVec2 finalPos)
+    {
+        FixVec2 waypoint;
+        bool last;
+        if (def.Flying || u.PathIndex >= u.Path.Count)
+        {
+            waypoint = finalPos;
+            last = true;
+            // The final straight segment must stay on walkable ground.
+            if (!def.Flying && !Map.IsWalkable(finalPos.TileX, finalPos.TileY) && u.Path.Count > 0)
+                return true;
+        }
+        else
+        {
+            var (tx, ty) = u.Path[u.PathIndex];
+            if (!Map.IsWalkable(tx, ty) && (Map.GetOccupant(tx, ty) == 0 || Map.GetOccupant(tx, ty) != u.TargetId))
+            {
+                // Something was built on the path: recompute.
+                if (u.RepathCooldown == 0) { RequestPath(u, finalPos, u.TargetId); u.RepathCooldown = 10; }
+                return false;
+            }
+            waypoint = FixVec2.TileCenter(tx, ty);
+            last = false;
+        }
+
+        var delta = waypoint - u.Position;
+        var dist = delta.Length();
+        if (dist <= def.Speed)
+        {
+            u.Position = waypoint;
+            if (last) return true;
+            u.PathIndex++;
+            if (u.PathIndex >= u.Path.Count && (!Map.IsWalkable(finalPos.TileX, finalPos.TileY) && !def.Flying))
+                return true;
+            return false;
+        }
+        var step = delta * (def.Speed / dist);
+        u.Position += step;
+        u.Facing = step.Normalized();
+        return last && dist <= ArrivalEpsilon;
+    }
+
+    // Separation ----------------------------------------------------------------------------------
+
+    private int[] _cellHead = [];
+    private int[] _cellNext = [];
+    private Entity?[] _cellUnits = [];
+
+    /// <summary>Bucket grid of units per tile, rebuilt every tick, for O(n) neighbour queries.</summary>
+    private void BuildSpatialIndex()
+    {
+        int cells = Map.Width * Map.Height;
+        if (_cellHead.Length != cells) _cellHead = new int[cells];
+        System.Array.Fill(_cellHead, -1);
+        if (_cellNext.Length < _entities.Count) { _cellNext = new int[_entities.Count * 2]; _cellUnits = new Entity?[_entities.Count * 2]; }
+        for (int i = 0; i < _entities.Count; i++)
+        {
+            var e = _entities[i];
+            _cellUnits[i] = e;
+            if (!e.Alive || e.Kind != EntityKind.Unit) continue;
+            int tx = e.Position.TileX, ty = e.Position.TileY;
+            if (!Map.InBounds(tx, ty)) continue;
+            int c = ty * Map.Width + tx;
+            _cellNext[i] = _cellHead[c];
+            _cellHead[c] = i;
+        }
+    }
+
+    /// <summary>Pushes overlapping units apart, and pushes ground units out of blocked tiles.</summary>
+    private void SeparateUnits()
+    {
+        BuildSpatialIndex();
+        for (int i = 0; i < _entities.Count; i++)
+        {
+            var a = _entities[i];
+            if (!a.Alive || a.Kind != EntityKind.Unit) continue;
+            var ad = UnitDef(a);
+            if (!ad.Flying && !Map.IsWalkable(a.Position.TileX, a.Position.TileY)) { Unstick(a); continue; }
+
+            int tx = a.Position.TileX, ty = a.Position.TileY;
+            for (int cy = ty - 1; cy <= ty + 1; cy++)
+                for (int cx = tx - 1; cx <= tx + 1; cx++)
+                {
+                    if (!Map.InBounds(cx, cy)) continue;
+                    for (int j = _cellHead[cy * Map.Width + cx]; j != -1; j = _cellNext[j])
+                    {
+                        if (j <= i) continue; // each pair once, in id order
+                        var b = _cellUnits[j]!;
+                        var bd = UnitDef(b);
+                        if (ad.Flying != bd.Flying) continue;
+                        // Friendly workers walk through each other: avoids traffic jams on busy gathering lanes.
+                        if (ad.CanGather && bd.CanGather && a.Owner == b.Owner) continue;
+                        var minDist = ad.Radius + bd.Radius;
+                        var delta = b.Position - a.Position;
+                        var d2 = delta.LengthSquared();
+                        if (d2 >= minDist * minDist) continue;
+                        var dist = Fix.Sqrt(d2);
+                        FixVec2 push;
+                        if (dist.Raw < 64)
+                        {
+                            // Same spot: split along a direction derived from ids (deterministic).
+                            push = ((a.Id + b.Id) & 1) == 0 ? new FixVec2(Fix.Cents(5), Fix.Zero) : new FixVec2(Fix.Zero, Fix.Cents(5));
+                        }
+                        else
+                        {
+                            var overlap = (minDist - dist) / 2;
+                            var normal = delta * (Fix.One / dist);
+                            // A sideways component lets units meeting head-on slide past each other instead of locking.
+                            var side = new FixVec2(-normal.Y, normal.X);
+                            push = normal * (overlap * Fix.Ratio(1, 2)) + side * (overlap * Fix.Ratio(1, 4));
+                        }
+                        TryNudge(a, ad, -push.X, -push.Y);
+                        TryNudge(b, bd, push.X, push.Y);
+                    }
+                }
+        }
+    }
+
+    private void TryNudge(Entity u, UnitDef def, Fix dx, Fix dy)
+    {
+        var next = new FixVec2(u.Position.X + dx, u.Position.Y + dy);
+        if (def.Flying || Map.IsWalkable(next.TileX, next.TileY)) u.Position = next;
+    }
+
+    private void Unstick(Entity u)
+    {
+        int ux = u.Position.TileX, uy = u.Position.TileY;
+        for (int r = 1; r <= 8; r++)
+            for (int y = uy - r; y <= uy + r; y++)
+                for (int x = ux - r; x <= ux + r; x++)
+                    if (Map.IsWalkable(x, y)) { u.Position = FixVec2.TileCenter(x, y); return; }
+    }
+}

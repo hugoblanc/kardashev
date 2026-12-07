@@ -1,0 +1,125 @@
+using Kardashev.Sim.Math;
+
+namespace Kardashev.Sim.Content;
+
+/// <summary>
+/// All game data for one version of the game. Every machine in a lockstep match must run
+/// the exact same content: the indexes below are part of the network protocol.
+/// Values come from docs/design (age 1, contemporary era) and are tuning starting points.
+/// </summary>
+public sealed class GameContent
+{
+    public const int TicksPerSecond = 20;
+
+    public Registry<UnitDef> Units { get; } = new();
+    public Registry<BuildingDef> Buildings { get; } = new();
+    public Registry<ResourceNodeDef> Nodes { get; } = new();
+
+    public int StartingWorkers { get; init; } = 5;
+    public Cost StartingResources { get; init; } = new(300, 300, 200);
+    public int PopulationHardCap { get; init; } = 120;
+
+    public void Add(UnitDef def) => def.Index = Units.Add(def.Key, def);
+    public void Add(BuildingDef def) => def.Index = Buildings.Add(def.Key, def);
+    public void Add(ResourceNodeDef def) => def.Index = Nodes.Add(def.Key, def);
+
+    private static Fix TilesPerSecond(int hundredths) => Fix.Ratio(hundredths, 100 * TicksPerSecond);
+    private static int Seconds(int s) => s * TicksPerSecond;
+
+    public static GameContent CreateDefault()
+    {
+        var c = new GameContent();
+
+        // Units -------------------------------------------------------------------------
+        c.Add(new UnitDef
+        {
+            Key = "worker", Name = "Ouvrier", Cost = new(50, 0, 0), Hp = 30, Armor = ArmorClass.Civilian,
+            Speed = TilesPerSecond(220), Damage = 2, Range = Fix.Cents(60), AttackCooldownTicks = 30,
+            CanGather = true, CanBuild = true, TrainTicks = Seconds(10), SightTiles = 6,
+        });
+        c.Add(new UnitDef
+        {
+            Key = "infantry", Name = "Fantassin", Cost = new(50, 0, 20), Hp = 60, Armor = ArmorClass.Infantry,
+            Speed = TilesPerSecond(220), Damage = 6, Range = Fix.FromInt(4), AttackCooldownTicks = 20,
+            Bonuses = [new(ArmorClass.Air, 100)], TrainTicks = Seconds(12),
+        });
+        c.Add(new UnitDef
+        {
+            Key = "tank", Name = "Blindé", Cost = new(0, 120, 60), Hp = 250, Armor = ArmorClass.Vehicle,
+            Speed = TilesPerSecond(170), Radius = Fix.Cents(55), Damage = 14, Range = Fix.FromInt(5), AttackCooldownTicks = 30,
+            Bonuses = [new(ArmorClass.Infantry, 100), new(ArmorClass.Civilian, 100)], TrainTicks = Seconds(20), Pop = 2, EnergyUpkeep = 3,
+        });
+        c.Add(new UnitDef
+        {
+            Key = "drone", Name = "Drone d'attaque", Cost = new(0, 60, 50), Hp = 40, Armor = ArmorClass.Air,
+            Speed = TilesPerSecond(400), Radius = Fix.Cents(35), Damage = 8, Range = Fix.FromInt(3), AttackCooldownTicks = 20,
+            Bonuses = [new(ArmorClass.Vehicle, 150), new(ArmorClass.Siege, 100)], Flying = true, TrainTicks = Seconds(14), EnergyUpkeep = 1, SightTiles = 9,
+        });
+        c.Add(new UnitDef
+        {
+            Key = "artillery", Name = "Artillerie", Cost = new(0, 150, 80), Hp = 100, Armor = ArmorClass.Siege,
+            Speed = TilesPerSecond(120), Radius = Fix.Cents(55), Damage = 30, Range = Fix.FromInt(11), AttackCooldownTicks = 70,
+            Bonuses = [new(ArmorClass.Building, 200)], TrainTicks = Seconds(25), Pop = 2, SightTiles = 9,
+        });
+
+        // Buildings ---------------------------------------------------------------------
+        c.Add(new BuildingDef
+        {
+            Key = "hq", Name = "Centre de gouvernement", Cost = new(0, 400, 300), Hp = 2400, Size = 4, BuildTicks = Seconds(90),
+            EnergyDelta = 20, PopProvided = 10, Trains = ["worker"],
+            DropOff = [ResourceKind.Food, ResourceKind.Materials], IsHeadquarters = true,
+            Damage = 6, Range = Fix.FromInt(6), AttackCooldownTicks = 30, SightTiles = 10,
+        });
+        c.Add(new BuildingDef
+        {
+            Key = "housing", Name = "Quartier résidentiel", Cost = new(0, 80, 0), Hp = 500, Size = 2, BuildTicks = Seconds(20),
+            EnergyDelta = -2, PopProvided = 10,
+        });
+        c.Add(new BuildingDef
+        {
+            Key = "farm", Name = "Ferme", Cost = new(0, 60, 0), Hp = 300, Size = 3, BuildTicks = Seconds(15),
+            EnergyDelta = -1, IsFarm = true, FarmWorkerSlots = 3, DropOff = [ResourceKind.Food],
+        });
+        c.Add(new BuildingDef
+        {
+            Key = "mine", Name = "Mine", Cost = new(0, 100, 0), Hp = 600, Size = 2, BuildTicks = Seconds(25),
+            EnergyDelta = -3, DropOff = [ResourceKind.Materials],
+        });
+        c.Add(new BuildingDef
+        {
+            Key = "thermal", Name = "Centrale thermique", Cost = new(0, 150, 0), Hp = 800, Size = 3, BuildTicks = Seconds(30),
+            EnergyDelta = 40, EmissionsMilliDegPerMinute = 40,
+        });
+        c.Add(new BuildingDef
+        {
+            Key = "solar", Name = "Parc solaire", Cost = new(0, 120, 60), Hp = 400, Size = 3, BuildTicks = Seconds(30),
+            EnergyDelta = 15,
+        });
+        c.Add(new BuildingDef
+        {
+            Key = "business", Name = "Centre d'affaires", Cost = new(0, 200, 0), Hp = 800, Size = 3, BuildTicks = Seconds(40),
+            EnergyDelta = -5, CreditsPerSecond = 2,
+        });
+        c.Add(new BuildingDef
+        {
+            Key = "barracks", Name = "Base militaire", Cost = new(0, 150, 0), Hp = 1200, Size = 3, BuildTicks = Seconds(35),
+            EnergyDelta = -4, Trains = ["infantry"],
+        });
+        c.Add(new BuildingDef
+        {
+            Key = "factory", Name = "Complexe industriel", Cost = new(0, 250, 100), Hp = 1400, Size = 4, BuildTicks = Seconds(50),
+            EnergyDelta = -15, Trains = ["tank", "drone", "artillery"], RequiresBuildings = ["barracks"],
+        });
+        c.Add(new BuildingDef
+        {
+            Key = "spaceport", Name = "Centre spatial", Cost = new(0, 500, 400), Hp = 2000, Size = 4, BuildTicks = Seconds(80),
+            EnergyDelta = -20, RequiresBuildings = ["factory"],
+        });
+
+        // Resource nodes ----------------------------------------------------------------
+        c.Add(new ResourceNodeDef { Key = "forest", Name = "Forêt", Kind = NodeKind.Forest, Gives = ResourceKind.Materials, Amount = 150 });
+        c.Add(new ResourceNodeDef { Key = "ore", Name = "Gisement de métaux", Kind = NodeKind.Ore, Gives = ResourceKind.Materials, Amount = 600 });
+
+        return c;
+    }
+}

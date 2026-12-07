@@ -1,0 +1,69 @@
+using System.Collections.Generic;
+using Kardashev.Sim.Content;
+using Kardashev.Sim.Math;
+
+namespace Kardashev.Sim.Entities;
+
+public enum EntityKind : byte { Unit, Building, ResourceNode }
+
+public enum OrderKind : byte
+{
+    Idle,
+    Move,
+    /// <summary>Move, but fight anything met on the way.</summary>
+    AttackMove,
+    Attack,
+    Gather,
+    ReturnCargo,
+    Build,
+}
+
+/// <summary>
+/// One object on the map: unit, building or resource node. Kept as a plain class with
+/// kind-specific fields rather than a full ECS: readable, and fast enough for a few hundred entities.
+/// Entities are always iterated in ascending Id order (determinism).
+/// </summary>
+public sealed class Entity
+{
+    public int Id { get; internal set; }
+    public EntityKind Kind { get; internal set; }
+    /// <summary>Index in the matching registry (Units, Buildings or Nodes).</summary>
+    public int DefIndex { get; internal set; }
+    /// <summary>Player index, or -1 for neutral (resource nodes).</summary>
+    public int Owner { get; internal set; }
+    public FixVec2 Position { get; internal set; }
+    public int Hp { get; internal set; }
+    public bool Alive => Hp > 0;
+
+    // Unit state ------------------------------------------------------------------------
+    public OrderKind Order { get; internal set; }
+    public int TargetId { get; internal set; }
+    public FixVec2 TargetPos { get; internal set; }
+    internal List<(int X, int Y)> Path { get; } = new();
+    internal int PathIndex;
+    internal int RepathCooldown;
+    public ResourceKind CarryKind { get; internal set; }
+    public Fix CarryAmount { get; internal set; }
+    /// <summary>Last resource node or farm gathered, to go back to after dropping cargo.</summary>
+    public int GatherTargetId { get; internal set; }
+    internal int AttackCooldown;
+    /// <summary>Tick of the last attack, for the renderer (muzzle flash).</summary>
+    public int LastAttackTick { get; internal set; } = -1000;
+    public int LastAttackTargetId { get; internal set; }
+    public FixVec2 Facing { get; internal set; } = new(Fix.One, Fix.Zero);
+
+    // Building state --------------------------------------------------------------------
+    public int TileX { get; internal set; }
+    public int TileY { get; internal set; }
+    public bool IsComplete { get; internal set; }
+    /// <summary>Construction progress in ticks of work, up to BuildTicks.</summary>
+    public Fix BuildProgress { get; internal set; }
+    public List<int> ProductionQueue { get; } = new();
+    public Fix ProductionProgress { get; internal set; }
+    public FixVec2? RallyPoint { get; internal set; }
+
+    // Resource node state ---------------------------------------------------------------
+    public int Amount { get; internal set; }
+
+    public override string ToString() => $"#{Id} {Kind}[{DefIndex}] p{Owner} {Position} hp={Hp}";
+}
