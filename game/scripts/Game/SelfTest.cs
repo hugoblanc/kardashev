@@ -385,7 +385,7 @@ public sealed partial class SelfTest : Node
             var at = credits.GetGlobalRect().GetCenter();
             Move(at + new Vector2(-2, 0));
             Move(at);
-            await Frames(70);
+            await ToSignal(GetTree().CreateTimer(0.9), SceneTreeTimer.SignalName.Timeout);
             Save(Shot("infobulle-credits"));
         }
 
@@ -399,7 +399,7 @@ public sealed partial class SelfTest : Node
             var at = fusion.GetGlobalRect().GetCenter();
             Move(at + new Vector2(-2, 0));
             Move(at);
-            await Frames(70);
+            await ToSignal(GetTree().CreateTimer(0.9), SceneTreeTimer.SignalName.Timeout);
             Save(Shot("infobulle-fusion"));
             Move(new Vector2(700, 300));
         }

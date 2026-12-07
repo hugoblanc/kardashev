@@ -15,7 +15,7 @@ public static class ModelFactory
     public static float HeightOf(string key) => key switch
     {
         "hq" => 2.9f, "housing" => 2.1f, "farm" => 1.2f, "mine" => 1.9f, "thermal" => 2.4f,
-        "solar" => 0.8f, "fusion" => 2.3f, "business" => 3.5f, "barracks" => 1.6f, "factory" => 2.0f, "spaceport" => 3.4f,
+        "solar" => 0.8f, "fusion" => 2.6f, "business" => 3.5f, "barracks" => 1.6f, "factory" => 2.0f, "spaceport" => 3.4f,
         "worker" => 0.85f, "infantry" => 0.95f, "tank" => 0.8f, "drone" => 1.9f, "artillery" => 0.95f,
         "forest" => 1.4f, "ore" => 0.8f,
         _ => 1f,

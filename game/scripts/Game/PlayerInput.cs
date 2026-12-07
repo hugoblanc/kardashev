@@ -431,8 +431,10 @@ public sealed partial class PlayerInput : Node
         var units = OwnUnitIds();
         if (units.Length > 0 && Mode is InputMode.AttackMove or InputMode.Patrol)
         {
+            bool patrol = Mode == InputMode.Patrol;
             var pos = SimBridge.ToFix(ground);
-            Submit(Mode == InputMode.Patrol ? Command.Patrol(_player, units, pos) : Command.AttackMove(_player, units, pos), shift);
+            Submit(patrol ? Command.Patrol(_player, units, pos) : Command.AttackMove(_player, units, pos), shift);
+            _world.SpawnMarker(ground, patrol ? WorldView.PatrolColor : WorldView.EnemyColor);
             if (!shift) CancelMode();
             return;
         }

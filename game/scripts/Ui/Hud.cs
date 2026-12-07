@@ -133,7 +133,7 @@ public sealed partial class Hud : Control
     {
         var box = new HBoxContainer { MouseFilter = MouseFilterEnum.Stop, MouseDefaultCursorShape = CursorShape.Help };
         box.AddThemeConstantOverride("separation", 7);
-        var dot = new Panel { CustomMinimumSize = new Vector2(10, 10), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var dot = new Panel { CustomMinimumSize = new Vector2(10, 10), SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
         var ds = new StyleBoxFlat { BgColor = color };
         ds.SetCornerRadiusAll(5);
         dot.AddThemeStyleboxOverride("panel", ds);
@@ -302,7 +302,7 @@ public sealed partial class Hud : Control
             grid.AddChild(UiTheme.Label(what, 14, UiTheme.Text));
         }
         col.AddChild(grid);
-        var foot = UiTheme.Label("Les boutons suivent la position des touches : constructions sur " + RowLabel(0) + " et " + RowLabel(CommandGrid.Columns) + ", ordres sur " + RowLabel(CommandGrid.OrdersRow) + ".\nOuvrier sélectionné : ces touches construisent, la caméra défile aux flèches, aux bords ou au clic molette.   F1 : fermer", 13, UiTheme.TextDim);
+        var foot = UiTheme.Label("Les boutons suivent la position des touches : constructions sur " + RowLabel(0) + " et " + RowLabel(CommandGrid.Columns) + ", ordres sur " + string.Join(" ", Enumerable.Range(CommandGrid.OrdersRow, 3).Select(CommandGrid.Label)) + ".\nOuvrier sélectionné : ces touches construisent, la caméra défile aux flèches, aux bords ou au clic molette.   F1 : fermer", 13, UiTheme.TextDim);
         col.AddChild(foot);
         panel.AddChild(col);
         holder.AddChild(panel);
@@ -337,7 +337,7 @@ public sealed partial class Hud : Control
         ("Origine (Fn + ←)", "Aller à la dernière alerte"),
         ("Retour arrière", "Vue précédente"),
         ("Clic molette", "Faire glisser la carte"),
-        ("Clic droit minicarte", "Ordre de déplacement"),
+        ("Clic droit minicarte", "Déplacement, ou l'ordre du mode attaque ou patrouille"),
         ("F3", "Pause (solo)"),
         ("+ / - (AZERTY : = / ))", "Vitesse du jeu (solo)"),
         ("Échap", "Annuler / désélectionner"),
@@ -366,13 +366,15 @@ public sealed partial class Hud : Control
         if (_tooltipTimer <= 0)
         {
             _tooltipTimer = 0.5;
+            // The hovered box keeps its text: Godot closes a tooltip whose text changes under the mouse.
+            var hovered = GetViewport().GuiGetHoveredControl();
             var tips = new ResourceTips(_sim, _player, _rates);
-            _foodBox.TooltipText = tips.Food();
-            _materialsBox.TooltipText = tips.Materials();
-            _creditsBox.TooltipText = tips.Credits();
-            _popBox.TooltipText = tips.Population();
-            _energyBox.TooltipText = tips.Energy();
-            _climateBox.TooltipText = tips.Climate();
+            SetTip(_foodBox, hovered, tips.Food);
+            SetTip(_materialsBox, hovered, tips.Materials);
+            SetTip(_creditsBox, hovered, tips.Credits);
+            SetTip(_popBox, hovered, tips.Population);
+            SetTip(_energyBox, hovered, tips.Energy);
+            SetTip(_climateBox, hovered, tips.Climate);
         }
         FadeMessages(delta);
         if (_sim.IsOver && _endScreen == null) ShowEndScreen();
@@ -642,9 +644,10 @@ public sealed partial class Hud : Control
             {
                 var d = def;
                 if (!CommandGrid.SlotOf.TryGetValue(d.Key, out int slot) || grid[slot] != null) continue;
-                grid[slot] = new CommandButton(_icons.Get(d.Key, _player), "", slot, ShortCost(d.Cost), BuildTooltip(d, slot), _ => _input.StartBuild(d.Index))
+                var cost = _sim.BuildingCost(_player, d);
+                grid[slot] = new CommandButton(_icons.Get(d.Key, _player), "", slot, ShortCost(cost), BuildTooltip(d, slot), _ => _input.StartBuild(d.Index))
                 {
-                    Blocker = () => !_sim.MeetsRequirements(_player, d) ? MissingRequirement(d) : !me.CanAfford(d.Cost) ? "Ressources insuffisantes" : null,
+                    Blocker = () => !_sim.MeetsRequirements(_player, d) ? MissingRequirement(d) : !me.CanAfford(cost) ? "Ressources insuffisantes" : null,
                 };
             }
 
@@ -682,6 +685,12 @@ public sealed partial class Hud : Control
         Fill(_commands, grid, 0, CommandGrid.OrdersRow);
         Fill(_orders, grid, CommandGrid.OrdersRow, CommandGrid.Slots);
         _ordersRule.Visible = _commands.GetChildCount() > 0 && _orders.GetChildCount() > 0;
+    }
+
+    private static void SetTip(Control box, Control? hovered, Func<string> text)
+    {
+        if (hovered != null && (hovered == box || box.IsAncestorOf(hovered)) && box.TooltipText.Length > 0) return;
+        box.TooltipText = text();
     }
 
     /// <summary>Lays out slots [from, to) up to the last used one, with blanks so each button stays under its key.</summary>
@@ -726,7 +735,7 @@ public sealed partial class Hud : Control
         var sb = new StringBuilder();
         sb.Append(d.Name).Append("   (touche ").Append(CommandGrid.Label(slot)).Append(", Maj + clic : en poser plusieurs)\n");
         if (Texts.Blurb.TryGetValue(d.Key, out var blurb)) sb.Append(blurb).Append('\n');
-        sb.Append("Coût : ").Append(Texts.CostText(d.Cost)).Append('\n');
+        sb.Append("Coût : ").Append(Texts.CostText(_sim.BuildingCost(_player, d))).Append('\n');
         if (d.EnergyDelta != 0) sb.Append(d.EnergyDelta > 0 ? $"Énergie : produit {d.EnergyDelta} MW\n" : $"Énergie : consomme {-d.EnergyDelta} MW\n");
         if (d.CreditsPerSecond > 0) sb.Append($"Crédits : +{d.CreditsPerSecond}/s\n");
         if (d.FuelCentiPerSecond > 0) sb.Append($"Combustible : -{Texts.Number(d.FuelCentiPerSecond / 100.0)} Crédit/s\n");

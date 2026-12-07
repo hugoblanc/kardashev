@@ -12,12 +12,14 @@ public sealed class ResourceRates
 {
     private const int WindowTicks = 10 * Simulation.TicksPerSecond;
     private readonly Queue<(int Tick, double Food, double Materials, double Credits)> _samples = new();
+    private (int Tick, double Food, double Materials, double Credits) _last = (-1, 0, 0, 0);
 
     public void Sample(Simulation sim, int player)
     {
-        if (_samples.Count > 0 && _samples.Last().Tick == sim.Tick) return;
+        if (_last.Tick == sim.Tick) return;
         var p = sim.Players[player];
-        _samples.Enqueue((sim.Tick, SimBridge.ToFloat(p.Food), SimBridge.ToFloat(p.Materials), SimBridge.ToFloat(p.Credits)));
+        _last = (sim.Tick, SimBridge.ToFloat(p.Food), SimBridge.ToFloat(p.Materials), SimBridge.ToFloat(p.Credits));
+        _samples.Enqueue(_last);
         while (_samples.Count > 2 && sim.Tick - _samples.Peek().Tick > WindowTicks) _samples.Dequeue();
     }
 
@@ -26,7 +28,7 @@ public sealed class ResourceRates
     {
         if (_samples.Count < 2) return null;
         var a = _samples.Peek();
-        var b = _samples.Last();
+        var b = _last;
         double secs = (b.Tick - a.Tick) / (double)Simulation.TicksPerSecond;
         if (secs < 2) return null;
         return ((b.Food - a.Food) / secs, (b.Materials - a.Materials) / secs, (b.Credits - a.Credits) / secs);
@@ -35,7 +37,8 @@ public sealed class ResourceRates
 
 /// <summary>
 /// Hover texts of the top bar: where each resource comes from, what it buys, and how it moves right now.
-/// Credit income is computed from the same rules as the simulation, so the breakdown adds up.
+/// The credit breakdown walks the buildings the way the simulation's building update does
+/// (complete, not on strike, energy ratio, business bonus except for the headquarters), so it adds up.
 /// </summary>
 public sealed class ResourceTips
 {
@@ -43,16 +46,17 @@ public sealed class ResourceTips
     private readonly PlayerState _me;
     private readonly ResourceRates _rates;
     private readonly List<Entity> _own;
+    private readonly int _player;
 
     public ResourceTips(Simulation sim, int player, ResourceRates rates)
     {
         _sim = sim;
         _me = sim.Players[player];
+        _player = player;
         _rates = rates;
         _own = sim.Entities.Where(e => e.Alive && e.Owner == player).ToList();
     }
 
-    private int Complete(string key) => _own.Count(e => e.Kind == EntityKind.Building && e.IsComplete && _sim.BuildingDef(e).Key == key);
     private double EnergyRatio => SimBridge.ToFloat(_me.EnergyRatio);
 
     private int Gatherers(ResourceKind kind) => _own.Count(e => e.Kind == EntityKind.Unit && e.Order is OrderKind.Gather or OrderKind.ReturnCargo && e.CarryKind == kind);
@@ -64,7 +68,7 @@ public sealed class ResourceTips
 
     public string Food() =>
         "Nourriture\n" +
-        "Vient des fermes (inépuisables, 3 ouvriers par ferme), rapportée au Centre de gouvernement.\n" +
+        $"Vient des fermes (inépuisables, {_sim.Content.Buildings["farm"].FarmWorkerSlots} ouvriers par ferme), rapportée au Centre de gouvernement.\n" +
         "Sert à former les ouvriers et les fantassins.\n" +
         $"Ouvriers sur la nourriture : {Gatherers(ResourceKind.Food)}\n" +
         Net(r => r.Food);
@@ -78,30 +82,38 @@ public sealed class ResourceTips
 
     public string Credits()
     {
-        var hq = _sim.Content.Buildings["hq"];
-        var business = _sim.Content.Buildings["business"];
-        var thermal = _sim.Content.Buildings["thermal"];
-        int hqs = Complete("hq"), offices = Complete("business"), plants = Complete("thermal");
         double ratio = EnergyRatio;
-        double tax = hqs * hq.CreditsPerSecond * ratio;
-        double offices1 = business.CreditsPerSecond * ratio * (100 + _me.Modifier(Stat.BusinessIncome)) / 100.0;
-        double officesTotal = offices * offices1;
-        double decree = _me.Modifier(Stat.CreditsCentiPerSecond) / 100.0;
-        double fuel1 = thermal.FuelCentiPerSecond / 100.0;
-        double fuel = plants * fuel1;
-        double total = tax + officesTotal + decree - fuel;
+        double business = (100 + _me.Modifier(Stat.BusinessIncome)) / 100.0;
+        int hqs = 0, offices = 0, plants = 0, striking = 0;
+        double tax = 0, officesTotal = 0, fuel = 0;
+        foreach (var e in _own)
+        {
+            if (e.Kind != EntityKind.Building || !e.IsComplete) continue;
+            var d = _sim.BuildingDef(e);
+            if (d.CreditsPerSecond <= 0 && d.FuelCentiPerSecond <= 0) continue;
+            if (e.IsOnStrike(_sim.Tick)) { striking++; continue; }
+            fuel += d.FuelCentiPerSecond / 100.0;
+            if (d.FuelCentiPerSecond > 0) plants++;
+            if (d.CreditsPerSecond <= 0) continue;
+            if (d.IsHeadquarters) { hqs++; tax += d.CreditsPerSecond * ratio; }
+            else { offices++; officesTotal += d.CreditsPerSecond * ratio * business; }
+        }
+        double flat = _me.Modifier(Stat.CreditsCentiPerSecond) / 100.0;
+        double total = tax + officesTotal + flat - fuel;
 
         var sb = new StringBuilder();
         sb.Append("Crédits\n");
         sb.Append("Ils ne se récoltent pas : ils tombent chaque seconde.\n");
-        sb.Append($"  Impôt de base du Centre de gouvernement : {Texts.Signed(tax)}/s\n");
-        sb.Append($"  Centres d'affaires ({offices} × {Texts.Number(offices1)}/s) : {Texts.Signed(officesTotal)}/s\n");
-        sb.Append($"  Décret Fiscalité : {Texts.Signed(decree)}/s" + (decree == 0 ? " (statu quo)" : "") + "\n");
-        sb.Append($"  Combustible des centrales thermiques ({plants} × {Texts.Number(fuel1)}/s) : {Texts.Signed(-fuel)}/s\n");
+        sb.Append($"  Impôt de base du Centre de gouvernement ({hqs}) : {Texts.Signed(tax)}/s\n");
+        sb.Append($"  Centres d'affaires ({offices}) : {Texts.Signed(officesTotal)}/s\n");
+        sb.Append($"  Revenu fixe (décret Fiscalité, génie) : {Texts.Signed(flat)}/s\n");
+        sb.Append($"  Combustible des centrales thermiques ({plants}) : {Texts.Signed(-fuel)}/s\n");
         sb.Append($"Revenu actuel : {Texts.Signed(total)}/s");
+        if (striking > 0) sb.Append($"\n{striking} bâtiment(s) en grève : ni revenu ni combustible.");
+        if (total < 0 && _me.Credits <= Kardashev.Sim.Math.Fix.Zero) sb.Append("\nTrésor vide : le combustible n'est plus payé, le solde reste à 0.");
         sb.Append(Deficit).Append('\n');
         sb.Append("Pour en gagner plus : des Centres d'affaires, le décret Fiscalité,\net du solaire à la place du thermique (pas de combustible).\n");
-        sb.Append("Servent aux unités avancées, au Centre spatial, aux technologies et aux lancements.");
+        sb.Append("Servent aux fantassins, aux unités avancées, à plusieurs bâtiments, aux technologies et aux lancements.");
         return sb.ToString();
     }
 
@@ -113,12 +125,14 @@ public sealed class ResourceTips
 
     public string Energy() =>
         "Énergie (MW produits / consommés)\n" +
-        "Produite par les centrales thermiques (polluantes, combustible payé en Crédits), les parcs solaires et la fusion.\n" +
-        "Consommée par les bâtiments de production, les Centres d'affaires et les véhicules.\n" +
+        "Produite par le Centre de gouvernement, les centrales thermiques (polluantes, combustible payé en Crédits), les parcs solaires et la fusion.\n" +
+        "Consommée par presque tous les autres bâtiments, les véhicules et les drones.\n" +
+        $"Production : {_me.EnergyProduced} MW, dont fossile {_me.EnergyFossil}, renouvelable {_me.EnergyRenewable}, fusion {_me.EnergyFusion}. Consommation : {_me.EnergyConsumed} MW.\n" +
         "En déficit, production, recherche et revenus ralentissent au prorata." + Deficit;
 
     public string Climate() =>
         "Climat (réchauffement mondial, partagé par tous)\n" +
         "Monte avec les émissions de CO2, surtout les centrales thermiques.\n" +
-        "Paliers pour tout le monde : +1,5 °C fermes -10 %, +2 °C inondations, +2,5 °C fermes -25 %.";
+        "Paliers pour tout le monde : +1,5 °C fermes -10 %, +2 °C inondations, +2,5 °C fermes -25 %.\n" +
+        $"Paliers franchis : {_sim.ClimateTier} sur {_sim.Content.ClimateTiers.Count}. Votre part du réchauffement : {_sim.ClimateResponsibilityPercent(_player)} %.";
 }
