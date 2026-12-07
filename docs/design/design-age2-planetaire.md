@@ -124,7 +124,7 @@ Règles communes :
 | **Mama Wanjiru Miti** (« arbres » en swahili) | Kenya, Afrique de l'Est | Wangari Maathai (Green Belt Movement) et la Grande Muraille verte | IBC > 30 + 1 Station climatique | Ses Ingénieurs plantent des forêts en 20 s par case : +1 Biosphère par 10 cases |
 | **Ada Turingham** | Royaume-Uni | Alan Turing, Ada Lovelace et les laboratoires de recherche en IA de Londres | IA niveau 2 | Recherche d'alignement x2 vitesse ; avec IA débridée, elle donne à la place un bonus de +50 % de Calcul mais quitte le joueur 10 min plus tard |
 
-Noms : règle d'Hugo du 2026-12-07 (vrai nom déformé de deux ou trois lettres) quand le génie s'inspire d'une seule personne ; les génies composites (Wang Xinghuo, Inès Cadarache, Hiro Tetsuzan, Ada Turingham) et l'héritière Mama Wanjiru Miti gardent leur nom inventé, voir `rapport-noms-parodiques.md`.
+Noms : règle d'Hugo du 2026-12-07 (vrai nom déformé de deux ou trois lettres) quand une personne domine l'inspiration (O'Neill, Pan Jianwei, Swaminathan, Chico Mendes) ; les génies composites sans figure dominante (Wang Xinghuo, Inès Cadarache, Hiro Tetsuzan, Ada Turingham) et l'héritière Mama Wanjiru Miti gardent leur nom inventé, voir `rapport-noms-parodiques.md`.
 
 Note : pas de génie russe ici, Nikolaï Kardashev lui-même pourrait être le génie russe de l'âge 3 (passage au type III).
 

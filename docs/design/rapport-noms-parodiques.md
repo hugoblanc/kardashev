@@ -1,6 +1,7 @@
 # Rapport : noms parodiques des génies et des entreprises
 
 Rapport de l'agent noms parodiques, 7 décembre 2026 (nuit).
+Revue adverse : `_sessions/2026-12-07-rts-futuriste-mvp/revue-noms-parodiques.md`, constats traités en section 7.
 Il applique la décision d'Hugo du 2026-12-07 et donne la table vrai nom vers nom parodique, prête à servir pour les génies et le Codex.
 
 ## 1. La règle
@@ -36,8 +37,10 @@ Le jeu n'a aujourd'hui que deux génies, tous deux dans `src/Sim/Content/RealWor
 Nouveau garde-fou `src/Sim.Tests/RealWorldNamesTests.cs` :
 
 - `Parodies_change_two_or_three_letters_of_the_real_name` vérifie que chaque nom parodique du jeu est à 2 ou 3 lettres de son vrai nom.
-- `No_real_name_appears_in_player_facing_text` lit toutes les chaînes littérales de `src/Sim` et `game/scripts` et échoue si l'une contient un des vrais noms de ce rapport (personnes, entreprises des 30 cas, marques SpaceX, Starlink, Tesla, BYD).
-  Vérifié dans les deux sens : remettre « Elon Musk » dans `RealWorldNames.cs` fait échouer les deux tests.
+- `No_real_name_appears_in_player_facing_text` lit, hors lignes de commentaire, tous les fichiers `.cs` de `src/Sim` et `game/scripts` et les scènes, ressources et réglages de Godot (`.tscn`, `.tres`, `project.godot`, `export_presets.cfg`), et échoue si l'un contient un des vrais noms de ce rapport (personnes, entreprises des 30 cas, marques SpaceX, Starlink, Tesla, BYD).
+  Il lit le fichier entier, pas seulement les chaînes sur une ligne, pour voir aussi les chaînes sur plusieurs lignes.
+  Vérifié dans les deux sens : remettre « Elon Musk » dans `RealWorldNames.cs`, ou écrire « Lafarge » sur la deuxième ligne d'une chaîne dans un `.tres`, fait échouer le test.
+  Limite connue : la recherche respecte la casse, et un mot courant de la liste (« Shell », « Apple ») pourra un jour donner une fausse alerte, à traiter alors par une exception explicite.
 - Les vrais noms ne vivent que dans ce test et dans les documents de `docs/design`, jamais dans un texte affiché.
 
 Le nom d'un génie fait partie du contenu (`GameContent`), donc de l'empreinte `ContentFingerprint` : l'empreinte change, comme pour toute modification du contenu, et deux clients de la même version restent identiques.
@@ -53,7 +56,7 @@ Aucune règle de simulation n'est touchée.
 | Chine | Wang Chuanfu | Wang Voltai | **Wang Chouanfou** | 2 |
 | France | Bernard Bigot (ITER, décédé en 2022) | Bernadette Tokamak | **Bernhard Bigaut** | 3 |
 | Inde | Vandana Shiva | Vandana Seva | **Vandana Seva** (gardé, respecte la règle) | 2 |
-| Brésil | Marina Silva | Marina Selva | **Marinha Selva** (une lettre de plus pour atteindre deux) | 2 |
+| Brésil | Marina Silva | Marina Selva | **Marina Selvah** (une lettre de plus pour atteindre deux, « Marinha » voulant dire « marine » en portugais) | 2 |
 | Royaume-Uni | Demis Hassabis | Demetrios Habib | **Demys Hassabiz** | 2 |
 | Kenya | Wangari Maathai (décédée en 2011) | Wanjiru Mathenge | **Wangarie Maathay** | 2 |
 | Japon | Shinya Yamanaka | Shin Yamato | **Shinia Yamanaga** | 2 |
@@ -76,9 +79,9 @@ Aucune règle de simulation n'est touchée.
 | Inde | Mathématicien prodige | Srinivasa Ramanujan (décédé en 1920) | Ananya Rao | **Srinivassa Ramanoujan** | 2 |
 | Inde | Architecte de l'identité numérique | Nandan Nilekani | Vikram Setu | **Nandan Nilekhany** | 2 |
 | Inde | Ingénieure spatiale low-cost | Ritu Karidhal | Kiran Jugaad | **Ritou Karidal** | 2 |
-| Brésil | Écologue des forêts | Marina Silva | Iara Mata | **Marinha Selva** | 2 |
+| Brésil | Écologue des forêts | Marina Silva | Iara Mata | **Marina Selvah** | 2 |
 | Brésil | Ingénieur des biocarburants | pas de figure unique connue | Bento Etanol | Bento Etanol (gardé) | - |
-| Brésil | Star du football diplomate | Pelé (décédé en 2022) | Tico Bicicleta | **Pellè** | 2 |
+| Brésil | Star du football diplomate | Pelé (décédé en 2022) | Tico Bicicleta | **Pélè** | 2 |
 | Nigeria | Entrepreneuse de la fintech | pas de figure unique connue | Adaeze Okoro | Adaeze Okoro (gardé) | - |
 | Nigeria | Cinéaste de Nollywood | Kunle Afolayan | Tunde Lagos | **Kunlé Affolayan** | 2 |
 | Nigeria | Ingénieur solaire hors réseau | pas de figure unique connue | Emeka Sol | Emeka Sol (gardé) | - |
@@ -86,22 +89,25 @@ Aucune règle de simulation n'est touchée.
 
 Travers satiriques revus parce qu'ils deviennent attachés à une vraie personne :
 
-- Pellè : l'ancien travers « Droits à l'image offshore » lui prêtait une évasion fiscale ; remplacé dans le document par « Transfert record » (coût d'accueil doublé).
+- Pélè (pas « Pellè », vrai nom du footballeur italien Graziano Pellè) : l'ancien travers « Droits à l'image offshore » lui prêtait une évasion fiscale ; remplacé dans le document par « Transfert record » (coût d'accueil doublé).
 - Nandan Nilekhany : les fuites de données sont désormais celles de l'agence d'identité, « jamais de son fait ».
-- Marc Zuckerburg : son travers renvoie au cas 7, réglé par l'entreprise avec la FTC, c'est un fait établi ; le texte en jeu devra viser l'entreprise (« Facebouc ») et non l'homme.
+- Marc Zuckerburg : ses scandales sont désormais ceux de son entreprise, Facebouc (cas 7, règlement avec la FTC), jamais les siens.
+- Paul Beaucuse : l'action « Dîner d'influence », qui suggérait du trafic d'influence, est retirée.
+- Bernhard Bigaut : « Le chantier qui dérape » devient « Mégaprojet international », qui vise le projet et non l'homme nommé pour le redresser.
 - Etton Musk : le « Message de minuit » vise un comportement public connu (ses messages en ligne), c'est de la satire ; à garder sobre.
 
 ### 3.3 Génies de l'âge 2 (`design-age2-planetaire.md`, mis à jour)
 
 | Vrai nom | Ancien nom | Nouveau nom | Lettres |
 | --- | --- | --- | --- |
-| Gerard K. O'Neill (décédé en 1992) | Gerry Orbitz | **Gérard O'Neal** | 3 |
+| Gerard K. O'Neill (décédé en 1992) | Gerry Orbitz | **Gérard O'Neal** | 3 (sans l'initiale K.) |
 | Pan Jianwei | Pan Mozi | **Pan Jianwaï** | 2 |
 | M. S. Swaminathan (décédé en 2023) | Anvi Krishi | **M. S. Souaminatan** | 3 |
 | Chico Mendes (décédé en 1988) | Chico Floresta | **Tchico Mendez** | 2 |
 
-Gardent leur nom inventé, parce qu'ils s'inspirent de plusieurs personnes ou d'une entreprise : Wang Xinghuo (équipes du tokamak EAST et Qian Xuesen), Inès Cadarache (ITER et Marie Curie), Hiro Tetsuzan (projet de la société Obayashi), Ada Turingham (Turing et Lovelace), Mama Wanjiru Miti (héritière de Wangarie Maathay, qui est déjà le génie kényan de l'âge 1).
-Si Hugo préfère un seul inspirateur pour chacun : Qian Xuesen donnerait « Tsian Xuesen », Marie Curie « Marie Curye ».
+O'Neal et Tchico Mendez ont plusieurs inspirateurs dans le document, mais une personne domine : elle donne le nom.
+Gardent leur nom inventé, parce qu'ils s'inspirent de plusieurs personnes sans figure dominante ou d'une entreprise : Wang Xinghuo (équipes du tokamak EAST et Qian Xuesen), Inès Cadarache (ITER et Marie Curie), Hiro Tetsuzan (projet de la société Obayashi), Ada Turingham (Turing et Lovelace), Mama Wanjiru Miti (héritière de Wangarie Maathay, qui est déjà le génie kényan de l'âge 1).
+Si Hugo préfère un seul inspirateur pour chacun : Qian Xuesen donnerait « Tsian Xuesen », Marie Curie « Marye Curye ».
 Les génies des âges 3 et 4 sont anonymes (« L'Architecte de l'essaim ») et ne nomment personne en jeu : rien à changer.
 
 ## 4. Entreprises des 30 cas : table pour le Codex
@@ -141,7 +147,7 @@ Les noms parodiés serviront dans les fiches Codex et les textes d'événements 
 | 23 | TÜV SÜD (certificateur, allégation) | **TÜF SUT** | 3 |
 | 24 | Satyam | **Sattiam** | 2 |
 | 26 | Shell | **Schelle** | 2 |
-| 27 | Sani Abacha (décédé, nom officiel des fonds) | **Sany Abatcha** | 2 |
+| 27 | Sani Abacha (décédé, nom officiel des fonds) | **Sanni Abatcha** (pas « Sany », groupe industriel chinois) | 2 |
 | 28 | TEPCO | **TÉPKO** | 2 |
 | 29 | Deutsche Bank | **Deutsche Banque** | 3 |
 | 29 | DWS | **DVZ** | 2 |
@@ -174,4 +180,15 @@ Les vrais noms restent dans les colonnes « Figure réelle d'inspiration » et d
 2. **Marques** : « Constellation Halo » reste, et SpaceX, Starlink, Tesla, BYD restent exclus ; les marques sont un risque juridique plus net que les noms. Une parodie (« Starlinx ») serait cohérente avec la règle, mais je ne l'ai pas faite sans son accord.
 3. **Génies sans figure unique** (barrages, trains rapides, biocarburants, fintech, solaire hors réseau, lanceuse d'alerte) : garder le nom inventé, ou choisir une personne réelle moins connue.
 4. **Sources du Codex** dans le jeu ou hors du jeu (section 4).
-5. **Risque juridique** : rappel du rapport nations, le nom parodique transparent garde le risque de reconnaissance (droit à l'image, *right of publicity*, Hart v. EA) ; avis d'avocat avant toute diffusion publique, même gratuite.
+5. **Prononciation** : j'ai visé une prononciation proche, souvent identique à l'écrit déformé (« Wang Chouanfou » se dit comme Wang Chuanfu, « Servié » comme Servier), alors que son exemple « Etton Musk » change un peu le son ; s'il veut un masque plus net à l'oreille, il faut changer ces noms.
+6. **Risque juridique** : rappel du rapport nations, le nom parodique transparent garde le risque de reconnaissance (droit à l'image, *right of publicity*, Hart v. EA) ; avis d'avocat avant toute diffusion publique, même gratuite.
+
+## 7. Revue adverse et suites
+
+Une revue adverse par un sous-agent a relu le commit ; ses constats et ce qui en a été fait :
+
+- Corrigés : « Pellè », vrai nom du footballeur italien Graziano Pellè, devient « Pélè » ; « Marinha » (« marine » en portugais) devient « Marina Selvah » ; « Sany » (groupe industriel chinois) devient « Sanni Abatcha ».
+- Corrigés : les travers de Marc Zuckerburg, Paul Beaucuse et Bernhard Bigaut ne leur prêtent plus de fait non établi (section 3.2), et `design-critique-sociale.md` dit partout que le Codex nomme les entreprises sous leur nom parodié.
+- Corrigés : le test lit les fichiers entiers et les fichiers Godot, la liste porte « Karikó », « Pelé », « Elon » et « ExxonMobil » en entier.
+- Corrigés : pronom de Ramanoujan, initiale d'O'Neill, génies composites mieux définis, « Marye Curye » au lieu d'une lettre changée.
+- Écartés : « Facebouc » jugé limite côté moquerie, gardé parce que « bouc » ne vise ni la personne ni ses utilisateurs ; casse et mots courants du test, gardés tels quels (section 2) ; prononciation, remontée à Hugo (section 6).

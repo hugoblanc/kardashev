@@ -20,11 +20,11 @@ public class RealWorldNamesTests
     /// <summary>Real people and companies the design documents draw on (genies and the 30 scandal cases).</summary>
     private static readonly string[] RealNames =
     [
-        "Elon Musk", "Wang Chuanfu", "Katalin Karik", "Zuckerberg", "Bernard Bigot", "Piketty", "Bocuse",
+        "Elon Musk", "Elon", "Wang Chuanfu", "Karikó", "Pelé", "Zuckerberg", "Bernard Bigot", "Piketty", "Bocuse",
         "Ramanujan", "Nilekani", "Ritu Karidhal", "Marina Silva", "Kunle Afolayan", "Vandana Shiva",
         "Hassabis", "Wangari Maathai", "Yamanaka", "O'Neill", "Qian Xuesen", "Pan Jianwei", "Swaminathan",
         "Chico Mendes", "Abacha",
-        "Volkswagen", "Deepwater Horizon", "BP", "Purdue", "OxyContin", "Boeing", "Exxon", "Facebook",
+        "Volkswagen", "Deepwater Horizon", "BP", "Purdue", "OxyContin", "Boeing", "Exxon", "ExxonMobil", "Facebook",
         "Cambridge Analytica", "Mossack Fonseca", "Apple", "Sanlu", "Ruihai", "Changsheng", "Evergrande",
         "Hengda", "Foxconn", "Servier", "Mediator", "Lafarge", "Monsanto", "Bayer", "Fujitsu", "Odebrecht",
         "Braskem", "Vale", "Satyam", "Shell", "TEPCO", "Deutsche Bank", "DWS", "NSO Group", "Pegasus",
@@ -41,25 +41,40 @@ public class RealWorldNamesTests
         }
     }
 
+    /// <summary>
+    /// Reads whole files, minus comment lines, so multi-line strings, Godot scenes and export
+    /// settings are covered too. Comments are not shown to the player.
+    /// </summary>
     [Fact]
     public void No_real_name_appears_in_player_facing_text()
     {
         var root = DeterminismTests.FindRepoRoot();
-        var literal = new Regex("\"(?:[^\"\\\\\\n]|\\\\.)*\"");
-        var nameRegexes = RealNames.Select(n => (Name: n, Regex: new Regex($@"(?<![\p{{L}}]){Regex.Escape(n)}(?![\p{{L}}])"))).ToArray();
+        var comment = new Regex(@"^\s*(//|\*|/\*|;)");
+        var nameRegexes = RealNames.Select(n => (Name: n, Regex: new Regex($@"(?<!\p{{L}}){Regex.Escape(n)}(?!\p{{L}})"))).ToArray();
         var violations = new List<string>();
-        foreach (var dir in new[] { Path.Combine(root, "src", "Sim"), Path.Combine(root, "game", "scripts") })
-            foreach (var file in Directory.EnumerateFiles(dir, "*.cs", SearchOption.AllDirectories))
+        foreach (var file in PlayerFacingFiles(root))
+        {
+            var lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
             {
-                if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")) continue;
-                var lines = File.ReadAllLines(file);
-                for (int i = 0; i < lines.Length; i++)
-                    foreach (Match m in literal.Matches(lines[i]))
-                        foreach (var (name, regex) in nameRegexes)
-                            if (regex.IsMatch(m.Value))
-                                violations.Add($"{Path.GetFileName(file)}:{i + 1}: {name} dans {m.Value}");
+                if (comment.IsMatch(lines[i])) continue;
+                foreach (var (name, regex) in nameRegexes)
+                    if (regex.IsMatch(lines[i]))
+                        violations.Add($"{Path.GetRelativePath(root, file)}:{i + 1}: {name}");
             }
+        }
         Assert.True(violations.Count == 0, string.Join("\n", violations));
+    }
+
+    private static IEnumerable<string> PlayerFacingFiles(string root)
+    {
+        var sep = Path.DirectorySeparatorChar;
+        bool Generated(string f) => f.Contains($"{sep}obj{sep}") || f.Contains($"{sep}bin{sep}") || f.Contains($"{sep}.godot{sep}");
+        var code = new[] { Path.Combine(root, "src", "Sim"), Path.Combine(root, "game", "scripts") }
+            .SelectMany(d => Directory.EnumerateFiles(d, "*.cs", SearchOption.AllDirectories));
+        var godot = new[] { "*.tscn", "*.tres", "*.godot", "*.cfg" }
+            .SelectMany(p => Directory.EnumerateFiles(Path.Combine(root, "game"), p, SearchOption.AllDirectories));
+        return code.Concat(godot).Where(f => !Generated(f));
     }
 
     private static int EditDistance(string a, string b)

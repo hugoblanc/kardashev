@@ -51,6 +51,7 @@ Le jeu ne la dit pas, il la fait jouer.
 
 - Les cas vont de 1990 à 2026 et sont tous jugés, sanctionnés par une autorité ou établis par un rapport officiel ou une étude publiée.
 - Les faits sont attribués à des organisations ou à des décisions, jamais à un individu vivant non condamné définitivement ; aucun dirigeant vivant n'est nommé, même condamné, parce que le jeu n'en a pas besoin.
+  Les génies inspirés de personnes réelles (section 4, décision d'Hugo du 2026-12-07) ne changent pas cette règle : leur travers ne leur prête aucun fait du catalogue.
 - La ligne **Statut** dit ce qui est jugé, ce qui est négocié (accord sans reconnaissance de culpabilité) et ce qui est seulement documenté.
 - En jeu, l'événement porte un nom fictif et générique (« le Constructeur », « le Laboratoire ») ; la fiche Codex raconte le cas réel avec l'entreprise sous son nom parodié (décision d'Hugo du 2026-12-07, table dans `rapport-noms-parodiques.md`) et sa source (voir section 4.4 pour la validation juridique de ce Codex).
 - Les effets réutilisent les leviers existants (`Stat` de `SystemDefs.cs`, Cohésion, Crédits, Climat) et le **Dossier**, la jauge de risque de scandale définie en section 3.
@@ -511,7 +512,7 @@ Les chiffres sont des points de départ cohérents avec les deux génies existan
 | --- | --- | --- | --- |
 | Etton Musk, le Magnat des fusées | Entrepreneurs privés du spatial et des constellations de satellites | Effet actuel du génie américain (lancements -25 %, Constellation Halo) | Ego : Cohésion -5, Dossier +0.5 par minute ; une fois par partie, « Message de minuit » : Cohésion ±5 au hasard |
 | Katalyn Karikko, la Chercheuse en vaccins | Chercheuses des vaccins à ARN messager | Immunise contre l'événement Épidémie, population max +10 % | « Le brevet appartient au laboratoire » : son bonus coûte 0.5 Cr/s de licence tant que vous n'avez pas l'Impôt progressif |
-| Marc Zuckerburg, le Prophète du réseau social | Fondateurs de plateformes sociales | Cohésion cible +5, voit la Cohésion de l'adversaire | « Le produit, c'est vous » : Dossier +1.5 par minute, et ses scandales sont ceux du cas 7 |
+| Marc Zuckerburg, le Prophète du réseau social | Fondateurs de plateformes sociales | Cohésion cible +5, voit la Cohésion de l'adversaire | « Le produit, c'est vous » : Dossier +1.5 par minute, et ses scandales sont ceux de son entreprise, Facebouc (cas 7), jamais les siens |
 
 **Chine**
 
@@ -525,15 +526,15 @@ Les chiffres sont des points de départ cohérents avec les deux génies existan
 
 | Génie | Profil d'inspiration (rôle) | Bonus | Travers satirique |
 | --- | --- | --- | --- |
-| Bernhard Bigaut, le Physicien des réacteurs | Physiciens de la fusion et des réacteurs | Fusion compacte -40 % de coût et de durée | « Le chantier qui dérape » : chaque Centrale à fusion coûte +20 % et prend 30 s de plus que prévu |
+| Bernhard Bigaut, le Physicien des réacteurs | Physiciens de la fusion et des réacteurs | Fusion compacte -40 % de coût et de durée | « Mégaprojet international » : chaque Centrale à fusion coûte +20 % et prend 30 s de plus, la facture des partenaires (vise le projet, pas l'homme nommé pour le redresser) |
 | Tomas Picketty, l'Économiste redistributeur | Économistes des inégalités | Impôt progressif +50 % d'effet | « Exil fiscal » : tant que l'adversaire a le Paradis fiscal, vous perdez 0.5 Cr/s à son profit |
-| Paul Beaucuse, le Chef étoilé ambassadeur | Chefs cuisiniers ambassadeurs de la gastronomie | Les villes neutres se rallient 25 % plus vite | « Dîner d'État » : 30 Nourriture par minute, et une action « Dîner d'influence » qui remplit le Dossier de +5 |
+| Paul Beaucuse, le Chef étoilé ambassadeur | Chefs cuisiniers ambassadeurs de la gastronomie | Les villes neutres se rallient 25 % plus vite | « Dîner d'État » : 30 Nourriture par minute |
 
 **Inde**
 
 | Génie | Profil d'inspiration (rôle) | Bonus | Travers satirique |
 | --- | --- | --- | --- |
-| Srinivassa Ramanoujan, le Mathématicien prodige | Mathématiciens et ingénieurs de la recherche | Recherche +20 % | « Fuite des cerveaux » : si votre Cohésion passe sous 50, 10 % de chance par minute qu'elle parte chez l'adversaire |
+| Srinivassa Ramanoujan, le Mathématicien prodige | Mathématiciens et ingénieurs de la recherche | Recherche +20 % | « Fuite des cerveaux » : si votre Cohésion passe sous 50, 10 % de chance par minute qu'il parte chez l'adversaire |
 | Nandan Nilekhany, l'Architecte de l'identité numérique | Architectes des grandes infrastructures d'identité numérique | Crédits de taxe +15 %, ouvriers -10 % de coût | « Une base, mille usages » : Dossier +1 par minute, et ses scandales sont des fuites de données de l'agence d'identité, jamais de son fait (cohésion -10) |
 | Ritou Karidal, l'Ingénieure spatiale low-cost | Ingénieurs des programmes spatiaux frugaux | Lancements -40 % | « Moins cher qu'un film de science-fiction » : 10 % de chance qu'un lancement échoue (coût perdu, pas de satellite) |
 
@@ -541,9 +542,9 @@ Les chiffres sont des points de départ cohérents avec les deux génies existan
 
 | Génie | Profil d'inspiration (rôle) | Bonus | Travers satirique |
 | --- | --- | --- | --- |
-| Marinha Selva, l'Écologue des forêts | Défenseurs de l'Amazonie | Forêts protégées : -0.02 °C par minute et +1 Cr/s chacune | « Menacée » : si vous choisissez l'Extractivisme, elle part en exil avec un message |
+| Marina Selvah, l'Écologue des forêts | Défenseurs de l'Amazonie | Forêts protégées : -0.02 °C par minute et +1 Cr/s chacune | « Menacée » : si vous choisissez l'Extractivisme, elle part en exil avec un message |
 | Bento Etanol, l'Ingénieur des biocarburants | Ingénieurs des biocarburants | Véhicules sans consommation de MW | « Le réservoir ou l'assiette » : Fermes -10 % |
-| Pellè, la Star du football diplomate | Footballeurs devenus ambassadeurs | Cohésion cible +8, villes neutres +25 % de ralliement | « Transfert record » : coût d'accueil doublé (travers changé : l'ancien, « Droits à l'image offshore », prêtait une évasion fiscale à une personne réelle) |
+| Pélè, la Star du football diplomate | Footballeurs devenus ambassadeurs | Cohésion cible +8, villes neutres +25 % de ralliement | « Transfert record » : coût d'accueil doublé (travers changé : l'ancien, « Droits à l'image offshore », prêtait une évasion fiscale à une personne réelle) |
 
 **Nigeria**
 
@@ -566,7 +567,7 @@ C'est la pièce qui rend les contre-pouvoirs jouables offensivement, et la seule
 - **Figures historiques décédées** : possibles en France, où le droit à l'image ne survit pas au décès.
   Aux États-Unis, plusieurs États protègent l'image des personnes décédées pendant des décennies (le document nations cite 70 ans en Californie, de mémoire, à vérifier), et certaines successions (Einstein) gèrent activement leur image sous licence.
   Prudence pour les personnes mortes récemment (par exemple Wangari Maathai, décédée en 2011, qui inspire un génie kényan du rapport âge 1) : une fondation ou des héritiers peuvent réagir même sans droit d'agir.
-- **Événements réels sans coupable individuel** : c'est la règle de tout le catalogue ; on nomme l'entreprise ou l'institution jugée dans le Codex, jamais un dirigeant vivant.
+- **Événements réels sans coupable individuel** : c'est la règle de tout le catalogue ; on nomme l'entreprise ou l'institution jugée dans le Codex, sous son nom parodié (décision d'Hugo du 2026-12-07), jamais un dirigeant vivant.
   Même une personne définitivement condamnée n'apporte rien au jeu que l'organisation n'apporte déjà.
 - **Citations publiques sourcées** : la courte citation d'un rapport officiel ou d'une décision de justice (la phrase de la commission Fukushima, le « dans son ADN » reproché à DWS par la SEC) est la façon la plus sûre de faire entrer le réel dans le jeu, avec la source à côté.
   Citer un discours d'une personnalité vivante est juridiquement plus délicat (décontextualisation, droit de courte citation) : à faire valider, et à éviter dans le doute.
@@ -574,7 +575,7 @@ C'est la pièce qui rend les contre-pouvoirs jouables offensivement, et la seule
 
 ### 4.4 Le Codex « Inspiré de faits réels »
 
-- Il nomme les organisations et les décisions, avec la date et le lien, dans la forme des fiches de la section 2.3.
+- Il nomme les organisations sous leur nom parodié (« Votalwagen », table dans `rapport-noms-parodiques.md`) et les décisions, avec la date et le lien, dans la forme des fiches de la section 2.3.
 - Il distingue toujours jugé, négocié et documenté (la ligne Statut).
 - Il doit être relu par un avocat avant diffusion : nommer une entreprise réelle dans un jeu commercial reste un risque distinct (marque, dénigrement), même quand le fait est jugé.
   Repli si l'avocat le déconseille : garder les événements avec leurs noms fictifs et ne publier les sources que dans un document hors du jeu (site, livret).

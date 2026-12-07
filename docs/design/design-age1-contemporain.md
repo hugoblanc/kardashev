@@ -120,7 +120,7 @@ La Fusion compacte est la porte de sortie du joueur prédateur : très chère, e
 | Chine | Wang Chuanfu (BYD, batteries et véhicules électriques) | **Wang Chouanfou** | 3 Parcs renouvelables | 250 Cr | Batteries de réseau gratuites, véhicules -20% de consommation de MW, Parcs -15% de coût |
 | France | Bernard Bigot et le projet ITER (fusion) | **Bernhard Bigaut** | Avoir recherché IA générale de recherche | 300 Cr | Fusion compacte -40% de coût et de durée |
 | Inde | Vandana Shiva (agroécologie, semences paysannes) | **Vandana Seva** | Agroécologie recherchée | 200 Nou | Fermes en mode agroécologique +30%, +10 Cohésion |
-| Brésil | Marina Silva (protection de l'Amazonie) | **Marinha Selva** | Aucune forêt détruite depuis 5 min | 200 Cr | Les forêts protégées absorbent du CO2 (-0.02 °C par minute) et donnent +1 Cr/s chacune (écotourisme, bioéconomie) |
+| Brésil | Marina Silva (protection de l'Amazonie) | **Marina Selvah** | Aucune forêt détruite depuis 5 min | 200 Cr | Les forêts protégées absorbent du CO2 (-0.02 °C par minute) et donnent +1 Cr/s chacune (écotourisme, bioéconomie) |
 | Royaume-Uni | Demis Hassabis (DeepMind, AlphaFold) | **Demys Hassabiz** | 2 Universités | 300 Cr | Une technologie au choix terminée immédiatement toutes les 5 min |
 | Kenya | Wangari Maathai (Green Belt Movement, reboisement) | **Wangarie Maathay** | Cohésion ≥ 70 | 150 Nou | Les Ouvriers peuvent planter des forêts (30 s, 20 Nou), chaque forêt -0.01 °C par minute et regagne de la Cohésion |
 | Japon | Shinya Yamanaka (cellules souches, médecine régénératrice) | **Shinia Yamanaga** | Population ≥ 80 | 250 Cr | Les unités blessées régénèrent 1 PV/s hors combat, +10% de population max |
