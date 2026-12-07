@@ -1,0 +1,65 @@
+namespace Kardashev.Bots.Skirmish;
+
+public enum BotDifficulty { Easy, Normal, Hard }
+
+/// <summary>
+/// Everything that separates the difficulty levels. No level gets extra resources: a harder bot
+/// only reacts faster and decides better (economy size, counters, micro).
+/// </summary>
+public sealed record DifficultyProfile
+{
+    public required BotDifficulty Level { get; init; }
+    /// <summary>Ticks between two decisions (20 ticks = 1 s): the reaction time.</summary>
+    public required int ThinkInterval { get; init; }
+    public required int MaxWorkers { get; init; }
+    public int WorkerQueue { get; init; } = 1;
+    public int UnitQueue { get; init; } = 1;
+    public required int MaxBarracks { get; init; }
+    public required int MaxFactories { get; init; }
+    public required int MaxBusiness { get; init; }
+    /// <summary>0 = fixed army mix, 1 = full counter of the enemy composition.</summary>
+    public required double CounterStrength { get; init; }
+    /// <summary>How often the bot looks at the enemy army to update its composition.</summary>
+    public required int CompositionRefreshSeconds { get; init; }
+    public required int FirstAttackMinute { get; init; }
+    /// <summary>Army value (food + materials + credits) needed to launch an attack, at minute 0 and per minute.</summary>
+    public required int AttackValueBase { get; init; }
+    public required int AttackValuePerMinute { get; init; }
+    /// <summary>Required ratio of own to enemy army strength before attacking (0 = ignore the enemy).</summary>
+    public required double AttackAdvantage { get; init; }
+    /// <summary>Retreat when local strength falls below this share of the enemy's (0 = fight to the death).</summary>
+    public required double RetreatRatio { get; init; }
+    /// <summary>Spare population kept ahead when planning houses.</summary>
+    public required int HouseMargin { get; init; }
+    public required bool Regroup { get; init; }
+    public required bool FocusFire { get; init; }
+    public required bool WoundedRetreat { get; init; }
+    public required bool Harass { get; init; }
+    public required bool BuildMines { get; init; }
+    public required bool RecallToDefend { get; init; }
+
+    public static DifficultyProfile For(BotDifficulty level) => level switch
+    {
+        BotDifficulty.Easy => new DifficultyProfile
+        {
+            Level = level, ThinkInterval = 40, MaxWorkers = 16, MaxBarracks = 1, MaxFactories = 1, MaxBusiness = 1,
+            CounterStrength = 0, CompositionRefreshSeconds = 120, FirstAttackMinute = 14,
+            AttackValueBase = 1200, AttackValuePerMinute = 40, AttackAdvantage = 0, RetreatRatio = 0, HouseMargin = 2,
+            Regroup = false, FocusFire = false, WoundedRetreat = false, Harass = false, BuildMines = false, RecallToDefend = false,
+        },
+        BotDifficulty.Normal => new DifficultyProfile
+        {
+            Level = level, ThinkInterval = 20, MaxWorkers = 28, UnitQueue = 2, MaxBarracks = 2, MaxFactories = 2, MaxBusiness = 2,
+            CounterStrength = 0.6, CompositionRefreshSeconds = 45, FirstAttackMinute = 10,
+            AttackValueBase = 1500, AttackValuePerMinute = 80, AttackAdvantage = 1.1, RetreatRatio = 0.55, HouseMargin = 4,
+            Regroup = true, FocusFire = false, WoundedRetreat = false, Harass = false, BuildMines = true, RecallToDefend = true,
+        },
+        _ => new DifficultyProfile
+        {
+            Level = level, ThinkInterval = 8, MaxWorkers = 36, WorkerQueue = 2, UnitQueue = 2, MaxBarracks = 3, MaxFactories = 3, MaxBusiness = 3,
+            CounterStrength = 1.2, CompositionRefreshSeconds = 10, FirstAttackMinute = 8,
+            AttackValueBase = 1400, AttackValuePerMinute = 90, AttackAdvantage = 1.25, RetreatRatio = 0.75, HouseMargin = 6,
+            Regroup = true, FocusFire = true, WoundedRetreat = true, Harass = true, BuildMines = true, RecallToDefend = true,
+        },
+    };
+}

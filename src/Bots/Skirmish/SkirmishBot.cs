@@ -1,0 +1,55 @@
+using System.Collections.Generic;
+using Kardashev.Sim;
+using Kardashev.Sim.Commands;
+using Kardashev.Sim.Core;
+
+namespace Kardashev.Bots.Skirmish;
+
+/// <summary>
+/// Skirmish computer opponent with three difficulty levels. Each think rebuilds a
+/// <see cref="BotContext"/> from the simulation, then runs four short modules in order:
+/// construction (reserves resources for its next building), economy (workers), army
+/// (production) and tactics (orders to the army).
+/// Reproducible: same seed and same match give the same commands (seeded RNG, entity-order loops).
+/// </summary>
+public sealed class SkirmishBot : IBot
+{
+    public int Player { get; }
+    public DifficultyProfile Profile { get; }
+
+    private readonly List<Command> _out = new();
+    private readonly BotContext _ctx = new();
+    private readonly ConstructionModule _construction = new();
+    private readonly EconomyModule _economy = new();
+    private readonly ArmyModule _army = new();
+    private readonly TacticsModule _tactics = new();
+    private readonly DetRandom _rng;
+
+    public SkirmishBot(int player, BotDifficulty difficulty, ulong seed = 1)
+    {
+        Player = player;
+        Profile = DifficultyProfile.For(difficulty);
+        _rng = new DetRandom(seed * 7919 + (ulong)player);
+    }
+
+    /// <summary>Number of attacks launched so far, for match summaries.</summary>
+    public int Attacks => _tactics.Attacks;
+    public string Phase => _tactics.PhaseName;
+
+    public IReadOnlyList<Command> Think(Simulation sim)
+    {
+        _out.Clear();
+        // Players think at evenly spread ticks, so no bot always reacts right after another.
+        int offset = Player * Profile.ThinkInterval / sim.Players.Count;
+        if (sim.Players[Player].Defeated || (sim.Tick + offset) % Profile.ThinkInterval != 0) return _out;
+        _ctx.Profile = Profile;
+        _ctx.Rng = _rng;
+        _ctx.Refresh(sim, Player, _out);
+        if (_ctx.Hq == null) return _out;
+        _construction.Think(_ctx, _economy);
+        _economy.Think(_ctx, _army.InfantryShare);
+        _army.Think(_ctx);
+        _tactics.Think(_ctx);
+        return _out;
+    }
+}

@@ -10,6 +10,7 @@ public sealed partial class Simulation
     private const int ChaseRepathTicks = 12;
     private static readonly Fix InteractSlack = Fix.Cents(35);
     private static readonly Fix ArrivalEpsilon = Fix.Cents(10);
+    private static readonly Fix WaypointSlack = Fix.Cents(40);
 
     private void UpdateUnit(Entity u)
     {

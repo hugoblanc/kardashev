@@ -75,7 +75,7 @@ public sealed partial class Simulation
 
             var (sx, sy) = gen.Starts[p];
             var hqDef = content.Buildings["hq"];
-            var hq = sim.SpawnBuilding(hqDef.Index, p, sx - hqDef.Size / 2, sy - hqDef.Size / 2, complete: true);
+            var hq = sim.SpawnBuilding(hqDef.Index, p, sx - HqOffset(sx, setup.MapSize, hqDef.Size), sy - HqOffset(sy, setup.MapSize, hqDef.Size), complete: true);
             var worker = content.Units["worker"];
             for (int i = 0; i < content.StartingWorkers + sim.ExtraStartingWorkers(ps); i++)
                 sim.SpawnUnitNear(worker.Index, p, hq);
@@ -83,6 +83,13 @@ public sealed partial class Simulation
         sim.RecomputePlayerStats();
         return sim;
     }
+
+    /// <summary>
+    /// Offset from the start tile to the HQ corner, mirrored like the start kit (tile x becomes
+    /// size - 1 - x), so every HQ sits at the same distance from its resources.
+    /// </summary>
+    private static int HqOffset(int start, int mapSize, int hqSize) =>
+        start < mapSize / 2 ? hqSize / 2 : hqSize - 1 - hqSize / 2;
 
     // Queries -------------------------------------------------------------------------------
 
@@ -214,7 +221,8 @@ public sealed partial class Simulation
                                || y == building.TileY - ring || y == building.TileY + size + ring - 1;
                     if (!onRing || !Map.IsWalkable(x, y)) continue;
                     var center = FixVec2.TileCenter(x, y);
-                    var goal = toward ?? new FixVec2(building.Position.X, building.Position.Y + Fix.FromInt(size));
+                    // Without a rally point, units appear on the side facing the map centre (same for every corner).
+                    var goal = toward ?? new FixVec2(Fix.FromInt(Map.Width / 2), Fix.FromInt(Map.Height / 2));
                     var score = FixVec2.DistanceSquared(center, goal);
                     // Spread spawns: prefer tiles with fewer units already standing there.
                     score += Fix.FromInt(UnitsOnTile(x, y) * 4);
