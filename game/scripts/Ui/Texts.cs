@@ -15,14 +15,6 @@ public static class Texts
         _ => key,
     };
 
-    /// <summary>Keyboard shortcut of each build or train button.</summary>
-    public static readonly Dictionary<string, Key> Hotkeys = new()
-    {
-        ["housing"] = Key.H, ["farm"] = Key.F, ["mine"] = Key.M, ["thermal"] = Key.T, ["solar"] = Key.P,
-        ["business"] = Key.B, ["barracks"] = Key.C, ["factory"] = Key.I, ["spaceport"] = Key.E, ["hq"] = Key.G,
-        ["worker"] = Key.O, ["infantry"] = Key.F, ["tank"] = Key.B, ["drone"] = Key.R, ["artillery"] = Key.T,
-    };
-
     public static readonly Dictionary<string, string> Blurb = new()
     {
         ["hq"] = "Siège du pouvoir. Forme les ouvriers, reçoit nourriture et matériaux. Le perdre, c'est perdre la partie.",
@@ -51,6 +43,8 @@ public static class Texts
         OrderKind.Gather => "Récolte",
         OrderKind.ReturnCargo => "Rapporte sa cargaison",
         OrderKind.Build => "Construction",
+        OrderKind.Patrol => "En patrouille",
+        OrderKind.Repair => "Réparation",
         _ => "",
     };
 

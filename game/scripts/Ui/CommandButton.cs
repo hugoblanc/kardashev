@@ -3,23 +3,25 @@ using Godot;
 
 namespace Kardashev.Client.Ui;
 
-/// <summary>A square HUD action: icon, hotkey letter, optional cost line, tooltip.</summary>
+/// <summary>A square HUD action at a <see cref="CommandGrid"/> slot: icon, key letter, optional cost line, tooltip.</summary>
 public sealed partial class CommandButton : Button
 {
-    public Key Hotkey { get; }
-    public Action OnUse { get; }
+    /// <summary>Grid slot, or -1 for a button without a key.</summary>
+    public int Slot { get; }
+    /// <summary>Called with true when Shift is held (train five, keep the mode).</summary>
+    public Action<bool> OnUse { get; }
     public Func<string?>? Blocker { get; set; }
     private readonly RichTextLabel _cost;
 
-    public CommandButton(Texture2D? icon, string glyph, Key hotkey, string cost, string tooltip, Action onUse)
+    public CommandButton(Texture2D? icon, string glyph, int slot, string cost, string tooltip, Action<bool> onUse, string? keyLabel = null)
     {
-        Hotkey = hotkey;
+        Slot = slot;
         OnUse = onUse;
         CustomMinimumSize = new Vector2(60, 60);
         TooltipText = tooltip;
         FocusMode = FocusModeEnum.None;
         ClipContents = true;
-        Pressed += () => OnUse();
+        Pressed += () => OnUse(Input.IsKeyPressed(Key.Shift));
 
         if (icon != null)
         {
@@ -42,9 +44,10 @@ public sealed partial class CommandButton : Button
             AddChild(g);
         }
 
-        if (hotkey != Key.None)
+        keyLabel ??= CommandGrid.Label(slot);
+        if (keyLabel.Length > 0)
         {
-            var hk = UiTheme.Label(hotkey == Key.Escape ? "Échap" : OS.GetKeycodeString(hotkey), 12, UiTheme.Accent, true);
+            var hk = UiTheme.Label(keyLabel, 12, UiTheme.Accent, true);
             hk.Position = new Vector2(5, 2);
             hk.MouseFilter = MouseFilterEnum.Ignore;
             AddChild(hk);

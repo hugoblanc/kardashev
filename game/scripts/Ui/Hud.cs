@@ -33,6 +33,12 @@ public sealed partial class Hud : Control
     private string _selectionSignature = "";
     private readonly Dictionary<string, double> _messageThrottle = new();
     private Control? _endScreen;
+    private Minimap _minimap = null!;
+    private Button _idleWorkers = null!, _idleArmy = null!;
+    private Label _idleWorkersCount = null!, _idleArmyCount = null!;
+    private Control _pauseBanner = null!;
+    private Control? _help;
+    private double _lastAlertTime = -100;
 
     // Dynamic widgets of the info panel, refreshed every frame.
     private Action? _refreshInfo;
@@ -55,8 +61,12 @@ public sealed partial class Hud : Control
         BuildTopBar();
         BuildBottom(world, camera);
         BuildMessages();
+        BuildIdleButtons();
+        BuildPauseBanner();
         input.HotkeyHandler = TryHotkey;
+        input.SlotInUse = physical => _buttons.Any(b => b.Slot >= 0 && CommandGrid.PhysicalKeys[b.Slot] == physical);
         input.Message += ShowMessage;
+        input.HelpToggled += ToggleHelp;
     }
 
     // Layout -------------------------------------------------------------------------------------
@@ -145,9 +155,10 @@ public sealed partial class Hud : Control
         ms.ContentMarginLeft = ms.ContentMarginRight = ms.ContentMarginTop = ms.ContentMarginBottom = 6;
         miniPanel.AddThemeStyleboxOverride("panel", ms);
         bottom.AddChild(miniPanel);
-        var minimap = new Minimap();
+        var minimap = _minimap = new Minimap();
         miniPanel.AddChild(minimap);
         minimap.Init(_sim, world, camera, _player);
+        minimap.RightClickOrder = (ground, shift) => _input.OrderAt(ground, shift);
 
         var infoPanel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         bottom.AddChild(infoPanel);
@@ -155,9 +166,9 @@ public sealed partial class Hud : Control
         _info.AddThemeConstantOverride("separation", 6);
         infoPanel.AddChild(_info);
 
-        var cmdPanel = new PanelContainer { CustomMinimumSize = new Vector2(5 * 60 + 4 * 6 + 26, 0) };
+        var cmdPanel = new PanelContainer { CustomMinimumSize = new Vector2(CommandGrid.Columns * 60 + 4 * 6 + 26, 0) };
         bottom.AddChild(cmdPanel);
-        _commands = new GridContainer { Columns = 5 };
+        _commands = new GridContainer { Columns = CommandGrid.Columns };
         _commands.AddThemeConstantOverride("h_separation", 6);
         _commands.AddThemeConstantOverride("v_separation", 6);
         cmdPanel.AddChild(_commands);
@@ -174,6 +185,146 @@ public sealed partial class Hud : Control
         AddChild(_messages);
     }
 
+    /// <summary>Idle worker and idle army counters, sitting on top of the minimap like in the classics.</summary>
+    private void BuildIdleButtons()
+    {
+        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        row.AddThemeConstantOverride("separation", 6);
+        row.SetAnchorsPreset(LayoutPreset.BottomLeft);
+        row.OffsetLeft = 10;
+        row.OffsetTop = -BottomHeight - 10 - 6 - 44;
+        row.OffsetBottom = -BottomHeight - 10 - 6;
+        AddChild(row);
+        (_idleWorkers, _idleWorkersCount) = IdleButton(row, "worker", "Ouvriers inactifs", ". (point)", military: false);
+        (_idleArmy, _idleArmyCount) = IdleButton(row, "infantry", "Unités militaires inactives", ", (virgule)", military: true);
+    }
+
+    private (Button, Label) IdleButton(HBoxContainer row, string icon, string name, string key, bool military)
+    {
+        var b = new Button { CustomMinimumSize = new Vector2(74, 44), FocusMode = FocusModeEnum.None, TooltipText = $"{name} ({key})\nClic : la suivante   Ctrl + clic : toutes" };
+        var tr = new TextureRect { Texture = _icons.Get(icon, _player), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore };
+        tr.Position = new Vector2(6, 5);
+        tr.Size = new Vector2(34, 34);
+        b.AddChild(tr);
+        var count = UiTheme.Label("0", 18, UiTheme.Text, true);
+        count.Position = new Vector2(42, 9);
+        count.MouseFilter = MouseFilterEnum.Ignore;
+        b.AddChild(count);
+        b.Pressed += () => _input.SelectIdle(military, Input.IsKeyPressed(Key.Ctrl) || Input.IsKeyPressed(Key.Meta));
+        row.AddChild(b);
+        return (b, count);
+    }
+
+    private void UpdateIdleButtons()
+    {
+        int workers = _input.IdleWorkers().Count, army = _input.IdleMilitary().Count;
+        _idleWorkersCount.Text = workers.ToString();
+        _idleWorkersCount.AddThemeColorOverride("font_color", workers > 0 ? UiTheme.Warning : UiTheme.TextDim);
+        _idleWorkers.Modulate = workers > 0 ? Colors.White : new Color(1, 1, 1, 0.6f);
+        _idleArmyCount.Text = army.ToString();
+        _idleArmy.Modulate = army > 0 ? Colors.White : new Color(1, 1, 1, 0.6f);
+    }
+
+    public int IdleWorkersShown => int.Parse(_idleWorkersCount.Text);
+    public Button IdleWorkersButton => _idleWorkers;
+    public bool HelpVisible => _help is { Visible: true };
+    public Minimap MinimapControl => _minimap;
+    public bool PauseBannerVisible => _pauseBanner.Visible;
+    public IReadOnlyList<CommandButton> Buttons => _buttons;
+
+    private void BuildPauseBanner()
+    {
+        var holder = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
+        holder.SetAnchorsPreset(LayoutPreset.TopWide);
+        holder.OffsetTop = 64;
+        holder.OffsetBottom = 120;
+        var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
+        var st = UiTheme.Panel(8);
+        st.ContentMarginLeft = st.ContentMarginRight = 26;
+        st.ContentMarginTop = st.ContentMarginBottom = 8;
+        st.BorderColor = new Color(UiTheme.Accent, 0.6f);
+        panel.AddThemeStyleboxOverride("panel", st);
+        var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        col.AddThemeConstantOverride("separation", 0);
+        var title = UiTheme.Label("PAUSE", 24, UiTheme.Text, true);
+        title.HorizontalAlignment = HorizontalAlignment.Center;
+        col.AddChild(title);
+        var sub = UiTheme.Label("F3 pour reprendre", 13, UiTheme.TextDim);
+        sub.HorizontalAlignment = HorizontalAlignment.Center;
+        col.AddChild(sub);
+        panel.AddChild(col);
+        holder.AddChild(panel);
+        holder.Visible = false;
+        AddChild(holder);
+        _pauseBanner = holder;
+    }
+
+    private void ToggleHelp()
+    {
+        if (_help != null) { _help.Visible = !_help.Visible; return; }
+        var holder = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
+        holder.SetAnchorsPreset(LayoutPreset.FullRect);
+        holder.OffsetBottom = -BottomHeight - 20;
+        holder.OffsetTop = 50;
+        var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Stop };
+        var st = UiTheme.Panel(12);
+        st.ContentMarginLeft = st.ContentMarginRight = 28;
+        st.ContentMarginTop = st.ContentMarginBottom = 18;
+        panel.AddThemeStyleboxOverride("panel", st);
+        var col = new VBoxContainer();
+        col.AddThemeConstantOverride("separation", 10);
+        col.AddChild(UiTheme.Label("Raccourcis", 22, UiTheme.Text, true));
+        var grid = new GridContainer { Columns = 4 };
+        grid.AddThemeConstantOverride("h_separation", 18);
+        grid.AddThemeConstantOverride("v_separation", 5);
+        foreach (var (k, what) in Shortcuts())
+        {
+            grid.AddChild(UiTheme.Label(k, 14, UiTheme.Accent, true));
+            grid.AddChild(UiTheme.Label(what, 14, UiTheme.Text));
+        }
+        col.AddChild(grid);
+        var foot = UiTheme.Label("Les boutons de commande suivent la position des touches : rangées " + RowLabel(0) + ", " + RowLabel(5) + " et " + RowLabel(10) + ".   F1 : fermer", 13, UiTheme.TextDim);
+        col.AddChild(foot);
+        panel.AddChild(col);
+        holder.AddChild(panel);
+        AddChild(holder);
+        _help = holder;
+    }
+
+    private static string RowLabel(int first) => string.Join(" ", Enumerable.Range(first, 5).Select(CommandGrid.Label));
+
+    public static IEnumerable<(string Key, string What)> Shortcuts() =>
+    [
+        ("Maj + clic droit", "Ajouter un ordre à la file (drapeaux)"),
+        ("Maj + pose", "Enchaîner plusieurs chantiers"),
+        ("A ou " + CommandGrid.Label(CommandGrid.AttackMoveSlot), "Attaque-déplacement"),
+        ("P ou " + CommandGrid.Label(CommandGrid.PatrolSlot), "Patrouille"),
+        ("S ou " + CommandGrid.Label(CommandGrid.StopSlot), "Stop (vide la file)"),
+        ("Ctrl + 0..9", "Créer un groupe"),
+        ("0..9", "Rappeler (deux fois : centrer)"),
+        ("Maj + 0..9", "Ajouter au groupe"),
+        (". (point)", "Ouvrier inactif suivant"),
+        ("Ctrl + .", "Tous les ouvriers inactifs"),
+        (", (virgule)", "Militaire inactif suivant"),
+        ("Ctrl + ,", "Tous les militaires inactifs"),
+        ("F2", "Toute l'armée"),
+        ("H", "Centre de gouvernement"),
+        ("Tab", "Bâtiment de production suivant"),
+        ("Ctrl + clic", "Tous ceux du même type"),
+        ("Double-clic", "Même type à l'écran"),
+        ("Maj + production", "Former 5 unités"),
+        ("Clic sur la file", "Annuler cette unité"),
+        ("Espace", "Centrer sur la sélection"),
+        ("Origine (Fn + ←)", "Aller à la dernière alerte"),
+        ("Retour arrière", "Vue précédente"),
+        ("Clic molette", "Faire glisser la carte"),
+        ("Clic droit minicarte", "Ordre de déplacement"),
+        ("F3", "Pause (solo)"),
+        ("+ / -", "Vitesse du jeu (solo)"),
+        ("Échap", "Annuler / désélectionner"),
+        ("F1", "Cette aide"),
+    ];
+
     // Per frame -----------------------------------------------------------------------------------
 
     public override void _Process(double delta)
@@ -189,6 +340,8 @@ public sealed partial class Hud : Control
         }
         _refreshInfo?.Invoke();
         foreach (var b in _buttons) b.Refresh();
+        UpdateIdleButtons();
+        _pauseBanner.Visible = _driver.Paused;
         FadeMessages(delta);
         if (_sim.IsOver && _endScreen == null) ShowEndScreen();
     }
@@ -208,7 +361,7 @@ public sealed partial class Hud : Control
         _climate.AddThemeColorOverride("font_color", climate >= 2.0 ? UiTheme.Warning : climate >= 1.5 ? new Color(1f, 0.75f, 0.4f) : UiTheme.Text);
         int secs = _sim.Tick / Simulation.TicksPerSecond;
         _clock.Text = $"{secs / 60:00}:{secs % 60:00}";
-        _speed.Text = _driver.Speed > 1.01 ? $"x{_driver.Speed:0}" : "";
+        _speed.Text = System.Math.Abs(_driver.Speed - 1) > 0.01 ? "x" + _driver.Speed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') : "";
         _speed.Visible = _speed.Text.Length > 0;
     }
 
@@ -234,7 +387,7 @@ public sealed partial class Hud : Control
         var list = _input.SelectedEntities.ToList();
         if (list.Count == 0)
         {
-            var hint = UiTheme.Label("Clic gauche pour sélectionner, glisser pour un groupe.\nClic droit pour donner un ordre. A + clic : attaque-déplacement.\nCtrl + 1..9 : créer un groupe. Espace : centrer la vue.", 14, UiTheme.TextDim);
+            var hint = UiTheme.Label("Clic gauche pour sélectionner, glisser pour un groupe. Clic droit pour donner un ordre.\nMaj + clic droit : ajouter des points de passage. A + clic : attaque-déplacement.\nPoint : ouvrier inactif   H : Centre de gouvernement   Ctrl + 1..9 : groupe   F1 : tous les raccourcis", 14, UiTheme.TextDim);
             _info.AddChild(hint);
             return;
         }
@@ -285,6 +438,8 @@ public sealed partial class Hud : Control
         col.AddChild(details);
 
         HBoxContainer? queue = null;
+        ColorRect? firstFill = null;
+        Label? queueLabel = null;
         if (e.Kind == EntityKind.Building && e.Owner == _player && e.ProductionQueue.Count > 0)
         {
             queue = new HBoxContainer();
@@ -293,17 +448,29 @@ public sealed partial class Hud : Control
             for (int i = 0; i < e.ProductionQueue.Count; i++)
             {
                 var unit = _sim.Content.Units[e.ProductionQueue[i]];
-                var slot = new Button { CustomMinimumSize = new Vector2(46, 46), FocusMode = FocusModeEnum.None, TooltipText = $"{unit.Name}\nClic : annuler le dernier de la file" };
+                var slot = new Button { CustomMinimumSize = new Vector2(46, 46), FocusMode = FocusModeEnum.None, TooltipText = $"{unit.Name}\nClic : annuler (remboursé)" };
+                if (i == 0)
+                {
+                    // The unit in training: its progress fills the slot from the bottom.
+                    var fill = new ColorRect { Color = new Color(UiTheme.Accent, 0.30f), MouseFilter = MouseFilterEnum.Ignore };
+                    fill.SetAnchorsPreset(LayoutPreset.BottomWide);
+                    fill.OffsetLeft = 3; fill.OffsetRight = -3; fill.OffsetBottom = -3; fill.OffsetTop = -3;
+                    slot.AddChild(fill);
+                    firstFill = fill;
+                }
                 var tr = new TextureRect { Texture = _icons.Get(unit.Key, _player), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore };
                 tr.SetAnchorsPreset(LayoutPreset.FullRect);
                 slot.AddChild(tr);
-                int id = e.Id;
-                slot.Pressed += () => _input.CancelTrain(id);
+                int id = e.Id, index = i;
+                slot.Pressed += () => _input.CancelTrainAt(id, index);
                 queue.AddChild(slot);
             }
             var prog = Bar(UiTheme.Accent, 160);
             prog.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             queue.AddChild(prog);
+            queueLabel = UiTheme.Label("", 13, UiTheme.TextDim);
+            queueLabel.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            queue.AddChild(queueLabel);
         }
 
         int entityId = e.Id;
@@ -320,7 +487,14 @@ public sealed partial class Hud : Control
             if (queue != null && cur.ProductionQueue.Count > 0)
             {
                 var unit = _sim.Content.Units[cur.ProductionQueue[0]];
-                ((ProgressBar)queue.GetChild(queue.GetChildCount() - 1)).Value = 100.0 * SimBridge.ToFloat(cur.ProductionProgress) / unit.TrainTicks;
+                float frac = Mathf.Clamp(SimBridge.ToFloat(cur.ProductionProgress) / unit.TrainTicks, 0f, 1f);
+                ((ProgressBar)queue.GetChild(queue.GetChildCount() - 2)).Value = 100.0 * frac;
+                if (firstFill != null) firstFill.OffsetTop = -3 - 40 * frac;
+                if (queueLabel != null)
+                {
+                    int left = (int)Mathf.Ceil((1 - frac) * unit.TrainTicks / Simulation.TicksPerSecond);
+                    queueLabel.Text = $"{unit.Name} : {left} s   ({cur.ProductionQueue.Count}/{Simulation.MaxQueue})";
+                }
             }
         };
         _refreshInfo();
@@ -333,8 +507,9 @@ public sealed partial class Hud : Control
         {
             case EntityKind.Unit:
                 var u = _sim.UnitDef(e);
-                if (e.Owner == _player) lines.Add(Texts.Order(e));
+                if (e.Owner == _player) lines.Add(Texts.Order(e) + (e.OrderQueue.Count > 0 ? $"  (+{e.OrderQueue.Count} en file)" : ""));
                 if (e.CarryAmount > Kardashev.Sim.Math.Fix.Zero) lines.Add($"Transporte {e.CarryAmount.ToIntFloor()} {Texts.Resource(e.CarryKind)}");
+                if (e.Owner == _player && u.CanBuild) lines.Add("Clic droit sur un chantier : aider   sur un bâtiment endommagé : réparer");
                 lines.Add($"Dégâts {u.Damage}   Portée {SimBridge.ToFloat(u.Range):0.#}   Vision {u.SightTiles}" + (u.EnergyUpkeep > 0 ? $"   Énergie -{u.EnergyUpkeep} MW" : ""));
                 break;
             case EntityKind.Building:
@@ -347,7 +522,7 @@ public sealed partial class Hud : Control
                 if (b.EmissionsMilliDegPerMinute > 0) stats.Add("Émet du CO2");
                 if (stats.Count > 0) lines.Add(string.Join("   ", stats));
                 if (Texts.Blurb.TryGetValue(b.Key, out var blurb)) lines.Add(blurb);
-                if (e.Owner == _player && e.IsComplete && b.Trains.Length > 0) lines.Add("Clic droit sur la carte : point de ralliement");
+                if (e.Owner == _player && e.IsComplete && b.Trains.Length > 0) lines.Add("Clic droit : point de ralliement (sur une ressource, les ouvriers iront la récolter)");
                 break;
             default:
                 lines.Add($"Réserve : {e.Amount} {Texts.Resource(_sim.NodeDef(e).Gives)}");
@@ -358,7 +533,7 @@ public sealed partial class Hud : Control
 
     private void MultiInfo(List<Entity> list)
     {
-        var title = UiTheme.Label($"{list.Count} unités sélectionnées", 16, UiTheme.Text, true);
+        var title = UiTheme.Label(list.All(e => e.Kind == EntityKind.Building) ? $"{list.Count} bâtiments sélectionnés" : $"{list.Count} unités sélectionnées", 16, UiTheme.Text, true);
         _info.AddChild(title);
         var flow = new HFlowContainer();
         flow.AddThemeConstantOverride("h_separation", 5);
@@ -413,73 +588,85 @@ public sealed partial class Hud : Control
     {
         foreach (var c in _commands.GetChildren()) { _commands.RemoveChild(c); c.QueueFree(); }
         _buttons.Clear();
-        _slots = 0;
         var list = _input.SelectedEntities.Where(e => e.Owner == _player).ToList();
         if (list.Count == 0) return;
         var me = _sim.Players[_player];
+        var grid = new CommandButton?[CommandGrid.Slots];
 
         if (_input.Mode == InputMode.Build)
         {
-            AddButton(new CommandButton(null, "✕", Key.Escape, "", "Annuler la construction (Échap ou clic droit)", _input.CancelMode));
+            var cancel = new CommandButton(null, "✕", -1, "", "Annuler la construction (Échap ou clic droit)\nMaj + clic : poser plusieurs chantiers à la suite", _ => _input.CancelMode(), "Échap");
+            _commands.AddChild(cancel);
+            _buttons.Add(cancel);
             return;
         }
 
         bool hasBuilder = list.Any(e => e.Kind == EntityKind.Unit && _sim.UnitDef(e).CanBuild);
-        bool hasUnits = list.Any(e => e.Kind == EntityKind.Unit);
+        var units = list.Where(e => e.Kind == EntityKind.Unit).ToList();
         if (hasBuilder)
             foreach (var def in _sim.Content.Buildings.All)
             {
                 var d = def;
-                var btn = new CommandButton(_icons.Get(d.Key, _player), "", HotkeyOf(d.Key), ShortCost(d.Cost), BuildTooltip(d), () => _input.StartBuild(d.Index))
+                if (!CommandGrid.SlotOf.TryGetValue(d.Key, out int slot) || grid[slot] != null) continue;
+                grid[slot] = new CommandButton(_icons.Get(d.Key, _player), "", slot, ShortCost(d.Cost), BuildTooltip(d, slot), _ => _input.StartBuild(d.Index))
                 {
                     Blocker = () => !_sim.MeetsRequirements(_player, d) ? "Prérequis manquant" : !me.CanAfford(d.Cost) ? "Ressources insuffisantes" : null,
                 };
-                AddButton(btn);
             }
 
-        if (list.Count == 1 && list[0].Kind == EntityKind.Building)
+        // One building, or several of the same type (Ctrl + clic): production goes to the shortest queue.
+        var buildings = list.Where(e => e.Kind == EntityKind.Building).ToList();
+        if (units.Count == 0 && buildings.Count > 0 && buildings.All(b => b.DefIndex == buildings[0].DefIndex))
         {
-            var b = list[0];
-            var bdef = _sim.BuildingDef(b);
+            var bdef = _sim.BuildingDef(buildings[0]);
             foreach (var key in bdef.Trains)
             {
                 var u = _sim.Content.Units[key];
-                var btn = new CommandButton(_icons.Get(u.Key, _player), "", HotkeyOf(u.Key), ShortCost(u.Cost), TrainTooltip(u), () => _input.Train(b.Id, u.Index))
+                if (!CommandGrid.SlotOf.TryGetValue(u.Key, out int slot) || grid[slot] != null) continue;
+                grid[slot] = new CommandButton(_icons.Get(u.Key, _player), "", slot, ShortCost(u.Cost), TrainTooltip(u, slot), shift => TrainFrom(buildings, u.Index, shift ? 5 : 1))
                 {
-                    Blocker = () => !b.IsComplete ? "Bâtiment en construction" : b.ProductionQueue.Count >= Simulation.MaxQueue ? "File pleine"
+                    Blocker = () => !buildings.Any(b => b.IsComplete) ? "Bâtiment en construction" : buildings.All(b => b.ProductionQueue.Count >= Simulation.MaxQueue) ? "File pleine"
                         : !me.CanAfford(u.Cost) ? "Ressources insuffisantes" : null,
                 };
-                AddButton(btn);
             }
-            if (b.ProductionQueue.Count > 0)
-                AddButton(new CommandButton(null, "✕", Key.None, "", "Annuler le dernier ordre de la file (remboursé)", () => _input.CancelTrain(b.Id)));
+            if (buildings.Count == 1 && buildings[0].ProductionQueue.Count > 0)
+            {
+                var b = buildings[0];
+                grid[CommandGrid.CancelTrainSlot] = new CommandButton(null, "✕", CommandGrid.CancelTrainSlot, "", $"Annuler le dernier de la file, remboursé ({CommandGrid.Label(CommandGrid.CancelTrainSlot)})", _ => _input.CancelTrain(b.Id));
+            }
         }
 
-        if (hasUnits)
+        if (units.Count > 0)
         {
-            while (_slots % 5 != 0) AddSpacer();
-            AddButton(new CommandButton(null, "■", Key.S, "", "Arrêter (S)", _input.StopSelected));
-            if (list.Any(e => e.Kind == EntityKind.Unit && _sim.UnitDef(e).Damage > 0))
-                AddButton(new CommandButton(null, "⌖", Key.A, "", "Attaque-déplacement (A puis clic) : avance et combat tout ce qui croise sa route", _input.BeginAttackMove));
+            string a = CommandGrid.Label(CommandGrid.AttackMoveSlot), st = CommandGrid.Label(CommandGrid.StopSlot), p = CommandGrid.Label(CommandGrid.PatrolSlot);
+            if (units.Any(e => _sim.UnitDef(e).Damage > 0))
+                grid[CommandGrid.AttackMoveSlot] = new CommandButton(null, "⌖", CommandGrid.AttackMoveSlot, "", $"Attaque-déplacement ({a} ou A, puis clic) : avance et combat tout ce qui croise sa route\nMaj + clic : enchaîner les points", _ => _input.BeginAttackMove());
+            grid[CommandGrid.StopSlot] = new CommandButton(null, "■", CommandGrid.StopSlot, "", $"Arrêter ({st} ou S) : annule aussi les ordres en file", _ => _input.StopSelected());
+            grid[CommandGrid.PatrolSlot] = new CommandButton(null, "⇄", CommandGrid.PatrolSlot, "", $"Patrouille ({p} ou P, puis clic) : va-et-vient entre ici et le point, en combattant", _ => _input.BeginPatrol());
+        }
+
+        int lastUsed = Array.FindLastIndex(grid, b => b != null);
+        for (int i = 0; i <= lastUsed; i++)
+        {
+            if (grid[i] is { } b) { _commands.AddChild(b); _buttons.Add(b); }
+            else _commands.AddChild(new Control { CustomMinimumSize = new Vector2(60, 60), MouseFilter = MouseFilterEnum.Ignore });
         }
     }
 
-    private void AddButton(CommandButton b)
+    /// <summary>Queues <paramref name="count"/> units, each in the building with the shortest queue.</summary>
+    private void TrainFrom(List<Entity> buildings, int unitDef, int count)
     {
-        _commands.AddChild(b);
-        _buttons.Add(b);
-        _slots++;
+        var planned = buildings.Where(b => b.IsComplete).Select(b => (b.Id, Count: b.ProductionQueue.Count)).ToList();
+        for (int i = 0; i < count; i++)
+        {
+            int best = -1;
+            for (int j = 0; j < planned.Count; j++)
+                if (planned[j].Count < Simulation.MaxQueue && (best < 0 || planned[j].Count < planned[best].Count)) best = j;
+            if (best < 0) break;
+            _input.Train(planned[best].Id, unitDef);
+            planned[best] = (planned[best].Id, planned[best].Count + 1);
+        }
     }
-
-    private void AddSpacer()
-    {
-        _commands.AddChild(new Control { CustomMinimumSize = new Vector2(60, 60), MouseFilter = MouseFilterEnum.Ignore });
-        _slots++;
-    }
-
-    private int _slots;
-
-    private static Key HotkeyOf(string key) => Texts.Hotkeys.TryGetValue(key, out var k) ? k : Key.None;
 
     private static string ShortCost(Cost c)
     {
@@ -490,10 +677,10 @@ public sealed partial class Hud : Control
         return string.Join(" ", parts);
     }
 
-    private string BuildTooltip(BuildingDef d)
+    private string BuildTooltip(BuildingDef d, int slot)
     {
         var sb = new StringBuilder();
-        sb.Append(d.Name).Append(" (").Append(OS.GetKeycodeString(HotkeyOf(d.Key))).Append(")\n");
+        sb.Append(d.Name).Append(" (").Append(CommandGrid.Label(slot)).Append(", Maj + clic : plusieurs)\n");
         sb.Append("Coût : ").Append(Texts.CostText(d.Cost)).Append('\n');
         if (d.EnergyDelta != 0) sb.Append(d.EnergyDelta > 0 ? $"Produit {d.EnergyDelta} MW\n" : $"Consomme {-d.EnergyDelta} MW\n");
         if (d.PopProvided > 0) sb.Append($"Population +{d.PopProvided}\n");
@@ -503,10 +690,10 @@ public sealed partial class Hud : Control
         return sb.ToString().TrimEnd();
     }
 
-    private string TrainTooltip(UnitDef u)
+    private string TrainTooltip(UnitDef u, int slot)
     {
         var sb = new StringBuilder();
-        sb.Append(u.Name).Append(" (").Append(OS.GetKeycodeString(HotkeyOf(u.Key))).Append(")\n");
+        sb.Append(u.Name).Append(" (").Append(CommandGrid.Label(slot)).Append(", Maj : 5 d'un coup)\n");
         sb.Append("Coût : ").Append(Texts.CostText(u.Cost)).Append('\n');
         sb.Append($"Points de vie {u.Hp}   Dégâts {u.Damage}   Population {u.Pop}\n");
         if (u.EnergyUpkeep > 0) sb.Append($"Consomme {u.EnergyUpkeep} MW\n");
@@ -516,12 +703,14 @@ public sealed partial class Hud : Control
 
     private bool TryHotkey(InputEventKey key)
     {
+        int slot = CommandGrid.SlotOfEvent(key);
+        if (slot < 0) return false;
         foreach (var b in _buttons)
         {
-            if (b.Hotkey == Key.None || b.Hotkey != key.Keycode || b.Hotkey == Key.Escape) continue;
+            if (b.Slot != slot) continue;
             string? reason = b.Blocker?.Invoke();
             if (reason != null) { ShowMessage(reason); return true; }
-            b.OnUse();
+            b.OnUse(key.ShiftPressed);
             return true;
         }
         return false;
@@ -546,7 +735,7 @@ public sealed partial class Hud : Control
                     break;
                 case SimEventType.Attack:
                     if (_sim.Get(ev.B) is { } target && target.Owner == _player && _sim.Get(ev.A) is { } attacker && attacker.Owner != _player)
-                        ShowMessage("Nous sommes attaqués !", 20);
+                        RaiseAlert(SimBridge.ToWorld(target.Position));
                     break;
             }
         }
@@ -556,12 +745,28 @@ public sealed partial class Hud : Control
 
     public void ShowMessage(string text) => ShowMessage(text, 1.5);
 
-    private void ShowMessage(string text, double throttleSeconds)
+    /// <summary>An attack on us: remembered for the Home key, pinged on the minimap, announced at most every 20 s.</summary>
+    public void RaiseAlert(Vector3 at)
+    {
+        double now = Time.GetTicksMsec() / 1000.0;
+        // A new fight elsewhere pings again; the same fight only refreshes the spot.
+        if (_input.LastAlert is not { } last || last.DistanceTo(at) > 12f || now - _lastAlertTime > 5) _minimap.Ping(at);
+        _input.LastAlert = at;
+        _lastAlertTime = now;
+        ShowMessage("Nous sommes attaqués !  Clic ou Origine : y aller", 20, () => _input.JumpToLastAlert());
+    }
+
+    private void ShowMessage(string text, double throttleSeconds, Action? onClick = null)
     {
         double now = Time.GetTicksMsec() / 1000.0;
         if (_messageThrottle.TryGetValue(text, out var last) && now - last < throttleSeconds) return;
         _messageThrottle[text] = now;
-        var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        var panel = new PanelContainer { MouseFilter = onClick != null ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        if (onClick != null)
+        {
+            panel.MouseDefaultCursorShape = CursorShape.PointingHand;
+            panel.GuiInput += ev => { if (ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) onClick(); };
+        }
         var st = UiTheme.Panel(6);
         st.ContentMarginTop = st.ContentMarginBottom = 5;
         st.ContentMarginLeft = st.ContentMarginRight = 14;

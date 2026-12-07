@@ -15,6 +15,7 @@ public sealed partial class WorldView : Node3D
     public static readonly Color OwnColor = new(0.35f, 1f, 0.55f);
     public static readonly Color EnemyColor = new(1f, 0.32f, 0.28f);
     public static readonly Color NeutralColor = new(1f, 0.86f, 0.35f);
+    public static readonly Color PatrolColor = new(0.45f, 0.78f, 1f);
 
     public IReadOnlyDictionary<int, EntityVisual> Visuals => _visuals;
     public FogOfWar Fog { get; private set; } = null!;

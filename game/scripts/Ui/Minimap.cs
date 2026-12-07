@@ -5,7 +5,10 @@ using Kardashev.Sim.Entities;
 
 namespace Kardashev.Client.Ui;
 
-/// <summary>Whole-map view: terrain, fog, entities in team colours, camera footprint. Left click or drag moves the camera.</summary>
+/// <summary>
+/// Whole-map view: terrain, fog, entities in team colours, camera footprint, alert pings.
+/// Left click or drag moves the camera; right click orders the selection there (Shift queues).
+/// </summary>
 public sealed partial class Minimap : Control
 {
     private Simulation _sim = null!;
@@ -14,6 +17,14 @@ public sealed partial class Minimap : Control
     private int _player;
     private ImageTexture _terrain = null!;
     private bool _dragging;
+    private readonly System.Collections.Generic.List<(Vector3 At, double Born)> _pings = new();
+    private const double PingSeconds = 4;
+
+    public System.Action<Vector3, bool>? RightClickOrder { get; set; }
+    public int ActivePings => _pings.Count;
+
+    /// <summary>Pulsing red rings on the minimap where something happened.</summary>
+    public void Ping(Vector3 at) => _pings.Add((at, Time.GetTicksMsec() / 1000.0));
 
     public void Init(Simulation sim, WorldView world, RtsCamera camera, int player)
     {
@@ -60,8 +71,24 @@ public sealed partial class Minimap : Control
                     break;
             }
         }
+        DrawPings();
         DrawCameraFootprint();
         DrawRect(full, new Color(UiTheme.Accent, 0.35f), false, 1f);
+    }
+
+    private void DrawPings()
+    {
+        double now = Time.GetTicksMsec() / 1000.0;
+        _pings.RemoveAll(p => now - p.Born > PingSeconds);
+        foreach (var (at, born) in _pings)
+        {
+            float age = (float)(now - born);
+            var c = ToMini(at.X, at.Z);
+            float pulse = age % 1f;
+            float alpha = 1f - age / (float)PingSeconds;
+            DrawArc(c, 4 + 14 * pulse, 0, Mathf.Tau, 28, new Color(1f, 0.3f, 0.25f, alpha * (1 - pulse)), 2f);
+            DrawCircle(c, 3f, new Color(1f, 0.35f, 0.3f, alpha));
+        }
     }
 
     private void DrawFogShade()
@@ -99,6 +126,11 @@ public sealed partial class Minimap : Control
             {
                 _dragging = mb.Pressed;
                 if (mb.Pressed) MoveCamera(mb.Position);
+            }
+            else if (mb.ButtonIndex == MouseButton.Right && mb.Pressed)
+            {
+                var world = mb.Position / MiniScale;
+                RightClickOrder?.Invoke(new Vector3(world.X, 0, world.Y), mb.ShiftPressed);
             }
             AcceptEvent();
         }

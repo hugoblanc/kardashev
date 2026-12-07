@@ -22,7 +22,9 @@ public sealed class MatchDriver
     public ICommandChannel Channel { get; }
     /// <summary>1 = real time. --fast raises it.</summary>
     public double Speed { get; set; } = 1.0;
+    /// <summary>Only a solo match may pause or change speed: in lockstep every machine must run the same ticks.</summary>
     public bool Paused { get; set; }
+    public bool IsSolo => Channel is LocalCommandChannel;
     /// <summary>Fraction of the next tick already elapsed, 0..1, for render interpolation.</summary>
     public float Alpha => (float)(_accumulator / TickSeconds);
     /// <summary>Events of every tick run since the last <see cref="TakeEvents"/>.</summary>
