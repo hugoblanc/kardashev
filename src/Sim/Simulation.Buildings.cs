@@ -21,7 +21,11 @@ public sealed partial class Simulation
             if (def.FuelCentiPerSecond > 0) PayFuel(player, def);
 
             if (def.CreditsPerSecond > 0)
-                player.Credits += player.Scale(Stat.BusinessIncome, Fix.Ratio(def.CreditsPerSecond, TicksPerSecond) * player.EnergyRatio);
+            {
+                // The HQ base tax is not business income: business bonuses do not apply to it.
+                var income = Fix.Ratio(def.CreditsPerSecond, TicksPerSecond) * player.EnergyRatio;
+                player.Credits += def.IsHeadquarters ? income : player.Scale(Stat.BusinessIncome, income);
+            }
 
             if (b.ProductionQueue.Count > 0 && !player.Rioting) UpdateProduction(b, player);
             if (b.ResearchQueue.Count > 0) UpdateResearch(b, player);

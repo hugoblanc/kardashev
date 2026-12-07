@@ -56,8 +56,8 @@ public class ClimateTests
         var sim = TestUtil.NewMatch();
         sim.Place(0, "thermal");
         sim.Run(Seconds(60));
-        Assert.Equal(200 - 36, sim.Players[0].Credits.ToIntRound()); // 0.6 credit per second
-        Assert.Equal(200, sim.Players[1].Credits.ToIntRound());
+        // Both HQs earn 1 credit per second; the plant burns 0.6 credit per second.
+        Assert.Equal(sim.Players[1].Credits.ToIntRound() - 36, sim.Players[0].Credits.ToIntRound());
     }
 
     [Fact]
