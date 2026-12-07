@@ -1,31 +1,53 @@
+using System.Collections.Generic;
 using Godot;
-using static Kardashev.Client.Render.Models.ModelKit;
 
 namespace Kardashev.Client.Render.Models;
 
-/// <summary>Centrale à fusion (3x3) : dôme blanc sur un anneau de plasma lumineux, bloc de service aux couleurs de l'équipe.</summary>
-public sealed class FusionModel : BuildingModel
+/// <summary>
+/// Centrale à fusion (3x3), built by art/models/fusion.py: a pearl tokamak ringed by a violet plasma torus.
+/// While it runs, the plasma pulses (glow and a slight swell); during a strike it fades to a dim ember.
+/// </summary>
+public sealed class FusionModel : ProductionBuilding
 {
-    public static readonly ModelSpec Spec = new("fusion", ModelKind.Building, 2.6f, 3, (owner, seed) => new FusionModel(owner, seed));
+    public static readonly ModelSpec Spec = new("fusion", ModelKind.Building, 2.2f, 3, (owner, seed) => new FusionModel(owner, seed), Poses(PulseSeconds));
+
+    private const float PulseSeconds = 1.6f, StrikeGlow = 0.12f;
+    private readonly StandardMaterial3D? _plasma;
+    private readonly float _glow;
+    private readonly Color _albedo;
+    private float _phase;
 
     private FusionModel(int owner, int seed) : base("fusion", owner, seed)
     {
-        var r = Root;
-        var concrete = Palette.Mat(Palette.Concrete);
-        Box(r, new Vector3(2.9f, 0.08f, 2.9f), new Vector3(0, 0.04f, 0), Palette.Mat(Palette.ConcreteDark));
-        Cyl(r, 1.05f, 1.15f, 0.9f, new Vector3(-0.2f, 0.53f, -0.15f), concrete, 24);
-        Hemisphere(r, 1.05f, new Vector3(-0.2f, 0.98f, -0.15f), Palette.Mat(new Color(0.92f, 0.93f, 0.95f), 0.35f));
-        r.AddChild(new MeshInstance3D
+        // One plasma material per plant, so each pulses on its own clock without touching the shared glTF material.
+        var surfaces = new List<(MeshInstance3D Mesh, int Surface)>();
+        Collect(Scene, surfaces);
+        if (surfaces.Count == 0) return;
+        _plasma = (StandardMaterial3D)surfaces[0].Mesh.Mesh.SurfaceGetMaterial(surfaces[0].Surface).Duplicate();
+        _glow = _plasma.EmissionEnergyMultiplier;
+        _albedo = _plasma.AlbedoColor;
+        foreach (var (mesh, surface) in surfaces) mesh.SetSurfaceOverrideMaterial(surface, _plasma);
+        _phase = seed % 13 / 13f;
+    }
+
+    protected override void Run(in ModelState s)
+    {
+        _phase = (_phase + s.Dt * Drive / PulseSeconds) % 1f;
+        float pulse = 0.5f + 0.5f * Mathf.Sin(_phase * Mathf.Tau);
+        float level = Mathf.Lerp(StrikeGlow, 1f, Drive);
+        if (_plasma != null)
         {
-            Mesh = CachedTorus(1.1f, 1.32f), Position = new Vector3(-0.2f, 1.02f, -0.15f),
-            MaterialOverride = Palette.Mat(new Color(0.35f, 0.8f, 1f), 0.3f, 0f, 2.4f),
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        });
-        Cyl(r, 0.08f, 0.08f, 0.5f, new Vector3(-0.2f, 2.2f, -0.15f), Palette.Mat(Palette.MetalLight), 8);
-        Sphere(r, 0.11f, new Vector3(-0.2f, 2.48f, -0.15f), Palette.TeamGlow(owner), 10, 6);
-        Box(r, new Vector3(0.9f, 0.75f, 0.7f), new Vector3(0.85f, 0.45f, 0.95f), Palette.Mat(Palette.MetalLight));
-        Box(r, new Vector3(0.94f, 0.12f, 0.74f), new Vector3(0.85f, 0.86f, 0.95f), TeamMat);
-        foreach (var x in new[] { 0.75f, 1.1f })
-            Cyl(r, 0.14f, 0.16f, 0.7f, new Vector3(x, 0.43f, -0.95f), Palette.Mat(Palette.Metal), 12);
+            _plasma.EmissionEnergyMultiplier = _glow * level * (0.7f + 0.6f * pulse);
+            _plasma.AlbedoColor = _albedo.Darkened(0.75f * (1f - level));
+        }
+        if (Part("Plasma") is { } ring) ring.Scale = Vector3.One * (1f + 0.025f * pulse * Drive);
+    }
+
+    private static void Collect(Node node, List<(MeshInstance3D, int)> into)
+    {
+        if (node is MeshInstance3D { Mesh: { } mesh } mi)
+            for (int i = 0; i < mesh.GetSurfaceCount(); i++)
+                if (mesh.SurfaceGetMaterial(i)?.ResourceName == "plasma") into.Add((mi, i));
+        foreach (var c in node.GetChildren()) Collect(c, into);
     }
 }
