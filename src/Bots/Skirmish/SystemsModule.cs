@@ -31,7 +31,7 @@ internal sealed class SystemsModule
             _lastDecreeReview = c.Second;
             ChooseDecrees(c, economy);
         }
-        if (c.Sim.GeniusCanBeHosted(c.Player)) c.Issue(Command.HostGenius(c.Player));
+        if (c.Sim.GeniusCanBeHosted(c.Player)) Buy(c, Command.HostGenius(c.Player), c.Sim.GeniusOf(c.Player)!.HostCost);
         if (c.PlanetaryPrep) AdvancePlanetary(c);
         ResearchBest(c, economy);
     }
@@ -102,7 +102,7 @@ internal sealed class SystemsModule
 
     /// <summary>
     /// The technology with the shortest payback among those the idle research buildings offer,
-    /// if it pays back within the level's horizon. One purchase per think.
+    /// if it pays back within the level's horizon and can start now. One purchase per think.
     /// </summary>
     private static void ResearchBest(BotContext c, SystemValuation.Economy e)
     {
@@ -125,18 +125,17 @@ internal sealed class SystemsModule
                                + SystemValuation.Cohesion(c, target + SystemValuation.CohesionPoints(tech.Modifiers), e) - cohesionNow;
                 if (value <= 0) continue;
                 double payback = SystemValuation.Value(c.Sim.TechCost(c.Player, tech)) / value;
-                // Blocked for another reason than the price (a prerequisite another agent may add): not a candidate.
-                if (payback >= bestPayback || c.Sim.ResearchBlocker(c.Player, b, tech) != null && c.Me.CanAfford(c.Sim.TechCost(c.Player, tech))) continue;
+                // Only what can start now: the bot cannot tell a missing prerequisite from a missing
+                // price, so it never saves for a technology that may still be locked.
+                if (payback >= bestPayback || !c.CanAfford(c.Sim.TechCost(c.Player, tech))
+                    || c.Sim.ResearchBlocker(c.Player, b, tech) != null) continue;
                 bestPayback = payback;
                 best = tech;
                 where = b;
             }
         }
         if (best == null) return;
-        var cost = c.Sim.TechCost(c.Player, best);
-        if (c.CanAfford(cost)) Buy(c, Command.Research(c.Player, where!.Id, best.Index), cost);
-        // A technology that pays back in half the horizon is worth saving for.
-        else if (bestPayback * 2 < c.Profile.ResearchHorizonMinutes) c.Reserve(cost);
+        Buy(c, Command.Research(c.Player, where!.Id, best.Index), c.Sim.TechCost(c.Player, best));
     }
 
     private static bool QueuedAnywhere(BotContext c, int tech)

@@ -8,10 +8,10 @@ Toutes les mesures : `dotnet run --project src/Headless -c Release -- --series .
 ## 1. En bref
 
 - Le bot utilise maintenant les systèmes de l'âge 1 dans tous les profils, y compris le profil Équilibré du menu (avant, il ne faisait rien : 0 technologie, 0 décret, 0 génie, 0 projet).
-- Il lance des Projets planétaires : 33 projets sur 120 parties de bots de la série, contre 0 avant ; l'alerte « l'adversaire lance son projet » arrive donc en jeu.
+- Il lance des Projets planétaires : 29 projets sur 60 parties de la série par niveaux, contre 0 avant ; l'alerte « l'adversaire lance son projet » arrive donc en jeu.
 - Facile contre Facile se termine toujours, en 31,7 minutes en moyenne (avant : 10 nuls sur 10 à 45 minutes), par un Projet planétaire lancé vers 29 minutes.
 - Facile reste battable : première vague à 12 min 00 exactement, vagues de 19 de population en moyenne, comme avant.
-- Difficile bat toujours Normal 10 fois sur 10 ; Normal contre Normal dure 27 minutes au lieu de 19,5 et se termine souvent par un projet.
+- Difficile bat toujours Normal 10 fois sur 10 ; Normal contre Normal dure 27,5 minutes au lieu de 19,5 et se termine souvent par un projet (une partie sur 10 va au bout des 45 minutes).
 - La part de véhicules est mesurée : 36 à 38 % des unités produites, 54 à 55 % de la valeur, à tous les niveaux.
 - Le choix des technologies, des décrets et des centrales est générique : il lit le contenu, aucune clé de technologie n'est écrite dans le bot.
 
@@ -24,17 +24,17 @@ Toutes les mesures : `dotnet run --project src/Headless -c Release -- --series .
 | Facile contre Facile | 0 / 0 / 10, 45 min | 6 / 4 / 0, 31,7 min [30,9 ; 32,4] |
 | Facile contre Normal | 0 / 10 / 0, 14,1 min | 0 / 10 / 0, 14,1 min |
 | Facile contre Difficile | 0 / 10 / 0, 13,0 min | 0 / 10 / 0, 13,0 min |
-| Normal contre Normal | 5 / 5 / 0, 19,5 min | 7 / 3 / 0, 27,1 min [19,3 ; 32,2] |
-| Normal contre Difficile | 0 / 10 / 0, 16,6 min | 0 / 10 / 0, 19,0 min |
-| Difficile contre Difficile | 6 / 4 / 0, 15,1 min | 5 / 5 / 0, 17,0 min [14,7 ; 26,4] |
+| Normal contre Normal | 5 / 5 / 0, 19,5 min | 6 / 3 / 1, 27,5 min [19,3 ; 33,2] |
+| Normal contre Difficile | 0 / 10 / 0, 16,6 min | 0 / 10 / 0, 19,0 min [15,9 ; 23,9] |
+| Difficile contre Difficile | 6 / 4 / 0, 15,1 min | 6 / 4 / 0, 17,8 min [14,7 ; 34,3] |
 
 ### Pression ressentie (ce qu'un joueur humain subit)
 
 | Niveau | 1re vague avant (moy. / plus tôt) | 1re vague après | Population par vague avant / après |
 | --- | --- | --- | --- |
 | Facile | 12m00 / 12m00 | 12m00 / 12m00 | 26 / 19 |
-| Normal | 12m46 / 11m59 | 12m47 / 11m47 | 69 / 49 |
-| Difficile | 11m00 / 11m00 | 11m00 / 11m00 | 76 / 66 |
+| Normal | 12m46 / 11m59 | 12m47 / 11m47 | 69 / 50 |
+| Difficile | 11m00 / 11m00 | 11m00 / 11m00 | 76 / 65 |
 
 ### Systèmes de l'âge 1 (moyennes par partie, 40 parties par niveau)
 
@@ -43,9 +43,9 @@ Toutes les mesures : `dotnet run --project src/Headless -c Release -- --series .
 | Facile avant | 0 | 0 | 0/40 | 0 | 0/40 | 0 |
 | Facile après | 3,0 | 1,3 | 20/40 à 16m43 | 1,5 | 19/40 à 29m14 | 10 |
 | Normal avant | 0 | 0 | 0/40 | 0 | 0/40 | 0 |
-| Normal après | 3,2 | 3,1 | 29/40 à 16m29 | 1,6 | 11/40 à 25m29 | 8 |
+| Normal après | 3,2 | 3,1 | 28/40 à 16m13 | 1,6 | 8/40 à 25m37 | 6 |
 | Difficile avant | 0 | 0 | 0/40 | 0 | 0/40 | 0 |
-| Difficile après | 3,0 | 2,9 | 8/40 à 17m00 | 0,4 | 3/40 à 22m29 | 2 |
+| Difficile après | 3,1 | 2,9 | 8/40 à 17m04 | 0,4 | 2/40 à 25m54 | 1 |
 
 Difficile accueille peu son génie et lance peu de projets parce que ses parties se finissent par conquête vers 13 à 19 minutes, avant que la jauge du génie soit pleine (vers 16 à 17 minutes).
 
@@ -58,7 +58,7 @@ Difficile accueille peu son génie et lance peu de projets parce que ses parties
 | Normal avant | 47 % | 27 % | 23 % | 3 % | 53 % / 36 % |
 | Normal après | 45 % | 27 % | 25 % | 3 % | 55 % / 38 % |
 | Difficile avant | 49 % | 26 % | 22 % | 3 % | 51 % / 34 % |
-| Difficile après | 46 % | 25 % | 24 % | 4 % | 54 % / 37 % |
+| Difficile après | 46 % | 26 % | 24 % | 4 % | 54 % / 37 % |
 
 Les pourcentages des quatre premières colonnes sont des parts de la valeur produite (nourriture + matériaux + crédits).
 Les armées sont déjà mixtes : environ un quart de blindés, un quart de drones, et la contre-composition existante (fantassins contre drones, blindés contre fantassins, drones contre blindés et artillerie) tourne.
@@ -70,8 +70,8 @@ Seule l'artillerie reste rare (3 à 7 %), ce qui est cohérent avec son rôle de
 | Affrontement | Avant (vertueux / prédateur / nuls) | Après |
 | --- | --- | --- |
 | Facile vertueux contre Facile prédateur | 0 / 0 / 10 | 10 / 0 / 0 |
-| Normal vertueux contre Normal prédateur | 2 / 8 / 0 | 7 / 3 / 0 |
-| Difficile vertueux contre Difficile prédateur | 3 / 7 / 0 | 4 / 6 / 0 |
+| Normal vertueux contre Normal prédateur | 2 / 8 / 0 | 8 / 2 / 0 |
+| Difficile vertueux contre Difficile prédateur | 3 / 7 / 0 | 7 / 3 / 0 |
 
 Avant, les profils vertueux et prédateur utilisaient déjà quelques systèmes (2 à 3 technologies, quasiment jamais de projet : 2 sur 420 parties).
 Après, ils lancent des projets (Facile vertueux 30 sur 70, Facile prédateur 26 sur 70).
@@ -87,13 +87,13 @@ Fichiers : `src/Bots/Skirmish/`.
 - `EnergyPlanner.cs` choisit la centrale parmi tous les bâtiments qui produisent des MW : prix, combustible sur 10 minutes et temps de construction par MW effectif.
   Le vertueux ne brûle jamais de fossile, le prédateur préfère le fossile, et une fois engagé vers le projet, une centrale fossile coûte l'écart entre les deux voies (Puissance et Transition) tant que la Transition reste possible.
 - `SystemsModule.cs` : à chaque décision, les décrets (une seule modification par revue, pour juger chaque changement sur l'effet du précédent), le génie dès qu'il peut être accueilli, les étapes du projet, puis la technologie au meilleur délai de remboursement.
-  Une technologie est achetée si elle se rembourse dans l'horizon du niveau (6, 9, 12 minutes) ; si elle se rembourse en moins de la moitié de cet horizon, le bot épargne pour elle.
+  Une technologie est achetée si elle se rembourse dans l'horizon du niveau (6, 9, 12 minutes) et peut démarrer tout de suite ; le bot n'épargne jamais pour une technologie, car il ne sait pas distinguer un prix trop haut d'un prérequis manquant.
   Le profil filtre par étiquette : le vertueux ne prend jamais une option prédatrice, le prédateur jamais une option vertueuse, l'Équilibré ne regarde que les chiffres.
   Le prédateur ignore le malus et le bonus de Cohésion ; il ne craint que les grèves, les émeutes et la fuite des cerveaux.
 - `PlanetaryPlan.cs` : préparation (Centre spatial, technologie requise, satellites si les ressources dorment), puis engagement (centrales jusqu'à 400 MW, épargne pour chaque étape, chantiers en parallèle).
   Facile s'engage à la minute 24 sans calcul ; Normal à partir de 18 et Difficile à partir de 16, seulement si le temps estimé jusqu'à la victoire planétaire est plus court que le temps estimé jusqu'à une conquête, et si son armée n'est pas la plus faible.
-  Les deux estimations sont des heuristiques documentées dans le code (ressources à réunir sur 70 % du revenu, chaîne de construction et de recherche, jauge du génie, compte à rebours de 3 minutes ; rapport de force des armées et des économies, QG ennemi compté comme une armée de 1500).
-- Le module des systèmes tourne maintenant avant la production d'unités, pour que l'armée ne mange pas son budget ; chaque achat est réservé (`BotContext.Reserve`) pour les modules suivants.
+  Les deux estimations sont des heuristiques documentées dans le code (matériaux et crédits à réunir, chacun sur 70 % de son revenu, chaîne de construction et de recherche, centrales construites deux par deux, jauge du génie, compte à rebours de 3 minutes ; rapport de force des armées et des économies, QG ennemi compté comme une armée de 1500).
+- Le module des systèmes tourne maintenant avant la production d'unités, pour que l'armée ne mange pas son budget ; chaque achat (bâtiment, recherche, génie, étape du projet) est réservé (`BotContext.Reserve`) pour les modules suivants.
 - Pendant notre propre projet, l'armée garde le Centre spatial et n'attaque plus.
 
 ### Réglages par niveau (`Difficulty.cs`)
@@ -147,10 +147,13 @@ Rien à faire côté bot pour qu'une nouvelle technologie soit utilisée, à con
    C'est ce qui termine Facile contre Facile, et c'est ce qui fait voir l'alerte au joueur.
    Un débutant qui ne fait que se défendre perdra donc vers 32 minutes s'il ne détruit pas le Centre spatial pendant le compte à rebours de 3 minutes.
    À trancher : garder (ma recommandation, c'est la mécanique à découvrir), repousser l'engagement de Facile (réglage `PlanetaryCommitMinute`), ou l'interdire en Facile.
-2. **Biais de nation dans les miroirs Facile et Normal** : le joueur 0 (États-Unis) gagne 9 fois sur 10 en Facile contre Facile et 8 sur 10 en Normal contre Normal.
-   Le génie américain est accéléré par le Centre spatial, que le bot construit justement pour le projet ; les deux lancent leur projet à quelques minutes d'écart et le premier gagne.
-   C'est un sujet d'équilibrage des nations, hors de mon périmètre.
-3. **Vertueux contre prédateur** : le vertueux gagne maintenant 7 fois sur 10 en Normal (le prédateur gagnait 8 fois sur 10 avant).
+2. **Facile contre Facile est une course au projet, gagnée par la nation** (décision laissée à Hugo, comportement actuel gardé).
+   Facile n'attaque jamais le Centre spatial d'un adversaire qui lance son projet, donc le premier projet lancé gagne.
+   Le joueur 0 (États-Unis) gagne 9 fois sur 10 : sa Fracturation et ses centrales thermiques l'amènent aux 400 MW environ 2 minutes avant la Chine, qui construit du solaire, et le Centre spatial accélère le génie américain.
+   Avec la même nation des deux côtés, la revue mesure 2 contre 4 sur 6 parties : l'écart vient de la nation, pas du côté.
+   Deux options : faire contre-attaquer le Centre spatial par Facile aussi (une ligne dans `SystemsModule.EnemyPlanetarySpaceport`, mais Facile devient alors moins passif face à un débutant qui lance son projet), ou garder la course et laisser l'équilibrage des nations la corriger.
+   Le même biais existe en Normal contre Normal (le joueur 0 gagne 8 parties sur 9), plus faiblement.
+3. **Vertueux contre prédateur** : le vertueux gagne maintenant 8 fois sur 10 en Normal et 7 fois sur 10 en Difficile (le prédateur gagnait 8 fois sur 10 avant).
    Le prédateur suivait une règle fixe (Dérégulation au-dessus de 32 de Cohésion) ; il pèse maintenant les grèves, et le bonus de Cohésion du vertueux (défense +35 % près du QG) pèse lourd.
    Déjà avant mon travail, Normal vertueux battait Difficile prédateur 7 fois sur 10 : le bonus de défense de la Cohésion haute me semble à revoir par l'agent des systèmes.
 4. Difficile va rarement au projet (3 parties sur 40) : contre les autres bots, la conquête est presque toujours plus rapide, ce que demande le cahier des charges.
@@ -166,3 +169,27 @@ Rien à faire côté bot pour qu'une nouvelle technologie soit utilisée, à con
 - `--selftest` : 93/93 en 1600x900 et en 1280x720, captures regardées (je ne touche pas au client).
 - Tests ajoutés (`src/Sim.Tests/SkirmishSystemsTests.cs`) : Facile contre Facile se termine avant 45 minutes avec un projet lancé après la minute 24 ; le bot Équilibré recherche, change un décret et accueille son génie ; vertueux et prédateur respectent leurs étiquettes ; une technologie ajoutée au contenu est recherchée sans toucher au bot.
 - Revue adverse : voir la section 8.
+
+## 8. Revue adverse
+
+Un sous-agent a relu le diff sans modifier le code ; rapport : `_sessions/2026-12-07-rts-futuriste-mvp/revue-ia-2.md`.
+Rien de bloquant, 5 points à corriger, une dizaine de mineurs.
+
+Corrigés :
+
+- Le signe de `Stat.VehicleUpkeep` était inversé : une baisse de consommation des véhicules comptait comme une perte.
+- Le bot pouvait épargner pour une technologie bloquée par un futur prérequis : il n'épargne plus du tout pour une technologie, il n'achète que ce qui peut démarrer.
+- L'estimation du temps jusqu'au projet additionnait matériaux et crédits, si bien qu'un gros stock de crédits masquait le manque de matériaux ; elle compte maintenant chaque ressource à part, et ajoute le temps de construction des centrales.
+- La construction d'un bâtiment et l'accueil du génie ne réservaient pas leur coût : une recherche pouvait partir avec les mêmes ressources ; les deux sont réservés.
+- Mineurs : la valorisation de l'énergie est calculée une fois par ensemble de modificateurs au lieu d'une fois par modificateur, le commentaire sur les centrales du vertueux est juste (il ne brûle du fossile que s'il n'a aucune centrale propre), l'espace manquante dans « == Perf : ».
+
+Écartés pour l'instant :
+
+- Facile contre Facile se joue à la nation (point 2 de la section 6) : décision laissée à Hugo.
+- L'outil headless écrit les clés d'unités en dur dans le tableau de composition, et compte les victoires planétaires par indice de joueur : juste en un contre un, à revoir pour les parties par équipes.
+- Facile engagé peut épargner longtemps si la fuite des cerveaux bloque son génie : rare (Cohésion sous 30 en Facile), et l'épargne se libère dès que le génie arrive.
+- À 4 joueurs, l'estimation de la conquête additionne toutes les armées ennemies ; à corriger avec `TargetArmy` après la fusion de l'agent menu et multijoueur (section 6, point 6).
+- Les tests sont plus étroits que leurs noms (une graine chacun, pas de `Stat` inconnu testé) : les séries headless ci-dessus couvrent le reste.
+
+Mesures après corrections : les tableaux de la section 2 ; fichiers `apres2-series.txt` et `apres2-profils.txt` dans `mesures-ia-2/`.
+Build sans avertissement, Sim 98 réussis et 1 ignoré, Net 28 réussis.

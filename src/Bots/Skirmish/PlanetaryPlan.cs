@@ -68,33 +68,45 @@ internal sealed class PlanetaryPlan
     public static double PlanetaryMinutes(BotContext c)
     {
         var r = c.Sim.Content.Rules;
-        double toSpend = 0, chainTicks = 0;
+        double materials = 0, credits = 0, chainTicks = 0;
+        void Add(Cost cost, double times = 1) { materials += cost.Materials * times; credits += cost.Credits * times; }
         if (!c.Sim.HasCompletedBuilding(c.Player, r.SpaceportKey))
         {
             var port = c.Sim.Content.Buildings[r.SpaceportKey];
-            toSpend += SystemValuation.Value(c.Sim.BuildingCost(c.Player, port));
+            Add(c.Sim.BuildingCost(c.Player, port));
             chainTicks += port.BuildTicks;
         }
         var required = c.Sim.Content.Techs[r.RequiredTech];
         if (!c.Me.HasTech(required.Index))
         {
-            toSpend += SystemValuation.Value(c.Sim.TechCost(c.Player, required));
+            Add(c.Sim.TechCost(c.Player, required));
             chainTicks += required.ResearchTicks;
         }
         if (LaunchTech(c) is { } launch)
         {
             int left = System.Math.Max(0, r.RequiredLaunches - c.Me.Launches);
-            toSpend += left * SystemValuation.Value(c.Sim.TechCost(c.Player, launch));
+            Add(c.Sim.TechCost(c.Player, launch), left);
             chainTicks += left * launch.ResearchTicks;
         }
-        toSpend += MwCost(c);
-        toSpend += SystemValuation.Value(c.Sim.PlanetaryCost(c.Player, ExpectedPath(c)));
-        // Banked materials and credits pay part of it already (food buys nothing on this road).
-        toSpend = System.Math.Max(0, toSpend - c.Me.Materials.ToIntFloor() - c.Me.Credits.ToIntFloor());
+        var plants = MissingPlants(c);
+        if (plants.Plants < 0) return double.PositiveInfinity;
+        if (plants.Plants > 0)
+        {
+            Add(c.Sim.BuildingCost(c.Player, plants.Def!), plants.Plants);
+            // Plants rise two at a time, alongside the research chain.
+            chainTicks = System.Math.Max(chainTicks, plants.Def!.BuildTicks * System.Math.Ceiling(plants.Plants / 2.0));
+        }
+        Add(c.Sim.PlanetaryCost(c.Player, ExpectedPath(c)));
 
-        double income = System.Math.Max(50, SystemValuation.Estimate(c).Income * ProjectShareOfIncome);
+        // Each resource on its own: banked credits do not pay for missing materials.
+        var e = SystemValuation.Estimate(c);
+        double materialsIncome = System.Math.Max(20, (e.Gather - e.Farm) * ProjectShareOfIncome);
+        double creditsIncome = System.Math.Max(20, e.Credits * ProjectShareOfIncome);
+        double saving = System.Math.Max(
+            System.Math.Max(0, materials - c.Me.Materials.ToIntFloor()) / materialsIncome,
+            System.Math.Max(0, credits - c.Me.Credits.ToIntFloor()) / creditsIncome);
         double ticksPerMinute = 60.0 * Kardashev.Sim.Simulation.TicksPerSecond;
-        double wait = System.Math.Max(toSpend / income, System.Math.Max(chainTicks / ticksPerMinute, GeniusMinutes(c)));
+        double wait = System.Math.Max(saving, System.Math.Max(chainTicks / ticksPerMinute, GeniusMinutes(c)));
         return wait + r.PlanetaryTicks / ticksPerMinute;
     }
 
@@ -132,13 +144,15 @@ internal sealed class PlanetaryPlan
         return c.Sim.GeniusBrainDrain(c.Player) ? minutes + 5 : minutes;
     }
 
-    /// <summary>Cost of the MW still missing, with the plant the bot would build.</summary>
-    private static double MwCost(BotContext c)
+    /// <summary>Plants still to build to reach the requirement, with the one the bot would build (-1 plants: none available).</summary>
+    private static (BuildingDef? Def, int Plants) MissingPlants(BotContext c)
     {
         int missing = c.Sim.Content.Rules.RequiredMegawatts - PlannedMw(c);
-        if (missing <= 0) return 0;
+        if (missing <= 0) return (null, 0);
         var plant = EnergyPlanner.PowerPlant(c);
-        return plant == null ? double.PositiveInfinity : missing * EnergyPlanner.CostPerMw(c, c.Sim.Content.Buildings[plant]);
+        if (plant == null) return (null, -1);
+        var def = c.Sim.Content.Buildings[plant];
+        return (def, (missing + def.EnergyDelta - 1) / def.EnergyDelta);
     }
 
     /// <summary>MW produced once every plant standing or under construction works.</summary>

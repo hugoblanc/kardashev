@@ -5,8 +5,8 @@ namespace Kardashev.Bots.Skirmish;
 /// <summary>
 /// Which power plant to build, read from the content: every building that produces MW is a
 /// candidate, priced per MW with its fuel and build time, then filtered by the stance (the
-/// virtuous never burn fossil fuel, the predator leans on it) and, once the Planetary project is
-/// the goal, by the project's path (a clean grid makes it cheaper).
+/// virtuous burn fossil fuel only when no clean plant is available, the predator leans on it) and,
+/// once the Planetary project is the goal, by the project's path (a clean grid makes it cheaper).
 /// </summary>
 internal static class EnergyPlanner
 {

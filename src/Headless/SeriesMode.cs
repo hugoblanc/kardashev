@@ -82,7 +82,7 @@ internal static class SeriesMode
         PrintArmies(levels, results);
 
         Console.WriteLine();
-        Console.WriteLine($"== Perf :{results.Average(r => r.AvgTickMs):0.000} ms/tick en moyenne, pire tick {results.Max(r => r.WorstTickMs):0.00} ms (matchs en parallèle, donc pessimiste)");
+        Console.WriteLine($"== Perf : {results.Average(r => r.AvgTickMs):0.000} ms/tick en moyenne, pire tick {results.Max(r => r.WorstTickMs):0.00} ms (matchs en parallèle, donc pessimiste)");
         Console.WriteLine();
         Console.WriteLine("== Exemple de partie (première graine de chaque affrontement)");
         k = 0;

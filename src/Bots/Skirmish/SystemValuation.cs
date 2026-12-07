@@ -74,8 +74,9 @@ internal static class SystemValuation
     public static double Modifiers(BotContext c, Modifier[] mods, Economy e)
     {
         double v = 0;
+        EnergyPlanner.EnergyOutlook? energy = null; // computed once, only if a modifier needs it
         foreach (var m in mods)
-            if (m.Stat != Stat.CohesionTarget) v += StatValue(c, m.Stat, Average(m), e);
+            if (m.Stat != Stat.CohesionTarget) v += StatValue(c, m.Stat, Average(m), e, energy ??= EnergyPlanner.Outlook(c));
         return v;
     }
 
@@ -126,10 +127,9 @@ internal static class SystemValuation
         _ => 0,
     };
 
-    private static double StatValue(BotContext c, Stat stat, double pct, Economy e)
+    private static double StatValue(BotContext c, Stat stat, double pct, Economy e, EnergyPlanner.EnergyOutlook energy)
     {
         double k = pct / 100;
-        var energy = EnergyPlanner.Outlook(c);
         return stat switch
         {
             Stat.GatherRate => k * e.Gather,
@@ -143,7 +143,7 @@ internal static class SystemValuation
             Stat.UnitProductionSpeed => k * e.Production,
             Stat.ResearchSpeed => k * 10,
             Stat.BuildSpeed => k * 15,
-            Stat.VehicleUpkeep => k * VehicleUpkeep(c) * energy.MwValue,
+            Stat.VehicleUpkeep => -k * VehicleUpkeep(c) * energy.MwValue,
             Stat.LaunchCost => -k * RemainingLaunchSpend(c) / Horizon,
             Stat.PlanetaryCost => c.PlanetaryPrep ? -k * Value(c.Sim.Content.Rules.TransitionCost) / Horizon : 0,
             Stat.ClimateFarmResilience => k * FarmPenaltyPercent(c) / 100.0 * e.Farm,

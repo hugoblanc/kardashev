@@ -104,6 +104,7 @@ internal sealed class ConstructionModule
         var builder = PickBuilder(c, site);
         if (builder == null) return;
         c.Issue(Command.Build(c.Player, [builder.Id], def.Index, spot.Value.X, spot.Value.Y));
+        c.Reserve(c.Sim.BuildingCost(c.Player, def));
     }
 
     /// <summary>Nearest worker not carrying much, so little cargo is lost on the way.</summary>
