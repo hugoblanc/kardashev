@@ -1,36 +1,66 @@
 using Godot;
-using static Kardashev.Client.Render.Models.ModelKit;
 
 namespace Kardashev.Client.Render.Models;
 
-/// <summary>Centre de gouvernement (4x4).</summary>
-public sealed class HqModel : BuildingModel
+/// <summary>
+/// Centre de gouvernement (4x4): built by art/models/hq.py. Once running, the team flag waves,
+/// the dish turns, the offices are lit and the mast beacon blinks (faster while training or researching);
+/// a strike stops everything.
+/// </summary>
+public sealed class HqModel : GlbModel
 {
-    public static readonly ModelSpec Spec = new("hq", ModelKind.Building, 2.9f, 4, (owner, seed) => new HqModel(owner, seed));
+    public static readonly ModelSpec Spec = new("hq", ModelKind.Building, 3.35f, 4, (owner, seed) => new HqModel(owner, seed),
+    [
+        new("Chantier 30 %", ModelState.Default with { Progress = 0.3f }),
+        new("Chantier 70 %", ModelState.Default with { Progress = 0.7f }),
+        new("En marche", ModelState.Default, FlagPeriod),
+        new("En production", ModelState.Default with { Producing = true }, FlagPeriod),
+        new("Grève", ModelState.Default with { OnStrike = true }, FlagPeriod),
+    ]);
+
+    /// <summary>Strips and strip width of the flag in art/models/hq.py, and one wave of the flag in seconds.</summary>
+    private const int FlagStrips = 4;
+    private const float FlagPeriod = Mathf.Tau / FlagSpeed, FlagSpeed = 5.5f;
+    private const float FlagStripWidth = 0.2f;
+    private readonly Node3D?[] _flag = new Node3D?[FlagStrips];
+    private readonly Vector3 _flagRoot;
+    private float _dish;
 
     private HqModel(int owner, int seed) : base("hq", owner, seed)
     {
-        var r = Root;
-        var team = TeamMat;
-        var glow = Glow;
-        var concrete = Palette.Mat(Palette.Concrete);
-        var glass = Palette.Mat(Palette.Glass, 0.12f, 0.6f);
-        Box(r, new Vector3(3.8f, 0.2f, 3.8f), new Vector3(0, 0.1f, 0), Palette.Mat(Palette.ConcreteDark));
-        Box(r, new Vector3(3.84f, 0.07f, 3.84f), new Vector3(0, 0.2f, 0), team);
-        Box(r, new Vector3(1.6f, 0.12f, 0.5f), new Vector3(0, 0.26f, 1.65f), concrete);
-        Box(r, new Vector3(3.0f, 1.1f, 2.2f), new Vector3(0, 0.78f, -0.2f), concrete);
-        Box(r, new Vector3(3.04f, 0.28f, 2.24f), new Vector3(0, 0.95f, -0.2f), glass);
-        Box(r, new Vector3(1.4f, 1.0f, 2.6f), new Vector3(0, 0.72f, -0.2f), concrete);
-        for (int i = 0; i < 6; i++)
-            Cyl(r, 0.075f, 0.075f, 1.0f, new Vector3(-1.25f + i * 0.5f, 0.75f, 1.2f), concrete, 8);
-        Box(r, new Vector3(3.0f, 0.16f, 0.55f), new Vector3(0, 1.3f, 1.15f), concrete);
-        Box(r, new Vector3(3.02f, 0.05f, 0.05f), new Vector3(0, 1.22f, 1.43f), glow);
-        Cyl(r, 0.85f, 0.85f, 0.35f, new Vector3(0, 1.5f, -0.2f), concrete, 20);
-        Box(r, new Vector3(1.72f, 0.06f, 0.06f), new Vector3(0, 1.66f, 0.65f), glow);
-        Hemisphere(r, 0.8f, new Vector3(0, 1.67f, -0.2f), glass);
-        Cyl(r, 0.02f, 0.02f, 0.6f, new Vector3(0, 2.6f, -0.2f), Palette.Mat(Palette.MetalLight), 6);
-        Sphere(r, 0.06f, new Vector3(0, 2.92f, -0.2f), glow);
-        Cyl(r, 0.03f, 0.03f, 2.6f, new Vector3(1.65f, 1.4f, 1.65f), Palette.Mat(Palette.MetalLight), 6);
-        Box(r, new Vector3(0.62f, 0.36f, 0.03f), new Vector3(1.96f, 2.5f, 1.65f), team);
+        for (int i = 0; i < FlagStrips; i++) _flag[i] = Part($"flag_{i}");
+        _flagRoot = _flag[0]?.Position ?? Vector3.Zero;
+    }
+
+    public override void Animate(in ModelState s)
+    {
+        ModelKit.Grow(Root, s);
+        bool running = s.Complete && !s.OnStrike;
+        float t = s.Time + Seed * 0.37f;
+        Wave(t, s.Complete, running ? 1f : 0f);
+        if (running) _dish = Mathf.Wrap(_dish + s.Dt * 0.7f, 0f, Mathf.Tau);
+        if (Part("Dish") is { } dish) dish.Rotation = new Vector3(0, _dish, 0);
+        // Training or research: the beacon blinks three times faster.
+        float blink = s.Producing ? 0.47f : 1.4f;
+        Show("Beacon", running && t % blink < blink * 0.32f);
+        Show("lit", running);
+    }
+
+    /// <summary>
+    /// The flag is cut into vertical strips (pivot on the pole side) laid end to end along a travelling wave:
+    /// each strip starts where the previous one ends, so the cloth stays continuous. Raised once the building is complete.
+    /// </summary>
+    private void Wave(float time, bool raised, float wind)
+    {
+        var p = _flagRoot;
+        for (int i = 0; i < FlagStrips; i++)
+        {
+            if (_flag[i] is not { } strip) continue;
+            strip.Visible = raised;
+            float yaw = wind * (0.12f + 0.32f * (i + 1) / FlagStrips * Mathf.Sin(time * FlagSpeed - i * 1.3f));
+            strip.Position = p;
+            strip.Rotation = new Vector3(0, yaw, 0);
+            p += new Vector3(Mathf.Cos(yaw), 0, -Mathf.Sin(yaw)) * FlagStripWidth;
+        }
     }
 }
