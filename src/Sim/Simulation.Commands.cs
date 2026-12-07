@@ -23,9 +23,7 @@ public sealed partial class Simulation
             case CommandType.Move:
             case CommandType.AttackMove:
             case CommandType.Patrol:
-                foreach (var u in OwnUnits(cmd))
-                    if (!TryQueue(u, cmd.Queued, new QueuedOrder(cmd.Type, 0, ClampToMap(cmd.TargetPos))))
-                        StartPositional(u, cmd.Type, cmd.TargetPos);
+                ApplyPositional(cmd);
                 break;
             case CommandType.Interact:
                 var target = Get(cmd.TargetId);
@@ -59,6 +57,9 @@ public sealed partial class Simulation
                 break;
             case CommandType.Resign:
                 Defeat(cmd.Player);
+                break;
+            case CommandType.Delete:
+                ApplyDelete(cmd);
                 break;
             default:
                 ApplySystemsCommand(cmd);
@@ -149,15 +150,14 @@ public sealed partial class Simulation
         {
             if (!target.IsComplete && def.CanBuild)
             {
-                ResetOrder(u);
-                u.Order = OrderKind.Build;
-                u.TargetId = target.Id;
-                RequestPath(u, target.Position, target.Id);
+                StartWork(u, OrderKind.Build, target);
                 return;
             }
+            bool damaged = def.CanBuild && target.Hp < BuildingDef(target).Hp;
             if (BuildingDef(target).IsFarm && def.CanGather)
             {
-                StartGather(u, target);
+                // A damaged farm is repaired first, then farmed (see UpdateRepair).
+                if (damaged) StartWork(u, OrderKind.Repair, target); else StartGather(u, target);
                 return;
             }
             if (u.CarryAmount > Fix.Zero && IsDropOffFor(target, u.CarryKind))
@@ -168,12 +168,9 @@ public sealed partial class Simulation
                 RequestPath(u, target.Position, target.Id);
                 return;
             }
-            if (def.CanBuild && target.Hp < BuildingDef(target).Hp)
+            if (damaged)
             {
-                ResetOrder(u);
-                u.Order = OrderKind.Repair;
-                u.TargetId = target.Id;
-                RequestPath(u, target.Position, target.Id);
+                StartWork(u, OrderKind.Repair, target);
                 return;
             }
         }
@@ -186,11 +183,31 @@ public sealed partial class Simulation
 
     private void StartGather(Entity u, Entity source)
     {
-        ResetOrder(u);
-        u.Order = OrderKind.Gather;
-        u.TargetId = source.Id;
+        StartWork(u, OrderKind.Gather, source);
+        RememberSource(u, source);
+    }
+
+    private void RememberSource(Entity u, Entity source)
+    {
         u.GatherTargetId = source.Id;
-        RequestPath(u, source.Position, source.Id);
+        u.GatherSourceDef = source.DefIndex;
+        u.GatherSourceIsFarm = source.Kind == EntityKind.Building;
+        u.GatherSourcePos = source.Position;
+    }
+
+    /// <summary>Gather, build or repair: the worker walks to its own spot around the target.</summary>
+    private void StartWork(Entity u, OrderKind order, Entity target)
+    {
+        ResetOrder(u);
+        u.Order = order;
+        SetWorkTarget(u, target);
+    }
+
+    private void SetWorkTarget(Entity u, Entity target)
+    {
+        u.TargetId = target.Id;
+        u.WorkSpot = PickWorkSpot(u, target);
+        RequestPath(u, u.WorkSpot, 0);
     }
 
     private void ApplyBuild(Command cmd)
@@ -217,10 +234,7 @@ public sealed partial class Simulation
         {
             if (!UnitDef(u).CanBuild) continue;
             if (TryQueue(u, cmd.Queued, new QueuedOrder(CommandType.Interact, site.Id, site.Position))) continue;
-            ResetOrder(u);
-            u.Order = OrderKind.Build;
-            u.TargetId = site.Id;
-            RequestPath(u, site.Position, site.Id);
+            StartWork(u, OrderKind.Build, site);
         }
     }
 
@@ -240,6 +254,22 @@ public sealed partial class Simulation
         }
         player.Pay(unit.Cost);
         b.ProductionQueue.Add(unit.Index);
+    }
+
+    /// <summary>
+    /// Like Age of Empires: the player destroys its own units or buildings at once, nothing refunded
+    /// (a production queue is lost with its building). Anything not its own is ignored.
+    /// </summary>
+    private void ApplyDelete(Command cmd)
+    {
+        foreach (int id in cmd.Units)
+        {
+            var e = Get(id);
+            if (e == null || e.Owner != cmd.Player || e.Kind == EntityKind.ResourceNode) continue;
+            e.Hp = 0;
+            Events.Add(new SimEvent(SimEventType.EntityDied, e.Id, e.Owner, Tick));
+            if (e.Kind == EntityKind.Unit) _players[e.Owner].UnitsLost++;
+        }
     }
 
     private static void ResetOrder(Entity u)

@@ -132,7 +132,8 @@ public sealed partial class Simulation
                         var bd = UnitDef(b);
                         if (ad.Flying != bd.Flying) continue;
                         // Friendly workers walk through each other: avoids traffic jams on busy gathering lanes.
-                        if (ad.CanGather && bd.CanGather && a.Owner == b.Owner) continue;
+                        // At work they stand on their own spots; only idle ones would stay stacked.
+                        if (ad.CanGather && bd.CanGather && a.Owner == b.Owner && (a.Order != OrderKind.Idle || b.Order != OrderKind.Idle)) continue;
                         var minDist = ad.Radius + bd.Radius;
                         var delta = b.Position - a.Position;
                         var d2 = delta.LengthSquared();

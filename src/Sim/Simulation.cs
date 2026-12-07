@@ -356,6 +356,8 @@ public sealed partial class Simulation
             h.Add(e.OrderQueue.Count);
             foreach (var q in e.OrderQueue) { h.Add((int)q.Type); h.Add(q.TargetId); h.Add(q.TargetPos.X.Raw); h.Add(q.TargetPos.Y.Raw); }
             h.Add(e.PatrolFrom.X.Raw); h.Add(e.PatrolFrom.Y.Raw);
+            h.Add(e.WorkSpot.X.Raw); h.Add(e.WorkSpot.Y.Raw); h.Add(e.GatherTargetId); h.Add(e.GatherSourceDef);
+            h.Add(e.GatherSourceIsFarm); h.Add(e.GatherSourcePos.X.Raw); h.Add(e.GatherSourcePos.Y.Raw);
         }
         HashSystems(ref h);
         return h.Value;
