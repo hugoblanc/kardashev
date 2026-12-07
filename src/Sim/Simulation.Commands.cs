@@ -197,6 +197,6 @@ public sealed partial class Simulation
     }
 
     internal bool IsDropOffFor(Entity building, ResourceKind kind) =>
-        building.Kind == EntityKind.Building && building.IsComplete &&
+        building.Kind == EntityKind.Building && building.IsComplete && !building.IsOnStrike(Tick) &&
         System.Array.IndexOf(BuildingDef(building).DropOff, kind) >= 0;
 }

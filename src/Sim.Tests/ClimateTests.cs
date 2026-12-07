@@ -51,6 +51,16 @@ public class ClimateTests
     }
 
     [Fact]
+    public void Thermal_plants_burn_fuel_paid_in_credits()
+    {
+        var sim = TestUtil.NewMatch();
+        sim.Place(0, "thermal");
+        sim.Run(Seconds(60));
+        Assert.Equal(200 - 36, sim.Players[0].Credits.ToIntRound()); // 0.6 credit per second
+        Assert.Equal(200, sim.Players[1].Credits.ToIntRound());
+    }
+
+    [Fact]
     public void Fracking_raises_output_and_emissions()
     {
         var clean = TestUtil.NewMatch();

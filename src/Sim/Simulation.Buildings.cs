@@ -18,6 +18,7 @@ public sealed partial class Simulation
             var player = _players[b.Owner];
             if (def.Damage > 0) UpdateBuildingDefense(b, def);
             if (b.IsOnStrike(Tick)) continue;
+            if (def.FuelCentiPerSecond > 0) PayFuel(player, def);
 
             if (def.CreditsPerSecond > 0)
                 player.Credits += player.Scale(Stat.BusinessIncome, Fix.Ratio(def.CreditsPerSecond, TicksPerSecond) * player.EnergyRatio);
@@ -57,6 +58,10 @@ public sealed partial class Simulation
             }
         }
     }
+
+    /// <summary>Fossil plants burn fuel: an empty treasury does not stop them, it just stays at zero.</summary>
+    private static void PayFuel(PlayerState player, BuildingDef def) =>
+        player.Credits = Fix.Max(Fix.Zero, player.Credits - Fix.Ratio(def.FuelCentiPerSecond, 100 * TicksPerSecond));
 
     private Entity? EntityAtTile(int x, int y) => Map.InBounds(x, y) ? Get(Map.GetOccupant(x, y)) : null;
 

@@ -109,6 +109,8 @@ public sealed partial class Simulation
         var armor = ArmorOf(target);
         int percent = 100;
         foreach (var b in bonuses) if (b.Against == armor) percent += b.Percent;
+        percent += HomeDefenseBonus(attacker);
+        percent = percent * (100 - System.Math.Min(50, HomeDefenseBonus(target))) / 100;
         int dmg = System.Math.Max(1, baseDamage * percent / 100);
         target.Hp -= dmg;
         attacker.LastAttackTick = Tick;

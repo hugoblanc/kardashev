@@ -88,10 +88,10 @@ public class ResearchTests
         var sim = TestUtil.NewMatch();
         sim.GrantTech(0, "fertilizers");
         sim.Run(1);
-        Assert.Equal(40, sim.Players[0].Modifier(Stat.FarmYield));
+        Assert.Equal(30, sim.Players[0].Modifier(Stat.FarmYield));
         sim.Run(Minutes(10));
-        Assert.Equal(20, sim.Players[0].Modifier(Stat.FarmYield));
-        sim.Run(Minutes(20));
-        Assert.Equal(-10, sim.Players[0].Modifier(Stat.FarmYield));
+        Assert.Equal(0, sim.Players[0].Modifier(Stat.FarmYield));
+        sim.Run(Minutes(25));
+        Assert.Equal(-30, sim.Players[0].Modifier(Stat.FarmYield));
     }
 }

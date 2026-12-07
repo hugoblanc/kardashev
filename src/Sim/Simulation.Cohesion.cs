@@ -40,6 +40,17 @@ public sealed partial class Simulation
         }
     }
 
+    /// <summary>A united country defends itself better: bonus damage near the own headquarters.</summary>
+    private int HomeDefenseBonus(Entity unit)
+    {
+        if (unit.Owner < 0 || unit.Kind != EntityKind.Unit) return 0;
+        var p = _players[unit.Owner];
+        int bonus = p.Modifier(Stat.HomeDefense);
+        if (bonus == 0 || p.Home is not { } home) return 0;
+        var radius = Fix.FromInt(Content.Rules.HomeRadiusTiles);
+        return FixVec2.DistanceSquared(unit.Position, home) <= radius * radius ? bonus : 0;
+    }
+
     private void UpdateRiots(PlayerState p)
     {
         bool rioting = p.Cohesion < Fix.FromInt(Content.Rules.RiotsBelow);

@@ -47,12 +47,16 @@ public sealed partial class Simulation
             AddModifiers(p, genius.SignatureModifiers, p.GeniusHostedTick);
     }
 
+    /// <summary>A united country works and defends itself better; a divided one drags its feet.</summary>
     private void AddCohesionBonus(PlayerState p)
     {
-        if (p.Cohesion <= Fix.FromInt(Content.Rules.CohesionBonusAbove)) return;
-        int bonus = Content.Rules.CohesionBonusPercent;
+        var rules = Content.Rules;
+        int bonus = p.Cohesion > Fix.FromInt(rules.CohesionBonusAbove) ? rules.CohesionBonusPercent
+            : p.Cohesion < Fix.FromInt(rules.CohesionMalusBelow) ? -rules.CohesionMalusPercent : 0;
         p.ModifierTotals[(int)Stat.UnitProductionSpeed] += bonus;
         p.ModifierTotals[(int)Stat.ResearchSpeed] += bonus;
+        p.ModifierTotals[(int)Stat.GatherRate] += bonus;
+        if (bonus > 0) p.ModifierTotals[(int)Stat.HomeDefense] += rules.CohesionDefensePercent;
     }
 
     private void AddModifiers(PlayerState p, Modifier[] modifiers, int sinceTick)

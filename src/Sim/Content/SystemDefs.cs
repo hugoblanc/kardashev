@@ -25,6 +25,8 @@ public enum Stat : byte
     CohesionTarget,
     /// <summary>Share of the climate farm penalties avoided, in percent.</summary>
     ClimateFarmResilience,
+    /// <summary>Units near their own headquarters deal this much more damage and take this much less (max 50).</summary>
+    HomeDefense,
 }
 
 /// <summary>
@@ -129,12 +131,18 @@ public sealed class SystemRules
     public int CohesionPointsPerMinute { get; init; } = 5;
     public int CohesionBonusAbove { get; init; } = 70;
     public int CohesionBonusPercent { get; init; } = 10;
+    /// <summary>High cohesion also gives this defense bonus to units fighting near their headquarters.</summary>
+    public int CohesionDefensePercent { get; init; } = 35;
+    public int HomeRadiusTiles { get; init; } = 24;
+    /// <summary>Under this cohesion, production, research and gathering slow down by CohesionMalusPercent.</summary>
+    public int CohesionMalusBelow { get; init; } = 40;
+    public int CohesionMalusPercent { get; init; } = 10;
     public int StrikesBelow { get; init; } = 30;
     public int RiotsBelow { get; init; } = 15;
     public int StrikeCheckTicks { get; init; } = 10 * GameContent.TicksPerSecond;
     /// <summary>Strike chance per check = (StrikesBelow - cohesion) * this, in percent.</summary>
-    public int StrikeChancePerPoint { get; init; } = 3;
-    public int StrikeTicks { get; init; } = 20 * GameContent.TicksPerSecond;
+    public int StrikeChancePerPoint { get; init; } = 6;
+    public int StrikeTicks { get; init; } = 30 * GameContent.TicksPerSecond;
 
     public int GeniusGaugeMax { get; init; } = 100;
     /// <summary>Gauge points gained per University (the HQ in the MVP) every 10 seconds.</summary>

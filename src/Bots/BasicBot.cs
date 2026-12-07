@@ -13,7 +13,7 @@ namespace Kardashev.Bots;
 /// a barracks and a factory, then sends waves at the nearest enemy headquarters.
 /// Thinks every <see cref="ThinkInterval"/> ticks.
 /// </summary>
-public sealed class BasicBot : IBot
+public sealed partial class BasicBot : IBot
 {
     public int Player { get; }
     public int ThinkInterval { get; init; } = 10;
@@ -43,6 +43,8 @@ public sealed class BasicBot : IBot
         int Count(string key) => buildings.Count(b => sim.BuildingDef(b).Key == key);
         bool popRoom(int extra) => me.PopUsed + extra <= me.PopCap;
 
+        ThinkSystems(sim, me, buildings, workers);
+
         // Workers.
         if (workers.Count < TargetWorkers && hq.IsComplete && hq.ProductionQueue.Count < 2 && popRoom(1))
             _out.Add(Command.Train(Player, hq.Id, sim.Content.Units.IndexOf("worker")));
@@ -54,24 +56,25 @@ public sealed class BasicBot : IBot
             string? next = null;
             if (me.PopCap - me.PopUsed <= 3 && me.PopCap < sim.Content.PopulationHardCap) next = "housing";
             else if (Count("farm") < workers.Count / 4) next = "farm";
-            else if (me.EnergyConsumed + 15 > me.EnergyProduced && Count("thermal") + Count("solar") < 6) next = Player % 2 == 0 ? "thermal" : "solar";
+            else if (me.EnergyConsumed + 15 > me.EnergyProduced && Count("thermal") + Count("solar") < 6) next = EnergyBuildingKey(sim);
             else if (Count("barracks") == 0) next = "barracks";
             else if (Count("business") == 0) next = "business";
             else if (Count("factory") == 0) next = "factory";
             else if (Count("barracks") < 2 && workers.Count > 16) next = "barracks";
+            next ??= NextSystemsBuilding(sim, me, buildings);
             if (next != null) TryBuild(sim, next, hq, workers);
         }
 
         AssignIdleWorkers(sim, workers, hq);
-        TrainArmy(sim, buildings, me);
-        ManageArmy(sim, army);
+        if (!SavingForGoals(sim, me, buildings, army.Count)) TrainArmy(sim, buildings, me);
+        if (!StrikeEnemyPlanetaryProject(sim, army) && !me.PlanetaryActive) ManageArmy(sim, army);
         return _out;
     }
 
     private void TryBuild(Simulation sim, string key, Entity hq, List<Entity> workers)
     {
         var def = sim.Content.Buildings[key];
-        if (!sim.Players[Player].CanAfford(def.Cost) || !sim.MeetsRequirements(Player, def)) return;
+        if (!sim.Players[Player].CanAfford(sim.BuildingCost(Player, def)) || !sim.MeetsRequirements(Player, def)) return;
         var builder = workers.FirstOrDefault(w => w.Order == OrderKind.Idle)
                       ?? workers.FirstOrDefault(w => w.Order == OrderKind.Gather && w.CarryAmount == Fix.Zero);
         if (builder == null) return;

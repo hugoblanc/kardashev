@@ -32,6 +32,7 @@ public sealed partial class GameContent
     private static void TagEnergySources(GameContent c)
     {
         c.Buildings["thermal"].Source = EnergySource.Fossil;
+        c.Buildings["thermal"].FuelCentiPerSecond = 60;
         c.Buildings["solar"].Source = EnergySource.Renewable;
     }
 
@@ -61,9 +62,9 @@ public sealed partial class GameContent
         c.Add(new TechDef
         {
             Key = "fertilizers", Name = "Engrais de synthèse avancés", Tag = EthicsTag.Predatory,
-            Description = "Fermes +40%, mais les sols s'épuisent : -2% par minute (jusqu'à -50%).",
+            Description = "Fermes +30%, mais les sols s'épuisent : -3% par minute (jusqu'à -60%).",
             Cost = new(0, 0, 150), ResearchTicks = Seconds(30), Building = "hq",
-            Modifiers = [new(Stat.FarmYield, 40, PerMinute: -2, Cap: -50)],
+            Modifiers = [new(Stat.FarmYield, 30, PerMinute: -3, Cap: -60)],
         });
         c.Add(new TechDef
         {
@@ -103,13 +104,13 @@ public sealed partial class GameContent
                 statusQuo,
                 new DecreeOption
                 {
-                    Name = "Impôt progressif", Tag = EthicsTag.Virtuous, Description = "+2 Crédits/s, Cohésion +10.",
-                    Modifiers = [new(Stat.CreditsCentiPerSecond, 200), new(Stat.CohesionTarget, 10)],
+                    Name = "Impôt progressif", Tag = EthicsTag.Virtuous, Description = "+1.5 Crédit/s, Cohésion +10.",
+                    Modifiers = [new(Stat.CreditsCentiPerSecond, 150), new(Stat.CohesionTarget, 10)],
                 },
                 new DecreeOption
                 {
-                    Name = "Paradis fiscal", Tag = EthicsTag.Predatory, Description = "+5 Crédits/s, Centres d'affaires +20%, Cohésion -15.",
-                    Modifiers = [new(Stat.CreditsCentiPerSecond, 500), new(Stat.BusinessIncome, 20), new(Stat.CohesionTarget, -15)],
+                    Name = "Paradis fiscal", Tag = EthicsTag.Predatory, Description = "+2.5 Crédits/s, Centres d'affaires +25%, Cohésion -15.",
+                    Modifiers = [new(Stat.CreditsCentiPerSecond, 250), new(Stat.BusinessIncome, 25), new(Stat.CohesionTarget, -15)],
                 },
             ],
         });
@@ -121,13 +122,13 @@ public sealed partial class GameContent
                 statusQuo,
                 new DecreeOption
                 {
-                    Name = "Semaine de 4 jours", Tag = EthicsTag.Virtuous, Description = "Collecte -10%, Cohésion +15.",
-                    Modifiers = [new(Stat.GatherRate, -10), new(Stat.CohesionTarget, 15)],
+                    Name = "Semaine de 4 jours", Tag = EthicsTag.Virtuous, Description = "Collecte -5%, Cohésion +15.",
+                    Modifiers = [new(Stat.GatherRate, -5), new(Stat.CohesionTarget, 15)],
                 },
                 new DecreeOption
                 {
-                    Name = "Dérégulation", Tag = EthicsTag.Predatory, Description = "Collecte +20%, Cohésion -10 puis -1 par minute.",
-                    Modifiers = [new(Stat.GatherRate, 20), new(Stat.CohesionTarget, -10, PerMinute: -1, Cap: -30)],
+                    Name = "Dérégulation", Tag = EthicsTag.Predatory, Description = "Collecte +15%, Cohésion -10 puis -1 par minute.",
+                    Modifiers = [new(Stat.GatherRate, 15), new(Stat.CohesionTarget, -10, PerMinute: -1, Cap: -30)],
                 },
             ],
         });
@@ -160,9 +161,9 @@ public sealed partial class GameContent
         {
             Key = "usa_genius", Name = RealWorldNames.UsaGeniusName, Title = RealWorldNames.UsaGeniusTitle,
             Inspiration = RealWorldNames.UsaGeniusInspiration,
-            Description = $"Lancements -25%. Après 3 lancements, la {RealWorldNames.ConstellationName} donne +3 Crédits/s et Projet planétaire -20%. Ego : Cohésion -5.",
+            Description = $"Lancements -25%, Centres d'affaires +25%. Après 3 lancements, la {RealWorldNames.ConstellationName} donne +3 Crédits/s et Projet planétaire -20%. Ego : Cohésion -5.",
             HostCost = new(0, 0, 300), Accelerator = GeniusCondition.HasSpaceport,
-            Modifiers = [new(Stat.LaunchCost, -25), new(Stat.CohesionTarget, -5)],
+            Modifiers = [new(Stat.LaunchCost, -25), new(Stat.BusinessIncome, 25), new(Stat.CohesionTarget, -5)],
             SignatureLaunches = 3,
             SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 300), new(Stat.PlanetaryCost, -20)],
         });
@@ -188,7 +189,7 @@ public sealed partial class GameContent
         {
             Key = "china", Name = RealWorldNames.ChinaName, Genius = "china_genius",
             Description = "Planification : construction +15% plus rapide, un Ouvrier de plus au départ.",
-            Modifiers = [new(Stat.BuildSpeed, 15)], ExtraStartingWorkers = 1,
+            Modifiers = [new(Stat.BuildSpeed, 15)], ExtraStartingWorkers = 0,
         });
     }
 }

@@ -240,7 +240,7 @@ public sealed partial class Simulation
         var upkeepCenti = new int[_players.Count];
         foreach (var p in _players)
         {
-            p.PopUsed = 0; p.PopCap = 0;
+            p.PopUsed = 0; p.PopCap = 0; p.Home = null;
             ResetEnergy(p);
         }
         foreach (var e in _entities)
@@ -258,6 +258,7 @@ public sealed partial class Simulation
                 var d = BuildingDef(e);
                 p.PopCap += d.PopProvided;
                 AddBuildingEnergy(p, e, d);
+                if (d.IsHeadquarters) p.Home ??= e.Position;
             }
         }
         foreach (var p in _players)

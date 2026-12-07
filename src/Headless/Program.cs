@@ -5,6 +5,7 @@ using Kardashev.Sim.Commands;
 
 // Headless bot-vs-bot matches: the fast feedback loop for engine, balance and AI work.
 // Usage: dotnet run --project src/Headless -c Release -- [--seed N] [--minutes M] [--size S] [--games G] [--quiet]
+//        [--profiles virtuous,predator] (balanced, virtuous or predator; sides swap every other game) [--nations usa,china]
 var opts = new Dictionary<string, string>();
 for (int i = 0; i < args.Length; i++)
 {
@@ -16,22 +17,48 @@ int minutes = int.Parse(opts.GetValueOrDefault("minutes", "40"));
 int size = int.Parse(opts.GetValueOrDefault("size", "96"));
 int games = int.Parse(opts.GetValueOrDefault("games", "1"));
 bool quiet = opts.ContainsKey("quiet");
+var profiles = opts.GetValueOrDefault("profiles", "virtuous,predator").Split(',')
+    .Select(s => Enum.Parse<BotProfile>(s, ignoreCase: true)).ToArray();
 
-var wins = new int[2];
+var nations = opts.GetValueOrDefault("nations", "usa,china").Split(',');
+var winsByProfile = new SortedDictionary<string, int>();
+var winsByKind = new SortedDictionary<string, int>();
 int draws = 0;
+long totalTicks = 0;
+// Minute -> income ratio of the second profile over the first, over the previous 5 minutes.
+var curve = new SortedDictionary<int, List<double>>();
 for (int g = 0; g < games; g++)
 {
-    var result = RunMatch(seed + (ulong)g, minutes, size, quiet || games > 1);
-    if (result.WinningTeam >= 0) wins[result.WinningTeam]++; else draws++;
-    Console.WriteLine($"game {g} seed={seed + (ulong)g} winner={(result.WinningTeam >= 0 ? "team " + result.WinningTeam : "none")} " +
-                      $"time={result.Tick / Simulation.TicksPerSecond / 60}m{result.Tick / Simulation.TicksPerSecond % 60:00}s hash={result.ComputeHash():x16}");
+    var seats = g % 2 == 1 ? new[] { profiles[1], profiles[0] } : profiles;
+    var result = RunMatch(seed + (ulong)g, minutes, size, quiet || games > 1, seats, nations, curve, g % 2 == 1);
+    totalTicks += result.Tick;
+    string winner = result.WinningTeam >= 0 ? seats[result.WinningTeam].ToString() : "none";
+    string winnerNation = result.WinningTeam >= 0 ? result.Players[result.WinningTeam].Nation : "-";
+    if (result.WinningTeam >= 0)
+    {
+        winsByProfile[winner] = winsByProfile.GetValueOrDefault(winner) + 1;
+        winsByKind[$"{winner}/{result.Victory}"] = winsByKind.GetValueOrDefault($"{winner}/{result.Victory}") + 1;
+    }
+    else draws++;
+    Console.WriteLine($"game {g} seed={seed + (ulong)g} p0={seats[0]}({result.Players[0].Nation}) p1={seats[1]}({result.Players[1].Nation}) " +
+                      $"winner={winner}({winnerNation}) by={result.Victory} time={result.Tick / Simulation.TicksPerSecond / 60}m{result.Tick / Simulation.TicksPerSecond % 60:00}s hash={result.ComputeHash():x16}");
 }
-if (games > 1) Console.WriteLine($"wins team0={wins[0]} team1={wins[1]} draws={draws}");
-
-static Simulation RunMatch(ulong seed, int minutes, int size, bool quiet)
+if (games > 1)
 {
-    var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = size });
-    var bots = new IBot[] { new BasicBot(0), new BasicBot(1) };
+    Console.WriteLine($"wins {string.Join(" ", winsByProfile.Select(k => $"{k.Key}={k.Value}"))} draws={draws}");
+    Console.WriteLine($"by kind {string.Join(" ", winsByKind.Select(k => $"{k.Key}={k.Value}"))}");
+    Console.WriteLine($"average length {totalTicks / (double)games / Simulation.TicksPerSecond / 60:0.0} min");
+    Console.WriteLine($"income {profiles[1]}/{profiles[0]} over the last 5 min (games still running): " +
+                      string.Join(" ", curve.Select(k => $"{k.Key}m={k.Value.Average():0.00}(n={k.Value.Count})")));
+}
+
+static Simulation RunMatch(ulong seed, int minutes, int size, bool quiet, BotProfile[] profiles, string[] nations,
+    SortedDictionary<int, List<double>> curve, bool swapped)
+{
+    int window = 5 * 60 * Simulation.TicksPerSecond;
+    var lastGathered = new long[2];
+    var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = size, Players = [new(nations[0], 0), new(nations[1], 1)] });
+    var bots = new IBot[] { new BasicBot(0, profiles[0]), new BasicBot(1, profiles[1]) };
     var commands = new List<Command>();
     int maxTicks = minutes * 60 * Simulation.TicksPerSecond;
     var sw = Stopwatch.StartNew();
@@ -44,6 +71,7 @@ static Simulation RunMatch(ulong seed, int minutes, int size, bool quiet)
         sim.Step(commands);
         worstTickTicks = Math.Max(worstTickTicks, sw.ElapsedTicks - t0);
         if (!quiet && sim.Tick % (60 * Simulation.TicksPerSecond) == 0) PrintStatus(sim);
+        if (sim.Tick % window == 0 && !sim.IsOver) SampleIncome(sim, curve, lastGathered, swapped);
     }
     if (!quiet)
     {
@@ -56,9 +84,25 @@ static Simulation RunMatch(ulong seed, int minutes, int size, bool quiet)
     return sim;
 }
 
+static void SampleIncome(Simulation sim, SortedDictionary<int, List<double>> curve, long[] last, bool swapped)
+{
+    var delta = new long[2];
+    for (int p = 0; p < 2; p++)
+    {
+        long now = sim.Players[p].TotalGathered.ToIntFloor();
+        delta[p] = now - last[p];
+        last[p] = now;
+    }
+    long first = swapped ? delta[1] : delta[0], second = swapped ? delta[0] : delta[1];
+    if (first <= 0) return;
+    int minute = sim.Tick / Simulation.TicksPerSecond / 60;
+    if (!curve.TryGetValue(minute, out var list)) curve[minute] = list = new List<double>();
+    list.Add(second / (double)first);
+}
+
 static void PrintStatus(Simulation sim)
 {
-    Console.WriteLine($"-- t={sim.Tick / Simulation.TicksPerSecond / 60}m climate=+{sim.ClimateDeg}°C");
+    Console.WriteLine($"-- t={sim.Tick / Simulation.TicksPerSecond / 60}m climate=+{sim.ClimateDeg}°C tier={sim.ClimateTier}");
     foreach (var p in sim.Players)
     {
         int units = sim.Entities.Count(e => e.Alive && e.Owner == p.Index && e.Kind == Kardashev.Sim.Entities.EntityKind.Unit);
@@ -66,5 +110,7 @@ static void PrintStatus(Simulation sim)
         Console.WriteLine($"   p{p.Index} {p.Nation,-6} F={p.Food.ToIntFloor(),5} M={p.Materials.ToIntFloor(),5} C={p.Credits.ToIntFloor(),5} " +
                           $"pop={p.PopUsed}/{p.PopCap} MW={p.EnergyProduced}/{p.EnergyConsumed} units={units} bld={blds} " +
                           $"gathered={p.TotalGathered.ToIntFloor()} kills={p.UnitsKilled} lost={p.UnitsLost}{(p.Defeated ? " DEFEATED" : "")}");
+        Console.WriteLine($"      cohesion={p.Cohesion.ToIntFloor()}/{p.CohesionTarget.ToIntFloor()} K={sim.KardashevIndex(p.Index)} genius={p.GeniusGauge.ToIntFloor()}{(p.GeniusHosted ? "+" : "")} " +
+                          $"launches={p.Launches} blame={sim.ClimateResponsibilityPercent(p.Index)}% project={(p.PlanetaryActive ? sim.PlanetaryProgressPercent(p.Index) + "%" : sim.PlanetaryBlocker(p.Index) ?? "prêt")}");
     }
 }

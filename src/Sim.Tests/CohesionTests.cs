@@ -19,7 +19,7 @@ public class DecreeTests
         haven.Run(Seconds(60), Command.SetDecree(0, haven.DecreeIndex("tax"), TaxHaven));
 
         var gained = haven.Players[0].Credits - neutral.Players[0].Credits;
-        Assert.Equal(300, gained.ToIntRound()); // +5 credits per second
+        Assert.Equal(150, gained.ToIntRound()); // +2.5 credits per second
     }
 
     [Fact]
@@ -43,8 +43,8 @@ public class DecreeTests
     {
         var sim = TestUtil.NewMatch();
         sim.Run(1, Command.SetDecree(0, sim.DecreeIndex("labor"), Deregulation), Command.SetDecree(1, sim.DecreeIndex("labor"), FourDayWeek));
-        Assert.Equal(20, sim.Players[0].Modifier(Stat.GatherRate));
-        Assert.Equal(-10, sim.Players[1].Modifier(Stat.GatherRate));
+        Assert.Equal(15, sim.Players[0].Modifier(Stat.GatherRate));
+        Assert.Equal(-5, sim.Players[1].Modifier(Stat.GatherRate));
     }
 }
 
@@ -65,7 +65,19 @@ public class CohesionTests
         Assert.Equal(Fix.FromInt(85), sim.Players[0].CohesionTarget);
         Assert.True(sim.Players[0].Cohesion > Fix.FromInt(70));
         Assert.Equal(10, sim.Players[0].Modifier(Stat.UnitProductionSpeed));
+        Assert.Equal(35, sim.Players[0].Modifier(Stat.HomeDefense));
         Assert.Equal(Fix.FromInt(60), sim.Players[1].Cohesion);
+        Assert.Equal(0, sim.Players[1].Modifier(Stat.UnitProductionSpeed));
+    }
+
+    [Fact]
+    public void Divided_country_drags_its_feet()
+    {
+        var sim = PredatorMatch();
+        sim.Run(Minutes(6));
+        Assert.True(sim.Players[0].Cohesion < Fix.FromInt(40));
+        Assert.Equal(-10, sim.Players[0].Modifier(Stat.UnitProductionSpeed));
+        Assert.Equal(15 - 10, sim.Players[0].Modifier(Stat.GatherRate)); // deregulation minus the malus
     }
 
     [Fact]

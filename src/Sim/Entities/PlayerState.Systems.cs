@@ -29,6 +29,9 @@ public sealed partial class PlayerState
     /// <summary>Total warming caused by this player, in nano-degrees.</summary>
     public long EmittedNanoDeg { get; internal set; }
 
+    /// <summary>Position of the headquarters this tick, for the home defense bonus.</summary>
+    public FixVec2? Home { get; internal set; }
+
     public int EnergyFossil { get; internal set; }
     public int EnergyRenewable { get; internal set; }
     public int EnergyFusion { get; internal set; }
