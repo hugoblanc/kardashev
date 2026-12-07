@@ -20,14 +20,17 @@ En double écran, le curseur sortait de la fenêtre et le défilement s'arrêtai
   Résultat : 15 mm sur le portable Retina comme sur un 4K, en plein écran comme en fenêtre.
 - Plafond : jamais plus de 10 % du petit côté (`EdgeMaxFraction`), pour qu'une petite fenêtre ne devienne pas tout entière une zone de défilement.
 - Densité : `ScreenDpi()` lit `ScreenGetDpi` ; si la valeur est absurde, repli sur 96 dpi fois `ScreenGetScale`.
+  Elle n'est relue que quand la fenêtre change d'écran.
   Sous Windows, Godot renvoie la densité effective (96 x l'échelle d'affichage), ce qui donne une bande proportionnelle à l'échelle choisie par le joueur : acceptable.
 - Souris sortie de la fenêtre : tant que la fenêtre a le focus, la position réelle du curseur (`DisplayServer.MouseGetPosition`) est ramenée sur le bord franchi (`OutsidePointer`) et la carte défile de ce côté à pleine vitesse.
   Curseur sur l'autre écran à droite : la carte défile à droite.
   Aucun blocage du curseur ; cliquer ailleurs retire le focus et arrête le défilement.
-- Au-dessus de l'interface, comportement gardé et précisé :
-  - bouton, infobulle, minicarte : bande de 5 px (inchangé) ;
-  - panneau sans action (fond de la barre du haut, panneau d'information) : 5 mm (`EdgePanelMillimetres`), pour lire un panneau sans que la carte bouge ;
-  - carte : 15 mm.
+- Au-dessus de l'interface, comportement d'avant gardé :
+  - bouton, infobulle, minicarte, et désormais les valeurs de la barre du haut (curseur d'aide, dont la jauge de climat) : bande de 5 px de canevas, pour viser ou lire sans que la carte bouge ;
+  - tout le reste, panneaux compris : 15 mm.
+  Garder la bande pleine au-dessus du panneau d'information compte : le bord bas est presque entièrement couvert par l'interface, et c'est le défilement vers le bas qui en dépend.
+  La bande de 5 px reste en pixels de canevas : en plein écran le curseur s'arrête sur le dernier pixel, toujours dedans.
+- Un rectangle de sélection tiré au-delà du bord (bouton enfoncé, la fenêtre reçoit encore les mouvements) fait aussi défiler : le pointeur est ramené sur le bord.
 
 ### Limites connues
 
@@ -36,6 +39,8 @@ En double écran, le curseur sortait de la fenêtre et le défilement s'arrêtai
 - Le défilement réel aux bords n'est joué par l'autotest que si la fenêtre a le focus ; lancé par un agent, elle ne l'a pas.
   Les calculs (taille physique, plafond, sortie de fenêtre) sont vérifiés par des fonctions pures dans tous les cas.
 - 15 mm est un réglage à valider à la main par Hugo sur son 4K ; c'est une constante.
+- Non vérifié (déduit du code de Godot par la revue) : un Mac Retina branché sur un écran externe à l'échelle 1 pourrait donner une demi-bande (7,5 mm) sur l'écran externe.
+  Correction possible si Hugo le constate : multiplier la densité par `ScreenGetMaxScale() / ScreenGetScale(écran)`.
 
 ## 2. Audit de l'interface
 
@@ -57,7 +62,8 @@ Corrigé (`game/scripts/Ui/Hud.TopBar.cs`, nouveau fichier partiel) :
 - deux lignes en colonnes alignées : d'abord ce que le pays possède (Nourriture, Matériaux, Crédits, Population), puis l'état de la civilisation (Énergie, Cohésion, Kardashev, Climat) ;
 - la jauge de climat, l'élément le plus large, en dernière colonne : aucun trou dans la première ligne ;
 - l'horloge, la vitesse et « Abandonner » passent dans un bloc du coin haut droit, symétrique de la colonne des inactifs à gauche ;
-- largeur minimale des valeurs (cinq chiffres) : la barre ne bouge plus quand les stocks grandissent ;
+- largeur minimale de chaque valeur selon son contenu le plus long habituel (stock à cinq chiffres, « 500 / 410 MW », « 114 / 120 », « 62 ↗ 70 », jauge de climat avec le nom de palier le plus long) : la barre ne bouge plus dans une partie normale ; un stock à six chiffres l'élargit encore un peu ;
+- la hauteur de la barre est un plancher (`TopBarHeight`), dont partent la carte Prochaine étape, le Gouvernement, les bandeaux et l'aide F1 ;
 - toutes les valeurs et toutes les infobulles restent : rien n'est caché.
 
 ### Colonne en haut à gauche
@@ -102,15 +108,21 @@ Corrigé (`game/scripts/Ui/Hud.TopBar.cs`, nouveau fichier partiel) :
 
 `SelfTest.LayoutCheck` (`game/scripts/Game/SelfTest.Layout.cs`) vérifie qu'aucun bloc de l'interface (barre du haut, horloge, colonne de gauche, panneau du bas, Prochaine étape, Gouvernement, bandeaux) n'en chevauche un autre ni ne sort de l'écran.
 Il tourne en partie, Gouvernement ouvert et pendant le compte à rebours du Projet planétaire, à chaque résolution de l'autotest.
+Attention : 1280 x 720 et 3840 x 2160 donnent le même canevas de 1600 x 900 ; ce qui change la mise en page, ce sont les proportions.
+L'autotest est donc aussi passé en 1440 x 900 (16:10, format des MacBook, canevas 1600 x 1000).
+Un contrôle vérifie aussi que l'aide F1 fait disparaître la carte Prochaine étape.
 `Hud.LayoutBoxes()` donne la liste des blocs : un agent qui ajoute un bloc de premier niveau l'y ajoute.
 
 ## 4. Vérifications
 
 - `dotnet build Kardashev.slnx` sans avertissement, `dotnet test` vert (Sim 94 + 1 ignoré, Net 28).
-- `--selftest` vert en 1600 x 900, 1280 x 720 et 3840 x 2160, captures regardées.
+- `--selftest` vert en 1600 x 900, 1280 x 720, 1440 x 900 et 3840 x 2160, captures regardées.
+- Revue adverse par un sous-agent : un constat important (j'avais réduit la bande à 5 mm au-dessus des panneaux, ce qui rendait le défilement vers le bas plus difficile qu'avant sur un 4K) et onze mineurs.
+  Corrigés : bande pleine au-dessus des panneaux, valeurs de la barre du haut traitées comme cibles précises, densité mise en cache, glisser-sélection au-delà du bord, tests aux valeurs calculées à la main (4K, 1080p, petite fenêtre, sortie à gauche en position négative), largeurs de la barre, hauteur plancher, aide F1 sous la barre, contrôle de la carte sous l'aide, 16:10, noms des bandeaux, majuscule écrite en dur, largeur inutile du bloc horloge.
+  Laissés : l'écran de fin a son propre décalage en dur (58 px, autre agent, il ne chevauche rien) ; l'écran externe à l'échelle 1 (non vérifié, voir limites) ; la barre de titre (à décider par Hugo).
 - `--endcheck` OK.
 
 ## 5. À décider par Hugo
 
 - La largeur de bande (15 mm) et la vitesse : à essayer sur son 4K, une constante à ajuster.
-- Défilement quand le curseur est sur la barre de titre de la fenêtre (voir limites) : accepter, ou ne défiler hors fenêtre que sur les côtés et en bas.
+- Défilement quand le curseur est sur la barre de titre de la fenêtre, la barre de menus ou le Dock (voir limites) : accepter, ou ne défiler hors de la fenêtre que du côté où elle touche le bord de son écran (garde le double écran en plein écran, supprime le cas de la barre de titre).

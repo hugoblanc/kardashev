@@ -14,8 +14,13 @@ public sealed partial class Hud
     public const float TopBarHeight = 56;
     private const float IdleColumnWidth = 172;
     private const float CornerMargin = 10;
-    /// <summary>Room for a five-digit stock, so the bar does not shift sideways as the numbers grow.</summary>
-    private const float ValueWidth = 50;
+    /// <summary>
+    /// Room for the longest usual value of each box (five-digit stock, "500 / 410 MW", "114 / 120", "62 ↗ 70"),
+    /// so the centred bar does not shift sideways as the numbers change.
+    /// </summary>
+    private const float StockWidth = 50, EnergyWidth = 104, PopulationWidth = 74, CohesionWidth = 72, KardashevWidth = 44;
+    /// <summary>The climate gauge with its longest tier name ("Sécheresses") after the bar.</summary>
+    private const float ClimateWidth = 340;
     private Button _resign = null!;
     private Control _topBar = null!, _clockCorner = null!, _bottom = null!;
     private ClimateGauge _climate = null!;
@@ -27,13 +32,14 @@ public sealed partial class Hud
     public IEnumerable<(string Name, Control Box)> LayoutBoxes()
     {
         var boxes = new List<(string, Control)> { ("barre du haut", _topBar), ("horloge", _clockCorner), ("colonne de gauche", _leftColumn), ("panneau du bas", _bottom), ("prochaine étape", _guide) };
-        boxes.AddRange(_topColumn.GetChildren().OfType<Control>().Select(c => (c == _government ? "Gouvernement" : "bandeau", c)));
+        boxes.AddRange(_topColumn.GetChildren().OfType<Control>().Select(c => (c == _government ? "Gouvernement" : $"bandeau {c.GetIndex()}", c)));
         return boxes.Where(b => b.Item2.IsVisibleInTree());
     }
 
     private void BuildTopBar()
     {
-        var bar = _topBar = new PanelContainer { MouseFilter = MouseFilterEnum.Stop };
+        // The height is a floor: the overlays below are placed from it.
+        var bar = _topBar = new PanelContainer { MouseFilter = MouseFilterEnum.Stop, CustomMinimumSize = new Vector2(0, TopBarHeight) };
         var style = UiTheme.Panel(0);
         style.SetCornerRadiusAll(0);
         style.CornerRadiusBottomLeft = style.CornerRadiusBottomRight = 10;
@@ -55,15 +61,15 @@ public sealed partial class Hud
         grid.AddThemeConstantOverride("h_separation", 26);
         grid.AddThemeConstantOverride("v_separation", 3);
         bar.AddChild(grid);
-        (_food, _foodBox) = Resource(grid, "Nourriture", UiTheme.Food);
-        (_materials, _materialsBox) = Resource(grid, "Matériaux", UiTheme.Materials);
-        (_credits, _creditsBox) = Resource(grid, "Crédits", UiTheme.Credits);
-        (_pop, _popBox) = Resource(grid, "Population", new Color(0.8f, 0.85f, 0.95f));
-        (_energy, _energyBox) = Resource(grid, "Énergie", UiTheme.Energy);
-        (_cohesion, _cohesionBox) = Resource(grid, "Cohésion", new Color(0.75f, 0.55f, 1f));
-        (_kardashev, _kardashevBox) = Resource(grid, "Kardashev", new Color(0.92f, 0.94f, 1f));
+        (_food, _foodBox) = Resource(grid, "Nourriture", UiTheme.Food, StockWidth);
+        (_materials, _materialsBox) = Resource(grid, "Matériaux", UiTheme.Materials, StockWidth);
+        (_credits, _creditsBox) = Resource(grid, "Crédits", UiTheme.Credits, StockWidth);
+        (_pop, _popBox) = Resource(grid, "Population", new Color(0.8f, 0.85f, 0.95f), PopulationWidth);
+        (_energy, _energyBox) = Resource(grid, "Énergie", UiTheme.Energy, EnergyWidth);
+        (_cohesion, _cohesionBox) = Resource(grid, "Cohésion", new Color(0.75f, 0.55f, 1f), CohesionWidth);
+        (_kardashev, _kardashevBox) = Resource(grid, "Kardashev", new Color(0.92f, 0.94f, 1f), KardashevWidth);
         // The widest item last: its column has nothing to its right, so no gap opens in the first row.
-        var climate = _climate = new ClimateGauge();
+        var climate = _climate = new ClimateGauge { CustomMinimumSize = new Vector2(ClimateWidth, 0) };
         grid.AddChild(climate);
         climate.Init(_sim, _player, this);
 
@@ -81,9 +87,8 @@ public sealed partial class Hud
         panel.SetAnchorsPreset(LayoutPreset.TopRight);
         panel.GrowHorizontal = GrowDirection.Begin;
         panel.OffsetRight = -CornerMargin;
-        panel.OffsetLeft = -CornerMargin - 150;
         panel.OffsetTop = 8;
-        panel.CustomMinimumSize = new Vector2(150, 36);
+        panel.CustomMinimumSize = new Vector2(0, 36);
         AddChild(panel);
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         row.AddThemeConstantOverride("separation", 8);
@@ -110,7 +115,7 @@ public sealed partial class Hud
     }
 
     /// <summary>One value of the top bar; the whole box shows a tooltip (see <see cref="ResourceTips"/>).</summary>
-    private static (Label, Control) Resource(Container row, string name, Color color)
+    private static (Label, Control) Resource(Container row, string name, Color color, float valueWidth)
     {
         var box = new HBoxContainer { MouseFilter = MouseFilterEnum.Stop, MouseDefaultCursorShape = CursorShape.Help };
         box.AddThemeConstantOverride("separation", 7);
@@ -121,7 +126,7 @@ public sealed partial class Hud
         box.AddChild(dot);
         box.AddChild(UiTheme.Label(name, 14, UiTheme.TextDim));
         var value = UiTheme.Label("0", 16, UiTheme.Text, true);
-        value.CustomMinimumSize = new Vector2(ValueWidth, 0);
+        value.CustomMinimumSize = new Vector2(valueWidth, 0);
         box.AddChild(value);
         row.AddChild(box);
         return (value, box);

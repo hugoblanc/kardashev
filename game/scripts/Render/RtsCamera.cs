@@ -25,19 +25,22 @@ public sealed partial class RtsCamera : Node3D
     /// or a small window, whatever the resolution and the Retina scale.
     /// </summary>
     public const float EdgeMillimetres = 15f;
-    /// <summary>Over a plain interface panel (top bar, info panel): a thinner band, so reading it does not move the map.</summary>
-    public const float EdgePanelMillimetres = 5f;
     /// <summary>The band never takes more than this share of the shorter side of a small window.</summary>
     public const float EdgeMaxFraction = 0.1f;
     /// <summary>Speed at the inner border of the band; it climbs to full speed at the very edge.</summary>
     public const float EdgeMinSpeed = 0.3f;
-    /// <summary>Band over buttons, tooltips and the minimap near the edge: they stay usable.</summary>
+    /// <summary>
+    /// Band over buttons, tooltips and the minimap near the edge, in viewport pixels: they stay usable.
+    /// Not in millimetres on purpose: in full screen the pointer stops on the last pixel, which is always inside it.
+    /// </summary>
     public const float EdgeBandOverInterface = 5f;
     /// <summary>Set while the minimap is being dragged: the drag decides where the camera looks.</summary>
     public bool EdgeScrollSuspended { get; set; }
     /// <summary>Last pointer position seen in an input event, in viewport pixels (synthetic events of self-tests included).</summary>
     public Vector2 Pointer { get; private set; } = new(-1, -1);
     private bool _pointerInside = true;
+    /// <summary>No mouse event yet: <see cref="Pointer"/> means nothing, and pinned on the edge it would scroll.</summary>
+    private bool _pointerSeen;
 
     private float _distance = 26f;
     private float _targetDistance = 26f;
@@ -89,6 +92,7 @@ public sealed partial class RtsCamera : Node3D
         {
             Pointer = m.Position;
             _pointerInside = true;
+            _pointerSeen = true;
         }
     }
 
@@ -123,11 +127,21 @@ public sealed partial class RtsCamera : Node3D
     }
 
     /// <summary>Physical density of the window's screen; 96 dpi times the system scale if the system does not say.</summary>
-    public static float ScreenDpi()
+    public static float ScreenDpi(int screen)
     {
-        int screen = DisplayServer.WindowGetCurrentScreen();
         int dpi = DisplayServer.ScreenGetDpi(screen);
         return dpi is >= 60 and <= 800 ? dpi : 96f * DisplayServer.ScreenGetScale(screen);
+    }
+
+    private int _dpiScreen = -1;
+    private float _dpi = 96f;
+
+    /// <summary>The density only changes when the window moves to another screen: asked again then only.</summary>
+    private float CurrentDpi()
+    {
+        int screen = DisplayServer.WindowGetCurrentScreen();
+        if (screen != _dpiScreen) (_dpiScreen, _dpi) = (screen, ScreenDpi(screen));
+        return _dpi;
     }
 
     /// <summary>
@@ -191,24 +205,28 @@ public sealed partial class RtsCamera : Node3D
         var vp = GetViewport();
         var screen = vp.GetVisibleRect().Size;
         var window = (Vector2)DisplayServer.WindowGetSize();
-        float dpi = ScreenDpi();
+        float dpi = CurrentDpi();
         if (!_pointerInside)
         {
             // Past the edge of the window: full speed that way, as long as the window keeps the focus.
             var outside = OutsidePointer(DisplayServer.MouseGetPosition(), DisplayServer.WindowGetPosition(), window, screen);
             return outside is { } p ? EdgeScrollVector(p, screen, EdgeBand(screen, window, dpi, EdgeMillimetres)) : Vector2.Zero;
         }
+        if (!_pointerSeen) return Vector2.Zero;
         var hovered = vp.GuiGetHoveredControl();
-        float band = IsPreciseControl(hovered) ? EdgeBandOverInterface
-            : EdgeBand(screen, window, dpi, hovered == null ? EdgeMillimetres : EdgePanelMillimetres);
-        return EdgeScrollVector(Pointer, screen, band);
+        float band = IsPreciseControl(hovered) ? EdgeBandOverInterface : EdgeBand(screen, window, dpi, EdgeMillimetres);
+        // A box selection dragged past the edge keeps receiving motion events outside the viewport: pin it on the edge.
+        return EdgeScrollVector(Pointer.Clamp(Vector2.Zero, screen), screen, band);
     }
 
-    /// <summary>A control aimed at precisely (button, tooltip, minimap): there the band shrinks; over a plain panel it stays full.</summary>
+    /// <summary>
+    /// A control aimed at precisely (button, tooltip, minimap, a value of the top bar with the help cursor):
+    /// there the band shrinks; over a plain panel it stays full.
+    /// </summary>
     private static bool IsPreciseControl(Control? c)
     {
         for (; c != null; c = c.GetParent() as Control)
-            if (c is BaseButton || c.TooltipText.Length > 0) return true;
+            if (c is BaseButton || c.TooltipText.Length > 0 || c.MouseDefaultCursorShape == Control.CursorShape.Help) return true;
         return false;
     }
 

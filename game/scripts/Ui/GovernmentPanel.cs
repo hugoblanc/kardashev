@@ -139,9 +139,9 @@ public sealed partial class GovernmentPanel : PanelContainer
             int c = SystemsInfo.Cohesion(me), t = SystemsInfo.CohesionTarget(me);
             value.Text = c.ToString();
             value.AddThemeColorOverride("font_color", SystemsInfo.CohesionColor(_sim, c));
-            string trend = t > c ? "monte vers" : t < c ? "descend vers" : "stable à";
+            string trend = t > c ? "Monte vers" : t < c ? "Descend vers" : "Stable à";
             var sources = string.Join(", ", SystemsInfo.CohesionSources(_sim, _player).Select(s => s.Source == "Base" ? $"base {s.Points}" : $"{s.Source.ToLowerInvariant()} {Texts.Signed(s.Points)}"));
-            target.Text = $"{char.ToUpperInvariant(trend[0])}{trend[1..]} {t}, {_sim.Content.Rules.CohesionPointsPerMinute} points par minute";
+            target.Text = $"{trend} {t}, {_sim.Content.Rules.CohesionPointsPerMinute} points par minute";
             sourcesLine.Text = $"Cible {t} = {sources}";
             effect.Text = SystemsInfo.CohesionEffect(_sim, _player);
             gauge.QueueRedraw();

@@ -196,7 +196,7 @@ public sealed partial class Hud : Control
         var holder = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
         holder.SetAnchorsPreset(LayoutPreset.FullRect);
         holder.OffsetBottom = -BottomHeight - 20;
-        holder.OffsetTop = 50;
+        holder.OffsetTop = TopBarHeight + 8;
         var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Stop };
         var st = UiTheme.Panel(12);
         st.ContentMarginLeft = st.ContentMarginRight = 28;
