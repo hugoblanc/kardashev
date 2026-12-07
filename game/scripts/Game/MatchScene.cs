@@ -23,6 +23,9 @@ public sealed record MatchOptions
     public bool Director { get; init; }
     /// <summary>Test hook: the AI resigns at this game second (checks the end screen). Negative = never.</summary>
     public double FoeResignsAt { get; init; } = -1;
+    /// <summary>Ethical stance of the bots: the one playing the human's side (autoplay), then the opponent.</summary>
+    public BotProfile HumanBotProfile { get; init; } = BotProfile.Balanced;
+    public BotProfile FoeProfile { get; init; } = BotProfile.Balanced;
 }
 
 /// <summary>One match on screen: scene setup, the fixed-step driver, the view, the input and the HUD.</summary>
@@ -41,6 +44,8 @@ public sealed partial class MatchScene : Node3D
     private double _directorTimer;
     private Vector3 _directorTarget;
     private bool _foeResigned;
+    private MatchStats _stats = null!;
+    private CanvasLayer _ui = null!;
 
     public void Setup(MatchOptions options)
     {
@@ -52,8 +57,9 @@ public sealed partial class MatchScene : Node3D
             Players = [new PlayerSetup(options.HumanNation, 0), new PlayerSetup(foe, 1)],
         });
         Driver = new MatchDriver(_sim, new LocalCommandChannel()) { Speed = options.Speed };
-        Driver.AddBot(BotFactory.CreateBot(options.FoeLevel, 1, seed: options.Seed));
-        if (options.Autoplay) Driver.AddBot(BotFactory.CreateBot(BotLevel.Normal, LocalPlayer, seed: options.Seed));
+        Driver.AddBot(BotFactory.CreateBot(options.FoeLevel, 1, options.FoeProfile, options.Seed));
+        if (options.Autoplay) Driver.AddBot(BotFactory.CreateBot(BotLevel.Normal, LocalPlayer, options.HumanBotProfile, options.Seed));
+        _stats = new MatchStats(_sim, Driver);
     }
 
     public override void _Ready()
@@ -79,12 +85,11 @@ public sealed partial class MatchScene : Node3D
         var icons = new IconFactory { Name = "Icons" };
         AddChild(icons);
 
-        var layer = new CanvasLayer { Name = "Ui" };
+        var layer = _ui = new CanvasLayer { Name = "Ui" };
         AddChild(layer);
         _hud = new Hud { Name = "Hud" };
         layer.AddChild(_hud);
         _hud.Init(_sim, Driver, input, _world, Camera, icons, LocalPlayer);
-        _hud.BackToMenu += () => Exit?.Invoke();
     }
 
     public override void _Process(double delta)
@@ -95,6 +100,8 @@ public sealed partial class MatchScene : Node3D
             Driver.Submit(Kardashev.Sim.Commands.Command.Resign(1));
         }
         Driver.Advance(delta);
+        _stats.Observe(Driver.PendingEvents);
+        if (_sim.IsOver && EndScreen == null) ShowEndScreen();
         if (Driver.PendingEvents.Count > 0)
         {
             _world.HandleEvents(Driver.PendingEvents);
@@ -102,6 +109,15 @@ public sealed partial class MatchScene : Node3D
             Driver.PendingEvents.Clear();
         }
         if (_options.Director) Direct(delta);
+    }
+
+    private void ShowEndScreen()
+    {
+        EndScreen = new EndScreen(_sim, _stats, LocalPlayer, _world, Camera) { Name = "EndScreen" };
+        EndScreen.BackToMenu += () => Exit?.Invoke();
+        _ui.AddChild(EndScreen);
+        // The director would keep dragging the camera back to the base while the player looks at the map.
+        _options = _options with { Director = false };
     }
 
     /// <summary>Autoplay camera: frames the latest fight involving the local player, else the base.</summary>
@@ -144,4 +160,6 @@ public sealed partial class MatchScene : Node3D
     public PlayerInput PlayerInput { get; private set; } = null!;
     public WorldView World => _world;
     public Hud Hud => _hud;
+    public MatchStats Stats => _stats;
+    public EndScreen? EndScreen { get; private set; }
 }

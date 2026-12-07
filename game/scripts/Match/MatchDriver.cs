@@ -29,6 +29,8 @@ public sealed class MatchDriver
     public float Alpha => (float)(_accumulator / TickSeconds);
     /// <summary>Events of every tick run since the last <see cref="TakeEvents"/>.</summary>
     public List<SimEvent> PendingEvents { get; } = new();
+    /// <summary>Players whose Resign command has run (local or remote), for the end screen.</summary>
+    public HashSet<int> Resigned { get; } = new();
 
     private readonly List<IBot> _bots = new();
     private readonly List<Command> _tickCommands = new();
@@ -75,6 +77,8 @@ public sealed class MatchDriver
         _tickCommands.Clear();
         if (!Channel.TryTakeTick(Sim.Tick, _tickCommands)) return false;
         SnapshotPositions();
+        foreach (var c in _tickCommands)
+            if (c.Type == CommandType.Resign) Resigned.Add(c.Player);
         Sim.Step(_tickCommands);
         PendingEvents.AddRange(Sim.Events);
         return true;
