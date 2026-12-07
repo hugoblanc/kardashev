@@ -142,4 +142,5 @@ public sealed partial class MatchScene : Node3D
     public Simulation Sim => _sim;
     public PlayerInput PlayerInput { get; private set; } = null!;
     public WorldView World => _world;
+    public Hud Hud => _hud;
 }

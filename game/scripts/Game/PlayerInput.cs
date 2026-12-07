@@ -10,25 +10,33 @@ using Kardashev.Sim.Entities;
 
 namespace Kardashev.Client.Game;
 
-public enum InputMode { Normal, Build, AttackMove }
+public enum InputMode { Normal, Build, AttackMove, Patrol }
 
 /// <summary>
 /// Turns mouse and keyboard into selection changes and <see cref="Command"/>s for the local player.
 /// Never touches the simulation directly: every order goes through <see cref="MatchDriver.Submit"/>.
+/// Shift turns any order into a queued one (waypoints), as in every RTS since the genre settled.
 /// </summary>
 public sealed partial class PlayerInput : Node
 {
     public const float DragThreshold = 6f;
     public const double DoubleClickSeconds = 0.35;
+    public static readonly double[] Speeds = [0.5, 1, 1.5, 2, 3, 4];
 
     public List<int> Selection { get; } = new();
     public InputMode Mode { get; private set; }
     public int BuildDef { get; private set; } = -1;
     public bool Dragging => _dragging;
     public Vector2 DragStart => _dragStart;
-    /// <summary>Called for keys not handled here (build and train shortcuts live in the HUD).</summary>
+    /// <summary>Called for keys not handled here (the command grid lives in the HUD).</summary>
     public Func<InputEventKey, bool>? HotkeyHandler { get; set; }
+    /// <summary>True when the HUD shows a button on this physical key (it then does not pan the camera).</summary>
+    public Func<Key, bool>? SlotInUse { get; set; }
     public event Action<string>? Message;
+    public event Action? HelpToggled;
+    /// <summary>Where the last attack on the player happened, set by the HUD.</summary>
+    public Vector3? LastAlert { get; set; }
+    public IReadOnlyDictionary<int, List<int>> Groups => _groups;
 
     private Simulation _sim = null!;
     private MatchDriver _driver = null!;
@@ -43,6 +51,7 @@ public sealed partial class PlayerInput : Node
     private readonly Dictionary<int, List<int>> _groups = new();
     private int _lastGroupKey = -1;
     private double _lastGroupTime;
+    private int _idleWorkerCursor, _idleArmyCursor, _buildingCursor, _hqCursor;
 
     public void Init(Simulation sim, MatchDriver driver, WorldView world, RtsCamera camera, int player)
     {
@@ -51,7 +60,8 @@ public sealed partial class PlayerInput : Node
         _world = world;
         _camera = camera;
         _player = player;
-        camera.IsKeyReserved = key => (key == Key.A || key == Key.S) && HasOwnUnits;
+        camera.IsKeyReserved = (physical, logical) =>
+            (SlotInUse?.Invoke(physical) ?? false) || HasOwnUnits && logical is Key.A or Key.S or Key.P;
     }
 
     public bool HasOwnUnits => Selection.Any(id => _sim.Get(id) is { Kind: EntityKind.Unit } e && e.Owner == _player);
@@ -64,8 +74,18 @@ public sealed partial class PlayerInput : Node
         _world.SetSelection(Selection);
         UpdateGhost();
         UpdateRallyFlag();
-        if (Mode == InputMode.AttackMove && !HasOwnUnits) CancelMode();
+        if (Mode is InputMode.AttackMove or InputMode.Patrol && !HasOwnUnits) CancelMode();
     }
+
+    // Queries used by the HUD -------------------------------------------------------------------
+
+    public bool IsIdle(Entity e) => e.Order == OrderKind.Idle && e.OrderQueue.Count == 0;
+    public bool IsWorker(Entity e) => e.Kind == EntityKind.Unit && _sim.UnitDef(e).CanGather;
+    public bool IsMilitary(Entity e) => e.Kind == EntityKind.Unit && !_sim.UnitDef(e).CanGather && _sim.UnitDef(e).Damage > 0;
+
+    public List<Entity> IdleWorkers() => OwnAlive().Where(e => IsWorker(e) && IsIdle(e)).ToList();
+    public List<Entity> IdleMilitary() => OwnAlive().Where(e => IsMilitary(e) && IsIdle(e)).ToList();
+    private IEnumerable<Entity> OwnAlive() => _sim.Entities.Where(e => e.Alive && e.Owner == _player);
 
     // Public actions (also used by HUD buttons) ------------------------------------------------
 
@@ -78,6 +98,11 @@ public sealed partial class PlayerInput : Node
     public void BeginAttackMove()
     {
         if (HasOwnUnits) Mode = InputMode.AttackMove;
+    }
+
+    public void BeginPatrol()
+    {
+        if (HasOwnUnits) Mode = InputMode.Patrol;
     }
 
     public void CancelMode()
@@ -95,6 +120,7 @@ public sealed partial class PlayerInput : Node
 
     public void Train(int building, int unitDef) => _driver.Submit(Command.Train(_player, building, unitDef));
     public void CancelTrain(int building) => _driver.Submit(Command.CancelTrain(_player, building));
+    public void CancelTrainAt(int building, int slot) => _driver.Submit(Command.CancelTrainAt(_player, building, slot));
 
     public void Select(IEnumerable<int> ids, bool add = false)
     {
@@ -108,7 +134,80 @@ public sealed partial class PlayerInput : Node
         if (list.Count == 0) return;
         var sum = Vector3.Zero;
         foreach (var e in list) sum += SimBridge.ToWorld(e.Position);
-        _camera.LookAtPoint(sum / list.Count);
+        _camera.JumpTo(sum / list.Count);
+    }
+
+    /// <summary>Selects the next idle worker (or military unit) and centres on it; with <paramref name="all"/>, every one of them.</summary>
+    public void SelectIdle(bool military, bool all)
+    {
+        var idle = military ? IdleMilitary() : IdleWorkers();
+        if (idle.Count == 0) { Message?.Invoke(military ? "Aucune unité militaire inactive" : "Aucun ouvrier inactif"); return; }
+        if (all) { Select(idle.Select(e => e.Id)); CenterOnSelection(); return; }
+        ref int cursor = ref military ? ref _idleArmyCursor : ref _idleWorkerCursor;
+        var next = Cycle(idle, cursor);
+        cursor = next.Id;
+        Select(new[] { next.Id });
+        CenterOnSelection();
+    }
+
+    /// <summary>The entity after <paramref name="lastId"/> in Id order, wrapping around.</summary>
+    private static Entity Cycle(List<Entity> list, int lastId) => list.FirstOrDefault(e => e.Id > lastId) ?? list[0];
+
+    public void SelectAllMilitary()
+    {
+        var army = OwnAlive().Where(IsMilitary).Select(e => e.Id).ToList();
+        if (army.Count == 0) { Message?.Invoke("Aucune unité militaire"); return; }
+        Select(army);
+    }
+
+    public void GoToHeadquarters()
+    {
+        var hqs = OwnAlive().Where(e => e.Kind == EntityKind.Building && _sim.BuildingDef(e).IsHeadquarters).ToList();
+        if (hqs.Count == 0) return;
+        var hq = Cycle(hqs, _hqCursor);
+        _hqCursor = hq.Id;
+        Select(new[] { hq.Id });
+        CenterOnSelection();
+    }
+
+    /// <summary>Next production building: of the selected type when a building is selected, else any.</summary>
+    public void CycleProductionBuildings()
+    {
+        int? def = SelectedEntities.FirstOrDefault(e => e.Owner == _player && e.Kind == EntityKind.Building && _sim.BuildingDef(e).Trains.Length > 0)?.DefIndex;
+        var list = OwnAlive().Where(e => e.Kind == EntityKind.Building && e.IsComplete && _sim.BuildingDef(e).Trains.Length > 0 && (def == null || e.DefIndex == def)).ToList();
+        if (list.Count == 0) { Message?.Invoke("Aucun bâtiment de production"); return; }
+        var next = Cycle(list, _buildingCursor);
+        _buildingCursor = next.Id;
+        Select(new[] { next.Id });
+        CenterOnSelection();
+    }
+
+    /// <summary>Every own entity of the same kind and type as <paramref name="e"/>, on the whole map.</summary>
+    public void SelectAllOfType(Entity e, bool add)
+    {
+        Select(OwnAlive().Where(o => o.Kind == e.Kind && o.DefIndex == e.DefIndex).Select(o => o.Id), add);
+    }
+
+    public void JumpToLastAlert()
+    {
+        if (LastAlert is { } p) _camera.JumpTo(p);
+        else Message?.Invoke("Aucune alerte récente");
+    }
+
+    public void TogglePause()
+    {
+        if (!_driver.IsSolo) { Message?.Invoke("Pause indisponible en multijoueur"); return; }
+        _driver.Paused = !_driver.Paused;
+    }
+
+    public void ChangeSpeed(int direction)
+    {
+        if (!_driver.IsSolo) { Message?.Invoke("Vitesse fixe en multijoueur"); return; }
+        int i = Array.FindIndex(Speeds, s => s >= _driver.Speed - 1e-6);
+        if (i < 0) i = Speeds.Length - 1;
+        i = Math.Clamp(i + direction, 0, Speeds.Length - 1);
+        _driver.Speed = Speeds[i];
+        Message?.Invoke($"Vitesse x{Speeds[i].ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',')}");
     }
 
     // Input --------------------------------------------------------------------------------------
@@ -136,7 +235,7 @@ public sealed partial class PlayerInput : Node
             if (mb.Pressed)
             {
                 if (Mode == InputMode.Build) { PlaceBuilding(mb.ShiftPressed); return; }
-                if (Mode == InputMode.AttackMove) { IssueAttackMove(mb.Position); return; }
+                if (Mode is InputMode.AttackMove or InputMode.Patrol) { IssueModeOrder(mb.Position, mb.ShiftPressed); return; }
                 _mouseDown = true;
                 _dragStart = mb.Position;
             }
@@ -144,13 +243,13 @@ public sealed partial class PlayerInput : Node
             {
                 _mouseDown = false;
                 if (_dragging) { _dragging = false; BoxSelect(_dragStart, mb.Position, mb.ShiftPressed); }
-                else ClickSelect(mb.Position, mb.ShiftPressed);
+                else ClickSelect(mb.Position, mb.ShiftPressed, mb.CtrlPressed || mb.MetaPressed);
             }
         }
         else if (mb.ButtonIndex == MouseButton.Right && mb.Pressed)
         {
             if (Mode != InputMode.Normal) { CancelMode(); return; }
-            RightClick(mb.Position);
+            RightClick(mb.Position, mb.ShiftPressed);
         }
     }
 
@@ -163,31 +262,64 @@ public sealed partial class PlayerInput : Node
             if (Mode != InputMode.Normal) CancelMode(); else Selection.Clear();
             return true;
         }
-        if (code >= Key.Key1 && code <= Key.Key9)
-        {
-            int g = (int)(code - Key.Key0);
-            if (ctrl) { _groups[g] = OwnUnitIds().Concat(Selection.Where(id => _sim.Get(id) is { Kind: EntityKind.Building } b && b.Owner == _player)).ToList(); Message?.Invoke($"Groupe {g} enregistré"); }
-            else if (_groups.TryGetValue(g, out var ids))
-            {
-                Select(ids.Where(id => _sim.Get(id) != null), key.ShiftPressed);
-                double now = Time.GetTicksMsec() / 1000.0;
-                if (_lastGroupKey == g && now - _lastGroupTime < DoubleClickSeconds) CenterOnSelection();
-                _lastGroupKey = g;
-                _lastGroupTime = now;
-            }
-            return true;
-        }
+        // Digits by position: on AZERTY the unshifted key gives & é " ' ( ...
+        var digit = key.PhysicalKeycode is >= Key.Key0 and <= Key.Key9 ? key.PhysicalKeycode : code is >= Key.Key0 and <= Key.Key9 ? code : Key.None;
+        if (digit != Key.None) { GroupKey(digit == Key.Key0 ? 10 : (int)(digit - Key.Key0), ctrl, key.ShiftPressed); return true; }
         if (HotkeyHandler != null && !ctrl && HotkeyHandler(key)) return true;
-        if (code == Key.S && HasOwnUnits) { StopSelected(); return true; }
-        if (code == Key.A && HasOwnUnits) { BeginAttackMove(); return true; }
-        if (code == Key.Space) { CenterOnSelection(); return true; }
-        if (code == Key.Home || code == Key.Period)
+        switch (code)
         {
-            var hq = _sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == _player && e.Kind == EntityKind.Building && _sim.BuildingDef(e).IsHeadquarters);
-            if (hq != null) { Select(new[] { hq.Id }); CenterOnSelection(); }
-            return true;
+            case Key.S when HasOwnUnits: StopSelected(); return true;
+            case Key.A when HasOwnUnits: BeginAttackMove(); return true;
+            case Key.P when HasOwnUnits: BeginPatrol(); return true;
+            case Key.Period: SelectIdle(false, ctrl); return true;
+            case Key.Comma: SelectIdle(true, ctrl); return true;
+            case Key.F2: SelectAllMilitary(); return true;
+            case Key.H: GoToHeadquarters(); return true;
+            case Key.Tab: CycleProductionBuildings(); return true;
+            case Key.Space: CenterOnSelection(); return true;
+            case Key.Home: JumpToLastAlert(); return true;
+            case Key.Backspace: _camera.BackToPreviousView(); return true;
+            case Key.F1: HelpToggled?.Invoke(); return true;
+            case Key.F3 or Key.Pause: TogglePause(); return true;
+            case Key.Plus or Key.KpAdd: ChangeSpeed(+1); return true;
+            case Key.KpSubtract: ChangeSpeed(-1); return true;
         }
+        // The two keys right of the digits, by position: = and - on QWERTY, ) and = on AZERTY.
+        if (key.PhysicalKeycode == Key.Equal) { ChangeSpeed(+1); return true; }
+        if (key.PhysicalKeycode == Key.Minus) { ChangeSpeed(-1); return true; }
+        // Same keys by position, for layouts where . and , need Shift (AZERTY).
+        if (key.PhysicalKeycode == Key.Period) { SelectIdle(false, ctrl); return true; }
+        if (key.PhysicalKeycode == Key.Comma) { SelectIdle(true, ctrl); return true; }
         return false;
+    }
+
+    /// <summary>Ctrl = save the selection, Shift = add the selection to the group, alone = recall (twice quickly: centre).</summary>
+    private void GroupKey(int g, bool ctrl, bool shift)
+    {
+        var own = Selection.Where(id => _sim.Get(id) is { } e && e.Owner == _player && e.Kind != EntityKind.ResourceNode).ToList();
+        if (ctrl)
+        {
+            _groups[g] = own;
+            Message?.Invoke($"Groupe {g % 10} enregistré");
+            return;
+        }
+        if (shift)
+        {
+            var group = _groups.TryGetValue(g, out var existing) ? existing : _groups[g] = new List<int>();
+            group.RemoveAll(id => _sim.Get(id) == null);
+            foreach (var id in own) if (!group.Contains(id)) group.Add(id);
+            Select(group);
+            Message?.Invoke($"Ajouté au groupe {g % 10}");
+            return;
+        }
+        if (!_groups.TryGetValue(g, out var ids)) return;
+        ids.RemoveAll(id => _sim.Get(id) == null);
+        if (ids.Count == 0) return;
+        Select(ids);
+        double now = Time.GetTicksMsec() / 1000.0;
+        if (_lastGroupKey == g && now - _lastGroupTime < DoubleClickSeconds) CenterOnSelection();
+        _lastGroupKey = g;
+        _lastGroupTime = now;
     }
 
     /// <summary>Last pointer position seen in an input event (also works with synthetic events in self-tests).</summary>
@@ -227,7 +359,8 @@ public sealed partial class PlayerInput : Node
         _world.ShowRally(rally);
     }
 
-    private void PlaceBuilding(bool keepMode)
+    /// <summary>Shift keeps the mode and queues the site behind the workers' current orders.</summary>
+    private void PlaceBuilding(bool shift)
     {
         var def = _sim.Content.Buildings[BuildDef];
         if (_camera.GroundPoint(MousePos) is not { } g) return;
@@ -236,29 +369,34 @@ public sealed partial class PlayerInput : Node
         if (!_sim.Players[_player].CanAfford(def.Cost)) { Message?.Invoke("Ressources insuffisantes"); return; }
         var workers = Selection.Where(id => _sim.Get(id) is { Kind: EntityKind.Unit } e && e.Owner == _player && _sim.UnitDef(e).CanBuild).ToArray();
         if (workers.Length == 0) { CancelMode(); return; }
-        _driver.Submit(Command.Build(_player, workers, BuildDef, tx, ty));
+        var cmd = Command.Build(_player, workers, BuildDef, tx, ty);
+        _driver.Submit(shift ? cmd.AsQueued() : cmd);
         _world.SpawnMarker(new Vector3(tx + def.Size / 2f, 0, ty + def.Size / 2f), WorldView.OwnColor);
-        if (!keepMode) CancelMode();
+        if (!shift) CancelMode();
     }
 
-    private void IssueAttackMove(Vector2 screen)
+    private void IssueModeOrder(Vector2 screen, bool shift)
     {
         var units = OwnUnitIds();
-        CancelMode();
+        bool patrol = Mode == InputMode.Patrol;
+        if (!shift) CancelMode();
         if (units.Length == 0) return;
         var target = EntityAt(screen);
-        if (target != null && _sim.AreEnemies(_player, target.Owner))
+        if (!patrol && target != null && _sim.AreEnemies(_player, target.Owner))
         {
-            _driver.Submit(Command.Interact(_player, units, target.Id));
+            Submit(Command.Interact(_player, units, target.Id), shift);
             _world.SpawnMarker(SimBridge.ToWorld(target.Position), WorldView.EnemyColor);
             return;
         }
         if (_camera.GroundPoint(screen) is not { } g) return;
-        _driver.Submit(Command.AttackMove(_player, units, SimBridge.ToFix(g)));
-        _world.SpawnMarker(g, WorldView.EnemyColor);
+        var pos = SimBridge.ToFix(g);
+        Submit(patrol ? Command.Patrol(_player, units, pos) : Command.AttackMove(_player, units, pos), shift);
+        _world.SpawnMarker(g, patrol ? WorldView.PatrolColor : WorldView.EnemyColor);
     }
 
-    private void RightClick(Vector2 screen)
+    private void Submit(Command cmd, bool queued) => _driver.Submit(queued ? cmd.AsQueued() : cmd);
+
+    private void RightClick(Vector2 screen, bool shift)
     {
         var target = EntityAt(screen);
         var units = OwnUnitIds();
@@ -266,16 +404,17 @@ public sealed partial class PlayerInput : Node
         {
             if (target != null && !(target.Kind == EntityKind.Unit && target.Owner == _player))
             {
-                _driver.Submit(Command.Interact(_player, units, target.Id));
+                Submit(Command.Interact(_player, units, target.Id), shift);
                 _world.SpawnMarker(SimBridge.ToWorld(target.Position), _sim.AreEnemies(_player, target.Owner) ? WorldView.EnemyColor : WorldView.NeutralColor);
                 return;
             }
             if (_camera.GroundPoint(screen) is not { } g) return;
-            _driver.Submit(Command.Move(_player, units, SimBridge.ToFix(g)));
-            _world.SpawnMarker(g, WorldView.OwnColor);
+            OrderAt(g, shift);
             return;
         }
-        // A production building selected: set its rally point.
+        // Production buildings selected: set their rally point (on a resource, new workers go and gather it).
+        // Own units are see-through here: workers standing on an ore field must not hide it.
+        if (target is { Kind: EntityKind.Unit }) target = EntityAt(screen, skipUnits: true);
         foreach (var e in SelectedEntities)
         {
             if (e.Kind != EntityKind.Building || e.Owner != _player || _sim.BuildingDef(e).Trains.Length == 0) continue;
@@ -286,10 +425,34 @@ public sealed partial class PlayerInput : Node
         }
     }
 
+    /// <summary>A move order on a ground point (right click on the map or on the minimap); in attack-move or patrol mode, that order.</summary>
+    public void OrderAt(Vector3 ground, bool shift)
+    {
+        var units = OwnUnitIds();
+        if (units.Length > 0 && Mode is InputMode.AttackMove or InputMode.Patrol)
+        {
+            bool patrol = Mode == InputMode.Patrol;
+            var pos = SimBridge.ToFix(ground);
+            Submit(patrol ? Command.Patrol(_player, units, pos) : Command.AttackMove(_player, units, pos), shift);
+            _world.SpawnMarker(ground, patrol ? WorldView.PatrolColor : WorldView.EnemyColor);
+            if (!shift) CancelMode();
+            return;
+        }
+        if (units.Length == 0)
+        {
+            foreach (var e in SelectedEntities)
+                if (e.Kind == EntityKind.Building && e.Owner == _player && _sim.BuildingDef(e).Trains.Length > 0)
+                    _driver.Submit(Command.SetRally(_player, e.Id, SimBridge.ToFix(ground)));
+            return;
+        }
+        Submit(Command.Move(_player, units, SimBridge.ToFix(ground)), shift);
+        _world.SpawnMarker(ground, WorldView.OwnColor);
+    }
+
     // Picking -------------------------------------------------------------------------------------
 
     /// <summary>The entity under a screen point: units by screen distance, buildings and resources by ray.</summary>
-    public Entity? EntityAt(Vector2 screen)
+    public Entity? EntityAt(Vector2 screen, bool skipUnits = false)
     {
         var cam = _camera.Camera;
         float pxPerMetre = PixelsPerMetre();
@@ -297,6 +460,7 @@ public sealed partial class PlayerInput : Node
         float bestDist = float.MaxValue;
         foreach (var e in _sim.Entities)
         {
+            if (skipUnits) break;
             if (!e.Alive || e.Kind != EntityKind.Unit || !_world.Visuals.TryGetValue(e.Id, out var v) || !v.Root.Visible) continue;
             var center = v.Root.Position + new Vector3(0, v.Flying ? EntityVisual.FlyHeight : v.Height * 0.45f, 0);
             if (cam.IsPositionBehind(center)) continue;
@@ -344,7 +508,7 @@ public sealed partial class PlayerInput : Node
         return cam.UnprojectPosition(f).DistanceTo(cam.UnprojectPosition(f + Vector3.Right));
     }
 
-    private void ClickSelect(Vector2 screen, bool add)
+    private void ClickSelect(Vector2 screen, bool add, bool ctrl)
     {
         var e = EntityAt(screen);
         double now = Time.GetTicksMsec() / 1000.0;
@@ -352,6 +516,7 @@ public sealed partial class PlayerInput : Node
         _lastClickTime = now;
         _lastClickId = e?.Id ?? 0;
         if (e == null) { if (!add) Selection.Clear(); return; }
+        if (ctrl && e.Owner == _player) { SelectAllOfType(e, add); return; }
         if (doubleClick && e.Owner == _player)
         {
             var same = OnScreen().Where(o => o.Owner == _player && o.Kind == e.Kind && o.DefIndex == e.DefIndex).Select(o => o.Id);

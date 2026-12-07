@@ -10,7 +10,7 @@ namespace Kardashev.Net.Protocol;
 public static class MessageCodec
 {
     /// <summary>Bump on any change of the encoding or of the lockstep rules.</summary>
-    public const int ProtocolVersion = 2;
+    public const int ProtocolVersion = 3;
 
     private const int MaxBlobBytes = 16 * 1024 * 1024;
 

@@ -16,7 +16,14 @@ public enum OrderKind : byte
     Gather,
     ReturnCargo,
     Build,
+    /// <summary>Attack-move back and forth between PatrolFrom and TargetPos.</summary>
+    Patrol,
+    /// <summary>Restore an own damaged building, paying materials.</summary>
+    Repair,
 }
+
+/// <summary>An order waiting in a unit's queue (shift-click). Type is Move, AttackMove, Interact or Patrol.</summary>
+public readonly record struct QueuedOrder(Commands.CommandType Type, int TargetId, FixVec2 TargetPos);
 
 /// <summary>
 /// One object on the map: unit, building or resource node. Kept as a plain class with
@@ -51,6 +58,10 @@ public sealed class Entity
     public int LastAttackTick { get; internal set; } = -1000;
     public int LastAttackTargetId { get; internal set; }
     public FixVec2 Facing { get; internal set; } = new(Fix.One, Fix.Zero);
+    /// <summary>Orders to run once the current one is done, oldest first.</summary>
+    public List<QueuedOrder> OrderQueue { get; } = new();
+    /// <summary>The other end of a patrol.</summary>
+    public FixVec2 PatrolFrom { get; internal set; }
 
     // Building state --------------------------------------------------------------------
     public int TileX { get; internal set; }

@@ -16,6 +16,7 @@ public sealed partial class Simulation
         var def = UnitDef(u);
         if (u.AttackCooldown > 0) u.AttackCooldown--;
         if (u.RepathCooldown > 0) u.RepathCooldown--;
+        if (u.Order == OrderKind.Idle && u.OrderQueue.Count > 0) StartNextQueued(u);
 
         switch (u.Order)
         {
@@ -28,6 +29,8 @@ public sealed partial class Simulation
             case OrderKind.Gather: UpdateGather(u, def); break;
             case OrderKind.ReturnCargo: UpdateReturnCargo(u, def); break;
             case OrderKind.Build: UpdateBuild(u, def); break;
+            case OrderKind.Patrol: UpdatePatrol(u, def); break;
+            case OrderKind.Repair: UpdateRepair(u, def); break;
         }
     }
 
@@ -72,6 +75,33 @@ public sealed partial class Simulation
         }
         if (u.Path.Count == 0 && u.RepathCooldown == 0) RequestPath(u, u.TargetPos, 0);
         if (FollowPath(u, def, u.TargetPos)) ResetOrderKeepCargo(u);
+    }
+
+    /// <summary>Attack-move to TargetPos, then turn around towards PatrolFrom, forever.</summary>
+    private void UpdatePatrol(Entity u, UnitDef def)
+    {
+        var target = Get(u.TargetId);
+        if (target == null && def.Damage > 0 && (Tick + u.Id) % AcquireIntervalTicks == 0)
+        {
+            target = FindNearestEnemy(u, Fix.FromInt(def.SightTiles));
+            u.TargetId = target?.Id ?? 0;
+        }
+        if (target != null)
+        {
+            if (!EngageTarget(u, def, target))
+            {
+                u.TargetId = 0;
+                RequestPath(u, u.TargetPos, 0);
+            }
+            return;
+        }
+        if (u.Path.Count == 0 && u.RepathCooldown == 0) RequestPath(u, u.TargetPos, 0);
+        if (!FollowPath(u, def, u.TargetPos)) return;
+        var back = u.PatrolFrom;
+        u.PatrolFrom = u.TargetPos;
+        u.TargetPos = back;
+        RequestPath(u, back, 0);
+        u.RepathCooldown = ChaseRepathTicks;
     }
 
     private void UpdateAttack(Entity u, UnitDef def)
@@ -330,7 +360,7 @@ public sealed partial class Simulation
         var site = Get(u.TargetId);
         if (site == null || site.Owner != u.Owner || site.IsComplete)
         {
-            if (site != null && site.IsComplete && BuildingDef(site).IsFarm && def.CanGather && IsGatherable(u, site))
+            if (site != null && site.IsComplete && BuildingDef(site).IsFarm && def.CanGather && IsGatherable(u, site) && u.OrderQueue.Count == 0)
                 StartGather(u, site);
             else
                 ResetOrderKeepCargo(u);
@@ -357,6 +387,33 @@ public sealed partial class Simulation
             site.Hp = System.Math.Max(site.Hp, bdef.Hp);
             Events.Add(new SimEvent(SimEventType.BuildingCompleted, site.Id, site.Owner, Tick));
         }
+    }
+
+    /// <summary>Restores a damaged building at construction pace; a full repair costs half its materials.</summary>
+    private void UpdateRepair(Entity u, UnitDef def)
+    {
+        var b = Get(u.TargetId);
+        if (b == null || b.Owner != u.Owner || !b.IsComplete || b.Hp >= BuildingDef(b).Hp) { ResetOrderKeepCargo(u); return; }
+        if (!InRange(u, def.Radius, b, InteractSlack))
+        {
+            if (u.Path.Count == 0 && u.RepathCooldown == 0) { RequestPath(u, b.Position, b.Id); u.RepathCooldown = ChaseRepathTicks; }
+            FollowPath(u, def, b.Position);
+            return;
+        }
+        u.Path.Clear();
+        Face(u, b.Position);
+        var bdef = BuildingDef(b);
+        int hp = System.Math.Max(1, bdef.Hp / bdef.BuildTicks);
+        var cost = Fix.Ratio(bdef.Cost.Materials * hp, 2 * bdef.Hp);
+        var player = _players[u.Owner];
+        if (player.Materials < cost)
+        {
+            Events.Add(new SimEvent(SimEventType.NotEnoughResources, b.Id, u.Owner, Tick));
+            ResetOrderKeepCargo(u);
+            return;
+        }
+        player.Materials -= cost;
+        b.Hp = System.Math.Min(bdef.Hp, b.Hp + hp);
     }
 
     // Geometry -----------------------------------------------------------------------------------------

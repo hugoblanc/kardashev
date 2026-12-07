@@ -3,23 +3,25 @@ using Godot;
 
 namespace Kardashev.Client.Ui;
 
-/// <summary>A square HUD action: icon, hotkey letter, optional cost line, tooltip.</summary>
+/// <summary>A square HUD action at a <see cref="CommandGrid"/> slot: icon, key letter, optional cost line, tooltip.</summary>
 public sealed partial class CommandButton : Button
 {
-    public Key Hotkey { get; }
-    public Action OnUse { get; }
+    /// <summary>Grid slot, or -1 for a button without a key.</summary>
+    public int Slot { get; }
+    /// <summary>Called with true when Shift is held (train five, keep the mode).</summary>
+    public Action<bool> OnUse { get; }
     public Func<string?>? Blocker { get; set; }
     private readonly RichTextLabel _cost;
 
-    public CommandButton(Texture2D? icon, string glyph, Key hotkey, string cost, string tooltip, Action onUse)
+    public CommandButton(Texture2D? icon, string glyph, int slot, string cost, string tooltip, Action<bool> onUse, string? keyLabel = null)
     {
-        Hotkey = hotkey;
+        Slot = slot;
         OnUse = onUse;
-        CustomMinimumSize = new Vector2(60, 60);
+        CustomMinimumSize = CommandGrid.ButtonSize;
         TooltipText = tooltip;
         FocusMode = FocusModeEnum.None;
         ClipContents = true;
-        Pressed += () => OnUse();
+        Pressed += () => OnUse(Input.IsKeyPressed(Key.Shift));
 
         if (icon != null)
         {
@@ -29,12 +31,12 @@ public sealed partial class CommandButton : Button
                 MouseFilter = MouseFilterEnum.Ignore,
             };
             tr.SetAnchorsPreset(LayoutPreset.FullRect);
-            tr.OffsetLeft = 6; tr.OffsetRight = -6; tr.OffsetTop = 2; tr.OffsetBottom = cost.Length > 0 ? -14 : -4;
+            tr.OffsetLeft = 5; tr.OffsetRight = -5; tr.OffsetTop = 3; tr.OffsetBottom = cost.Length > 0 ? -13 : -4;
             AddChild(tr);
         }
         else
         {
-            var g = UiTheme.Label(glyph, 24, UiTheme.Text, true);
+            var g = UiTheme.Label(glyph, 22, UiTheme.Text, true);
             g.HorizontalAlignment = HorizontalAlignment.Center;
             g.VerticalAlignment = VerticalAlignment.Center;
             g.SetAnchorsPreset(LayoutPreset.FullRect);
@@ -42,9 +44,10 @@ public sealed partial class CommandButton : Button
             AddChild(g);
         }
 
-        if (hotkey != Key.None)
+        keyLabel ??= CommandGrid.Label(slot);
+        if (keyLabel.Length > 0)
         {
-            var hk = UiTheme.Label(hotkey == Key.Escape ? "Échap" : OS.GetKeycodeString(hotkey), 12, UiTheme.Accent, true);
+            var hk = UiTheme.Label(keyLabel, 12, UiTheme.Accent, true);
             hk.Position = new Vector2(5, 2);
             hk.MouseFilter = MouseFilterEnum.Ignore;
             AddChild(hk);
@@ -52,10 +55,10 @@ public sealed partial class CommandButton : Button
 
         // Cost line in BBCode: each amount in the colour of its resource in the top bar.
         _cost = new RichTextLabel { BbcodeEnabled = true, Text = $"[center]{cost}[/center]", ScrollActive = false, FitContent = false, AutowrapMode = TextServer.AutowrapMode.Off };
-        _cost.AddThemeFontSizeOverride("normal_font_size", 11);
+        _cost.AddThemeFontSizeOverride("normal_font_size", 10);
         _cost.AddThemeFontOverride("normal_font", UiTheme.Bold);
         _cost.SetAnchorsPreset(LayoutPreset.BottomWide);
-        _cost.OffsetTop = -16;
+        _cost.OffsetTop = -15;
         _cost.OffsetBottom = 0;
         _cost.MouseFilter = MouseFilterEnum.Ignore;
         AddChild(_cost);

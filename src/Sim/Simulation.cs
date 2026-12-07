@@ -342,6 +342,9 @@ public sealed partial class Simulation
             h.Add(e.Position.X.Raw); h.Add(e.Position.Y.Raw); h.Add(e.Hp);
             h.Add((int)e.Order); h.Add(e.TargetId); h.Add(e.CarryAmount.Raw); h.Add(e.Amount);
             h.Add(e.BuildProgress.Raw); h.Add(e.ProductionProgress.Raw); h.Add(e.ProductionQueue.Count);
+            h.Add(e.OrderQueue.Count);
+            foreach (var q in e.OrderQueue) { h.Add((int)q.Type); h.Add(q.TargetId); h.Add(q.TargetPos.X.Raw); h.Add(q.TargetPos.Y.Raw); }
+            h.Add(e.PatrolFrom.X.Raw); h.Add(e.PatrolFrom.Y.Raw);
         }
         HashSystems(ref h);
         return h.Value;

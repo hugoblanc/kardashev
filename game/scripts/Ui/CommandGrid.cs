@@ -1,0 +1,59 @@
+using System.Collections.Generic;
+using Godot;
+
+namespace Kardashev.Client.Ui;
+
+/// <summary>
+/// The command panel, keyed by physical position like the keyboard under the left hand:
+/// row 1 = Q W E R T Y, row 2 = A S D F G H, row 3 = Z X C V B N on QWERTY
+/// (A Z E R T Y / Q S D F G H / W X C V B N on AZERTY).
+/// Rows 1 and 2 hold constructions and production, row 3 the unit orders, drawn apart.
+/// Every button sits at the slot of its key, and the label shows the key of the player's own layout.
+/// </summary>
+public static class CommandGrid
+{
+    public const int Columns = 6;
+    public const int Slots = 18;
+    /// <summary>First slot of the unit orders row.</summary>
+    public const int OrdersRow = 12;
+    public static readonly Vector2 ButtonSize = new(54, 52);
+    public const int Gap = 5;
+
+    public static readonly Key[] PhysicalKeys =
+    [
+        Key.Q, Key.W, Key.E, Key.R, Key.T, Key.Y,
+        Key.A, Key.S, Key.D, Key.F, Key.G, Key.H,
+        Key.Z, Key.X, Key.C, Key.V, Key.B, Key.N,
+    ];
+
+    // Unit orders live on the bottom row: it holds no camera pan key, so an army never steals the pan keys.
+    public const int AttackMoveSlot = 12;
+    public const int StopSlot = 13;
+    public const int PatrolSlot = 14;
+    public const int CancelTrainSlot = 10;
+
+    /// <summary>Building or unit key -> slot. Economy and energy on row 1, the rest on row 2; trained units from the first slot.</summary>
+    public static readonly Dictionary<string, int> SlotOf = new()
+    {
+        ["housing"] = 0, ["farm"] = 1, ["mine"] = 2, ["thermal"] = 3, ["solar"] = 4, ["fusion"] = 5,
+        ["business"] = 6, ["barracks"] = 7, ["factory"] = 8, ["spaceport"] = 9, ["hq"] = 10,
+        ["worker"] = 0, ["infantry"] = 0, ["tank"] = 0, ["drone"] = 1, ["artillery"] = 2,
+    };
+
+    /// <summary>The key printed on the slot, in the player's keyboard layout.</summary>
+    public static string Label(int slot)
+    {
+        if (slot < 0 || slot >= Slots) return "";
+        var logical = DisplayServer.KeyboardGetKeycodeFromPhysical(PhysicalKeys[slot]);
+        return OS.GetKeycodeString(logical == Key.None ? PhysicalKeys[slot] : logical);
+    }
+
+    /// <summary>Slot of a key press, or -1.</summary>
+    public static int SlotOfEvent(InputEventKey key)
+    {
+        var phys = key.PhysicalKeycode != Key.None ? key.PhysicalKeycode : key.Keycode;
+        return System.Array.IndexOf(PhysicalKeys, phys);
+    }
+
+    public static bool IsSlotKey(Key physical) => System.Array.IndexOf(PhysicalKeys, physical) >= 0;
+}
