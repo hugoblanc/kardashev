@@ -63,11 +63,17 @@ public sealed partial class Hud : Control
         BuildBottom(world, camera);
         BuildMessages();
         BuildIdleButtons();
+        BuildTopColumn();
         BuildPauseBanner();
+        BuildGovernment(icons);
+        BuildGovernmentButton();
+        BuildGuide();
         input.HotkeyHandler = TryHotkey;
         input.SlotInUse = physical => _buttons.Any(b => b.Slot >= 0 && CommandGrid.PhysicalKeys[b.Slot] == physical);
         input.Message += ShowMessage;
         input.HelpToggled += ToggleHelp;
+        input.GovernmentToggled += ToggleGovernment;
+        input.CloseOverlay = CloseOverlay;
     }
 
     // Layout -------------------------------------------------------------------------------------
@@ -94,7 +100,7 @@ public sealed partial class Hud : Control
         AddChild(holder);
 
         var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 18);
+        row.AddThemeConstantOverride("separation", 14);
         bar.AddChild(row);
         (_food, _foodBox) = Resource(row, "Nourriture", UiTheme.Food);
         (_materials, _materialsBox) = Resource(row, "Matériaux", UiTheme.Materials);
@@ -106,6 +112,7 @@ public sealed partial class Hud : Control
         row.AddChild(climate);
         climate.Init(_sim, _player, this);
         row.AddChild(Separator());
+        AddSystemsToTopBar(row);
         _clock = UiTheme.Label("00:00", 16, UiTheme.Text, true);
         row.AddChild(_clock);
         _speed = UiTheme.Label("", 13, UiTheme.Accent, true);
@@ -238,11 +245,7 @@ public sealed partial class Hud : Control
 
     private void BuildPauseBanner()
     {
-        var holder = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
-        holder.SetAnchorsPreset(LayoutPreset.TopWide);
-        holder.OffsetTop = 64;
-        holder.OffsetBottom = 120;
-        var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
+        var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
         var st = UiTheme.Panel(8);
         st.ContentMarginLeft = st.ContentMarginRight = 26;
         st.ContentMarginTop = st.ContentMarginBottom = 8;
@@ -257,14 +260,14 @@ public sealed partial class Hud : Control
         sub.HorizontalAlignment = HorizontalAlignment.Center;
         col.AddChild(sub);
         panel.AddChild(col);
-        holder.AddChild(panel);
-        holder.Visible = false;
-        AddChild(holder);
-        _pauseBanner = holder;
+        panel.Visible = false;
+        _topColumn.AddChild(panel);
+        _pauseBanner = panel;
     }
 
     private void ToggleHelp()
     {
+        _government.Visible = false;
         if (_help != null) { _help.Visible = !_help.Visible; return; }
         var holder = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
         holder.SetAnchorsPreset(LayoutPreset.FullRect);
@@ -324,6 +327,7 @@ public sealed partial class Hud : Control
         ("Clic molette", "Faire glisser la carte"),
         ("Clic droit minicarte", "Déplacement, ou l'ordre du mode attaque ou patrouille"),
         ("F3", "Pause (solo)"),
+        ("F4", "Gouvernement : décrets, génie"),
         ("+ / - (AZERTY : = / ))", "Vitesse du jeu (solo)"),
         (CommandGrid.Label(CommandGrid.RepairSlot) + " puis clic", "Réparer (ou clic droit sur un bâtiment endommagé)"),
         ("Bouton en haut à gauche", "Ouvrier inactif (double-clic : tous)"),
@@ -349,6 +353,7 @@ public sealed partial class Hud : Control
         _refreshInfo?.Invoke();
         foreach (var b in _buttons) b.Refresh();
         UpdateIdleButtons();
+        UpdateSystemsUi();
         _pauseBanner.Visible = _driver.Paused;
         _rates.Sample(_sim, _player);
         _tooltipTimer -= delta;
@@ -363,6 +368,8 @@ public sealed partial class Hud : Control
             SetTip(_creditsBox, hovered, tips.Credits);
             SetTip(_popBox, hovered, tips.Population);
             SetTip(_energyBox, hovered, tips.Energy);
+            SetTip(_cohesionBox, hovered, CohesionTip);
+            SetTip(_kardashevBox, hovered, KardashevTip);
         }
         FadeMessages(delta);
     }
@@ -390,10 +397,11 @@ public sealed partial class Hud : Control
         foreach (var e in _input.SelectedEntities)
         {
             sb.Append(e.Id).Append(e.IsComplete ? 'c' : 'u');
-            if (e.Kind == EntityKind.Building) sb.Append('q').Append(e.ProductionQueue.Count).Append(string.Join(",", e.ProductionQueue));
+            if (e.Kind == EntityKind.Building && e.Owner == _player)
+                sb.Append('q').Append(string.Join(",", e.ProductionQueue)).Append('r').Append(string.Join(",", e.ResearchQueue));
             sb.Append(';');
         }
-        return sb.ToString();
+        return sb.Append(SystemsSignature()).ToString();
     }
 
     // Info panel ------------------------------------------------------------------------------------
@@ -405,7 +413,7 @@ public sealed partial class Hud : Control
         var list = _input.SelectedEntities.ToList();
         if (list.Count == 0)
         {
-            var hint = UiTheme.Label("Clic gauche pour sélectionner, glisser pour un groupe. Clic droit pour donner un ordre.\nMaj + clic droit : ajouter des points de passage. A + clic : attaque-déplacement.\nPoint : ouvrier inactif   H : Centre de gouvernement   Ctrl + 1..9 : groupe   F1 : tous les raccourcis", 14, UiTheme.TextDim);
+            var hint = UiTheme.Label("Clic gauche pour sélectionner, glisser pour un groupe. Clic droit pour donner un ordre.\nMaj + clic droit : ajouter des points de passage. A + clic : attaque-déplacement.\nPoint : ouvrier inactif   H : Centre de gouvernement   F4 : Gouvernement   F1 : tous les raccourcis", 14, UiTheme.TextDim);
             _info.AddChild(hint);
             return;
         }
@@ -455,40 +463,55 @@ public sealed partial class Hud : Control
         var details = UiTheme.Label("", 13, UiTheme.TextDim);
         col.AddChild(details);
 
-        HBoxContainer? queue = null;
-        ColorRect? firstFill = null;
-        Label? queueLabel = null;
-        if (e.Kind == EntityKind.Building && e.Owner == _player && e.ProductionQueue.Count > 0)
+        RichTextLabel? checklist = null;
+        Label? planetary = null;
+        bool ownSpaceport = e.Kind == EntityKind.Building && e.Owner == _player && key == _sim.Content.Rules.SpaceportKey && e.IsComplete;
+        if (ownSpaceport)
         {
-            queue = new HBoxContainer();
-            queue.AddThemeConstantOverride("separation", 6);
-            _info.AddChild(queue);
-            for (int i = 0; i < e.ProductionQueue.Count; i++)
+            // Both wrap: a long line must never widen the info panel and push the command grid.
+            checklist = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = MouseFilterEnum.Ignore };
+            checklist.AddThemeFontSizeOverride("normal_font_size", 13);
+            col.AddChild(checklist);
+            planetary = UiTheme.Label("", 13, UiTheme.Text);
+            planetary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            col.AddChild(planetary);
+        }
+
+        // Production and research queues side by side: one row keeps the panel within its height.
+        var queues = new List<QueueView>();
+        if (e.Kind == EntityKind.Building && e.Owner == _player && (e.ProductionQueue.Count > 0 || e.ResearchQueue.Count > 0))
+        {
+            var row2 = new HBoxContainer();
+            row2.AddThemeConstantOverride("separation", 6);
+            _info.AddChild(row2);
+            bool both = e.ProductionQueue.Count > 0 && e.ResearchQueue.Count > 0;
+            if (e.ProductionQueue.Count > 0)
             {
-                var unit = _sim.Content.Units[e.ProductionQueue[i]];
-                var slot = new Button { CustomMinimumSize = new Vector2(46, 46), FocusMode = FocusModeEnum.None, TooltipText = $"{unit.Name}\nClic : annuler (remboursé)" };
-                if (i == 0)
+                var items = e.ProductionQueue.Select(u => _sim.Content.Units[u]).Select(u => ((Texture2D?)_icons.Get(u.Key, _player), (Control?)null, $"{u.Name}\nClic : annuler (remboursé)")).ToList();
+                int id = e.Id;
+                queues.Add(AddQueue(row2, items, i => _input.CancelTrainAt(id, i), !both, cur =>
                 {
-                    // The unit in training: its progress fills the slot from the bottom.
-                    var fill = new ColorRect { Color = new Color(UiTheme.Accent, 0.30f), MouseFilter = MouseFilterEnum.Ignore };
-                    fill.SetAnchorsPreset(LayoutPreset.BottomWide);
-                    fill.OffsetLeft = 3; fill.OffsetRight = -3; fill.OffsetBottom = -3; fill.OffsetTop = -3;
-                    slot.AddChild(fill);
-                    firstFill = fill;
-                }
-                var tr = new TextureRect { Texture = _icons.Get(unit.Key, _player), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore };
-                tr.SetAnchorsPreset(LayoutPreset.FullRect);
-                slot.AddChild(tr);
-                int id = e.Id, index = i;
-                slot.Pressed += () => _input.CancelTrainAt(id, index);
-                queue.AddChild(slot);
+                    if (cur.ProductionQueue.Count == 0) return (false, 0f, "");
+                    var unit = _sim.Content.Units[cur.ProductionQueue[0]];
+                    float frac = Mathf.Clamp(SimBridge.ToFloat(cur.ProductionProgress) / unit.TrainTicks, 0f, 1f);
+                    int left = (int)Mathf.Ceil((1 - frac) * unit.TrainTicks / Simulation.TicksPerSecond);
+                    return (cur.ProductionQueue.Count > 0, frac, $"{unit.Name} : {left} s   ({cur.ProductionQueue.Count}/{Simulation.MaxQueue})");
+                }));
             }
-            var prog = Bar(UiTheme.Accent, 160);
-            prog.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            queue.AddChild(prog);
-            queueLabel = UiTheme.Label("", 13, UiTheme.TextDim);
-            queueLabel.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            queue.AddChild(queueLabel);
+            if (both) row2.AddChild(new ColorRect { Color = new Color(1, 1, 1, 0.12f), CustomMinimumSize = new Vector2(1, 40), SizeFlagsVertical = SizeFlags.ShrinkCenter });
+            if (e.ResearchQueue.Count > 0)
+            {
+                var items = e.ResearchQueue.Select(t => { var (icon, art) = TechArt(t); return (icon, art, $"{_sim.Content.Techs[t].Name}\nClic : annuler (remboursé)"); }).ToList();
+                int id = e.Id;
+                queues.Add(AddQueue(row2, items, i => _input.CancelResearchAt(id, i), !both, cur =>
+                {
+                    if (cur.ResearchQueue.Count == 0) return (false, 0f, "");
+                    var tech = _sim.Content.Techs[cur.ResearchQueue[0]];
+                    float frac = Mathf.Clamp(SimBridge.ToFloat(cur.ResearchProgress) / tech.ResearchTicks, 0f, 1f);
+                    int left = (int)Mathf.Ceil((1 - frac) * tech.ResearchTicks / Simulation.TicksPerSecond);
+                    return (true, frac, $"{tech.Name} : {left} s");
+                }));
+            }
         }
 
         int entityId = e.Id;
@@ -502,20 +525,70 @@ public sealed partial class Hud : Control
                 hpText.Text = $"{cur.Hp} / {maxHp}";
             }
             details.Text = Details(cur);
-            if (queue != null && cur.ProductionQueue.Count > 0)
+            foreach (var q in queues) q.Refresh(cur);
+            if (checklist != null && planetary != null)
             {
-                var unit = _sim.Content.Units[cur.ProductionQueue[0]];
-                float frac = Mathf.Clamp(SimBridge.ToFloat(cur.ProductionProgress) / unit.TrainTicks, 0f, 1f);
-                ((ProgressBar)queue.GetChild(queue.GetChildCount() - 2)).Value = 100.0 * frac;
-                if (firstFill != null) firstFill.OffsetTop = -3 - 40 * frac;
-                if (queueLabel != null)
-                {
-                    int left = (int)Mathf.Ceil((1 - frac) * unit.TrainTicks / Simulation.TicksPerSecond);
-                    queueLabel.Text = $"{unit.Name} : {left} s   ({cur.ProductionQueue.Count}/{Simulation.MaxQueue})";
-                }
+                // RichTextLabel parses its text again on every assignment, even an identical one.
+                string bbcode = ChecklistBbcode();
+                if (checklist.Text != bbcode) checklist.Text = bbcode;
+                planetary.Text = GovernmentPanel.PlanetaryStatus(_sim, _player);
+                planetary.AddThemeColorOverride("font_color", _sim.Players[_player].PlanetaryActive ? UiTheme.Accent : UiTheme.Text);
             }
         };
         _refreshInfo();
+    }
+
+    /// <summary>A queue of the info panel: its slots, the fill of the one under way, an optional bar and a label.</summary>
+    private sealed record QueueView(Action<Entity> Refresh);
+
+    /// <summary>
+    /// One queue as clickable slots (a click cancels that item, refunded). <paramref name="progress"/> gives,
+    /// for the current entity, whether the queue still runs, the progress of its first item and the label.
+    /// </summary>
+    private QueueView AddQueue(HBoxContainer into, List<(Texture2D? Icon, Control? Art, string Tooltip)> items, Action<int> cancelAt, bool withBar,
+                               Func<Entity, (bool Running, float Progress, string Label)> progress)
+    {
+        ColorRect? firstFill = null;
+        for (int i = 0; i < items.Count; i++)
+        {
+            var (icon, art, tooltip) = items[i];
+            var slot = new Button { CustomMinimumSize = new Vector2(46, 46), FocusMode = FocusModeEnum.None, TooltipText = tooltip };
+            if (i == 0)
+            {
+                // The item under way: its progress fills the slot from the bottom.
+                var fill = new ColorRect { Color = new Color(UiTheme.Accent, 0.30f), MouseFilter = MouseFilterEnum.Ignore };
+                fill.SetAnchorsPreset(LayoutPreset.BottomWide);
+                fill.OffsetLeft = 3; fill.OffsetRight = -3; fill.OffsetBottom = -3; fill.OffsetTop = -3;
+                slot.AddChild(fill);
+                firstFill = fill;
+            }
+            Control content = art ?? new TextureRect { Texture = icon, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered };
+            content.MouseFilter = MouseFilterEnum.Ignore;
+            content.SetAnchorsPreset(LayoutPreset.FullRect);
+            if (art != null) { content.OffsetLeft = content.OffsetTop = 6; content.OffsetRight = content.OffsetBottom = -6; }
+            slot.AddChild(content);
+            int index = i;
+            slot.Pressed += () => cancelAt(index);
+            into.AddChild(slot);
+        }
+        ProgressBar? bar = null;
+        if (withBar)
+        {
+            bar = Bar(UiTheme.Accent, 160);
+            bar.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            into.AddChild(bar);
+        }
+        var label = UiTheme.Label("", 13, UiTheme.TextDim);
+        label.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        into.AddChild(label);
+        return new QueueView(cur =>
+        {
+            var (running, frac, text) = progress(cur);
+            if (!running) return;
+            if (bar != null) bar.Value = 100.0 * frac;
+            if (firstFill != null) firstFill.OffsetTop = -3 - 40 * frac;
+            label.Text = text;
+        });
     }
 
     private string Details(Entity e)
@@ -640,6 +713,7 @@ public sealed partial class Hud : Control
         if (units.Count == 0 && buildings.Count > 0 && buildings.All(b => b.DefIndex == buildings[0].DefIndex))
         {
             var bdef = _sim.BuildingDef(buildings[0]);
+            AddResearchButtons(grid, buildings);
             foreach (var key in bdef.Trains)
             {
                 var u = _sim.Content.Units[key];
@@ -648,7 +722,7 @@ public sealed partial class Hud : Control
                 {
                     Blocker = () => !buildings.Any(b => b.IsComplete) ? "Bâtiment en construction" : buildings.All(b => b.ProductionQueue.Count >= Simulation.MaxQueue) ? "File pleine"
                         : !me.CanAfford(u.Cost) ? "Ressources insuffisantes" : null,
-                    Badge = () => buildings.Sum(b => b.ProductionQueue.Count(q => q == u.Index)),
+                    Badge = () => buildings.Sum(b => b.ProductionQueue.Count(q => q == u.Index)) is > 0 and var n ? n.ToString() : "",
                 };
             }
             if (buildings.Count == 1 && buildings[0].ProductionQueue.Count > 0)
@@ -743,6 +817,8 @@ public sealed partial class Hud : Control
     {
         int slot = CommandGrid.SlotOfEvent(key);
         if (slot < 0) return false;
+        // A held key repeats: holding it must not queue five paid orders.
+        if (key.Echo) return _buttons.Any(b => b.Slot == slot);
         foreach (var b in _buttons)
         {
             if (b.Slot != slot) continue;
@@ -778,6 +854,7 @@ public sealed partial class Hud : Control
             }
         }
         var me = _sim.Players[_player];
+        foreach (var ev in events) HandleSystemsEvent(ev);
         if (me.EnergyConsumed > me.EnergyProduced) ShowMessage("Déficit d'énergie : la production ralentit", 30);
     }
 
@@ -794,7 +871,7 @@ public sealed partial class Hud : Control
         ShowMessage("Nous sommes attaqués !  Clic ou Origine : y aller", 20, () => _input.JumpToLastAlert());
     }
 
-    private void ShowMessage(string text, double throttleSeconds, Action? onClick = null)
+    private void ShowMessage(string text, double throttleSeconds, Action? onClick = null, Color? color = null)
     {
         double now = Time.GetTicksMsec() / 1000.0;
         if (_messageThrottle.TryGetValue(text, out var last) && now - last < throttleSeconds) return;
@@ -809,7 +886,7 @@ public sealed partial class Hud : Control
         st.ContentMarginTop = st.ContentMarginBottom = 5;
         st.ContentMarginLeft = st.ContentMarginRight = 14;
         panel.AddThemeStyleboxOverride("panel", st);
-        var l = UiTheme.Label(text, 15, text.Contains("attaqués") || text.Contains("insuffisantes") || text.Contains("Déficit") || text.Contains("maximale") || text.Contains("impossible") ? new Color(1f, 0.7f, 0.6f) : UiTheme.Text);
+        var l = UiTheme.Label(text, 15, color ?? (text.Contains("attaqués") || text.Contains("insuffisantes") || text.Contains("Déficit") || text.Contains("maximale") || text.Contains("impossible") ? new Color(1f, 0.7f, 0.6f) : UiTheme.Text));
         l.HorizontalAlignment = HorizontalAlignment.Center;
         panel.AddChild(l);
         panel.SetMeta("born", now);

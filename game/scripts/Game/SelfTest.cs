@@ -71,18 +71,144 @@ public sealed partial class SelfTest : Node
         await PickingThroughOverlays(hq, node);
         await RepairFlow(workers[3]);
         await CameraAndTime(workers[4], hq);
+        await Research(hq);
+        await Government();
+        await Spaceport(hq);
         await EdgeScrolling();
         await MinimapDrag(workers[0], hq);
         await DeleteKey(workers[0]);
 
-        // Leave the HQ selected with its queue: that is the main screenshot.
+        // Leave the HQ selected with its queues: that is the main screenshot.
         Key(Godot.Key.H);
         Move(new Vector2(700, 300));
         await Frames(40);
+        Save(_screenshot);
+
+        await PlanetaryRace(hq);
         string report = $"AUTOTEST {_checks - _failures.Count}/{_checks} OK" + (_failures.Count > 0 ? "\nÉCHECS :\n - " + string.Join("\n - ", _failures) : "");
         GD.Print(report);
-        Save(_screenshot);
         GetTree().Quit(_failures.Count == 0 ? 0 : 1);
+    }
+
+    private PlayerState Me => Sim.Players[MatchScene.LocalPlayer];
+
+    private CommandButton? Slot(int slot) => Hud.Buttons.FirstOrDefault(b => b.Slot == slot);
+
+    /// <summary>Research at the headquarters: key, greyed while running, a click on the queue cancels that one only.</summary>
+    private async Task Research(Entity hq)
+    {
+        Key(Godot.Key.Escape);
+        Key(Godot.Key.H);
+        await Frames(3);
+        var solar = Sim.Content.Techs["solar_learning"];
+        var agro = Sim.Content.Techs["agroecology"];
+        int solarSlot = CommandGrid.TechSlotOf[solar.Key], agroSlot = CommandGrid.TechSlotOf[agro.Key];
+        var button = Slot(solarSlot);
+        Check(button != null && !button.Disabled && button.CurrentTooltip.Contains(solar.Name) && button.CurrentTooltip.Contains("Vertueux") && button.CurrentTooltip.Contains("Durée : 45 s"),
+              $"Centre de gouvernement : bouton de recherche « {solar.Name} » (nom, tag, durée)");
+        Key(CommandGrid.PhysicalKeys[solarSlot]);
+        await Ticks(2);
+        await Frames(2);
+        Check(hq.ResearchQueue.FirstOrDefault(-1) == solar.Index, $"{CommandGrid.Label(solarSlot)} : lance la recherche");
+        button = Slot(solarSlot);
+        Check(button != null && button.Disabled && button.CurrentTooltip.Contains("déjà en cours"), "bouton grisé pendant la recherche, raison en infobulle");
+        Check(Slot(CommandGrid.CancelResearchSlot) != null, "bouton d'annulation de la recherche");
+
+        Key(CommandGrid.PhysicalKeys[agroSlot]);
+        await Ticks(2);
+        await Frames(3);
+        Check(hq.ResearchQueue.SequenceEqual(new[] { solar.Index, agro.Index }), "deuxième recherche en file");
+        var credits = Me.Credits;
+        var first = FindButton(Hud, b => b.TooltipText.StartsWith(solar.Name) && b.TooltipText.Contains("annuler"), 0);
+        if (first != null) Click(first.GetGlobalRect().GetCenter());
+        await Ticks(2);
+        Check(hq.ResearchQueue.SequenceEqual(new[] { agro.Index }) && Me.Credits >= credits + Kardashev.Sim.Math.Fix.FromInt(Sim.TechCost(MatchScene.LocalPlayer, solar).Credits), $"clic sur la recherche en cours : annulée et remboursée, la suivante reste ({hq.ResearchQueue.Count})");
+        Key(CommandGrid.PhysicalKeys[solarSlot]);
+        await Frames(4);
+        if (Slot(CommandGrid.TechSlotOf["fracking"]) is { } fracking)
+        {
+            var at = fracking.GetGlobalRect().GetCenter();
+            Move(at + new Vector2(-2, 0));
+            Move(at);
+            await ToSignal(GetTree().CreateTimer(0.9), SceneTreeTimer.SignalName.Timeout);
+        }
+        Save(Shot("recherche"));
+        Move(new Vector2(700, 300));
+    }
+
+    /// <summary>The Government panel: button and F4, a decree adopted by a click, its delay, Escape.</summary>
+    private async Task Government()
+    {
+        Click(Hud.GovernmentButton.GetGlobalRect().GetCenter());
+        await Frames(4);
+        Check(Hud.GovernmentVisible, "bouton Gouvernement : ouvre le panneau");
+        int tax = Sim.Content.Decrees.IndexOf("tax");
+        var progressive = Hud.Government.DecreeButtons[tax][1];
+        Click(progressive.GetGlobalRect().GetCenter());
+        await Ticks(2);
+        await Frames(3);
+        Check(Me.DecreeOption(tax) == 1, "clic sur Impôt progressif : décret adopté");
+        Check(Hud.Government.DecreeButtons[tax][2].Disabled && Sim.DecreeCooldownRemaining(MatchScene.LocalPlayer, tax) > 0, "délai : les autres options de la Fiscalité sont grisées");
+        Check(Hud.Government.HostButton.Visible && Hud.Government.HostButton.Disabled, "génie : bouton Accueillir grisé tant que la jauge n'est pas pleine");
+        Move(new Vector2(800, 870));
+        await Frames(10);
+        Save(Shot("gouvernement"));
+        Key(Godot.Key.Escape);
+        await Frames(2);
+        Check(!Hud.GovernmentVisible, "Échap : ferme le Gouvernement");
+        Key(Godot.Key.F4);
+        await Frames(2);
+        Check(Hud.GovernmentVisible, "F4 : ouvre le Gouvernement");
+        Key(Godot.Key.F4);
+        await Frames(2);
+        Check(!Hud.GovernmentVisible && Hud.GuideShown is { } g && g.Text.Contains("Base militaire"), $"Prochaine étape : construire la Base militaire ({Hud.GuideShown?.Text})");
+    }
+
+    /// <summary>Builds the chain up to the spaceport (rich start), then checks the Planetary project button and the guide.</summary>
+    private async Task Spaceport(Entity hq)
+    {
+        Key(Godot.Key.Escape);
+        await Frames(2);
+        _match.Driver.Speed = 20;
+        foreach (var key in new[] { "barracks", "factory", "spaceport" })
+        {
+            var def = Sim.Content.Buildings[key];
+            var builders = Own(e => e.Kind == EntityKind.Unit && Sim.UnitDef(e).CanBuild).Select(e => e.Id).ToArray();
+            var spot = OpenGround(hq, def.Size);
+            _match.Driver.Submit(Kardashev.Sim.Commands.Command.Build(MatchScene.LocalPlayer, builders, def.Index, spot.X, spot.Y));
+            await Until(() => Sim.HasCompletedBuilding(MatchScene.LocalPlayer, key), 3000, $"{def.Name} construit");
+        }
+        _match.Driver.Speed = 1;
+        var port = Own(e => e.Kind == EntityKind.Building && e.IsComplete && Sim.BuildingDef(e).Key == "spaceport").FirstOrDefault();
+        Check(port != null, "Centre spatial construit (départ riche)");
+        if (port == null) return;
+        In.Select(new[] { port.Id });
+        In.CenterOnSelection();
+        await Frames(4);
+        var planet = Slot(CommandGrid.PlanetarySlot);
+        string? blocker = Hud.PlanetaryButtonBlocker();
+        Check(planet != null && planet.Disabled && blocker == "Lanceurs réutilisables requis" && planet.CurrentTooltip.Contains("✗ Lanceurs réutilisables"),
+              $"Projet planétaire : grisé, bloqué par « {blocker} », checklist en infobulle");
+        Check(Hud.GuideShown is { } g && g.Text.Contains("Lanceurs réutilisables") && g.Text.Contains("Centre spatial"), $"Prochaine étape : rechercher Lanceurs réutilisables ({Hud.GuideShown?.Text})");
+        var launch = Slot(CommandGrid.TechSlotOf["launch"]);
+        Check(launch != null && launch.CurrentTooltip.Contains("0/3"), "Centre spatial : lancement de satellite, compteur 0/3");
+        if (planet != null)
+        {
+            var at = planet.GetGlobalRect().GetCenter();
+            Move(at + new Vector2(-2, 0));
+            Move(at);
+            await ToSignal(GetTree().CreateTimer(0.9), SceneTreeTimer.SignalName.Timeout);
+            Save(Shot("projet-planetaire"));
+        }
+        int launchers = Sim.Content.Techs.IndexOf("reusable_launchers");
+        Key(CommandGrid.PhysicalKeys[CommandGrid.TechSlotOf["reusable_launchers"]]);
+        await Ticks(2);
+        Check(port.ResearchQueue.FirstOrDefault(-1) == launchers, "Centre spatial : recherche Lanceurs réutilisables lancée");
+        Move(new Vector2(700, 300));
+        await Frames(10);
+        Check(Hud.GuideShown is { } g2 && g2.Text.Contains("satellites"), $"Prochaine étape : pendant la recherche, les lancements ({Hud.GuideShown?.Text})");
+        Key(Godot.Key.H);
+        await Frames(3);
     }
 
     private async Task Selection(List<Entity> workers)
@@ -469,6 +595,124 @@ public sealed partial class SelfTest : Node
         return (hq.TileX + 6, hq.TileY + 6);
     }
 
+    /// <summary>
+    /// Both players race to the Planetary project with plain commands, paid by the rich start: the opponent's
+    /// project must raise the red alert, ours the countdown, and ours, started first, must win the match.
+    /// </summary>
+    private async Task PlanetaryRace(Entity hq)
+    {
+        const int foe = 1;
+        int me = MatchScene.LocalPlayer;
+        var foeHq = Sim.Entities.First(e => e.Alive && e.Owner == foe && e.Kind == EntityKind.Building && Sim.BuildingDef(e).IsHeadquarters);
+        _match.Driver.Speed = 30;
+        // Clean power (fusion), so the shared climate stays below the floods while both players build.
+        var fusion = Sim.Content.Techs["fusion"];
+        Submit(Kardashev.Sim.Commands.Command.Research(me, hq.Id, fusion.Index));
+        Submit(Kardashev.Sim.Commands.Command.Research(foe, foeHq.Id, fusion.Index));
+        foreach (var key in new[] { "barracks", "factory", "spaceport" })
+        {
+            BuildFor(foe, foeHq, key, 1);
+            await Until(() => Sim.HasCompletedBuilding(foe, key), 4000, $"{key} adverse construit");
+        }
+        var launchers = Sim.Content.Techs["reusable_launchers"];
+        var launch = Sim.Content.Techs["launch"];
+        foreach (int p in new[] { me, foe })
+        {
+            var port = Spaceport(p);
+            if (port == null) continue;
+            if (!Sim.Players[p].HasTech(launchers.Index) && !port.ResearchQueue.Contains(launchers.Index)) Submit(Kardashev.Sim.Commands.Command.Research(p, port.Id, launchers.Index));
+            for (int i = 0; i < 3; i++) Submit(Kardashev.Sim.Commands.Command.Research(p, port.Id, launch.Index));
+        }
+        await Until(() => Sim.Players[me].HasTech(fusion.Index) && Sim.Players[foe].HasTech(fusion.Index), 6000, "Fusion compacte des deux côtés");
+        BuildFor(me, hq, "fusion", 4);
+        BuildFor(foe, foeHq, "fusion", 4);
+        var rules = Sim.Content.Rules;
+        bool Ready(int p) => Sim.Players[p].Launches >= rules.RequiredLaunches && Sim.Players[p].HasTech(launchers.Index) && Sim.Players[p].EnergyProduced >= rules.RequiredMegawatts;
+        await Until(() => Ready(me) && Ready(foe), 9000, "lancements, lanceurs et 400 MW des deux côtés");
+        await Until(() => Sim.Players[me].GeniusGauge.ToIntFloor() >= rules.GeniusGaugeMax && Sim.Players[foe].GeniusGauge.ToIntFloor() >= rules.GeniusGaugeMax, 9000, "jauges de génie pleines");
+        _match.Driver.Speed = 1;
+        Check(Sim.PlanetaryBlocker(me) == "Un génie doit être accueilli", $"Projet planétaire : il ne manque plus que le génie ({Sim.PlanetaryBlocker(me)})");
+        Click(Hud.GovernmentButton.GetGlobalRect().GetCenter());
+        await Frames(4);
+        Check(Hud.GovernmentVisible && !Hud.Government.HostButton.Disabled, $"génie prêt : bouton Accueillir actif ({Hud.GovernmentVisible}, {Hud.Government.HostButton.TooltipText})");
+        Click(Hud.Government.HostButton.GetGlobalRect().GetCenter());
+        Submit(Kardashev.Sim.Commands.Command.HostGenius(foe));
+        await Ticks(2);
+        Check(Sim.Players[me].GeniusHosted, "clic sur Accueillir : le génie rejoint le pays");
+        Key(Godot.Key.F4);
+
+        var ours = Spaceport(me);
+        if (ours == null) { Check(false, "Centre spatial du joueur toujours debout"); return; }
+        In.Select(new[] { ours.Id });
+        await Frames(3);
+        var planet = Slot(CommandGrid.PlanetarySlot);
+        Check(planet != null && !planet.Disabled && Hud.GuideShown?.Text.Contains("Lancez le Projet planétaire") == true,
+              $"Projet planétaire : bouton actif, la prochaine étape le dit ({Hud.GuideShown?.Text})");
+        Key(CommandGrid.PhysicalKeys[CommandGrid.PlanetarySlot]);
+        await Ticks(2);
+        Check(Sim.Players[me].PlanetaryActive, "touche du Projet planétaire : projet lancé");
+        await Ticks(60);
+        if (Spaceport(foe) is { } theirs) Submit(Kardashev.Sim.Commands.Command.StartPlanetaryProject(foe, theirs.Id));
+        await Ticks(3);
+        await Frames(10);
+        Check(Hud.CountdownsShown.Contains(me) && Hud.CountdownsShown.Contains(foe), $"comptes à rebours en haut : le nôtre et l'alerte adverse ({string.Join(",", Hud.CountdownsShown)})");
+        In.CenterOnSelection();
+        Move(new Vector2(700, 400));
+        await Frames(20);
+        Save(Shot("compte-a-rebours"));
+
+        _match.Driver.Speed = 30;
+        await Until(() => Sim.IsOver, 6000, "fin de la partie");
+        _match.Driver.Speed = 1;
+        await Frames(20);
+        Check(Sim.IsOver && Sim.Victory == Kardashev.Sim.VictoryKind.Planetary && Sim.WinningTeam == Me.Team, $"victoire planétaire ({Sim.Victory}, équipe {Sim.WinningTeam})");
+        Save(Shot("victoire-planetaire"));
+    }
+
+    private Entity? Spaceport(int player) =>
+        Sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.IsComplete && Sim.BuildingDef(e).Key == "spaceport");
+
+    private void Submit(Kardashev.Sim.Commands.Command c) => _match.Driver.Submit(c);
+
+    /// <summary>Orders <paramref name="count"/> buildings of a type for a player, shared between its builders (queued orders).</summary>
+    private void BuildFor(int player, Entity hq, string key, int count)
+    {
+        var def = Sim.Content.Buildings[key];
+        var builders = Sim.Entities.Where(e => e.Alive && e.Owner == player && e.Kind == EntityKind.Unit && Sim.UnitDef(e).CanBuild).Select(e => e.Id).ToArray();
+        if (builders.Length == 0) return;
+        var taken = new List<(int X, int Y)>();
+        for (int i = 0; i < count; i++)
+        {
+            var spot = OpenGround(hq, def.Size, player == MatchScene.LocalPlayer, taken);
+            taken.Add(spot);
+            var cmd = Kardashev.Sim.Commands.Command.Build(player, count == 1 ? builders : [builders[i % builders.Length]], def.Index, spot.X, spot.Y);
+            Submit(i < builders.Length ? cmd : cmd.AsQueued());
+        }
+    }
+
+    /// <summary>Waits for <paramref name="done"/>; a timeout fails with <paramref name="what"/> instead of a later, misleading check.</summary>
+    private async Task Until(System.Func<bool> done, int maxFrames, string what)
+    {
+        for (int i = 0; i < maxFrames && !done(); i++) await Frames(1);
+        if (!done()) Check(false, $"délai dépassé : {what}");
+    }
+
+    /// <summary>A free explored spot near the HQ with a one-tile margin, on screen or not (big buildings of the systems test).</summary>
+    private (int X, int Y) OpenGround(Entity hq, int size, bool explored = true, List<(int X, int Y)>? taken = null)
+    {
+        for (int r = 4; r < 30; r++)
+            for (int dy = -r; dy <= r; dy++)
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    if (System.Math.Max(System.Math.Abs(dx), System.Math.Abs(dy)) != r) continue;
+                    int x = hq.TileX + dx, y = hq.TileY + dy;
+                    if (taken != null && taken.Any(t => System.Math.Abs(t.X - x) <= size + 1 && System.Math.Abs(t.Y - y) <= size + 1)) continue;
+                    if (Sim.Map.CanPlace(x - 1, y - 1, size + 2) && (!explored || _match.World.Fog.IsExplored(x, y) && _match.World.Fog.IsExplored(x + size - 1, y + size - 1)))
+                        return (x, y);
+                }
+        return (hq.TileX + 8, hq.TileY + 8);
+    }
+
     private void Check(bool ok, string what)
     {
         _checks++;
@@ -594,7 +838,7 @@ public sealed partial class SelfTest : Node
         await Until(() => hq.ProductionQueue.Count > queued, 30);
         await Until(() => overlay.ActivePops > 0, 10);
         btn = Hud.Buttons.FirstOrDefault(b => b.Slot == 0) ?? btn; // the grid was rebuilt with the new queue
-        Check(overlay.ActivePops > 0 && btn.Badge?.Invoke() == hq.ProductionQueue.Count(q => q == hq.ProductionQueue[0]),
+        Check(overlay.ActivePops > 0 && btn.Badge?.Invoke() == hq.ProductionQueue.Count(q => q == hq.ProductionQueue[0]).ToString(),
               $"production : « +1 » sur le bâtiment et compteur sur le bouton ({btn.Badge?.Invoke()})");
         Move(Screen(hq) + new Vector2(150, 80));
         await Frames(4);

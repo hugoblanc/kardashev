@@ -42,6 +42,24 @@ public class ResearchTests
     }
 
     [Fact]
+    public void Cancelling_a_queued_research_keeps_the_others_and_the_progress()
+    {
+        var sim = TestUtil.NewMatch();
+        sim.Give(0, 2000, 0, 2000);
+        var hq = sim.Hq(0).Id;
+        int fracking = sim.TechIndex("fracking"), solar = sim.TechIndex("solar_learning");
+        sim.Run(1, Command.Research(0, hq, fracking), Command.Research(0, hq, solar));
+        sim.Run(10);
+        var progress = sim.Hq(0).ResearchProgress;
+        int credits = sim.Players[0].Credits.ToIntFloor();
+
+        sim.Run(1, Command.CancelResearchAt(0, hq, 1));
+        Assert.Equal(new[] { fracking }, sim.Hq(0).ResearchQueue);
+        Assert.True(sim.Hq(0).ResearchProgress > progress);
+        Assert.True(sim.Players[0].Credits.ToIntFloor() > credits);
+    }
+
+    [Fact]
     public void Energy_deficit_slows_research()
     {
         var powered = TestUtil.NewMatch();

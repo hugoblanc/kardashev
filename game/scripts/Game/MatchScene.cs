@@ -6,6 +6,7 @@ using Kardashev.Client.Match;
 using Kardashev.Client.Render;
 using Kardashev.Client.Ui;
 using Kardashev.Sim;
+using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 
 namespace Kardashev.Client.Game;
@@ -26,6 +27,12 @@ public sealed record MatchOptions
     /// <summary>Ethical stance of the bots: the one playing the human's side (autoplay), then the opponent.</summary>
     public BotProfile HumanBotProfile { get; init; } = BotProfile.Balanced;
     public BotProfile FoeProfile { get; init; } = BotProfile.Balanced;
+    /// <summary>Test hook (--rich, --selftest): both players start with <see cref="RichStock"/> of each resource. Not in the menu.</summary>
+    public bool Rich { get; init; }
+
+    public const int RichStock = 20000;
+    /// <summary>Test hook (--selftest): no AI on the opposing side, the test drives it with plain commands.</summary>
+    public bool PassiveFoe { get; init; }
 }
 
 /// <summary>One match on screen: scene setup, the fixed-step driver, the view, the input and the HUD.</summary>
@@ -51,13 +58,14 @@ public sealed partial class MatchScene : Node3D
     {
         _options = options;
         string foe = options.HumanNation == "usa" ? "china" : "usa";
+        var content = options.Rich ? GameContent.CreateDefault(new Cost(MatchOptions.RichStock, MatchOptions.RichStock, MatchOptions.RichStock)) : null;
         _sim = Simulation.Create(new MatchSetup
         {
             Seed = options.Seed,
             Players = [new PlayerSetup(options.HumanNation, 0), new PlayerSetup(foe, 1)],
-        });
+        }, content);
         Driver = new MatchDriver(_sim, new LocalCommandChannel()) { Speed = options.Speed };
-        Driver.AddBot(BotFactory.CreateBot(options.FoeLevel, 1, options.FoeProfile, options.Seed));
+        if (!options.PassiveFoe) Driver.AddBot(BotFactory.CreateBot(options.FoeLevel, 1, options.FoeProfile, options.Seed));
         if (options.Autoplay) Driver.AddBot(BotFactory.CreateBot(BotLevel.Normal, LocalPlayer, options.HumanBotProfile, options.Seed));
         _stats = new MatchStats(_sim, Driver);
     }

@@ -30,6 +30,7 @@ public sealed partial class Main : Node
         "--profiles A,B           posture éthique des bots, joueur puis adversaire (balanced, virtuous, predator)\n" +
         "--endcheck DOSSIER       partie automatique accélérée jusqu'à la fin (abandon de l'IA à 18 min) :\n" +
         "                         capture l'alerte et le détail du climat, chaque onglet de l'écran de fin et la carte\n" +
+        "--rich                   les deux joueurs démarrent avec 20 000 de chaque ressource (tests ; implicite avec --selftest, qui retire aussi l'IA adverse)\n" +
         "--gallery CLÉ|all|lineup planche de modèles 3D (avec --screenshot : horloge fixe, image reproductible)\n" +
         "--anim                   ... chaque pose du modèle à quatre instants de son cycle";
 
@@ -121,6 +122,8 @@ public sealed partial class Main : Node
             HumanBotProfile = profiles[0],
             FoeProfile = profiles[1],
             FoeResignsAt = _args.TryGetValue("foe-resigns-at", out var r) ? double.Parse(r, System.Globalization.CultureInfo.InvariantCulture) : endcheck ? 18 * 60 : -1,
+            Rich = _args.ContainsKey("rich") || _args.ContainsKey("selftest"),
+            PassiveFoe = _args.ContainsKey("selftest"),
         });
         Swap(match);
         match.Exit += () => CallDeferred(MethodName.ShowMenu);
