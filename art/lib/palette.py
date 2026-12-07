@@ -60,6 +60,9 @@ MATERIALS = {
 
     # Énergie : plasma de fusion (violet rosé, la couleur réelle d'un plasma d'hydrogène ; ni bleu ni rouge d'équipe)
     "plasma": ((0.80, 0.50, 1.00), 0.3, 0.0, 2.2),
+
+    # Effets : visibles un instant seulement (flamme de bouche au tir)
+    "muzzle_flash": ((1.00, 0.80, 0.42), 0.5, 0.0, 2.0),
 }
 
 
