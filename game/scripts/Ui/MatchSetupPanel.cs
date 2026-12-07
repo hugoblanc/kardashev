@@ -17,6 +17,9 @@ public sealed partial class MatchSetupPanel : PanelContainer
     public event Action<MatchOptions>? Start;
     public event Action? Back;
 
+    /// <summary>Seats shown instead of the last match's (command line, for screenshots).</summary>
+    public IReadOnlyList<SeatOptions>? InitialSeats { get; init; }
+
     private const string SavePath = "user://last_match.cfg";
     private static readonly (string Key, string Name)[] Nations = [("usa", "États-Unis"), ("china", "Chine")];
     private static readonly (BotLevel Level, string Name)[] Levels = [(BotLevel.Easy, "Facile"), (BotLevel.Normal, "Normale"), (BotLevel.Hard, "Difficile")];
@@ -78,6 +81,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         buttons.AddChild(_play);
 
         LoadLast();
+        if (InitialSeats != null) { _seats.Clear(); _seats.AddRange(InitialSeats); }
         RebuildSeats();
     }
 
@@ -212,11 +216,12 @@ public sealed partial class MatchSetupPanel : PanelContainer
         col.AddChild(Row("Ressources", _stock));
         _speed = Choice(Speeds.Select(s => s.Name), 1, 0, null);
         col.AddChild(Row("Vitesse", _speed));
-        var conquest = new CheckBox { Text = "Victoire par conquête", ButtonPressed = true, Disabled = true, TooltipText = "Toujours active : détruire le Centre de gouvernement de chaque adversaire." };
+        var conquest = SettingsPanel.Toggle("Victoire par conquête (toujours active)", true, "Détruire le Centre de gouvernement de chaque adversaire.");
+        conquest.Disabled = true;
         col.AddChild(conquest);
-        _planetary = new CheckBox { Text = "Victoire par le Projet planétaire", ButtonPressed = true, TooltipText = "Achever le Projet planétaire au centre spatial fait gagner toute l'équipe." };
+        _planetary = SettingsPanel.Toggle("Victoire par le Projet planétaire", true, "Achever le Projet planétaire au centre spatial fait gagner toute l'équipe.");
         col.AddChild(_planetary);
-        _fog = new CheckBox { Text = "Brouillard de guerre", ButtonPressed = true, TooltipText = "Décoché : toute la carte est visible dès le départ." };
+        _fog = SettingsPanel.Toggle("Brouillard de guerre", true, "Décoché : toute la carte est visible dès le départ.");
         col.AddChild(_fog);
         return col;
     }

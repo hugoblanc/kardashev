@@ -91,7 +91,8 @@ public sealed partial class Main : Node
     {
         Swap(null);
         var page = _args.GetValueOrDefault("menu", "home") switch { "setup" => MainMenu.Page.Setup, "settings" => MainMenu.Page.Settings, _ => MainMenu.Page.Home };
-        var menu = new MainMenu { Name = "Menu", FirstPage = page, ApplyDisplay = !IsTestRun };
+        var menu = new MainMenu { Name = "Menu", FirstPage = page, ApplyDisplay = !IsTestRun,
+            InitialSeats = _args.ContainsKey("teams") || _args.ContainsKey("players") ? OptionsFromArgs().Seats : null };
         menu.StartMatch += StartMatch;
         AddChild(menu);
         _current = menu;

@@ -34,7 +34,7 @@ public sealed partial class SettingsPanel : PanelContainer
         col.AddChild(Slider("Défilement", GameSettings.CameraSpeed, 50, 200, "%", v => GameSettings.CameraSpeed = v));
 
         col.AddChild(UiTheme.Label("Affichage", 15, UiTheme.TextDim, true));
-        var full = new CheckBox { Text = "Plein écran", ButtonPressed = GameSettings.Fullscreen };
+        var full = Toggle("Plein écran", GameSettings.Fullscreen, "");
         col.AddChild(full);
         var sizes = new OptionButton { CustomMinimumSize = new Vector2(0, 34), SizeFlagsHorizontal = SizeFlags.ExpandFill };
         foreach (var s in GameSettings.WindowSizes) sizes.AddItem($"{s.X} x {s.Y}");
@@ -57,6 +57,16 @@ public sealed partial class SettingsPanel : PanelContainer
         var back = new Button { Text = "Retour", CustomMinimumSize = new Vector2(0, 44) };
         back.Pressed += () => { GameSettings.Save(); Back?.Invoke(); };
         col.AddChild(back);
+    }
+
+    /// <summary>A plain check box: the theme's button panel made it look like a wide button.</summary>
+    internal static CheckBox Toggle(string text, bool on, string tip)
+    {
+        var box = new CheckBox { Text = text, ButtonPressed = on, TooltipText = tip, FocusMode = FocusModeEnum.None };
+        foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
+            box.AddThemeStyleboxOverride(state, new StyleBoxEmpty());
+        box.AddThemeColorOverride("font_hover_color", Colors.White);
+        return box;
     }
 
     private static Control Slider(string label, int value, int min, int max, string unit, Action<int> set)

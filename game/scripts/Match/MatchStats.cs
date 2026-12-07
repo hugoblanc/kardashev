@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using Kardashev.Sim;
 using Kardashev.Sim.Content;
@@ -112,8 +113,10 @@ public sealed class MatchStats
                 break;
             case SimEventType.MatchOver:
                 if (ev.B >= 0)
-                    foreach (var p in _sim.Players)
-                        if (p.Team == ev.B) { _moments.Add(new(s, MomentKind.End, p.Index, $"Victoire : {Nation(p.Index)}")); break; }
+                {
+                    var winners = _sim.Players.Where(p => p.Team == ev.B).ToList();
+                    _moments.Add(new(s, MomentKind.End, winners[0].Index, $"Victoire : {string.Join(" et ", winners.Select(p => Ui.Texts.PlayerName(_sim, p.Index, -1)))}"));
+                }
                 break;
         }
     }

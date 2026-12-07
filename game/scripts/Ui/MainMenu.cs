@@ -15,6 +15,8 @@ public sealed partial class MainMenu : Control
     public Page FirstPage { get; init; } = Page.Home;
     /// <summary>False in test runs: the settings page does not resize the window.</summary>
     public bool ApplyDisplay { get; init; } = true;
+    /// <summary>Seats to show on the setup page instead of the last match's (command line).</summary>
+    public System.Collections.Generic.IReadOnlyList<SeatOptions>? InitialSeats { get; init; }
 
     private Control _home = null!;
     private MatchSetupPanel _setup = null!;
@@ -35,7 +37,7 @@ public sealed partial class MainMenu : Control
         AddChild(center);
         _home = Home();
         center.AddChild(_home);
-        _setup = new MatchSetupPanel { Name = "Setup" };
+        _setup = new MatchSetupPanel { Name = "Setup", InitialSeats = InitialSeats };
         _setup.Start += o => StartMatch?.Invoke(o);
         _setup.Back += () => Show(Page.Home);
         center.AddChild(_setup);
