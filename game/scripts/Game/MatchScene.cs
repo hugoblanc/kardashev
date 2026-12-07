@@ -59,7 +59,7 @@ public sealed partial class MatchScene : Node3D
         Driver = new MatchDriver(_sim, new LocalCommandChannel()) { Speed = options.Speed };
         Driver.AddBot(BotFactory.CreateBot(options.FoeLevel, 1, options.FoeProfile, options.Seed));
         if (options.Autoplay) Driver.AddBot(BotFactory.CreateBot(BotLevel.Normal, LocalPlayer, options.HumanBotProfile, options.Seed));
-        _stats = new MatchStats(_sim);
+        _stats = new MatchStats(_sim, Driver);
     }
 
     public override void _Ready()

@@ -251,7 +251,6 @@ public sealed partial class EndScreen : Control
         _mapBar.Visible = true;
         _world.Fog.Disabled = true;
         _camera.EdgeScroll = true;
-        _camera.KeyboardEnabled = true;
     }
 
     public void BackToSummary()
@@ -357,8 +356,8 @@ public sealed partial class EndScreen : Control
         if (mine.Count == 0 || mine[^1].Credits < 1000) return null;
         int credits = (int)mine[^1].Credits;
         int project = _sim.Content.Rules.TransitionCost.Credits;
-        string text = $"Vous finissez avec {StatChart.Int(credits)} Crédits jamais dépensés"
-            + (credits >= project ? $", de quoi payer {credits / project} fois la part en Crédits du Projet planétaire." : ".")
+        string text = $"Vous finissez avec {StatChart.Int(credits)} Crédits inutilisés"
+            + (project > 0 && credits >= project ? $", de quoi payer {credits / project} fois la part en Crédits du Projet planétaire." : ".")
             + " Un trésor qui dort ne fait pas gagner : technologies, lancements, armée ou Centres d'affaires en auraient profité.";
         var l = UiTheme.Label(text, 14, UiTheme.Credits);
         l.AutowrapMode = TextServer.AutowrapMode.WordSmart;

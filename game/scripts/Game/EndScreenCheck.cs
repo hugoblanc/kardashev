@@ -28,7 +28,18 @@ public sealed partial class EndScreenCheck : Node
     public override void _Ready()
     {
         System.IO.Directory.CreateDirectory(_dir);
-        _ = Run();
+        _ = Guarded();
+    }
+
+    /// <summary>An exception must end the run, or captures.sh would wait forever.</summary>
+    private async Task Guarded()
+    {
+        try { await Run(); }
+        catch (System.Exception e)
+        {
+            GD.PrintErr($"ENDCHECK ÉCHEC : exception {e}");
+            GetTree().Quit(1);
+        }
     }
 
     private async Task Run()
@@ -56,6 +67,7 @@ public sealed partial class EndScreenCheck : Node
         double speed = _match.Driver.Speed;
         _match.Driver.Speed = 1;
         await Frames(20);
+        if (sim.ClimateTier == 0) GD.Print("  (alerte de palier non testée : aucun palier franchi à temps)");
         if (sim.ClimateTier > 0)
         {
             Check(gauge?.AlertVisible == true, "alerte de palier climatique");
@@ -75,6 +87,9 @@ public sealed partial class EndScreenCheck : Node
     private async Task EndScreen(EndScreen end)
     {
         Check(_match.Stats.Of(0).Count > 60, $"historique échantillonné ({_match.Stats.Of(0).Count} secondes)");
+        // With its default profiles (no --profiles), Main plays a predator bot for the player against a virtuous one.
+        Check(Kardashev.Client.Match.EthicsVerdict.For(_match.Stats, 0).Lean == Kardashev.Client.Match.EthicsLean.Predatory, "verdict du bot prédateur");
+        Check(Kardashev.Client.Match.EthicsVerdict.For(_match.Stats, 1).Lean == Kardashev.Client.Match.EthicsLean.Virtuous, "verdict du bot vertueux");
         string[] files = ["fin-resume.png", "fin-economie.png", "fin-armee.png", "fin-energie-climat.png", "fin-societe.png"];
         for (int i = 0; i < EndScreenTabs; i++)
         {

@@ -34,28 +34,27 @@ public sealed class MatchStats
     private readonly List<(int Second, double Degrees)> _climate = new();
     private readonly List<MatchMoment> _moments = new();
     private readonly List<EthicsChoice> _choices = new();
+    private readonly MatchDriver _driver;
     private readonly bool[] _attacked;
-    private readonly float[] _hqHealth;
     private int _lastSecond = -1;
     private bool _finalSampled;
 
-    public MatchStats(Simulation sim)
+    public MatchStats(Simulation sim, MatchDriver driver)
     {
         _sim = sim;
+        _driver = driver;
         int n = sim.Players.Count;
         _samples = new List<StatSample>[n];
         for (int i = 0; i < n; i++) _samples[i] = new List<StatSample>();
         _attacked = new bool[n];
-        _hqHealth = new float[n];
-        System.Array.Fill(_hqHealth, 1f);
     }
 
     public IReadOnlyList<StatSample> Of(int player) => _samples[player];
     public IReadOnlyList<(int Second, double Degrees)> Climate => _climate;
     public IReadOnlyList<MatchMoment> Moments => _moments;
     public IReadOnlyList<EthicsChoice> Choices => _choices;
-    /// <summary>Players who gave up with their headquarters still standing.</summary>
-    public HashSet<int> Resigned { get; } = new();
+    /// <summary>Players who gave up (a Resign command), rather than lost their headquarters.</summary>
+    public IReadOnlySet<int> Resigned => _driver.Resigned;
     public int LastSecond => _lastSecond;
 
     /// <summary>Call once per frame with the events of the ticks that just ran.</summary>
@@ -69,7 +68,6 @@ public sealed class MatchStats
             _lastSecond = second;
             TakeSample(second);
         }
-        TrackHeadquarters();
     }
 
     private void Note(SimEvent ev)
@@ -108,10 +106,9 @@ public sealed class MatchStats
             case SimEventType.DecreeChanged:
                 var decree = _sim.Content.Decrees[ev.C];
                 var option = decree.Options[_sim.Players[ev.B].DecreeOption(ev.C)];
-                if (option.Tag != EthicsTag.Neutral) _choices.Add(new(s, ev.B, option.Name, option.Tag));
-                break;
-            case SimEventType.PlayerDefeated:
-                if (_hqHealth[ev.B] > 0.3f) Resigned.Add(ev.B);
+                // Going back and forth on a decree is one choice, not one per change.
+                if (option.Tag != EthicsTag.Neutral && !_choices.Exists(c => c.Player == ev.B && c.Name == option.Name))
+                    _choices.Add(new(s, ev.B, option.Name, option.Tag));
                 break;
             case SimEventType.MatchOver:
                 if (ev.B >= 0)
@@ -144,20 +141,6 @@ public sealed class MatchStats
                 SimBridge.ToFloat(p.Cohesion), SimBridge.ToFloat(_sim.KardashevIndex(p.Index)),
                 p.UnitsKilled, p.UnitsLost));
         }
-    }
-
-    /// <summary>Remembers how healthy each headquarters was, to tell a resignation from a fall.</summary>
-    private void TrackHeadquarters()
-    {
-        var best = new float[_sim.Players.Count];
-        foreach (var e in _sim.Entities)
-        {
-            if (!e.Alive || e.Owner < 0 || e.Kind != EntityKind.Building) continue;
-            var d = _sim.BuildingDef(e);
-            if (d.IsHeadquarters) best[e.Owner] = System.Math.Max(best[e.Owner], (float)e.Hp / d.Hp);
-        }
-        for (int i = 0; i < best.Length; i++)
-            if (!_sim.Players[i].Defeated) _hqHealth[i] = best[i];
     }
 
     public static bool IsMilitary(UnitDef u) => !u.CanBuild && u.Damage > 0;

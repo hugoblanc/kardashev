@@ -16,11 +16,13 @@ namespace Kardashev.Client.Ui;
 public sealed partial class ClimateGauge : HBoxContainer
 {
     public static readonly Color Hot = new(1f, 0.56f, 0.30f);
-    private static readonly Color[] TierColors = [new(1f, 0.82f, 0.45f), Hot, new(1f, 0.42f, 0.32f), new(0.95f, 0.25f, 0.25f)];
+    private static readonly Color[] TierColorsByTier = [new(1f, 0.82f, 0.45f), Hot, new(1f, 0.42f, 0.32f), new(0.95f, 0.25f, 0.25f)];
     private const double ScaleMin = 1.0, ScaleMax = 3.0;
     private const int RateWindowTicks = 60 * Simulation.TicksPerSecond;
     private const int AlertTicks = 12 * Simulation.TicksPerSecond;
     private const float DetailsWidth = 470;
+
+    private static Color TierColor(int tier) => TierColorsByTier[System.Math.Min(tier, TierColorsByTier.Length - 1)];
 
     private Simulation _sim = null!;
     private int _player;
@@ -124,9 +126,9 @@ public sealed partial class ClimateGauge : HBoxContainer
     {
         int tier = _sim.ClimateTier;
         _value.Text = StatChart.Degrees(Degrees);
-        _value.AddThemeColorOverride("font_color", tier == 0 ? UiTheme.Text : TierColors[tier]);
+        _value.AddThemeColorOverride("font_color", tier == 0 ? UiTheme.Text : TierColor(tier));
         _tierName.Text = tier == 0 ? "" : _sim.Content.ClimateTiers[tier - 1].Name;
-        _tierName.AddThemeColorOverride("font_color", TierColors[tier]);
+        _tierName.AddThemeColorOverride("font_color", TierColor(tier));
         _tierName.Visible = tier > 0;
         _bar.QueueRedraw();
     }
@@ -145,7 +147,7 @@ public sealed partial class ClimateGauge : HBoxContainer
         float fill = Fraction(Degrees) * track.Size.X;
         if (fill > 1)
         {
-            var fs = new StyleBoxFlat { BgColor = TierColors[tier] };
+            var fs = new StyleBoxFlat { BgColor = TierColor(tier) };
             fs.SetCornerRadiusAll(4);
             _bar.DrawStyleBox(fs, new Rect2(track.Position, new Vector2(fill, track.Size.Y)));
         }
@@ -156,7 +158,7 @@ public sealed partial class ClimateGauge : HBoxContainer
             _bar.DrawLine(new Vector2(x, 0), new Vector2(x, size.Y), c, 2);
         }
         // A tier just fell: the gauge blinks while the alert is up.
-        if (_sim.Tick - _alertTick < AlertTicks && (_sim.Tick / 8) % 2 == 0)
+        if (!_sim.IsOver && _sim.Tick - _alertTick < AlertTicks && (_sim.Tick / 8) % 2 == 0)
             _bar.DrawRect(new Rect2(-1, 1, size.X + 2, size.Y - 2), new Color(Hot, 0.9f), false, 2);
     }
 
@@ -174,6 +176,8 @@ public sealed partial class ClimateGauge : HBoxContainer
         _detailsBody = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         _detailsBody.AddThemeConstantOverride("separation", 5);
         _details.AddChild(_detailsBody);
+        // Built with the top bar, before the rest of the HUD: drawn above the panels and messages added later.
+        _details.ZIndex = 10;
         host.AddChild(_details);
     }
 
@@ -192,7 +196,7 @@ public sealed partial class ClimateGauge : HBoxContainer
         int tier = _sim.ClimateTier;
         var tiers = _sim.Content.ClimateTiers;
 
-        Add(UiTheme.Label($"Climat mondial : {StatChart.Degrees(Degrees)}", 18, tier == 0 ? UiTheme.Text : TierColors[tier], true));
+        Add(UiTheme.Label($"Climat mondial : {StatChart.Degrees(Degrees)}", 18, tier == 0 ? UiTheme.Text : TierColor(tier), true));
         Add(Wrapped("Une seule jauge pour toute la planète : chaque pays subit les paliers franchis, qu'il ait pollué ou non.", 13, UiTheme.TextDim));
 
         Add(Section("Paliers"));
@@ -231,14 +235,14 @@ public sealed partial class ClimateGauge : HBoxContainer
         var def = _sim.Content.ClimateTiers[t];
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 10);
-        var mark = UiTheme.Label(reached ? "✓" : "○", 15, reached ? TierColors[t + 1] : UiTheme.TextDim, true);
+        var mark = UiTheme.Label(reached ? "✓" : "○", 15, reached ? TierColor(t + 1) : UiTheme.TextDim, true);
         mark.CustomMinimumSize = new Vector2(16, 0);
         mark.SizeFlagsVertical = SizeFlags.ShrinkBegin;
         row.AddChild(mark);
         var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         col.AddThemeConstantOverride("separation", 0);
         string head = $"{TierDegrees(def)}  {def.Name}" + (reached ? "  (franchi)" : "");
-        col.AddChild(UiTheme.Label(head, 14, reached ? TierColors[t + 1] : UiTheme.Text, true));
+        col.AddChild(UiTheme.Label(head, 14, reached ? TierColor(t + 1) : UiTheme.Text, true));
         var effect = UiTheme.Label(TierEffect(t), 13, UiTheme.TextDim);
         effect.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         effect.CustomMinimumSize = new Vector2(DetailsWidth - 62, 0);
@@ -281,15 +285,20 @@ public sealed partial class ClimateGauge : HBoxContainer
         var tiers = _sim.Content.ClimateTiers;
         string reached = tier == 0 ? "Aucun palier atteint." : $"Palier atteint : {tiers[tier - 1].Name} ({tier} sur {tiers.Count}).";
         if (tier >= tiers.Count) return reached + " Tous les paliers sont franchis.";
-        if (RatePerMinute() is not { } rate) return reached + " Rythme actuel : mesure en cours.";
-        if (rate < 0.0005) return reached + " Rythme actuel : stable, aucun nouveau palier en vue tant que personne n'émet de CO2.";
+        if (RatePerMinute() is not { } rate) return reached + " Prochain palier : estimation en cours.";
+        if (rate < 0.0005) return reached + " Le climat est stable : aucun nouveau palier en vue tant que personne n'émet de CO2.";
         var next = tiers[tier];
         double minutes = (next.ThresholdNanoDeg / 1e9 - Degrees) / rate;
-        return reached + $" Rythme actuel : {Texts.Number(rate, "0.000")} °C par minute, prochain palier ({next.Name}) dans environ {Duration(minutes)}.";
+        return reached + $" Au rythme mondial actuel, prochain palier ({next.Name}) dans {Duration(minutes)}.";
     }
 
+    /// <summary>
+    /// Rounded on purpose: the exact world rate minus the player's own would count the opponent's power plants,
+    /// and the design only shows each country's share of the blame.
+    /// </summary>
     private static string Duration(double minutes) =>
-        minutes < 1 ? "moins d'une minute" : minutes < 90 ? $"{System.Math.Ceiling(minutes)} min" : $"{System.Math.Round(minutes / 60)} h de jeu";
+        minutes < 2 ? "moins de 2 min" : minutes < 10 ? $"environ {System.Math.Round(minutes)} min"
+        : minutes < 90 ? $"environ {System.Math.Round(minutes / 5) * 5} min" : "plus d'une heure de jeu";
 
     private string Causes()
     {
@@ -369,6 +378,7 @@ public sealed partial class ClimateGauge : HBoxContainer
         col.AddChild(hint);
         panel.AddChild(col);
         holder.AddChild(panel);
+        holder.ZIndex = 5;
         host.AddChild(holder);
         _alert = holder;
     }
@@ -385,7 +395,7 @@ public sealed partial class ClimateGauge : HBoxContainer
     private void UpdateAlert()
     {
         int age = _sim.Tick - _alertTick;
-        _alert.Visible = age < AlertTicks;
+        _alert.Visible = age < AlertTicks && !_sim.IsOver;
         if (_alert.Visible) _alert.Modulate = new Color(1, 1, 1, Mathf.Clamp((AlertTicks - age) / (float)Simulation.TicksPerSecond, 0, 1));
     }
 }
