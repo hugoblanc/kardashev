@@ -36,14 +36,6 @@ public sealed partial class Hud
 
     // Top bar ---------------------------------------------------------------------------------------
 
-    private void AddSystemsToTopBar(HBoxContainer row)
-    {
-        (_cohesion, _cohesionBox) = Resource(row, "Cohésion", new Color(0.75f, 0.55f, 1f));
-        row.AddChild(Separator());
-        (_kardashev, _kardashevBox) = Resource(row, "Kardashev", new Color(0.92f, 0.94f, 1f));
-        row.AddChild(Separator());
-    }
-
     /// <summary>Top left, under the idle counters, facing the objective card: always in sight, never in the way.</summary>
     private void BuildGovernmentButton()
     {
@@ -96,7 +88,7 @@ public sealed partial class Hud
     {
         _topColumn = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         _topColumn.SetAnchorsPreset(LayoutPreset.TopWide);
-        _topColumn.OffsetTop = 50;
+        _topColumn.OffsetTop = TopBarHeight + 8;
         _topColumn.AddThemeConstantOverride("separation", 8);
         AddChild(_topColumn);
     }
@@ -138,7 +130,7 @@ public sealed partial class Hud
         _guide.GrowHorizontal = GrowDirection.Begin;
         _guide.OffsetRight = -12;
         _guide.OffsetLeft = -12 - 330;
-        _guide.OffsetTop = 50;
+        _guide.OffsetTop = TopBarHeight + 8;
         var st = UiTheme.Panel(8);
         st.BgColor = new Color(UiTheme.PanelBg, 0.78f);
         st.ContentMarginLeft = st.ContentMarginRight = 12;
@@ -166,7 +158,7 @@ public sealed partial class Hud
     private void UpdateGuide()
     {
         _guideStep = ProgressionGuide.Next(_sim, _player);
-        _guide.Visible = _guideStep != null && !_government.Visible && !_sim.IsOver;
+        _guide.Visible = _guideStep != null && !GuideCovered && !_sim.IsOver;
         if (_guideStep is not { } s) return;
         _guideHeader.Text = $"PROCHAINE ÉTAPE   ·   Projet planétaire {s.Done}/{s.Total}";
         _guideText.Text = s.Text;
@@ -263,7 +255,7 @@ public sealed partial class Hud
     {
         UpdateSystemsTopBar();
         UpdateCountdowns();
-        _guide.Visible = _guideStep != null && !_government.Visible && !_sim.IsOver;
+        _guide.Visible = _guideStep != null && !GuideCovered && !_sim.IsOver;
         // The guide scans every entity and the panel restyles its buttons: only when the simulation moved.
         if (_sim.Tick == _systemsTick) return;
         _systemsTick = _sim.Tick;
@@ -305,7 +297,7 @@ public sealed partial class Hud
         if (buildings.Count == 1 && buildings[0].ResearchQueue.Count > 0)
         {
             var b = buildings[0];
-            grid[CommandGrid.CancelResearchSlot] = new CommandButton(null, "✕", CommandGrid.CancelResearchSlot, "",
+            grid[CommandGrid.CancelResearchSlot] = new CommandButton(null, "✕", CommandGrid.CancelResearchSlot, UiTheme.Caption("recherche"),
                 $"Annuler la dernière recherche de la file, remboursée ({CommandGrid.Label(CommandGrid.CancelResearchSlot)})", _ => _input.CancelResearch(b.Id));
         }
     }

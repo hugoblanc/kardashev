@@ -82,6 +82,7 @@ public sealed partial class SelfTest : Node
         Key(Godot.Key.H);
         Move(new Vector2(700, 300));
         await Frames(40);
+        LayoutCheck("en partie");
         Save(_screenshot);
 
         await PlanetaryRace(hq);
@@ -152,6 +153,7 @@ public sealed partial class SelfTest : Node
         Check(Hud.Government.HostButton.Visible && Hud.Government.HostButton.Disabled, "génie : bouton Accueillir grisé tant que la jauge n'est pas pleine");
         Move(new Vector2(800, 870));
         await Frames(10);
+        LayoutCheck("Gouvernement ouvert");
         Save(Shot("gouvernement"));
         Key(Godot.Key.Escape);
         await Frames(2);
@@ -659,6 +661,7 @@ public sealed partial class SelfTest : Node
         In.CenterOnSelection();
         Move(new Vector2(700, 400));
         await Frames(20);
+        LayoutCheck("compte à rebours");
         Save(Shot("compte-a-rebours"));
 
         _match.Driver.Speed = 30;
@@ -889,8 +892,19 @@ public sealed partial class SelfTest : Node
     private async Task EdgeScrolling()
     {
         var full = new Vector2(1600, 900);
-        float band = RtsCamera.EdgeBand(full);
-        Check(band is >= 20 and <= 32 && RtsCamera.EdgeBand(new Vector2(1600, 1000)) <= 32, $"bord de l'écran : bande de {band:0} px sur 1600 x 900 (environ 3 %)");
+        // Same band on the physical screen: a 4K window (163 dpi) and a Retina laptop window (254 dpi), both at 15 mm.
+        float mm = RtsCamera.EdgeMillimetres;
+        float band4K = RtsCamera.EdgeBand(full, new Vector2(3840, 2160), 163, mm) * 3840 / full.X;
+        float bandRetina = RtsCamera.EdgeBand(full, new Vector2(3456, 1944), 254, mm) * 3456 / full.X;
+        Check(Mathf.Abs(band4K / 163 - mm / 25.4f) < 0.01f && Mathf.Abs(bandRetina / 254 - mm / 25.4f) < 0.01f,
+              $"bord de l'écran : {mm:0} mm partout (4K : {band4K:0} px réels, Retina : {bandRetina:0} px réels)");
+        float band = RtsCamera.EdgeBand(full, new Vector2(1600, 900), 110, mm);
+        Check(band > 50 && RtsCamera.EdgeBand(full, new Vector2(1600, 900), 254, mm) <= full.Y * RtsCamera.EdgeMaxFraction,
+              $"bord de l'écran : bande de {band:0} px sur un écran 1600 x 900 à 110 dpi (avant : 25), plafonnée dans une petite fenêtre");
+        var past = RtsCamera.OutsidePointer(new Vector2(2700, 500), new Vector2(100, 50), new Vector2(1600, 900), full);
+        var over = RtsCamera.OutsidePointer(new Vector2(900, 500), new Vector2(100, 50), new Vector2(1600, 900), full);
+        Check(past is { } p && RtsCamera.EdgeScrollVector(p, full, band).X > 0.99f && over == null,
+              "souris sortie de la fenêtre à droite (double écran) : la carte défile à droite");
         var edge = RtsCamera.EdgeScrollVector(new Vector2(1, 450), full, band);
         var inner = RtsCamera.EdgeScrollVector(new Vector2(band - 1, 450), full, band);
         var outside = RtsCamera.EdgeScrollVector(new Vector2(band + 1, 450), full, band);
