@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Godot;
 using Kardashev.Client.Render;
+using Kardashev.Client.Render.Models;
 
 namespace Kardashev.Client.Ui;
 
@@ -11,7 +12,6 @@ namespace Kardashev.Client.Ui;
 public sealed partial class IconFactory : Node
 {
     private readonly Dictionary<(string, int), Texture2D> _icons = new();
-    private static readonly HashSet<string> Units = new() { "worker", "infantry", "tank", "drone", "artillery" };
 
     public Texture2D Get(string key, int owner)
     {
@@ -25,7 +25,7 @@ public sealed partial class IconFactory : Node
             Msaa3D = Viewport.Msaa.Msaa4X,
         };
         AddChild(vp);
-        bool unit = Units.Contains(key);
+        bool unit = ModelRegistry.Find(key)?.Kind == ModelKind.Unit;
         Node3D model = unit ? ModelFactory.Unit(key, owner)
                      : key is "forest" or "ore" ? ModelFactory.Node(key, 3)
                      : ModelFactory.Building(key, owner);

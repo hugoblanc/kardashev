@@ -13,6 +13,8 @@ Le design vit dans `docs/design/` : `GDD.md` fait référence et tranche entre l
 | `src/Headless` | Matchs bot contre bot en console : la boucle de test rapide (économie, équilibrage, perfs). |
 | `src/Sim.Tests` | Tests xUnit : scénarios, déterminisme, garde-fous. |
 | `game/` | Client Godot 4.7 (.NET) : rendu 3D, interface, entrées. Il ne fait que traduire des clics en `Command` et afficher l'état. |
+| `game/scripts/Render/Models` | Un fichier par modèle 3D, rangé par famille, un contrat commun (`Models/Core`) et `ModelRegistry` (une ligne par modèle). |
+| `art/` | Modèles 3D en Python pour Blender (`art/models/<clé>.py`), générés en `.glb` dans `game/assets/models/` par `art/build.sh`. Style et pipeline : `docs/design/direction-artistique.md`. |
 
 Le seul chemin d'entrée dans la simulation est `Simulation.Step(commands)`.
 Joueur local, bot et joueur distant passent tous par des `Command` : c'est ce qui rend possibles le multijoueur en lockstep et les replays.
@@ -62,6 +64,8 @@ $GODOT --path game --autostart --seed 3 --nation china                # partie d
 $GODOT --path game --selftest /tmp/autotest.png                       # joue les contrôles, vérifie, capture
 $GODOT --path game --autoplay --fast 12 --sim-seconds 180 --screenshot /tmp/3min.png
 game/tools/captures.sh /tmp/captures                                  # toute la série de captures de contrôle
+$GODOT --path game --gallery worker --screenshot /tmp/worker.png      # planche d'un modèle 3D (aussi : all, lineup, --anim)
+art/build.sh worker                                                   # régénère game/assets/models/worker.glb avec Blender
 ```
 
 La boucle de match passe par `ICommandChannel` (`game/scripts/Match`) : la couche réseau lockstep s'y branche à la place de `LocalCommandChannel`.

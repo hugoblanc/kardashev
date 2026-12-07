@@ -13,7 +13,9 @@ public static class TerrainBuilder
     public const float WaterLevel = -0.16f;
     private const float LakeBed = -0.55f;
 
-    public static Node3D Build(Map map)
+    /// <param name="fog">Fog-of-war texture (one texel per tile): boulders on never-explored tiles are not drawn,
+    /// so tall rocks cannot stick out of the black.</param>
+    public static Node3D Build(Map map, Texture2D fog)
     {
         var root = new Node3D { Name = "Terrain" };
         var noise = new FastNoiseLite { Seed = map.Width * 31 + 7, Frequency = 0.05f };
@@ -54,7 +56,7 @@ public static class TerrainBuilder
         st.SetMaterial(mat);
         root.AddChild(new MeshInstance3D { Name = "Ground", Mesh = st.Commit() });
 
-        root.AddChild(Boulders(map));
+        root.AddChild(Boulders(map, fog));
 
         root.AddChild(new MeshInstance3D
         {
@@ -124,7 +126,7 @@ public static class TerrainBuilder
 
     // Boulders ------------------------------------------------------------------------------------
 
-    private static Node3D Boulders(Map map)
+    private static Node3D Boulders(Map map, Texture2D fog)
     {
         var root = new Node3D { Name = "Rocks" };
         var rng = new RandomNumberGenerator { Seed = (ulong)(map.Width * 977 + 3) };
@@ -149,7 +151,7 @@ public static class TerrainBuilder
                     lists[rng.RandiRange(0, variants - 1)].Add((new Transform3D(basis, pos), col));
                 }
             }
-        var mat = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1f };
+        var mat = BoulderMaterial(map, fog);
         for (int v = 0; v < variants; v++)
         {
             var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = RockMesh(v) };
@@ -204,6 +206,36 @@ public static class TerrainBuilder
             st.SetColor(Colors.White);
             st.AddVertex(v);
         }
+    }
+
+    /// <summary>
+    /// Vertex-coloured rock, hidden while the tile under the rock (its instance origin, not each pixel) is unexplored.
+    /// The full-screen fog pass works per pixel: a tall rock just outside the explored area showed through its soft edge.
+    /// </summary>
+    private static ShaderMaterial BoulderMaterial(Map map, Texture2D fog)
+    {
+        var shader = new Shader
+        {
+            Code = @"
+shader_type spatial;
+uniform sampler2D fog_tex : filter_nearest, repeat_disable;
+uniform vec2 map_size;
+varying float seen;
+void vertex() {
+    vec2 anchor = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz;
+    seen = textureLod(fog_tex, anchor / map_size, 0.0).r;
+}
+void fragment() {
+    if (seen < 0.25) discard;
+    vec3 c = COLOR.rgb;
+    ALBEDO = mix(pow((c + vec3(0.055)) / vec3(1.055), vec3(2.4)), c / vec3(12.92), lessThan(c, vec3(0.04045)));
+    ROUGHNESS = 1.0;
+}",
+        };
+        var mat = new ShaderMaterial { Shader = shader };
+        mat.SetShaderParameter("fog_tex", fog);
+        mat.SetShaderParameter("map_size", new Vector2(map.Width, map.Height));
+        return mat;
     }
 
     private static ShaderMaterial WaterMaterial()
