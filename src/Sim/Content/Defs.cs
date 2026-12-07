@@ -81,6 +81,11 @@ public sealed class BuildingDef
     public int AttackCooldownTicks { get; init; } = 30;
     /// <summary>Climate cost in thousandths of a degree per minute (fossil plants).</summary>
     public int EmissionsMilliDegPerMinute { get; init; }
+    public EnergySource Source { get; internal set; }
+    /// <summary>Running cost (fuel) in hundredths of a credit per second, paid while the building works.</summary>
+    public int FuelCentiPerSecond { get; internal set; }
+    /// <summary>Technology key that must be researched before building it.</summary>
+    public string? RequiresTech { get; init; }
 
     public int Index { get; internal set; }
 }

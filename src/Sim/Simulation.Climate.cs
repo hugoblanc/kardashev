@@ -1,0 +1,90 @@
+using Kardashev.Sim.Content;
+using Kardashev.Sim.Entities;
+using Kardashev.Sim.Math;
+
+namespace Kardashev.Sim;
+
+/// <summary>The shared climate: emissions, tiers that hit every player, and each player's share of the blame.</summary>
+public sealed partial class Simulation
+{
+    /// <summary>Number of climate tiers crossed so far (0 to Content.ClimateTiers.Count).</summary>
+    public int ClimateTier { get; private set; }
+    private readonly System.Collections.Generic.List<int> _tierReachedTick = new();
+
+    private void UpdateClimate()
+    {
+        foreach (var e in _entities)
+        {
+            if (!e.Alive || e.Kind != EntityKind.Building || !e.IsComplete || e.IsOnStrike(Tick)) continue;
+            int milli = BuildingDef(e).EmissionsMilliDegPerMinute;
+            if (milli <= 0) continue;
+            var p = _players[e.Owner];
+            // milli-degrees per minute -> nano-degrees per tick.
+            long nano = (long)milli * 1_000_000 * p.Percent(Stat.Emissions) / 100 / (60 * TicksPerSecond);
+            ClimateNanoDeg += nano;
+            p.EmittedNanoDeg += nano;
+        }
+        CrossClimateTiers();
+        UpdateFloods();
+    }
+
+    private void CrossClimateTiers()
+    {
+        while (ClimateTier < Content.ClimateTiers.Count && ClimateNanoDeg >= Content.ClimateTiers[ClimateTier].ThresholdNanoDeg)
+        {
+            _tierReachedTick.Add(Tick);
+            Events.Add(new SimEvent(SimEventType.ClimateTierCrossed, 0, -1, Tick, ClimateTier));
+            ClimateTier++;
+        }
+    }
+
+    private void UpdateFloods()
+    {
+        for (int t = 0; t < ClimateTier; t++)
+        {
+            int interval = Content.ClimateTiers[t].FloodIntervalTicks;
+            int elapsed = Tick - _tierReachedTick[t];
+            if (interval <= 0 || elapsed <= 0 || elapsed % interval != 0) continue;
+            foreach (var p in _players)
+                if (!p.Defeated) Flood(p.Index);
+        }
+    }
+
+    /// <summary>Headquarters and spaceports are spared: a flood must hurt, not decide the match.</summary>
+    private void Flood(int player)
+    {
+        var victim = RandomBuilding(player, b => !BuildingDef(b).IsHeadquarters && BuildingDef(b).Key != Content.Rules.SpaceportKey);
+        if (victim == null) return;
+        victim.Hp = 0;
+        Events.Add(new SimEvent(SimEventType.Flood, victim.Id, player, Tick));
+        Events.Add(new SimEvent(SimEventType.EntityDied, victim.Id, player, Tick));
+    }
+
+    /// <summary>Farm yield penalty of the current climate for this player, in percent.</summary>
+    public int ClimateFarmPenalty(int player)
+    {
+        int penalty = 0;
+        for (int t = 0; t < ClimateTier; t++) penalty = System.Math.Max(penalty, Content.ClimateTiers[t].FarmPenalty);
+        int resilience = System.Math.Min(100, System.Math.Max(0, _players[player].Modifier(Stat.ClimateFarmResilience)));
+        return penalty * (100 - resilience) / 100;
+    }
+
+    /// <summary>Share of the warming since the start caused by this player, in percent.</summary>
+    public int ClimateResponsibilityPercent(int player)
+    {
+        long total = 0;
+        foreach (var p in _players) total += p.EmittedNanoDeg;
+        return total == 0 ? 0 : (int)(_players[player].EmittedNanoDeg * 100 / total);
+    }
+
+    /// <summary>Resource units a worker gathers this tick, with decrees, techs and climate applied.</summary>
+    private Fix GatherAmount(Entity worker, UnitDef def, Entity source)
+    {
+        var p = _players[worker.Owner];
+        var amount = p.Scale(Stat.GatherRate, def.GatherRate);
+        if (source.Kind != EntityKind.Building) return amount;
+        if (source.IsOnStrike(Tick)) return Fix.Zero;
+        int farmPercent = System.Math.Max(0, 100 + p.Modifier(Stat.FarmYield) - ClimateFarmPenalty(worker.Owner));
+        return amount * farmPercent / 100;
+    }
+}

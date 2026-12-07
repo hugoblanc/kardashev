@@ -31,7 +31,7 @@ public sealed partial class Simulation
     /// <summary>Winning team, or -1 while running or after a draw.</summary>
     public int WinningTeam { get; private set; } = -1;
     /// <summary>Global warming in nano-degrees above pre-industrial (shared by every player).</summary>
-    public long ClimateNanoDeg { get; private set; } = StartClimateNanoDeg;
+    public long ClimateNanoDeg { get; internal set; } = StartClimateNanoDeg;
     public Fix ClimateDeg => Fix.Ratio(ClimateNanoDeg / 1000, 1_000_000);
 
     private readonly List<PlayerState> _players = new();
@@ -67,6 +67,7 @@ public sealed partial class Simulation
         for (int p = 0; p < setup.Players.Count; p++)
         {
             var ps = new PlayerState(p, setup.Players[p].Nation, setup.Players[p].Team);
+            sim.InitPlayerSystems(ps);
             ps.Food = Fix.FromInt(content.StartingResources.Food);
             ps.Materials = Fix.FromInt(content.StartingResources.Materials);
             ps.Credits = Fix.FromInt(content.StartingResources.Credits);
@@ -76,7 +77,7 @@ public sealed partial class Simulation
             var hqDef = content.Buildings["hq"];
             var hq = sim.SpawnBuilding(hqDef.Index, p, sx - hqDef.Size / 2, sy - hqDef.Size / 2, complete: true);
             var worker = content.Units["worker"];
-            for (int i = 0; i < content.StartingWorkers; i++)
+            for (int i = 0; i < content.StartingWorkers + sim.ExtraStartingWorkers(ps); i++)
                 sim.SpawnUnitNear(worker.Index, p, hq);
         }
         sim.RecomputePlayerStats();
@@ -106,7 +107,7 @@ public sealed partial class Simulation
     {
         foreach (var req in def.RequiresBuildings)
             if (!HasCompletedBuilding(player, req)) return false;
-        return true;
+        return def.RequiresTech == null || HasTech(player, def.RequiresTech);
     }
 
     public bool CanPlaceBuilding(int buildingDef, int tileX, int tileY) =>
@@ -125,7 +126,9 @@ public sealed partial class Simulation
 
         foreach (var cmd in commands) ApplyCommand(cmd);
 
+        RecomputeModifiers();
         RecomputePlayerStats();
+        AddFlatIncome();
         UpdateBuildings();
         BuildSpatialIndex();
         for (int i = 0; i < _entities.Count; i++)
@@ -135,8 +138,9 @@ public sealed partial class Simulation
         }
         SeparateUnits();
         UpdateClimate();
+        UpdateSystems();
         CleanupDead();
-        CheckVictory();
+        if (!IsOver) CheckVictory();
         Tick++;
     }
 
@@ -233,9 +237,11 @@ public sealed partial class Simulation
 
     private void RecomputePlayerStats()
     {
+        var upkeepCenti = new int[_players.Count];
         foreach (var p in _players)
         {
-            p.PopUsed = 0; p.PopCap = 0; p.EnergyProduced = 0; p.EnergyConsumed = 0;
+            p.PopUsed = 0; p.PopCap = 0; p.Home = null;
+            ResetEnergy(p);
         }
         foreach (var e in _entities)
         {
@@ -245,26 +251,20 @@ public sealed partial class Simulation
             {
                 var d = UnitDef(e);
                 p.PopUsed += d.Pop;
-                p.EnergyConsumed += d.EnergyUpkeep;
+                upkeepCenti[e.Owner] += UnitUpkeep(p, d);
             }
             else if (e.Kind == EntityKind.Building && e.IsComplete)
             {
                 var d = BuildingDef(e);
                 p.PopCap += d.PopProvided;
-                if (d.EnergyDelta > 0) p.EnergyProduced += d.EnergyDelta; else p.EnergyConsumed -= d.EnergyDelta;
+                AddBuildingEnergy(p, e, d);
+                if (d.IsHeadquarters) p.Home ??= e.Position;
             }
         }
-        foreach (var p in _players) p.PopCap = System.Math.Min(p.PopCap, Content.PopulationHardCap);
-    }
-
-    private void UpdateClimate()
-    {
-        foreach (var e in _entities)
+        foreach (var p in _players)
         {
-            if (!e.Alive || e.Kind != EntityKind.Building || !e.IsComplete) continue;
-            int milli = BuildingDef(e).EmissionsMilliDegPerMinute;
-            // milli-degrees per minute -> nano-degrees per tick.
-            if (milli > 0) ClimateNanoDeg += (long)milli * 1_000_000 / (60 * TicksPerSecond);
+            p.PopCap = System.Math.Min(p.PopCap, Content.PopulationHardCap);
+            FinishEnergy(p, upkeepCenti[p.Index]);
         }
     }
 
@@ -307,6 +307,7 @@ public sealed partial class Simulation
         {
             IsOver = true;
             WinningTeam = aliveTeam;
+            Victory = aliveTeam >= 0 ? VictoryKind.Conquest : VictoryKind.None;
             Events.Add(new SimEvent(SimEventType.MatchOver, 0, aliveTeam, Tick));
         }
     }
@@ -342,11 +343,41 @@ public sealed partial class Simulation
             h.Add((int)e.Order); h.Add(e.TargetId); h.Add(e.CarryAmount.Raw); h.Add(e.Amount);
             h.Add(e.BuildProgress.Raw); h.Add(e.ProductionProgress.Raw); h.Add(e.ProductionQueue.Count);
         }
+        HashSystems(ref h);
         return h.Value;
     }
 }
 
-public enum SimEventType : byte { UnitTrained, BuildingCompleted, EntityDied, Attack, PlayerDefeated, MatchOver, NotEnoughResources, PopulationCapped }
+public enum SimEventType : byte
+{
+    UnitTrained, BuildingCompleted, EntityDied, Attack, PlayerDefeated, MatchOver, NotEnoughResources, PopulationCapped,
+    /// <summary>A = building, B = player, C = tech index.</summary>
+    ResearchCompleted,
+    /// <summary>A = spaceport, B = player, C = total launches of the player.</summary>
+    SatelliteLaunched,
+    /// <summary>B = player, C = decree index.</summary>
+    DecreeChanged,
+    /// <summary>A = building, B = player.</summary>
+    Strike,
+    /// <summary>B = player. Cohesion fell under the riot threshold: unit production stops.</summary>
+    RiotsStarted,
+    /// <summary>B = player.</summary>
+    RiotsEnded,
+    /// <summary>C = tier index (0 = +1.5 °C). Shared by every player.</summary>
+    ClimateTierCrossed,
+    /// <summary>A = destroyed building, B = player.</summary>
+    Flood,
+    /// <summary>B = player. The emergence gauge is full: the genius can be hosted.</summary>
+    GeniusReady,
+    /// <summary>B = player, C = genius index.</summary>
+    GeniusArrived,
+    /// <summary>A = spaceport, B = player, C = PlanetaryPath. Every opponent is warned.</summary>
+    PlanetaryProjectStarted,
+    /// <summary>A = spaceport, B = player. The spaceport was destroyed.</summary>
+    PlanetaryProjectCancelled,
+    /// <summary>A = spaceport, B = player. Victory by transcendence.</summary>
+    PlanetaryProjectCompleted,
+}
 
-/// <summary>Something that happened during a tick. A = entity id when relevant, B = player or extra data.</summary>
-public readonly record struct SimEvent(SimEventType Type, int A, int B, int Tick);
+/// <summary>Something that happened during a tick. A = entity id when relevant, B = player or extra data, C = extra data (tech, tier, option).</summary>
+public readonly record struct SimEvent(SimEventType Type, int A, int B, int Tick, int C = 0);

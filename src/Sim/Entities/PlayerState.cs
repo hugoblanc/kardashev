@@ -3,7 +3,7 @@ using Kardashev.Sim.Math;
 
 namespace Kardashev.Sim.Entities;
 
-public sealed class PlayerState
+public sealed partial class PlayerState
 {
     public int Index { get; }
     public string Nation { get; }

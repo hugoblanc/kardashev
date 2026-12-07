@@ -2,7 +2,7 @@
 
 Genre « Age of Empires », mais les âges suivent l'échelle de Kardashev (civilisation ~0.7 aujourd'hui, puis planétaire, stellaire, galactique).
 On joue un pays réel, des « génies » débloquent des bonds technologiques, et un axe éthique (écologie, cohésion sociale) donne des bonus aux civilisations vertueuses sans empêcher une civilisation prédatrice de gagner.
-Le design vit dans `docs/design/`.
+Le design vit dans `docs/design/` : `GDD.md` fait référence et tranche entre les quatre rapports détaillés.
 
 ## Architecture
 
@@ -48,6 +48,7 @@ dotnet build Kardashev.slnx
 dotnet test src/Sim.Tests
 dotnet run --project src/Headless -c Release -- --seed 1 --minutes 30        # un match commenté minute par minute
 dotnet run --project src/Headless -c Release -- --games 20 --minutes 40       # 20 matchs, taux de victoire
+dotnet run --project src/Headless -c Release -- --games 40 --profiles virtuous,predator  # profils de bot, camps alternés
 ```
 
 Godot .NET : `/Applications/Godot_mono.app/Contents/MacOS/Godot` (version 4.7.2, lancer avec `DOTNET_ROOT` exporté).
