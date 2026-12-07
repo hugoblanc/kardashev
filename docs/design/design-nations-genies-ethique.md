@@ -123,6 +123,9 @@ Ce qui suit est une synthèse de recherches web et de mon analyse, pas un avis j
 | **Jeu diffusé gratuitement** (itch.io, démo publique) | Déjà traiter comme un jeu vendu : la diffusion publique suffit à créer un risque d'image. |
 | **Jeu vendu** | **Archétype nommé + nom parodique non trompeur** : « Rex Orbitan, le Magnat des fusées ». On reconnaît l'inspiration par le rôle et la satire, pas par le nom, le visage ou les marques. Aucune marque réelle (« Constellation Halo », pas Starlink). Personnes décédées depuis longtemps (Marie Curie, Einstein) : possibles en France, mais vérifier les droits post-mortem américains, la succession d'Einstein étant connue pour gérer activement son image sous licence. |
 
+**Décision d'Hugo (2026-12-07)** : contre cette recommandation, les génies inspirés d'une personne réelle portent son vrai nom légèrement déformé, deux ou trois lettres changées, reconnaissable par tous (« Etton Musk »), et les entreprises des scandales réels sont parodiées de même (« Votalwagen »).
+Le risque décrit ici est accepté pour l'instant, avec un avis d'avocat avant toute diffusion ; table et règles dans `rapport-noms-parodiques.md`.
+
 - Je déconseille le nom parodique transparent du type « Elon Mosk » : il garde le risque de reconnaissance (Hart v. EA) sans la protection de l'archétype, et il vieillit mal si la personne change d'image.
 - L'archétype a un avantage de design : un génie « Magnat des fusées » existe dans chaque nation (chinois, indien...), ce qui rend le système générique.
 - Une fiche de génie peut garder une ligne de texte d'ambiance « inspiré des pionniers privés de l'espace du XXIe siècle », sans nommer qui que ce soit.

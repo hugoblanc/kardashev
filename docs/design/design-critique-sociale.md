@@ -51,8 +51,9 @@ Le jeu ne la dit pas, il la fait jouer.
 
 - Les cas vont de 1990 à 2026 et sont tous jugés, sanctionnés par une autorité ou établis par un rapport officiel ou une étude publiée.
 - Les faits sont attribués à des organisations ou à des décisions, jamais à un individu vivant non condamné définitivement ; aucun dirigeant vivant n'est nommé, même condamné, parce que le jeu n'en a pas besoin.
+  Les génies inspirés de personnes réelles (section 4, décision d'Hugo du 2026-12-07) ne changent pas cette règle : leur travers ne leur prête aucun fait du catalogue.
 - La ligne **Statut** dit ce qui est jugé, ce qui est négocié (accord sans reconnaissance de culpabilité) et ce qui est seulement documenté.
-- En jeu, l'événement porte un nom fictif et générique (« le Constructeur », « le Laboratoire ») ; seule la fiche Codex cite le cas réel et sa source (voir section 4.4 pour la validation juridique de ce Codex).
+- En jeu, l'événement porte un nom fictif et générique (« le Constructeur », « le Laboratoire ») ; la fiche Codex raconte le cas réel avec l'entreprise sous son nom parodié (décision d'Hugo du 2026-12-07, table dans `rapport-noms-parodiques.md`) et sa source (voir section 4.4 pour la validation juridique de ce Codex).
 - Les effets réutilisent les leviers existants (`Stat` de `SystemDefs.cs`, Cohésion, Crédits, Climat) et le **Dossier**, la jauge de risque de scandale définie en section 3.
   Pour comparer : le Paradis fiscal rapporte +2.5 Cr/s, l'Impôt progressif +1.5 Cr/s, la Dérégulation +15 % de collecte, une centrale thermique 40 MW.
 - Les États-Unis ont plus de cas parce que leur justice publie des accords détaillés (communiqués du ministère de la Justice) ; ce n'est pas un jugement sur le pays, et l'ensemble reste réparti sur toutes les nations.
@@ -486,7 +487,7 @@ Le headless doit afficher, par joueur, le nombre de scandales, le Dossier maxima
 ### 4.1 Pourquoi on ne nomme pas les personnes vivantes
 
 - **Le droit** (synthèse de la section 2.4 du document nations, qui fait foi) : dès qu'un jeu est diffusé publiquement, même gratuitement, le droit à l'image français (article 9 du Code civil) et le *right of publicity* américain s'appliquent.
-  Le nom parodique transparent (« Elian Rusk ») garde le risque de reconnaissance (Hart v. Electronic Arts) sans la protection d'un vrai archétype ; la recommandation est un archétype avec un nom inventé non trompeur, et un avis d'avocat avant la vente.
+  Le nom parodique transparent (« Etton Musk ») garde le risque de reconnaissance (Hart v. Electronic Arts) sans la protection d'un vrai archétype ; la recommandation est un archétype avec un nom inventé non trompeur, et un avis d'avocat avant la vente.
 - **La diffamation**, en plus du droit à l'image : un génie dont le « travers » prête à une personne réelle un comportement non jugé est exactement ce que ce document s'interdit.
 - **Le design** : la critique de ce jeu est systémique.
   Dans le cas Purdue, l'entreprise a plaidé coupable et aucun individu n'a été poursuivi ; dans le cas Grenfell, le rapport accuse des fabricants, des autorités et un gouvernement.
@@ -494,27 +495,30 @@ Le headless doit afficher, par joueur, le nombre de scandales, le Dossier maxima
 - **La durée** : une personne vivante change d'image, de poste ou de camp ; un archétype vieillit bien.
 - **L'équité** : un archétype « Magnat des fusées » existe dans toutes les nations, ce qui rend la satire symétrique.
 
-Conséquence directe : `src/Sim/Content/RealWorldNames.cs` contient aujourd'hui deux parodies transparentes (Elian Rusk, Wang Voltai) ; je recommande de les remplacer par Rex Orbitan et Lin Anwei ci-dessous avant toute diffusion, ce qui tient en une modification de ce fichier.
+**Décision d'Hugo (2026-12-07), qui remplace la recommandation ci-dessus** : les génies inspirés d'une personne réelle portent son vrai nom légèrement déformé, deux ou trois lettres changées, reconnaissable par tous (« Etton Musk »), et les entreprises des scandales sont parodiées de la même façon (« Votalwagen »).
+Le risque juridique ci-dessus reste vrai et est accepté pour l'instant ; avis d'avocat avant toute diffusion.
+`src/Sim/Content/RealWorldNames.cs` porte aujourd'hui Etton Musk et Wang Chouanfou ; la table complète est dans `rapport-noms-parodiques.md`.
 
 ### 4.2 Trois génies-archétypes par nation
 
 Chaque génie a un **bonus** (sa raison d'être) et un **travers** satirique qui alimente le Dossier ou coûte quelque chose : c'est ce qui relie les génies au système de scandales.
-Les noms sont inventés et ne déforment pas le nom d'une personne réelle ; l'inspiration se reconnaît au rôle, et la fiche porte une ligne d'ambiance (« Inspiré des pionniers privés de l'espace du XXIe siècle ») sans nommer personne.
+Quand le rôle renvoie à une personne réelle connue, le génie porte son nom déformé selon la règle d'Hugo ; quand il n'y a pas de figure unique reconnaissable (barrages, trains rapides, biocarburants, fintech, solaire hors réseau, lanceuse d'alerte), le nom inventé reste.
+Un travers rattaché à une vraie personne ne doit lui prêter aucun comportement non établi : les travers à revoir sont signalés dans `rapport-noms-parodiques.md`.
 Les chiffres sont des points de départ cohérents avec les deux génies existants (accueil 250 à 300 Cr, bonus de 15 à 25 %).
 
 **États-Unis**
 
 | Génie | Profil d'inspiration (rôle) | Bonus | Travers satirique |
 | --- | --- | --- | --- |
-| Rex Orbitan, le Magnat des fusées | Entrepreneurs privés du spatial et des constellations de satellites | Effet actuel d'Elian Rusk (lancements -25 %, Constellation Halo) | Ego : Cohésion -5, Dossier +0.5 par minute ; une fois par partie, « Message de minuit » : Cohésion ±5 au hasard |
-| Dr Joy Kessel, la Chercheuse en vaccins | Chercheuses des vaccins à ARN messager | Immunise contre l'événement Épidémie, population max +10 % | « Le brevet appartient au laboratoire » : son bonus coûte 0.5 Cr/s de licence tant que vous n'avez pas l'Impôt progressif |
-| Chad Rivière, le Prophète du réseau social | Fondateurs de plateformes sociales | Cohésion cible +5, voit la Cohésion de l'adversaire | « Le produit, c'est vous » : Dossier +1.5 par minute, et ses scandales sont ceux du cas 7 |
+| Etton Musk, le Magnat des fusées | Entrepreneurs privés du spatial et des constellations de satellites | Effet actuel du génie américain (lancements -25 %, Constellation Halo) | Ego : Cohésion -5, Dossier +0.5 par minute ; une fois par partie, « Message de minuit » : Cohésion ±5 au hasard |
+| Katalyn Karikko, la Chercheuse en vaccins | Chercheuses des vaccins à ARN messager | Immunise contre l'événement Épidémie, population max +10 % | « Le brevet appartient au laboratoire » : son bonus coûte 0.5 Cr/s de licence tant que vous n'avez pas l'Impôt progressif |
+| Marc Zuckerburg, le Prophète du réseau social | Fondateurs de plateformes sociales | Cohésion cible +5, voit la Cohésion de l'adversaire | « Le produit, c'est vous » : Dossier +1.5 par minute, et ses scandales sont ceux de son entreprise, Facebouc (cas 7), jamais les siens |
 
 **Chine**
 
 | Génie | Profil d'inspiration (rôle) | Bonus | Travers satirique |
 | --- | --- | --- | --- |
-| Lin Anwei, la Reine des batteries | Bâtisseurs de l'industrie des batteries et du véhicule électrique | Effet actuel de Wang Voltai (parcs solaires +25 % de MW, véhicules -30 % de consommation) | « Surcapacité » : chaque parc au-delà de 6 rapporte 25 % de moins (prix cassés) |
+| Wang Chouanfou, le Roi des batteries | Bâtisseurs de l'industrie des batteries et du véhicule électrique | Effet actuel du génie chinois (parcs solaires +25 % de MW, véhicules -30 % de consommation) | « Surcapacité » : chaque parc au-delà de 6 rapporte 25 % de moins (prix cassés) |
 | Gao Dabei, l'Ingénieur des grands barrages | Ingénieurs des grands ouvrages hydroélectriques | Débloque le Barrage (énergie sans émission, +60 MW) | « Déplacement de population » : chaque barrage, Cohésion -5 et une ferme proche disparaît |
 | Su Tiegui, l'Architecte des trains rapides | Bâtisseurs des lignes à grande vitesse | Ouvriers et unités +15 % de vitesse de déplacement, construction +10 % | « Chantier du siècle » : sans Justice indépendante, Dossier +1 par minute (les grands chantiers attirent les commissions) |
 
@@ -522,32 +526,32 @@ Les chiffres sont des points de départ cohérents avec les deux génies existan
 
 | Génie | Profil d'inspiration (rôle) | Bonus | Travers satirique |
 | --- | --- | --- | --- |
-| Hélène Plasma, la Physicienne des réacteurs | Physiciens de la fusion et des réacteurs | Fusion compacte -40 % de coût et de durée | « Le chantier qui dérape » : chaque Centrale à fusion coûte +20 % et prend 30 s de plus que prévu |
-| Maxence Rente, l'Économiste redistributeur | Économistes des inégalités | Impôt progressif +50 % d'effet | « Exil fiscal » : tant que l'adversaire a le Paradis fiscal, vous perdez 0.5 Cr/s à son profit |
-| Auguste Marmite, le Chef étoilé ambassadeur | Chefs cuisiniers ambassadeurs de la gastronomie | Les villes neutres se rallient 25 % plus vite | « Dîner d'État » : 30 Nourriture par minute, et une action « Dîner d'influence » qui remplit le Dossier de +5 |
+| Bernhard Bigaut, le Physicien des réacteurs | Physiciens de la fusion et des réacteurs | Fusion compacte -40 % de coût et de durée | « Mégaprojet international » : chaque Centrale à fusion coûte +20 % et prend 30 s de plus, la facture des partenaires (vise le projet, pas l'homme nommé pour le redresser) |
+| Tomas Picketty, l'Économiste redistributeur | Économistes des inégalités | Impôt progressif +50 % d'effet | « Exil fiscal » : tant que l'adversaire a le Paradis fiscal, vous perdez 0.5 Cr/s à son profit |
+| Paul Beaucuse, le Chef étoilé ambassadeur | Chefs cuisiniers ambassadeurs de la gastronomie | Les villes neutres se rallient 25 % plus vite | « Dîner d'État » : 30 Nourriture par minute |
 
 **Inde**
 
 | Génie | Profil d'inspiration (rôle) | Bonus | Travers satirique |
 | --- | --- | --- | --- |
-| Ananya Rao, la Mathématicienne prodige | Mathématiciens et ingénieurs de la recherche | Recherche +20 % | « Fuite des cerveaux » : si votre Cohésion passe sous 50, 10 % de chance par minute qu'elle parte chez l'adversaire |
-| Vikram Setu, l'Architecte de l'identité numérique | Architectes des grandes infrastructures d'identité numérique | Crédits de taxe +15 %, ouvriers -10 % de coût | « Une base, mille usages » : Dossier +1 par minute, et ses scandales sont des fuites de données (cohésion -10) |
-| Kiran Jugaad, l'Ingénieure spatiale low-cost | Ingénieurs des programmes spatiaux frugaux | Lancements -40 % | « Moins cher qu'un film de science-fiction » : 10 % de chance qu'un lancement échoue (coût perdu, pas de satellite) |
+| Srinivassa Ramanoujan, le Mathématicien prodige | Mathématiciens et ingénieurs de la recherche | Recherche +20 % | « Fuite des cerveaux » : si votre Cohésion passe sous 50, 10 % de chance par minute qu'il parte chez l'adversaire |
+| Nandan Nilekhany, l'Architecte de l'identité numérique | Architectes des grandes infrastructures d'identité numérique | Crédits de taxe +15 %, ouvriers -10 % de coût | « Une base, mille usages » : Dossier +1 par minute, et ses scandales sont des fuites de données de l'agence d'identité, jamais de son fait (cohésion -10) |
+| Ritou Karidal, l'Ingénieure spatiale low-cost | Ingénieurs des programmes spatiaux frugaux | Lancements -40 % | « Moins cher qu'un film de science-fiction » : 10 % de chance qu'un lancement échoue (coût perdu, pas de satellite) |
 
 **Brésil**
 
 | Génie | Profil d'inspiration (rôle) | Bonus | Travers satirique |
 | --- | --- | --- | --- |
-| Iara Mata, l'Écologue des forêts | Défenseurs de l'Amazonie | Forêts protégées : -0.02 °C par minute et +1 Cr/s chacune | « Menacée » : si vous choisissez l'Extractivisme, elle part en exil avec un message |
+| Marina Selvah, l'Écologue des forêts | Défenseurs de l'Amazonie | Forêts protégées : -0.02 °C par minute et +1 Cr/s chacune | « Menacée » : si vous choisissez l'Extractivisme, elle part en exil avec un message |
 | Bento Etanol, l'Ingénieur des biocarburants | Ingénieurs des biocarburants | Véhicules sans consommation de MW | « Le réservoir ou l'assiette » : Fermes -10 % |
-| Tico Bicicleta, la Star du football diplomate | Footballeurs devenus ambassadeurs | Cohésion cible +8, villes neutres +25 % de ralliement | « Droits à l'image offshore » : Dossier +1 par minute tant que le Paradis fiscal est actif chez vous |
+| Pélè, la Star du football diplomate | Footballeurs devenus ambassadeurs | Cohésion cible +8, villes neutres +25 % de ralliement | « Transfert record » : coût d'accueil doublé (travers changé : l'ancien, « Droits à l'image offshore », prêtait une évasion fiscale à une personne réelle) |
 
 **Nigeria**
 
 | Génie | Profil d'inspiration (rôle) | Bonus | Travers satirique |
 | --- | --- | --- | --- |
 | Adaeze Okoro, l'Entrepreneuse de la fintech | Fondatrices de fintech africaines | Crédits +15 %, commerce +20 % | « Hypercroissance » : une fois par partie, une « levée de fonds » double ses bonus 3 minutes puis les annule 3 minutes |
-| Tunde Lagos, le Cinéaste de Nollywood | Réalisateurs du cinéma nigérian | Cohésion cible +5, Réputation +10 | « Tournage express » : ses bonus sautent pendant 60 s à chaque grève (le tournage s'arrête) |
+| Kunlé Affolayan, le Cinéaste de Nollywood | Réalisateurs du cinéma nigérian | Cohésion cible +5, Réputation +10 | « Tournage express » : ses bonus sautent pendant 60 s à chaque grève (le tournage s'arrête) |
 | Emeka Sol, l'Ingénieur solaire hors réseau | Ingénieurs du solaire décentralisé | Parcs solaires constructibles partout sans câblage, +10 % de MW | Aucun travers chiffré ; satire dans le ton : « Il a électrifié 3 villages pendant que le ministère imprimait le plan national » |
 
 **Génie universel, tirable par toutes les nations**
@@ -563,7 +567,7 @@ C'est la pièce qui rend les contre-pouvoirs jouables offensivement, et la seule
 - **Figures historiques décédées** : possibles en France, où le droit à l'image ne survit pas au décès.
   Aux États-Unis, plusieurs États protègent l'image des personnes décédées pendant des décennies (le document nations cite 70 ans en Californie, de mémoire, à vérifier), et certaines successions (Einstein) gèrent activement leur image sous licence.
   Prudence pour les personnes mortes récemment (par exemple Wangari Maathai, décédée en 2011, qui inspire un génie kényan du rapport âge 1) : une fondation ou des héritiers peuvent réagir même sans droit d'agir.
-- **Événements réels sans coupable individuel** : c'est la règle de tout le catalogue ; on nomme l'entreprise ou l'institution jugée dans le Codex, jamais un dirigeant vivant.
+- **Événements réels sans coupable individuel** : c'est la règle de tout le catalogue ; on nomme l'entreprise ou l'institution jugée dans le Codex, sous son nom parodié (décision d'Hugo du 2026-12-07), jamais un dirigeant vivant.
   Même une personne définitivement condamnée n'apporte rien au jeu que l'organisation n'apporte déjà.
 - **Citations publiques sourcées** : la courte citation d'un rapport officiel ou d'une décision de justice (la phrase de la commission Fukushima, le « dans son ADN » reproché à DWS par la SEC) est la façon la plus sûre de faire entrer le réel dans le jeu, avec la source à côté.
   Citer un discours d'une personnalité vivante est juridiquement plus délicat (décontextualisation, droit de courte citation) : à faire valider, et à éviter dans le doute.
@@ -571,7 +575,7 @@ C'est la pièce qui rend les contre-pouvoirs jouables offensivement, et la seule
 
 ### 4.4 Le Codex « Inspiré de faits réels »
 
-- Il nomme les organisations et les décisions, avec la date et le lien, dans la forme des fiches de la section 2.3.
+- Il nomme les organisations sous leur nom parodié (« Votalwagen », table dans `rapport-noms-parodiques.md`) et les décisions, avec la date et le lien, dans la forme des fiches de la section 2.3.
 - Il distingue toujours jugé, négocié et documenté (la ligne Statut).
 - Il doit être relu par un avocat avant diffusion : nommer une entreprise réelle dans un jeu commercial reste un risque distinct (marque, dénigrement), même quand le fait est jugé.
   Repli si l'avocat le déconseille : garder les événements avec leurs noms fictifs et ne publier les sources que dans un document hors du jeu (site, livret).
@@ -593,7 +597,7 @@ Tout repose sur les décrets et technologies déjà en jeu, donc pas de nouveau 
 - Décrets Médias, Justice et Régulation (section 3.5 et cas 5) : ce sont des `DecreeDef` comme les deux existants, avec des modificateurs nouveaux (`ScandalChance`, `ScandalSeverity`).
 - Décrets et technologies du catalogue qui ne demandent que des modificateurs : Croissance à crédit (14), Financement politique (25), Calibrage optimisé (1), Additif protéiné (11), Coupe-faim remboursé (16), Caisse noire (27).
 - Bombes à retardement (6, 16, 20) : un champ « scandale garanti dans N secondes » sur le joueur.
-- Remplacer les noms transparents de `RealWorldNames.cs` par les archétypes (Rex Orbitan, Lin Anwei).
+- Noms des génies : fait le 2026-12-07 selon la règle d'Hugo (Etton Musk, Wang Chouanfou), voir `rapport-noms-parodiques.md`.
 
 ### Étape 3 : événements conditionnels (nouveau système)
 
@@ -613,7 +617,7 @@ Tout repose sur les décrets et technologies déjà en jeu, donc pas de nouveau 
 
 ### Points à trancher par Hugo
 
-1. **Codex avec noms réels d'entreprises ou seulement des noms fictifs en jeu** : le Codex sourcé porte la critique, mais il ajoute un risque juridique distinct (4.4).
+1. **Codex avec noms réels d'entreprises ou seulement des noms fictifs en jeu** : tranché par Hugo le 2026-12-07, les entreprises sont parodiées comme les génies (« Votalwagen ») ; les liens vers les sources, qui portent les vrais noms, restent à valider (4.4).
 2. **Dossier visible ou caché pour l'adversaire** : caché rend l'espionnage et la Lanceuse d'alerte intéressants ; visible rend le jeu plus lisible.
 3. **Cas les plus graves** (Rana Plaza, Grenfell, Brumadinho, sous-traitant électronique, Lafarge) : les garder en événements sobres, ou les réserver au Codex sans mécanique, si le mélange avec un RTS semble déplacé en playtest.
 
