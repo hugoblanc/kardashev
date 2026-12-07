@@ -1,0 +1,310 @@
+using System.Collections.Generic;
+using Godot;
+using Kardashev.Client.Match;
+using Kardashev.Sim;
+using Kardashev.Sim.Entities;
+
+namespace Kardashev.Client.Render;
+
+/// <summary>
+/// Mirrors the simulation in the 3D scene: one <see cref="EntityVisual"/> per entity, plus
+/// short-lived effects (shots, deaths, order markers) and the building placement ghost.
+/// </summary>
+public sealed partial class WorldView : Node3D
+{
+    public static readonly Color OwnColor = new(0.35f, 1f, 0.55f);
+    public static readonly Color EnemyColor = new(1f, 0.32f, 0.28f);
+    public static readonly Color NeutralColor = new(1f, 0.86f, 0.35f);
+
+    public IReadOnlyDictionary<int, EntityVisual> Visuals => _visuals;
+    public FogOfWar Fog { get; private set; } = null!;
+
+    private Simulation _sim = null!;
+    private MatchDriver _driver = null!;
+    private int _player;
+    private readonly Dictionary<int, EntityVisual> _visuals = new();
+    private readonly HashSet<int> _alive = new();
+    private readonly List<int> _toRemove = new();
+    private readonly HashSet<int> _selected = new();
+    private readonly List<Effect> _effects = new();
+    private Node3D? _ghost;
+    private string? _ghostKey;
+    private bool _ghostValid;
+    private MeshInstance3D? _ghostFootprint;
+    private MeshInstance3D _rallyFlag = null!;
+    private float _time;
+
+    private sealed class Effect
+    {
+        public required Node3D Node;
+        public float Age;
+        public required float Life;
+        public System.Action<Effect, float>? Tick;
+        public Vector3 Velocity;
+    }
+
+    public void Init(Simulation sim, MatchDriver driver, int player, bool revealAll)
+    {
+        _sim = sim;
+        _driver = driver;
+        _player = player;
+        AddChild(TerrainBuilder.Build(sim.Map));
+        Fog = new FogOfWar { Name = "Fog", Disabled = revealAll };
+        AddChild(Fog);
+        Fog.Init(sim, player);
+
+        _rallyFlag = new MeshInstance3D { Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        var flag = new Node3D();
+        var pole = new CylinderMesh { TopRadius = 0.03f, BottomRadius = 0.03f, Height = 1.1f, RadialSegments = 6 };
+        _rallyFlag.Mesh = pole;
+        _rallyFlag.MaterialOverride = Palette.Mat(Palette.MetalLight);
+        var cloth = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.45f, 0.28f, 0.03f) }, Position = new Vector3(0.24f, 0.38f, 0), MaterialOverride = Palette.TeamGlow(player) };
+        _rallyFlag.AddChild(cloth);
+        AddChild(_rallyFlag);
+        Sync(0f);
+    }
+
+    public void SetSelection(IEnumerable<int> ids)
+    {
+        _selected.Clear();
+        foreach (var id in ids) _selected.Add(id);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_sim == null) return;
+        float dt = (float)delta;
+        _time += dt;
+        Sync(dt);
+        UpdateEffects(dt);
+    }
+
+    private void Sync(float dt)
+    {
+        _alive.Clear();
+        foreach (var e in _sim.Entities)
+        {
+            if (!e.Alive) continue;
+            _alive.Add(e.Id);
+            if (!_visuals.TryGetValue(e.Id, out var v))
+            {
+                v = new EntityVisual(_sim, e);
+                _visuals[e.Id] = v;
+                AddChild(v.Root);
+            }
+            v.Update(_sim, _driver, e, dt, _time);
+            bool visible = Fog.CanSee(e);
+            v.Root.Visible = visible;
+            bool sel = _selected.Contains(e.Id) && visible;
+            v.SetSelected(sel, e.Owner == _player ? OwnColor : e.Owner < 0 ? NeutralColor : EnemyColor);
+        }
+        _toRemove.Clear();
+        foreach (var id in _visuals.Keys) if (!_alive.Contains(id)) _toRemove.Add(id);
+        foreach (var id in _toRemove)
+        {
+            var v = _visuals[id];
+            if (v.Root.Visible && v.Kind != EntityKind.ResourceNode) SpawnDeath(v);
+            v.Root.QueueFree();
+            _visuals.Remove(id);
+        }
+    }
+
+    /// <summary>Shots and other per-tick events. Call before the next sync so dead targets still have a position.</summary>
+    public void HandleEvents(List<SimEvent> events)
+    {
+        foreach (var ev in events)
+        {
+            if (ev.Type != SimEventType.Attack) continue;
+            if (!_visuals.TryGetValue(ev.A, out var from) || !_visuals.TryGetValue(ev.B, out var to)) continue;
+            if (!from.Root.Visible && !to.Root.Visible) continue;
+            SpawnShot(from, to);
+        }
+    }
+
+    // Effects -----------------------------------------------------------------------------------
+
+    private void SpawnShot(EntityVisual from, EntityVisual to)
+    {
+        var target = to.Root.Position + new Vector3(0, to.Flying ? EntityVisual.FlyHeight : Mathf.Min(to.Height * 0.45f, 0.9f), 0);
+        var start = from.MuzzlePoint;
+        (Color color, float width, float life) style = from.Key switch
+        {
+            "worker" => (new Color(1f, 0.9f, 0.6f), 0f, 0.1f),
+            "infantry" => (new Color(1f, 0.85f, 0.35f), 0.035f, 0.09f),
+            "tank" => (new Color(1f, 0.55f, 0.2f), 0.08f, 0.14f),
+            "drone" => (new Color(0.4f, 0.95f, 1f), 0.045f, 0.1f),
+            "artillery" => (new Color(1f, 0.45f, 0.15f), 0.11f, 0.22f),
+            _ => (new Color(0.5f, 0.85f, 1f), 0.05f, 0.12f),
+        };
+        if (style.width > 0)
+        {
+            float len = start.DistanceTo(target);
+            if (len < 0.05f) return;
+            var beam = new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(style.width, style.width, 1f) },
+                MaterialOverride = Palette.Glow(style.color, 3f),
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            };
+            AddChild(beam);
+            beam.Position = (start + target) / 2;
+            beam.LookAt(target, Mathf.Abs((target - start).Normalized().Y) > 0.99f ? Vector3.Right : Vector3.Up);
+            beam.Scale = new Vector3(1, 1, len);
+            AddEffect(beam, style.life, (fx, t) => fx.Node.Scale = new Vector3(1 - t, 1 - t, fx.Node.Scale.Z));
+        }
+        var flash = Flash(target, style.color, from.Key == "artillery" ? 0.45f : 0.16f);
+        AddEffect(flash, style.life * 1.6f, (fx, t) => fx.Node.Scale = Vector3.One * (0.6f + t));
+    }
+
+    private MeshInstance3D Flash(Vector3 at, Color color, float radius)
+    {
+        var m = new MeshInstance3D
+        {
+            Mesh = new SphereMesh { Radius = radius, Height = radius * 2, RadialSegments = 8, Rings = 4 },
+            MaterialOverride = Palette.Glow(color, 2.5f),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Position = at,
+        };
+        AddChild(m);
+        return m;
+    }
+
+    private void SpawnDeath(EntityVisual v)
+    {
+        bool big = v.Kind == EntityKind.Building;
+        var center = v.Root.Position + new Vector3(0, big ? 0.8f : (v.Flying ? EntityVisual.FlyHeight : 0.3f), 0);
+        var flash = Flash(center, new Color(1f, 0.6f, 0.25f), big ? 1.2f : 0.35f);
+        AddEffect(flash, big ? 0.6f : 0.35f, (fx, t) =>
+        {
+            fx.Node.Scale = Vector3.One * (0.5f + t * 1.5f);
+            ((StandardMaterial3D)((MeshInstance3D)fx.Node).MaterialOverride).AlbedoColor = new Color(1f, 0.6f, 0.25f) * 2.5f * (1 - t);
+        });
+
+        var rng = new RandomNumberGenerator { Seed = (ulong)v.Id };
+        int debris = big ? 18 : 7;
+        var debrisMat = Palette.Mat(v.Owner >= 0 ? Palette.TeamColor(v.Owner).Darkened(0.3f) : Palette.Metal);
+        for (int i = 0; i < debris; i++)
+        {
+            float s = big ? rng.RandfRange(0.12f, 0.3f) : rng.RandfRange(0.05f, 0.1f);
+            var cube = new MeshInstance3D { Mesh = new BoxMesh { Size = Vector3.One * s }, MaterialOverride = i % 2 == 0 ? debrisMat : Palette.Mat(Palette.Asphalt), Position = center };
+            AddChild(cube);
+            var vel = new Vector3(rng.RandfRange(-1, 1), rng.RandfRange(1.5f, 3.2f), rng.RandfRange(-1, 1)) * (big ? 2.2f : 1.4f);
+            var fx = AddEffect(cube, big ? 1.4f : 0.8f, (e, t) =>
+            {
+                e.Velocity += new Vector3(0, -9.8f, 0) * (float)GetProcessDeltaTime();
+                var p = e.Node.Position + e.Velocity * (float)GetProcessDeltaTime();
+                if (p.Y < 0.05f) { p.Y = 0.05f; e.Velocity *= 0.4f; }
+                e.Node.Position = p;
+                e.Node.RotateX(0.2f);
+                if (t > 0.7f) e.Node.Scale = Vector3.One * (1 - (t - 0.7f) / 0.3f);
+            });
+            fx.Velocity = vel;
+        }
+        if (big)
+            for (int i = 0; i < 6; i++)
+            {
+                var dust = new MeshInstance3D
+                {
+                    Mesh = new SphereMesh { Radius = 0.6f, Height = 1.2f, RadialSegments = 8, Rings = 4 },
+                    MaterialOverride = Palette.Unshaded(new Color(0.45f, 0.42f, 0.4f, 0.55f)),
+                    Position = v.Root.Position + new Vector3(rng.RandfRange(-1, 1), 0.4f, rng.RandfRange(-1, 1)),
+                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                };
+                AddChild(dust);
+                AddEffect(dust, 2.0f, (e, t) =>
+                {
+                    e.Node.Scale = Vector3.One * (0.6f + t * 1.6f);
+                    e.Node.Position += new Vector3(0, 0.4f * (float)GetProcessDeltaTime(), 0);
+                    ((StandardMaterial3D)((MeshInstance3D)e.Node).MaterialOverride).AlbedoColor = new Color(0.45f, 0.42f, 0.4f, 0.55f * (1 - t));
+                });
+            }
+    }
+
+    /// <summary>Ground marker for an order: a ring that shrinks and fades.</summary>
+    public void SpawnMarker(Vector3 at, Color color)
+    {
+        var ring = new MeshInstance3D
+        {
+            Mesh = ModelFactory.CachedTorus(0.42f, 0.5f),
+            MaterialOverride = Palette.Unshaded(new Color(color, 0.95f), noDepth: true),
+            Position = new Vector3(at.X, 0.08f, at.Z),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        };
+        AddChild(ring);
+        AddEffect(ring, 0.6f, (fx, t) =>
+        {
+            fx.Node.Scale = Vector3.One * (1.3f - t);
+            ((StandardMaterial3D)((MeshInstance3D)fx.Node).MaterialOverride).AlbedoColor = new Color(color, 0.95f * (1 - t));
+        });
+    }
+
+    private Effect AddEffect(Node3D node, float life, System.Action<Effect, float>? tick)
+    {
+        var fx = new Effect { Node = node, Life = life, Tick = tick };
+        _effects.Add(fx);
+        return fx;
+    }
+
+    private void UpdateEffects(float dt)
+    {
+        for (int i = _effects.Count - 1; i >= 0; i--)
+        {
+            var fx = _effects[i];
+            fx.Age += dt;
+            float t = Mathf.Clamp(fx.Age / fx.Life, 0f, 1f);
+            fx.Tick?.Invoke(fx, t);
+            if (fx.Age >= fx.Life)
+            {
+                fx.Node.QueueFree();
+                _effects.RemoveAt(i);
+            }
+        }
+    }
+
+    // Placement ghost and rally flag ----------------------------------------------------------------
+
+    public void ShowGhost(string key, int tileX, int tileY, int size, bool valid)
+    {
+        if (_ghostKey != key)
+        {
+            HideGhost();
+            _ghost = ModelFactory.Building(key, _player);
+            _ghostKey = key;
+            AddChild(_ghost);
+            _ghostFootprint = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(size, 0.06f, size) }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            AddChild(_ghostFootprint);
+        }
+        if (_ghostValid != valid || _ghostFootprint!.MaterialOverride == null)
+        {
+            _ghostValid = valid;
+            var color = valid ? new Color(0.3f, 1f, 0.45f, 0.45f) : new Color(1f, 0.25f, 0.2f, 0.5f);
+            ApplyGhostMaterial(_ghost!, Palette.Unshaded(color));
+            _ghostFootprint!.MaterialOverride = Palette.Unshaded(new Color(color, 0.35f));
+        }
+        var center = new Vector3(tileX + size / 2f, 0, tileY + size / 2f);
+        _ghost!.Position = center;
+        _ghostFootprint.Position = center + new Vector3(0, 0.05f, 0);
+    }
+
+    private static void ApplyGhostMaterial(Node node, Material mat)
+    {
+        if (node is MeshInstance3D mi) { mi.MaterialOverride = mat; mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; }
+        if (node is CpuParticles3D p) p.Visible = false;
+        foreach (var c in node.GetChildren()) ApplyGhostMaterial(c, mat);
+    }
+
+    public void HideGhost()
+    {
+        _ghost?.QueueFree();
+        _ghostFootprint?.QueueFree();
+        _ghost = null;
+        _ghostFootprint = null;
+        _ghostKey = null;
+    }
+
+    public void ShowRally(Vector3? at)
+    {
+        _rallyFlag.Visible = at.HasValue;
+        if (at is { } p) _rallyFlag.Position = new Vector3(p.X, 0.55f, p.Z);
+    }
+}
