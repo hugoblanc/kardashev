@@ -1,0 +1,310 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Kardashev.Bots;
+using Kardashev.Client.Game;
+using Kardashev.Sim;
+
+namespace Kardashev.Client.Ui;
+
+/// <summary>
+/// "Nouvelle partie" screen: the seats (nation, team, AI level), the map (size, type, seed) and the
+/// rules (starting resources, speed, victories, fog). The last choices are kept in user://last_match.cfg.
+/// </summary>
+public sealed partial class MatchSetupPanel : PanelContainer
+{
+    public event Action<MatchOptions>? Start;
+    public event Action? Back;
+
+    private const string SavePath = "user://last_match.cfg";
+    private static readonly (string Key, string Name)[] Nations = [("usa", "États-Unis"), ("china", "Chine")];
+    private static readonly (BotLevel Level, string Name)[] Levels = [(BotLevel.Easy, "Facile"), (BotLevel.Normal, "Normale"), (BotLevel.Hard, "Difficile")];
+    private static readonly (int Size, string Name)[] Sizes =
+        [(MapSizes.Small, "Petite"), (MapSizes.Medium, "Moyenne"), (MapSizes.Large, "Grande"), (MapSizes.Huge, "Très grande")];
+    private static readonly (MapType Type, string Name, string Tip)[] Types =
+    [
+        (MapType.Continent, "Continent", "Terre ouverte, quelques lacs et affleurements rocheux."),
+        (MapType.Lakes, "Lacs", "Un grand lac central et beaucoup de petits : il faut les contourner."),
+        (MapType.Highlands, "Montagnes et cols", "Une crête entre chaque base voisine, franchie par un col étroit : les combats s'y jouent."),
+    ];
+    private static readonly (ResourceLevel Level, string Name)[] Stocks = [(ResourceLevel.Low, "Réduites"), (ResourceLevel.Standard, "Standard"), (ResourceLevel.High, "Abondantes")];
+    private static readonly (double Speed, string Name)[] Speeds = [(0.75, "Lente"), (1.0, "Normale"), (1.5, "Rapide")];
+
+    private readonly List<SeatOptions> _seats = new();
+    private VBoxContainer _seatRows = null!;
+    private Button _addAi = null!;
+    private OptionButton _size = null!, _type = null!, _stock = null!, _speed = null!;
+    private LineEdit _seed = null!;
+    private CheckBox _planetary = null!, _fog = null!;
+    private Label _problem = null!;
+    private Button _play = null!;
+
+    public override void _Ready()
+    {
+        var box = UiTheme.Panel(12);
+        box.ContentMarginLeft = box.ContentMarginRight = 26;
+        box.ContentMarginTop = box.ContentMarginBottom = 20;
+        AddThemeStyleboxOverride("panel", box);
+        CustomMinimumSize = new Vector2(1120, 0);
+
+        var col = new VBoxContainer();
+        col.AddThemeConstantOverride("separation", 12);
+        AddChild(col);
+        col.AddChild(UiTheme.Label("Nouvelle partie", 22, UiTheme.Text, true));
+
+        var columns = new HBoxContainer();
+        columns.AddThemeConstantOverride("separation", 28);
+        col.AddChild(columns);
+        columns.AddChild(PlayersColumn());
+        columns.AddChild(new VSeparator());
+        columns.AddChild(MapColumn());
+
+        _problem = UiTheme.Label("", 14, UiTheme.Warning);
+        col.AddChild(_problem);
+        var buttons = new HBoxContainer();
+        buttons.AddThemeConstantOverride("separation", 12);
+        col.AddChild(buttons);
+        var back = new Button { Text = "Retour", CustomMinimumSize = new Vector2(160, 46) };
+        back.Pressed += () => Back?.Invoke();
+        buttons.AddChild(back);
+        buttons.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        _play = new Button { Text = "Lancer la partie", CustomMinimumSize = new Vector2(280, 46) };
+        _play.AddThemeFontSizeOverride("font_size", 19);
+        _play.AddThemeFontOverride("font", UiTheme.Bold);
+        _play.AddThemeStyleboxOverride("normal", UiTheme.ButtonBox(new Color(0.07f, 0.36f, 0.5f), UiTheme.Accent));
+        _play.AddThemeStyleboxOverride("hover", UiTheme.ButtonBox(new Color(0.1f, 0.45f, 0.62f), Colors.White));
+        _play.Pressed += Launch;
+        buttons.AddChild(_play);
+
+        LoadLast();
+        RebuildSeats();
+    }
+
+    /// <summary>The options as chosen on screen, seat 0 being the local player.</summary>
+    public MatchOptions Options => new()
+    {
+        Seed = ulong.TryParse(_seed.Text.Trim(), out var s) ? s : 1,
+        Seats = _seats.ToList(),
+        MapSize = Sizes[_size.Selected].Size,
+        MapType = Types[_type.Selected].Type,
+        StartingResources = Stocks[_stock.Selected].Level,
+        PlanetaryVictory = _planetary.ButtonPressed,
+        RevealMap = !_fog.ButtonPressed,
+        Speed = Speeds[_speed.Selected].Speed,
+    };
+
+    // Players -----------------------------------------------------------------------------------
+
+    private Control PlayersColumn()
+    {
+        var col = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        col.AddThemeConstantOverride("separation", 8);
+        col.AddChild(UiTheme.Label("Joueurs", 15, UiTheme.TextDim, true));
+        var presets = new HBoxContainer();
+        presets.AddThemeConstantOverride("separation", 8);
+        col.AddChild(presets);
+        presets.AddChild(Preset("1 contre 1", [0, 1]));
+        presets.AddChild(Preset("2 contre 2", [0, 0, 1, 1]));
+        presets.AddChild(Preset("Chacun pour soi à 4", [0, 1, 2, 3]));
+        _seatRows = new VBoxContainer();
+        _seatRows.AddThemeConstantOverride("separation", 6);
+        col.AddChild(_seatRows);
+        _addAi = new Button { Text = "+ Ajouter une IA", CustomMinimumSize = new Vector2(0, 34), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        _addAi.Pressed += () =>
+        {
+            int team = Enumerable.Range(0, MatchSetup.MaxPlayers).First(t => _seats.All(s => s.Team != t));
+            _seats.Add(new SeatOptions(NextNation(), team, _seats.LastOrDefault(s => s.Bot != null)?.Bot ?? BotLevel.Easy));
+            RebuildSeats();
+        };
+        col.AddChild(_addAi);
+        return col;
+    }
+
+    private Button Preset(string label, int[] teams)
+    {
+        var b = new Button { Text = label, CustomMinimumSize = new Vector2(0, 34) };
+        b.Pressed += () =>
+        {
+            var level = _seats.FirstOrDefault(s => s.Bot != null)?.Bot ?? BotLevel.Easy;
+            string mine = _seats.Count > 0 ? _seats[0].Nation : "usa";
+            _seats.Clear();
+            for (int p = 0; p < teams.Length; p++)
+                _seats.Add(new SeatOptions(p == 0 ? mine : Other(mine, p), teams[p], p == 0 ? null : level));
+            RebuildSeats();
+        };
+        return b;
+    }
+
+    /// <summary>Alternates the two nations around the table, starting from the player's.</summary>
+    private static string Other(string mine, int seat) => seat % 2 == 0 ? mine : mine == "usa" ? "china" : "usa";
+
+    private string NextNation() => Other(_seats.Count > 0 ? _seats[0].Nation : "usa", _seats.Count);
+
+    private void RebuildSeats()
+    {
+        foreach (var c in _seatRows.GetChildren()) { _seatRows.RemoveChild(c); c.QueueFree(); }
+        var header = new HBoxContainer();
+        header.AddThemeConstantOverride("separation", 8);
+        foreach (var (text, width) in new[] { ("", 14), ("Joueur", 110), ("Pays", 150), ("Équipe", 120), ("Niveau de l'IA", 150) })
+        {
+            var l = UiTheme.Label(text, 13, UiTheme.TextDim);
+            l.CustomMinimumSize = new Vector2(width, 0);
+            header.AddChild(l);
+        }
+        _seatRows.AddChild(header);
+        for (int p = 0; p < _seats.Count; p++) _seatRows.AddChild(SeatRow(p));
+        _addAi.Disabled = _seats.Count >= MatchSetup.MaxPlayers;
+        Refresh();
+    }
+
+    private Control SeatRow(int p)
+    {
+        var seat = _seats[p];
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 8);
+        row.AddChild(new ColorRect { Color = Render.Palette.TeamColor(p), CustomMinimumSize = new Vector2(14, 14), SizeFlagsVertical = SizeFlags.ShrinkCenter });
+        row.AddChild(UiTheme.Label(seat.Bot == null ? "Vous" : $"IA {p}", 15, seat.Bot == null ? UiTheme.Accent : UiTheme.Text, seat.Bot == null));
+        row.GetChild<Control>(1).CustomMinimumSize = new Vector2(110, 0);
+
+        row.AddChild(Choice(Nations.Select(n => n.Name), Array.FindIndex(Nations, n => n.Key == seat.Nation), 150,
+            i => _seats[p] = _seats[p] with { Nation = Nations[i].Key }));
+        row.AddChild(Choice(Enumerable.Range(1, MatchSetup.MaxPlayers).Select(t => $"Équipe {t}"), seat.Team, 120,
+            i => { _seats[p] = _seats[p] with { Team = i }; Refresh(); }));
+        if (seat.Bot is { } level)
+        {
+            row.AddChild(Choice(Levels.Select(l => l.Name), Array.FindIndex(Levels, l => l.Level == level), 150,
+                i => _seats[p] = _seats[p] with { Bot = Levels[i].Level }));
+            if (_seats.Count > MatchSetup.MinPlayers)
+            {
+                var remove = new Button { Text = "Retirer", CustomMinimumSize = new Vector2(84, 32), TooltipText = "Retirer cette IA de la partie" };
+                remove.Pressed += () => { _seats.RemoveAt(p); RebuildSeats(); };
+                row.AddChild(remove);
+            }
+        }
+        return row;
+    }
+
+    // Map and rules -----------------------------------------------------------------------------
+
+    private Control MapColumn()
+    {
+        var col = new VBoxContainer { CustomMinimumSize = new Vector2(330, 0) };
+        col.AddThemeConstantOverride("separation", 8);
+        col.AddChild(UiTheme.Label("Carte", 15, UiTheme.TextDim, true));
+        _size = Choice(Sizes.Select(s => $"{s.Name} ({s.Size} x {s.Size})"), 0, 0, _ => Refresh());
+        col.AddChild(Row("Taille", _size));
+        _type = Choice(Types.Select(t => t.Name), 0, 0, i => _type.TooltipText = Types[i].Tip);
+        _type.TooltipText = Types[0].Tip;
+        col.AddChild(Row("Type", _type));
+        var seedRow = new HBoxContainer();
+        seedRow.AddThemeConstantOverride("separation", 8);
+        _seed = new LineEdit { Text = "1", SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 34), TooltipText = "La même graine donne la même carte." };
+        seedRow.AddChild(_seed);
+        var random = new Button { Text = "Aléatoire", CustomMinimumSize = new Vector2(100, 34) };
+        random.Pressed += () => _seed.Text = (GD.Randi() % 100000).ToString();
+        seedRow.AddChild(random);
+        col.AddChild(Row("Graine", seedRow));
+
+        col.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
+        col.AddChild(UiTheme.Label("Règles", 15, UiTheme.TextDim, true));
+        _stock = Choice(Stocks.Select(s => s.Name), 1, 0, null);
+        col.AddChild(Row("Ressources", _stock));
+        _speed = Choice(Speeds.Select(s => s.Name), 1, 0, null);
+        col.AddChild(Row("Vitesse", _speed));
+        var conquest = new CheckBox { Text = "Victoire par conquête", ButtonPressed = true, Disabled = true, TooltipText = "Toujours active : détruire le Centre de gouvernement de chaque adversaire." };
+        col.AddChild(conquest);
+        _planetary = new CheckBox { Text = "Victoire par le Projet planétaire", ButtonPressed = true, TooltipText = "Achever le Projet planétaire au centre spatial fait gagner toute l'équipe." };
+        col.AddChild(_planetary);
+        _fog = new CheckBox { Text = "Brouillard de guerre", ButtonPressed = true, TooltipText = "Décoché : toute la carte est visible dès le départ." };
+        col.AddChild(_fog);
+        return col;
+    }
+
+    private static Control Row(string label, Control field)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 10);
+        var l = UiTheme.Label(label, 14, UiTheme.Text);
+        l.CustomMinimumSize = new Vector2(96, 0);
+        row.AddChild(l);
+        field.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        row.AddChild(field);
+        return row;
+    }
+
+    private static OptionButton Choice(IEnumerable<string> items, int selected, int width, Action<int>? changed)
+    {
+        var o = new OptionButton { CustomMinimumSize = new Vector2(width, 34) };
+        foreach (var item in items) o.AddItem(item);
+        o.Selected = Math.Max(0, selected);
+        if (changed != null) o.ItemSelected += i => changed((int)i);
+        return o;
+    }
+
+    /// <summary>Sizes too small for the seats are greyed out (and left), and a match without two teams cannot start.</summary>
+    private void Refresh()
+    {
+        if (_size == null) return;
+        int min = MapSizes.MinFor(_seats.Count);
+        for (int i = 0; i < Sizes.Length; i++) _size.SetItemDisabled(i, Sizes[i].Size < min);
+        if (Sizes[_size.Selected].Size < min) _size.Selected = Array.FindIndex(Sizes, s => s.Size >= min);
+        bool twoTeams = _seats.Select(s => s.Team).Distinct().Count() >= 2;
+        _problem.Text = twoTeams ? "" : "Tous les joueurs sont dans la même équipe : mettez au moins une IA dans une autre équipe.";
+        _play.Disabled = !twoTeams;
+    }
+
+    private void Launch()
+    {
+        var options = Options;
+        SaveLast(options);
+        Start?.Invoke(options);
+    }
+
+    // Last match ------------------------------------------------------------------------------------
+
+    private static void SaveLast(MatchOptions o)
+    {
+        var cfg = new ConfigFile();
+        cfg.SetValue("match", "seats", string.Join(";", o.Seats.Select(s => $"{s.Nation}:{s.Team}:{(s.Bot?.ToString() ?? "human")}")));
+        cfg.SetValue("match", "seed", o.Seed.ToString());
+        cfg.SetValue("match", "size", o.MapSize);
+        cfg.SetValue("match", "type", (int)o.MapType);
+        cfg.SetValue("match", "stock", (int)o.StartingResources);
+        cfg.SetValue("match", "speed", o.Speed);
+        cfg.SetValue("match", "planetary", o.PlanetaryVictory);
+        cfg.SetValue("match", "fog", !o.RevealMap);
+        cfg.Save(SavePath);
+    }
+
+    /// <summary>The last launched setup, or a 1v1 against an easy AI. Unreadable entries fall back to the defaults.</summary>
+    private void LoadLast()
+    {
+        var cfg = new ConfigFile();
+        bool found = cfg.Load(SavePath) == Error.Ok;
+        _seats.Clear();
+        foreach (var part in (found ? cfg.GetValue("match", "seats", "").AsString() : "").Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var f = part.Split(':');
+            if (f.Length != 3 || !Nations.Any(n => n.Key == f[0]) || !int.TryParse(f[1], out int team) || team < 0 || team >= MatchSetup.MaxPlayers) continue;
+            BotLevel? bot = f[2] == "human" ? null : Enum.TryParse<BotLevel>(f[2], out var l) && Levels.Any(x => x.Level == l) ? l : BotLevel.Easy;
+            if ((_seats.Count == 0) != (bot == null)) continue;
+            _seats.Add(new SeatOptions(f[0], team, bot));
+        }
+        if (_seats.Count < MatchSetup.MinPlayers || _seats.Count > MatchSetup.MaxPlayers)
+        {
+            _seats.Clear();
+            _seats.Add(new SeatOptions("usa", 0, null));
+            _seats.Add(new SeatOptions("china", 1, BotLevel.Easy));
+        }
+        if (!found) return;
+        _seed.Text = cfg.GetValue("match", "seed", "1").AsString();
+        _size.Selected = Math.Max(0, Array.FindIndex(Sizes, s => s.Size == cfg.GetValue("match", "size", MapSizes.Small).AsInt32()));
+        _type.Selected = Math.Clamp(cfg.GetValue("match", "type", 0).AsInt32(), 0, Types.Length - 1);
+        _type.TooltipText = Types[_type.Selected].Tip;
+        _stock.Selected = Math.Clamp(cfg.GetValue("match", "stock", 1).AsInt32(), 0, Stocks.Length - 1);
+        _speed.Selected = Math.Max(0, Array.FindIndex(Speeds, s => Math.Abs(s.Speed - cfg.GetValue("match", "speed", 1.0).AsDouble()) < 0.01));
+        _planetary.ButtonPressed = cfg.GetValue("match", "planetary", true).AsBool();
+        _fog.ButtonPressed = cfg.GetValue("match", "fog", true).AsBool();
+    }
+}

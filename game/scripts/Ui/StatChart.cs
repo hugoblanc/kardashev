@@ -42,6 +42,8 @@ public sealed partial class StatChart : Control
             foreach (var (_, v) in s.Points) max = Math.Max(max, v);
         _min = fixedMin;
         (_max, _step) = fixedMax is { } fm ? (fm, NiceStep((fm - fixedMin) / 4)) : NiceRange(fixedMin, max);
+        // Whole counts never get fractional grid lines: with no kill at all the axis read "0, 0, 0, 1, 1".
+        if (format == Int && _step < 1) { _step = 1; _max = Math.Max(1, Math.Ceiling(_max)); }
         MouseFilter = MouseFilterEnum.Pass;
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
         SizeFlagsVertical = SizeFlags.ExpandFill;

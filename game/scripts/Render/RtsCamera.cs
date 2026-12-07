@@ -14,6 +14,8 @@ public sealed partial class RtsCamera : Node3D
     public float MaxDistance { get; set; } = 52f;
     public Camera3D Camera { get; private set; } = null!;
     public bool EdgeScroll { get; set; } = true;
+    /// <summary>Pan speed multiplier, from the player's settings.</summary>
+    public float ScrollSpeed { get; set; } = 1f;
     public bool KeyboardEnabled { get; set; } = true;
     /// <summary>Asked for each pan key (physical, logical): true means that key is busy with a command right now.</summary>
     public Func<Key, Key, bool>? IsKeyReserved { get; set; }
@@ -147,7 +149,7 @@ public sealed partial class RtsCamera : Node3D
         }
         if (move != Vector2.Zero)
         {
-            float speed = _distance * 1.15f;
+            float speed = _distance * 1.15f * ScrollSpeed;
             _focus += new Vector3(move.X, 0, move.Y) * speed * dt;
             Clamp();
         }

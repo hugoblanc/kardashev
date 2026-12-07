@@ -16,6 +16,12 @@ public sealed partial class WorldView : Node3D
     public static readonly Color EnemyColor = new(1f, 0.32f, 0.28f);
     public static readonly Color NeutralColor = new(1f, 0.86f, 0.35f);
     public static readonly Color PatrolColor = new(0.45f, 0.78f, 1f);
+    /// <summary>Allied entities: selection ring and health bar.</summary>
+    public static readonly Color AllyColor = new(0.40f, 0.85f, 1f);
+
+    /// <summary>Selection and health colour of an entity seen by <paramref name="player"/>: own, ally, enemy or neutral.</summary>
+    public static Color RelationColor(Kardashev.Sim.Simulation sim, int player, int owner) =>
+        owner == player ? OwnColor : owner < 0 ? NeutralColor : sim.AreEnemies(player, owner) ? EnemyColor : AllyColor;
 
     public IReadOnlyDictionary<int, EntityVisual> Visuals => _visuals;
     public FogOfWar Fog { get; private set; } = null!;
@@ -99,7 +105,7 @@ public sealed partial class WorldView : Node3D
             bool visible = Fog.CanSee(e);
             v.Root.Visible = visible;
             bool sel = _selected.Contains(e.Id) && visible;
-            v.SetSelected(sel, e.Owner == _player ? OwnColor : e.Owner < 0 ? NeutralColor : EnemyColor);
+            v.SetSelected(sel, RelationColor(_sim, _player, e.Owner));
         }
         _toRemove.Clear();
         foreach (var id in _visuals.Keys) if (!_alive.Contains(id)) _toRemove.Add(id);

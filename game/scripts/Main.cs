@@ -17,6 +17,12 @@ public sealed partial class Main : Node
         "--seed N                 graine de carte\n" +
         "--nation usa|china       pays du joueur\n" +
         "--level easy|normal|hard|basic  niveau de l'IA adverse (easy par défaut, comme le menu)\n" +
+        "--teams 2v2|1v1v1v1|...  équipes (le joueur est le premier siège ; défaut 1v1)\n" +
+        "--players N              chacun pour soi à N joueurs (2 à 8)\n" +
+        "--map continent|lakes|highlands  type de carte\n" +
+        "--size small|medium|large|huge   taille de carte (défaut : la plus petite qui convient)\n" +
+        "--menu home|setup|settings  page du menu affichée au lancement (captures)\n" +
+        "--teamcheck DOSSIER      partie à 4 (2 contre 2, --teams pour changer) : vérifie alliés, minicarte, HUD, fin, et capture\n" +
         "--autoplay               un bot joue aussi le joueur humain\n" +
         "--fast [X]               accélère la simulation (x8 par défaut)\n" +
         "--reveal                 désactive le brouillard de guerre\n" +
@@ -26,7 +32,7 @@ public sealed partial class Main : Node
         "--fight                  ... puis attend un combat visible et le cadre (avec --autoplay)\n" +
         "--zoom D                 distance de la caméra\n" +
         "--selftest F.png         joue les contrôles par événements simulés, vérifie, capture et quitte\n" +
-        "--foe-resigns-at S       l'IA abandonne à S secondes de jeu (teste l'écran de fin)\n" +
+        "--foe-resigns-at S       les adversaires abandonnent à S secondes de jeu (teste l'écran de fin)\n" +
         "--profiles A,B           posture éthique des bots, joueur puis adversaire (balanced, virtuous, predator)\n" +
         "--endcheck DOSSIER       partie automatique accélérée jusqu'à la fin (abandon de l'IA à 18 min) :\n" +
         "                         capture l'alerte et le détail du climat, chaque onglet de l'écran de fin et la carte\n" +
@@ -49,15 +55,23 @@ public sealed partial class Main : Node
         GetWindow().Title = "Kardashev";
         GetWindow().MinSize = new Vector2I(1280, 720);
         if (_args.ContainsKey("help")) GD.Print(Usage);
+        Settings.GameSettings.Load();
+        Settings.GameSettings.Apply();
+        if (!IsTestRun) Settings.GameSettings.ApplyDisplay(GetWindow());
         _screenshot = _args.GetValueOrDefault("screenshot");
         if (_args.TryGetValue("frames", out var f)) _shotFrames = int.Parse(f);
         if (_args.TryGetValue("sim-seconds", out var s)) _shotSimSeconds = double.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
         if (_screenshot != null && _shotFrames < 0 && _shotSimSeconds < 0) _shotFrames = 120;
 
         if (_args.TryGetValue("gallery", out var gallery)) ShowGallery(gallery);
-        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck")) StartMatch(_args.GetValueOrDefault("nation", "usa"), ulong.Parse(_args.GetValueOrDefault("seed", "1")), ParseLevel(_args.GetValueOrDefault("level", "easy")));
+        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck") || _args.ContainsKey("teamcheck"))
+            StartMatch(OptionsFromArgs());
         else ShowMenu();
     }
+
+    /// <summary>Automated runs keep the window size they were given instead of the player's display settings.</summary>
+    private bool IsTestRun => _args.ContainsKey("screenshot") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck")
+        || _args.ContainsKey("teamcheck") || _args.ContainsKey("gallery") || _args.ContainsKey("resolution");
 
     private void ParseArgs()
     {
@@ -76,8 +90,9 @@ public sealed partial class Main : Node
     private void ShowMenu()
     {
         Swap(null);
-        var menu = new MainMenu { Name = "Menu" };
-        menu.StartSolo += StartMatch;
+        var page = _args.GetValueOrDefault("menu", "home") switch { "setup" => MainMenu.Page.Setup, "settings" => MainMenu.Page.Settings, _ => MainMenu.Page.Home };
+        var menu = new MainMenu { Name = "Menu", FirstPage = page, ApplyDisplay = !IsTestRun };
+        menu.StartMatch += StartMatch;
         AddChild(menu);
         _current = menu;
     }
@@ -100,25 +115,51 @@ public sealed partial class Main : Node
         return Kardashev.Bots.BotLevel.Easy;
     }
 
-    private void StartMatch(string nation, ulong seed, Kardashev.Bots.BotLevel level)
+    /// <summary>The match the command line asks for: seat 0 is the player, the others are bots of --level.</summary>
+    private MatchOptions OptionsFromArgs()
+    {
+        string nation = _args.GetValueOrDefault("nation", "usa");
+        var level = ParseLevel(_args.GetValueOrDefault("level", "easy"));
+        string teamSpec = _args.GetValueOrDefault("teams", _args.ContainsKey("teamcheck") ? "2v2" : "1v1");
+        var teams = _args.TryGetValue("players", out var n) && !_args.ContainsKey("teams")
+            ? Enumerable.Range(0, int.Parse(n)).ToList()
+            : teamSpec.ToLowerInvariant().Split('v').SelectMany((count, t) => Enumerable.Repeat(t, int.Parse(count))).ToList();
+        var seats = teams.Select((t, p) => new SeatOptions(p == 0 ? nation : (p % 2 == 1) == (nation == "usa") ? "china" : "usa", t, p == 0 ? null : level)).ToList();
+        var type = System.Enum.TryParse<Kardashev.Sim.MapType>(_args.GetValueOrDefault("map", "continent"), true, out var m) ? m : Kardashev.Sim.MapType.Continent;
+        return new MatchOptions
+        {
+            Seed = ulong.Parse(_args.GetValueOrDefault("seed", "1")),
+            Seats = seats,
+            MapType = type,
+            MapSize = _args.GetValueOrDefault("size", "") switch
+            {
+                "medium" => Kardashev.Sim.MapSizes.Medium,
+                "large" => Kardashev.Sim.MapSizes.Large,
+                "huge" => Kardashev.Sim.MapSizes.Huge,
+                "small" => Kardashev.Sim.MapSizes.Small,
+                _ => Kardashev.Sim.MapSizes.MinFor(seats.Count),
+            },
+        };
+    }
+
+    /// <summary>Starts a match from the menu or the command line; test flags of the command line apply on top.</summary>
+    private void StartMatch(MatchOptions chosen)
     {
         bool endcheck = _args.TryGetValue("endcheck", out var endDir);
-        double speed = endcheck ? 12 : 1;
+        bool teamcheck = _args.TryGetValue("teamcheck", out var teamDir);
+        double speed = endcheck ? 12 : chosen.Speed;
         if (_args.TryGetValue("fast", out var fast)) speed = fast == "true" ? 8 : double.Parse(fast, System.Globalization.CultureInfo.InvariantCulture);
-        bool autoplay = _args.ContainsKey("autoplay") || endcheck;
+        bool autoplay = _args.ContainsKey("autoplay") || endcheck || teamcheck;
         var profiles = _args.GetValueOrDefault("profiles", endcheck ? "predator,virtuous" : "balanced,balanced").Split(',')
             .Select(p => System.Enum.TryParse<Kardashev.Bots.BotProfile>(p, true, out var v) ? v : Kardashev.Bots.BotProfile.Balanced).ToArray();
         if (profiles.Length < 2) profiles = [profiles[0], Kardashev.Bots.BotProfile.Balanced];
         var match = new MatchScene { Name = "Match" };
-        match.Setup(new MatchOptions
+        match.Setup(chosen with
         {
-            Seed = seed,
-            HumanNation = nation,
-            Autoplay = autoplay,
-            FoeLevel = level,
             Speed = speed,
-            RevealMap = _args.ContainsKey("reveal"),
-            Director = autoplay,
+            Autoplay = autoplay,
+            RevealMap = chosen.RevealMap || _args.ContainsKey("reveal"),
+            Director = autoplay && !teamcheck,
             HumanBotProfile = profiles[0],
             FoeProfile = profiles[1],
             FoeResignsAt = _args.TryGetValue("foe-resigns-at", out var r) ? double.Parse(r, System.Globalization.CultureInfo.InvariantCulture) : endcheck ? 18 * 60 : -1,
@@ -129,6 +170,7 @@ public sealed partial class Main : Node
         match.Exit += () => CallDeferred(MethodName.ShowMenu);
         if (_args.TryGetValue("zoom", out var z)) match.Camera.SetZoom(float.Parse(z, System.Globalization.CultureInfo.InvariantCulture));
         if (endcheck) match.AddChild(new EndScreenCheck(match, endDir == "true" ? "endcheck" : endDir!));
+        if (teamcheck) match.AddChild(new TeamCheck(match, teamDir == "true" ? "teamcheck" : teamDir!));
         if (_args.TryGetValue("selftest", out var shot)) match.AddChild(new SelfTest(match, shot == "true" ? "selftest.png" : shot));
     }
 

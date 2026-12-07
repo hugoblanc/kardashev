@@ -15,6 +15,19 @@ public static class Texts
         _ => key,
     };
 
+    /// <summary>
+    /// How a player is named to <paramref name="viewer"/>: "Vous", or the nation, numbered by seat
+    /// when the nation appears twice (two Chinas in a 4-player match).
+    /// </summary>
+    public static string PlayerName(Kardashev.Sim.Simulation sim, int player, int viewer)
+    {
+        if (player == viewer) return "Vous";
+        var nation = sim.Players[player].Nation;
+        int same = 0;
+        foreach (var p in sim.Players) if (p.Nation == nation) same++;
+        return same > 1 ? $"{Nation(nation)} {player + 1}" : Nation(nation);
+    }
+
     public static readonly Dictionary<string, string> Blurb = new()
     {
         ["hq"] = "Siège du pouvoir. Forme les ouvriers, reçoit nourriture et matériaux. Le perdre, c'est perdre la partie.",

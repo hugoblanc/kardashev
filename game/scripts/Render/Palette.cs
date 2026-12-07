@@ -12,6 +12,10 @@ public static class Palette
         new(0.95f, 0.22f, 0.18f),
         new(0.20f, 0.80f, 0.35f),
         new(0.95f, 0.75f, 0.15f),
+        new(0.62f, 0.36f, 0.95f),
+        new(0.10f, 0.82f, 0.82f),
+        new(0.98f, 0.50f, 0.10f),
+        new(0.95f, 0.40f, 0.70f),
     };
 
     public static readonly Color Concrete = new(0.80f, 0.80f, 0.78f);

@@ -1,19 +1,24 @@
 using System;
 using Godot;
-using Kardashev.Bots;
+using Kardashev.Client.Game;
 
 namespace Kardashev.Client.Ui;
 
-/// <summary>Title screen: solo match against the AI (nation, AI level, map seed) or quit.</summary>
+/// <summary>Title screen: new match (seats, map, rules), settings, quit.</summary>
 public sealed partial class MainMenu : Control
 {
-    public event Action<string, ulong, BotLevel>? StartSolo;
+    public enum Page { Home, Setup, Settings }
 
-    private string _nation = "usa";
-    private BotLevel _level = BotLevel.Easy;
-    private readonly System.Collections.Generic.List<(BotLevel Level, Button Button)> _levels = new();
-    private LineEdit _seed = null!;
-    private Button _usa = null!, _china = null!;
+    public event Action<MatchOptions>? StartMatch;
+
+    /// <summary>Page shown first (the command line opens the others directly for screenshots).</summary>
+    public Page FirstPage { get; init; } = Page.Home;
+    /// <summary>False in test runs: the settings page does not resize the window.</summary>
+    public bool ApplyDisplay { get; init; } = true;
+
+    private Control _home = null!;
+    private MatchSetupPanel _setup = null!;
+    private SettingsPanel _settings = null!;
 
     public override void _Ready()
     {
@@ -28,69 +33,15 @@ public sealed partial class MainMenu : Control
         var center = new CenterContainer();
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(center);
-        var col = new VBoxContainer { CustomMinimumSize = new Vector2(440, 0) };
-        col.AddThemeConstantOverride("separation", 14);
-        center.AddChild(col);
-
-        var title = UiTheme.Label("KARDASHEV", 64, Colors.White);
-        title.AddThemeFontOverride("font", new FontVariation { BaseFont = UiTheme.Bold, VariationEmbolden = 0.5f, SpacingGlyph = 10 });
-        title.HorizontalAlignment = HorizontalAlignment.Center;
-        col.AddChild(title);
-        var sub = UiTheme.Label("De nos jours vers les étoiles", 18, UiTheme.Accent);
-        sub.HorizontalAlignment = HorizontalAlignment.Center;
-        col.AddChild(sub);
-        col.AddChild(new Control { CustomMinimumSize = new Vector2(0, 24) });
-
-        var panel = new PanelContainer();
-        var ps = UiTheme.Panel(12);
-        ps.ContentMarginLeft = ps.ContentMarginRight = 28;
-        ps.ContentMarginTop = ps.ContentMarginBottom = 24;
-        panel.AddThemeStyleboxOverride("panel", ps);
-        col.AddChild(panel);
-        var form = new VBoxContainer();
-        form.AddThemeConstantOverride("separation", 12);
-        panel.AddChild(form);
-
-        form.AddChild(UiTheme.Label("Partie solo contre l'IA", 20, UiTheme.Text, true));
-        form.AddChild(UiTheme.Label("Votre pays", 14, UiTheme.TextDim));
-        var nations = new HBoxContainer();
-        nations.AddThemeConstantOverride("separation", 10);
-        form.AddChild(nations);
-        _usa = NationButton("États-Unis", "usa");
-        _china = NationButton("Chine", "china");
-        nations.AddChild(_usa);
-        nations.AddChild(_china);
-
-        form.AddChild(UiTheme.Label("Niveau de l'IA", 14, UiTheme.TextDim));
-        var levels = new HBoxContainer();
-        levels.AddThemeConstantOverride("separation", 10);
-        form.AddChild(levels);
-        levels.AddChild(LevelButton("Facile", BotLevel.Easy, "Pour découvrir le jeu : économie lente, première petite attaque vers 12 minutes."));
-        levels.AddChild(LevelButton("Normal", BotLevel.Normal, "Première attaque vers 13 minutes, contre-attaque quand vous échouez chez elle."));
-        levels.AddChild(LevelButton("Difficile", BotLevel.Hard, "Grosse économie, contre-attaques, raids sur vos ouvriers."));
-
-        form.AddChild(UiTheme.Label("Graine de carte", 14, UiTheme.TextDim));
-        var seedRow = new HBoxContainer();
-        seedRow.AddThemeConstantOverride("separation", 10);
-        form.AddChild(seedRow);
-        _seed = new LineEdit { Text = "1", SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 38) };
-        seedRow.AddChild(_seed);
-        var random = new Button { Text = "Aléatoire", CustomMinimumSize = new Vector2(120, 38) };
-        random.Pressed += () => _seed.Text = (GD.Randi() % 100000).ToString();
-        seedRow.AddChild(random);
-
-        form.AddChild(new Control { CustomMinimumSize = new Vector2(0, 6) });
-        var play = new Button { Text = "Lancer la partie", CustomMinimumSize = new Vector2(0, 50) };
-        play.AddThemeFontSizeOverride("font_size", 19);
-        play.AddThemeFontOverride("font", UiTheme.Bold);
-        play.AddThemeStyleboxOverride("normal", UiTheme.ButtonBox(new Color(0.07f, 0.36f, 0.5f), UiTheme.Accent));
-        play.AddThemeStyleboxOverride("hover", UiTheme.ButtonBox(new Color(0.1f, 0.45f, 0.62f), Colors.White));
-        play.Pressed += () => StartSolo?.Invoke(_nation, ulong.TryParse(_seed.Text.Trim(), out var s) ? s : 1, _level);
-        form.AddChild(play);
-
-        var quit = new Button { Text = "Quitter", CustomMinimumSize = new Vector2(0, 40) };
-        quit.Pressed += () => GetTree().Quit();
-        col.AddChild(quit);
+        _home = Home();
+        center.AddChild(_home);
+        _setup = new MatchSetupPanel { Name = "Setup" };
+        _setup.Start += o => StartMatch?.Invoke(o);
+        _setup.Back += () => Show(Page.Home);
+        center.AddChild(_setup);
+        _settings = new SettingsPanel { Name = "Settings", ApplyDisplay = ApplyDisplay };
+        _settings.Back += () => Show(Page.Home);
+        center.AddChild(_settings);
 
         var footer = UiTheme.Label("Prototype - âge 1 : contemporain", 13, UiTheme.TextDim);
         footer.SetAnchorsPreset(LayoutPreset.BottomRight);
@@ -98,38 +49,45 @@ public sealed partial class MainMenu : Control
         footer.HorizontalAlignment = HorizontalAlignment.Right;
         AddChild(footer);
 
-        SelectNation("usa");
-        SelectLevel(BotLevel.Easy);
+        Show(FirstPage);
     }
 
-    private Button LevelButton(string label, BotLevel level, string tip)
+    public MatchSetupPanel Setup => _setup;
+
+    public void Show(Page page)
     {
-        var b = new Button { Text = label, ToggleMode = true, TooltipText = tip, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 40) };
-        b.AddThemeFontSizeOverride("font_size", 15);
-        b.Pressed += () => SelectLevel(level);
-        _levels.Add((level, b));
-        return b;
+        _home.Visible = page == Page.Home;
+        _setup.Visible = page == Page.Setup;
+        _settings.Visible = page == Page.Settings;
     }
 
-    private void SelectLevel(BotLevel level)
+    private Control Home()
     {
-        _level = level;
-        foreach (var (l, b) in _levels) b.ButtonPressed = l == level;
-    }
+        var col = new VBoxContainer { CustomMinimumSize = new Vector2(440, 0) };
+        col.AddThemeConstantOverride("separation", 14);
+        var title = UiTheme.Label("KARDASHEV", 64, Colors.White);
+        title.AddThemeFontOverride("font", new FontVariation { BaseFont = UiTheme.Bold, VariationEmbolden = 0.5f, SpacingGlyph = 10 });
+        title.HorizontalAlignment = HorizontalAlignment.Center;
+        col.AddChild(title);
+        var sub = UiTheme.Label("De nos jours vers les étoiles", 18, UiTheme.Accent);
+        sub.HorizontalAlignment = HorizontalAlignment.Center;
+        col.AddChild(sub);
+        col.AddChild(new Control { CustomMinimumSize = new Vector2(0, 30) });
 
-    private Button NationButton(string label, string key)
-    {
-        var b = new Button { Text = label, ToggleMode = true, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 44) };
-        b.AddThemeFontSizeOverride("font_size", 16);
-        b.Pressed += () => SelectNation(key);
-        return b;
-    }
-
-    private void SelectNation(string key)
-    {
-        _nation = key;
-        _usa.ButtonPressed = key == "usa";
-        _china.ButtonPressed = key == "china";
+        var play = new Button { Text = "Nouvelle partie", CustomMinimumSize = new Vector2(0, 54) };
+        play.AddThemeFontSizeOverride("font_size", 20);
+        play.AddThemeFontOverride("font", UiTheme.Bold);
+        play.AddThemeStyleboxOverride("normal", UiTheme.ButtonBox(new Color(0.07f, 0.36f, 0.5f), UiTheme.Accent));
+        play.AddThemeStyleboxOverride("hover", UiTheme.ButtonBox(new Color(0.1f, 0.45f, 0.62f), Colors.White));
+        play.Pressed += () => Show(Page.Setup);
+        col.AddChild(play);
+        var settings = new Button { Text = "Réglages", CustomMinimumSize = new Vector2(0, 44) };
+        settings.Pressed += () => Show(Page.Settings);
+        col.AddChild(settings);
+        var quit = new Button { Text = "Quitter", CustomMinimumSize = new Vector2(0, 44) };
+        quit.Pressed += () => GetTree().Quit();
+        col.AddChild(quit);
+        return col;
     }
 
     private static Texture2D Background()

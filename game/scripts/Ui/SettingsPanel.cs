@@ -1,0 +1,90 @@
+using System;
+using Godot;
+using Kardashev.Client.Settings;
+
+namespace Kardashev.Client.Ui;
+
+/// <summary>"Réglages" screen: volumes, camera speed, display. Every change applies at once and is saved on "Retour".</summary>
+public sealed partial class SettingsPanel : PanelContainer
+{
+    public event Action? Back;
+
+    /// <summary>False in test runs, which choose their own resolution: the display settings are then shown but not applied.</summary>
+    public bool ApplyDisplay { get; set; } = true;
+
+    public override void _Ready()
+    {
+        var box = UiTheme.Panel(12);
+        box.ContentMarginLeft = box.ContentMarginRight = 28;
+        box.ContentMarginTop = box.ContentMarginBottom = 22;
+        AddThemeStyleboxOverride("panel", box);
+        CustomMinimumSize = new Vector2(560, 0);
+
+        var col = new VBoxContainer();
+        col.AddThemeConstantOverride("separation", 12);
+        AddChild(col);
+        col.AddChild(UiTheme.Label("Réglages", 22, UiTheme.Text, true));
+
+        col.AddChild(UiTheme.Label("Son", 15, UiTheme.TextDim, true));
+        col.AddChild(Slider("Volume général", GameSettings.MasterVolume, 0, 100, "%", v => GameSettings.MasterVolume = v));
+        col.AddChild(Slider("Musique", GameSettings.MusicVolume, 0, 100, "%", v => GameSettings.MusicVolume = v));
+        col.AddChild(Slider("Effets", GameSettings.EffectsVolume, 0, 100, "%", v => GameSettings.EffectsVolume = v));
+
+        col.AddChild(UiTheme.Label("Caméra", 15, UiTheme.TextDim, true));
+        col.AddChild(Slider("Défilement", GameSettings.CameraSpeed, 50, 200, "%", v => GameSettings.CameraSpeed = v));
+
+        col.AddChild(UiTheme.Label("Affichage", 15, UiTheme.TextDim, true));
+        var full = new CheckBox { Text = "Plein écran", ButtonPressed = GameSettings.Fullscreen };
+        col.AddChild(full);
+        var sizes = new OptionButton { CustomMinimumSize = new Vector2(0, 34), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        foreach (var s in GameSettings.WindowSizes) sizes.AddItem($"{s.X} x {s.Y}");
+        sizes.Selected = Math.Max(0, Array.IndexOf(GameSettings.WindowSizes, GameSettings.WindowSize));
+        sizes.Disabled = GameSettings.Fullscreen;
+        col.AddChild(Row("Fenêtre", sizes));
+        full.Toggled += on =>
+        {
+            GameSettings.Fullscreen = on;
+            sizes.Disabled = on;
+            if (ApplyDisplay) GameSettings.ApplyDisplay(GetWindow());
+        };
+        sizes.ItemSelected += i =>
+        {
+            GameSettings.WindowSize = GameSettings.WindowSizes[i];
+            if (ApplyDisplay) GameSettings.ApplyDisplay(GetWindow());
+        };
+
+        col.AddChild(new Control { CustomMinimumSize = new Vector2(0, 6) });
+        var back = new Button { Text = "Retour", CustomMinimumSize = new Vector2(0, 44) };
+        back.Pressed += () => { GameSettings.Save(); Back?.Invoke(); };
+        col.AddChild(back);
+    }
+
+    private static Control Slider(string label, int value, int min, int max, string unit, Action<int> set)
+    {
+        var slider = new HSlider { MinValue = min, MaxValue = max, Step = 5, Value = value, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var shown = UiTheme.Label($"{value} {unit}", 14, UiTheme.Text);
+        shown.CustomMinimumSize = new Vector2(60, 0);
+        shown.HorizontalAlignment = HorizontalAlignment.Right;
+        slider.ValueChanged += v =>
+        {
+            set((int)v);
+            shown.Text = $"{(int)v} {unit}";
+            GameSettings.Apply();
+        };
+        var row = Row(label, slider);
+        row.AddChild(shown);
+        return row;
+    }
+
+    private static HBoxContainer Row(string label, Control field)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 12);
+        var l = UiTheme.Label(label, 14, UiTheme.Text);
+        l.CustomMinimumSize = new Vector2(140, 0);
+        row.AddChild(l);
+        field.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        row.AddChild(field);
+        return row;
+    }
+}

@@ -138,17 +138,25 @@ public sealed partial class EndScreen : Control
         if (_sim.WinningTeam < 0) return "Aucune civilisation ne reste debout.";
         bool planetary = _sim.Victory == VictoryKind.Planetary;
         var foes = _sim.Players.Where(p => p.Team != _sim.Players[_player].Team).Select(p => p.Index).ToList();
+        bool several = foes.Count > 1;
+        bool team = _sim.Players.Count(p => p.Team == _sim.Players[_player].Team) > 1;
         if (Won)
-            return planetary ? "Votre Projet planétaire est achevé : votre civilisation passe au type I."
-                : foes.Any(_stats.Resigned.Contains) ? "L'adversaire a abandonné la partie."
-                : "Le Centre de gouvernement adverse est tombé.";
-        return planetary ? "L'adversaire a achevé son Projet planétaire."
+            return planetary ? (team ? "Le Projet planétaire de votre équipe est achevé : votre civilisation passe au type I." : "Votre Projet planétaire est achevé : votre civilisation passe au type I.")
+                : foes.All(_stats.Resigned.Contains) ? (several ? "Les adversaires ont abandonné la partie." : "L'adversaire a abandonné la partie.")
+                : several ? "Les Centres de gouvernement adverses sont tombés." : "Le Centre de gouvernement adverse est tombé.";
+        return planetary ? (several ? "Un adversaire a achevé son Projet planétaire." : "L'adversaire a achevé son Projet planétaire.")
             : _stats.Resigned.Contains(_player) ? "Vous avez abandonné la partie."
             : "Votre Centre de gouvernement est tombé.";
     }
 
+    /// <summary>Teams against each other, the local player's team first: "États-Unis (vous) et Chine 2  contre  ...".</summary>
     private string Matchup() =>
-        string.Join("  contre  ", _sim.Players.Select(p => Texts.Nation(p.Nation) + (p.Index == _player ? " (vous)" : "")));
+        string.Join("  contre  ", _sim.Players.GroupBy(p => p.Team).OrderBy(g => g.Key != _sim.Players[_player].Team)
+            .Select(g => string.Join(" et ", g.Select(p => SeatName(p.Index)))));
+
+    /// <summary>Nation, numbered when two players share it; "(vous)" for the local player unless <paramref name="mark"/> is false.</summary>
+    private string SeatName(int player, bool mark = true) =>
+        player == _player ? Texts.Nation(_sim.Players[player].Nation) + (mark ? " (vous)" : "") : Texts.PlayerName(_sim, player, -1);
 
     private Control TabBar()
     {
@@ -185,7 +193,7 @@ public sealed partial class EndScreen : Control
         {
             var sw = new ColorRect { Color = TeamColor(p.Index), CustomMinimumSize = new Vector2(14, 4), SizeFlagsVertical = SizeFlags.ShrinkCenter };
             row.AddChild(sw);
-            row.AddChild(UiTheme.Label(Texts.Nation(p.Nation) + (p.Index == _player ? " (vous)" : ""), 14, UiTheme.TextDim));
+            row.AddChild(UiTheme.Label(SeatName(p.Index), 14, UiTheme.TextDim));
         }
         var diamond = UiTheme.Label("◆", 12, UiTheme.Text);
         diamond.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -275,8 +283,10 @@ public sealed partial class EndScreen : Control
 
         var right = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         right.AddThemeConstantOverride("separation", 12);
-        var verdicts = new HBoxContainer();
-        verdicts.AddThemeConstantOverride("separation", 12);
+        // Side by side for a duel, two per row beyond: four cards in a row would not fit.
+        var verdicts = new GridContainer { Columns = System.Math.Min(2, _sim.Players.Count) };
+        verdicts.AddThemeConstantOverride("h_separation", 12);
+        verdicts.AddThemeConstantOverride("v_separation", 12);
         foreach (var p in _sim.Players) verdicts.AddChild(VerdictCard(p.Index));
         right.AddChild(verdicts);
         var moments = Card("Moments clés", MomentList());
@@ -312,7 +322,7 @@ public sealed partial class EndScreen : Control
         grid.AddThemeConstantOverride("v_separation", 5);
         grid.AddChild(new Control());
         foreach (var p in _sim.Players)
-            grid.AddChild(Cell(Texts.Nation(p.Nation), TeamColor(p.Index).Lightened(0.2f), true));
+            grid.AddChild(Cell(SeatName(p.Index, false), TeamColor(p.Index).Lightened(0.2f), true));
 
         void Row(string label, Func<IReadOnlyList<StatSample>, string> value)
         {
@@ -389,7 +399,7 @@ public sealed partial class EndScreen : Control
         var col = new VBoxContainer();
         col.AddThemeConstantOverride("separation", 3);
         var p = _sim.Players[player];
-        col.AddChild(UiTheme.Label(Texts.Nation(p.Nation) + (player == _player ? " (vous)" : ""), 13, TeamColor(player).Lightened(0.25f), true));
+        col.AddChild(UiTheme.Label(SeatName(player), 13, TeamColor(player).Lightened(0.25f), true));
         col.AddChild(UiTheme.Label(v.Title, 18, color, true));
         col.AddChild(UiTheme.Label(v.Reason, 13, UiTheme.TextDim));
         card.AddChild(col);
@@ -422,7 +432,7 @@ public sealed partial class EndScreen : Control
     private static Color TeamColor(int player) => Palette.TeamColor(player).Lightened(0.15f);
 
     private List<StatChart.Series> PerPlayer(Func<StatSample, double> pick) =>
-        _sim.Players.Select(p => new StatChart.Series(Texts.Nation(p.Nation), TeamColor(p.Index),
+        _sim.Players.Select(p => new StatChart.Series(SeatName(p.Index, false), TeamColor(p.Index),
             _stats.Of(p.Index).Select(s => (s.Second, pick(s))).ToList())).ToList();
 
     private StatChart Chart(string title, Func<StatSample, double> pick, Func<double, string> format, double? max = null, double min = 0, double span = 1) =>
@@ -493,7 +503,7 @@ public sealed partial class EndScreen : Control
         grid.AddChild(kardashev);
         foreach (var p in _sim.Players)
         {
-            var card = Card($"Choix éthiques : {Texts.Nation(p.Nation)}", ChoiceList(p.Index));
+            var card = Card($"Choix éthiques : {SeatName(p.Index, false)}", ChoiceList(p.Index));
             card.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             card.SizeFlagsVertical = SizeFlags.ExpandFill;
             card.CustomMinimumSize = new Vector2(0, 200);

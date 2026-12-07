@@ -51,7 +51,7 @@ public sealed partial class WorldOverlay : Control
             float h = building ? 6f : 4f;
             var rect = new Rect2(p.X - w / 2, p.Y - h, w, h);
             float frac = Mathf.Clamp((float)e.Hp / maxHp, 0f, 1f);
-            var color = e.Owner == _player ? HpColor(frac) : e.Owner < 0 ? WorldView.NeutralColor : WorldView.EnemyColor;
+            var color = e.Owner == _player ? HpColor(frac) : WorldView.RelationColor(_sim, _player, e.Owner);
             DrawRect(rect.Grow(1), new Color(0, 0, 0, 0.75f));
             DrawRect(new Rect2(rect.Position, new Vector2(w * frac, h)), color);
             if (site)

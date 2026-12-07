@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Kardashev.Bots;
@@ -11,28 +12,41 @@ using Kardashev.Sim.Entities;
 
 namespace Kardashev.Client.Game;
 
+/// <summary>One seat of the match: its nation and team, and the AI level when a bot plays it (null = the local human).</summary>
+public sealed record SeatOptions(string Nation, int Team, BotLevel? Bot);
+
 public sealed record MatchOptions
 {
     public ulong Seed { get; init; } = 1;
-    public string HumanNation { get; init; } = "usa";
+    /// <summary>Seat 0 is the local player (<see cref="MatchScene.LocalPlayer"/>); the others are bots.</summary>
+    public IReadOnlyList<SeatOptions> Seats { get; init; } = [new("usa", 0, null), new("china", 1, BotLevel.Easy)];
+    public int MapSize { get; init; } = MapSizes.Small;
+    public MapType MapType { get; init; } = MapType.Continent;
+    public ResourceLevel StartingResources { get; init; } = ResourceLevel.Standard;
+    public bool PlanetaryVictory { get; init; } = true;
     /// <summary>A bot also plays the human's side (screenshots, demos).</summary>
     public bool Autoplay { get; init; }
-    public BotLevel FoeLevel { get; init; } = BotLevel.Normal;
     public double Speed { get; init; } = 1.0;
     public bool RevealMap { get; init; }
     /// <summary>Lets the camera follow the action by itself.</summary>
     public bool Director { get; init; }
-    /// <summary>Test hook: the AI resigns at this game second (checks the end screen). Negative = never.</summary>
+    /// <summary>Test hook: every opponent resigns at this game second (checks the end screen). Negative = never.</summary>
     public double FoeResignsAt { get; init; } = -1;
-    /// <summary>Ethical stance of the bots: the one playing the human's side (autoplay), then the opponent.</summary>
+    /// <summary>Ethical stance of the bots: the one playing the human's side (autoplay), then every other bot.</summary>
     public BotProfile HumanBotProfile { get; init; } = BotProfile.Balanced;
     public BotProfile FoeProfile { get; init; } = BotProfile.Balanced;
-    /// <summary>Test hook (--rich, --selftest): both players start with <see cref="RichStock"/> of each resource. Not in the menu.</summary>
+    /// <summary>Test hook (--rich, --selftest): every player starts with <see cref="RichStock"/> of each resource. Not in the menu.</summary>
     public bool Rich { get; init; }
 
     public const int RichStock = 20000;
-    /// <summary>Test hook (--selftest): no AI on the opposing side, the test drives it with plain commands.</summary>
+    /// <summary>Test hook (--selftest): no AI on the other seats, the test drives them with plain commands.</summary>
     public bool PassiveFoe { get; init; }
+
+    public MatchSetup ToSetup() => new()
+    {
+        Seed = Seed, MapSize = MapSize, MapType = MapType, StartingResources = StartingResources, PlanetaryVictory = PlanetaryVictory,
+        Players = Seats.Select(s => new PlayerSetup(s.Nation, s.Team)).ToList(),
+    };
 }
 
 /// <summary>One match on screen: scene setup, the fixed-step driver, the view, the input and the HUD.</summary>
@@ -57,15 +71,12 @@ public sealed partial class MatchScene : Node3D
     public void Setup(MatchOptions options)
     {
         _options = options;
-        string foe = options.HumanNation == "usa" ? "china" : "usa";
         var content = options.Rich ? GameContent.CreateDefault(new Cost(MatchOptions.RichStock, MatchOptions.RichStock, MatchOptions.RichStock)) : null;
-        _sim = Simulation.Create(new MatchSetup
-        {
-            Seed = options.Seed,
-            Players = [new PlayerSetup(options.HumanNation, 0), new PlayerSetup(foe, 1)],
-        }, content);
+        _sim = Simulation.Create(options.ToSetup(), content);
         Driver = new MatchDriver(_sim, new LocalCommandChannel()) { Speed = options.Speed };
-        if (!options.PassiveFoe) Driver.AddBot(BotFactory.CreateBot(options.FoeLevel, 1, options.FoeProfile, options.Seed));
+        for (int p = 0; p < options.Seats.Count; p++)
+            if (p != LocalPlayer && !options.PassiveFoe)
+                Driver.AddBot(BotFactory.CreateBot(options.Seats[p].Bot ?? BotLevel.Easy, p, options.FoeProfile, options.Seed));
         if (options.Autoplay) Driver.AddBot(BotFactory.CreateBot(BotLevel.Normal, LocalPlayer, options.HumanBotProfile, options.Seed));
         _stats = new MatchStats(_sim, Driver);
     }
@@ -84,6 +95,7 @@ public sealed partial class MatchScene : Node3D
         Camera.LookAtPoint(SimBridge.ToWorld(hq.Position) + new Vector3(3, 0, 4));
         Camera.SetZoom(24f);
         Camera.EdgeScroll = !_options.Autoplay;
+        Camera.ScrollSpeed = Settings.GameSettings.CameraSpeedFactor;
         _directorTarget = Camera.Focus;
 
         var input = PlayerInput = new PlayerInput { Name = "Input" };
@@ -105,7 +117,8 @@ public sealed partial class MatchScene : Node3D
         if (_options.FoeResignsAt >= 0 && !_foeResigned && _sim.Tick >= _options.FoeResignsAt * Simulation.TicksPerSecond)
         {
             _foeResigned = true;
-            Driver.Submit(Kardashev.Sim.Commands.Command.Resign(1));
+            foreach (var p in _sim.Players)
+                if (_sim.AreEnemies(LocalPlayer, p.Index)) Driver.Submit(Kardashev.Sim.Commands.Command.Resign(p.Index));
         }
         Driver.Advance(delta);
         _stats.Observe(Driver.PendingEvents);

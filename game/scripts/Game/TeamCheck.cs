@@ -1,0 +1,146 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Kardashev.Client.Render;
+using Kardashev.Sim.Commands;
+using Kardashev.Sim.Entities;
+
+namespace Kardashev.Client.Game;
+
+/// <summary>
+/// --teamcheck DIR: a 4-player match (2 against 2 by default, --teams or --players to change) played
+/// by bots in the real client. Checks the players list, the shared vision with allies, the fog on
+/// enemies, the ally colours, then makes the opponents resign one by one and checks the end screen
+/// with every player. Captures each step. Prints TEAMCHECK OK or TEAMCHECK ÉCHEC.
+/// </summary>
+public sealed partial class TeamCheck : Node
+{
+    private readonly MatchScene _match;
+    private readonly string _dir;
+    private readonly List<string> _failures = new();
+
+    public TeamCheck(MatchScene match, string dir)
+    {
+        _match = match;
+        _dir = System.IO.Path.GetFullPath(dir);
+    }
+
+    private Kardashev.Sim.Simulation Sim => _match.Sim;
+    private const int Me = MatchScene.LocalPlayer;
+
+    public override void _Ready()
+    {
+        System.IO.Directory.CreateDirectory(_dir);
+        _ = Guarded();
+    }
+
+    private async Task Guarded()
+    {
+        try { await Run(); }
+        catch (System.Exception e)
+        {
+            GD.PrintErr($"TEAMCHECK ÉCHEC : exception {e}");
+            GetTree().Quit(1);
+        }
+    }
+
+    private async Task Run()
+    {
+        await Frames(10);
+        var allies = Sim.Players.Where(p => p.Index != Me && !Sim.AreEnemies(Me, p.Index)).Select(p => p.Index).ToList();
+        var foes = Sim.Players.Where(p => Sim.AreEnemies(Me, p.Index)).Select(p => p.Index).ToList();
+        GD.Print($"  {Sim.Players.Count} joueurs, alliés {string.Join(",", allies)}, adversaires {string.Join(",", foes)}, carte {Sim.Map.Width}");
+
+        var panel = _match.Hud.PlayersShown;
+        Check(panel != null && panel.Lines.Count() == Sim.Players.Count && panel.Lines.First() == "Vous", $"liste des joueurs ({(panel == null ? "absente" : string.Join(" | ", panel.Lines))})");
+        Check(Sim.Players.Select(p => Palette.TeamColor(p.Index)).Distinct().Count() == Sim.Players.Count, "une couleur par joueur");
+        foreach (int a in allies)
+        {
+            var hq = Hq(a);
+            Check(_match.World.Fog.CanSee(hq) && _match.World.Fog.IsVisible(hq.Position.TileX, hq.Position.TileY), $"vision partagée : la base de l'allié {a} est visible");
+            Check(WorldView.RelationColor(Sim, Me, a) == WorldView.AllyColor, $"allié {a} : couleur d'allié");
+        }
+        foreach (int f in foes)
+            Check(!_match.World.Fog.CanSee(Hq(f)), $"brouillard : la base de l'adversaire {f} est cachée au départ");
+
+        // Frame our base and our ally's, side by side.
+        var mine = SimBridge.ToWorld(Hq(Me).Position);
+        var mid = allies.Count > 0 ? (mine + SimBridge.ToWorld(Hq(allies[0]).Position)) / 2 : mine;
+        _match.Camera.LookAtPoint(mid);
+        _match.Camera.SetZoom(52);
+        await Frames(30);
+        await Shot("equipes-depart.png");
+
+        _match.Driver.Speed = 14;
+        await Until(() => Sim.Tick >= 7 * 60 * Kardashev.Sim.Simulation.TicksPerSecond || Sim.IsOver, "7 minutes de jeu");
+        _match.Driver.Speed = 1;
+        _match.Camera.LookAtPoint(mine);
+        _match.Camera.SetZoom(36);
+        await Frames(30);
+        await Shot("equipes-7min.png");
+        Check(!Sim.IsOver, "la partie continue à 7 minutes");
+
+        // Opponents resign one by one: the match goes on until the last one is out.
+        for (int i = 0; i < foes.Count; i++)
+        {
+            if (Sim.Players[foes[i]].Defeated) continue;
+            _match.Driver.Submit(Command.Resign(foes[i]));
+            await Until(() => Sim.Players[foes[i]].Defeated, $"abandon de l'adversaire {foes[i]}");
+            await Frames(40);
+            if (i < foes.Count - 1)
+            {
+                Check(!Sim.IsOver, "un adversaire éliminé ne termine pas la partie");
+                Check(panel?.Lines.Any(l => l.EndsWith("éliminé")) == true, "liste des joueurs : adversaire éliminé");
+                await Shot("equipes-elimine.png");
+            }
+        }
+        await Until(() => _match.EndScreen != null, "écran de fin");
+        await Frames(20);
+        var end = _match.EndScreen!;
+        Check(Sim.IsOver && Sim.WinningTeam == Sim.Players[Me].Team, "victoire de notre équipe");
+        Check(end.SummaryVisible, "écran de fin affiché");
+        await Shot("equipes-fin.png");
+        end.ShowTab(2);
+        await Frames(6);
+        await Shot("equipes-fin-armee.png");
+        end.ShowTab(0);
+        end.ViewMap();
+        _match.Camera.LookAtPoint(new Vector3(Sim.Map.Width / 2f, 0, Sim.Map.Height / 2f));
+        _match.Camera.SetZoom(52);
+        await Frames(40);
+        await Shot("equipes-fin-carte.png");
+
+        GD.Print(_failures.Count == 0 ? "TEAMCHECK OK" : "TEAMCHECK ÉCHEC : " + string.Join(" ; ", _failures));
+        GetTree().Quit(_failures.Count == 0 ? 0 : 1);
+    }
+
+    private Entity Hq(int player) =>
+        Sim.Entities.First(e => e.Alive && e.Owner == player && e.Kind == EntityKind.Building && Sim.BuildingDef(e).IsHeadquarters);
+
+    private async Task Until(System.Func<bool> done, string what, int maxFrames = 20000)
+    {
+        for (int i = 0; i < maxFrames && !done(); i++) await Frames(1);
+        Check(done(), what);
+    }
+
+    private async Task Shot(string name)
+    {
+        await Frames(2);
+        var img = GetViewport().GetTexture().GetImage();
+        string path = System.IO.Path.Combine(_dir, name);
+        var err = img.SavePng(path);
+        GD.Print(err == Error.Ok ? $"capture : {path} ({img.GetWidth()}x{img.GetHeight()}, tick {Sim.Tick})" : $"échec de la capture {name} : {err}");
+    }
+
+    private void Check(bool ok, string what)
+    {
+        GD.Print((ok ? "  ok     " : "  ÉCHEC  ") + what);
+        if (!ok) _failures.Add(what);
+    }
+
+    private async Task Frames(int n)
+    {
+        for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+    }
+}

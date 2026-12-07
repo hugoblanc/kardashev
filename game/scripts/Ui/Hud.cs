@@ -69,6 +69,7 @@ public sealed partial class Hud : Control
         BuildPauseBanner();
         BuildGovernment(icons);
         BuildGovernmentButton();
+        BuildPlayersPanel();
         BuildGuide();
         input.HotkeyHandler = TryHotkey;
         input.SlotInUse = physical => _buttons.Any(b => b.Slot >= 0 && CommandGrid.PhysicalKeys[b.Slot] == physical);
@@ -447,8 +448,9 @@ public sealed partial class Hud : Control
         col.AddThemeConstantOverride("separation", 4);
         row.AddChild(col);
         col.AddChild(UiTheme.Label(name, 20, UiTheme.Text, true));
-        string owner = e.Owner < 0 ? "Ressource naturelle" : e.Owner == _player ? Texts.Nation(_sim.Players[e.Owner].Nation) : $"Ennemi - {Texts.Nation(_sim.Players[e.Owner].Nation)}";
-        col.AddChild(UiTheme.Label(owner, 13, e.Owner == _player || e.Owner < 0 ? UiTheme.TextDim : UiTheme.Warning));
+        string owner = e.Owner < 0 ? "Ressource naturelle" : e.Owner == _player ? Texts.Nation(_sim.Players[e.Owner].Nation)
+            : $"{(_sim.AreEnemies(_player, e.Owner) ? "Ennemi" : "Allié")} - {Texts.PlayerName(_sim, e.Owner, _player)}";
+        col.AddChild(UiTheme.Label(owner, 13, e.Owner == _player || e.Owner < 0 ? UiTheme.TextDim : _sim.AreEnemies(_player, e.Owner) ? UiTheme.Warning : WorldView.AllyColor));
 
         Label? hpText = null;
         ProgressBar? hpBar = null;
