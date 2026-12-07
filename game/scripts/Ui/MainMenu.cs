@@ -1,14 +1,17 @@
 using System;
 using Godot;
+using Kardashev.Bots;
 
 namespace Kardashev.Client.Ui;
 
-/// <summary>Title screen: solo match against the AI (nation, map seed) or quit.</summary>
+/// <summary>Title screen: solo match against the AI (nation, AI level, map seed) or quit.</summary>
 public sealed partial class MainMenu : Control
 {
-    public event Action<string, ulong>? StartSolo;
+    public event Action<string, ulong, BotLevel>? StartSolo;
 
     private string _nation = "usa";
+    private BotLevel _level = BotLevel.Easy;
+    private readonly System.Collections.Generic.List<(BotLevel Level, Button Button)> _levels = new();
     private LineEdit _seed = null!;
     private Button _usa = null!, _china = null!;
 
@@ -58,6 +61,14 @@ public sealed partial class MainMenu : Control
         nations.AddChild(_usa);
         nations.AddChild(_china);
 
+        form.AddChild(UiTheme.Label("Niveau de l'IA", 14, UiTheme.TextDim));
+        var levels = new HBoxContainer();
+        levels.AddThemeConstantOverride("separation", 10);
+        form.AddChild(levels);
+        levels.AddChild(LevelButton("Facile", BotLevel.Easy, "Pour découvrir le jeu : économie lente, première petite attaque vers 12 minutes."));
+        levels.AddChild(LevelButton("Normal", BotLevel.Normal, "Première attaque vers 13 minutes, contre-attaque quand vous échouez chez elle."));
+        levels.AddChild(LevelButton("Difficile", BotLevel.Hard, "Grosse économie, contre-attaques, raids sur vos ouvriers."));
+
         form.AddChild(UiTheme.Label("Graine de carte", 14, UiTheme.TextDim));
         var seedRow = new HBoxContainer();
         seedRow.AddThemeConstantOverride("separation", 10);
@@ -74,7 +85,7 @@ public sealed partial class MainMenu : Control
         play.AddThemeFontOverride("font", UiTheme.Bold);
         play.AddThemeStyleboxOverride("normal", UiTheme.ButtonBox(new Color(0.07f, 0.36f, 0.5f), UiTheme.Accent));
         play.AddThemeStyleboxOverride("hover", UiTheme.ButtonBox(new Color(0.1f, 0.45f, 0.62f), Colors.White));
-        play.Pressed += () => StartSolo?.Invoke(_nation, ulong.TryParse(_seed.Text.Trim(), out var s) ? s : 1);
+        play.Pressed += () => StartSolo?.Invoke(_nation, ulong.TryParse(_seed.Text.Trim(), out var s) ? s : 1, _level);
         form.AddChild(play);
 
         var quit = new Button { Text = "Quitter", CustomMinimumSize = new Vector2(0, 40) };
@@ -88,6 +99,22 @@ public sealed partial class MainMenu : Control
         AddChild(footer);
 
         SelectNation("usa");
+        SelectLevel(BotLevel.Easy);
+    }
+
+    private Button LevelButton(string label, BotLevel level, string tip)
+    {
+        var b = new Button { Text = label, ToggleMode = true, TooltipText = tip, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 40) };
+        b.AddThemeFontSizeOverride("font_size", 15);
+        b.Pressed += () => SelectLevel(level);
+        _levels.Add((level, b));
+        return b;
+    }
+
+    private void SelectLevel(BotLevel level)
+    {
+        _level = level;
+        foreach (var (l, b) in _levels) b.ButtonPressed = l == level;
     }
 
     private Button NationButton(string label, string key)

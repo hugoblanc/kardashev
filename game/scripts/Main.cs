@@ -15,6 +15,7 @@ public sealed partial class Main : Node
         "--autostart              lance directement une partie (graine 1)\n" +
         "--seed N                 graine de carte\n" +
         "--nation usa|china       pays du joueur\n" +
+        "--level easy|normal|hard|basic  niveau de l'IA adverse (normal par défaut)\n" +
         "--autoplay               un bot joue aussi le joueur humain\n" +
         "--fast [X]               accélère la simulation (x8 par défaut)\n" +
         "--reveal                 désactive le brouillard de guerre\n" +
@@ -49,7 +50,7 @@ public sealed partial class Main : Node
         if (_screenshot != null && _shotFrames < 0 && _shotSimSeconds < 0) _shotFrames = 120;
 
         if (_args.TryGetValue("gallery", out var gallery)) ShowGallery(gallery);
-        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest")) StartMatch(_args.GetValueOrDefault("nation", "usa"), ulong.Parse(_args.GetValueOrDefault("seed", "1")));
+        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest")) StartMatch(_args.GetValueOrDefault("nation", "usa"), ulong.Parse(_args.GetValueOrDefault("seed", "1")), ParseLevel(_args.GetValueOrDefault("level", "normal")));
         else ShowMenu();
     }
 
@@ -85,7 +86,10 @@ public sealed partial class Main : Node
         Swap(gallery);
     }
 
-    private void StartMatch(string nation, ulong seed)
+    private static Kardashev.Bots.BotLevel ParseLevel(string s) =>
+        System.Enum.TryParse<Kardashev.Bots.BotLevel>(s, ignoreCase: true, out var l) ? l : Kardashev.Bots.BotLevel.Normal;
+
+    private void StartMatch(string nation, ulong seed, Kardashev.Bots.BotLevel level)
     {
         double speed = 1;
         if (_args.TryGetValue("fast", out var fast)) speed = fast == "true" ? 8 : double.Parse(fast, System.Globalization.CultureInfo.InvariantCulture);
@@ -96,6 +100,7 @@ public sealed partial class Main : Node
             Seed = seed,
             HumanNation = nation,
             Autoplay = autoplay,
+            FoeLevel = level,
             Speed = speed,
             RevealMap = _args.ContainsKey("reveal"),
             Director = autoplay,

@@ -10,6 +10,7 @@ public sealed partial class Simulation
     private const int ChaseRepathTicks = 12;
     private static readonly Fix InteractSlack = Fix.Cents(35);
     private static readonly Fix ArrivalEpsilon = Fix.Cents(10);
+    private static readonly Fix WaypointSlack = Fix.Cents(40);
 
     private void UpdateUnit(Entity u)
     {
@@ -73,7 +74,12 @@ public sealed partial class Simulation
             }
             return;
         }
-        if (u.Path.Count == 0 && u.RepathCooldown == 0) RequestPath(u, u.TargetPos, 0);
+        if (u.Path.Count == 0 && u.RepathCooldown == 0)
+        {
+            RequestPath(u, u.TargetPos, 0);
+            // An unreachable goal gives an empty path: without a cooldown the full search ran every tick.
+            u.RepathCooldown = ChaseRepathTicks;
+        }
         if (FollowPath(u, def, u.TargetPos)) ResetOrderKeepCargo(u);
     }
 

@@ -6,6 +6,9 @@ namespace Kardashev.Sim;
 
 public sealed partial class Simulation
 {
+    /// <summary>Diagnostics only: path searches and A* nodes expanded since the start (not part of the state).</summary>
+    public (long Searches, long Expanded) PathStats => (_pathfinder.Searches, _pathfinder.Expanded);
+
     private void RequestPath(Entity u, FixVec2 goal, int ignoreOccupant)
     {
         u.Path.Clear();
@@ -55,6 +58,15 @@ public sealed partial class Simulation
                 return true;
             return false;
         }
+        if (!last && dist <= WaypointSlack + def.Radius)
+        {
+            // Close enough to an intermediate waypoint: in a crowd, neighbours push a unit around
+            // the exact tile centre and it would never reach it, jamming the whole column.
+            // Move on toward the next one in the same tick, so skipping a waypoint costs no time.
+            u.PathIndex++;
+            if (u.PathIndex >= u.Path.Count && !Map.IsWalkable(finalPos.TileX, finalPos.TileY) && !def.Flying) return true;
+            return FollowPath(u, def, finalPos);
+        }
         var step = delta * (def.Speed / dist);
         u.Position += step;
         u.Facing = step.Normalized();
@@ -87,10 +99,20 @@ public sealed partial class Simulation
         }
     }
 
-    /// <summary>Pushes overlapping units apart, and pushes ground units out of blocked tiles.</summary>
+    private long[] _pushX = [];
+    private long[] _pushY = [];
+
+    /// <summary>
+    /// Pushes overlapping units apart, and pushes ground units out of blocked tiles.
+    /// Pushes are summed first and applied at the end: applying them pair by pair made the result
+    /// depend on the scan order, which drifted crowds toward one corner of the map.
+    /// </summary>
     private void SeparateUnits()
     {
         BuildSpatialIndex();
+        if (_pushX.Length < _entities.Count) { _pushX = new long[_cellNext.Length]; _pushY = new long[_cellNext.Length]; }
+        System.Array.Clear(_pushX, 0, _entities.Count);
+        System.Array.Clear(_pushY, 0, _entities.Count);
         for (int i = 0; i < _entities.Count; i++)
         {
             var a = _entities[i];
@@ -130,10 +152,16 @@ public sealed partial class Simulation
                             var side = new FixVec2(-normal.Y, normal.X);
                             push = normal * (overlap * Fix.Ratio(1, 2)) + side * (overlap * Fix.Ratio(1, 4));
                         }
-                        TryNudge(a, ad, -push.X, -push.Y);
-                        TryNudge(b, bd, push.X, push.Y);
+                        _pushX[i] -= push.X.Raw; _pushY[i] -= push.Y.Raw;
+                        _pushX[j] += push.X.Raw; _pushY[j] += push.Y.Raw;
                     }
                 }
+        }
+        for (int i = 0; i < _entities.Count; i++)
+        {
+            if (_pushX[i] == 0 && _pushY[i] == 0) continue;
+            var u = _entities[i];
+            TryNudge(u, UnitDef(u), Fix.FromRaw(_pushX[i]), Fix.FromRaw(_pushY[i]));
         }
     }
 
@@ -143,12 +171,26 @@ public sealed partial class Simulation
         if (def.Flying || Map.IsWalkable(next.TileX, next.TileY)) u.Position = next;
     }
 
+    /// <summary>
+    /// Moves a ground unit out of a blocked tile to the nearest free tile. Nearest by distance, not
+    /// by scan order: a fixed scan order pushed every stuck unit toward the same map corner.
+    /// </summary>
     private void Unstick(Entity u)
     {
         int ux = u.Position.TileX, uy = u.Position.TileY;
         for (int r = 1; r <= 8; r++)
+        {
+            FixVec2? best = null;
+            Fix bestD = Fix.MaxValue;
             for (int y = uy - r; y <= uy + r; y++)
                 for (int x = ux - r; x <= ux + r; x++)
-                    if (Map.IsWalkable(x, y)) { u.Position = FixVec2.TileCenter(x, y); return; }
+                {
+                    if (!Map.IsWalkable(x, y)) continue;
+                    var c = FixVec2.TileCenter(x, y);
+                    var d = FixVec2.DistanceSquared(u.Position, c);
+                    if (d < bestD) { bestD = d; best = c; }
+                }
+            if (best is { } b) { u.Position = b; return; }
+        }
     }
 }

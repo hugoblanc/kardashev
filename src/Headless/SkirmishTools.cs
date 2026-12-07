@@ -1,0 +1,49 @@
+using Kardashev.Sim;
+
+namespace Kardashev.Headless;
+
+/// <summary>
+/// Entry point of the skirmish AI, balance and performance tools of the headless runner.
+///   --bots easy,hard [--seed N --minutes M --size S]  one commented match (basic, easy, normal, hard; 2 to 4 players)
+///   --bots easy,hard --games G                        G matches on seeds N..N+G-1, one line each, then totals
+///   --series easy,normal,hard --games G               every pairing of the levels, G seeds each, sides alternated
+///   --bench [--budget B]                              combat bench at equal cost, counters, siege times
+///   --fight "tank 3-10 infantry 21"                   one fight per count of the first unit (add "noswap" or "swap" for one side only)
+///   --perf [--seed N --minutes M]                     tick cost: 4 Hard bots free for all, then a 4 x 120 population brawl
+///   --nations usa,usa                                 nation per seat (default usa,china,india,eu; nations have different bonuses)
+/// </summary>
+internal static class SkirmishTools
+{
+    public static bool Handles(Dictionary<string, string> opts) =>
+        opts.ContainsKey("bots") || opts.ContainsKey("series") || opts.ContainsKey("bench") || opts.ContainsKey("fight") || opts.ContainsKey("perf");
+
+    public static void Run(Dictionary<string, string> opts)
+    {
+        ulong seed = ulong.Parse(opts.GetValueOrDefault("seed", "1"));
+        int minutes = int.Parse(opts.GetValueOrDefault("minutes", "45"));
+        int size = int.Parse(opts.GetValueOrDefault("size", "96"));
+        int games = int.Parse(opts.GetValueOrDefault("games", "1"));
+        var bots = opts.GetValueOrDefault("bots", "normal,normal").Split(',');
+        if (opts.TryGetValue("nations", out var nations)) MatchRunner.Nations = nations.Split(',');
+
+        if (opts.TryGetValue("fight", out var fightSpec)) { BenchMode.Sweep(fightSpec); return; }
+        if (opts.ContainsKey("bench")) { BenchMode.Run(int.Parse(opts.GetValueOrDefault("budget", "1500"))); return; }
+        if (opts.ContainsKey("perf")) { PerfMode.Run(seed, minutes); return; }
+        if (opts.TryGetValue("series", out var levels)) { SeriesMode.Run(levels.Split(','), seed, games, minutes, size); return; }
+
+        if (games == 1)
+        {
+            var r = MatchRunner.Run(seed, minutes, size, bots, MatchRunner.PrintStatus);
+            SeriesMode.PrintMatch(r);
+            Console.WriteLine($"perf: {r.AvgTickMs:0.000} ms/tick avg, worst {r.WorstTickMs:0.00} ms, ticks > 5 ms: {r.SlowTicks}, peak entities {r.PeakEntities}");
+            return;
+        }
+        var results = SeriesMode.RunMany(Enumerable.Range(0, games).Select(g => (seed + (ulong)g, bots)).ToList(), minutes, size);
+        foreach (var r in results) SeriesMode.PrintMatch(r);
+        var wins = new int[bots.Length];
+        int draws = 0;
+        foreach (var r in results) if (r.WinningTeam >= 0) wins[r.WinningTeam]++; else draws++;
+        Console.WriteLine($"wins {string.Join(" ", wins.Select((w, i) => $"p{i}({bots[i]})={w}"))} draws={draws} " +
+                          $"avg duration {results.Average(r => r.Ticks) / Simulation.TicksPerSecond / 60:0.0} min");
+    }
+}

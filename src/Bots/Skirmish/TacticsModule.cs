@@ -1,0 +1,427 @@
+using System.Collections.Generic;
+using Kardashev.Sim.Commands;
+using Kardashev.Sim.Entities;
+using Kardashev.Sim.Math;
+
+namespace Kardashev.Bots.Skirmish;
+
+/// <summary>
+/// What the army does: defend the base, gather at a staging point, attack in a group (regrouping
+/// on the way), retreat from a lost fight, focus the right targets, spare wounded units and
+/// raid enemy workers with a few drones.
+/// </summary>
+internal sealed class TacticsModule
+{
+    private enum Phase { Gather, Attack, Retreat }
+
+    private Phase _phase = Phase.Gather;
+    private int _phaseSince;
+    private int _gatherWaitSince = -1;
+    private readonly List<int> _harass = new();
+    private readonly List<int> _resting = new();
+    private int _harassCooldownUntil;
+    private readonly List<Entity> _fighters = new();
+    private readonly List<Entity> _threats = new();
+    private readonly List<Entity> _local = new();
+    /// <summary>Units of the current wave when the level sends only part of its army.</summary>
+    private readonly List<int> _wave = new();
+    private readonly List<Entity> _home = new();
+    private int _lastLaunch = -1;
+    private bool _partialWave;
+    private bool _defending;
+    /// <summary>Population and launch time of each attack, for match summaries.</summary>
+    public readonly List<(int Second, int Pop)> Waves = new();
+
+    public string PhaseName => _phase.ToString();
+    public int Attacks { get; private set; }
+
+    /// <summary>Where the army waits: in front of the headquarters, toward the enemy.</summary>
+    public static FixVec2 StagingPoint(BotContext c)
+    {
+        var home = c.Hq!.Position;
+        return c.EnemyHq == null ? home : BotContext.Toward(home, c.EnemyHq.Position, 10);
+    }
+
+    public void Think(BotContext c)
+    {
+        if (c.Hq == null) return;
+        Prune(c, _harass);
+        Prune(c, _resting);
+        Prune(c, _wave);
+        // A partial wave wiped out entirely: the units kept home stay home.
+        if (_phase == Phase.Attack && _partialWave && _wave.Count == 0) SetPhase(c, Phase.Gather);
+        _fighters.Clear();
+        _home.Clear();
+        foreach (var u in c.Army)
+        {
+            if (_harass.Contains(u.Id) || _resting.Contains(u.Id)) continue;
+            if (_phase == Phase.Attack && _wave.Count > 0 && !_wave.Contains(u.Id)) _home.Add(u);
+            else _fighters.Add(u);
+        }
+
+        // An enemy Planetary project ends the match: everything goes for its spaceport.
+        if (SystemsModule.EnemyPlanetarySpaceport(c) is { } port)
+        {
+            _fighters.AddRange(_home);
+            foreach (var u in _fighters)
+                if (u.TargetId != port.Id && !c.Busy.Contains(u.Id)) c.Issue(Command.Interact(c.Player, [u.Id], port.Id));
+            return;
+        }
+
+        if (c.Profile.Harass) Harass(c);
+        if (c.Profile.WoundedRetreat) SpareWounded(c);
+
+        double threat = FindThreats(c);
+        double armyValue = CombatModel.Total(CombatModel.Composition(c.Sim, _fighters));
+        bool recall = c.Profile.RecallToDefend && threat > 0.35 * armyValue;
+        if (_threats.Count > 0 && (_phase != Phase.Attack || recall))
+        {
+            if (_phase == Phase.Attack) { SetPhase(c, Phase.Gather); _fighters.AddRange(_home); _home.Clear(); }
+            _defending = true;
+            Defend(c);
+        }
+        else if (_threats.Count > 0 || !_defending || !CounterAttack(c, armyValue))
+        {
+            HoldHome(c);
+            switch (_phase)
+            {
+                case Phase.Gather: Gather(c, armyValue); break;
+                case Phase.Attack: Attack(c); break;
+                case Phase.Retreat:
+                    if (c.Second - _phaseSince > 15) SetPhase(c, Phase.Gather);
+                    break;
+            }
+        }
+        if (c.Profile.FocusFire) FocusFire(c);
+    }
+
+    private void SetPhase(BotContext c, Phase p)
+    {
+        _phase = p;
+        _phaseSince = c.Second;
+        _gatherWaitSince = -1;
+        if (p != Phase.Attack) { _wave.Clear(); _partialWave = false; return; }
+        Attacks++;
+        _lastLaunch = c.Second;
+        // A beginner level sends a small wave (oldest units first) and keeps the rest home.
+        _partialWave = c.Profile.MaxWavePop > 0;
+        if (_partialWave)
+        {
+            // Waves grow by one population per minute after the first, so a long game still ends.
+            int cap = WaveCap(c);
+            int pop = 0;
+            foreach (var u in _fighters)
+            {
+                if (pop >= cap) { _home.Add(u); continue; }
+                _wave.Add(u.Id);
+                pop += c.Sim.UnitDef(u).Pop;
+            }
+            _fighters.RemoveAll(u => !_wave.Contains(u.Id));
+        }
+        int sent = 0;
+        foreach (var u in _fighters) sent += c.Sim.UnitDef(u).Pop;
+        Waves.Add((c.Second, sent));
+    }
+
+    public static int WaveCap(BotContext c) =>
+        c.Profile.MaxWavePop + System.Math.Max(0, c.Minute - c.Profile.FirstAttackMinute);
+
+    /// <summary>
+    /// The attack on our base is beaten off: if the army left is still stronger than the
+    /// attacker's whole army, strike back at once, before the enemy rebuilds.
+    /// </summary>
+    private bool CounterAttack(BotContext c, double armyValue)
+    {
+        _defending = false;
+        var p = c.Profile;
+        if (p.CounterAttackMinute < 0 || c.Minute < p.CounterAttackMinute || c.EnemyHq == null || armyValue < 600) return false;
+        var mine = CombatModel.Composition(c.Sim, _fighters);
+        var theirs = CombatModel.Composition(c.Sim, c.EnemyArmy);
+        if (CombatModel.Strength(mine, theirs) < 1.2 * CombatModel.Strength(theirs, mine)) return false;
+        SetPhase(c, Phase.Attack);
+        Attack(c);
+        return true;
+    }
+
+    /// <summary>Units kept home while a partial wave attacks wait at their staging slot.</summary>
+    private void HoldHome(BotContext c)
+    {
+        if (_home.Count == 0) return;
+        var staging = StagingPoint(c);
+        foreach (var u in _home)
+        {
+            if (Engaged(c, u)) continue;
+            var slot = Slot(c, staging, u.Id);
+            if (!BotContext.Within(u.Position, slot, 2) && !(u.Order is OrderKind.AttackMove or OrderKind.Move && BotContext.Within(u.TargetPos, slot, 1)))
+                c.Issue(Command.AttackMove(c.Player, [u.Id], slot));
+        }
+    }
+
+    private static void Prune(BotContext c, List<int> ids) => ids.RemoveAll(id => c.Sim.Get(id) == null);
+
+    // Defense ---------------------------------------------------------------------------------------
+
+    /// <summary>Enemy fighters near our buildings or workers. Returns their value.</summary>
+    private double FindThreats(BotContext c)
+    {
+        _threats.Clear();
+        foreach (var e in c.EnemyArmy)
+        {
+            bool near = false;
+            foreach (var b in c.Buildings) if (BotContext.Within(e.Position, b.Position, 14)) { near = true; break; }
+            if (!near)
+                foreach (var w in c.Workers) if (BotContext.Within(e.Position, w.Position, 6)) { near = true; break; }
+            if (near) _threats.Add(e);
+        }
+        return CombatModel.Total(CombatModel.Composition(c.Sim, _threats));
+    }
+
+    private void Defend(BotContext c)
+    {
+        foreach (var u in _fighters)
+        {
+            if (Engaged(c, u)) continue;
+            var target = c.Nearest(_threats, u.Position)!;
+            if (u.Order == OrderKind.AttackMove && BotContext.Within(u.TargetPos, target.Position, 3)) continue;
+            c.Issue(Command.AttackMove(c.Player, [u.Id], target.Position));
+        }
+    }
+
+    // Gathering and attack --------------------------------------------------------------------------
+
+    private void Gather(BotContext c, double armyValue)
+    {
+        var staging = StagingPoint(c);
+        foreach (var u in _fighters)
+        {
+            if (Engaged(c, u)) continue;
+            var slot = Slot(c, staging, u.Id);
+            bool heading = u.Order is OrderKind.AttackMove or OrderKind.Move && BotContext.Within(u.TargetPos, slot, 1);
+            if (!heading && !BotContext.Within(u.Position, slot, 2))
+                c.Issue(Command.AttackMove(c.Player, [u.Id], slot));
+        }
+
+        if (!ReadyToAttack(c, armyValue)) { _gatherWaitSince = -1; return; }
+        if (c.Profile.Regroup)
+        {
+            int near = 0;
+            foreach (var u in _fighters) if (BotContext.Within(u.Position, staging, 9)) near++;
+            if (_gatherWaitSince < 0) _gatherWaitSince = c.Second;
+            if (near * 4 < _fighters.Count * 3 && c.Second - _gatherWaitSince < 30) return;
+        }
+        SetPhase(c, Phase.Attack);
+        Attack(c);
+    }
+
+    /// <summary>
+    /// Each unit's own spot in a 7 x 7 grid around the staging point (from its id), so the army
+    /// waits spread out instead of jamming on one tile. Mirrored for the far corners.
+    /// </summary>
+    private static FixVec2 Slot(BotContext c, FixVec2 staging, int id)
+    {
+        int k = id * 17 % 49;
+        int sign = staging.X < Fix.FromInt(c.Sim.Map.Width / 2) ? 1 : -1;
+        var spacing = Fix.Cents(130) * sign;
+        return new FixVec2(staging.X + spacing * (k % 7 - 3), staging.Y + spacing * (k / 7 - 3));
+    }
+
+    private bool ReadyToAttack(BotContext c, double armyValue)
+    {
+        var p = c.Profile;
+        if (c.EnemyHq == null || c.Minute < p.FirstAttackMinute || _fighters.Count == 0) return false;
+        if (p.WaveIntervalSeconds > 0 && _lastLaunch >= 0 && c.Second - _lastLaunch < p.WaveIntervalSeconds) return false;
+        if (c.Me.PopUsed >= c.Sim.Content.PopulationHardCap - 6) return true;
+        int threshold = p.AttackValueBase + p.AttackValuePerMinute * c.Minute;
+        if (armyValue < threshold) return false;
+        // A big enough army goes anyway: two cautious bots must not wait for each other forever.
+        if (p.AttackAdvantage <= 0 || armyValue >= 1.8 * threshold) return true;
+        var mine = CombatModel.Composition(c.Sim, _fighters);
+        var theirs = CombatModel.Composition(c.Sim, c.EnemyArmy);
+        return CombatModel.Strength(mine, theirs) >= p.AttackAdvantage * CombatModel.Strength(theirs, mine);
+    }
+
+    private void Attack(BotContext c)
+    {
+        if (_fighters.Count == 0 || c.EnemyHq == null) { SetPhase(c, Phase.Gather); return; }
+        var target = c.EnemyHq.Position;
+        var center = GroupCenter(c);
+
+        int pop = 0;
+        foreach (var u in _fighters) pop += c.Sim.UnitDef(u).Pop;
+        // A wave that lost three quarters of its population comes home to join the next one,
+        // instead of trickling into the enemy base while the next wave waits forever.
+        bool spent = Waves.Count > 0 && pop * 4 < Waves[^1].Pop;
+        if (spent || c.Profile.RetreatRatio > 0 && LosingLocally(c, center))
+        {
+            var staging = StagingPoint(c);
+            foreach (var u in _fighters) c.Issue(Command.Move(c.Player, [u.Id], staging));
+            SetPhase(c, Phase.Retreat);
+            return;
+        }
+
+        // March as one body: the goal moves a few tiles ahead of the centre, and units running
+        // ahead of it wait at the centre, so the army arrives together instead of in a trickle.
+        var advance = c.Profile.Regroup ? BotContext.Toward(center, target, 8) : target;
+        bool fighting = NearestEnemyWithin(c, center, 12);
+        long centerToTarget = BotContext.Dist2(center, target);
+        foreach (var u in _fighters)
+        {
+            if (Engaged(c, u)) continue;
+            var def = c.Sim.UnitDef(u);
+            if (def.Key == "artillery" && SiegeTarget(c, u) is { } building)
+            {
+                c.Issue(Command.Interact(c.Player, [u.Id], building.Id));
+                continue;
+            }
+            var goal = advance;
+            if (c.Profile.Regroup && !fighting && !BotContext.Within(u.Position, center, 6)
+                && BotContext.Dist2(u.Position, target) < centerToTarget) goal = center;
+            // Re-issue only when the order changed meaningfully, so units keep their momentum.
+            if (u.Order == OrderKind.AttackMove && BotContext.Within(u.TargetPos, goal, 3)) continue;
+            c.Issue(Command.AttackMove(c.Player, [u.Id], goal));
+        }
+    }
+
+    /// <summary>Centre of the main body: the centroid of the units closest to the overall centroid.</summary>
+    private FixVec2 GroupCenter(BotContext c)
+    {
+        var all = BotContext.Centroid(_fighters);
+        _local.Clear();
+        foreach (var u in _fighters) if (BotContext.Within(u.Position, all, 15)) _local.Add(u);
+        return _local.Count > 0 ? BotContext.Centroid(_local) : all;
+    }
+
+    private bool LosingLocally(BotContext c, FixVec2 center)
+    {
+        _local.Clear();
+        foreach (var e in c.EnemyArmy) if (BotContext.Within(e.Position, center, 14)) _local.Add(e);
+        if (_local.Count == 0) return false;
+        var theirs = CombatModel.Composition(c.Sim, _local);
+        _local.Clear();
+        foreach (var u in _fighters) if (BotContext.Within(u.Position, center, 14)) _local.Add(u);
+        var mine = CombatModel.Composition(c.Sim, _local);
+        double hqBonus = c.EnemyHq != null && BotContext.Within(c.EnemyHq.Position, center, 10) ? 400 : 0;
+        return CombatModel.Strength(mine, theirs) < c.Profile.RetreatRatio * (CombatModel.Strength(theirs, mine) + hqBonus);
+    }
+
+    private static bool NearestEnemyWithin(BotContext c, FixVec2 p, int tiles)
+    {
+        foreach (var e in c.EnemyArmy) if (BotContext.Within(e.Position, p, tiles)) return true;
+        return false;
+    }
+
+    /// <summary>Artillery shoots buildings: the headquarters when in reach, otherwise the nearest building.</summary>
+    private static Entity? SiegeTarget(BotContext c, Entity art)
+    {
+        if (c.EnemyHq != null && BotContext.Within(art.Position, c.EnemyHq.Position, 16)) return c.EnemyHq;
+        Entity? best = null;
+        long bestD = BotContext.Tiles2(14);
+        foreach (var b in c.EnemyBuildings)
+        {
+            long d = BotContext.Dist2(b.Position, art.Position);
+            if (d < bestD) { bestD = d; best = b; }
+        }
+        return best;
+    }
+
+    /// <summary>A unit shooting a live target is left alone; re-ordering it would reset its aim.</summary>
+    private static bool Engaged(BotContext c, Entity u) =>
+        c.Busy.Contains(u.Id) || u.Order is OrderKind.Attack or OrderKind.AttackMove && u.TargetId != 0 && c.Sim.Get(u.TargetId) != null;
+
+    // Micro -----------------------------------------------------------------------------------------
+
+    /// <summary>Each unit in a fight switches to the enemy in reach it is best against, weakest first.</summary>
+    private void FocusFire(BotContext c)
+    {
+        foreach (var u in _fighters)
+        {
+            if (c.Busy.Contains(u.Id) || u.Order is not (OrderKind.Attack or OrderKind.AttackMove)) continue;
+            var def = c.Sim.UnitDef(u);
+            if (def.Key == "artillery") continue;
+            var reach = def.Range + Fix.FromInt(2);
+            long reach2 = (reach * reach).Raw;
+            Entity? best = null;
+            double bestScore = 0;
+            foreach (var e in c.EnemyArmy)
+            {
+                if (BotContext.Dist2(e.Position, u.Position) > reach2) continue;
+                var ed = c.Sim.UnitDef(e);
+                double score = CombatModel.Preference(def.Key, ed.Key) * (1.5 - (double)e.Hp / ed.Hp);
+                if (score > bestScore) { bestScore = score; best = e; }
+            }
+            if (best == null || best.Id == u.TargetId) continue;
+            var current = c.Sim.Get(u.TargetId);
+            if (current != null && current.Kind == EntityKind.Unit)
+            {
+                var cd = c.Sim.UnitDef(current);
+                double currentScore = CombatModel.Preference(def.Key, cd.Key) * (1.5 - (double)current.Hp / cd.Hp);
+                if (currentScore * 1.3 >= bestScore) continue;
+            }
+            c.Issue(Command.Interact(c.Player, [u.Id], best.Id));
+        }
+    }
+
+    /// <summary>Expensive units about to die walk back home; they join the next wave.</summary>
+    private void SpareWounded(BotContext c)
+    {
+        if (_phase != Phase.Attack) return;
+        var staging = StagingPoint(c);
+        foreach (var u in _fighters)
+        {
+            var def = c.Sim.UnitDef(u);
+            if (BotContext.Value(def.Cost) < 110 || u.Hp * 10 > def.Hp * 3) continue;
+            if (!NearestEnemyWithin(c, u.Position, 9)) continue;
+            c.Issue(Command.Move(c.Player, [u.Id], staging));
+            _resting.Add(u.Id);
+        }
+        _resting.RemoveAll(id => c.Sim.Get(id) is { Order: OrderKind.Idle });
+    }
+
+    // Harassment ------------------------------------------------------------------------------------
+
+    /// <summary>Three drones raid enemy workers far from the enemy army, and run when it shows up.</summary>
+    private void Harass(BotContext c)
+    {
+        if (c.Minute < 7 || c.Second < _harassCooldownUntil) { _harass.Clear(); return; }
+        if (_harass.Count == 0)
+        {
+            int drones = 0;
+            foreach (var u in _fighters) if (c.Sim.UnitDef(u).Key == "drone") drones++;
+            if (drones < 6) return;
+            foreach (var u in _fighters)
+                if (c.Sim.UnitDef(u).Key == "drone" && _harass.Count < 3 && !Engaged(c, u)) _harass.Add(u.Id);
+            _fighters.RemoveAll(u => _harass.Contains(u.Id));
+        }
+        var squad = new List<Entity>();
+        foreach (int id in _harass) squad.Add(c.Sim.Get(id)!);
+        var center = BotContext.Centroid(squad);
+        bool hurt = false;
+        foreach (var d in squad) if (d.Hp * 2 < c.Sim.UnitDef(d).Hp) hurt = true;
+        if (hurt || NearestEnemyWithin(c, center, 7))
+        {
+            var staging = StagingPoint(c);
+            foreach (var d in squad) c.Issue(Command.Move(c.Player, [d.Id], staging));
+            _harassCooldownUntil = c.Second + 60;
+            _harass.Clear();
+            return;
+        }
+        var prey = Prey(c, center);
+        if (prey == null) return;
+        foreach (var d in squad)
+            if (d.TargetId != prey.Id && !c.Busy.Contains(d.Id)) c.Issue(Command.Interact(c.Player, [d.Id], prey.Id));
+    }
+
+    private static Entity? Prey(BotContext c, FixVec2 from)
+    {
+        Entity? best = null;
+        long bestD = long.MaxValue;
+        foreach (var w in c.EnemyWorkers)
+        {
+            if (c.EnemyHq != null && BotContext.Within(w.Position, c.EnemyHq.Position, 10)) continue;
+            if (NearestEnemyWithin(c, w.Position, 10)) continue;
+            long d = BotContext.Dist2(w.Position, from);
+            if (d < bestD) { bestD = d; best = w; }
+        }
+        return best;
+    }
+}

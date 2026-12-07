@@ -7,6 +7,7 @@ using Kardashev.Sim.Commands;
 // Usage: dotnet run --project src/Headless -c Release -- [--seed N] [--minutes M] [--size S] [--games G] [--quiet]
 //        [--profiles virtuous,predator] (balanced, virtuous or predator; sides swap every other game) [--nations usa,china]
 // Network, replay and desync tools: see NetPlay (--host, --join, --replay, --diff).
+// Skirmish AI, balance and performance tools: see SkirmishTools (--bots, --series, --bench, --fight, --perf).
 var opts = new Dictionary<string, string>();
 for (int i = 0; i < args.Length; i++)
 {
@@ -16,6 +17,11 @@ for (int i = 0; i < args.Length; i++)
 if (Kardashev.Headless.NetPlay.Handles(opts))
 {
     Environment.ExitCode = Kardashev.Headless.NetPlay.Run(opts, args);
+    return;
+}
+if (Kardashev.Headless.SkirmishTools.Handles(opts))
+{
+    Kardashev.Headless.SkirmishTools.Run(opts);
     return;
 }
 ulong seed = ulong.Parse(opts.GetValueOrDefault("seed", "1"));

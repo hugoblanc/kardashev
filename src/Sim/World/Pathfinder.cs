@@ -22,6 +22,9 @@ public sealed class Pathfinder
     private readonly PriorityQueue<int, long> _open = new();
 
     public int MaxExpandedNodes { get; set; } = 8000;
+    /// <summary>Diagnostics only (performance tools): searches run and nodes expanded since the start. Not part of the state.</summary>
+    public long Searches { get; private set; }
+    public long Expanded { get; private set; }
 
     public Pathfinder(Map map)
     {
@@ -52,6 +55,13 @@ public sealed class Pathfinder
         var result = new List<(int, int)>();
         if (!_map.InBounds(sx, sy) || !_map.InBounds(gx, gy)) return result;
         if (sx == gx && sy == gy) return result;
+        // A blocked goal (a building, rock) cannot be reached: aim at the nearest free tile around it.
+        // Searching toward the blocked tile itself explored the whole map budget before giving up.
+        if (!Passable(gx, gy, ignoreOccupant) && NearestPassable(gx, gy, ignoreOccupant) is var (fx, fy))
+        {
+            (gx, gy) = (fx, fy);
+            if (sx == gx && sy == gy) return result;
+        }
 
         _stamp++;
         _open.Clear();
@@ -68,6 +78,7 @@ public sealed class Pathfinder
         int best = start;
         int bestH = Heuristic(sx, sy, gx, gy);
         int expanded = 0;
+        Searches++;
 
         while (_open.Count > 0 && expanded < MaxExpandedNodes)
         {
@@ -103,10 +114,30 @@ public sealed class Pathfinder
             }
         }
 
+        Expanded += expanded;
         for (int node = best; node != start && node >= 0; node = _cameFrom[node])
             result.Add((node % w, node / w));
         result.Reverse();
         return result;
+    }
+
+    /// <summary>Closest passable tile within 8 rings of (x, y), first in scan order on ties; null when none.</summary>
+    private (int X, int Y)? NearestPassable(int x, int y, int ignoreOccupant)
+    {
+        for (int r = 1; r <= 8; r++)
+        {
+            (int X, int Y)? best = null;
+            int bestD = int.MaxValue;
+            for (int ty = y - r; ty <= y + r; ty++)
+                for (int tx = x - r; tx <= x + r; tx++)
+                {
+                    if (System.Math.Max(System.Math.Abs(tx - x), System.Math.Abs(ty - y)) != r || !Passable(tx, ty, ignoreOccupant)) continue;
+                    int d = (tx - x) * (tx - x) + (ty - y) * (ty - y);
+                    if (d < bestD) { bestD = d; best = (tx, ty); }
+                }
+            if (best != null) return best;
+        }
+        return null;
     }
 
     private bool Passable(int x, int y, int ignoreOccupant)

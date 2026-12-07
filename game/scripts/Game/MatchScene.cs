@@ -16,6 +16,7 @@ public sealed record MatchOptions
     public string HumanNation { get; init; } = "usa";
     /// <summary>A bot also plays the human's side (screenshots, demos).</summary>
     public bool Autoplay { get; init; }
+    public BotLevel FoeLevel { get; init; } = BotLevel.Normal;
     public double Speed { get; init; } = 1.0;
     public bool RevealMap { get; init; }
     /// <summary>Lets the camera follow the action by itself.</summary>
@@ -51,8 +52,8 @@ public sealed partial class MatchScene : Node3D
             Players = [new PlayerSetup(options.HumanNation, 0), new PlayerSetup(foe, 1)],
         });
         Driver = new MatchDriver(_sim, new LocalCommandChannel()) { Speed = options.Speed };
-        Driver.AddBot(new BasicBot(1));
-        if (options.Autoplay) Driver.AddBot(new BasicBot(LocalPlayer));
+        Driver.AddBot(BotFactory.CreateBot(options.FoeLevel, 1, seed: options.Seed));
+        if (options.Autoplay) Driver.AddBot(BotFactory.CreateBot(BotLevel.Normal, LocalPlayer, seed: options.Seed));
     }
 
     public override void _Ready()
