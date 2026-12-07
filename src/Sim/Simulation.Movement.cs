@@ -62,8 +62,10 @@ public sealed partial class Simulation
         {
             // Close enough to an intermediate waypoint: in a crowd, neighbours push a unit around
             // the exact tile centre and it would never reach it, jamming the whole column.
+            // Move on toward the next one in the same tick, so skipping a waypoint costs no time.
             u.PathIndex++;
-            return u.PathIndex >= u.Path.Count && !Map.IsWalkable(finalPos.TileX, finalPos.TileY) && !def.Flying;
+            if (u.PathIndex >= u.Path.Count && !Map.IsWalkable(finalPos.TileX, finalPos.TileY) && !def.Flying) return true;
+            return FollowPath(u, def, finalPos);
         }
         var step = delta * (def.Speed / dist);
         u.Position += step;

@@ -27,6 +27,7 @@ internal sealed class TacticsModule
     private readonly List<int> _wave = new();
     private readonly List<Entity> _home = new();
     private int _lastLaunch = -1;
+    private bool _partialWave;
     private bool _defending;
     /// <summary>Population and launch time of each attack, for match summaries.</summary>
     public readonly List<(int Second, int Pop)> Waves = new();
@@ -47,6 +48,8 @@ internal sealed class TacticsModule
         Prune(c, _harass);
         Prune(c, _resting);
         Prune(c, _wave);
+        // A partial wave wiped out entirely: the units kept home stay home.
+        if (_phase == Phase.Attack && _partialWave && _wave.Count == 0) SetPhase(c, Phase.Gather);
         _fighters.Clear();
         _home.Clear();
         foreach (var u in c.Army)
@@ -97,11 +100,12 @@ internal sealed class TacticsModule
         _phase = p;
         _phaseSince = c.Second;
         _gatherWaitSince = -1;
-        if (p != Phase.Attack) { _wave.Clear(); return; }
+        if (p != Phase.Attack) { _wave.Clear(); _partialWave = false; return; }
         Attacks++;
         _lastLaunch = c.Second;
         // A beginner level sends a small wave (oldest units first) and keeps the rest home.
-        if (c.Profile.MaxWavePop > 0)
+        _partialWave = c.Profile.MaxWavePop > 0;
+        if (_partialWave)
         {
             // Waves grow by one population per minute after the first, so a long game still ends.
             int cap = WaveCap(c);
@@ -178,6 +182,7 @@ internal sealed class TacticsModule
         {
             if (Engaged(c, u)) continue;
             var target = c.Nearest(_threats, u.Position)!;
+            if (u.Order == OrderKind.AttackMove && BotContext.Within(u.TargetPos, target.Position, 3)) continue;
             c.Issue(Command.AttackMove(c.Player, [u.Id], target.Position));
         }
     }

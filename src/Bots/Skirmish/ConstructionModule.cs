@@ -24,7 +24,8 @@ internal sealed class ConstructionModule
         if (wish == null) return;
         var def = c.Sim.Content.Buildings[wish];
         if (!c.Sim.MeetsRequirements(c.Player, def)) return;
-        if (!c.CanAfford(def.Cost, ignoreReserve: true)) { c.Reserved = def.Cost; return; }
+        var cost = c.Sim.BuildingCost(c.Player, def);
+        if (!c.CanAfford(cost, ignoreReserve: true)) { c.Reserved = cost; return; }
         Place(c, def, wish == "mine" ? eco.BestNode : null);
     }
 

@@ -15,7 +15,7 @@ internal sealed class SystemsModule
 
     public void Think(BotContext c)
     {
-        if (c.Stance == BotProfile.Balanced || c.Second % 2 != 0) return;
+        if (c.Stance == BotProfile.Balanced) return;
         ChooseDecrees(c);
         foreach (var b in c.Buildings)
             if (b.IsComplete && b.ResearchQueue.Count == 0) Research(c, b);

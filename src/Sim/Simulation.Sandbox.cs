@@ -25,7 +25,7 @@ public sealed partial class Simulation
             map.SetTerrain(i, 0, Terrain.Rock); map.SetTerrain(i, mapSize - 1, Terrain.Rock);
             map.SetTerrain(0, i, Terrain.Rock); map.SetTerrain(mapSize - 1, i, Terrain.Rock);
         }
-        var sim = new Simulation(content, setup, map, new DetRandom(seed));
+        var sim = new Simulation(content, setup, map, new DetRandom(seed)) { IsSandbox = true };
         var hqDef = content.Buildings["hq"];
         (int X, int Y)[] corners = [(2, 2), (mapSize - 2 - hqDef.Size, mapSize - 2 - hqDef.Size), (mapSize - 2 - hqDef.Size, 2), (2, mapSize - 2 - hqDef.Size)];
         for (int p = 0; p < playerCount; p++)
@@ -39,13 +39,25 @@ public sealed partial class Simulation
         return sim;
     }
 
+    /// <summary>True only for <see cref="CreateSandbox"/>: the Sandbox* helpers refuse to touch a real match.</summary>
+    public bool IsSandbox { get; private init; }
+
+    private void RequireSandbox()
+    {
+        if (!IsSandbox) throw new System.InvalidOperationException("Sandbox helpers are for benches and tests only, never a real match.");
+    }
+
     /// <summary>Sandbox only: spawns a unit at a position, outside the rules.</summary>
-    public Entity SandboxSpawnUnit(string key, int owner, FixVec2 position) =>
-        SpawnUnit(Content.Units.IndexOf(key), owner, position);
+    public Entity SandboxSpawnUnit(string key, int owner, FixVec2 position)
+    {
+        RequireSandbox();
+        return SpawnUnit(Content.Units.IndexOf(key), owner, position);
+    }
 
     /// <summary>Sandbox only: spawns a completed building, outside the rules. Returns null when the tiles are taken.</summary>
     public Entity? SandboxSpawnBuilding(string key, int owner, int tileX, int tileY)
     {
+        RequireSandbox();
         var def = Content.Buildings[key];
         return Map.CanPlace(tileX, tileY, def.Size) ? SpawnBuilding(def.Index, owner, tileX, tileY, complete: true) : null;
     }
@@ -53,6 +65,7 @@ public sealed partial class Simulation
     /// <summary>Sandbox only: sets a player's stock, for economy scenarios.</summary>
     public void SandboxSetResources(int player, int food, int materials, int credits)
     {
+        RequireSandbox();
         var p = _players[player];
         p.Food = Fix.FromInt(food); p.Materials = Fix.FromInt(materials); p.Credits = Fix.FromInt(credits);
     }
