@@ -199,6 +199,19 @@ class Kit:
                 bm.faces.new((a[j], b[j], b[k], a[k]))
         return self._finish_part(name, bm, at, rot, mat, 0.0, bone, group, smooth=False)
 
+    def hull(self, name, points, at, mat, bevel=0.01, rot=(0, 0, 0), bone=None, group=None):
+        """Volume convexe passant par points (coordonnées locales autour de at) : coin, toit en shed, carénage.
+
+        Les triangles coplanaires sont refondus en faces planes avant le biseau, comme un pavé.
+        """
+        bm = bmesh.new()
+        verts = [bm.verts.new(Vector(p)) for p in points]
+        out = bmesh.ops.convex_hull(bm, input=verts)
+        bmesh.ops.delete(bm, geom=[v for v in out["geom_interior"] + out["geom_unused"] if isinstance(v, bmesh.types.BMVert)], context="VERTS")
+        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(1), verts=list(bm.verts), edges=list(bm.edges))
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        return self._finish_part(name, bm, at, rot, mat, bevel, bone, group, smooth=False)
+
     def _finish_part(self, name, bm, at, rot, mat, bevel, bone, group, smooth):
         if bevel > 0:
             bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, offset_type="OFFSET", segments=1,
