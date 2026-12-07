@@ -48,7 +48,14 @@ public sealed class MatchDriver
     /// <summary>A bot hosted on this machine. Its commands go through the channel like a human's.</summary>
     public void AddBot(IBot bot) => _bots.Add(bot);
 
-    public void Submit(Command command) => Channel.Submit(command);
+    /// <summary>Raised for every order given through <see cref="Submit"/> (the local player's input, not the bots): audio acknowledgements.</summary>
+    public event System.Action<Command>? Submitted;
+
+    public void Submit(Command command)
+    {
+        Channel.Submit(command);
+        Submitted?.Invoke(command);
+    }
 
     /// <summary>Advances real time by <paramref name="delta"/> seconds and runs the ticks that are due.</summary>
     public int Advance(double delta)

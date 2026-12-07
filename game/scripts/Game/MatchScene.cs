@@ -53,6 +53,7 @@ public sealed partial class MatchScene : Node3D
     private bool _foeResigned;
     private MatchStats _stats = null!;
     private CanvasLayer _ui = null!;
+    private Audio.MatchAudio _audio = null!;
 
     public void Setup(MatchOptions options)
     {
@@ -98,6 +99,10 @@ public sealed partial class MatchScene : Node3D
         _hud = new Hud { Name = "Hud" };
         layer.AddChild(_hud);
         _hud.Init(_sim, Driver, input, _world, Camera, icons, LocalPlayer);
+
+        _audio = new Audio.MatchAudio { Name = "Audio" };
+        AddChild(_audio);
+        _audio.Init(_sim, Driver, _world, Camera, LocalPlayer, _options.Seed);
     }
 
     public override void _Process(double delta)
@@ -112,6 +117,7 @@ public sealed partial class MatchScene : Node3D
         if (_sim.IsOver && EndScreen == null) ShowEndScreen();
         if (Driver.PendingEvents.Count > 0)
         {
+            _audio.HandleEvents(Driver.PendingEvents);
             _world.HandleEvents(Driver.PendingEvents);
             _hud.HandleEvents(Driver.PendingEvents);
             Driver.PendingEvents.Clear();
@@ -169,5 +175,6 @@ public sealed partial class MatchScene : Node3D
     public WorldView World => _world;
     public Hud Hud => _hud;
     public MatchStats Stats => _stats;
+    public Audio.MatchAudio Sound => _audio;
     public EndScreen? EndScreen { get; private set; }
 }
