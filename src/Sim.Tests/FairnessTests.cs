@@ -28,6 +28,31 @@ public class FairnessTests
     }
 
     [Fact]
+    public void Work_spots_are_mirrored_between_the_two_corners()
+    {
+        var sim = TestUtil.NewMatch(seed: 11);
+        int worker = sim.Content.Units.IndexOf("worker");
+        var mirror = FixVec2.FromInts(sim.Map.Width, sim.Map.Height);
+        var ore0 = sim.NearestNode(sim.Hq(0), "ore");
+        var ore1 = sim.NearestNode(sim.Hq(1), "ore");
+        Assert.Equal(mirror, ore0.Position + ore1.Position);
+        // Two workers on the node's diagonal: the first takes the corner spot, and the second then
+        // ties between the two spots beside it. The tie must not be settled by a scan direction.
+        var units = new System.Collections.Generic.List<(Entity A, Entity B)>();
+        foreach (var d in new[] { 3, 4 })
+        {
+            var offset = new FixVec2(Fix.FromInt(-d), Fix.FromInt(d));
+            var a = sim.SpawnUnit(worker, 0, ore0.Position + offset);
+            var b = sim.SpawnUnit(worker, 1, mirror - a.Position);
+            sim.Step([Command.Interact(0, [a.Id], ore0.Id), Command.Interact(1, [b.Id], ore1.Id)]);
+            units.Add((a, b));
+        }
+        Assert.NotEqual(units[0].A.WorkSpot, units[1].A.WorkSpot);
+        foreach (var (a, b) in units)
+            Assert.True(FixVec2.Distance(mirror, a.WorkSpot + b.WorkSpot) < Fix.Cents(1), $"{a.WorkSpot} vs {b.WorkSpot}");
+    }
+
+    [Fact]
     public void Starting_workers_stand_on_distinct_tiles()
     {
         var sim = TestUtil.NewMatch();

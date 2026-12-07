@@ -460,7 +460,10 @@ public sealed partial class Simulation
         var min = new FixVec2(Fix.FromInt(target.TileX), Fix.FromInt(target.TileY));
         var max = new FixVec2(Fix.FromInt(target.TileX + size), Fix.FromInt(target.TileY + size));
         var best = target.Position;
-        var bestScore = Fix.MaxValue;
+        Fix bestScore = Fix.MaxValue, bestHome = Fix.MaxValue;
+        // Ties go to the side facing home (shorter trips), never to a scan direction: a fixed scan
+        // order favours one map corner, and the two starts are mirrored.
+        var home = _players[u.Owner].Home ?? target.Position;
         for (int y = target.TileY - 1; y <= target.TileY + size; y++)
             for (int x = target.TileX - 1; x <= target.TileX + size; x++)
             {
@@ -470,7 +473,8 @@ public sealed partial class Simulation
                 var edge = new FixVec2(Fix.Clamp(center.X, min.X, max.X), Fix.Clamp(center.Y, min.Y, max.Y));
                 var spot = edge + (center - edge).Normalized() * WorkSpotOffset;
                 var score = FixVec2.Distance(u.Position, spot) + TakenSpotPenalty * WorkersAtSpot(u, target, spot);
-                if (score < bestScore) { bestScore = score; best = spot; }
+                var toHome = FixVec2.DistanceSquared(spot, home);
+                if (score < bestScore || score == bestScore && toHome < bestHome) { bestScore = score; bestHome = toHome; best = spot; }
             }
         return best;
     }
