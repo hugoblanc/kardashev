@@ -10,7 +10,7 @@ using Kardashev.Sim.Entities;
 
 namespace Kardashev.Client.Game;
 
-public enum InputMode { Normal, Build, AttackMove, Patrol }
+public enum InputMode { Normal, Build, AttackMove, Patrol, Repair }
 
 /// <summary>
 /// Turns mouse and keyboard into selection changes and <see cref="Command"/>s for the local player.
@@ -20,6 +20,11 @@ public enum InputMode { Normal, Build, AttackMove, Patrol }
 public sealed partial class PlayerInput : Node
 {
     public const float DragThreshold = 6f;
+    public const string RepairHint = "Réparer";
+    public const string BuildHint = "Construire";
+    /// <summary>Removes the selection. Backspace is not free: it brings back the previous view.</summary>
+    public const Key DeleteKey = Key.Delete;
+    public const double DeleteConfirmSeconds = 3;
     public const double DoubleClickSeconds = 0.35;
     public static readonly double[] Speeds = [0.5, 1, 1.5, 2, 3, 4];
 
@@ -67,6 +72,7 @@ public sealed partial class PlayerInput : Node
     public bool HasOwnUnits => Selection.Any(id => _sim.Get(id) is { Kind: EntityKind.Unit } e && e.Owner == _player);
     public IEnumerable<Entity> SelectedEntities => Selection.Select(id => _sim.Get(id)).Where(e => e != null)!;
     private int[] OwnUnitIds() => Selection.Where(id => _sim.Get(id) is { Kind: EntityKind.Unit } e && e.Owner == _player).ToArray();
+    private int[] BuilderIds() => Selection.Where(id => _sim.Get(id) is { Kind: EntityKind.Unit } e && e.Owner == _player && _sim.UnitDef(e).CanBuild).ToArray();
 
     public override void _Process(double delta)
     {
@@ -75,6 +81,8 @@ public sealed partial class PlayerInput : Node
         UpdateGhost();
         UpdateRallyFlag();
         if (Mode is InputMode.AttackMove or InputMode.Patrol && !HasOwnUnits) CancelMode();
+        if (Mode == InputMode.Repair && BuilderIds().Length == 0) CancelMode();
+        UpdateHoverHint();
     }
 
     // Queries used by the HUD -------------------------------------------------------------------
@@ -105,6 +113,12 @@ public sealed partial class PlayerInput : Node
         if (HasOwnUnits) Mode = InputMode.Patrol;
     }
 
+    /// <summary>Repair button: the next left click on a damaged building (or a site) sends the selected workers there.</summary>
+    public void BeginRepair()
+    {
+        if (BuilderIds().Length > 0) Mode = InputMode.Repair;
+    }
+
     public void CancelMode()
     {
         Mode = InputMode.Normal;
@@ -119,6 +133,45 @@ public sealed partial class PlayerInput : Node
     }
 
     public void Train(int building, int unitDef) => _driver.Submit(Command.Train(_player, building, unitDef));
+
+    /// <summary>Units ordered this tick and not yet in the queues: two quick presses must not both pick the same building.</summary>
+    private readonly Dictionary<int, int> _pendingTrain = new();
+    private int _pendingTick = -1;
+
+    /// <summary>
+    /// Queues <paramref name="count"/> units over the selected buildings, each in the least loaded one (as in Age of Empires).
+    /// Returns how many orders were sent.
+    /// </summary>
+    public int TrainSpread(IEnumerable<Entity> buildings, int unitDef, int count)
+    {
+        if (_pendingTick != _sim.Tick) { _pendingTrain.Clear(); _pendingTick = _sim.Tick; }
+        var open = buildings.Where(b => b.Alive && b.IsComplete && b.Owner == _player).ToList();
+        var picks = SpreadOrder(open.Select(b => b.ProductionQueue.Count + _pendingTrain.GetValueOrDefault(b.Id)).ToList(), count, Simulation.MaxQueue);
+        foreach (int i in picks)
+        {
+            Train(open[i].Id, unitDef);
+            _pendingTrain[open[i].Id] = _pendingTrain.GetValueOrDefault(open[i].Id) + 1;
+        }
+        return picks.Count;
+    }
+
+    /// <summary>For each of <paramref name="count"/> units, the index of the least loaded queue (first one on a tie), skipping full ones.</summary>
+    public static List<int> SpreadOrder(IReadOnlyList<int> loads, int count, int max)
+    {
+        var load = loads.ToArray();
+        var picks = new List<int>();
+        for (int n = 0; n < count; n++)
+        {
+            int best = -1;
+            for (int j = 0; j < load.Length; j++)
+                if (load[j] < max && (best < 0 || load[j] < load[best])) best = j;
+            if (best < 0) break;
+            load[best]++;
+            picks.Add(best);
+        }
+        return picks;
+    }
+
     public void CancelTrain(int building) => _driver.Submit(Command.CancelTrain(_player, building));
     public void CancelTrainAt(int building, int slot) => _driver.Submit(Command.CancelTrainAt(_player, building, slot));
 
@@ -236,6 +289,7 @@ public sealed partial class PlayerInput : Node
             {
                 if (Mode == InputMode.Build) { PlaceBuilding(mb.ShiftPressed); return; }
                 if (Mode is InputMode.AttackMove or InputMode.Patrol) { IssueModeOrder(mb.Position, mb.ShiftPressed); return; }
+                if (Mode == InputMode.Repair) { RepairAt(mb.Position, mb.ShiftPressed); return; }
                 _mouseDown = true;
                 _dragStart = mb.Position;
             }
@@ -280,6 +334,7 @@ public sealed partial class PlayerInput : Node
             case Key.Home: JumpToLastAlert(); return true;
             case Key.Backspace: _camera.BackToPreviousView(); return true;
             case Key.F1: HelpToggled?.Invoke(); return true;
+            case DeleteKey: DeleteSelection(); return true;
             case Key.F3 or Key.Pause: TogglePause(); return true;
             case Key.Plus or Key.KpAdd: ChangeSpeed(+1); return true;
             case Key.KpSubtract: ChangeSpeed(-1); return true;
@@ -449,9 +504,85 @@ public sealed partial class PlayerInput : Node
         _world.SpawnMarker(ground, WorldView.OwnColor);
     }
 
+    // Repair and hover hint ---------------------------------------------------------------------------
+
+    /// <summary>What a right click would do under the pointer, shown beside it; null when nothing special.</summary>
+    public string? HoverHint { get; private set; }
+
+    /// <summary>An own building the workers can work on: a site to finish or a damaged building to repair.</summary>
+    private bool NeedsWork(Entity? e) =>
+        e is { Kind: EntityKind.Building } b && b.Owner == _player && (!b.IsComplete || b.Hp < _sim.BuildingDef(b).Hp);
+
+    private void UpdateHoverHint()
+    {
+        string? hint = null;
+        bool overUi = GetViewport().GuiGetHoveredControl() != null;
+        if (Mode == InputMode.Repair) hint = overUi ? null : NeedsWork(EntityAt(MousePos, skipUnits: true)) ? RepairHint : "Réparer : cliquez un bâtiment endommagé";
+        else if (Mode == InputMode.Normal && !_dragging && !overUi && BuilderIds().Length > 0 && EntityAt(MousePos, skipUnits: true) is { } t && NeedsWork(t))
+            hint = t.IsComplete ? RepairHint : BuildHint;
+        if (hint == HoverHint) return;
+        HoverHint = hint;
+        Input.SetDefaultCursorShape(hint != null ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
+    }
+
+    private void RepairAt(Vector2 screen, bool shift)
+    {
+        var builders = BuilderIds();
+        var target = EntityAt(screen, skipUnits: true);
+        if (builders.Length == 0) { CancelMode(); return; }
+        if (!NeedsWork(target)) { Message?.Invoke("Cliquez un bâtiment endommagé ou un chantier"); return; }
+        Submit(Command.Interact(_player, builders, target!.Id), shift);
+        _world.SpawnMarker(SimBridge.ToWorld(target.Position), WorldView.OwnColor);
+        if (!shift) CancelMode();
+    }
+
+    // Delete ------------------------------------------------------------------------------------------
+
+    private double _deleteArmedAt = -100;
+    private string _deleteArmedFor = "";
+
+    /// <summary>True while a second press of Suppr would destroy the selected buildings.</summary>
+    public bool DeleteArmed => Time.GetTicksMsec() / 1000.0 - _deleteArmedAt < DeleteConfirmSeconds;
+    /// <summary>The last delete order sent (self-test), or null.</summary>
+    public Command? LastDelete { get; private set; }
+
+    /// <summary>
+    /// Suppr: removes the own units and buildings selected. Units go at once; with a building in the
+    /// selection, a first press asks for confirmation and a second one within three seconds destroys.
+    /// </summary>
+    public void DeleteSelection()
+    {
+        var own = SelectedEntities.Where(e => e.Owner == _player && e.Kind != EntityKind.ResourceNode).ToList();
+        if (own.Count == 0) return;
+        var ids = own.Select(e => e.Id).ToArray();
+        string key = string.Join(",", ids);
+        var buildings = own.Where(e => e.Kind == EntityKind.Building).ToList();
+        if (buildings.Count > 0 && !(DeleteArmed && _deleteArmedFor == key))
+        {
+            _deleteArmedAt = Time.GetTicksMsec() / 1000.0;
+            _deleteArmedFor = key;
+            string what = buildings.Count == 1 ? _sim.BuildingDef(buildings[0]).Name : $"{buildings.Count} bâtiments";
+            Message?.Invoke($"Suppr à nouveau pour détruire : {what}");
+            return;
+        }
+        _deleteArmedAt = -100;
+        if (BuildDeleteOrder(ids) is not { } cmd) { Message?.Invoke("Suppression pas encore disponible"); return; }
+        LastDelete = cmd;
+        _driver.Submit(cmd);
+    }
+
+    /// <summary>
+    /// FUSION : point d'accroche de la commande Delete de la simulation (branche de l'autre agent).
+    /// Remplacer le corps par <c>Command.Delete(_player, ids)</c> une fois la commande fusionnée.
+    /// </summary>
+    private Command? BuildDeleteOrder(int[] ids) => null;
+
+    /// <summary>False until <see cref="BuildDeleteOrder"/> is wired to the simulation's Delete command.</summary>
+    public bool DeleteHookWired => BuildDeleteOrder([0]) != null;
+
     // Picking -------------------------------------------------------------------------------------
 
-    /// <summary>The entity under a screen point: units by screen distance, buildings and resources by ray.</summary>
+    /// <summary>The entity under a screen point: units by screen distance, buildings and resources by ray (buildings on their drawn shape).</summary>
     public Entity? EntityAt(Vector2 screen, bool skipUnits = false)
     {
         var cam = _camera.Camera;
@@ -479,26 +610,17 @@ public sealed partial class PlayerInput : Node
             float size = e.Kind == EntityKind.Building ? _sim.BuildingDef(e).Size : 0.9f;
             float h = e.Kind == EntityKind.Building && !e.IsComplete ? 0.6f : v.Height;
             var box = new Aabb(v.Root.Position - new Vector3(size / 2, 0, size / 2), new Vector3(size, h, size));
-            if (RayHit(box, from, dir) is float t && t < bestT) { bestT = t; best = e; }
+            if (Picking.RayHit(box, from, dir) is not float t || t >= bestT) continue;
+            // A finished building is hit on its triangles: its mast or flag pole must not hide what stands behind.
+            if (e.Kind == EntityKind.Building && e.IsComplete)
+            {
+                if (Picking.MeshHit(v.ModelRoot, from, dir) is not float precise || precise >= bestT) continue;
+                t = precise;
+            }
+            bestT = t;
+            best = e;
         }
         return best;
-    }
-
-    /// <summary>Slab test: distance along the ray to the box, or null when it misses.</summary>
-    private static float? RayHit(Aabb box, Vector3 from, Vector3 dir)
-    {
-        float tMin = 0f, tMax = float.MaxValue;
-        for (int axis = 0; axis < 3; axis++)
-        {
-            float o = from[axis], d = dir[axis], lo = box.Position[axis], hi = box.End[axis];
-            if (Mathf.Abs(d) < 1e-6f) { if (o < lo || o > hi) return null; continue; }
-            float t1 = (lo - o) / d, t2 = (hi - o) / d;
-            if (t1 > t2) (t1, t2) = (t2, t1);
-            tMin = Mathf.Max(tMin, t1);
-            tMax = Mathf.Min(tMax, t2);
-            if (tMin > tMax) return null;
-        }
-        return tMin;
     }
 
     private float PixelsPerMetre()

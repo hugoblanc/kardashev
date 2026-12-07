@@ -30,6 +30,7 @@ public static class CommandGrid
     public const int AttackMoveSlot = 12;
     public const int StopSlot = 13;
     public const int PatrolSlot = 14;
+    public const int RepairSlot = 15;
     public const int CancelTrainSlot = 10;
 
     /// <summary>Building or unit key -> slot. Economy and energy on row 1, the rest on row 2; trained units from the first slot.</summary>

@@ -23,6 +23,8 @@ public sealed class EntityVisual
     public float Radius { get; }
     public bool Flying { get; }
     public Vector3 WorldPosition => Root.Position;
+    /// <summary>The model alone, without the selection ring and the scaffold (precise picking).</summary>
+    public Node3D ModelRoot => _model.Root;
     /// <summary>Units are drawn larger than their collision size so they read well from the RTS camera.</summary>
     public const float UnitScale = 1.35f;
     public const float FlyHeight = 1.5f * UnitScale;
