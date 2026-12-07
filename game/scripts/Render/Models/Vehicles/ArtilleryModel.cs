@@ -33,7 +33,6 @@ public sealed class ArtilleryModel : GlbModel
 
     private readonly VehicleMotion.Recoil _recoil = new(Distance: 0.26f, Rock: 0.06f, Kick: 0.04f, Return: 0.8f);
     private readonly Node3D? _turret, _cradle, _barrel, _flash, _spade;
-    private readonly VehicleMotion.ShotClock _shot = new();
     private readonly Node3D?[] _wheels = new Node3D?[6];
     private readonly Vector3 _barrelRest;
     private float _battery, _guard, _yaw, _wheel;
@@ -83,7 +82,7 @@ public sealed class ArtilleryModel : GlbModel
         float rest = Mathf.Lerp(TravelPitch, GuardPitch, Mathf.SmoothStep(0f, 1f, _guard));
         if (_cradle != null) _cradle.Rotation = new Vector3(0, 0, Mathf.Lerp(rest, BatteryPitch, deploy));
         if (_spade != null) _spade.Rotation = new Vector3(0, 0, Mathf.Lerp(SpadeStowed, 0f, deploy));
-        float since = _shot.Read(s);
+        float since = s.SinceShot;
         if (_barrel != null) _barrel.Position = _barrelRest - new Vector3(_recoil.Slide(since), 0, 0);
         if (_flash != null) _flash.Visible = since < 0.08f;
 

@@ -33,25 +33,6 @@ public static class VehicleMotion
             : Rock * Mathf.Exp(-(since - Kick) * 6f) * Mathf.Cos((since - Kick) * 14f);
     }
 
-    /// <summary>
-    /// <see cref="ModelState.SinceShot"/> moves in whole simulation ticks (50 ms), longer than the recoil kick.
-    /// Once it has been seen to change (a match, not a frozen gallery pose), this fills the gap with the frame clock.
-    /// </summary>
-    public sealed class ShotClock
-    {
-        private const float Tick = 0.05f;
-        private float _last = -1f, _sub;
-        private bool _live;
-
-        public float Read(in ModelState s)
-        {
-            if (_last >= 0f && s.SinceShot != _last) { _live = true; _sub = 0f; }
-            else _sub += s.Dt;
-            _last = s.SinceShot;
-            return _live ? s.SinceShot + Mathf.Min(_sub, Tick) : s.SinceShot;
-        }
-    }
-
     /// <summary>Duration of one cleat pitch at <paramref name="worldSpeed"/>: the gallery shows four instants a quarter pitch apart.</summary>
     public static float TreadPeriod(float pitch, float worldSpeed) => pitch * EntityVisual.UnitScale / worldSpeed;
 }

@@ -27,7 +27,6 @@ public sealed class TankModel : GlbModel
     private const float HalfLength = 0.5f;
 
     private readonly VehicleMotion.Recoil _recoil = new(Distance: 0.11f, Rock: 0.05f);
-    private readonly VehicleMotion.ShotClock _shot = new();
     private readonly Node3D? _turret, _barrel, _flash, _treads;
     private readonly Node3D?[] _wheels;
     private readonly Vector3 _barrelRest, _treadsRest;
@@ -63,7 +62,7 @@ public sealed class TankModel : GlbModel
 
         if (_turret != null) Turrets.Aim(_turret, s);
         float yaw = _turret?.Rotation.Y ?? 0f;
-        float since = _shot.Read(s);
+        float since = s.SinceShot;
         if (_barrel != null) _barrel.Position = _barrelRest - new Vector3(_recoil.Slide(since), 0, 0);
         if (_flash != null) _flash.Visible = since < 0.07f;
 

@@ -152,7 +152,8 @@ public sealed class EntityVisual
             s.Cargo = e.CarryKind == ResourceKind.Food ? Cargo.Food
                     : sim.Get(e.GatherTargetId) is { } node && KeyOf(sim, node) == "ore" ? Cargo.Ore : Cargo.Wood;
 
-        s.SinceShot = (sim.Tick - e.LastAttackTick) / (float)Simulation.TicksPerSecond;
+        // Plus the fraction of the current tick, or recoils advance in 50 ms steps and stutter.
+        s.SinceShot = (sim.Tick - e.LastAttackTick + driver.Alpha) / Simulation.TicksPerSecond;
         if (sim.Tick - e.LastAttackTick < 40 && sim.Get(e.LastAttackTargetId) is { } foe)
         {
             if (!walking) s.Action = UnitAction.Attack;

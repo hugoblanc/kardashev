@@ -29,7 +29,6 @@ public sealed class DroneModel : GlbModel
     private static Texture2D? _blob;
 
     private readonly VehicleMotion.Recoil _recoil = new(Distance: 0f, Rock: 0.14f);
-    private readonly VehicleMotion.ShotClock _shot = new();
     private readonly Node3D? _body, _gun, _flash;
     private readonly Node3D?[] _rotors = new Node3D?[4];
     private readonly Vector3 _bodyRest;
@@ -67,7 +66,7 @@ public sealed class DroneModel : GlbModel
         float bob = Mathf.Sin(s.Time * 2.2f + Seed) * 0.04f;
         _lean = Mathf.Lerp(_lean, s.Moving ? Lean : 0f, 1f - Mathf.Exp(-s.Dt * 5f));
         if (_gun != null) Turrets.Aim(_gun, s);
-        float since = _shot.Read(s);
+        float since = s.SinceShot;
         if (_body != null)
         {
             _body.Position = _bodyRest + new Vector3(0, bob, 0);
