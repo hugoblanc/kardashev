@@ -273,10 +273,10 @@ public sealed partial class ClimateGauge : HBoxContainer
 
     private string? Resilience()
     {
-        foreach (var tech in _sim.Content.Techs.All)
-            if (tech.Modifiers.Any(m => m.Stat == Stat.ClimateFarmResilience && m.Value > 0))
-                return $"{tech.Name} divise ces pertes agricoles par deux";
-        return null;
+        var parts = _sim.Content.Techs.All
+            .Select(t => (t.Name, Value: t.Modifiers.Where(m => m.Stat == Stat.ClimateFarmResilience).Sum(m => m.Value)))
+            .Where(t => t.Value > 0).Select(t => $"{t.Name} -{t.Value} %").ToList();
+        return parts.Count == 0 ? null : string.Join(", ", parts) + " sur ces pertes";
     }
 
     private string Outlook()

@@ -35,6 +35,8 @@ public static class CommandGrid
     public const int CancelResearchSlot = 9;
     /// <summary>The Planetary project button of the spaceport, after its two research slots.</summary>
     public const int PlanetarySlot = 2;
+    /// <summary>Building upgrades take the start of row 2 (A S D on AZERTY), in the order of the content.</summary>
+    public const int FirstUpgradeSlot = 6;
 
     /// <summary>Building or unit key -> slot. Economy and energy on row 1, the rest on row 2; trained units from the first slot.</summary>
     public static readonly Dictionary<string, int> SlotOf = new()

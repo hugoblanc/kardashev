@@ -464,6 +464,7 @@ public sealed partial class Hud : Control
         }
         var details = UiTheme.Label("", 13, UiTheme.TextDim);
         col.AddChild(details);
+        AddUpgradesLine(col, e);
 
         RichTextLabel? checklist = null;
         Label? planetary = null;
@@ -609,8 +610,11 @@ public sealed partial class Hud : Control
                 var b = _sim.BuildingDef(e);
                 if (!e.IsComplete) lines.Add($"En construction : {(int)(100 * SimBridge.ToFloat(e.BuildProgress) / b.BuildTicks)} %");
                 var stats = new List<string>();
-                if (b.EnergyDelta != 0) stats.Add(b.EnergyDelta > 0 ? $"Énergie +{b.EnergyDelta} MW" : $"Énergie {b.EnergyDelta} MW");
-                if (b.PopProvided > 0) stats.Add($"Population +{b.PopProvided}");
+                // Our own buildings show their upgrades; an enemy's never reveal the opponent's research.
+                int energy = e.Owner == _player ? _sim.BuildingEnergy(_player, b) : b.EnergyDelta;
+                int pop = e.Owner == _player ? _sim.BuildingPop(_player, b) : b.PopProvided;
+                if (energy != 0) stats.Add(energy > 0 ? $"Énergie +{energy} MW" : $"Énergie {energy} MW");
+                if (pop > 0) stats.Add($"Population +{pop}");
                 if (b.CreditsPerSecond > 0) stats.Add($"Crédits +{b.CreditsPerSecond}/s");
                 if (b.EmissionsMilliDegPerMinute > 0) stats.Add("Émet du CO2");
                 if (stats.Count > 0) lines.Add(string.Join("   ", stats));

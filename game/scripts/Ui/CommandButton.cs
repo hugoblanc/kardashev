@@ -18,6 +18,10 @@ public sealed partial class CommandButton : Button
     public Func<string>? TooltipSource { get; set; }
     /// <summary>Small pill in the top-right corner, hidden when empty (units queued, launch counter).</summary>
     public Func<string>? Badge { get; set; }
+    /// <summary>An acquired upgrade: the button stays on the grid, ticked in green, and can no longer be used.</summary>
+    public Func<bool>? Done { get; set; }
+    public bool IsDone { get; private set; }
+    private Control? _doneMark;
     /// <summary>Times the button was used, by click or key (self-test).</summary>
     public int Uses { get; private set; }
     private readonly RichTextLabel _cost;
@@ -145,10 +149,36 @@ public sealed partial class CommandButton : Button
 
     public void Refresh()
     {
-        string? reason = Blocker?.Invoke();
-        Disabled = reason != null;
-        Modulate = Disabled ? new Color(1, 1, 1, 0.55f) : Colors.White;
+        IsDone = Done?.Invoke() == true;
+        string? reason = IsDone ? null : Blocker?.Invoke();
+        Disabled = IsDone || reason != null;
+        Modulate = reason != null ? new Color(1, 1, 1, 0.55f) : Colors.White;
         UpdateBadge();
+        UpdateDoneMark();
+    }
+
+    private void UpdateDoneMark()
+    {
+        if (!IsDone) { if (_doneMark != null) _doneMark.Visible = false; return; }
+        if (_doneMark == null)
+        {
+            var frame = new Panel { MouseFilter = MouseFilterEnum.Ignore };
+            var box = new StyleBoxFlat { DrawCenter = true, BgColor = new Color(UiTheme.Good, 0.10f), BorderColor = UiTheme.Good };
+            box.SetBorderWidthAll(2);
+            box.SetCornerRadiusAll(4);
+            frame.AddThemeStyleboxOverride("panel", box);
+            frame.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            var check = UiTheme.Label("✓", 16, UiTheme.Good, true);
+            check.MouseFilter = MouseFilterEnum.Ignore;
+            check.SetAnchorsPreset(LayoutPreset.TopRight);
+            check.GrowHorizontal = GrowDirection.Begin;
+            check.OffsetLeft = check.OffsetRight = -4;
+            check.OffsetTop = -1;
+            frame.AddChild(check);
+            AddChild(frame);
+            _doneMark = frame;
+        }
+        _doneMark.Visible = true;
     }
 
     public override string _GetTooltip(Vector2 atPosition) => TooltipSource?.Invoke() ?? TooltipText;

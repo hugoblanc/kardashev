@@ -32,7 +32,7 @@ public static class SystemsInfo
     };
 
     /// <summary>Building whose model stands for a technology in the HUD.</summary>
-    public static string IconKey(TechDef tech) => tech.Key switch
+    public static string IconKey(TechDef tech) => tech.IsUpgrade ? tech.Building : tech.Key switch
     {
         "solar_learning" => "solar",
         "fracking" => "thermal",

@@ -286,7 +286,8 @@ public sealed partial class Hud
     {
         var bdef = _sim.BuildingDef(buildings[0]);
         var me = _sim.Players[_player];
-        foreach (var t in _sim.Content.Techs.All.Where(t => t.Building == bdef.Key))
+        AddUpgradeButtons(grid, buildings);
+        foreach (var t in _sim.Content.Techs.All.Where(t => t.Building == bdef.Key && !t.IsUpgrade))
         {
             var tech = t;
             if (!CommandGrid.TechSlotOf.TryGetValue(tech.Key, out int slot) || grid[slot] != null) continue;
@@ -411,7 +412,8 @@ public sealed partial class Hud
         switch (ev.Type)
         {
             case SimEventType.ResearchCompleted when mine:
-                ShowMessage($"Recherche terminée : {_sim.Content.Techs[ev.C].Name}", 0);
+                var done = _sim.Content.Techs[ev.C];
+                ShowMessage(done.IsUpgrade ? $"Amélioration acquise : {done.Name} ({UpgradeScope(done)})" : $"Recherche terminée : {done.Name}", 0);
                 break;
             case SimEventType.SatelliteLaunched when mine:
                 ShowMessage($"Satellite en orbite : {System.Math.Min(ev.C, _sim.Content.Rules.RequiredLaunches)}/{_sim.Content.Rules.RequiredLaunches}", 0);
