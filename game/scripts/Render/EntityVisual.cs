@@ -1,12 +1,16 @@
 using Godot;
 using Kardashev.Client.Match;
+using Kardashev.Client.Render.Models;
 using Kardashev.Sim;
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 
 namespace Kardashev.Client.Render;
 
-/// <summary>The 3D representation of one simulation entity. Reads the entity, never writes it.</summary>
+/// <summary>
+/// The 3D representation of one simulation entity. Reads the entity, never writes it: it places the model,
+/// draws the selection ring and the scaffold, and turns the entity into a <see cref="ModelState"/> for the model.
+/// </summary>
 public sealed class EntityVisual
 {
     public int Id { get; }
@@ -23,14 +27,11 @@ public sealed class EntityVisual
     public const float UnitScale = 1.35f;
     public const float FlyHeight = 1.5f * UnitScale;
 
-    private readonly Node3D _model;
+    private readonly Model _model;
     private readonly MeshInstance3D _ring;
-    private readonly Node3D? _body, _rotors, _wheel, _turret, _cargo;
     private readonly Node3D? _scaffold;
     private float _yaw;
-    private float _walkPhase;
     private Vector3 _lastPos;
-    private bool _wasComplete = true;
 
     public EntityVisual(Simulation sim, Entity e)
     {
@@ -45,32 +46,27 @@ public sealed class EntityVisual
                 Key = ud.Key;
                 Flying = ud.Flying;
                 Radius = Mathf.Max(0.32f, SimBridge.ToFloat(ud.Radius) * 1.15f);
-                _model = ModelFactory.Unit(Key, Owner);
-                _model.Scale = Vector3.One * UnitScale;
+                _model = ModelRegistry.Create(Key, ModelKind.Unit, Owner, e.Id);
+                _model.Root.Scale = Vector3.One * UnitScale;
                 break;
             case EntityKind.Building:
                 var bd = sim.BuildingDef(e);
                 Key = bd.Key;
                 Radius = bd.Size * 0.72f;
-                _model = ModelFactory.Building(Key, Owner);
+                _model = ModelRegistry.Create(Key, ModelKind.Building, Owner, e.Id);
                 break;
             default:
                 Key = sim.NodeDef(e).Key;
                 Radius = 0.45f;
-                _model = ModelFactory.Node(Key, e.Id);
+                _model = ModelRegistry.Create(Key, ModelKind.Node, Owner, e.Id);
                 break;
         }
         Height = ModelFactory.HeightOf(Key) * (Kind == EntityKind.Unit ? UnitScale : 1f);
-        Root.AddChild(_model);
-        _body = _model.GetNodeOrNull<Node3D>("Body");
-        _rotors = _model.FindChild("Rotors", true, false) as Node3D;
-        _wheel = _model.GetNodeOrNull<Node3D>("Wheel");
-        _turret = _model.GetNodeOrNull<Node3D>("Turret");
-        _cargo = _model.FindChild("Cargo", true, false) as Node3D;
+        Root.AddChild(_model.Root);
 
         _ring = new MeshInstance3D
         {
-            Mesh = ModelFactory.CachedTorus(Radius * 0.9f, Radius),
+            Mesh = ModelKit.CachedTorus(Radius * 0.9f, Radius),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             Position = new Vector3(0, 0.06f, 0),
             Visible = false,
@@ -79,10 +75,9 @@ public sealed class EntityVisual
 
         if (e.Kind == EntityKind.Building)
         {
-            _scaffold = ModelFactory.Scaffold(sim.BuildingDef(e).Size, Mathf.Min(Height, 2.2f));
+            _scaffold = ModelKit.Scaffold(sim.BuildingDef(e).Size, Mathf.Min(Height, 2.2f));
             _scaffold.Visible = false;
             Root.AddChild(_scaffold);
-            _wasComplete = true;
         }
 
         var f = e.Facing;
@@ -113,15 +108,27 @@ public sealed class EntityVisual
 
     public void Update(Simulation sim, MatchDriver driver, Entity e, float dt, float time)
     {
+        var s = ModelState.Default;
+        s.Time = time;
+        s.Dt = dt;
+        s.Health = Mathf.Clamp((float)e.Hp / MaxHp(sim, e), 0f, 1f);
         switch (Kind)
         {
-            case EntityKind.Unit: UpdateUnit(sim, driver, e, dt, time); break;
-            case EntityKind.Building: UpdateBuilding(sim, e, dt); break;
-            default: UpdateNode(sim, e); break;
+            case EntityKind.Unit: UpdateUnit(sim, driver, e, dt, ref s); break;
+            case EntityKind.Building: UpdateBuilding(sim, e, ref s); break;
+            default: s.Progress = Mathf.Clamp((float)e.Amount / sim.NodeDef(e).Amount, 0f, 1f); break;
         }
+        _model.Animate(s);
     }
 
-    private void UpdateUnit(Simulation sim, MatchDriver driver, Entity e, float dt, float time)
+    private static int MaxHp(Simulation sim, Entity e) => e.Kind switch
+    {
+        EntityKind.Unit => sim.UnitDef(e).Hp,
+        EntityKind.Building => sim.BuildingDef(e).Hp,
+        _ => 1,
+    };
+
+    private void UpdateUnit(Simulation sim, MatchDriver driver, Entity e, float dt, ref ModelState s)
     {
         var (x, y) = driver.DisplayPosition(e);
         var pos = new Vector3(x, 0, y);
@@ -134,76 +141,43 @@ public sealed class EntityVisual
         Root.Rotation = new Vector3(0, _yaw, 0);
 
         bool walking = moved > 0.002f;
-        if (_body != null && !Flying)
+        s.Speed = walking && dt > 0 ? moved / dt : 0f;
+        var target = sim.Get(e.TargetId);
+        s.TargetKey = target != null ? KeyOf(sim, target) : null;
+        bool atTarget = target != null && (target.Position - e.Position).LengthSquared() < Kardashev.Sim.Math.Fix.FromInt(9);
+        if (!walking && atTarget && e.Order == OrderKind.Gather) s.Action = UnitAction.Gather;
+        else if (!walking && atTarget && e.Order == OrderKind.Build) s.Action = UnitAction.Build;
+
+        if (e.CarryAmount > Kardashev.Sim.Math.Fix.Zero)
+            s.Cargo = e.CarryKind == ResourceKind.Food ? Cargo.Food
+                    : sim.Get(e.GatherTargetId) is { } node && KeyOf(sim, node) == "ore" ? Cargo.Ore : Cargo.Wood;
+
+        s.SinceShot = (sim.Tick - e.LastAttackTick) / (float)Simulation.TicksPerSecond;
+        if (sim.Tick - e.LastAttackTick < 40 && sim.Get(e.LastAttackTargetId) is { } foe)
         {
-            if (walking) _walkPhase += dt * 16f;
-            bool working = !walking && (e.Order == OrderKind.Gather || e.Order == OrderKind.Build) && sim.Get(e.TargetId) is { } t
-                           && (t.Position - e.Position).LengthSquared() < Kardashev.Sim.Math.Fix.FromInt(9);
-            if (working) _walkPhase += dt * 9f;
-            float bob = walking ? Mathf.Abs(Mathf.Sin(_walkPhase)) * 0.05f : 0f;
-            _body.Position = new Vector3(0, bob, 0);
-            _body.Rotation = working ? new Vector3(0, 0, -0.25f + Mathf.Sin(_walkPhase) * 0.25f) : Vector3.Zero;
-        }
-        if (Flying && _body != null)
-        {
-            _body.Position = new Vector3(0, 1.5f + Mathf.Sin(time * 2.2f + Id) * 0.08f, 0);
-            _body.Rotation = new Vector3(0, 0, walking ? -0.18f : 0f);
-        }
-        if (_rotors != null) _rotors.RotateY(dt * 30f);
-        if (_cargo != null)
-        {
-            bool carrying = e.CarryAmount > Kardashev.Sim.Math.Fix.Zero;
-            _cargo.Visible = carrying;
-            if (carrying && _cargo is MeshInstance3D mi)
-                mi.MaterialOverride = Palette.Mat(e.CarryKind == ResourceKind.Food ? new Color(0.55f, 0.75f, 0.25f) : Palette.Wood);
-        }
-        if (_turret != null)
-        {
-            float aim = 0f;
-            if (sim.Tick - e.LastAttackTick < 40 && sim.Get(e.LastAttackTargetId) is { } target)
-            {
-                var d = target.Position - e.Position;
-                float worldYaw = Mathf.Atan2(-SimBridge.ToFloat(d.Y), SimBridge.ToFloat(d.X));
-                aim = Mathf.AngleDifference(_yaw, worldYaw);
-            }
-            _turret.Rotation = new Vector3(0, Mathf.LerpAngle(_turret.Rotation.Y, aim, 1f - Mathf.Exp(-dt * 8f)), 0);
+            if (!walking) s.Action = UnitAction.Attack;
+            var d = foe.Position - e.Position;
+            s.Aiming = true;
+            s.AimYaw = Mathf.AngleDifference(_yaw, Mathf.Atan2(-SimBridge.ToFloat(d.Y), SimBridge.ToFloat(d.X)));
         }
     }
 
-    private void UpdateBuilding(Simulation sim, Entity e, float dt)
+    private void UpdateBuilding(Simulation sim, Entity e, ref ModelState s)
     {
         Root.Position = SimBridge.ToWorld(e.Position);
         var def = sim.BuildingDef(e);
-        if (!e.IsComplete)
-        {
-            float p = Mathf.Clamp(SimBridge.ToFloat(e.BuildProgress) / def.BuildTicks, 0f, 1f);
-            _model.Scale = new Vector3(1f, Mathf.Max(0.04f, p), 1f);
-            if (_scaffold != null) _scaffold.Visible = true;
-            if (_wasComplete) SetSmoke(false);
-            _wasComplete = false;
-        }
-        else if (!_wasComplete)
-        {
-            _model.Scale = Vector3.One;
-            if (_scaffold != null) _scaffold.Visible = false;
-            SetSmoke(true);
-            _wasComplete = true;
-        }
-        if (_wheel != null && e.IsComplete) _wheel.RotateZ(dt * 2.5f);
+        s.Progress = e.IsComplete ? 1f : Mathf.Clamp(SimBridge.ToFloat(e.BuildProgress) / def.BuildTicks, 0f, 0.999f);
+        s.Producing = e.ProductionQueue.Count > 0 || e.ResearchQueue.Count > 0;
+        s.OnStrike = e.IsOnStrike(sim.Tick);
+        if (_scaffold != null) _scaffold.Visible = !e.IsComplete;
     }
 
-    private void SetSmoke(bool on)
+    private static string KeyOf(Simulation sim, Entity e) => e.Kind switch
     {
-        foreach (var n in _model.FindChildren("Smoke*", "CPUParticles3D", true, false))
-            ((CpuParticles3D)n).Emitting = on;
-    }
-
-    private void UpdateNode(Simulation sim, Entity e)
-    {
-        if (Key != "ore") return;
-        float frac = Mathf.Clamp((float)e.Amount / sim.NodeDef(e).Amount, 0f, 1f);
-        _model.Scale = Vector3.One * (0.55f + 0.45f * frac);
-    }
+        EntityKind.Unit => sim.UnitDef(e).Key,
+        EntityKind.Building => sim.BuildingDef(e).Key,
+        _ => sim.NodeDef(e).Key,
+    };
 
     /// <summary>Point where shots leave and hit.</summary>
     public Vector3 MuzzlePoint => Root.Position + new Vector3(0, Flying ? FlyHeight - 0.05f : Mathf.Min(Height * 0.6f, 1.2f), 0);
