@@ -65,6 +65,7 @@ class Kit:
         self.parts = []  # (object, bone or None, group or None)
         self.armature = None
         self.actions = []
+        self.pivots = {}
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.context.scene.render.fps = FPS
 
@@ -77,6 +78,7 @@ class Kit:
         color, rough, metal, emit = MATERIALS[name]
         mat = bpy.data.materials.new(name)
         mat.use_nodes = True
+        mat.use_backface_culling = True
         bsdf = mat.node_tree.nodes.get("Principled BSDF")
         lin = srgb_to_linear(color) + (1.0,)
         bsdf.inputs["Base Color"].default_value = lin
@@ -144,6 +146,10 @@ class Kit:
         self.parts.append((obj, bone, group))
         return obj
 
+    def pivot(self, group, point):
+        """Origine d'un groupe (centre d'une roue, axe d'une pale) : Godot le fait tourner autour de ce point."""
+        self.pivots[group] = Vector(point)
+
     # Squelette et animations ---------------------------------------------------------------------
 
     def rig(self, bones):
@@ -176,8 +182,10 @@ class Kit:
         local_loc = rest.inverted() @ Vector(p.loc)
         return local_q, local_loc
 
-    def action(self, name, frames, keys, loop=True):
+    def action(self, name, frames, keys):
         """Une animation : keys = {os: [(image, Pose), ...]}. Pour une boucle, la dernière clé égale la première.
+
+        Godot fait boucler toutes les animations, sauf celles dont le nom finit par "_once" (geste joué une fois).
 
         Les os absents restent au repos. Durée en images à 24 par seconde.
         """
@@ -202,7 +210,7 @@ class Kit:
         nla.name = name
         nla.strips.new(name, 0, act)
         arm.animation_data.action = None
-        self.actions.append((name, frames, loop))
+        self.actions.append((name, frames))
 
     # Assemblage et export ------------------------------------------------------------------------
 
@@ -233,6 +241,10 @@ class Kit:
                     vg = obj.vertex_groups.new(name=bone or "root")
                     vg.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
             body = self._join(objs, self.key if group is None else group)
+            if group in self.pivots:
+                p = self.pivots[group]
+                body.data.transform(Matrix.Translation(-p))
+                body.location = p
             if self.armature:
                 if group is None:
                     mod = body.modifiers.new("Armature", "ARMATURE")

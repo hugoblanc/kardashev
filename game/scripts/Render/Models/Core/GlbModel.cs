@@ -36,9 +36,6 @@ public abstract class GlbModel : Model
         Templates.Clear();
     }
 
-    /// <summary>Clips that play once and stop instead of looping (all clips loop by default).</summary>
-    protected virtual bool Loops(string clip) => true;
-
     /// <summary>Cross-fades to a clip (no-op when it already plays), then advances the animation clock.</summary>
     protected void Play(string clip, float dt, float speed = 1f, float blend = 0.15f)
     {
@@ -51,7 +48,8 @@ public abstract class GlbModel : Model
             _clip = clip;
         }
         Player.SpeedScale = speed;
-        Player.Advance(dt);
+        if (dt > 0f) Player.Advance(dt);
+        else Player.Seek(Player.CurrentAnimationPosition, true);  // a zero step does not re-evaluate the pose
     }
 
     /// <summary>Shows or hides a named part of the Blender model (a group: tool, cargo, rotor...).</summary>
@@ -68,7 +66,8 @@ public abstract class GlbModel : Model
         return node;
     }
 
-    private Node3D Template(string key)
+    // Every clip loops, except those whose Blender action name ends with "_once".
+    private static Node3D Template(string key)
     {
         if (Templates.TryGetValue(key, out var t)) return t;
         var path = $"res://assets/models/{key}.glb";
@@ -79,12 +78,18 @@ public abstract class GlbModel : Model
         if (t == null)
         {
             GD.PushError($"Modèle {path} illisible ({err}) : lancer art/build.sh");
+            // A box in the owner's colour (Paint recolours the "team" material), so the entity stays visible.
             t = new Node3D();
+            t.AddChild(new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(0.5f, 0.5f, 0.5f), Material = new StandardMaterial3D { ResourceName = "team" } },
+                Position = new Vector3(0, 0.25f, 0),
+            });
         }
         foreach (var n in t.FindChildren("*", "AnimationPlayer", true, false))
             foreach (var lib in ((AnimationPlayer)n).GetAnimationLibraryList())
                 foreach (var name in ((AnimationPlayer)n).GetAnimationLibrary(lib).GetAnimationList())
-                    ((AnimationPlayer)n).GetAnimationLibrary(lib).GetAnimation(name).LoopMode = Loops(name) ? Animation.LoopModeEnum.Linear : Animation.LoopModeEnum.None;
+                    ((AnimationPlayer)n).GetAnimationLibrary(lib).GetAnimation(name).LoopMode = name.ToString().EndsWith("_once") ? Animation.LoopModeEnum.None : Animation.LoopModeEnum.Linear;
         Templates[key] = t;
         return t;
     }

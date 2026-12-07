@@ -36,12 +36,22 @@ public static class ModelRegistry
 }
 
 /// <summary>A plain box in the owner's colour, for content keys that have no model yet.</summary>
-public sealed class PlaceholderModel : BuildingModel
+public sealed class PlaceholderModel : Model
 {
-    public static ModelSpec SpecFor(string key, ModelKind kind) => kind == ModelKind.Building
-        ? new(key, kind, 1f, 2, (o, s) => new PlaceholderModel(key, o, s, new Vector3(1.8f, 1f, 1.8f)))
-        : new(key, kind, 1f, 1, (o, s) => new PlaceholderModel(key, o, s, new Vector3(0.4f, 0.4f, 0.4f)));
+    private readonly bool _building;
 
-    private PlaceholderModel(string key, int owner, int seed, Vector3 size) : base(key, owner, seed) =>
+    public static ModelSpec SpecFor(string key, ModelKind kind) => kind == ModelKind.Building
+        ? new(key, kind, 1f, 2, (o, s) => new PlaceholderModel(key, o, s, new Vector3(1.8f, 1f, 1.8f), true))
+        : new(key, kind, 1f, 1, (o, s) => new PlaceholderModel(key, o, s, new Vector3(0.4f, 0.4f, 0.4f), false));
+
+    private PlaceholderModel(string key, int owner, int seed, Vector3 size, bool building) : base(key, owner, seed)
+    {
+        _building = building;
         ModelKit.Box(Root, size, new Vector3(0, size.Y / 2, 0), ModelKit.Team(owner));
+    }
+
+    public override void Animate(in ModelState s)
+    {
+        if (_building) ModelKit.Grow(Root, s);
+    }
 }

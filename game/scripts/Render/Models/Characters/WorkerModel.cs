@@ -24,9 +24,17 @@ public sealed class WorkerModel : GlbModel
     private const float WalkSpeed = 2.2f;
     private static readonly string[] Tools = ["tool_hammer", "tool_axe", "tool_pick", "tool_hoe"];
 
-    private WorkerModel(int owner, int seed) : base("worker", owner, seed) => Animate(ModelState.Default with { Dt = 0f });
+    // Gear only: the first clip starts with the first Animate, without a cross-fade from rest.
+    private WorkerModel(int owner, int seed) : base("worker", owner, seed) => Equip(ModelState.Default);
 
     public override void Animate(in ModelState s)
+    {
+        float speed = s.Moving ? Mathf.Clamp(s.Speed / WalkSpeed, 0.5f, 1.6f) : 1f;
+        Play(Equip(s), s.Dt, speed);
+    }
+
+    /// <summary>Shows the tool of the current gesture and what the worker carries; returns the clip to play.</summary>
+    private string Equip(in ModelState s)
     {
         string clip = s.Moving ? "walk" : s.Action switch
         {
@@ -39,7 +47,6 @@ public sealed class WorkerModel : GlbModel
         Show("cargo_wood", s.Cargo == Cargo.Wood);
         Show("cargo_food", s.Cargo == Cargo.Food);
         Show("cargo_ore", s.Cargo == Cargo.Ore);
-        float speed = s.Moving ? Mathf.Clamp(s.Speed / WalkSpeed, 0.5f, 1.6f) : 1f;
-        Play(clip, s.Dt, speed);
+        return clip;
     }
 }

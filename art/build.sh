@@ -13,6 +13,6 @@ for key in "$@"; do
     script="$ROOT/art/models/$key.py"
     if [ ! -f "$script" ]; then echo "pas de script $script"; status=1; continue; fi
     out=$("$BLENDER" -b --factory-startup --python-exit-code 1 -P "$script" 2>&1) || { echo "$out" | tail -30; echo "ÉCHEC : $key"; status=1; continue; }
-    echo "$out" | grep "^\[art\]"
+    echo "$out" | grep "^\[art\]" || true
 done
 exit $status

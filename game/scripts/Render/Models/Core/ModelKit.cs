@@ -26,6 +26,10 @@ public static class ModelKit
         return n;
     }
 
+    /// <summary>A building rising out of the ground while under construction (the scaffold is drawn around it by the caller).</summary>
+    public static void Grow(Node3D root, in ModelState s) =>
+        root.Scale = s.Complete ? Vector3.One : new Vector3(1f, Mathf.Max(0.04f, s.Progress), 1f);
+
     // Primitives ---------------------------------------------------------------------------------
 
     public static MeshInstance3D Box(Node3D parent, Vector3 size, Vector3 pos, Material mat)

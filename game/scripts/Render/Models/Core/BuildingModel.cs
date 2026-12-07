@@ -18,15 +18,14 @@ public abstract class BuildingModel : Model
 
     public override void Animate(in ModelState s)
     {
+        ModelKit.Grow(Root, s);
         if (!s.Complete)
         {
-            Root.Scale = new Vector3(1f, Mathf.Max(0.04f, s.Progress), 1f);
             if (_wasComplete) SetSmoke(false);
             _wasComplete = false;
         }
         else if (!_wasComplete)
         {
-            Root.Scale = Vector3.One;
             SetSmoke(true);
             _wasComplete = true;
         }

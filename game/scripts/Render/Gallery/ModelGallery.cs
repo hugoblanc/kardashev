@@ -25,7 +25,6 @@ public sealed partial class ModelGallery : Control
     private readonly bool _anim;
     private readonly bool _fixedClock;
     private readonly List<Cell> _cells = new();
-    private float _time;
 
     private sealed class Cell
     {
@@ -55,8 +54,9 @@ public sealed partial class ModelGallery : Control
 
     public override void _Process(double delta)
     {
-        float dt = _fixedClock ? 1f / 60f : (float)delta;
-        _time += dt;
+        // A capture shows each cell exactly at the instant written on it: the clock only runs in a live window.
+        if (_fixedClock) return;
+        float dt = (float)delta;
         foreach (var c in _cells)
             for (int i = 0; i < c.Models.Count; i++)
             {
@@ -128,25 +128,26 @@ public sealed partial class ModelGallery : Control
     private void BuildLineup(Vector2 size)
     {
         var cell = NewCell(new Rect2(0, 0, size.X, size.Y), "Toutes les tailles, caméra de jeu (distance 24), une case = un carreau");
-        float x = 0;
+        // Buildings in rows about 26 tiles wide, then units and resources in front: all fits at the real distance.
+        const float rowWidth = 26f, left = -13f;
+        float x = left, z = -7f;
         foreach (var spec in ModelRegistry.All.Where(s => s.Kind == ModelKind.Building))
         {
-            Place(cell, spec, 0, new Vector3(x + Mathf.Floor(spec.Footprint / 2f), 0, -3f), 0f, ModelState.Default);
+            if (x + spec.Footprint > left + rowWidth) { x = left; z += 5f; }
+            Place(cell, spec, 0, new Vector3(x + Mathf.Floor(spec.Footprint / 2f), 0, z), 0f, ModelState.Default);
             x += spec.Footprint + 1;
         }
-        float ux = 0;
+        float ux = left + 1.5f;
         foreach (var spec in ModelRegistry.All.Where(s => s.Kind != ModelKind.Building))
         {
-            Place(cell, spec, 0, new Vector3(ux, 0, 1f), -0.6f, ModelState.Default);
-            Place(cell, spec, 1, new Vector3(ux, 0, 2f), -0.6f, ModelState.Default);
-            ux += 2;
+            Place(cell, spec, 0, new Vector3(ux, 0, z + 4f), -0.6f, ModelState.Default);
+            Place(cell, spec, 1, new Vector3(ux, 0, z + 5.5f), -0.6f, ModelState.Default);
+            ux += 3.5f;
         }
-        float center = Mathf.Max(x, ux) / 2f;
         var cam = new Camera3D { Fov = GameFov, Current = true };
         cell.Viewport.AddChild(cam);
         float pitch = Mathf.DegToRad(GamePitch);
-        float distance = GameDistance * Mathf.Max(1f, center * 2f / 34f);
-        cam.Position = new Vector3(center, Mathf.Sin(pitch) * distance, Mathf.Cos(pitch) * distance);
+        cam.Position = new Vector3(0, Mathf.Sin(pitch) * GameDistance, (z - 4f) / 2f + Mathf.Cos(pitch) * GameDistance);
         cam.RotationDegrees = new Vector3(-GamePitch, 0, 0);
     }
 
@@ -188,13 +189,14 @@ public sealed partial class ModelGallery : Control
 
     private void Place(Cell cell, ModelSpec spec, int owner, Vector3 at, float yaw, ModelState state, float advance = 0f)
     {
-        var model = spec.Create(spec.Kind == ModelKind.Node ? -1 : owner, 7 + owner);
+        // Seed 0 for units and buildings, so no random animation offset; resource nodes vary with the seed.
+        var model = spec.Kind == ModelKind.Node ? spec.Create(-1, 7 + owner) : spec.Create(owner, 0);
         if (spec.Kind == ModelKind.Unit) model.Root.Scale = Vector3.One * EntityVisual.UnitScale;
         // Align on the tile grid: units and odd footprints sit on a tile centre, even footprints on a tile corner.
         if (spec.Kind != ModelKind.Building || spec.Footprint % 2 == 1) at += new Vector3(0.5f, 0, 0.5f);
         var holder = new Node3D { Position = at, Rotation = new Vector3(0, yaw, 0) };
         holder.AddChild(model.Root);
-        if (spec.Kind == ModelKind.Building && !state.Complete) holder.AddChild(ModelKit.Scaffold((int)spec.Footprint, Mathf.Min(spec.Height, 2.2f)));
+        if (spec.Kind == ModelKind.Building && !state.Complete) holder.AddChild(ModelKit.Scaffold(spec.Footprint, Mathf.Min(spec.Height, 2.2f)));
         cell.Viewport.AddChild(holder);
         state.Dt = 1f / 60f;
         for (float t = 0; t < advance; t += state.Dt)
@@ -256,7 +258,6 @@ public sealed partial class ModelGallery : Control
         if (node is GeometryInstance3D g && node.Name != "Ground")
             g.MaterialOverride = Palette.Unshaded(new Color(0.05f, 0.05f, 0.06f), transparent: false);
         if (node is CpuParticles3D p) p.Visible = false;
-        if (node is WorldEnvironment) { }
         foreach (var c in node.GetChildren()) Silhouette(c);
     }
 
