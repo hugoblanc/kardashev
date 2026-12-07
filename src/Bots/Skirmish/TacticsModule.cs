@@ -23,6 +23,13 @@ internal sealed class TacticsModule
     private readonly List<Entity> _fighters = new();
     private readonly List<Entity> _threats = new();
     private readonly List<Entity> _local = new();
+    /// <summary>Units of the current wave when the level sends only part of its army.</summary>
+    private readonly List<int> _wave = new();
+    private readonly List<Entity> _home = new();
+    private int _lastLaunch = -1;
+    private bool _defending;
+    /// <summary>Population and launch time of each attack, for match summaries.</summary>
+    public readonly List<(int Second, int Pop)> Waves = new();
 
     public string PhaseName => _phase.ToString();
     public int Attacks { get; private set; }
@@ -39,9 +46,24 @@ internal sealed class TacticsModule
         if (c.Hq == null) return;
         Prune(c, _harass);
         Prune(c, _resting);
+        Prune(c, _wave);
         _fighters.Clear();
+        _home.Clear();
         foreach (var u in c.Army)
-            if (!_harass.Contains(u.Id) && !_resting.Contains(u.Id)) _fighters.Add(u);
+        {
+            if (_harass.Contains(u.Id) || _resting.Contains(u.Id)) continue;
+            if (_phase == Phase.Attack && _wave.Count > 0 && !_wave.Contains(u.Id)) _home.Add(u);
+            else _fighters.Add(u);
+        }
+
+        // An enemy Planetary project ends the match: everything goes for its spaceport.
+        if (SystemsModule.EnemyPlanetarySpaceport(c) is { } port)
+        {
+            _fighters.AddRange(_home);
+            foreach (var u in _fighters)
+                if (u.TargetId != port.Id && !c.Busy.Contains(u.Id)) c.Issue(Command.Interact(c.Player, [u.Id], port.Id));
+            return;
+        }
 
         if (c.Profile.Harass) Harass(c);
         if (c.Profile.WoundedRetreat) SpareWounded(c);
@@ -51,11 +73,13 @@ internal sealed class TacticsModule
         bool recall = c.Profile.RecallToDefend && threat > 0.35 * armyValue;
         if (_threats.Count > 0 && (_phase != Phase.Attack || recall))
         {
-            if (_phase == Phase.Attack) SetPhase(c, Phase.Gather);
+            if (_phase == Phase.Attack) { SetPhase(c, Phase.Gather); _fighters.AddRange(_home); _home.Clear(); }
+            _defending = true;
             Defend(c);
         }
-        else
+        else if (_threats.Count > 0 || !_defending || !CounterAttack(c, armyValue))
         {
+            HoldHome(c);
             switch (_phase)
             {
                 case Phase.Gather: Gather(c, armyValue); break;
@@ -73,7 +97,60 @@ internal sealed class TacticsModule
         _phase = p;
         _phaseSince = c.Second;
         _gatherWaitSince = -1;
-        if (p == Phase.Attack) Attacks++;
+        if (p != Phase.Attack) { _wave.Clear(); return; }
+        Attacks++;
+        _lastLaunch = c.Second;
+        // A beginner level sends a small wave (oldest units first) and keeps the rest home.
+        if (c.Profile.MaxWavePop > 0)
+        {
+            // Waves grow by one population per minute after the first, so a long game still ends.
+            int cap = WaveCap(c);
+            int pop = 0;
+            foreach (var u in _fighters)
+            {
+                if (pop >= cap) { _home.Add(u); continue; }
+                _wave.Add(u.Id);
+                pop += c.Sim.UnitDef(u).Pop;
+            }
+            _fighters.RemoveAll(u => !_wave.Contains(u.Id));
+        }
+        int sent = 0;
+        foreach (var u in _fighters) sent += c.Sim.UnitDef(u).Pop;
+        Waves.Add((c.Second, sent));
+    }
+
+    public static int WaveCap(BotContext c) =>
+        c.Profile.MaxWavePop + System.Math.Max(0, c.Minute - c.Profile.FirstAttackMinute);
+
+    /// <summary>
+    /// The attack on our base is beaten off: if the army left is still stronger than the
+    /// attacker's whole army, strike back at once, before the enemy rebuilds.
+    /// </summary>
+    private bool CounterAttack(BotContext c, double armyValue)
+    {
+        _defending = false;
+        var p = c.Profile;
+        if (p.CounterAttackMinute < 0 || c.Minute < p.CounterAttackMinute || c.EnemyHq == null || armyValue < 600) return false;
+        var mine = CombatModel.Composition(c.Sim, _fighters);
+        var theirs = CombatModel.Composition(c.Sim, c.EnemyArmy);
+        if (CombatModel.Strength(mine, theirs) < 1.2 * CombatModel.Strength(theirs, mine)) return false;
+        SetPhase(c, Phase.Attack);
+        Attack(c);
+        return true;
+    }
+
+    /// <summary>Units kept home while a partial wave attacks wait at their staging slot.</summary>
+    private void HoldHome(BotContext c)
+    {
+        if (_home.Count == 0) return;
+        var staging = StagingPoint(c);
+        foreach (var u in _home)
+        {
+            if (Engaged(c, u)) continue;
+            var slot = Slot(c, staging, u.Id);
+            if (!BotContext.Within(u.Position, slot, 2) && !(u.Order is OrderKind.AttackMove or OrderKind.Move && BotContext.Within(u.TargetPos, slot, 1)))
+                c.Issue(Command.AttackMove(c.Player, [u.Id], slot));
+        }
     }
 
     private static void Prune(BotContext c, List<int> ids) => ids.RemoveAll(id => c.Sim.Get(id) == null);
@@ -147,6 +224,7 @@ internal sealed class TacticsModule
     {
         var p = c.Profile;
         if (c.EnemyHq == null || c.Minute < p.FirstAttackMinute || _fighters.Count == 0) return false;
+        if (p.WaveIntervalSeconds > 0 && _lastLaunch >= 0 && c.Second - _lastLaunch < p.WaveIntervalSeconds) return false;
         if (c.Me.PopUsed >= c.Sim.Content.PopulationHardCap - 6) return true;
         int threshold = p.AttackValueBase + p.AttackValuePerMinute * c.Minute;
         if (armyValue < threshold) return false;
@@ -163,7 +241,12 @@ internal sealed class TacticsModule
         var target = c.EnemyHq.Position;
         var center = GroupCenter(c);
 
-        if (c.Profile.RetreatRatio > 0 && LosingLocally(c, center))
+        int pop = 0;
+        foreach (var u in _fighters) pop += c.Sim.UnitDef(u).Pop;
+        // A wave that lost three quarters of its population comes home to join the next one,
+        // instead of trickling into the enemy base while the next wave waits forever.
+        bool spent = Waves.Count > 0 && pop * 4 < Waves[^1].Pop;
+        if (spent || c.Profile.RetreatRatio > 0 && LosingLocally(c, center))
         {
             var staging = StagingPoint(c);
             foreach (var u in _fighters) c.Issue(Command.Move(c.Player, [u.Id], staging));

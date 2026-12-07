@@ -50,6 +50,9 @@ internal sealed class ArmyModule
     private void Produce(BotContext c)
     {
         var have = CombatModel.Composition(c.Sim, c.Army);
+        int armyPop = 0;
+        foreach (var u in c.Army) armyPop += c.Sim.UnitDef(u).Pop;
+        if (armyPop >= c.Profile.MaxArmyPop) return;
         foreach (var b in c.Buildings)
         {
             if (!b.IsComplete || b.ProductionQueue.Count >= c.Profile.UnitQueue) continue;

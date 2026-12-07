@@ -16,6 +16,10 @@ internal sealed class PlayerStats
     public int PeakArmyPop, PeakWorkers, Attacks;
     public int UnitsKilled, UnitsLost;
     public int Gathered;
+    /// <summary>Workers and army population at minute 10 (-1 = match over before).</summary>
+    public int WorkersAt10 = -1, ArmyPopAt10 = -1;
+    /// <summary>Launch second and population of each attack wave (SkirmishBot only).</summary>
+    public List<(int Second, int Pop)> Waves = new();
 }
 
 internal sealed record MatchResult(ulong Seed, int WinningTeam, int Ticks, ulong Hash, PlayerStats[] Players,
@@ -24,20 +28,23 @@ internal sealed record MatchResult(ulong Seed, int WinningTeam, int Ticks, ulong
 /// <summary>Runs one bot match to the end (or the time limit), collecting balance milestones.</summary>
 internal static class MatchRunner
 {
-    public static IBot CreateBot(string spec, int player, ulong seed) => spec.ToLowerInvariant() switch
+    /// <summary>"level" or "level:profile", e.g. "hard" or "normal:virtuous" (basic, easy, normal, hard; balanced, virtuous, predator).</summary>
+    public static IBot CreateBot(string spec, int player, ulong seed)
     {
-        "basic" => new BasicBot(player),
-        "easy" => new SkirmishBot(player, BotDifficulty.Easy, seed),
-        "normal" => new SkirmishBot(player, BotDifficulty.Normal, seed),
-        "hard" => new SkirmishBot(player, BotDifficulty.Hard, seed),
-        _ => throw new ArgumentException($"unknown bot '{spec}' (basic, easy, normal, hard)"),
-    };
+        var parts = spec.Split(':');
+        var level = Enum.Parse<BotLevel>(parts[0], ignoreCase: true);
+        var profile = parts.Length > 1 ? Enum.Parse<BotProfile>(parts[1], ignoreCase: true) : BotProfile.Balanced;
+        return BotFactory.CreateBot(level, player, profile, seed);
+    }
+
+    /// <summary>Nations by seat. Nations have different bonuses: use one nation for all seats to measure the bots alone.</summary>
+    public static string[] Nations = ["usa", "china", "india", "eu"];
 
     public static MatchResult Run(ulong seed, int minutes, int size, string[] botSpecs, Action<Simulation, IBot[]>? perMinute = null)
     {
         var players = new List<PlayerSetup>();
-        string[] nations = ["usa", "china", "india", "eu"];
-        for (int p = 0; p < botSpecs.Length; p++) players.Add(new PlayerSetup(nations[p % 4], p));
+        var nations = Nations;
+        for (int p = 0; p < botSpecs.Length; p++) players.Add(new PlayerSetup(nations[p % nations.Length], p));
         var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = size, Players = players });
         var bots = new IBot[botSpecs.Length];
         var stats = new PlayerStats[botSpecs.Length];
@@ -69,7 +76,7 @@ internal static class MatchRunner
             stats[p].UnitsKilled = ps.UnitsKilled;
             stats[p].UnitsLost = ps.UnitsLost;
             stats[p].Gathered = ps.TotalGathered.ToIntFloor();
-            if (bots[p] is SkirmishBot sb) stats[p].Attacks = sb.Attacks;
+            if (bots[p] is SkirmishBot sb) { stats[p].Attacks = sb.Attacks; stats[p].Waves = sb.Waves.ToList(); }
         }
         double toMs = 1000.0 / Stopwatch.Frequency;
         return new MatchResult(seed, sim.WinningTeam, sim.Tick, sim.ComputeHash(), stats,
@@ -104,6 +111,7 @@ internal static class MatchRunner
             s.Seconds = second;
             if (s.Workers20 < 0 && workers[p] >= 20) s.Workers20 = second;
             if (s.FirstArmy < 0 && armyPop[p] >= 10) s.FirstArmy = second;
+            if (second == 600) { s.WorkersAt10 = workers[p]; s.ArmyPopAt10 = armyPop[p]; }
             if (sim.Players[p].Credits.ToIntFloor() < 30) s.LowCreditsSeconds++;
             s.PeakArmyPop = Math.Max(s.PeakArmyPop, armyPop[p]);
             s.PeakWorkers = Math.Max(s.PeakWorkers, workers[p]);

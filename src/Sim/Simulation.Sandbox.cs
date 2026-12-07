@@ -30,7 +30,9 @@ public sealed partial class Simulation
         (int X, int Y)[] corners = [(2, 2), (mapSize - 2 - hqDef.Size, mapSize - 2 - hqDef.Size), (mapSize - 2 - hqDef.Size, 2), (2, mapSize - 2 - hqDef.Size)];
         for (int p = 0; p < playerCount; p++)
         {
-            sim._players.Add(new PlayerState(p, "sandbox", p));
+            var ps = new PlayerState(p, "sandbox", p); // no nation: no bonus on either side
+            sim.InitPlayerSystems(ps);
+            sim._players.Add(ps);
             sim.SpawnBuilding(hqDef.Index, p, corners[p % 4].X, corners[p % 4].Y, complete: true);
         }
         sim.RecomputePlayerStats();

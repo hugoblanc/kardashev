@@ -46,10 +46,11 @@ internal sealed class ConstructionModule
         if (barracks == 0 && workers >= 8) return "barracks";
         if (business == 0 && workers >= 10) return "business";
         if (factories == 0 && workers >= 12) return "factory";
-        if (business < 2 && business < p.MaxBusiness && workers >= 16) return "business";
+        if (business < 2 && business < p.MaxBusiness && workers >= System.Math.Min(16, p.MaxWorkers)) return "business";
         if (barracks < 2 && barracks < p.MaxBarracks && workers >= 20) return "barracks";
         if (factories < 2 && factories < p.MaxFactories && workers >= 24) return "factory";
         if (business < p.MaxBusiness && workers >= 26 && minute >= 9) return "business";
+        if (SystemsModule.NextBuilding(c) is { } goal) return goal;
         // Floating resources mean production is the bottleneck: add a production building.
         if (Floating(c) && !Building(c, "barracks") && !Building(c, "factory"))
         {
@@ -83,13 +84,7 @@ internal sealed class ConstructionModule
         return produced < consumed + margin;
     }
 
-    private static string PowerPlant(BotContext c)
-    {
-        // Normal bots alternate, so the climate gauge sees some of both; Hard and Easy go fossil.
-        if (c.Profile.Level == BotDifficulty.Normal && c.CountBuildings("thermal") > c.CountBuildings("solar")
-            && c.CanAfford(c.Sim.Content.Buildings["solar"].Cost, ignoreReserve: true)) return "solar";
-        return "thermal";
-    }
+    private static string PowerPlant(BotContext c) => SystemsModule.PowerPlant(c);
 
     private void Place(BotContext c, BuildingDef def, Entity? nearNode)
     {

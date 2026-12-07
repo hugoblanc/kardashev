@@ -20,6 +20,8 @@ internal sealed class BotContext
     public int Player;
     public PlayerState Me = null!;
     public DifficultyProfile Profile = null!;
+    /// <summary>Ethical stance: decrees, research, power plants and the Planetary project.</summary>
+    public BotProfile Stance;
     public DetRandom Rng = null!;
     public List<Command> Out = null!;
 

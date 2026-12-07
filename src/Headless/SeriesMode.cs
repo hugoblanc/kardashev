@@ -62,6 +62,21 @@ internal static class SeriesMode
         }
 
         Console.WriteLine();
+        Console.WriteLine("== Pression ressentie par un adversaire (moyennes par niveau, toutes parties confondues)");
+        Console.WriteLine("niveau   1re vague (moy. / plus tôt)  pop par vague  écart entre vagues  vagues avant 15 min  ouvriers à 10 min  armée à 10 min");
+        foreach (var level in levels)
+        {
+            var ps = results.SelectMany(r => r.Players).Where(p => p.Bot == level).ToList();
+            var first = ps.Where(p => p.Waves.Count > 0).Select(p => p.Waves[0].Second).ToList();
+            var pops = ps.SelectMany(p => p.Waves).Select(w => w.Pop).ToList();
+            var gaps = ps.SelectMany(p => p.Waves.Zip(p.Waves.Skip(1), (a, b) => b.Second - a.Second)).ToList();
+            var at10 = ps.Where(p => p.WorkersAt10 >= 0).ToList();
+            string firstText = first.Count == 0 ? "-" : $"{MatchRunner.Clock((int)first.Average())} / {MatchRunner.Clock(first.Min())}";
+            Console.WriteLine($"{level,-8} {firstText,-28} {(pops.Count == 0 ? 0 : pops.Average()),8:0}      {(gaps.Count == 0 ? "-" : MatchRunner.Clock((int)gaps.Average())),10}" +
+                              $"          {ps.Average(p => p.Waves.Count(w => w.Second < 900)),8:0.0}          {(at10.Count == 0 ? 0 : at10.Average(p => p.WorkersAt10)),8:0}        {(at10.Count == 0 ? 0 : at10.Average(p => p.ArmyPopAt10)),8:0}");
+        }
+
+        Console.WriteLine();
         Console.WriteLine($"== Perf : {results.Average(r => r.AvgTickMs):0.000} ms/tick en moyenne, pire tick {results.Max(r => r.WorstTickMs):0.00} ms (matchs en parallèle, donc pessimiste)");
         Console.WriteLine();
         Console.WriteLine("== Exemple de partie (première graine de chaque affrontement)");

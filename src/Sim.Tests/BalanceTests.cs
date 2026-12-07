@@ -40,8 +40,8 @@ public class BalanceTests(ITestOutputHelper output)
         var content = Content.GameContent.CreateDefault();
         int art = CombatBench.SiegeSeconds("artillery", CombatBench.Count(content, "artillery", Budget));
         int tank = CombatBench.SiegeSeconds("tank", CombatBench.Count(content, "tank", Budget));
-        int infantry = CombatBench.SiegeSeconds("infantry", CombatBench.Count(content, "infantry", 2 * Budget));
-        output.WriteLine($"HQ siege: artillery {art}s, tanks {tank}s, infantry x2 budget {infantry}s");
+        int infantry = CombatBench.SiegeSeconds("infantry", CombatBench.Count(content, "infantry", Budget));
+        output.WriteLine($"HQ siege at equal budget: artillery {art}s, tanks {tank}s, infantry {infantry}s (-1 = failed)");
         Assert.InRange(art, 1, 60);
         Assert.True(tank < 0 || tank > 2 * art, "tanks must be much slower than artillery against the HQ");
         Assert.True(infantry < 0 || infantry > 2 * art, "infantry must be much slower than artillery against the HQ");

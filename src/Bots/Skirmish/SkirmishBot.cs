@@ -9,13 +9,15 @@ namespace Kardashev.Bots.Skirmish;
 /// Skirmish computer opponent with three difficulty levels. Each think rebuilds a
 /// <see cref="BotContext"/> from the simulation, then runs four short modules in order:
 /// construction (reserves resources for its next building), economy (workers), army
-/// (production) and tactics (orders to the army).
+/// (production), systems (decrees, research, Planetary project, by ethical stance) and tactics
+/// (orders to the army).
 /// Reproducible: same seed and same match give the same commands (seeded RNG, entity-order loops).
 /// </summary>
 public sealed class SkirmishBot : IBot
 {
     public int Player { get; }
     public DifficultyProfile Profile { get; }
+    public BotProfile Stance { get; }
 
     private readonly List<Command> _out = new();
     private readonly BotContext _ctx = new();
@@ -23,18 +25,22 @@ public sealed class SkirmishBot : IBot
     private readonly EconomyModule _economy = new();
     private readonly ArmyModule _army = new();
     private readonly TacticsModule _tactics = new();
+    private readonly SystemsModule _systems = new();
     private readonly DetRandom _rng;
 
-    public SkirmishBot(int player, BotDifficulty difficulty, ulong seed = 1)
+    public SkirmishBot(int player, BotDifficulty difficulty, ulong seed = 1, BotProfile stance = BotProfile.Balanced)
     {
         Player = player;
         Profile = DifficultyProfile.For(difficulty);
+        Stance = stance;
         _rng = new DetRandom(seed * 7919 + (ulong)player);
     }
 
     /// <summary>Number of attacks launched so far, for match summaries.</summary>
     public int Attacks => _tactics.Attacks;
     public string Phase => _tactics.PhaseName;
+    /// <summary>Launch time (seconds) and population of each attack wave.</summary>
+    public IReadOnlyList<(int Second, int Pop)> Waves => _tactics.Waves;
 
     public IReadOnlyList<Command> Think(Simulation sim)
     {
@@ -43,12 +49,14 @@ public sealed class SkirmishBot : IBot
         int offset = Player * Profile.ThinkInterval / sim.Players.Count;
         if (sim.Players[Player].Defeated || (sim.Tick + offset) % Profile.ThinkInterval != 0) return _out;
         _ctx.Profile = Profile;
+        _ctx.Stance = Stance;
         _ctx.Rng = _rng;
         _ctx.Refresh(sim, Player, _out);
         if (_ctx.Hq == null) return _out;
         _construction.Think(_ctx, _economy);
         _economy.Think(_ctx, _army.InfantryShare);
         _army.Think(_ctx);
+        _systems.Think(_ctx);
         _tactics.Think(_ctx);
         return _out;
     }

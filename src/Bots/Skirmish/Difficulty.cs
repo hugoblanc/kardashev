@@ -37,19 +37,32 @@ public sealed record DifficultyProfile
     public required bool Harass { get; init; }
     public required bool BuildMines { get; init; }
     public required bool RecallToDefend { get; init; }
+    /// <summary>Army population the bot stops producing at (beginner levels keep a small army).</summary>
+    public int MaxArmyPop { get; init; } = 1000;
+    /// <summary>Population sent by the first attack, plus one per minute after it; the rest stays home (0 = the whole army).</summary>
+    public int MaxWavePop { get; init; }
+    /// <summary>Minimum time between two attack launches.</summary>
+    public int WaveIntervalSeconds { get; init; }
+    /// <summary>
+    /// From this minute, an attack beaten off at home is answered at once if the army is still
+    /// stronger than the attacker's (-1 = never counter-attack).
+    /// </summary>
+    public int CounterAttackMinute { get; init; } = -1;
 
     public static DifficultyProfile For(BotDifficulty level) => level switch
     {
         BotDifficulty.Easy => new DifficultyProfile
         {
-            Level = level, ThinkInterval = 40, MaxWorkers = 16, MaxBarracks = 1, MaxFactories = 1, MaxBusiness = 1,
-            CounterStrength = 0, CompositionRefreshSeconds = 120, FirstAttackMinute = 16,
+            Level = level, ThinkInterval = 40, MaxWorkers = 14, MaxBarracks = 1, MaxFactories = 1, MaxBusiness = 2,
+            MaxArmyPop = 40, MaxWavePop = 12, WaveIntervalSeconds = 240,
+            CounterStrength = 0, CompositionRefreshSeconds = 120, FirstAttackMinute = 12,
             AttackValueBase = 1200, AttackValuePerMinute = 40, AttackAdvantage = 0, RetreatRatio = 0, HouseMargin = 2,
             Regroup = false, FocusFire = false, WoundedRetreat = false, Harass = false, BuildMines = false, RecallToDefend = false,
         },
         BotDifficulty.Normal => new DifficultyProfile
         {
             Level = level, ThinkInterval = 20, MaxWorkers = 28, UnitQueue = 2, MaxBarracks = 2, MaxFactories = 2, MaxBusiness = 2,
+            CounterAttackMinute = 10,
             CounterStrength = 0.6, CompositionRefreshSeconds = 45, FirstAttackMinute = 13,
             AttackValueBase = 1500, AttackValuePerMinute = 80, AttackAdvantage = 1.1, RetreatRatio = 0.55, HouseMargin = 4,
             Regroup = true, FocusFire = false, WoundedRetreat = false, Harass = false, BuildMines = true, RecallToDefend = true,
@@ -57,6 +70,7 @@ public sealed record DifficultyProfile
         _ => new DifficultyProfile
         {
             Level = level, ThinkInterval = 8, MaxWorkers = 36, WorkerQueue = 2, UnitQueue = 2, MaxBarracks = 3, MaxFactories = 3, MaxBusiness = 3,
+            CounterAttackMinute = 0,
             CounterStrength = 1.2, CompositionRefreshSeconds = 10, FirstAttackMinute = 11,
             AttackValueBase = 1400, AttackValuePerMinute = 90, AttackAdvantage = 1.25, RetreatRatio = 0.75, HouseMargin = 6,
             Regroup = true, FocusFire = true, WoundedRetreat = true, Harass = true, BuildMines = true, RecallToDefend = true,
