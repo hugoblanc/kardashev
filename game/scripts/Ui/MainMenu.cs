@@ -18,20 +18,20 @@ public sealed partial class MainMenu : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
         var bg = new TextureRect { Texture = Background(), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale };
-        bg.SetAnchorsPreset(LayoutPreset.FullRect);
+        bg.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(bg);
         AddChild(new Orbits());
 
         var center = new CenterContainer();
-        center.SetAnchorsPreset(LayoutPreset.FullRect);
+        center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(center);
         var col = new VBoxContainer { CustomMinimumSize = new Vector2(440, 0) };
         col.AddThemeConstantOverride("separation", 14);
         center.AddChild(col);
 
-        var title = UiTheme.Label("KARDASHEV", 64, Colors.White, true);
+        var title = UiTheme.Label("KARDASHEV", 64, Colors.White);
+        title.AddThemeFontOverride("font", new FontVariation { BaseFont = UiTheme.Bold, VariationEmbolden = 0.5f, SpacingGlyph = 10 });
         title.HorizontalAlignment = HorizontalAlignment.Center;
-        title.AddThemeConstantOverride("outline_size", 0);
         col.AddChild(title);
         var sub = UiTheme.Label("De nos jours vers les étoiles", 18, UiTheme.Accent);
         sub.HorizontalAlignment = HorizontalAlignment.Center;
@@ -121,7 +121,7 @@ public sealed partial class MainMenu : Control
 
         public override void _Ready()
         {
-            SetAnchorsPreset(LayoutPreset.FullRect);
+            SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             MouseFilter = MouseFilterEnum.Ignore;
         }
 

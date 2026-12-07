@@ -21,7 +21,10 @@ public sealed partial class Main : Node
         "--screenshot F.png       capture la fenêtre puis quitte\n" +
         "--frames N               ... après N images\n" +
         "--sim-seconds S          ... après S secondes de jeu simulées\n" +
-        "--zoom D                 distance de la caméra";
+        "--fight                  ... puis attend un combat visible et le cadre (avec --autoplay)\n" +
+        "--zoom D                 distance de la caméra\n" +
+        "--selftest F.png         joue les contrôles par événements simulés, vérifie, capture et quitte\n" +
+        "--foe-resigns-at S       l'IA abandonne à S secondes de jeu (teste l'écran de fin)";
 
     private readonly Dictionary<string, string> _args = new();
     private Node? _current;
@@ -43,7 +46,7 @@ public sealed partial class Main : Node
         if (_args.TryGetValue("sim-seconds", out var s)) _shotSimSeconds = double.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
         if (_screenshot != null && _shotFrames < 0 && _shotSimSeconds < 0) _shotFrames = 120;
 
-        if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay")) StartMatch(_args.GetValueOrDefault("nation", "usa"), ulong.Parse(_args.GetValueOrDefault("seed", "1")));
+        if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest")) StartMatch(_args.GetValueOrDefault("nation", "usa"), ulong.Parse(_args.GetValueOrDefault("seed", "1")));
         else ShowMenu();
     }
 
@@ -84,10 +87,12 @@ public sealed partial class Main : Node
             Speed = speed,
             RevealMap = _args.ContainsKey("reveal"),
             Director = autoplay,
+            FoeResignsAt = _args.TryGetValue("foe-resigns-at", out var r) ? double.Parse(r, System.Globalization.CultureInfo.InvariantCulture) : -1,
         });
         Swap(match);
         match.Exit += () => CallDeferred(MethodName.ShowMenu);
         if (_args.TryGetValue("zoom", out var z)) match.Camera.SetZoom(float.Parse(z, System.Globalization.CultureInfo.InvariantCulture));
+        if (_args.TryGetValue("selftest", out var shot)) match.AddChild(new SelfTest(match, shot == "true" ? "selftest.png" : shot));
     }
 
     private void Swap(Node? next)
@@ -108,7 +113,14 @@ public sealed partial class Main : Node
             bool simOk = _shotSimSeconds < 0 || (_match != null && _match.Sim.Tick >= _shotSimSeconds * Sim.Simulation.TicksPerSecond) || (_match?.Sim.IsOver ?? false);
             if (!framesOk || !simOk) return;
             // Let the picture settle at normal speed: camera on the action, effects alive.
-            if (_match != null && _shotSimSeconds >= 0) { _match.Driver.Speed = 1; _match.SnapDirector(); _settleFrames = 30; }
+            if (_match != null && _shotSimSeconds >= 0)
+            {
+                // --fight: wait (up to two more minutes of game) for a fight to frame.
+                bool waitFight = _args.ContainsKey("fight") &&!_match.Sim.IsOver && _match.Sim.Tick < (_shotSimSeconds + 120) * Sim.Simulation.TicksPerSecond;
+                if (!_match.SnapDirector() && waitFight) return;
+                _match.Driver.Speed = 1;
+                _settleFrames = 40;
+            }
             else _settleFrames = 0;
         }
         if (_settleFrames-- > 0) return;

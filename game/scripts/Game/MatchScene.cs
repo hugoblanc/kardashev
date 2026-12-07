@@ -20,6 +20,8 @@ public sealed record MatchOptions
     public bool RevealMap { get; init; }
     /// <summary>Lets the camera follow the action by itself.</summary>
     public bool Director { get; init; }
+    /// <summary>Test hook: the AI resigns at this game second (checks the end screen). Negative = never.</summary>
+    public double FoeResignsAt { get; init; } = -1;
 }
 
 /// <summary>One match on screen: scene setup, the fixed-step driver, the view, the input and the HUD.</summary>
@@ -37,8 +39,7 @@ public sealed partial class MatchScene : Node3D
     private Hud _hud = null!;
     private double _directorTimer;
     private Vector3 _directorTarget;
-    private int _lastFightTick = -10000;
-    private Vector3 _lastFight;
+    private bool _foeResigned;
 
     public void Setup(MatchOptions options)
     {
@@ -70,7 +71,7 @@ public sealed partial class MatchScene : Node3D
         Camera.EdgeScroll = !_options.Autoplay;
         _directorTarget = Camera.Focus;
 
-        var input = new PlayerInput { Name = "Input" };
+        var input = PlayerInput = new PlayerInput { Name = "Input" };
         AddChild(input);
         input.Init(_sim, Driver, _world, Camera, LocalPlayer);
 
@@ -140,15 +141,14 @@ public sealed partial class MatchScene : Node3D
 
     public override void _Process(double delta)
     {
+        if (_options.FoeResignsAt >= 0 && !_foeResigned && _sim.Tick >= _options.FoeResignsAt * Simulation.TicksPerSecond)
+        {
+            _foeResigned = true;
+            Driver.Submit(Kardashev.Sim.Commands.Command.Resign(1));
+        }
         Driver.Advance(delta);
         if (Driver.PendingEvents.Count > 0)
         {
-            foreach (var ev in Driver.PendingEvents)
-                if (ev.Type == SimEventType.Attack && _sim.Get(ev.B) is { } t && (t.Owner == LocalPlayer || _sim.Get(ev.A)?.Owner == LocalPlayer))
-                {
-                    _lastFightTick = ev.Tick;
-                    _lastFight = SimBridge.ToWorld(t.Position);
-                }
             _world.HandleEvents(Driver.PendingEvents);
             _hud.HandleEvents(Driver.PendingEvents);
             Driver.PendingEvents.Clear();
@@ -163,18 +163,36 @@ public sealed partial class MatchScene : Node3D
         if (_directorTimer <= 0)
         {
             _directorTimer = 1.5;
-            if (_sim.Tick - _lastFightTick < 10 * Simulation.TicksPerSecond) _directorTarget = _lastFight;
+            if (FightFocus() is { } fight) _directorTarget = fight;
             else if (_sim.Entities.FirstOrDefault(e => e.Owner == LocalPlayer && e.Kind == EntityKind.Building && _sim.BuildingDef(e).IsHeadquarters) is { } hq)
                 _directorTarget = SimBridge.ToWorld(hq.Position) + new Vector3(3, 0, 4);
         }
         Camera.LookAtPoint(Camera.Focus.Lerp(_directorTarget, 1f - Mathf.Exp(-(float)delta * 2.5f)));
     }
 
-    /// <summary>For screenshots: jump straight to the director's target.</summary>
-    public void SnapDirector()
+    /// <summary>For screenshots: jump straight to the current fight. False when nobody is fighting.</summary>
+    public bool SnapDirector()
     {
-        if (_sim.Tick - _lastFightTick < 10 * Simulation.TicksPerSecond) Camera.LookAtPoint(_lastFight);
+        if (FightFocus() is not { } fight) return false;
+        Camera.LookAtPoint(fight);
+        _directorTarget = fight;
+        _directorTimer = 3;
+        return true;
+    }
+
+    /// <summary>Centre of the biggest group of units that fired in the last two seconds, among those the player can see.</summary>
+    private Vector3? FightFocus()
+    {
+        var shooters = _sim.Entities
+            .Where(e => e.Alive && e.Kind == EntityKind.Unit && _sim.Tick - e.LastAttackTick < 2 * Simulation.TicksPerSecond && _world.Fog.CanSee(e))
+            .Select(e => SimBridge.ToWorld(e.Position)).ToList();
+        if (shooters.Count == 0) return null;
+        var best = shooters.OrderByDescending(p => shooters.Count(q => q.DistanceSquaredTo(p) < 64f)).First();
+        var group = shooters.Where(q => q.DistanceSquaredTo(best) < 64f).ToList();
+        return group.Aggregate(Vector3.Zero, (acc, q) => acc + q) / group.Count;
     }
 
     public Simulation Sim => _sim;
+    public PlayerInput PlayerInput { get; private set; } = null!;
+    public WorldView World => _world;
 }

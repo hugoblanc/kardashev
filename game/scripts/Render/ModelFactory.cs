@@ -183,12 +183,13 @@ public static class ModelFactory
     private static void Business(Node3D r, Material team, Material glow)
     {
         Box(r, new Vector3(2.9f, 0.08f, 2.9f), new Vector3(0, 0.04f, 0), Palette.Mat(new Color(0.72f, 0.72f, 0.7f)));
-        var glass = Palette.Mat(new Color(0.22f, 0.38f, 0.5f), 0.08f, 0.75f);
+        var glass = Palette.Mat(new Color(0.2f, 0.34f, 0.46f), 0.22f, 0.45f);
         Box(r, new Vector3(1.3f, 2.9f, 1.3f), new Vector3(-0.35f, 1.53f, -0.35f), glass);
         for (int i = 0; i < 9; i++)
             Box(r, new Vector3(1.34f, 0.04f, 1.34f), new Vector3(-0.35f, 0.4f + i * 0.32f, -0.35f), Palette.Mat(Palette.Concrete));
-        Box(r, new Vector3(1.1f, 0.22f, 1.1f), new Vector3(-0.35f, 3.08f, -0.35f), Palette.Mat(Palette.Concrete));
-        Box(r, new Vector3(1.14f, 0.07f, 1.14f), new Vector3(-0.35f, 3.2f, -0.35f), glow);
+        Box(r, new Vector3(1.36f, 0.16f, 1.36f), new Vector3(-0.35f, 3.03f, -0.35f), Palette.Mat(Palette.Concrete));
+        Box(r, new Vector3(0.9f, 0.18f, 0.9f), new Vector3(-0.35f, 3.18f, -0.35f), Palette.Mat(Palette.ConcreteDark));
+        Box(r, new Vector3(1.38f, 0.05f, 1.38f), new Vector3(-0.35f, 3.1f, -0.35f), glow);
         Cyl(r, 0.02f, 0.02f, 0.4f, new Vector3(-0.35f, 3.42f, -0.35f), Palette.Mat(Palette.MetalLight), 6);
         Box(r, new Vector3(1.0f, 0.65f, 1.7f), new Vector3(0.85f, 0.4f, 0.35f), Palette.Mat(Palette.Concrete));
         Box(r, new Vector3(1.02f, 0.2f, 1.72f), new Vector3(0.85f, 0.5f, 0.35f), glass);
@@ -375,6 +376,28 @@ public static class ModelFactory
             c.RotationDegrees = new Vector3(rng.RandfRange(-20, 20), 0, rng.RandfRange(-20, 20));
         }
         rocks.RotationDegrees = new Vector3(0, rng.RandfRange(0, 360), 0);
+    }
+
+    /// <summary>Construction site: corner poles, level rings and safety stripes around the footprint.</summary>
+    public static Node3D Scaffold(int size, float height)
+    {
+        var root = new Node3D { Name = "Scaffold" };
+        var pole = Palette.Mat(new Color(0.95f, 0.72f, 0.18f), 0.6f, 0.2f);
+        var beam = Palette.Mat(new Color(0.55f, 0.57f, 0.6f), 0.6f, 0.4f);
+        float h = size / 2f - 0.08f;
+        foreach (var (x, z) in new[] { (-h, -h), (h, -h), (-h, h), (h, h) })
+            Box(root, new Vector3(0.07f, height, 0.07f), new Vector3(x, height / 2, z), pole);
+        int levels = Mathf.Max(2, (int)(height / 0.6f));
+        for (int i = 1; i <= levels; i++)
+        {
+            float y = height * i / levels;
+            Box(root, new Vector3(size - 0.12f, 0.04f, 0.04f), new Vector3(0, y, -h), beam);
+            Box(root, new Vector3(size - 0.12f, 0.04f, 0.04f), new Vector3(0, y, h), beam);
+            Box(root, new Vector3(0.04f, 0.04f, size - 0.12f), new Vector3(-h, y, 0), beam);
+            Box(root, new Vector3(0.04f, 0.04f, size - 0.12f), new Vector3(h, y, 0), beam);
+        }
+        Box(root, new Vector3(size - 0.05f, 0.03f, size - 0.05f), new Vector3(0, 0.015f, 0), Palette.Mat(new Color(0.55f, 0.46f, 0.34f)));
+        return root;
     }
 
     // Effects -------------------------------------------------------------------------------

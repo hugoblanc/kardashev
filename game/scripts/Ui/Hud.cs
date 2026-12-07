@@ -91,6 +91,20 @@ public sealed partial class Hud : Control
         row.AddChild(_clock);
         _speed = UiTheme.Label("", 13, UiTheme.Accent, true);
         row.AddChild(_speed);
+
+        // Two clicks to resign: the first one arms the button for three seconds.
+        var resign = new Button { Text = "Abandonner", FocusMode = FocusModeEnum.None, TooltipText = "Quitter la partie (compte comme une défaite)" };
+        resign.AddThemeFontSizeOverride("font_size", 13);
+        double armedAt = -10;
+        resign.Pressed += () =>
+        {
+            double now = Time.GetTicksMsec() / 1000.0;
+            if (now - armedAt < 3) { _driver.Submit(Kardashev.Sim.Commands.Command.Resign(_player)); return; }
+            armedAt = now;
+            resign.Text = "Confirmer ?";
+            GetTree().CreateTimer(3).Timeout += () => { if (IsInstanceValid(resign)) resign.Text = "Abandonner"; };
+        };
+        row.AddChild(resign);
     }
 
     private static Control Separator()
@@ -444,9 +458,9 @@ public sealed partial class Hud : Control
         if (hasUnits)
         {
             while (_slots % 5 != 0) AddSpacer();
-            AddButton(new CommandButton(null, "■", Key.S, "Stop", "Arrêter (S)", _input.StopSelected));
+            AddButton(new CommandButton(null, "■", Key.S, "", "Arrêter (S)", _input.StopSelected));
             if (list.Any(e => e.Kind == EntityKind.Unit && _sim.UnitDef(e).Damage > 0))
-                AddButton(new CommandButton(null, "⌖", Key.A, "Attaque", "Attaque-déplacement (A puis clic) : avance et combat tout ce qui croise sa route", _input.BeginAttackMove));
+                AddButton(new CommandButton(null, "⌖", Key.A, "", "Attaque-déplacement (A puis clic) : avance et combat tout ce qui croise sa route", _input.BeginAttackMove));
         }
     }
 
@@ -470,9 +484,9 @@ public sealed partial class Hud : Control
     private static string ShortCost(Cost c)
     {
         var parts = new List<string>();
-        if (c.Food > 0) parts.Add($"{c.Food}N");
-        if (c.Materials > 0) parts.Add($"{c.Materials}M");
-        if (c.Credits > 0) parts.Add($"{c.Credits}C");
+        if (c.Food > 0) parts.Add($"[color=#{UiTheme.Food.ToHtml(false)}]{c.Food}[/color]");
+        if (c.Materials > 0) parts.Add($"[color=#{UiTheme.Materials.ToHtml(false)}]{c.Materials}[/color]");
+        if (c.Credits > 0) parts.Add($"[color=#{UiTheme.Credits.ToHtml(false)}]{c.Credits}[/color]");
         return string.Join(" ", parts);
     }
 
@@ -557,7 +571,7 @@ public sealed partial class Hud : Control
         panel.AddChild(l);
         panel.SetMeta("born", now);
         _messages.AddChild(panel);
-        while (_messages.GetChildCount() > 4) { var first = _messages.GetChild(0); _messages.RemoveChild(first); first.QueueFree(); }
+        while (_messages.GetChildCount() > 3) { var first = _messages.GetChild(0); _messages.RemoveChild(first); first.QueueFree(); }
     }
 
     private void FadeMessages(double delta)
@@ -597,7 +611,7 @@ public sealed partial class Hud : Control
         title.HorizontalAlignment = HorizontalAlignment.Center;
         col.AddChild(title);
         int secs = _sim.Tick / Simulation.TicksPerSecond;
-        var sub = UiTheme.Label(won ? "Le gouvernement adverse est tombé." : "Votre Centre de gouvernement a été détruit.", 16, UiTheme.TextDim);
+        var sub = UiTheme.Label(won ? "Le gouvernement adverse est tombé." : "Votre gouvernement est tombé.", 16, UiTheme.TextDim);
         sub.HorizontalAlignment = HorizontalAlignment.Center;
         col.AddChild(sub);
 

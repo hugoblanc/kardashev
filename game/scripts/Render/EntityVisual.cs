@@ -26,7 +26,7 @@ public sealed class EntityVisual
     private readonly Node3D _model;
     private readonly MeshInstance3D _ring;
     private readonly Node3D? _body, _rotors, _wheel, _turret, _cargo;
-    private readonly MeshInstance3D? _scaffold;
+    private readonly Node3D? _scaffold;
     private float _yaw;
     private float _walkPhase;
     private Vector3 _lastPos;
@@ -79,16 +79,8 @@ public sealed class EntityVisual
 
         if (e.Kind == EntityKind.Building)
         {
-            float size = sim.BuildingDef(e).Size - 0.1f;
-            var sm = Palette.Unshaded(new Color(Palette.TeamColor(Owner), 0.12f));
-            _scaffold = new MeshInstance3D
-            {
-                Mesh = new BoxMesh { Size = new Vector3(size, Height, size) },
-                MaterialOverride = sm,
-                Position = new Vector3(0, Height / 2, 0),
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-                Visible = false,
-            };
+            _scaffold = ModelFactory.Scaffold(sim.BuildingDef(e).Size, Mathf.Min(Height, 2.2f));
+            _scaffold.Visible = false;
             Root.AddChild(_scaffold);
             _wasComplete = true;
         }

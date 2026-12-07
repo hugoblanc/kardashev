@@ -73,13 +73,13 @@ public sealed partial class WorldOverlay : Control
 
         if (_input.Dragging)
         {
-            var rect = new Rect2(_input.DragStart, Vector2.Zero).Expand(GetViewport().GetMousePosition());
+            var rect = new Rect2(_input.DragStart, Vector2.Zero).Expand(_input.MousePos);
             DrawRect(rect, new Color(0.35f, 1f, 0.55f, 0.10f));
             DrawRect(rect, new Color(0.35f, 1f, 0.55f, 0.9f), false, 1.5f);
         }
         if (_input.Mode == InputMode.AttackMove)
         {
-            var m = GetViewport().GetMousePosition();
+            var m = _input.MousePos;
             DrawArc(m, 11, 0, Mathf.Tau, 24, WorldView.EnemyColor, 2f);
             DrawLine(m + new Vector2(-16, 0), m + new Vector2(-6, 0), WorldView.EnemyColor, 2f);
             DrawLine(m + new Vector2(6, 0), m + new Vector2(16, 0), WorldView.EnemyColor, 2f);

@@ -190,7 +190,13 @@ public sealed partial class PlayerInput : Node
         return false;
     }
 
-    private Vector2 MousePos => GetViewport().GetMousePosition();
+    /// <summary>Last pointer position seen in an input event (also works with synthetic events in self-tests).</summary>
+    public Vector2 MousePos { get; private set; }
+
+    public override void _Input(InputEvent ev)
+    {
+        if (ev is InputEventMouse m) MousePos = m.Position;
+    }
 
     private void UpdateGhost()
     {

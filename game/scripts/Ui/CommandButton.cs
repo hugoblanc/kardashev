@@ -9,7 +9,7 @@ public sealed partial class CommandButton : Button
     public Key Hotkey { get; }
     public Action OnUse { get; }
     public Func<string?>? Blocker { get; set; }
-    private readonly Label _cost;
+    private readonly RichTextLabel _cost;
 
     public CommandButton(Texture2D? icon, string glyph, Key hotkey, string cost, string tooltip, Action onUse)
     {
@@ -44,17 +44,19 @@ public sealed partial class CommandButton : Button
 
         if (hotkey != Key.None)
         {
-            var hk = UiTheme.Label(OS.GetKeycodeString(hotkey), 12, UiTheme.Accent, true);
+            var hk = UiTheme.Label(hotkey == Key.Escape ? "Échap" : OS.GetKeycodeString(hotkey), 12, UiTheme.Accent, true);
             hk.Position = new Vector2(5, 2);
             hk.MouseFilter = MouseFilterEnum.Ignore;
             AddChild(hk);
         }
 
-        _cost = UiTheme.Label(cost, 11, UiTheme.TextDim);
-        _cost.HorizontalAlignment = HorizontalAlignment.Center;
+        // Cost line in BBCode: each amount in the colour of its resource in the top bar.
+        _cost = new RichTextLabel { BbcodeEnabled = true, Text = $"[center]{cost}[/center]", ScrollActive = false, FitContent = false, AutowrapMode = TextServer.AutowrapMode.Off };
+        _cost.AddThemeFontSizeOverride("normal_font_size", 11);
+        _cost.AddThemeFontOverride("normal_font", UiTheme.Bold);
         _cost.SetAnchorsPreset(LayoutPreset.BottomWide);
         _cost.OffsetTop = -16;
-        _cost.OffsetBottom = -1;
+        _cost.OffsetBottom = 0;
         _cost.MouseFilter = MouseFilterEnum.Ignore;
         AddChild(_cost);
     }

@@ -51,7 +51,7 @@ public static class Palette
     }
 
     public static StandardMaterial3D TeamMat(int player) => Mat(TeamColor(player), 0.55f, 0.1f);
-    public static StandardMaterial3D TeamGlow(int player) => Mat(TeamColor(player).Lightened(0.25f), 0.4f, 0f, 2.2f);
+    public static StandardMaterial3D TeamGlow(int player) => Mat(TeamColor(player).Lightened(0.15f), 0.4f, 0f, 1.3f);
     public static Color TeamColor(int player) => player >= 0 ? Team[player % Team.Length] : new Color(0.8f, 0.8f, 0.8f);
 
     public static StandardMaterial3D Unshaded(Color c, bool transparent = true, bool noDepth = false)
