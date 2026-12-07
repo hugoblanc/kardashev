@@ -12,12 +12,10 @@ using Kardashev.Sim.Entities;
 
 namespace Kardashev.Client.Ui;
 
-/// <summary>In-match interface: resource bar, selection panel, command grid, minimap, messages, end screen.</summary>
+/// <summary>In-match interface: resource bar, selection panel, command grid, minimap, messages.</summary>
 public sealed partial class Hud : Control
 {
     public const int BottomHeight = 214;
-
-    public event Action? BackToMenu;
 
     private Simulation _sim = null!;
     private MatchDriver _driver = null!;
@@ -25,19 +23,18 @@ public sealed partial class Hud : Control
     private IconFactory _icons = null!;
     private int _player;
 
-    private Label _food = null!, _materials = null!, _credits = null!, _pop = null!, _energy = null!, _climate = null!, _clock = null!, _speed = null!;
+    private Label _food = null!, _materials = null!, _credits = null!, _pop = null!, _energy = null!, _clock = null!, _speed = null!;
     private VBoxContainer _info = null!;
     private GridContainer _commands = null!;
     private HBoxContainer _orders = null!;
     private Control _ordersRule = null!;
-    private Control _foodBox = null!, _materialsBox = null!, _creditsBox = null!, _popBox = null!, _energyBox = null!, _climateBox = null!;
+    private Control _foodBox = null!, _materialsBox = null!, _creditsBox = null!, _popBox = null!, _energyBox = null!;
     private readonly ResourceRates _rates = new();
     private double _tooltipTimer;
     private VBoxContainer _messages = null!;
     private readonly List<CommandButton> _buttons = new();
     private string _selectionSignature = "";
     private readonly Dictionary<string, double> _messageThrottle = new();
-    private Control? _endScreen;
     private Minimap _minimap = null!;
     private Button _idleWorkers = null!, _idleArmy = null!;
     private Label _idleWorkersCount = null!, _idleArmyCount = null!;
@@ -100,7 +97,9 @@ public sealed partial class Hud : Control
         row.AddChild(Separator());
         (_pop, _popBox) = Resource(row, "Population", new Color(0.8f, 0.85f, 0.95f));
         (_energy, _energyBox) = Resource(row, "Énergie", UiTheme.Energy);
-        (_climate, _climateBox) = Resource(row, "Climat", new Color(1f, 0.55f, 0.35f));
+        var climate = new ClimateGauge();
+        row.AddChild(climate);
+        climate.Init(_sim, _player, this);
         row.AddChild(Separator());
         _clock = UiTheme.Label("00:00", 16, UiTheme.Text, true);
         row.AddChild(_clock);
@@ -374,10 +373,8 @@ public sealed partial class Hud : Control
             SetTip(_creditsBox, hovered, tips.Credits);
             SetTip(_popBox, hovered, tips.Population);
             SetTip(_energyBox, hovered, tips.Energy);
-            SetTip(_climateBox, hovered, tips.Climate);
         }
         FadeMessages(delta);
-        if (_sim.IsOver && _endScreen == null) ShowEndScreen();
     }
 
     private void UpdateTopBar()
@@ -390,9 +387,6 @@ public sealed partial class Hud : Control
         _pop.AddThemeColorOverride("font_color", me.PopUsed >= me.PopCap ? UiTheme.Warning : UiTheme.Text);
         _energy.Text = $"{me.EnergyProduced} / {me.EnergyConsumed} MW";
         _energy.AddThemeColorOverride("font_color", me.EnergyConsumed > me.EnergyProduced ? UiTheme.Warning : UiTheme.Text);
-        double climate = _sim.ClimateNanoDeg / 1e9;
-        _climate.Text = $"+{climate.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',')} °C";
-        _climate.AddThemeColorOverride("font_color", climate >= 2.0 ? UiTheme.Warning : climate >= 1.5 ? new Color(1f, 0.75f, 0.4f) : UiTheme.Text);
         int secs = _sim.Tick / Simulation.TicksPerSecond;
         _clock.Text = $"{secs / 60:00}:{secs % 60:00}";
         _speed.Text = System.Math.Abs(_driver.Speed - 1) > 0.01 ? "x" + _driver.Speed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') : "";
@@ -853,68 +847,5 @@ public sealed partial class Hud : Control
             ctl.Modulate = new Color(1, 1, 1, (float)Mathf.Clamp(3.5 - age, 0, 1));
             if (age > 3.6) ctl.QueueFree();
         }
-    }
-
-    // End of match -----------------------------------------------------------------------------------
-
-    private void ShowEndScreen()
-    {
-        bool won = _sim.WinningTeam == _sim.Players[_player].Team;
-        var root = new Control { MouseFilter = MouseFilterEnum.Stop };
-        root.SetAnchorsPreset(LayoutPreset.FullRect);
-        root.AddChild(new ColorRect { Color = new Color(0.01f, 0.02f, 0.03f, 0.72f), AnchorRight = 1, AnchorBottom = 1 });
-        var center = new CenterContainer { AnchorRight = 1, AnchorBottom = 1 };
-        root.AddChild(center);
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(560, 0) };
-        var ps = UiTheme.Panel(14);
-        ps.ContentMarginLeft = ps.ContentMarginRight = 36;
-        ps.ContentMarginTop = ps.ContentMarginBottom = 28;
-        ps.BorderColor = won ? new Color(UiTheme.Good, 0.6f) : new Color(UiTheme.Warning, 0.6f);
-        panel.AddThemeStyleboxOverride("panel", ps);
-        center.AddChild(panel);
-        var col = new VBoxContainer();
-        col.AddThemeConstantOverride("separation", 14);
-        panel.AddChild(col);
-
-        var title = UiTheme.Label(won ? "Victoire" : "Défaite", 46, won ? UiTheme.Good : UiTheme.Warning, true);
-        title.HorizontalAlignment = HorizontalAlignment.Center;
-        col.AddChild(title);
-        int secs = _sim.Tick / Simulation.TicksPerSecond;
-        var sub = UiTheme.Label(won ? "Le gouvernement adverse est tombé." : "Votre gouvernement est tombé.", 16, UiTheme.TextDim);
-        sub.HorizontalAlignment = HorizontalAlignment.Center;
-        col.AddChild(sub);
-
-        var grid = new GridContainer { Columns = 3 };
-        grid.AddThemeConstantOverride("h_separation", 40);
-        grid.AddThemeConstantOverride("v_separation", 8);
-        col.AddChild(grid);
-        var me = _sim.Players[_player];
-        var foe = _sim.Players.First(p => p.Index != _player);
-        void Row(string label, string a, string b, bool header = false)
-        {
-            grid.AddChild(UiTheme.Label(label, 15, UiTheme.TextDim));
-            var la = UiTheme.Label(a, 15, header ? Palette.TeamColor(me.Index).Lightened(0.3f) : UiTheme.Text, true);
-            var lb = UiTheme.Label(b, 15, header ? Palette.TeamColor(foe.Index).Lightened(0.3f) : UiTheme.Text, true);
-            la.HorizontalAlignment = lb.HorizontalAlignment = HorizontalAlignment.Right;
-            la.SizeFlagsHorizontal = lb.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            grid.AddChild(la);
-            grid.AddChild(lb);
-        }
-        Row("", Texts.Nation(me.Nation), Texts.Nation(foe.Nation), true);
-        Row("Ressources récoltées", me.TotalGathered.ToIntFloor().ToString(), foe.TotalGathered.ToIntFloor().ToString());
-        Row("Unités éliminées", me.UnitsKilled.ToString(), foe.UnitsKilled.ToString());
-        Row("Unités perdues", me.UnitsLost.ToString(), foe.UnitsLost.ToString());
-        Row("Population finale", me.PopUsed.ToString(), foe.PopUsed.ToString());
-
-        var extra = UiTheme.Label($"Durée {secs / 60} min {secs % 60:00} s   ·   Climat final +{(_sim.ClimateNanoDeg / 1e9).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',')} °C", 14, UiTheme.TextDim);
-        extra.HorizontalAlignment = HorizontalAlignment.Center;
-        col.AddChild(extra);
-
-        var back = new Button { Text = "Retour au menu", CustomMinimumSize = new Vector2(240, 44), SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
-        back.AddThemeFontSizeOverride("font_size", 17);
-        back.Pressed += () => BackToMenu?.Invoke();
-        col.AddChild(back);
-        AddChild(root);
-        _endScreen = root;
     }
 }

@@ -129,10 +129,4 @@ public sealed class ResourceTips
         "Consommée par presque tous les autres bâtiments, les véhicules et les drones.\n" +
         $"Production : {_me.EnergyProduced} MW, dont fossile {_me.EnergyFossil}, renouvelable {_me.EnergyRenewable}, fusion {_me.EnergyFusion}. Consommation : {_me.EnergyConsumed} MW.\n" +
         "En déficit, production, recherche et revenus ralentissent au prorata." + Deficit;
-
-    public string Climate() =>
-        "Climat (réchauffement mondial, partagé par tous)\n" +
-        "Monte avec les émissions de CO2, surtout les centrales thermiques.\n" +
-        "Paliers pour tout le monde : +1,5 °C fermes -10 %, +2 °C inondations, +2,5 °C fermes -25 %.\n" +
-        $"Paliers franchis : {_sim.ClimateTier} sur {_sim.Content.ClimateTiers.Count}. Votre part du réchauffement : {_sim.ClimateResponsibilityPercent(_player)} %.";
 }

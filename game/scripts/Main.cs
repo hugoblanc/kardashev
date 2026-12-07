@@ -27,6 +27,9 @@ public sealed partial class Main : Node
         "--zoom D                 distance de la caméra\n" +
         "--selftest F.png         joue les contrôles par événements simulés, vérifie, capture et quitte\n" +
         "--foe-resigns-at S       l'IA abandonne à S secondes de jeu (teste l'écran de fin)\n" +
+        "--profiles A,B           posture éthique des bots, joueur puis adversaire (balanced, virtuous, predator)\n" +
+        "--endcheck DOSSIER       partie automatique accélérée jusqu'à la fin (abandon de l'IA à 18 min) :\n" +
+        "                         capture l'alerte et le détail du climat, chaque onglet de l'écran de fin et la carte\n" +
         "--gallery CLÉ|all|lineup planche de modèles 3D (avec --screenshot : horloge fixe, image reproductible)\n" +
         "--anim                   ... chaque pose du modèle à quatre instants de son cycle";
 
@@ -51,7 +54,7 @@ public sealed partial class Main : Node
         if (_screenshot != null && _shotFrames < 0 && _shotSimSeconds < 0) _shotFrames = 120;
 
         if (_args.TryGetValue("gallery", out var gallery)) ShowGallery(gallery);
-        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest")) StartMatch(_args.GetValueOrDefault("nation", "usa"), ulong.Parse(_args.GetValueOrDefault("seed", "1")), ParseLevel(_args.GetValueOrDefault("level", "easy")));
+        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck")) StartMatch(_args.GetValueOrDefault("nation", "usa"), ulong.Parse(_args.GetValueOrDefault("seed", "1")), ParseLevel(_args.GetValueOrDefault("level", "easy")));
         else ShowMenu();
     }
 
@@ -98,9 +101,13 @@ public sealed partial class Main : Node
 
     private void StartMatch(string nation, ulong seed, Kardashev.Bots.BotLevel level)
     {
-        double speed = 1;
+        bool endcheck = _args.TryGetValue("endcheck", out var endDir);
+        double speed = endcheck ? 12 : 1;
         if (_args.TryGetValue("fast", out var fast)) speed = fast == "true" ? 8 : double.Parse(fast, System.Globalization.CultureInfo.InvariantCulture);
-        bool autoplay = _args.ContainsKey("autoplay");
+        bool autoplay = _args.ContainsKey("autoplay") || endcheck;
+        var profiles = _args.GetValueOrDefault("profiles", endcheck ? "predator,virtuous" : "balanced,balanced").Split(',')
+            .Select(p => System.Enum.TryParse<Kardashev.Bots.BotProfile>(p, true, out var v) ? v : Kardashev.Bots.BotProfile.Balanced).ToArray();
+        if (profiles.Length < 2) profiles = [profiles[0], Kardashev.Bots.BotProfile.Balanced];
         var match = new MatchScene { Name = "Match" };
         match.Setup(new MatchOptions
         {
@@ -111,11 +118,14 @@ public sealed partial class Main : Node
             Speed = speed,
             RevealMap = _args.ContainsKey("reveal"),
             Director = autoplay,
-            FoeResignsAt = _args.TryGetValue("foe-resigns-at", out var r) ? double.Parse(r, System.Globalization.CultureInfo.InvariantCulture) : -1,
+            HumanBotProfile = profiles[0],
+            FoeProfile = profiles[1],
+            FoeResignsAt = _args.TryGetValue("foe-resigns-at", out var r) ? double.Parse(r, System.Globalization.CultureInfo.InvariantCulture) : endcheck ? 18 * 60 : -1,
         });
         Swap(match);
         match.Exit += () => CallDeferred(MethodName.ShowMenu);
         if (_args.TryGetValue("zoom", out var z)) match.Camera.SetZoom(float.Parse(z, System.Globalization.CultureInfo.InvariantCulture));
+        if (endcheck) match.AddChild(new EndScreenCheck(match, endDir == "true" ? "endcheck" : endDir!));
         if (_args.TryGetValue("selftest", out var shot)) match.AddChild(new SelfTest(match, shot == "true" ? "selftest.png" : shot));
     }
 
