@@ -35,6 +35,7 @@ public sealed partial class Minimap : Control
         _terrain = ImageTexture.CreateFromImage(TerrainBuilder.MinimapImage(sim.Map));
         MouseFilter = MouseFilterEnum.Stop;
         ClipContents = true;
+        TooltipText = "Minicarte : clic ou glisser pour déplacer la vue, clic droit pour un ordre";
     }
 
     public override void _Process(double delta)
@@ -45,6 +46,11 @@ public sealed partial class Minimap : Control
     }
 
     public bool Dragging => _dragging;
+
+    public override void _ExitTree()
+    {
+        if (_dragging) SetDragging(false);
+    }
 
     private void SetDragging(bool on)
     {

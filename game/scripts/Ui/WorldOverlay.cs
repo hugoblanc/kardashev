@@ -143,7 +143,7 @@ public sealed partial class WorldOverlay : Control
         var size = font.GetStringSize(hint, HorizontalAlignment.Left, -1, 13);
         var at = _input.MousePos + new Vector2(18, 14);
         var box = new Rect2(at, size + new Vector2(16, 6));
-        var accent = hint == PlayerInput.RepairHint ? UiTheme.Good : UiTheme.Accent;
+        var accent = hint.StartsWith(PlayerInput.RepairHint) ?UiTheme.Good : UiTheme.Accent;
         DrawRect(box, new Color(0.04f, 0.06f, 0.08f, 0.88f));
         DrawRect(box, new Color(accent, 0.8f), false, 1.2f);
         DrawString(font, at + new Vector2(8, 3 + font.GetAscent(13)), hint, HorizontalAlignment.Left, -1, 13, accent);

@@ -18,11 +18,22 @@ public sealed partial class CommandButton : Button
     private readonly RichTextLabel _cost;
     private readonly ColorRect _flash;
     private Label? _badge;
+    /// <summary>Slot and time of the last use: the grid is rebuilt when the queue changes, the new button replays the flash.</summary>
+    public static int LastUsedSlot { get; private set; } = -1;
+    public static double LastUsedAt { get; private set; } = -100;
+    private const double FlashSeconds = 0.3;
 
     public CommandButton(Texture2D? icon, string glyph, int slot, string cost, string tooltip, Action<bool> onUse, string? keyLabel = null)
     {
         Slot = slot;
-        OnUse = shift => { Uses++; Flash(); onUse(shift); };
+        OnUse = shift =>
+        {
+            Uses++;
+            LastUsedSlot = slot;
+            LastUsedAt = Time.GetTicksMsec() / 1000.0;
+            Flash(1f);
+            onUse(shift);
+        };
         CustomMinimumSize = CommandGrid.ButtonSize;
         TooltipText = tooltip;
         FocusMode = FocusModeEnum.None;
@@ -75,12 +86,18 @@ public sealed partial class CommandButton : Button
     }
 
     /// <summary>The button sinks and lights up: a key press or a click on a crowded selection must show it landed.</summary>
-    private void Flash()
+    public override void _Ready()
     {
-        PivotOffset = Size / 2;
+        double age = Time.GetTicksMsec() / 1000.0 - LastUsedAt;
+        if (Slot >= 0 && Slot == LastUsedSlot && age < FlashSeconds) Flash(1f - (float)(age / FlashSeconds));
+    }
+
+    private void Flash(float strength)
+    {
+        PivotOffset = CommandGrid.ButtonSize / 2;
         var tween = CreateTween().SetParallel();
-        tween.TweenProperty(this, "scale", Vector2.One, 0.16).From(new Vector2(0.86f, 0.86f)).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-        tween.TweenProperty(_flash, "color", new Color(UiTheme.Accent, 0f), 0.3).From(new Color(UiTheme.Accent, 0.45f));
+        tween.TweenProperty(this, "scale", Vector2.One, 0.16).From(Vector2.One * (1f - 0.14f * strength)).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(_flash, "color", new Color(UiTheme.Accent, 0f), 0.3).From(new Color(UiTheme.Accent, 0.45f * strength));
     }
 
     private void UpdateBadge()

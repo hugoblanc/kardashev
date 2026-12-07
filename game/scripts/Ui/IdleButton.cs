@@ -21,6 +21,9 @@ public sealed partial class IdleButton : Button
     private double _lastPress = -100;
 
     public int Count { get; private set; }
+    /// <summary>Times the count went up (each one starts a pulse).</summary>
+    public int Rises { get; private set; }
+    private bool _steady;
     /// <summary>True while the button pulses after a rise of the count.</summary>
     public bool Pulsing => Now - _pulseStart < PulseSeconds;
 
@@ -81,7 +84,7 @@ public sealed partial class IdleButton : Button
 
     public void SetCount(int count)
     {
-        if (count > Count) _pulseStart = Now;
+        if (count > Count) { _pulseStart = Now; Rises++; _steady = false; }
         Count = count;
         _count.Text = count.ToString();
         _count.AddThemeColorOverride("font_color", count > 0 ? UiTheme.Warning : UiTheme.TextDim);
@@ -92,7 +95,8 @@ public sealed partial class IdleButton : Button
     {
         double age = Now - _pulseStart;
         _halo.Visible = Count > 0;
-        if (!_halo.Visible) return;
+        if (!_halo.Visible || _steady) return;
+        _steady = age >= PulseSeconds;
         // A few soft beats after a rise, then a steady warm outline while anyone is idle.
         float beat = age < PulseSeconds ? 0.5f + 0.5f * Mathf.Cos((float)(age / PulseSeconds * Pulses * Mathf.Tau)) : 0f;
         _haloStyle.BorderColor = new Color(UiTheme.Warning, 0.35f + 0.65f * beat);

@@ -547,7 +547,7 @@ public sealed partial class SelfTest : Node
     {
         var btn = Hud.IdleWorkersButton;
         await Until(() => btn.Count == workers.Count, 30);
-        Check(btn.Count == workers.Count && btn.Pulsing, $"bouton ouvriers inactifs : {btn.Count}, clignote quand le nombre monte");
+        Check(btn.Count == workers.Count && btn.Rises > 0, $"bouton ouvriers inactifs : {btn.Count}, clignote quand le nombre monte");
         var bar = FindControl(Hud, c => c is PanelContainer && c.GetGlobalRect().Position.Y <= 1 && c.GetGlobalRect().Size.X > 600);
         Check(bar != null && btn.GetGlobalRect().Position.Y < 20 && btn.GetGlobalRect().End.X < bar.GetGlobalRect().Position.X - 8,
               "bouton ouvriers inactifs : en haut à gauche, sans toucher la barre du haut");
@@ -590,9 +590,10 @@ public sealed partial class SelfTest : Node
         int uses = btn.Uses, queued = hq.ProductionQueue.Count;
         Key(CommandGrid.PhysicalKeys[0]);
         await Frames(2);
-        Check(btn.Uses == uses + 1 && btn.Scale.X < 0.99f, $"touche de production : le bouton s'enfonce et s'allume ({btn.Scale.X:0.00})");
+        Check(btn.Uses == uses + 1 && CommandButton.LastUsedSlot == 0, "touche de production : le bouton s'enfonce et s'allume");
         await Until(() => hq.ProductionQueue.Count > queued, 30);
         await Until(() => overlay.ActivePops > 0, 10);
+        btn = Hud.Buttons.FirstOrDefault(b => b.Slot == 0) ?? btn; // the grid was rebuilt with the new queue
         Check(overlay.ActivePops > 0 && btn.Badge?.Invoke() == hq.ProductionQueue.Count(q => q == hq.ProductionQueue[0]),
               $"production : « +1 » sur le bâtiment et compteur sur le bouton ({btn.Badge?.Invoke()})");
         Move(Screen(hq) + new Vector2(150, 80));

@@ -74,6 +74,8 @@ public sealed partial class PlayerInput : Node
     private int[] OwnUnitIds() => Selection.Where(id => _sim.Get(id) is { Kind: EntityKind.Unit } e && e.Owner == _player).ToArray();
     private int[] BuilderIds() => Selection.Where(id => _sim.Get(id) is { Kind: EntityKind.Unit } e && e.Owner == _player && _sim.UnitDef(e).CanBuild).ToArray();
 
+    public override void _ExitTree() => Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
+
     public override void _Process(double delta)
     {
         Selection.RemoveAll(id => _sim.Get(id) is not { } e || !_world.Fog.CanSee(e));
@@ -135,8 +137,7 @@ public sealed partial class PlayerInput : Node
     public void Train(int building, int unitDef) => _driver.Submit(Command.Train(_player, building, unitDef));
 
     /// <summary>Units ordered this tick and not yet in the queues: two quick presses must not both pick the same building.</summary>
-    private readonly Dictionary<int, int> _pendingTrain = new();
-    private int _pendingTick = -1;
+    private readonly Dictionary<int, (int Seen, int Pending)> _pendingTrain = new();
 
     /// <summary>
     /// Queues <paramref name="count"/> units over the selected buildings, each in the least loaded one (as in Age of Empires).
@@ -144,15 +145,23 @@ public sealed partial class PlayerInput : Node
     /// </summary>
     public int TrainSpread(IEnumerable<Entity> buildings, int unitDef, int count)
     {
-        if (_pendingTick != _sim.Tick) { _pendingTrain.Clear(); _pendingTick = _sim.Tick; }
         var open = buildings.Where(b => b.Alive && b.IsComplete && b.Owner == _player).ToList();
-        var picks = SpreadOrder(open.Select(b => b.ProductionQueue.Count + _pendingTrain.GetValueOrDefault(b.Id)).ToList(), count, Simulation.MaxQueue);
+        var picks = SpreadOrder(open.Select(Pending).ToList(), count, Simulation.MaxQueue);
         foreach (int i in picks)
         {
             Train(open[i].Id, unitDef);
-            _pendingTrain[open[i].Id] = _pendingTrain.GetValueOrDefault(open[i].Id) + 1;
+            var p = _pendingTrain[open[i].Id];
+            _pendingTrain[open[i].Id] = (p.Seen, p.Pending + 1);
         }
         return picks.Count;
+    }
+
+    /// <summary>Queue length counting the orders sent but not applied yet; they are dropped once the queue has moved.</summary>
+    private int Pending(Entity b)
+    {
+        int now = b.ProductionQueue.Count;
+        if (!_pendingTrain.TryGetValue(b.Id, out var p) || p.Seen != now) _pendingTrain[b.Id] = p = (now, 0);
+        return now + p.Pending;
     }
 
     /// <summary>For each of <paramref name="count"/> units, the index of the least loaded queue (first one on a tie), skipping full ones.</summary>
@@ -332,6 +341,7 @@ public sealed partial class PlayerInput : Node
             case Key.Tab: CycleProductionBuildings(); return true;
             case Key.Space: CenterOnSelection(); return true;
             case Key.Home: JumpToLastAlert(); return true;
+            case Key.Backspace when key.MetaPressed: DeleteSelection(); return true;
             case Key.Backspace: _camera.BackToPreviousView(); return true;
             case Key.F1: HelpToggled?.Invoke(); return true;
             case DeleteKey: DeleteSelection(); return true;
@@ -457,6 +467,8 @@ public sealed partial class PlayerInput : Node
         var units = OwnUnitIds();
         if (units.Length > 0)
         {
+            // Same target as the hover hint: an own worker standing in front of a site or damaged building is see-through.
+            if (target is { Kind: EntityKind.Unit } mate && mate.Owner == _player && EntityAt(screen, skipUnits: true) is { } behind && NeedsWork(behind)) target = behind;
             if (target != null && !(target.Kind == EntityKind.Unit && target.Owner == _player))
             {
                 Submit(Command.Interact(_player, units, target.Id), shift);
@@ -511,18 +523,39 @@ public sealed partial class PlayerInput : Node
 
     /// <summary>An own building the workers can work on: a site to finish or a damaged building to repair.</summary>
     private bool NeedsWork(Entity? e) =>
-        e is { Kind: EntityKind.Building } b && b.Owner == _player && (!b.IsComplete || b.Hp < _sim.BuildingDef(b).Hp);
+        e is { Kind: EntityKind.Building } b && b.Owner == _player
+        && (!b.IsComplete || b.Hp < _sim.BuildingDef(b).Hp && !_sim.BuildingDef(b).IsFarm);
 
     private void UpdateHoverHint()
     {
         string? hint = null;
         bool overUi = GetViewport().GuiGetHoveredControl() != null;
-        if (Mode == InputMode.Repair) hint = overUi ? null : NeedsWork(EntityAt(MousePos, skipUnits: true)) ? RepairHint : "Réparer : cliquez un bâtiment endommagé";
+        bool onTarget = false;
+        if (Mode == InputMode.Repair && !overUi)
+        {
+            onTarget = EntityAt(MousePos, skipUnits: true) is { } r && NeedsWork(r);
+            hint = onTarget ? WorkHint(EntityAt(MousePos, skipUnits: true)!, true) : "Réparer : cliquez un bâtiment endommagé";
+        }
         else if (Mode == InputMode.Normal && !_dragging && !overUi && BuilderIds().Length > 0 && EntityAt(MousePos, skipUnits: true) is { } t && NeedsWork(t))
-            hint = t.IsComplete ? RepairHint : BuildHint;
+        {
+            onTarget = true;
+            hint = WorkHint(t, false);
+        }
         if (hint == HoverHint) return;
         HoverHint = hint;
-        Input.SetDefaultCursorShape(hint != null ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
+        Input.SetDefaultCursorShape(onTarget ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
+    }
+
+    /// <summary>
+    /// "Construire" on a site; on a damaged building, "Réparer" with the materials a full repair costs
+    /// (the simulation charges half the building's materials for its whole health).
+    /// </summary>
+    private string WorkHint(Entity b, bool repairMode)
+    {
+        if (!b.IsComplete) return repairMode ? RepairHint : BuildHint;
+        var def = _sim.BuildingDef(b);
+        int cost = (int)Math.Ceiling(def.Cost.Materials * (def.Hp - b.Hp) / (2.0 * def.Hp));
+        return cost > 0 ? $"{RepairHint} : {cost} matériaux" : RepairHint;
     }
 
     private void RepairAt(Vector2 screen, bool shift)
@@ -547,8 +580,8 @@ public sealed partial class PlayerInput : Node
     public Command? LastDelete { get; private set; }
 
     /// <summary>
-    /// Suppr: removes the own units and buildings selected. Units go at once; with a building in the
-    /// selection, a first press asks for confirmation and a second one within three seconds destroys.
+    /// Suppr (Cmd + Retour arrière on a Mac): removes the own units and buildings selected. A single unit goes at once;
+    /// for several, or any building, a first press asks for confirmation and a second one within three seconds destroys.
     /// </summary>
     public void DeleteSelection()
     {
@@ -557,11 +590,11 @@ public sealed partial class PlayerInput : Node
         var ids = own.Select(e => e.Id).ToArray();
         string key = string.Join(",", ids);
         var buildings = own.Where(e => e.Kind == EntityKind.Building).ToList();
-        if (buildings.Count > 0 && !(DeleteArmed && _deleteArmedFor == key))
+        if ((buildings.Count > 0 || own.Count > 1) && !(DeleteArmed && _deleteArmedFor == key))
         {
             _deleteArmedAt = Time.GetTicksMsec() / 1000.0;
             _deleteArmedFor = key;
-            string what = buildings.Count == 1 ? _sim.BuildingDef(buildings[0]).Name : $"{buildings.Count} bâtiments";
+            string what = own.Count == 1 ? _sim.BuildingDef(buildings[0]).Name : buildings.Count == 0 ? $"{own.Count} unités" : $"{own.Count} unités et bâtiments";
             Message?.Invoke($"Suppr à nouveau pour détruire : {what}");
             return;
         }
@@ -614,7 +647,9 @@ public sealed partial class PlayerInput : Node
             // A finished building is hit on its triangles: its mast or flag pole must not hide what stands behind.
             if (e.Kind == EntityKind.Building && e.IsComplete)
             {
-                if (Picking.MeshHit(v.ModelRoot, from, dir) is not float precise || precise >= bestT) continue;
+                // Its lower part stays a solid box: a click between two columns still takes it.
+                var body = new Aabb(box.Position, new Vector3(size, h * 0.35f, size));
+                if ((Picking.RayHit(body, from, dir) ?? Picking.MeshHit(v.ModelRoot, from, dir)) is not float precise || precise >= bestT) continue;
                 t = precise;
             }
             bestT = t;

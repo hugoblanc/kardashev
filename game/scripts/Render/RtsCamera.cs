@@ -24,7 +24,7 @@ public sealed partial class RtsCamera : Node3D
     public const float EdgeFraction = 0.028f;
     /// <summary>Speed at the inner border of the band; it climbs to full speed at the very edge.</summary>
     public const float EdgeMinSpeed = 0.3f;
-    /// <summary>Band over the interface (top bar, minimap, panels): their controls near the edge stay usable.</summary>
+    /// <summary>Band over buttons, tooltips and the minimap near the edge: they stay usable.</summary>
     public const float EdgeBandOverInterface = 5f;
     /// <summary>Set while the minimap is being dragged: the drag decides where the camera looks.</summary>
     public bool EdgeScrollSuspended { get; set; }
@@ -142,7 +142,7 @@ public sealed partial class RtsCamera : Node3D
         {
             var vp = GetViewport();
             var screen = vp.GetVisibleRect().Size;
-            float band = vp.GuiGetHoveredControl() != null ? EdgeBandOverInterface : EdgeBand(screen);
+            float band = IsPreciseControl(vp.GuiGetHoveredControl()) ? EdgeBandOverInterface : EdgeBand(screen);
             move = (move + EdgeScrollVector(Pointer, screen, band)).LimitLength(1f);
         }
         if (move != Vector2.Zero)
@@ -153,6 +153,14 @@ public sealed partial class RtsCamera : Node3D
         }
         _distance = Mathf.Lerp(_distance, _targetDistance, 1f - Mathf.Exp(-dt * 12f));
         ApplyTransform();
+    }
+
+    /// <summary>A control aimed at precisely (button, tooltip, minimap): there the band shrinks; over a plain panel it stays full.</summary>
+    private static bool IsPreciseControl(Control? c)
+    {
+        for (; c != null; c = c.GetParent() as Control)
+            if (c is BaseButton || c.TooltipText.Length > 0) return true;
+        return false;
     }
 
     /// <summary>A pan key, by physical position (W on QWERTY = Z on AZERTY), unless it currently means a command.</summary>

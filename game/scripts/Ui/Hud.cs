@@ -322,7 +322,7 @@ public sealed partial class Hud : Control
         ("+ / - (AZERTY : = / ))", "Vitesse du jeu (solo)"),
         (CommandGrid.Label(CommandGrid.RepairSlot) + " puis clic", "Réparer (ou clic droit sur un bâtiment endommagé)"),
         ("Bouton en haut à gauche", "Ouvrier inactif (double-clic : tous)"),
-        ("Suppr", "Supprimer la sélection (deux fois pour un bâtiment)"),
+        ("Suppr (Mac : Cmd + Retour arr.)", "Supprimer la sélection (deux fois pour un bâtiment ou un groupe)"),
         ("Échap", "Annuler / désélectionner"),
         ("F1", "Cette aide"),
     ];
