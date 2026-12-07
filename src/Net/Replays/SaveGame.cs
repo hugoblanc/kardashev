@@ -54,17 +54,23 @@ public sealed class SaveGame
 
     public static SaveGame Read(Stream stream)
     {
-        var options = new SortedDictionary<string, string>(System.StringComparer.Ordinal);
-        using (var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true))
+        using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
+        if (stream.Length - stream.Position < 8 || r.ReadUInt32() != Magic) throw new InvalidDataException("Ce fichier n'est pas une sauvegarde Kardashev.");
+        int version = r.ReadInt32();
+        if (version != FormatVersion) throw new InvalidDataException($"Format de sauvegarde {version} non pris en charge (attendu : {FormatVersion}).");
+        // Past the header, any read failure means a damaged file: one French message for the player.
+        try
         {
-            if (r.ReadUInt32() != Magic) throw new InvalidDataException("Ce fichier n'est pas une sauvegarde Kardashev.");
-            int version = r.ReadInt32();
-            if (version != FormatVersion) throw new InvalidDataException($"Format de sauvegarde {version} non pris en charge (attendu : {FormatVersion}).");
+            var options = new SortedDictionary<string, string>(System.StringComparer.Ordinal);
             int count = r.ReadInt32();
-            if (count < 0 || count > MaxOptions) throw new InvalidDataException("Sauvegarde abîmée (options).");
+            if (count < 0 || count > MaxOptions) throw new InvalidDataException("Bad option count.");
             for (int i = 0; i < count; i++) options[MessageCodec.ReadText(r)] = MessageCodec.ReadText(r);
+            return new SaveGame { Replay = Replay.Read(stream), Options = options };
         }
-        return new SaveGame { Replay = Replay.Read(stream), Options = options };
+        catch (System.Exception ex) when (ex is InvalidDataException or EndOfStreamException or System.ArgumentException)
+        {
+            throw new InvalidDataException("Sauvegarde abîmée ou d'un format inconnu.", ex);
+        }
     }
 
     /// <summary>

@@ -132,6 +132,7 @@ public sealed partial class Simulation
     public void Step(IReadOnlyList<Command> commands)
     {
         Events.Clear();
+        AnnounceScenario();
         if (IsOver) { Tick++; return; }
 
         foreach (var cmd in commands) ApplyCommand(cmd);

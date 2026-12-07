@@ -106,6 +106,13 @@ public class ScenarioTests
             Assert.True(sim.Players[p].GeniusHosted);
             Assert.Equal(3, sim.Players[p].Launches);
         }
+        // The first step announces what happened "before" tick 0, so the HUD raises the opponents' alert.
+        sim.Step([]);
+        for (int p = 0; p < 2; p++)
+        {
+            Assert.Contains(sim.Events, e => e.Type == SimEventType.PlanetaryProjectStarted && e.B == p);
+            Assert.Contains(sim.Events, e => e.Type == SimEventType.GeniusArrived && e.B == p);
+        }
         // Without a bot nobody attacks: the countdown runs out after three minutes.
         sim.Run(sim.Content.Rules.PlanetaryTicks + 1);
         Assert.True(sim.IsOver);

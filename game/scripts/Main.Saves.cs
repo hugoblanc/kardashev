@@ -21,6 +21,7 @@ public sealed partial class Main
 
     private void LoadQuickSaveLater() => Callable.From(() =>
     {
+        if (_match != null && !_match.Driver.IsSolo) { _match.Hud.ShowMessage("Reprise impossible en partie en réseau"); return; }
         if (File.Exists(QuickSave.QuickPath)) LoadSave(QuickSave.QuickPath);
         else _match?.Hud.ShowMessage("Aucune sauvegarde rapide : F5 pour sauvegarder");
     }).CallDeferred();
@@ -34,11 +35,18 @@ public sealed partial class Main
             var save = SaveGame.Load(path);
             match.Setup(SaveOptions.ToOptions(save) with { RevealMap = _args.ContainsKey("reveal") }, save);
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or EndOfStreamException)
+        catch (Exception ex)
         {
+            // Whatever the file holds (missing, damaged, hostile, other version), the game on screen goes on.
             match.Free();
-            GD.PushError($"reprise impossible ({path}) : {ex.Message}");
-            if (_match != null) _match.Hud.ShowMessage("Reprise impossible : " + ex.Message);
+            GD.PushError($"reprise impossible ({path}) : {ex}");
+            string reason = ex switch
+            {
+                FileNotFoundException or DirectoryNotFoundException => "fichier introuvable",
+                InvalidDataException => ex.Message,
+                _ => "sauvegarde illisible",
+            };
+            if (_match != null) _match.Hud.ShowMessage("Reprise impossible : " + reason);
             else if (_current == null) ShowMenu();
             return;
         }
@@ -54,6 +62,11 @@ public sealed partial class Main
         var match = new MatchScene { Name = "Match" };
         match.Setup(options);
         Swap(match);
+        match.Exit += () => CallDeferred(MethodName.ShowMenu);
+        match.LoadRequested += LoadQuickSaveLater;
         return match;
     }
+
+    /// <summary>The match on screen, if any (the selftest follows it after F9).</summary>
+    public MatchScene? CurrentMatch => _match;
 }

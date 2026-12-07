@@ -94,7 +94,9 @@ public static class MessageCodec
         int count = r.ReadByte();
         var players = new List<PlayerSetup>(count);
         for (int i = 0; i < count; i++) players.Add(new PlayerSetup(ReadText(r), r.ReadInt32()));
-        return new MatchSetup { Seed = seed, MapSize = size, Players = players, Scenario = ReadText(r) };
+        string scenario = ReadText(r);
+        if (Kardashev.Sim.Scenarios.ScenarioCatalog.Find(scenario) == null) throw new InvalidDataException($"Unknown scenario \"{scenario}\".");
+        return new MatchSetup { Seed = seed, MapSize = size, Players = players, Scenario = scenario };
     }
 
     private static void WriteMatch(BinaryWriter w, NetMatch match)

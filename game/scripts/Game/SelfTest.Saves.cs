@@ -27,6 +27,18 @@ public sealed partial class SelfTest
                   $"sauvegarde rejouée : tick {restored.Tick}, même empreinte, options conservées ({clock.ElapsedMilliseconds} ms)");
         }
         _match.Driver.Paused = false;
+
+        // F9: Main replaces the match by the reloaded one (the hash is checked during the load).
+        int savedTick = Sim.Tick;
+        var before = _match;
+        var main = (Main)_match.GetParent();
+        Reparent(main);
+        Key(Godot.Key.F9);
+        await Frames(3);
+        if (main.CurrentMatch is { } reloaded && reloaded != before) _match = reloaded;
+        Check(_match != before && Sim.Tick >= savedTick && _match.RestoreTime > System.TimeSpan.Zero && _match.Options.PassiveFoe,
+              $"F9 : partie reprise au tick {savedTick} en {_match.RestoreTime.TotalMilliseconds:0} ms");
+        _match.Camera.EdgeScroll = false;
     }
 
     /// <summary>Starts a new match from a named starting point (--scenario) with the same test options; this test moves along.</summary>

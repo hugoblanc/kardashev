@@ -17,6 +17,9 @@ public sealed partial class Simulation
 
     public ScenarioDef Scenario { get; private set; } = ScenarioCatalog.Debut;
 
+    /// <summary>What the scenario did "before" tick 0 (genius arrived, project started), announced on the first step like live events.</summary>
+    private readonly List<SimEvent> _scenarioEvents = new();
+
     private void ApplyScenario(ScenarioDef scenario)
     {
         Scenario = scenario;
@@ -33,7 +36,14 @@ public sealed partial class Simulation
             var p = _players[hq.Owner];
             p.PlanetaryPath = PlanetaryPathFor(p.Index);
             p.PlanetarySpaceportId = FirstOwned(p.Index, Content.Rules.SpaceportKey)?.Id ?? 0;
+            _scenarioEvents.Add(new SimEvent(SimEventType.PlanetaryProjectStarted, p.PlanetarySpaceportId, p.Index, Tick, (int)p.PlanetaryPath));
         }
+    }
+
+    private void AnnounceScenario()
+    {
+        Events.AddRange(_scenarioEvents);
+        _scenarioEvents.Clear();
     }
 
     private void BuildScenarioBase(ScenarioDef s, Entity hq)
@@ -54,7 +64,11 @@ public sealed partial class Simulation
         foreach (var tech in s.Techs) p.TechTicks[Content.Techs.IndexOf(tech)] = Tick;
         p.Launches = s.Launches;
         if (s.GeniusReady || s.GeniusHosted) p.GeniusGauge = Fix.FromInt(Content.Rules.GeniusGaugeMax);
-        if (s.GeniusHosted) { p.GeniusHosted = true; p.GeniusHostedTick = Tick; p.GeniusReadyAnnounced = true; }
+        if (s.GeniusHosted && GeniusOf(p) is { } genius)
+        {
+            p.GeniusHosted = true; p.GeniusHostedTick = Tick; p.GeniusReadyAnnounced = true;
+            _scenarioEvents.Add(new SimEvent(SimEventType.GeniusArrived, 0, p.Index, Tick, genius.Index));
+        }
         if (s.Stock is { } stock)
         {
             var start = Content.StartingResources;

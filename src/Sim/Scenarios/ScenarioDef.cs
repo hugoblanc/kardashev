@@ -21,7 +21,7 @@ public sealed record ScenarioDef
     public int Workers { get; init; }
     /// <summary>How many of the workers left after the farms gather ore (the rest cut wood).</summary>
     public int OreWorkers { get; init; }
-    public IReadOnlyList<(string Unit, int Count)> Army { get; init; } = [];
+    public IReadOnlyList<ArmyGroup> Army { get; init; } = [];
     public IReadOnlyList<string> Techs { get; init; } = [];
     /// <summary>Emergence gauge full: the genius can be hosted right away.</summary>
     public bool GeniusReady { get; init; }
@@ -30,6 +30,8 @@ public sealed record ScenarioDef
     /// <summary>The Planetary project is running at the spaceport since tick 0.</summary>
     public bool PlanetaryStarted { get; init; }
 }
+
+public readonly record struct ArmyGroup(string Unit, int Count);
 
 /// <summary>The catalogue of starting points. Each stage contains the previous one.</summary>
 public static class ScenarioCatalog
@@ -56,7 +58,7 @@ public static class ScenarioCatalog
         Stock = new(600, 600, 400),
         Buildings = [.. Eco.Buildings, "housing", "housing", "solar", "barracks", "factory"],
         Workers = 18, OreWorkers = 6,
-        Army = [("infantry", 8), ("tank", 2), ("drone", 2)],
+        Army = [new("infantry", 8), new("tank", 2), new("drone", 2)],
     };
 
     /// <summary>Enough for three launches, the genius and the Planetary project (Transition path) within minutes.</summary>

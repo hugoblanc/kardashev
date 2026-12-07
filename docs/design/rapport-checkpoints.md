@@ -76,11 +76,24 @@ Piste si les parties longues avec de grosses armées deviennent lentes à rechar
 
 Le selftest testait le Projet planétaire en construisant tout pour les deux joueurs (Fusion compacte, 4 centrales chacun, chaîne jusqu'au Centre spatial adverse, attente de la jauge de génie pendant ~16 minutes de jeu).
 Il passe maintenant, après la capture principale, à une nouvelle partie `--scenario spatial` (mêmes options de test) et y joue la course au Projet planétaire.
-Il vérifie aussi F5 : fichier écrit dans le dossier des captures (jamais sur la sauvegarde d'Hugo), rejoué, même tick et même empreinte.
+Il vérifie aussi F5 (fichier écrit dans le dossier des captures, jamais sur la sauvegarde d'Hugo, rejoué au même tick avec la même empreinte) puis F9 (Main remplace la partie par la partie rechargée, en 28 ms).
 
 - Durée du selftest en 1600x900 : 63,6 s avant, 39,4 s après.
-- 99/99 en 1600x900, 97/97 en 1280x720 (les deux vérifications de défilement aux bords n'existent qu'en 1600x900, comme avant).
+- 100/100 en 1600x900, 98/98 en 1280x720 (les deux vérifications de défilement aux bords n'existent qu'en 1600x900, comme avant).
 - `--endcheck` OK, `dotnet test` vert (Sim 106 + 1 ignoré, Net 33), build sans avertissement.
+
+## Revue adverse
+
+Rapport : `_sessions/2026-12-07-rts-futuriste-mvp/revue-checkpoints.md` (11 constats, aucun grave).
+Corrigés :
+
+- Les points de départ entrent dans l'empreinte du contenu (`ContentFingerprint`) : deux versions qui ne diffèrent que par un scénario sont refusées au salon au lieu de se désynchroniser (l'armée passe en `ArmyGroup` pour être vue par la réflexion).
+- Fichier de sauvegarde abîmé ou hostile : tout échec de reprise est rattrapé (l'écran courant reste, message en français), le tick final est plafonné à 24 h de jeu et le nombre de ticks enregistrés est borné par la taille du fichier.
+- `fin-age1` annonce au premier tick l'arrivée du génie et le lancement des Projets planétaires : l'alerte rouge et les moments clés de l'écran de fin apparaissent.
+- Le selftest presse maintenant F9 (chemin client complet de la reprise).
+- Un scénario inconnu reçu du réseau est refusé au décodage ; un génie n'est pas marqué accueilli pour une nation qui n'en a pas ; F9 refusé en réseau ; `Main.Restart` branche le retour au menu.
+
+Écartés : l'égalité de `fin-age1` (décision ci-dessous), les ordres cliqués dans la même image que F5 (perte d'une image, sans effet sur la justesse), l'absence de message pendant le rechargement (moins d'une seconde), `--perf` sans `--scenario` et les paramètres inutilisés d'`OpenGround` (code d'un autre périmètre).
 
 ## Décisions à remonter à Hugo
 
