@@ -179,4 +179,51 @@ public class WorkerGameplayTests(ITestOutputHelper output)
         Assert.Equal(OrderKind.Idle, w.Order);
         Assert.Equal(sim.BuildingDef(hq).Hp / 2, hq.Hp);
     }
+
+    [Fact]
+    public void A_second_lumberjack_is_not_stuck_when_the_next_tree_was_walled_in_by_the_fallen_one()
+    {
+        var sim = TestUtil.NewMatch();
+        var (x, y) = FormationTests.OpenArea(sim, 5);
+        int forest = sim.Content.Nodes.IndexOf("forest");
+        int ore = sim.Content.Nodes.IndexOf("ore");
+        // T is walled in by rocks of ore, except on the side of D: once D falls, its tile is T's only free side.
+        var t = sim.SpawnNode(forest, x + 1, y);
+        foreach (var (dx, dy) in new[] { (2, -1), (2, 0), (2, 1), (1, -1), (1, 1), (0, -1), (0, 1) }) sim.SpawnNode(ore, x + dx, y + dy);
+        var d = sim.SpawnNode(forest, x, y);
+        d.Amount = 1;
+        int worker = sim.Content.Units.IndexOf("worker");
+        var a = sim.SpawnUnit(worker, 0, FixVec2.TileCenter(x - 1, y));
+        var b = sim.SpawnUnit(worker, 0, FixVec2.TileCenter(x - 1, y));
+        sim.Step([Command.Interact(0, [a.Id, b.Id], d.Id)]);
+        for (int i = 0; i < 10 * 20; i++) sim.Step([]);
+        Assert.False(d.Alive);
+        // From then on, each of the two must keep bringing wood back (a stuck one stays in Gather).
+        int tripsA = 0, tripsB = 0;
+        for (int i = 0; i < 60 * 20; i++)
+        {
+            bool wasA = a.Order == OrderKind.ReturnCargo, wasB = b.Order == OrderKind.ReturnCargo;
+            sim.Step([]);
+            if (!wasA && a.Order == OrderKind.ReturnCargo) tripsA++;
+            if (!wasB && b.Order == OrderKind.ReturnCargo) tripsB++;
+        }
+        output.WriteLine($"trips: {tripsA} and {tripsB}");
+        Assert.True(tripsA >= 2 && tripsB >= 2, $"trips: {tripsA} and {tripsB}");
+    }
+
+    [Fact]
+    public void A_damaged_farm_without_materials_to_repair_it_is_still_farmed()
+    {
+        var sim = TestUtil.NewMatch();
+        var hq = sim.Hq(0);
+        var w = sim.UnitsOf(0, "worker")[0];
+        int farmDef = sim.Content.Buildings.IndexOf("farm");
+        var farm = sim.SpawnBuilding(farmDef, 0, hq.TileX + 6, hq.TileY, complete: true);
+        farm.Hp = sim.BuildingDef(farm).Hp - 1;
+        sim.Players[0].Materials = Fix.Zero;
+        sim.Step([Command.Interact(0, [w.Id], farm.Id)]);
+        for (int t = 0; t < 30 * 20; t++) sim.Step([]);
+        Assert.True(w.Order is OrderKind.Gather or OrderKind.ReturnCargo, $"{w.Order}");
+        Assert.Equal(farm.Id, w.GatherTargetId);
+    }
 }

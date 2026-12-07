@@ -17,7 +17,7 @@ public sealed partial class Simulation
     /// </summary>
     private void ApplyPositional(Command cmd)
     {
-        var units = new List<Entity>(OwnUnits(cmd));
+        var units = DistinctOwnUnits(cmd);
         var goal = ClampToMap(cmd.TargetPos);
         var slots = units.Count > 1 ? FormationSlots(units, goal, cmd.Queued) : [goal];
         for (int i = 0; i < units.Count; i++)
@@ -25,6 +25,24 @@ public sealed partial class Simulation
             var u = units[i];
             if (!TryQueue(u, cmd.Queued, new QueuedOrder(cmd.Type, 0, slots[i]))) StartPositional(u, cmd.Type, slots[i]);
         }
+    }
+
+    /// <summary>
+    /// Own units of the command, each once and in Id order. A remote player can send the same id
+    /// thousands of times: without this, the slot search would grow with the square of that count.
+    /// </summary>
+    private List<Entity> DistinctOwnUnits(Command cmd)
+    {
+        var ids = (int[])cmd.Units.Clone();
+        System.Array.Sort(ids);
+        var units = new List<Entity>();
+        for (int i = 0; i < ids.Length; i++)
+        {
+            if (i > 0 && ids[i] == ids[i - 1]) continue;
+            var e = Get(ids[i]);
+            if (e != null && e.Kind == EntityKind.Unit && e.Owner == cmd.Player) units.Add(e);
+        }
+        return units;
     }
 
     /// <summary>
@@ -102,7 +120,7 @@ public sealed partial class Simulation
                     var cell = (lateral + 2 * di, ahead + 2 * dj);
                     int d = di * di + dj * dj;
                     if (d >= bestD || taken.Contains(cell)) continue;
-                    if (!SlotUsable(SlotAt(goal, right, forward, halfStep, cell.Item1, cell.Item2), flying)) continue;
+                    if (!SlotUsable(goal, SlotAt(goal, right, forward, halfStep, cell.Item1, cell.Item2), flying)) continue;
                     best = cell; bestD = d;
                 }
             if (best is { } found)
@@ -117,10 +135,25 @@ public sealed partial class Simulation
     private static FixVec2 SlotAt(FixVec2 goal, FixVec2 right, FixVec2 forward, Fix halfStep, int lateral, int ahead) =>
         goal + right * (halfStep * lateral) + forward * (halfStep * ahead);
 
-    private bool SlotUsable(FixVec2 p, bool flying)
+    /// <summary>
+    /// On the map, on free ground, and in a straight line of free ground from the goal: a slot across
+    /// a river or a wall is walkable but would split the group around the obstacle.
+    /// </summary>
+    private bool SlotUsable(FixVec2 goal, FixVec2 p, bool flying)
     {
         if (p != ClampToMap(p)) return false;
-        return flying || Map.IsWalkable(p.TileX, p.TileY);
+        if (flying) return true;
+        if (!Map.IsWalkable(p.TileX, p.TileY)) return false;
+        // A goal on blocked ground (a click on a building) has no line to check from.
+        if (!Map.IsWalkable(goal.TileX, goal.TileY)) return true;
+        var delta = p - goal;
+        int steps = System.Math.Max(1, (delta.Length() * 2).ToIntFloor() + 1);
+        for (int i = 0; i <= steps; i++)
+        {
+            var q = goal + delta * Fix.Ratio(i, steps);
+            if (!Map.IsWalkable(q.TileX, q.TileY)) return false;
+        }
+        return true;
     }
 
     /// <summary>Where the unit will be when this order starts: the end of its queue for a shift-order.</summary>

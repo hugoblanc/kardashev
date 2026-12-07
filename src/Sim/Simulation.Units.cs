@@ -299,12 +299,14 @@ public sealed partial class Simulation
         if (u.GatherSourceDef < 0) return null;
         var wanted = u.GatherSourceIsFarm ? EntityKind.Building : EntityKind.ResourceNode;
         Entity? best = null;
-        Fix bestDist = Fix.FromInt(ReplacementSourceTiles * ReplacementSourceTiles);
+        Fix bestDist = Fix.FromInt(ReplacementSourceTiles * ReplacementSourceTiles), bestHome = Fix.MaxValue;
+        var home = HomeOf(u.Owner, u.GatherSourcePos);
         foreach (var e in _entities)
         {
             if (!e.Alive || e.Kind != wanted || e.DefIndex != u.GatherSourceDef || !IsGatherable(u, e)) continue;
             var d = FixVec2.DistanceSquared(u.GatherSourcePos, e.Position);
-            if (d < bestDist) { bestDist = d; best = e; }
+            var h = FixVec2.DistanceSquared(home, e.Position);
+            if (d < bestDist || d == bestDist && h < bestHome) { bestDist = d; bestHome = h; best = e; }
         }
         return best;
     }
@@ -316,16 +318,24 @@ public sealed partial class Simulation
     {
         var accepts = BuildingDef(dropOff).DropOff;
         Entity? best = null;
-        Fix bestDist = Fix.FromInt(AutoGatherTiles * AutoGatherTiles);
+        Fix bestDist = Fix.FromInt(AutoGatherTiles * AutoGatherTiles), bestHome = Fix.MaxValue;
+        var home = HomeOf(dropOff.Owner, dropOff.Position);
         foreach (var e in _entities)
         {
             if (!e.Alive || e.Kind != EntityKind.ResourceNode || e.Amount <= 0) continue;
             if (System.Array.IndexOf(accepts, NodeDef(e).Gives) < 0) continue;
             var d = DistanceToEdgeSquared(e.Position, dropOff);
-            if (d < bestDist) { bestDist = d; best = e; }
+            var h = FixVec2.DistanceSquared(home, e.Position);
+            if (d < bestDist || d == bestDist && h < bestHome) { bestDist = d; bestHome = h; best = e; }
         }
         return best;
     }
+
+    /// <summary>
+    /// Ties between equally near sources or spots go to the side facing home, never to the scan order:
+    /// the two starts are point mirrors, and a fixed scan order favours one corner.
+    /// </summary>
+    private FixVec2 HomeOf(int player, FixVec2 fallback) => _players[player].Home ?? fallback;
 
     private void StartReturn(Entity u)
     {
@@ -407,14 +417,7 @@ public sealed partial class Simulation
     private void UpdateRepair(Entity u, UnitDef def)
     {
         var b = Get(u.TargetId);
-        if (b == null || b.Owner != u.Owner || !b.IsComplete || b.Hp >= BuildingDef(b).Hp)
-        {
-            // A repaired farm goes back to being farmed.
-            if (b != null && b.Owner == u.Owner && b.IsComplete && BuildingDef(b).IsFarm && def.CanGather && IsGatherable(u, b) && u.OrderQueue.Count == 0)
-                StartGather(u, b);
-            else ResetOrderKeepCargo(u);
-            return;
-        }
+        if (b == null || b.Owner != u.Owner || !b.IsComplete || b.Hp >= BuildingDef(b).Hp) { EndRepair(u, def, b); return; }
         if (!AtWork(u, def, b)) { WalkToWork(u, def, b); return; }
         u.Path.Clear();
         Face(u, b.Position);
@@ -425,11 +428,19 @@ public sealed partial class Simulation
         if (player.Materials < cost)
         {
             Events.Add(new SimEvent(SimEventType.NotEnoughResources, b.Id, u.Owner, Tick));
-            ResetOrderKeepCargo(u);
+            EndRepair(u, def, b);
             return;
         }
         player.Materials -= cost;
         b.Hp = System.Math.Min(bdef.Hp, b.Hp + hp);
+    }
+
+    /// <summary>A farm goes back to being farmed once repaired, or when there is nothing left to repair it with.</summary>
+    private void EndRepair(Entity u, UnitDef def, Entity? b)
+    {
+        if (b != null && b.Owner == u.Owner && b.IsComplete && BuildingDef(b).IsFarm && def.CanGather && IsGatherable(u, b) && u.OrderQueue.Count == 0)
+            StartGather(u, b);
+        else ResetOrderKeepCargo(u);
     }
 
     /// <summary>
@@ -461,9 +472,7 @@ public sealed partial class Simulation
         var max = new FixVec2(Fix.FromInt(target.TileX + size), Fix.FromInt(target.TileY + size));
         var best = target.Position;
         Fix bestScore = Fix.MaxValue, bestHome = Fix.MaxValue;
-        // Ties go to the side facing home (shorter trips), never to a scan direction: a fixed scan
-        // order favours one map corner, and the two starts are mirrored.
-        var home = _players[u.Owner].Home ?? target.Position;
+        var home = HomeOf(u.Owner, target.Position);
         for (int y = target.TileY - 1; y <= target.TileY + size; y++)
             for (int x = target.TileX - 1; x <= target.TileX + size; x++)
             {
@@ -503,12 +512,21 @@ public sealed partial class Simulation
 
     private void WalkToWork(Entity u, UnitDef def, Entity target)
     {
-        if (u.Path.Count == 0 && u.RepathCooldown == 0) { RequestPath(u, u.WorkSpot, 0); u.RepathCooldown = ChaseRepathTicks; }
+        if (u.Path.Count == 0 && u.RepathCooldown == 0) { PathToWorkSpot(u, target); u.RepathCooldown = ChaseRepathTicks; }
         if (!FollowPath(u, def, u.WorkSpot)) return;
-        // Arrived as close as the ground allows: work from here if in reach, or else aim at the target itself.
-        if (InRange(u, def.Radius, target, InteractSlack)) u.WorkSpot = u.Position;
-        else if (u.WorkSpot != target.Position) { u.WorkSpot = target.Position; RequestPath(u, target.Position, target.Id); }
+        // Arrived as close as the ground allows: work from here if in reach.
+        if (InRange(u, def.Radius, target, InteractSlack)) { u.WorkSpot = u.Position; return; }
+        // Out of reach: pick a spot again, now and then. A tile around may have been freed since
+        // (the tree next to this one just fell), and a worker must never wait forever.
+        if (u.RepathCooldown > 0) return;
+        u.WorkSpot = PickWorkSpot(u, target);
+        PathToWorkSpot(u, target);
+        u.RepathCooldown = ChaseRepathTicks;
     }
+
+    /// <summary>With no free tile around the target, the spot is the target itself: path into its footprint.</summary>
+    private void PathToWorkSpot(Entity u, Entity target) =>
+        RequestPath(u, u.WorkSpot, u.WorkSpot == target.Position ? target.Id : 0);
 
     // Geometry -----------------------------------------------------------------------------------------
 

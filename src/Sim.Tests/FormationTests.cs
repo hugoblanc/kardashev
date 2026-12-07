@@ -11,7 +11,7 @@ namespace Kardashev.Sim.Tests;
 public class FormationTests(ITestOutputHelper output)
 {
     /// <summary>Centre of a fully walkable square of the given half size, scanning from the map centre.</summary>
-    private static (int X, int Y) OpenArea(Simulation sim, int half)
+    internal static (int X, int Y) OpenArea(Simulation sim, int half)
     {
         int c = sim.Map.Width / 2;
         for (int r = 0; r < c - half; r++)
@@ -110,5 +110,33 @@ public class FormationTests(ITestOutputHelper output)
         var goal = FixVec2.TileCenter(ox, oy);
         sim.Step([Command.Move(0, [w.Id], goal)]);
         Assert.Equal(goal, w.TargetPos);
+    }
+
+    [Fact]
+    public void No_slot_on_the_far_side_of_a_wall()
+    {
+        var sim = TestUtil.NewMatch();
+        var (ox, oy) = OpenArea(sim, 6);
+        // A wall of rock one tile past the goal, across the whole formation.
+        for (int y = oy - 6; y <= oy + 6; y++) sim.Map.SetTerrain(ox + 1, y, World.Terrain.Rock);
+        var squad = SpawnSquad(sim, "infantry", 12, FixVec2.TileCenter(ox - 6, oy));
+        sim.Step([Command.Move(0, squad.Select(u => u.Id).ToArray(), FixVec2.TileCenter(ox, oy))]);
+        Assert.All(squad, u => Assert.True(u.TargetPos.TileX <= ox, $"slot {u.TargetPos} behind the wall"));
+        Assert.Equal(12, squad.Select(u => u.TargetPos).Distinct().Count());
+    }
+
+    [Fact]
+    public void Repeated_ids_count_once()
+    {
+        var sim = TestUtil.NewMatch();
+        var (ox, oy) = OpenArea(sim, 6);
+        var squad = SpawnSquad(sim, "infantry", 2, FixVec2.TileCenter(ox - 6, oy));
+        var ids = Enumerable.Repeat(squad[0].Id, 30000).Append(squad[1].Id).ToArray();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        sim.Step([Command.Move(0, ids, FixVec2.TileCenter(ox, oy))]);
+        Assert.True(watch.ElapsedMilliseconds < 2000, $"{watch.ElapsedMilliseconds} ms");
+        // Two units, two slots on either side of the goal, as for a clean order.
+        Assert.NotEqual(squad[0].TargetPos, squad[1].TargetPos);
+        Assert.True(FixVec2.Distance(squad[0].TargetPos + squad[1].TargetPos, FixVec2.TileCenter(ox, oy) * Fix.FromInt(2)) < Fix.Cents(5));
     }
 }

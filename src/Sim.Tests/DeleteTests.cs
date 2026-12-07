@@ -16,7 +16,6 @@ public class DeleteTests
         int housing = sim.Content.Buildings.IndexOf("housing");
         sim.Step([Command.Build(0, [w.Id], housing, hq.TileX + 7, hq.TileY)]);
         var site = sim.Entities.Last(e => e.Kind == EntityKind.Building);
-        var before = (sim.Players[0].Food, sim.Players[0].Materials, sim.Players[0].Credits);
         int pop = sim.Players[0].PopUsed;
 
         sim.Step([Command.Delete(0, [w.Id, site.Id])]);
@@ -26,7 +25,12 @@ public class DeleteTests
         Assert.Null(sim.Get(site.Id));
         Assert.True(sim.Map.IsWalkable(site.TileX, site.TileY), "the site's ground is freed");
         Assert.Equal(pop - 1, sim.Players[0].PopUsed);
-        Assert.True(sim.Players[0].Materials <= before.Materials + Math.Fix.One, "no refund");
+        // A twin match without the deletion ends the tick with exactly the same stock: nothing refunded.
+        var twin = TestUtil.NewMatch();
+        twin.Step([Command.Build(0, [w.Id], housing, hq.TileX + 7, hq.TileY)]);
+        twin.Step([]);
+        Assert.Equal((twin.Players[0].Food, twin.Players[0].Materials, twin.Players[0].Credits),
+                     (sim.Players[0].Food, sim.Players[0].Materials, sim.Players[0].Credits));
     }
 
     [Fact]
