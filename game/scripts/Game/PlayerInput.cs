@@ -34,6 +34,9 @@ public sealed partial class PlayerInput : Node
     public Func<Key, bool>? SlotInUse { get; set; }
     public event Action<string>? Message;
     public event Action? HelpToggled;
+    public event Action? GovernmentToggled;
+    /// <summary>Escape first closes an open panel (the HUD answers true), then cancels the mode or the selection.</summary>
+    public Func<bool>? CloseOverlay { get; set; }
     /// <summary>Where the last attack on the player happened, set by the HUD.</summary>
     public Vector3? LastAlert { get; set; }
     public IReadOnlyDictionary<int, List<int>> Groups => _groups;
@@ -121,6 +124,21 @@ public sealed partial class PlayerInput : Node
     public void Train(int building, int unitDef) => _driver.Submit(Command.Train(_player, building, unitDef));
     public void CancelTrain(int building) => _driver.Submit(Command.CancelTrain(_player, building));
     public void CancelTrainAt(int building, int slot) => _driver.Submit(Command.CancelTrainAt(_player, building, slot));
+    public void Research(int building, int tech) => _driver.Submit(Command.Research(_player, building, tech));
+    public void CancelResearch(int building) => _driver.Submit(Command.CancelResearch(_player, building));
+    public void StartPlanetaryProject(int spaceport) => _driver.Submit(Command.StartPlanetaryProject(_player, spaceport));
+
+    /// <summary>
+    /// Cancels the research at <paramref name="slot"/> of the queue (refunded). The simulation only cancels the last
+    /// one, so the tail is cancelled and queued again in the same tick: the refund pays it back, the order is kept.
+    /// </summary>
+    public void CancelResearchAt(int building, int slot)
+    {
+        if (_sim.Get(building) is not { } b || slot < 0 || slot >= b.ResearchQueue.Count) return;
+        var tail = b.ResearchQueue.Skip(slot + 1).ToList();
+        for (int i = slot; i < b.ResearchQueue.Count; i++) CancelResearch(building);
+        foreach (int tech in tail) Research(building, tech);
+    }
 
     public void Select(IEnumerable<int> ids, bool add = false)
     {
@@ -259,6 +277,7 @@ public sealed partial class PlayerInput : Node
         bool ctrl = key.CtrlPressed || key.MetaPressed;
         if (code == Key.Escape)
         {
+            if (CloseOverlay?.Invoke() == true) return true;
             if (Mode != InputMode.Normal) CancelMode(); else Selection.Clear();
             return true;
         }
@@ -281,6 +300,7 @@ public sealed partial class PlayerInput : Node
             case Key.Backspace: _camera.BackToPreviousView(); return true;
             case Key.F1: HelpToggled?.Invoke(); return true;
             case Key.F3 or Key.Pause: TogglePause(); return true;
+            case Key.F4: GovernmentToggled?.Invoke(); return true;
             case Key.Plus or Key.KpAdd: ChangeSpeed(+1); return true;
             case Key.KpSubtract: ChangeSpeed(-1); return true;
         }

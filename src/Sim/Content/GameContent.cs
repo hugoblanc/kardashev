@@ -26,9 +26,10 @@ public sealed partial class GameContent
     private static Fix TilesPerSecond(int hundredths) => Fix.Ratio(hundredths, 100 * TicksPerSecond);
     private static int Seconds(int s) => s * TicksPerSecond;
 
-    public static GameContent CreateDefault()
+    /// <param name="startingResources">Other starting stocks for both players (client test matches, --rich); null keeps the default.</param>
+    public static GameContent CreateDefault(Cost? startingResources = null)
     {
-        var c = new GameContent();
+        var c = startingResources is { } stocks ? new GameContent { StartingResources = stocks } : new GameContent();
 
         // Units -------------------------------------------------------------------------
         c.Add(new UnitDef

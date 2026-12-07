@@ -56,6 +56,7 @@ public static class UiTheme
             t.SetColor("font_disabled_color", "Button", new Color(0.45f, 0.5f, 0.55f));
 
             var tip = Panel();
+            tip.BgColor = new Color(PanelBg, 0.97f); // tooltips often open over the HUD's own text
             tip.ContentMarginLeft = tip.ContentMarginRight = 10;
             tip.ContentMarginTop = tip.ContentMarginBottom = 8;
             t.SetStylebox("panel", "TooltipPanel", tip);

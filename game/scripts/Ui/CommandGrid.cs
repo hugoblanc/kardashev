@@ -31,6 +31,9 @@ public static class CommandGrid
     public const int StopSlot = 13;
     public const int PatrolSlot = 14;
     public const int CancelTrainSlot = 10;
+    public const int CancelResearchSlot = 9;
+    /// <summary>The Planetary project button of the spaceport, after its two research slots.</summary>
+    public const int PlanetarySlot = 2;
 
     /// <summary>Building or unit key -> slot. Economy and energy on row 1, the rest on row 2; trained units from the first slot.</summary>
     public static readonly Dictionary<string, int> SlotOf = new()
@@ -38,6 +41,13 @@ public static class CommandGrid
         ["housing"] = 0, ["farm"] = 1, ["mine"] = 2, ["thermal"] = 3, ["solar"] = 4, ["fusion"] = 5,
         ["business"] = 6, ["barracks"] = 7, ["factory"] = 8, ["spaceport"] = 9, ["hq"] = 10,
         ["worker"] = 0, ["infantry"] = 0, ["tank"] = 0, ["drone"] = 1, ["artillery"] = 2,
+    };
+
+    /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>
+    public static readonly Dictionary<string, int> TechSlotOf = new()
+    {
+        ["solar_learning"] = 1, ["fracking"] = 2, ["agroecology"] = 3, ["fertilizers"] = 4, ["fusion"] = 5,
+        ["reusable_launchers"] = 0, ["launch"] = 1,
     };
 
     /// <summary>The key printed on the slot, in the player's keyboard layout.</summary>

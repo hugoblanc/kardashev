@@ -27,6 +27,7 @@ public sealed partial class Main : Node
         "--zoom D                 distance de la caméra\n" +
         "--selftest F.png         joue les contrôles par événements simulés, vérifie, capture et quitte\n" +
         "--foe-resigns-at S       l'IA abandonne à S secondes de jeu (teste l'écran de fin)\n" +
+        "--rich                   les deux joueurs démarrent avec 20 000 de chaque ressource (tests ; implicite avec --selftest, qui retire aussi l'IA adverse)\n" +
         "--gallery CLÉ|all|lineup planche de modèles 3D (avec --screenshot : horloge fixe, image reproductible)\n" +
         "--anim                   ... chaque pose du modèle à quatre instants de son cycle";
 
@@ -112,6 +113,8 @@ public sealed partial class Main : Node
             RevealMap = _args.ContainsKey("reveal"),
             Director = autoplay,
             FoeResignsAt = _args.TryGetValue("foe-resigns-at", out var r) ? double.Parse(r, System.Globalization.CultureInfo.InvariantCulture) : -1,
+            Rich = _args.ContainsKey("rich") || _args.ContainsKey("selftest"),
+            PassiveFoe = _args.ContainsKey("selftest"),
         });
         Swap(match);
         match.Exit += () => CallDeferred(MethodName.ShowMenu);

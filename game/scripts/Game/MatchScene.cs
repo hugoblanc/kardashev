@@ -6,6 +6,7 @@ using Kardashev.Client.Match;
 using Kardashev.Client.Render;
 using Kardashev.Client.Ui;
 using Kardashev.Sim;
+using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 
 namespace Kardashev.Client.Game;
@@ -23,6 +24,12 @@ public sealed record MatchOptions
     public bool Director { get; init; }
     /// <summary>Test hook: the AI resigns at this game second (checks the end screen). Negative = never.</summary>
     public double FoeResignsAt { get; init; } = -1;
+    /// <summary>Test hook (--rich, --selftest): both players start with <see cref="RichStock"/> of each resource. Not in the menu.</summary>
+    public bool Rich { get; init; }
+
+    public const int RichStock = 20000;
+    /// <summary>Test hook (--selftest): no AI on the opposing side, the test drives it with plain commands.</summary>
+    public bool PassiveFoe { get; init; }
 }
 
 /// <summary>One match on screen: scene setup, the fixed-step driver, the view, the input and the HUD.</summary>
@@ -46,13 +53,14 @@ public sealed partial class MatchScene : Node3D
     {
         _options = options;
         string foe = options.HumanNation == "usa" ? "china" : "usa";
+        var content = options.Rich ? GameContent.CreateDefault(new Cost(MatchOptions.RichStock, MatchOptions.RichStock, MatchOptions.RichStock)) : null;
         _sim = Simulation.Create(new MatchSetup
         {
             Seed = options.Seed,
             Players = [new PlayerSetup(options.HumanNation, 0), new PlayerSetup(foe, 1)],
-        });
+        }, content);
         Driver = new MatchDriver(_sim, new LocalCommandChannel()) { Speed = options.Speed };
-        Driver.AddBot(BotFactory.CreateBot(options.FoeLevel, 1, seed: options.Seed));
+        if (!options.PassiveFoe) Driver.AddBot(BotFactory.CreateBot(options.FoeLevel, 1, seed: options.Seed));
         if (options.Autoplay) Driver.AddBot(BotFactory.CreateBot(BotLevel.Normal, LocalPlayer, seed: options.Seed));
     }
 

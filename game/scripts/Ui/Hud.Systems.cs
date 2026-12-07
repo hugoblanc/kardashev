@@ -1,0 +1,452 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using Godot;
+using Kardashev.Sim;
+using Kardashev.Sim.Content;
+using Kardashev.Sim.Entities;
+
+namespace Kardashev.Client.Ui;
+
+/// <summary>
+/// The age 1 systems in the HUD: research and launch buttons, the Planetary project, the Government panel,
+/// the countdown banners and the "Prochaine étape" objective. Everything shown is the local player's own
+/// state, except a running Planetary project, which the rules announce to every player.
+/// </summary>
+public sealed partial class Hud
+{
+    private Label _cohesion = null!, _kardashev = null!;
+    private Control _cohesionBox = null!, _kardashevBox = null!;
+    private Button _govButton = null!;
+    private VBoxContainer _topColumn = null!;
+    private GovernmentPanel _government = null!;
+    private PanelContainer _guide = null!;
+    private Label _guideHeader = null!, _guideText = null!, _guideDetail = null!;
+    private GuideStep? _guideStep;
+    private readonly Dictionary<int, (PanelContainer Panel, Label Text, ProgressBar Bar)> _countdowns = new();
+
+    public bool GovernmentVisible => _government.Visible;
+    public GovernmentPanel Government => _government;
+    public Button GovernmentButton => _govButton;
+    public GuideStep? GuideShown => _guideStep;
+    public Control GuideCard => _guide;
+    /// <summary>Countdown banners on screen, by player (read by the self-test).</summary>
+    public IReadOnlyCollection<int> CountdownsShown => _countdowns.Where(c => c.Value.Panel.Visible).Select(c => c.Key).ToList();
+
+    // Top bar ---------------------------------------------------------------------------------------
+
+    private void AddSystemsToTopBar(HBoxContainer row)
+    {
+        (_cohesion, _cohesionBox) = Resource(row, "Cohésion", new Color(0.75f, 0.55f, 1f));
+        row.AddChild(Separator());
+        (_kardashev, _kardashevBox) = Resource(row, "Kardashev", new Color(0.92f, 0.94f, 1f));
+        row.AddChild(Separator());
+    }
+
+    /// <summary>Top left, under the bar, facing the objective card: always in sight, never in the way.</summary>
+    private void BuildGovernmentButton()
+    {
+        _govButton = new Button { Text = "Gouvernement (F4)", FocusMode = FocusModeEnum.None, TooltipText = "Décrets, génie, cohésion, indice Kardashev et Projet planétaire (F4)" };
+        _govButton.AddThemeFontSizeOverride("font_size", 14);
+        _govButton.SetAnchorsPreset(LayoutPreset.TopLeft);
+        _govButton.OffsetLeft = 12;
+        _govButton.OffsetTop = 50;
+        _govButton.CustomMinimumSize = new Vector2(0, 36);
+        _govButton.Pressed += ToggleGovernment;
+        AddChild(_govButton);
+    }
+
+    private void UpdateSystemsTopBar()
+    {
+        var me = _sim.Players[_player];
+        int c = SystemsInfo.Cohesion(me), t = SystemsInfo.CohesionTarget(me);
+        _cohesion.Text = t == c ? c.ToString() : $"{c} {(t > c ? "↗" : "↘")} {t}";
+        _cohesion.AddThemeColorOverride("font_color", SystemsInfo.CohesionColor(_sim, c));
+        _kardashev.Text = SystemsInfo.Kardashev(_sim, _player);
+        // The genius waits for the player: the button says so.
+        bool genius = _sim.GeniusCanBeHosted(_player);
+        _govButton.Text = genius ? "Gouvernement (F4) : génie prêt !" : "Gouvernement (F4)";
+        _govButton.AddThemeColorOverride("font_color", genius ? UiTheme.Credits : UiTheme.Text);
+    }
+
+    private string CohesionTip()
+    {
+        var me = _sim.Players[_player];
+        var sources = string.Join(", ", SystemsInfo.CohesionSources(_sim, _player).Select(s => $"{s.Source} {(s.Source == "Base" ? s.Points.ToString() : Texts.Signed(s.Points))}"));
+        return "Cohésion nationale (0 à 100)\n" +
+               $"Actuelle {SystemsInfo.Cohesion(me)}, cible {SystemsInfo.CohesionTarget(me)} : elle s'en approche de {_sim.Content.Rules.CohesionPointsPerMinute} points par minute.\n" +
+               $"Cible = {sources}.\n" +
+               SystemsInfo.CohesionEffect(_sim, _player) + "\n" +
+               "Sous 30 : grèves et fuite des cerveaux (génie bloqué). Sous 15 : émeutes.\nDécrets dans Gouvernement (F4).";
+    }
+
+    private string KardashevTip()
+    {
+        var me = _sim.Players[_player];
+        var rules = _sim.Content.Rules;
+        return "Indice Kardashev (échelle de la civilisation)\n" +
+               $"Calculé sur les MW produits (formule de Sagan) : {me.EnergyProduced} MW donnent {SystemsInfo.Kardashev(_sim, _player)}.\n" +
+               $"{rules.RequiredMegawatts} MW donnent 0,80 : requis pour le Projet planétaire, la victoire par le passage au type I.\n" +
+               $"Énergie propre (solaire, fusion) : {me.CleanEnergyPercent} %. À {rules.TransitionCleanPercent} %, le projet coûte {Texts.CostText(rules.TransitionCost)} au lieu de {Texts.CostText(rules.PowerCost)}.";
+    }
+
+    // Overlays: countdowns, pause, government, guide ---------------------------------------------------
+
+    /// <summary>Banners and the Government panel stack under the top bar, so they never overlap each other.</summary>
+    private void BuildTopColumn()
+    {
+        _topColumn = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        _topColumn.SetAnchorsPreset(LayoutPreset.TopWide);
+        _topColumn.OffsetTop = 50;
+        _topColumn.AddThemeConstantOverride("separation", 8);
+        AddChild(_topColumn);
+    }
+
+    private void BuildGovernment(IconFactory icons)
+    {
+        _government = new GovernmentPanel(_sim, _driver, icons, _player) { Visible = false, SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        _government.CloseRequested += ToggleGovernment;
+        _topColumn.AddChild(_government);
+    }
+
+    public void ToggleGovernment()
+    {
+        _government.Visible = !_government.Visible;
+        if (_government.Visible && _help != null) _help.Visible = false;
+        if (_government.Visible) _government.Refresh();
+    }
+
+    private bool CloseOverlay()
+    {
+        if (_government.Visible) { _government.Visible = false; return true; }
+        if (_help is { Visible: true }) { _help.Visible = false; return true; }
+        return false;
+    }
+
+    /// <summary>The discreet objective card in the top right corner. A click goes where the step is done.</summary>
+    private void BuildGuide()
+    {
+        _guide = new PanelContainer { MouseFilter = MouseFilterEnum.Stop, MouseDefaultCursorShape = CursorShape.PointingHand, CustomMinimumSize = new Vector2(330, 0) };
+        _guide.SetAnchorsPreset(LayoutPreset.TopRight);
+        _guide.GrowHorizontal = GrowDirection.Begin;
+        _guide.OffsetRight = -12;
+        _guide.OffsetLeft = -12 - 330;
+        _guide.OffsetTop = 50;
+        var st = UiTheme.Panel(8);
+        st.BgColor = new Color(UiTheme.PanelBg, 0.78f);
+        st.ContentMarginLeft = st.ContentMarginRight = 12;
+        st.ContentMarginTop = st.ContentMarginBottom = 8;
+        _guide.AddThemeStyleboxOverride("panel", st);
+        var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        col.AddThemeConstantOverride("separation", 2);
+        _guide.AddChild(col);
+        _guideHeader = UiTheme.Label("", 11, UiTheme.Accent, true);
+        col.AddChild(_guideHeader);
+        _guideText = UiTheme.Label("", 14, UiTheme.Text, true);
+        _guideText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        col.AddChild(_guideText);
+        _guideDetail = UiTheme.Label("", 12, UiTheme.TextDim);
+        _guideDetail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        col.AddChild(_guideDetail);
+        foreach (var l in new[] { _guideHeader, _guideText, _guideDetail }) l.MouseFilter = MouseFilterEnum.Ignore;
+        _guide.GuiInput += ev =>
+        {
+            if (ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) FollowGuide();
+        };
+        AddChild(_guide);
+    }
+
+    private void UpdateGuide()
+    {
+        _guideStep = ProgressionGuide.Next(_sim, _player);
+        _guide.Visible = _guideStep != null && !_government.Visible && _endScreen == null;
+        if (_guideStep is not { } s) return;
+        _guideHeader.Text = $"PROCHAINE ÉTAPE   ·   Projet planétaire {s.Done}/{s.Total}";
+        _guideText.Text = s.Text;
+        _guideDetail.Text = s.Detail;
+        _guide.TooltipText = s.Action switch
+        {
+            GuideAction.Build => "Clic : choisir un ouvrier et poser le bâtiment",
+            GuideAction.SelectBuilding => "Clic : sélectionner le bâtiment",
+            GuideAction.OpenGovernment => "Clic : ouvrir le Gouvernement (F4)",
+            _ => "",
+        };
+        // A wrapped label keeps its old height until the next layout: shrink the card to its content.
+        _guide.ResetSize();
+        _guide.OffsetLeft = _guide.OffsetRight - 330;
+    }
+
+    private void FollowGuide()
+    {
+        if (_guideStep is not { } s) return;
+        switch (s.Action)
+        {
+            case GuideAction.OpenGovernment:
+                if (!_government.Visible) ToggleGovernment();
+                break;
+            case GuideAction.SelectBuilding when s.Key != null:
+                if (SystemsInfo.OwnBuilding(_sim, _player, s.Key, complete: false) is { } b) { _input.Select(new[] { b.Id }); _input.CenterOnSelection(); }
+                break;
+            case GuideAction.Build when s.Key != null:
+                var workers = _input.IdleWorkers();
+                var worker = workers.FirstOrDefault() ?? _sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == _player && _input.IsWorker(e));
+                if (worker == null) { ShowMessage("Aucun ouvrier : formez-en au Centre de gouvernement"); break; }
+                _input.Select(new[] { worker.Id });
+                _input.CenterOnSelection();
+                var def = _sim.Content.Buildings[s.Key];
+                if (_sim.MeetsRequirements(_player, def)) _input.StartBuild(def.Index);
+                break;
+        }
+    }
+
+    /// <summary>One banner per running Planetary project: ours in the accent colour, an opponent's in red.</summary>
+    private void UpdateCountdowns()
+    {
+        foreach (var p in _sim.Players)
+        {
+            bool active = p.PlanetaryActive && !_sim.IsOver;
+            if (!_countdowns.TryGetValue(p.Index, out var c))
+            {
+                if (!active) continue;
+                c = CountdownBanner(p.Index);
+                _countdowns[p.Index] = c;
+            }
+            // The open panel takes the room under the bar: it shows the countdown in its own header instead.
+            c.Panel.Visible = active && !_government.Visible;
+            if (!active) continue;
+            string remaining = SystemsInfo.Clock(_sim.PlanetaryTicksRemaining(p.Index));
+            c.Text.Text = p.Index == _player
+                ? $"Projet planétaire en cours : victoire dans {remaining}. Défendez votre Centre spatial !"
+                : $"ALERTE : l'adversaire ({Texts.Nation(p.Nation)}) achève son Projet planétaire dans {remaining}. Détruisez son Centre spatial !";
+            c.Bar.Value = _sim.PlanetaryProgressPercent(p.Index);
+        }
+        var alerts = _sim.Players.Where(p => p.PlanetaryActive && !_sim.IsOver).Select(p => _countdowns[p.Index].Text.Text).ToList();
+        _government.SetAlert(alerts.Count == 0 ? "" : alerts[^1], alerts.Count > 0 && _sim.Players.Any(p => p.PlanetaryActive && p.Index != _player));
+    }
+
+    private (PanelContainer, Label, ProgressBar) CountdownBanner(int player)
+    {
+        bool mine = player == _player;
+        var color = mine ? UiTheme.Accent : UiTheme.Warning;
+        var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ShrinkCenter, CustomMinimumSize = new Vector2(720, 0) };
+        var st = UiTheme.Panel(8);
+        st.BorderColor = new Color(color, 0.8f);
+        st.SetBorderWidthAll(2);
+        st.ContentMarginLeft = st.ContentMarginRight = 18;
+        panel.AddThemeStyleboxOverride("panel", st);
+        var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        col.AddThemeConstantOverride("separation", 5);
+        panel.AddChild(col);
+        var text = UiTheme.Label("", 15, mine ? UiTheme.Text : new Color(1f, 0.8f, 0.75f), true);
+        text.HorizontalAlignment = HorizontalAlignment.Center;
+        col.AddChild(text);
+        var bar = Bar(color, 0);
+        bar.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        col.AddChild(bar);
+        _topColumn.AddChild(panel);
+        _topColumn.MoveChild(panel, 0);
+        return (panel, text, bar);
+    }
+
+    private void UpdateSystemsUi()
+    {
+        UpdateSystemsTopBar();
+        UpdateCountdowns();
+        UpdateGuide();
+        if (_government.Visible) _government.Refresh();
+    }
+
+    /// <summary>Part of the selection signature: what makes research and planetary buttons appear or change.</summary>
+    private string SystemsSignature()
+    {
+        var me = _sim.Players[_player];
+        int researched = Enumerable.Range(0, _sim.Content.Techs.Count).Count(me.HasTech);
+        return $"|t{researched}l{me.Launches}p{(int)me.PlanetaryPath}{(int)_sim.PlanetaryPathFor(_player)}";
+    }
+
+    // Research and launch buttons ---------------------------------------------------------------------
+
+    /// <summary>Research of the selected buildings (all of one type), the Planetary project at the spaceport, and cancel.</summary>
+    private void AddResearchButtons(CommandButton?[] grid, List<Entity> buildings)
+    {
+        var bdef = _sim.BuildingDef(buildings[0]);
+        var me = _sim.Players[_player];
+        foreach (var t in _sim.Content.Techs.All.Where(t => t.Building == bdef.Key))
+        {
+            var tech = t;
+            if (!CommandGrid.TechSlotOf.TryGetValue(tech.Key, out int slot) || grid[slot] != null) continue;
+            if (!tech.Repeatable && me.HasTech(tech.Index)) continue; // done: off the grid, like in the classics
+            var art = tech.IsLaunch ? new VectorIcon(VectorGlyph.Rocket) : null;
+            var icon = tech.IsLaunch ? null : _icons.Get(SystemsInfo.IconKey(tech), _player);
+            grid[slot] = new CommandButton(icon, "", slot, ShortCost(_sim.TechCost(_player, tech)), tech.Name, _ => ResearchFrom(buildings, tech), art: art,
+                stripe: tech.Tag == EthicsTag.Neutral ? UiTheme.Accent : SystemsInfo.TagColor(tech.Tag))
+            {
+                Blocker = () => ResearchBlocker(buildings, tech),
+                TooltipSource = () => ResearchTooltip(buildings, tech, slot),
+                Badge = tech.IsLaunch ? () => $"{me.Launches}/{_sim.Content.Rules.RequiredLaunches}" : null,
+            };
+        }
+        if (bdef.Key == _sim.Content.Rules.SpaceportKey) grid[CommandGrid.PlanetarySlot] = PlanetaryButton(buildings);
+        if (buildings.Count == 1 && buildings[0].ResearchQueue.Count > 0)
+        {
+            var b = buildings[0];
+            grid[CommandGrid.CancelResearchSlot] = new CommandButton(null, "✕", CommandGrid.CancelResearchSlot, "",
+                $"Annuler la dernière recherche de la file, remboursée ({CommandGrid.Label(CommandGrid.CancelResearchSlot)})", _ => _input.CancelResearch(b.Id));
+        }
+    }
+
+    /// <summary>Null when one of the buildings can queue it; else the reason, worded for the player.</summary>
+    private string? ResearchBlocker(List<Entity> buildings, TechDef tech)
+    {
+        if (!tech.Repeatable && SystemsInfo.QueuedCount(_sim, _player, tech.Index) > 0) return "Recherche déjà en cours";
+        string? first = null;
+        foreach (var b in buildings)
+        {
+            var reason = _sim.ResearchBlocker(_player, b, tech);
+            if (reason == null) return null;
+            first ??= reason;
+        }
+        if (first == "Bâtiment indisponible" && buildings.All(b => !b.IsComplete)) return "Bâtiment en construction";
+        if (first == "Ressources insuffisantes") return $"Ressources insuffisantes : {SystemsInfo.Missing(_sim.Players[_player], _sim.TechCost(_player, tech))}";
+        return first;
+    }
+
+    /// <summary>Queues in the building with the shortest research queue that accepts it.</summary>
+    private void ResearchFrom(List<Entity> buildings, TechDef tech)
+    {
+        var target = buildings.Where(b => _sim.ResearchBlocker(_player, b, tech) == null).OrderBy(b => b.ResearchQueue.Count).FirstOrDefault();
+        if (target != null) _input.Research(target.Id, tech.Index);
+    }
+
+    private string ResearchTooltip(List<Entity> buildings, TechDef tech, int slot)
+    {
+        var sb = new StringBuilder();
+        var rules = _sim.Content.Rules;
+        sb.Append(tech.Name).Append("   (touche ").Append(CommandGrid.Label(slot)).Append(")\n");
+        if (!tech.IsLaunch) sb.Append(SystemsInfo.TagText(tech.Tag)).Append(" : ");
+        sb.Append(tech.Description).Append('\n');
+        sb.Append("Coût : ").Append(Texts.CostText(_sim.TechCost(_player, tech))).Append("   Durée : ").Append(SystemsInfo.Seconds(tech.ResearchTicks)).Append('\n');
+        if (tech.IsLaunch)
+            sb.Append($"Satellites en orbite : {_sim.Players[_player].Launches}/{rules.RequiredLaunches} requis pour le Projet planétaire.\n");
+        if (tech.Key == rules.RequiredTech) sb.Append("Requise pour le Projet planétaire.\n");
+        if (SystemsInfo.Researching(_sim, _player, tech.Index) is { } r) sb.Append($"En cours : {(int)(r.Progress * 100)} %\n");
+        var blocker = ResearchBlocker(buildings, tech);
+        sb.Append(blocker != null ? $"Impossible : {blocker}" : "Clic : mettre en file (une recherche à la fois par bâtiment, file de 5).");
+        return sb.ToString();
+    }
+
+    private CommandButton PlanetaryButton(List<Entity> spaceports)
+    {
+        int slot = CommandGrid.PlanetarySlot;
+        var cost = _sim.PlanetaryCost(_player, _sim.PlanetaryPathFor(_player));
+        return new CommandButton(null, "", slot, ShortCost(cost), "Projet planétaire", _ => StartPlanetary(spaceports), art: new VectorIcon(VectorGlyph.Planet))
+        {
+            Blocker = PlanetaryButtonBlocker,
+            TooltipSource = () => PlanetaryTooltip(slot),
+        };
+    }
+
+    /// <summary>The first missing prerequisite (<see cref="Simulation.PlanetaryBlocker"/>), then the cost.</summary>
+    public string? PlanetaryButtonBlocker()
+    {
+        if (_sim.PlanetaryBlocker(_player) is { } blocker) return blocker;
+        var cost = _sim.PlanetaryCost(_player, _sim.PlanetaryPathFor(_player));
+        string missing = SystemsInfo.Missing(_sim.Players[_player], cost);
+        return missing.Length > 0 ? $"Ressources insuffisantes : {missing}" : null;
+    }
+
+    private void StartPlanetary(List<Entity> spaceports)
+    {
+        if (spaceports.FirstOrDefault(b => b.IsComplete) is { } port) _input.StartPlanetaryProject(port.Id);
+    }
+
+    private string PlanetaryTooltip(int slot)
+    {
+        var sb = new StringBuilder();
+        sb.Append("Projet planétaire   (touche ").Append(CommandGrid.Label(slot)).Append(")\n");
+        sb.Append("Victoire : le pays passe au type I de Kardashev au bout de 3 minutes.\n");
+        foreach (var item in SystemsInfo.PlanetaryChecklist(_sim, _player))
+            sb.Append(item.Done ? "  ✓ " : "  ✗ ").Append(item.Label).Append(item.Done || item.Progress.Length == 0 ? "" : $"   ({item.Progress})").Append('\n');
+        sb.Append(GovernmentPanel.PlanetaryStatus(_sim, _player));
+        if (PlanetaryButtonBlocker() is { } b && b.StartsWith("Ressources")) sb.Append('\n').Append(b);
+        return sb.ToString();
+    }
+
+    // Info panel: research queue and planetary checklist ---------------------------------------------
+
+    /// <summary>The checklist on one line, ticks in green, missing items in red, for the spaceport's panel.</summary>
+    private string ChecklistBbcode()
+    {
+        string good = UiTheme.Good.ToHtml(false), bad = UiTheme.Warning.ToHtml(false);
+        return string.Join("    ", SystemsInfo.PlanetaryChecklist(_sim, _player).Select(i =>
+            i.Done ? $"[color=#{good}]✓ {i.Short}[/color]" : $"[color=#{bad}]✗ {i.Short}{(i.Progress.Length > 0 ? " " + i.Progress.Replace("jauge ", "") : "")}[/color]"));
+    }
+
+    private (Texture2D? Icon, Control? Art) TechArt(int techIndex)
+    {
+        var tech = _sim.Content.Techs[techIndex];
+        return tech.IsLaunch ? (null, new VectorIcon(VectorGlyph.Rocket)) : (_icons.Get(SystemsInfo.IconKey(tech), _player), null);
+    }
+
+    // Events -----------------------------------------------------------------------------------------
+
+    private void HandleSystemsEvent(SimEvent ev)
+    {
+        bool mine = ev.B == _player;
+        switch (ev.Type)
+        {
+            case SimEventType.ResearchCompleted when mine:
+                ShowMessage($"Recherche terminée : {_sim.Content.Techs[ev.C].Name}", 0);
+                break;
+            case SimEventType.SatelliteLaunched when mine:
+                ShowMessage($"Satellite en orbite : {ev.C}/{_sim.Content.Rules.RequiredLaunches}", 0);
+                break;
+            case SimEventType.GeniusReady when mine:
+                ShowMessage($"Votre génie {_sim.GeniusOf(_player)?.Name} est prêt : Gouvernement (F4) pour l'accueillir", 0, ToggleGovernment);
+                break;
+            case SimEventType.GeniusArrived when mine:
+                ShowMessage($"{_sim.Content.Geniuses[ev.C].Name} rejoint votre pays", 0);
+                break;
+            case SimEventType.Strike when mine:
+                if (_sim.Get(ev.A) is { } struck) ShowMessage($"Grève : {_sim.BuildingDef(struck).Name} à l'arrêt 30 s", 0, null, UiTheme.Warning);
+                break;
+            case SimEventType.RiotsStarted when mine:
+                ShowMessage("Émeutes : plus aucune unité ne sort. Remontez la Cohésion (F4)", 0, ToggleGovernment, UiTheme.Warning);
+                break;
+            case SimEventType.RiotsEnded when mine:
+                ShowMessage("Fin des émeutes", 0);
+                break;
+            case SimEventType.Flood when mine:
+                ShowMessage("Inondation : un bâtiment a été détruit", 0, null, UiTheme.Warning);
+                break;
+            case SimEventType.ClimateTierCrossed:
+                var tier = _sim.Content.ClimateTiers[ev.C];
+                ShowMessage($"Climat : palier franchi, {tier.Name}. {tier.Description}", 0, null, new Color(1f, 0.75f, 0.4f));
+                break;
+            case SimEventType.PlanetaryProjectStarted:
+                if (mine) { ShowMessage("Projet planétaire lancé : tenez 3 minutes", 0); break; }
+                if (_sim.AreEnemies(_player, ev.B)) ForeignProjectAlert(ev);
+                break;
+            case SimEventType.PlanetaryProjectCancelled:
+                ShowMessage(mine ? "Centre spatial détruit : Projet planétaire annulé" : "Projet planétaire adverse annulé : son Centre spatial est tombé", 0, null, mine ? UiTheme.Warning : UiTheme.Good);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// An opponent started its Planetary project. The rules warn every player so they can destroy the spaceport,
+    /// so the alert points at it, as Age of Empires reveals a Wonder.
+    /// </summary>
+    private void ForeignProjectAlert(SimEvent ev)
+    {
+        string nation = Texts.Nation(_sim.Players[ev.B].Nation);
+        if (_sim.Get(ev.A) is { } port)
+        {
+            var at = SimBridge.ToWorld(port.Position);
+            _minimap.Ping(at);
+            _input.LastAlert = at;
+        }
+        ShowMessage($"ALERTE : l'adversaire ({nation}) lance son Projet planétaire. Clic ou Origine : son Centre spatial", 0, () => _input.JumpToLastAlert(), UiTheme.Warning);
+    }
+}

@@ -1,0 +1,177 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Kardashev.Sim;
+using Kardashev.Sim.Content;
+using Kardashev.Sim.Entities;
+
+namespace Kardashev.Client.Ui;
+
+/// <summary>One prerequisite of the Planetary project, as the player sees it.</summary>
+/// <param name="Short">A few words, for the one-line checklist of the spaceport panel.</param>
+public readonly record struct Requirement(string Label, string Short, bool Done, string Progress);
+
+/// <summary>
+/// Read-only views of the age 1 systems for the HUD: research state, planetary checklist, cohesion sources.
+/// Only ever about the local player, except what the rules make public (a running Planetary project).
+/// </summary>
+public static class SystemsInfo
+{
+    public static string TagText(EthicsTag tag) => tag switch
+    {
+        EthicsTag.Virtuous => "Vertueux",
+        EthicsTag.Predatory => "Prédateur",
+        _ => "Neutre",
+    };
+
+    public static Color TagColor(EthicsTag tag) => tag switch
+    {
+        EthicsTag.Virtuous => UiTheme.Good,
+        EthicsTag.Predatory => UiTheme.Warning,
+        _ => UiTheme.TextDim,
+    };
+
+    /// <summary>Building whose model stands for a technology in the HUD.</summary>
+    public static string IconKey(TechDef tech) => tech.Key switch
+    {
+        "solar_learning" => "solar",
+        "fracking" => "thermal",
+        "agroecology" or "fertilizers" => "farm",
+        "fusion" => "fusion",
+        _ => "spaceport",
+    };
+
+    public static string Seconds(int ticks) => $"{(ticks + Simulation.TicksPerSecond - 1) / Simulation.TicksPerSecond} s";
+
+    public static string Clock(int ticks)
+    {
+        int s = (ticks + Simulation.TicksPerSecond - 1) / Simulation.TicksPerSecond;
+        return $"{s / 60}:{s % 60:00}";
+    }
+
+    public static string Kardashev(Simulation sim, int player) => Texts.Number(SimBridge.ToFloat(sim.KardashevIndex(player)), "0.00");
+
+    public static int Cohesion(PlayerState p) => p.Cohesion.ToIntFloor();
+    public static int CohesionTarget(PlayerState p) => p.CohesionTarget.ToIntFloor();
+
+    /// <summary>What is missing to pay <paramref name="cost"/>, or "" when affordable.</summary>
+    public static string Missing(PlayerState p, Cost cost)
+    {
+        var parts = new List<string>();
+        int food = cost.Food - p.Food.ToIntFloor(), mat = cost.Materials - p.Materials.ToIntFloor(), cr = cost.Credits - p.Credits.ToIntFloor();
+        if (food > 0) parts.Add($"{food} nourriture");
+        if (mat > 0) parts.Add($"{mat} matériaux");
+        if (cr > 0) parts.Add($"{cr} crédits");
+        return parts.Count == 0 ? "" : "il manque " + string.Join(", ", parts);
+    }
+
+    /// <summary>Technologies and launches queued in the player's buildings, in queue order.</summary>
+    public static int QueuedCount(Simulation sim, int player, int tech) =>
+        sim.Entities.Where(e => e.Alive && e.Owner == player && e.Kind == EntityKind.Building).Sum(e => e.ResearchQueue.Count(t => t == tech));
+
+    /// <summary>The own building researching <paramref name="tech"/> first in its queue, with its progress 0..1.</summary>
+    public static (Entity Building, float Progress)? Researching(Simulation sim, int player, int tech)
+    {
+        foreach (var e in sim.Entities)
+            if (e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.ResearchQueue.Count > 0 && e.ResearchQueue[0] == tech)
+                return (e, Mathf.Clamp(SimBridge.ToFloat(e.ResearchProgress) / sim.Content.Techs[tech].ResearchTicks, 0f, 1f));
+        return null;
+    }
+
+    public static Entity? OwnBuilding(Simulation sim, int player, string key, bool complete)
+    {
+        int def = sim.Content.Buildings.IndexOf(key);
+        return sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.DefIndex == def && (!complete || e.IsComplete));
+    }
+
+    /// <summary>The five prerequisites of the Planetary project, in the order the simulation checks them.</summary>
+    public static List<Requirement> PlanetaryChecklist(Simulation sim, int player)
+    {
+        var p = sim.Players[player];
+        var rules = sim.Content.Rules;
+        var tech = sim.Content.Techs[rules.RequiredTech];
+        var genius = sim.GeniusOf(player);
+        int gauge = p.GeniusGauge.ToIntFloor();
+        return
+        [
+            new(sim.Content.Buildings[rules.SpaceportKey].Name, sim.Content.Buildings[rules.SpaceportKey].Name, sim.HasCompletedBuilding(player, rules.SpaceportKey), ""),
+            new(tech.Name, tech.Name, p.HasTech(tech.Index), ""),
+            new(genius == null ? "Génie accueilli" : $"Génie accueilli ({genius.Name})", "Génie", p.GeniusHosted, p.GeniusHosted ? "" : $"jauge {gauge}/{rules.GeniusGaugeMax}"),
+            new($"{rules.RequiredLaunches} lancements de satellites", "Lancements", p.Launches >= rules.RequiredLaunches, $"{System.Math.Min(p.Launches, rules.RequiredLaunches)}/{rules.RequiredLaunches}"),
+            new($"{rules.RequiredMegawatts} MW (indice 0,80)", $"{rules.RequiredMegawatts} MW", p.EnergyProduced >= rules.RequiredMegawatts, $"{p.EnergyProduced}/{rules.RequiredMegawatts}"),
+        ];
+    }
+
+    public static string PathName(PlanetaryPath path) => path == PlanetaryPath.Transition ? "Transition" : "Puissance";
+
+    /// <summary>Where the cohesion target comes from: base, decrees, technologies, genius, climate.</summary>
+    public static List<(string Source, int Points)> CohesionSources(Simulation sim, int player)
+    {
+        var p = sim.Players[player];
+        var c = sim.Content;
+        int decrees = 0, techs = 0, genius = 0, climate = 0;
+        for (int d = 0; d < c.Decrees.Count; d++) decrees += Points(sim, c.Decrees[d].Options[p.DecreeOption(d)].Modifiers, p.DecreeChangedTick(d));
+        for (int t = 0; t < c.Techs.Count; t++) if (p.HasTech(t)) techs += Points(sim, c.Techs[t].Modifiers, p.TechResearchedTick(t));
+        if (sim.GeniusOf(player) is { } g && p.GeniusHosted)
+        {
+            genius += Points(sim, g.Modifiers, p.GeniusHostedTick);
+            if (g.SignatureLaunches > 0 && p.Launches >= g.SignatureLaunches) genius += Points(sim, g.SignatureModifiers, p.GeniusHostedTick);
+        }
+        for (int t = 0; t < sim.ClimateTier; t++) climate += Points(sim, c.ClimateTiers[t].Modifiers, 0);
+        var list = new List<(string, int)> { ("Base", c.Rules.CohesionBase) };
+        if (decrees != 0) list.Add(("Décrets", decrees));
+        if (techs != 0) list.Add(("Technologies", techs));
+        if (genius != 0) list.Add(("Génie", genius));
+        if (climate != 0) list.Add(("Climat", climate));
+        return list;
+    }
+
+    /// <summary>Cohesion target points of a set of modifiers, with their drift since <paramref name="sinceTick"/> (same rule as the simulation).</summary>
+    private static int Points(Simulation sim, Modifier[] modifiers, int sinceTick)
+    {
+        int minutes = System.Math.Max(0, sim.Tick - sinceTick) / (60 * Simulation.TicksPerSecond);
+        int sum = 0;
+        foreach (var m in modifiers)
+        {
+            if (m.Stat != Stat.CohesionTarget) continue;
+            int drift = m.PerMinute * minutes;
+            drift = m.PerMinute < 0 ? System.Math.Max(drift, m.Cap) : System.Math.Min(drift, m.Cap);
+            sum += m.Value + drift;
+        }
+        return sum;
+    }
+
+    /// <summary>What the current cohesion does, in one line.</summary>
+    public static string CohesionEffect(Simulation sim, int player)
+    {
+        var r = sim.Content.Rules;
+        int c = Cohesion(sim.Players[player]);
+        if (c > r.CohesionBonusAbove) return $"Pays uni : production, recherche et collecte +{r.CohesionBonusPercent} %, défense près du Centre de gouvernement +{r.CohesionDefensePercent} %.";
+        if (c < r.RiotsBelow) return "Émeutes : plus aucune unité produite, grèves et fuite des cerveaux.";
+        if (c < r.StrikesBelow) return $"Grèves possibles et fuite des cerveaux (génie bloqué). Production, recherche et collecte -{r.CohesionMalusPercent} %.";
+        if (c < r.CohesionMalusBelow) return $"Pays divisé : production, recherche et collecte -{r.CohesionMalusPercent} %.";
+        return $"Aucun effet entre {r.CohesionMalusBelow} et {r.CohesionBonusAbove}. Au-dessus de {r.CohesionBonusAbove} : bonus de production et de défense.";
+    }
+
+    public static Color CohesionColor(Simulation sim, int value)
+    {
+        var r = sim.Content.Rules;
+        return value > r.CohesionBonusAbove ? UiTheme.Good : value < r.StrikesBelow ? UiTheme.Warning : value < r.CohesionMalusBelow ? new Color(1f, 0.75f, 0.4f) : UiTheme.Text;
+    }
+
+    public static string GeniusCondition(GeniusCondition c) => c switch
+    {
+        Sim.Content.GeniusCondition.HasSpaceport => "avoir un Centre spatial",
+        Sim.Content.GeniusCondition.ThreeRenewableParks => "avoir 3 parcs solaires",
+        _ => "aucune condition",
+    };
+
+    /// <summary>Gauge points per 10 seconds right now (0 under brain drain).</summary>
+    public static int GeniusPointsPer10s(Simulation sim, int player)
+    {
+        if (sim.GeniusBrainDrain(player) || sim.Players[player].GeniusHosted) return 0;
+        int universities = sim.Entities.Count(e => e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.IsComplete
+                                                   && sim.BuildingDef(e).IsHeadquarters && !e.IsOnStrike(sim.Tick));
+        return universities * (sim.GeniusAccelerated(player) ? 2 : 1);
+    }
+}
