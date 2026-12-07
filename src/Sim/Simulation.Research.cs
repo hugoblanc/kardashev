@@ -1,0 +1,74 @@
+using Kardashev.Sim.Commands;
+using Kardashev.Sim.Content;
+using Kardashev.Sim.Entities;
+using Kardashev.Sim.Math;
+
+namespace Kardashev.Sim;
+
+/// <summary>Technologies and satellite launches, queued in a building like units.</summary>
+public sealed partial class Simulation
+{
+    /// <summary>Why a technology cannot be queued right now, or null if it can (for tooltips and bots).</summary>
+    public string? ResearchBlocker(int player, Entity building, TechDef tech)
+    {
+        var p = _players[player];
+        if (building.Owner != player || building.Kind != EntityKind.Building || !building.IsComplete) return "Bâtiment indisponible";
+        if (BuildingDef(building).Key != tech.Building) return "Pas dans ce bâtiment";
+        if (!tech.Repeatable && (p.HasTech(tech.Index) || IsQueuedAnywhere(player, tech.Index))) return "Déjà recherchée";
+        if (building.ResearchQueue.Count >= MaxQueue) return "File pleine";
+        if (!p.CanAfford(TechCost(player, tech))) return "Ressources insuffisantes";
+        return null;
+    }
+
+    private bool IsQueuedAnywhere(int player, int tech)
+    {
+        foreach (var e in _entities)
+            if (e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.ResearchQueue.Contains(tech)) return true;
+        return false;
+    }
+
+    private void ApplyResearch(Command cmd)
+    {
+        var b = OwnBuilding(cmd);
+        if (b == null || cmd.DefIndex < 0 || cmd.DefIndex >= Content.Techs.Count) return;
+        var tech = Content.Techs[cmd.DefIndex];
+        if (ResearchBlocker(cmd.Player, b, tech) != null)
+        {
+            Events.Add(new SimEvent(SimEventType.NotEnoughResources, b.Id, cmd.Player, Tick));
+            return;
+        }
+        _players[cmd.Player].Pay(TechCost(cmd.Player, tech));
+        b.ResearchQueue.Add(tech.Index);
+    }
+
+    private void ApplyCancelResearch(Command cmd)
+    {
+        var b = OwnBuilding(cmd);
+        if (b == null || b.ResearchQueue.Count == 0) return;
+        int last = b.ResearchQueue[^1];
+        b.ResearchQueue.RemoveAt(b.ResearchQueue.Count - 1);
+        if (b.ResearchQueue.Count == 0) b.ResearchProgress = Fix.Zero;
+        _players[cmd.Player].Refund(TechCost(cmd.Player, Content.Techs[last]));
+    }
+
+    /// <summary>Research runs at the grid ratio: an energy deficit slows it like everything else.</summary>
+    private void UpdateResearch(Entity b, PlayerState player)
+    {
+        var tech = Content.Techs[b.ResearchQueue[0]];
+        b.ResearchProgress += player.Scale(Stat.ResearchSpeed, player.EnergyRatio);
+        if (b.ResearchProgress < Fix.FromInt(tech.ResearchTicks)) return;
+
+        b.ResearchQueue.RemoveAt(0);
+        b.ResearchProgress = Fix.Zero;
+        if (tech.IsLaunch)
+        {
+            player.Launches++;
+            Events.Add(new SimEvent(SimEventType.SatelliteLaunched, b.Id, player.Index, Tick, player.Launches));
+            return;
+        }
+        player.TechTicks[tech.Index] = Tick;
+        Events.Add(new SimEvent(SimEventType.ResearchCompleted, b.Id, player.Index, Tick, tech.Index));
+    }
+
+    public bool HasTech(int player, string techKey) => _players[player].HasTech(Content.Techs.IndexOf(techKey));
+}

@@ -1,0 +1,90 @@
+using Kardashev.Sim.Commands;
+using Kardashev.Sim.Entities;
+using Kardashev.Sim.Math;
+
+namespace Kardashev.Sim;
+
+/// <summary>
+/// The Planetary project (passage to Kardashev type I): launched at the Spaceport, it wins the match
+/// after a countdown during which every opponent is warned and can destroy the Spaceport to cancel it.
+/// </summary>
+public sealed partial class Simulation
+{
+    /// <summary>Kardashev index of a player, from its producing MW (see <see cref="KardashevScale"/>).</summary>
+    public Fix KardashevIndex(int player) => KardashevScale.Index(_players[player].EnergyProduced);
+
+    /// <summary>Transition when enough of the grid is clean (cheaper), otherwise Power.</summary>
+    public PlanetaryPath PlanetaryPathFor(int player) =>
+        _players[player].CleanEnergyPercent >= Content.Rules.TransitionCleanPercent ? PlanetaryPath.Transition : PlanetaryPath.Power;
+
+    /// <summary>The first missing prerequisite in French, or null when the project can start (costs aside).</summary>
+    public string? PlanetaryBlocker(int player)
+    {
+        var p = _players[player];
+        var rules = Content.Rules;
+        if (p.PlanetaryActive) return "Projet déjà en cours";
+        if (!HasCompletedBuilding(player, rules.SpaceportKey)) return "Centre spatial requis";
+        if (!HasTech(player, rules.RequiredTech)) return "Lanceurs réutilisables requis";
+        if (!p.GeniusHosted) return "Un génie doit avoir émergé";
+        if (p.Launches < rules.RequiredLaunches) return $"{rules.RequiredLaunches} lancements de satellites requis";
+        if (p.EnergyProduced < rules.RequiredMegawatts) return $"Indice Kardashev 0.80 requis ({rules.RequiredMegawatts} MW)";
+        return null;
+    }
+
+    /// <summary>Progress of the player's project, 0 to 100.</summary>
+    public int PlanetaryProgressPercent(int player) =>
+        _players[player].PlanetaryTicksDone * 100 / Content.Rules.PlanetaryTicks;
+
+    public int PlanetaryTicksRemaining(int player) =>
+        _players[player].PlanetaryActive ? Content.Rules.PlanetaryTicks - _players[player].PlanetaryTicksDone : 0;
+
+    private void ApplyStartPlanetary(Command cmd)
+    {
+        var spaceport = OwnBuilding(cmd);
+        if (spaceport == null || !spaceport.IsComplete || BuildingDef(spaceport).Key != Content.Rules.SpaceportKey) return;
+        if (PlanetaryBlocker(cmd.Player) != null) return;
+        var p = _players[cmd.Player];
+        var path = PlanetaryPathFor(cmd.Player);
+        var cost = PlanetaryCost(cmd.Player, path);
+        if (!p.CanAfford(cost))
+        {
+            Events.Add(new SimEvent(SimEventType.NotEnoughResources, spaceport.Id, cmd.Player, Tick));
+            return;
+        }
+        p.Pay(cost);
+        p.PlanetaryPath = path;
+        p.PlanetarySpaceportId = spaceport.Id;
+        p.PlanetaryTicksDone = 0;
+        Events.Add(new SimEvent(SimEventType.PlanetaryProjectStarted, spaceport.Id, cmd.Player, Tick, (int)path));
+    }
+
+    private void UpdatePlanetary()
+    {
+        foreach (var p in _players)
+        {
+            if (!p.PlanetaryActive || IsOver) continue;
+            var spaceport = Get(p.PlanetarySpaceportId);
+            if (spaceport == null) { CancelPlanetary(p); continue; }
+            if (spaceport.IsOnStrike(Tick)) continue;
+            p.PlanetaryTicksDone++;
+            if (p.PlanetaryTicksDone >= Content.Rules.PlanetaryTicks) CompletePlanetary(p);
+        }
+    }
+
+    private void CancelPlanetary(PlayerState p)
+    {
+        Events.Add(new SimEvent(SimEventType.PlanetaryProjectCancelled, p.PlanetarySpaceportId, p.Index, Tick));
+        p.PlanetaryPath = PlanetaryPath.None;
+        p.PlanetarySpaceportId = 0;
+        p.PlanetaryTicksDone = 0;
+    }
+
+    private void CompletePlanetary(PlayerState p)
+    {
+        Events.Add(new SimEvent(SimEventType.PlanetaryProjectCompleted, p.PlanetarySpaceportId, p.Index, Tick));
+        IsOver = true;
+        WinningTeam = p.Team;
+        Victory = VictoryKind.Planetary;
+        Events.Add(new SimEvent(SimEventType.MatchOver, 0, p.Team, Tick));
+    }
+}

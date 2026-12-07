@@ -24,6 +24,16 @@ public enum CommandType : byte
     SetRally = 8,
     /// <summary>The player concedes the match.</summary>
     Resign = 9,
+    /// <summary>Building Units[0] queues technology or launch DefIndex (index in GameContent.Techs).</summary>
+    Research = 10,
+    /// <summary>Building Units[0] removes the last queued technology (refunded).</summary>
+    CancelResearch = 11,
+    /// <summary>Decree DefIndex switches to option TargetId (0 = status quo).</summary>
+    SetDecree = 12,
+    /// <summary>Pays the hosting cost of the player's genius once the emergence gauge is full.</summary>
+    HostGenius = 13,
+    /// <summary>Spaceport Units[0] starts the Planetary project (the cheapest eligible path).</summary>
+    StartPlanetaryProject = 14,
 }
 
 /// <summary>
@@ -50,6 +60,11 @@ public sealed class Command
     public static Command Stop(int player, int[] units) => new() { Type = CommandType.Stop, Player = player, Units = units };
     public static Command SetRally(int player, int building, FixVec2 pos) => new() { Type = CommandType.SetRally, Player = player, Units = [building], TargetPos = pos };
     public static Command Resign(int player) => new() { Type = CommandType.Resign, Player = player };
+    public static Command Research(int player, int building, int tech) => new() { Type = CommandType.Research, Player = player, Units = [building], DefIndex = tech };
+    public static Command CancelResearch(int player, int building) => new() { Type = CommandType.CancelResearch, Player = player, Units = [building] };
+    public static Command SetDecree(int player, int decree, int option) => new() { Type = CommandType.SetDecree, Player = player, DefIndex = decree, TargetId = option };
+    public static Command HostGenius(int player) => new() { Type = CommandType.HostGenius, Player = player };
+    public static Command StartPlanetaryProject(int player, int spaceport) => new() { Type = CommandType.StartPlanetaryProject, Player = player, Units = [spaceport] };
 
     public void Write(BinaryWriter w)
     {

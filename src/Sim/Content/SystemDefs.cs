@@ -1,0 +1,153 @@
+namespace Kardashev.Sim.Content;
+
+/// <summary>
+/// A number a modifier changes. Unless stated otherwise the value is a percentage added to 100
+/// (-30 means 30% less). Modifiers of the same stat add up.
+/// </summary>
+public enum Stat : byte
+{
+    GatherRate,
+    FarmYield,
+    BusinessIncome,
+    /// <summary>Flat income in hundredths of a credit per second.</summary>
+    CreditsCentiPerSecond,
+    RenewableCost,
+    RenewableOutput,
+    FossilOutput,
+    Emissions,
+    UnitProductionSpeed,
+    ResearchSpeed,
+    BuildSpeed,
+    VehicleUpkeep,
+    LaunchCost,
+    PlanetaryCost,
+    /// <summary>Points added to the cohesion target (flat, not a percentage).</summary>
+    CohesionTarget,
+    /// <summary>Share of the climate farm penalties avoided, in percent.</summary>
+    ClimateFarmResilience,
+}
+
+/// <summary>
+/// Adds <see cref="Value"/> to a stat. With <see cref="PerMinute"/> the value drifts by that amount
+/// each minute since the source became active, capped at <see cref="Cap"/> (soil depletion, social strain).
+/// </summary>
+public readonly record struct Modifier(Stat Stat, int Value, int PerMinute = 0, int Cap = 0);
+
+public enum EthicsTag : byte { Neutral, Virtuous, Predatory }
+
+public enum EnergySource : byte { Grid, Fossil, Renewable, Fusion }
+
+public sealed class TechDef
+{
+    public required string Key { get; init; }
+    public required string Name { get; init; }
+    public required string Description { get; init; }
+    public required Cost Cost { get; init; }
+    public required int ResearchTicks { get; init; }
+    /// <summary>Building key where it is researched ("hq" doubles as the University in the MVP).</summary>
+    public required string Building { get; init; }
+    public EthicsTag Tag { get; init; }
+    public Modifier[] Modifiers { get; init; } = [];
+    /// <summary>A repeatable project (satellite launch) instead of a one-time technology.</summary>
+    public bool Repeatable { get; init; }
+    public bool IsLaunch { get; init; }
+
+    public int Index { get; internal set; }
+}
+
+public sealed class DecreeOption
+{
+    public required string Name { get; init; }
+    public required string Description { get; init; }
+    public EthicsTag Tag { get; init; }
+    public Modifier[] Modifiers { get; init; } = [];
+}
+
+/// <summary>A reversible national law. Option 0 is the status quo, active at the start.</summary>
+public sealed class DecreeDef
+{
+    public required string Key { get; init; }
+    public required string Name { get; init; }
+    public required DecreeOption[] Options { get; init; }
+    public required int CooldownTicks { get; init; }
+
+    public int Index { get; internal set; }
+}
+
+public enum GeniusCondition : byte { None, HasSpaceport, ThreeRenewableParks }
+
+public sealed class GeniusDef
+{
+    public required string Key { get; init; }
+    public required string Name { get; init; }
+    public required string Title { get; init; }
+    public required string Inspiration { get; init; }
+    public required string Description { get; init; }
+    public required Cost HostCost { get; init; }
+    /// <summary>Doubles the emergence speed while true.</summary>
+    public GeniusCondition Accelerator { get; init; }
+    /// <summary>Passive effects while hosted.</summary>
+    public Modifier[] Modifiers { get; init; } = [];
+    /// <summary>Satellite launches needed to complete the genius' signature project (0 = none).</summary>
+    public int SignatureLaunches { get; init; }
+    public Modifier[] SignatureModifiers { get; init; } = [];
+
+    public int Index { get; internal set; }
+}
+
+public sealed class NationDef
+{
+    public required string Key { get; init; }
+    public required string Name { get; init; }
+    public required string Description { get; init; }
+    public Modifier[] Modifiers { get; init; } = [];
+    public int ExtraStartingWorkers { get; init; }
+    public required string Genius { get; init; }
+
+    public int Index { get; internal set; }
+}
+
+/// <summary>Thresholds of the shared climate, in nano-degrees above pre-industrial.</summary>
+public sealed class ClimateTierDef
+{
+    public required string Name { get; init; }
+    public required string Description { get; init; }
+    public required long ThresholdNanoDeg { get; init; }
+    /// <summary>Applied to every player.</summary>
+    public Modifier[] Modifiers { get; init; } = [];
+    /// <summary>Farm yield penalty in percent (positive), reduced by ClimateFarmResilience.</summary>
+    public int FarmPenalty { get; init; }
+    /// <summary>Every this many ticks, one random building per player is destroyed (0 = never).</summary>
+    public int FloodIntervalTicks { get; init; }
+}
+
+/// <summary>Numbers of the cohesion, genius and planetary project rules.</summary>
+public sealed class SystemRules
+{
+    public int CohesionBase { get; init; } = 60;
+    /// <summary>Cohesion moves toward its target by this many points per minute.</summary>
+    public int CohesionPointsPerMinute { get; init; } = 5;
+    public int CohesionBonusAbove { get; init; } = 70;
+    public int CohesionBonusPercent { get; init; } = 10;
+    public int StrikesBelow { get; init; } = 30;
+    public int RiotsBelow { get; init; } = 15;
+    public int StrikeCheckTicks { get; init; } = 10 * GameContent.TicksPerSecond;
+    /// <summary>Strike chance per check = (StrikesBelow - cohesion) * this, in percent.</summary>
+    public int StrikeChancePerPoint { get; init; } = 3;
+    public int StrikeTicks { get; init; } = 20 * GameContent.TicksPerSecond;
+
+    public int GeniusGaugeMax { get; init; } = 100;
+    /// <summary>Gauge points gained per University (the HQ in the MVP) every 10 seconds.</summary>
+    public int GeniusTicksPerPoint { get; init; } = 10 * GameContent.TicksPerSecond;
+    public int GeniusBlockedBelowCohesion { get; init; } = 30;
+
+    public string SpaceportKey { get; init; } = "spaceport";
+    public string RequiredTech { get; init; } = "reusable_launchers";
+    public int RequiredLaunches { get; init; } = 3;
+    /// <summary>Kardashev index 0.80 (see KardashevScale).</summary>
+    public int RequiredMegawatts { get; init; } = 400;
+    public int TransitionCleanPercent { get; init; } = 70;
+    public Cost TransitionCost { get; init; } = new(0, 1500, 1500);
+    public Cost PowerCost { get; init; } = new(0, 2500, 2500);
+    public int PlanetaryTicks { get; init; } = 180 * GameContent.TicksPerSecond;
+}

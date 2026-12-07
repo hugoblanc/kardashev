@@ -57,6 +57,9 @@ public sealed partial class Simulation
             case CommandType.Resign:
                 Defeat(cmd.Player);
                 break;
+            default:
+                ApplySystemsCommand(cmd);
+                break;
         }
     }
 
@@ -143,7 +146,8 @@ public sealed partial class Simulation
         if (cmd.DefIndex < 0 || cmd.DefIndex >= Content.Buildings.Count) return;
         var def = Content.Buildings[cmd.DefIndex];
         var player = _players[cmd.Player];
-        if (!MeetsRequirements(cmd.Player, def) || !player.CanAfford(def.Cost)) 
+        var cost = BuildingCost(cmd.Player, def);
+        if (!MeetsRequirements(cmd.Player, def) || !player.CanAfford(cost))
         {
             Events.Add(new SimEvent(SimEventType.NotEnoughResources, 0, cmd.Player, Tick));
             return;
@@ -153,7 +157,7 @@ public sealed partial class Simulation
         foreach (var u in OwnUnits(cmd)) if (UnitDef(u).CanBuild) { hasBuilder = true; break; }
         if (!hasBuilder) return;
 
-        player.Pay(def.Cost);
+        player.Pay(cost);
         var site = SpawnBuilding(def.Index, cmd.Player, cmd.TileX, cmd.TileY, complete: false);
         foreach (var u in OwnUnits(cmd))
         {

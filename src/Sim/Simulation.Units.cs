@@ -181,7 +181,7 @@ public sealed partial class Simulation
         }
         u.Path.Clear();
         Face(u, source.Position);
-        var amount = def.GatherRate;
+        var amount = GatherAmount(u, def, source);
         if (source.Kind == EntityKind.ResourceNode)
         {
             // Nodes hold whole units; take one unit each time the cargo crosses an integer.
@@ -308,7 +308,7 @@ public sealed partial class Simulation
         u.Path.Clear();
         Face(u, site.Position);
         var bdef = BuildingDef(site);
-        site.BuildProgress += def.BuildRate;
+        site.BuildProgress += _players[u.Owner].Scale(Stat.BuildSpeed, def.BuildRate);
         var total = Fix.FromInt(bdef.BuildTicks);
         // HP grows with progress, from 10% to 100%.
         int hpTarget = bdef.Hp / 10 + (int)((long)(bdef.Hp - bdef.Hp / 10) * site.BuildProgress.Raw / total.Raw);

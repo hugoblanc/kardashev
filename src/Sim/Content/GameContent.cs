@@ -7,7 +7,7 @@ namespace Kardashev.Sim.Content;
 /// the exact same content: the indexes below are part of the network protocol.
 /// Values come from docs/design (age 1, contemporary era) and are tuning starting points.
 /// </summary>
-public sealed class GameContent
+public sealed partial class GameContent
 {
     public const int TicksPerSecond = 20;
 
@@ -88,7 +88,7 @@ public sealed class GameContent
         c.Add(new BuildingDef
         {
             Key = "thermal", Name = "Centrale thermique", Cost = new(0, 150, 0), Hp = 800, Size = 3, BuildTicks = Seconds(30),
-            EnergyDelta = 40, EmissionsMilliDegPerMinute = 40,
+            EnergyDelta = 40, EmissionsMilliDegPerMinute = 10,
         });
         c.Add(new BuildingDef
         {
@@ -120,6 +120,7 @@ public sealed class GameContent
         c.Add(new ResourceNodeDef { Key = "forest", Name = "Forêt", Kind = NodeKind.Forest, Gives = ResourceKind.Materials, Amount = 150 });
         c.Add(new ResourceNodeDef { Key = "ore", Name = "Gisement de métaux", Kind = NodeKind.Ore, Gives = ResourceKind.Materials, Amount = 600 });
 
+        AddAge1Systems(c);
         return c;
     }
 }

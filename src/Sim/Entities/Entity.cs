@@ -61,6 +61,12 @@ public sealed class Entity
     public List<int> ProductionQueue { get; } = new();
     public Fix ProductionProgress { get; internal set; }
     public FixVec2? RallyPoint { get; internal set; }
+    /// <summary>Technologies and launches queued in this building (indexes in GameContent.Techs).</summary>
+    public List<int> ResearchQueue { get; } = new();
+    public Fix ResearchProgress { get; internal set; }
+    /// <summary>On strike until this tick: no production, research, income or energy.</summary>
+    public int StrikeUntilTick { get; internal set; } = -1;
+    public bool IsOnStrike(int tick) => tick < StrikeUntilTick;
 
     // Resource node state ---------------------------------------------------------------
     public int Amount { get; internal set; }
