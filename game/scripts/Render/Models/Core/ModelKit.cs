@@ -133,10 +133,11 @@ public static class ModelKit
         return root;
     }
 
-    /// <summary>Triangle count of every mesh under a node: the gallery prints it against the face budget.</summary>
+    /// <summary>Triangle count of the visible meshes under a node: the gallery prints it against the face budget.</summary>
     public static int Triangles(Node node)
     {
         int n = 0;
+        if (node is Node3D { Visible: false }) return 0;
         if (node is MeshInstance3D { Mesh: { } m }) n += m.GetFaces().Length / 3;
         foreach (var c in node.GetChildren()) n += Triangles(c);
         return n;

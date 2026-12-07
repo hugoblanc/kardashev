@@ -49,7 +49,7 @@ public sealed record ModelPose(string Label, ModelState State, float Period = 0.
 /// One model per content key. <paramref name="Height"/> is the top of the model (health bars, icons),
 /// <paramref name="Footprint"/> its size in tiles (gallery framing). <paramref name="Poses"/> overrides the gallery defaults.
 /// </summary>
-public sealed record ModelSpec(string Key, ModelKind Kind, float Height, float Footprint, Func<int, int, Model> Create, IReadOnlyList<ModelPose>? Poses = null);
+public sealed record ModelSpec(string Key, ModelKind Kind, float Height, int Footprint, Func<int, int, Model> Create, IReadOnlyList<ModelPose>? Poses = null);
 
 /// <summary>
 /// The contract every model implements: build the node tree in the constructor from the owner (team colour) and

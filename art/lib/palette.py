@@ -1,0 +1,52 @@
+"""Palette partagée des modèles, en sRGB 0..1 (les mêmes valeurs que game/scripts/Render/Palette.cs).
+
+Une couleur nommée ici devient un matériau de ce nom dans le .glb : réutiliser un nom garantit la cohérence entre familles.
+"team" et "team_glow" sont réservés : Godot les remplace par la couleur du propriétaire.
+"""
+
+# (couleur sRGB, rugosité, métal, émission)
+MATERIALS = {
+    # Couleur d'équipe : remplacée en jeu. La valeur sert seulement aux vignettes Blender (bleu).
+    "team": ((0.16, 0.52, 1.00), 0.55, 0.1, 0.0),
+    "team_glow": ((0.36, 0.66, 1.00), 0.4, 0.0, 1.3),
+
+    # Personnages
+    "skin": ((0.86, 0.68, 0.52), 0.75, 0.0, 0.0),
+    "skin_dark": ((0.55, 0.38, 0.27), 0.75, 0.0, 0.0),
+    "hair": ((0.22, 0.16, 0.12), 0.9, 0.0, 0.0),
+    "eye": ((0.08, 0.08, 0.10), 0.4, 0.0, 0.0),
+    "hardhat": ((0.98, 0.78, 0.12), 0.45, 0.0, 0.0),
+    "denim": ((0.22, 0.27, 0.36), 0.85, 0.0, 0.0),
+    "shirt": ((0.84, 0.84, 0.80), 0.85, 0.0, 0.0),
+    "boot": ((0.30, 0.20, 0.13), 0.8, 0.0, 0.0),
+    "reflective": ((0.95, 0.95, 0.82), 0.3, 0.0, 0.25),
+    "olive": ((0.30, 0.33, 0.24), 0.85, 0.0, 0.0),
+
+    # Matériaux de construction
+    "concrete": ((0.80, 0.80, 0.78), 0.85, 0.0, 0.0),
+    "concrete_dark": ((0.58, 0.59, 0.60), 0.85, 0.0, 0.0),
+    "asphalt": ((0.20, 0.21, 0.22), 0.9, 0.0, 0.0),
+    "glass": ((0.18, 0.32, 0.42), 0.12, 0.6, 0.0),
+    "solar": ((0.10, 0.16, 0.36), 0.15, 0.6, 0.0),
+    "metal": ((0.26, 0.29, 0.33), 0.5, 0.6, 0.0),
+    "metal_light": ((0.55, 0.58, 0.62), 0.45, 0.5, 0.0),
+    "steel_edge": ((0.75, 0.77, 0.80), 0.3, 0.8, 0.0),
+    "rubber": ((0.12, 0.12, 0.13), 0.9, 0.0, 0.0),
+    "safety_orange": ((0.95, 0.45, 0.12), 0.6, 0.0, 0.0),
+
+    # Nature et ressources
+    "wood": ((0.42, 0.28, 0.17), 0.85, 0.0, 0.0),
+    "wood_light": ((0.66, 0.48, 0.30), 0.85, 0.0, 0.0),
+    "leaves": ((0.20, 0.42, 0.20), 0.85, 0.0, 0.0),
+    "leaves_dark": ((0.13, 0.33, 0.18), 0.85, 0.0, 0.0),
+    "crop": ((0.78, 0.70, 0.30), 0.85, 0.0, 0.0),
+    "crop_green": ((0.40, 0.62, 0.22), 0.85, 0.0, 0.0),
+    "soil": ((0.43, 0.32, 0.22), 0.95, 0.0, 0.0),
+    "rock": ((0.47, 0.45, 0.43), 0.95, 0.0, 0.0),
+    "ore": ((0.85, 0.55, 0.20), 0.35, 0.4, 0.35),
+}
+
+
+def srgb_to_linear(c):
+    """Blender travaille en linéaire ; Godot reconvertit en sRGB à l'import du glTF."""
+    return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)

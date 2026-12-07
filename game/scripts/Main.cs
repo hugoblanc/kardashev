@@ -24,7 +24,9 @@ public sealed partial class Main : Node
         "--fight                  ... puis attend un combat visible et le cadre (avec --autoplay)\n" +
         "--zoom D                 distance de la caméra\n" +
         "--selftest F.png         joue les contrôles par événements simulés, vérifie, capture et quitte\n" +
-        "--foe-resigns-at S       l'IA abandonne à S secondes de jeu (teste l'écran de fin)";
+        "--foe-resigns-at S       l'IA abandonne à S secondes de jeu (teste l'écran de fin)\n" +
+        "--gallery CLÉ|all|lineup planche de modèles 3D (avec --screenshot : horloge fixe, image reproductible)\n" +
+        "--anim                   ... chaque pose du modèle à quatre instants de son cycle";
 
     private readonly Dictionary<string, string> _args = new();
     private Node? _current;
@@ -46,7 +48,8 @@ public sealed partial class Main : Node
         if (_args.TryGetValue("sim-seconds", out var s)) _shotSimSeconds = double.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
         if (_screenshot != null && _shotFrames < 0 && _shotSimSeconds < 0) _shotFrames = 120;
 
-        if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest")) StartMatch(_args.GetValueOrDefault("nation", "usa"), ulong.Parse(_args.GetValueOrDefault("seed", "1")));
+        if (_args.TryGetValue("gallery", out var gallery)) ShowGallery(gallery);
+        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest")) StartMatch(_args.GetValueOrDefault("nation", "usa"), ulong.Parse(_args.GetValueOrDefault("seed", "1")));
         else ShowMenu();
     }
 
@@ -71,6 +74,15 @@ public sealed partial class Main : Node
         menu.StartSolo += StartMatch;
         AddChild(menu);
         _current = menu;
+    }
+
+    public override void _ExitTree() => Render.Models.GlbModel.ReleaseTemplates();
+
+    private void ShowGallery(string what)
+    {
+        GetWindow().Title = $"Kardashev - galerie {what}";
+        var gallery = new Render.Gallery.ModelGallery(what == "true" ? "all" : what, _args.ContainsKey("anim"), _screenshot != null) { Name = "Gallery" };
+        Swap(gallery);
     }
 
     private void StartMatch(string nation, ulong seed)

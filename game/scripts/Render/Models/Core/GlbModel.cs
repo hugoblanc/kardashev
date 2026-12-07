@@ -1,0 +1,103 @@
+using System.Collections.Generic;
+using Godot;
+
+namespace Kardashev.Client.Render.Models;
+
+/// <summary>
+/// A model exported by Blender (art/models/&lt;key&gt;.py, then art/build.sh) to game/assets/models/&lt;key&gt;.glb.
+/// The file is read once at runtime, without the editor import step, then duplicated per entity.
+/// Surfaces whose material is named "team" or "team_glow" take the owner's colour.
+/// The glTF animations (one per Blender action) are driven by <see cref="Model.Animate"/> through
+/// <see cref="Play"/>, with a manual clock: the gallery steps it frame by frame and gets reproducible poses.
+/// </summary>
+public abstract class GlbModel : Model
+{
+    private static readonly Dictionary<string, Node3D> Templates = new();
+
+    /// <summary>The scene generated from the glTF file, child of <see cref="Model.Root"/>.</summary>
+    protected Node3D Scene { get; }
+    protected AnimationPlayer? Player { get; }
+    private readonly Dictionary<string, Node3D?> _parts = new();
+    private string _clip = "";
+
+    protected GlbModel(string key, int owner, int seed) : base(key, owner, seed)
+    {
+        Scene = (Node3D)Template(key).Duplicate();
+        Root.AddChild(Scene);
+        Paint(Scene, owner);
+        Player = Scene.FindChild("AnimationPlayer", true, false) as AnimationPlayer;
+        if (Player != null) Player.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
+    }
+
+    /// <summary>Frees the cached templates (they live outside the scene tree): call when the game quits.</summary>
+    public static void ReleaseTemplates()
+    {
+        foreach (var t in Templates.Values) t.Free();
+        Templates.Clear();
+    }
+
+    /// <summary>Clips that play once and stop instead of looping (all clips loop by default).</summary>
+    protected virtual bool Loops(string clip) => true;
+
+    /// <summary>Cross-fades to a clip (no-op when it already plays), then advances the animation clock.</summary>
+    protected void Play(string clip, float dt, float speed = 1f, float blend = 0.15f)
+    {
+        if (Player == null) return;
+        if (clip != _clip && Player.HasAnimation(clip))
+        {
+            bool first = _clip == "";
+            Player.Play(clip, first ? 0f : blend);
+            if (first) Player.Advance(Seed % 97 / 97f * (float)Player.CurrentAnimationLength);
+            _clip = clip;
+        }
+        Player.SpeedScale = speed;
+        Player.Advance(dt);
+    }
+
+    /// <summary>Shows or hides a named part of the Blender model (a group: tool, cargo, rotor...).</summary>
+    protected void Show(string part, bool visible)
+    {
+        if (!_parts.TryGetValue(part, out var node)) _parts[part] = node = Scene.FindChild(part, true, false) as Node3D;
+        if (node != null) node.Visible = visible;
+    }
+
+    /// <summary>A named part, for procedural animation (a fan, a wheel). Null if the model has none.</summary>
+    protected Node3D? Part(string name)
+    {
+        if (!_parts.TryGetValue(name, out var node)) _parts[name] = node = Scene.FindChild(name, true, false) as Node3D;
+        return node;
+    }
+
+    private Node3D Template(string key)
+    {
+        if (Templates.TryGetValue(key, out var t)) return t;
+        var path = $"res://assets/models/{key}.glb";
+        var doc = new GltfDocument();
+        var state = new GltfState();
+        var err = doc.AppendFromFile(path, state);
+        t = err == Error.Ok ? doc.GenerateScene(state) as Node3D : null;
+        if (t == null)
+        {
+            GD.PushError($"Modèle {path} illisible ({err}) : lancer art/build.sh");
+            t = new Node3D();
+        }
+        foreach (var n in t.FindChildren("*", "AnimationPlayer", true, false))
+            foreach (var lib in ((AnimationPlayer)n).GetAnimationLibraryList())
+                foreach (var name in ((AnimationPlayer)n).GetAnimationLibrary(lib).GetAnimationList())
+                    ((AnimationPlayer)n).GetAnimationLibrary(lib).GetAnimation(name).LoopMode = Loops(name) ? Animation.LoopModeEnum.Linear : Animation.LoopModeEnum.None;
+        Templates[key] = t;
+        return t;
+    }
+
+    private static void Paint(Node node, int owner)
+    {
+        if (node is MeshInstance3D { Mesh: { } mesh } mi)
+            for (int i = 0; i < mesh.GetSurfaceCount(); i++)
+            {
+                var name = mesh.SurfaceGetMaterial(i)?.ResourceName;
+                if (name == "team") mi.SetSurfaceOverrideMaterial(i, ModelKit.Team(owner));
+                else if (name == "team_glow") mi.SetSurfaceOverrideMaterial(i, ModelKit.TeamGlow(owner));
+            }
+        foreach (var c in node.GetChildren()) Paint(c, owner);
+    }
+}
