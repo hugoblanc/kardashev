@@ -75,13 +75,36 @@ internal sealed class BotContext
             if (def.CanGather) (mine ? Workers : EnemyWorkers).Add(e);
             else (mine ? Army : EnemyArmy).Add(e);
         }
-        // Target: the nearest enemy headquarters (allies are never in these lists, see AreEnemies).
-        var home = Hq?.Position ?? FixVec2.Zero;
-        foreach (var b in EnemyBuildings)
-            if (sim.BuildingDef(b).IsHeadquarters && (EnemyHq == null || Dist2(b.Position, home) < Dist2(EnemyHq.Position, home)))
-                EnemyHq = b;
+        EnemyHq = PickTarget(sim, player, Hq?.Position ?? FixVec2.Zero);
         if (EnemyHq != null)
             foreach (var e in EnemyArmy) if (e.Owner == EnemyHq.Owner) TargetArmy.Add(e);
+    }
+
+    /// <summary>
+    /// The enemy headquarters to attack: the nearest one, allies excluded (see AreEnemies). Starts sit
+    /// on a ring, so several enemies are often about as near: among those within 15 % of the nearest,
+    /// the next player after us in index order wins. With a plain nearest-first rule, ties went to
+    /// the lowest index, and in a four-player free-for-all two bots ganged up on player 0 and 1 while
+    /// players 2 and 3 won every match; the cyclic rule makes everyone face one neighbour.
+    /// </summary>
+    private Entity? PickTarget(Simulation sim, int player, FixVec2 home)
+    {
+        long nearest = long.MaxValue;
+        foreach (var b in EnemyBuildings)
+            if (sim.BuildingDef(b).IsHeadquarters) nearest = System.Math.Min(nearest, Dist2(b.Position, home));
+        if (nearest == long.MaxValue) return null;
+        // 1.15 squared is about 1.32.
+        long limit = nearest + nearest / 100 * 32;
+        int n = sim.Players.Count;
+        Entity? best = null;
+        int bestRank = int.MaxValue;
+        foreach (var b in EnemyBuildings)
+        {
+            if (!sim.BuildingDef(b).IsHeadquarters || Dist2(b.Position, home) > limit) continue;
+            int rank = (b.Owner - player + n) % n;
+            if (rank < bestRank) { bestRank = rank; best = b; }
+        }
+        return best;
     }
 
     // Counting ------------------------------------------------------------------------------------

@@ -11,6 +11,7 @@ namespace Kardashev.Headless;
 ///   --size small|medium|large|huge|N              map size (default: the smallest one that fits the players)
 ///   --bots normal | easy,hard,...                 one level for every seat, or one per seat
 ///   --games G --seed N --minutes M               G matches on seeds N..N+G-1
+///   --nations usa,china,...                       nation per seat (default usa,china,india,eu)
 ///   --fairness                                    only the start check, on G seeds, without playing
 /// </summary>
 internal static class TeamsMode
@@ -27,6 +28,7 @@ internal static class TeamsMode
         int minutes = int.Parse(opts.GetValueOrDefault("minutes", "45"));
         var levels = opts.GetValueOrDefault("bots", "normal").Split(',');
         var bots = teams.Select((_, p) => levels[p % levels.Length]).ToArray();
+        if (opts.TryGetValue("nations", out var nations)) MatchRunner.Nations = nations.Split(',');
 
         MatchSetup SetupFor(ulong s) => new()
         {
