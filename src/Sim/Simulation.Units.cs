@@ -114,6 +114,7 @@ public sealed partial class Simulation
         attacker.LastAttackTick = Tick;
         attacker.LastAttackTargetId = target.Id;
         Events.Add(new SimEvent(SimEventType.Attack, attacker.Id, target.Id, Tick));
+        if (target.Hp > 0) ReactToAttack(target, attacker);
         if (target.Hp <= 0)
         {
             target.Hp = 0;
@@ -121,6 +122,40 @@ public sealed partial class Simulation
             if (attacker.Owner >= 0) _players[attacker.Owner].UnitsKilled += target.Kind == EntityKind.Unit ? 1 : 0;
             if (target.Owner >= 0 && target.Kind == EntityKind.Unit) _players[target.Owner].UnitsLost++;
         }
+    }
+
+    private const int CallForHelpTiles = 7;
+
+    /// <summary>
+    /// Units fight back when shot, even from beyond their sight (artillery), and idle soldiers
+    /// nearby join in. Explicit player moves are respected: a unit ordered to walk keeps walking.
+    /// </summary>
+    private void ReactToAttack(Entity victim, Entity attacker)
+    {
+        if (victim.Kind == EntityKind.Unit) Retaliate(victim, attacker);
+        var radius = Fix.FromInt(CallForHelpTiles);
+        foreach (var ally in _entities)
+        {
+            if (ally == victim || !ally.Alive || ally.Kind != EntityKind.Unit || ally.Owner != victim.Owner) continue;
+            if (ally.Order != OrderKind.Idle) continue;
+            if (FixVec2.DistanceSquared(ally.Position, victim.Position) > radius * radius) continue;
+            Retaliate(ally, attacker);
+        }
+    }
+
+    private void Retaliate(Entity u, Entity attacker)
+    {
+        var def = UnitDef(u);
+        if (def.Damage <= 0 || def.CanGather || !attacker.Alive || !AreEnemies(u.Owner, attacker.Owner)) return;
+        bool idle = u.Order == OrderKind.Idle;
+        // A unit busy hitting a building switches to the soldier shooting at it.
+        var current = Get(u.TargetId);
+        bool hittingBuilding = (u.Order == OrderKind.Attack || u.Order == OrderKind.AttackMove)
+                               && current != null && current.Kind == EntityKind.Building && attacker.Kind == EntityKind.Unit;
+        if (!idle && !hittingBuilding) return;
+        if (idle) u.Order = OrderKind.Attack;
+        u.TargetId = attacker.Id;
+        u.RepathCooldown = 0;
     }
 
     public ArmorClass ArmorOf(Entity e) => e.Kind == EntityKind.Unit ? UnitDef(e).Armor : ArmorClass.Building;

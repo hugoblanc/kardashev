@@ -9,6 +9,7 @@ config/description="RTS de bâtisseur, de nos jours vers le futur."
 run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 config/icon="res://icon.svg"
+run/max_fps=60
 
 [display]
 
@@ -25,5 +26,5 @@ project/assembly_name="Game"
 
 anti_aliasing/quality/msaa_3d=2
 lights_and_shadows/directional_shadow/size=4096
-lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
 textures/vram_compression/import_etc2_astc=true

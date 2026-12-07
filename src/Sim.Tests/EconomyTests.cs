@@ -50,3 +50,25 @@ public class ConstructionTests(ITestOutputHelper output)
         Assert.True(sim.Players[0].Food > Math.Fix.FromInt(300));
     }
 }
+
+public class CombatReactionTests
+{
+    [Fact]
+    public void Idle_soldiers_fight_back_and_call_nearby_allies()
+    {
+        var sim = TestUtil.NewMatch();
+        int infantry = sim.Content.Units.IndexOf("infantry");
+        int artillery = sim.Content.Units.IndexOf("artillery");
+        var spot = new Math.FixVec2(Math.Fix.FromInt(48), Math.Fix.FromInt(48));
+        var victim = sim.SpawnUnit(infantry, 0, spot);
+        var buddy = sim.SpawnUnit(infantry, 0, spot + new Math.FixVec2(Math.Fix.FromInt(2), Math.Fix.Zero));
+        // Artillery shoots from 10 tiles away, beyond infantry sight (7).
+        var shooter = sim.SpawnUnit(artillery, 1, spot + new Math.FixVec2(Math.Fix.FromInt(10), Math.Fix.Zero));
+        sim.Step([Command.Interact(1, [shooter.Id], victim.Id)]);
+        for (int t = 0; t < 20 * 5 && victim.Order == OrderKind.Idle; t++) sim.Step([]);
+
+        Assert.Equal(OrderKind.Attack, victim.Order);
+        Assert.Equal(shooter.Id, victim.TargetId);
+        Assert.Equal(shooter.Id, buddy.TargetId);
+    }
+}
