@@ -32,7 +32,8 @@ public sealed partial class Main : Node
         "                         capture l'alerte et le détail du climat, chaque onglet de l'écran de fin et la carte\n" +
         "--rich                   les deux joueurs démarrent avec 20 000 de chaque ressource (tests ; implicite avec --selftest, qui retire aussi l'IA adverse)\n" +
         "--gallery CLÉ|all|lineup planche de modèles 3D (avec --screenshot : horloge fixe, image reproductible)\n" +
-        "--anim                   ... chaque pose du modèle à quatre instants de son cycle";
+        "--anim                   ... chaque pose du modèle à quatre instants de son cycle\n" +
+        Prototypes.Space.SpaceProto.Usage;
 
     private readonly Dictionary<string, string> _args = new();
     private Node? _current;
@@ -54,7 +55,8 @@ public sealed partial class Main : Node
         if (_args.TryGetValue("sim-seconds", out var s)) _shotSimSeconds = double.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
         if (_screenshot != null && _shotFrames < 0 && _shotSimSeconds < 0) _shotFrames = 120;
 
-        if (_args.TryGetValue("gallery", out var gallery)) ShowGallery(gallery);
+        if (_args.TryGetValue("proto", out var proto)) ShowProto(proto);
+        else if (_args.TryGetValue("gallery", out var gallery)) ShowGallery(gallery);
         else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck")) StartMatch(_args.GetValueOrDefault("nation", "usa"), ulong.Parse(_args.GetValueOrDefault("seed", "1")), ParseLevel(_args.GetValueOrDefault("level", "easy")));
         else ShowMenu();
     }
@@ -89,6 +91,17 @@ public sealed partial class Main : Node
         GetWindow().Title = $"Kardashev - galerie {what}";
         var gallery = new Render.Gallery.ModelGallery(what == "true" ? "all" : what, _args.ContainsKey("anim"), _screenshot != null) { Name = "Gallery" };
         Swap(gallery);
+    }
+
+    private void ShowProto(string which)
+    {
+        GetWindow().Title = $"Kardashev - maquette {which}";
+        if (Prototypes.Space.SpaceProto.Create(which, _args) is { } proto) Swap(proto);
+        else
+        {
+            GD.PushError($"--proto {which} inconnu (space-board)");
+            ShowMenu();
+        }
     }
 
     private static Kardashev.Bots.BotLevel ParseLevel(string s)
