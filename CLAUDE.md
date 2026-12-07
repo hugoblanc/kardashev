@@ -9,10 +9,15 @@ Le design vit dans `docs/design/` : `GDD.md` fait référence et tranche entre l
 | Dossier | Rôle |
 | --- | --- |
 | `src/Sim` | Simulation pure C#, déterministe, sans dépendance à Godot. Toute la règle du jeu est ici. |
-| `src/Bots` | IA adverses. Elles lisent la simulation et produisent des `Command`, comme un joueur humain. |
-| `src/Headless` | Matchs bot contre bot en console : la boucle de test rapide (économie, équilibrage, perfs). |
+| `src/Bots` | IA adverses. Elles lisent la simulation et produisent des `Command`, comme un joueur humain. `BotFactory.CreateBot(niveau, joueur)` ; le bot des niveaux Facile, Normal, Difficile est `Skirmish/` (un module par rôle : économie, construction, armée, tactique, systèmes). Les bots ne tournent que sur la machine de leur siège : ils ont le droit aux `double`. |
+| `src/Net` | Lockstep, transport TCP et en mémoire, lobby, empreinte du contenu, replays. Tests dans `src/Net.Tests`. |
+| `src/Headless` | Matchs bot contre bot en console : la boucle de test rapide (économie, équilibrage, perfs). Outils d'escarmouche : `SkirmishTools.cs` (`--bots`, `--series`, `--bench`, `--fight`, `--perf`). |
 | `src/Sim.Tests` | Tests xUnit : scénarios, déterminisme, garde-fous. |
 | `game/` | Client Godot 4.7 (.NET) : rendu 3D, interface, entrées. Il ne fait que traduire des clics en `Command` et afficher l'état. |
+| `game/scripts/Game` | `MatchScene` (une partie), `PlayerInput` (souris et clavier vers `Command`), `SelfTest` et `EndScreenCheck` (tests joués dans le vrai client). |
+| `game/scripts/Match` | `MatchDriver` (pas fixe, interpolation), `ICommandChannel`, `MatchStats` (historique lu côté client pour l'écran de fin). |
+| `game/scripts/Ui` | `Hud` (barre du haut, panneau du bas), `CommandGrid`, `EndScreen`, `ClimateGauge`, `Minimap`, `IdleButton`. Le HUD est le fichier le plus partagé : y ajouter peu, préférer un nouveau fichier. |
+| `game/scripts/Render` | `WorldView` (une `EntityVisual` par entité), `FogOfWar` (rendu seulement), `TerrainBuilder`, `RtsCamera`. Une entité ennemie hors de vue garde son dernier état vu : ne jamais afficher son état réel. |
 | `game/scripts/Render/Models` | Un fichier par modèle 3D, rangé par famille, un contrat commun (`Models/Core`) et `ModelRegistry` (une ligne par modèle). |
 | `art/` | Modèles 3D en Python pour Blender (`art/models/<clé>.py`), générés en `.glb` dans `game/assets/models/` par `art/build.sh`. Style et pipeline : `docs/design/direction-artistique.md`. |
 
@@ -42,18 +47,23 @@ On vérifie le jeu en headless d'abord, l'image ensuite.
 
 ## Commandes
 
-Le SDK .NET 10 est installé dans `~/.dotnet` (pas dans le PATH par défaut) :
+Le SDK .NET 10 est installé dans `~/.dotnet`, sans droits administrateur.
+Sur ce Mac, il est déjà accessible partout : `dotnet` est lié dans `~/.local/bin`, `DOTNET_ROOT` est posé pour les sessions Claude par `.claude/settings.local.json` et pour les applications du Finder par `launchctl`.
+Si une commande échoue malgré tout, préfixer par l'export ci-dessous.
+Symptôme à reconnaître : Godot qui affiche « Failed to load .NET runtime », « hostfxr » ou « dotnet: command not found » puis plante en signal 11, c'est `DOTNET_ROOT` qui manque, pas un bug du jeu.
 
 ```sh
-export PATH="$HOME/.dotnet:$PATH" DOTNET_ROOT="$HOME/.dotnet" DOTNET_CLI_TELEMETRY_OPTOUT=1
+export PATH="$HOME/.dotnet:$PATH" DOTNET_ROOT="$HOME/.dotnet" DOTNET_CLI_TELEMETRY_OPTOUT=1   # seulement si besoin
 dotnet build Kardashev.slnx
-dotnet test src/Sim.Tests
+dotnet test Kardashev.slnx                                                   # simulation et réseau
 dotnet run --project src/Headless -c Release -- --seed 1 --minutes 30        # un match commenté minute par minute
 dotnet run --project src/Headless -c Release -- --games 20 --minutes 40       # 20 matchs, taux de victoire
 dotnet run --project src/Headless -c Release -- --games 40 --profiles virtuous,predator  # profils de bot, camps alternés
+dotnet run --project src/Headless -c Release -- --series easy,normal,hard --games 10 --minutes 45  # équilibrage des niveaux, équité des coins
 ```
 
-Godot .NET : `/Applications/Godot_mono.app/Contents/MacOS/Godot` (version 4.7.2, lancer avec `DOTNET_ROOT` exporté).
+Godot .NET : `/Applications/Godot_mono.app/Contents/MacOS/Godot` (version 4.7.2).
+Pour Hugo : `Jouer.command` à la racine compile et lance le jeu en double-clic.
 
 Client (`game/`), à lancer depuis la racine du dépôt après `dotnet build game/Game.csproj` :
 
@@ -61,7 +71,10 @@ Client (`game/`), à lancer depuis la racine du dépôt après `dotnet build gam
 GODOT=/Applications/Godot_mono.app/Contents/MacOS/Godot
 $GODOT --path game                                                    # menu principal
 $GODOT --path game --autostart --seed 3 --nation china                # partie directe
+$GODOT --path game --level easy|normal|hard|basic --autostart       # niveau de l'IA adverse (easy par défaut, comme le menu)
 $GODOT --path game --selftest /tmp/autotest.png                       # joue les contrôles, vérifie, capture
+$GODOT --path game --resolution 1280x720 --selftest /tmp/a.png        # idem dans la plus petite résolution supportée
+$GODOT --path game --endcheck /tmp/fin                                # joue une partie jusqu'au bout, vérifie et capture l'écran de fin
 $GODOT --path game --autoplay --fast 12 --sim-seconds 180 --screenshot /tmp/3min.png
 game/tools/captures.sh /tmp/captures                                  # toute la série de captures de contrôle
 $GODOT --path game --gallery worker --screenshot /tmp/worker.png      # planche d'un modèle 3D (aussi : all, lineup, --anim)
@@ -70,6 +83,15 @@ art/build.sh worker                                                   # régén�
 
 La boucle de match passe par `ICommandChannel` (`game/scripts/Match`) : la couche réseau lockstep s'y branche à la place de `LocalCommandChannel`.
 Le seul passage float vers `Fix` du client est `SimBridge.ToFix`.
+
+## Travailler à plusieurs agents
+
+- Chaque agent travaille dans son worktree (`.claude/worktrees/`), commite localement, ne pousse jamais ; l'intégrateur fusionne dans `main`.
+- Les conflits viennent presque toujours de `game/scripts/Ui/Hud.cs`, `game/scripts/Game/SelfTest.cs`, `art/lib/kit.py` et `art/lib/palette.py` : y faire des ajouts localisés, et après une fusion de `kit.py`, vérifier qu'aucune fonction n'a perdu de lignes.
+- Définition de « fini » : build sans avertissement, `dotnet test Kardashev.slnx` vert, `--selftest` OK en 1600x900 et 1280x720, chaque capture regardée, et une revue adverse par un sous-agent avant de rendre.
+- Le dossier `_sessions/` (ignoré par git) contient l'état de la session en cours, les rapports et les décisions d'Hugo : le lire avant de reprendre un sujet.
+- Les documents de conception dans `docs/design/` : `GDD.md` d'abord, puis les rapports thématiques (`design-ia.md`, `design-critique-sociale.md`, `direction-artistique.md`, les `rapport-*.md` des agents).
+- Les noms de personnes réelles (génies parodiques) vivent tous dans `src/Sim/Content/RealWorldNames.cs`.
 
 ## Conventions
 

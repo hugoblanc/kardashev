@@ -5,3 +5,4 @@ obj/
 .DS_Store
 game/build/
 .claude/worktrees/
+.claude/settings.local.json
