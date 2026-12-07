@@ -82,7 +82,8 @@ public sealed partial class Simulation
     {
         var p = _players[worker.Owner];
         var amount = p.Scale(Stat.GatherRate, def.GatherRate);
-        if (source.Kind != EntityKind.Building) return amount;
+        if (source.Kind != EntityKind.Building)
+            return NodeDef(source).Gives == ResourceKind.Materials ? p.Scale(Stat.MaterialsGather, amount) : amount;
         if (source.IsOnStrike(Tick)) return Fix.Zero;
         int farmPercent = System.Math.Max(0, 100 + p.Modifier(Stat.FarmYield) - ClimateFarmPenalty(worker.Owner));
         return amount * farmPercent / 100;

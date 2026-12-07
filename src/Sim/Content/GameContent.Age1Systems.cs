@@ -27,6 +27,7 @@ public sealed partial class GameContent
         AddClimateTiers(c);
         AddGeniuses(c);
         AddNations(c);
+        AddUpgrades(c);
     }
 
     private static void TagEnergySources(GameContent c)
