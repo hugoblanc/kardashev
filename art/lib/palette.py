@@ -63,6 +63,10 @@ MATERIALS = {
 
     # Effets : visibles un instant seulement (flamme de bouche au tir)
     "muzzle_flash": ((1.00, 0.80, 0.42), 0.5, 0.0, 2.0),
+    "leaves_light": ((0.42, 0.60, 0.24), 0.85, 0.0, 0.0),
+    "bark_birch": ((0.86, 0.84, 0.78), 0.8, 0.0, 0.0),
+    "rock_dark": ((0.36, 0.35, 0.34), 0.95, 0.0, 0.0),
+    "ore_crystal": ((1.00, 0.66, 0.26), 0.25, 0.2, 0.9),
 }
 
 
