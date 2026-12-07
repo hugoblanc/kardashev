@@ -120,7 +120,7 @@ public class LockstepTests
         Assert.Contains($"tick {report.Tick}", report.ToString());
 
         var diff = StateDump.Diff(host.Session.DumpAt(report.Tick)!, client.Session.DumpAt(report.Tick)!);
-        Assert.NotEmpty(diff);
+        Assert.Contains(diff, d => d.Contains("A: player") || d.Contains("A: entity"));
         if (report.LastAgreedTick >= 0 && host.Session.DumpAt(report.LastAgreedTick) is string before)
             Assert.Empty(StateDump.Diff(before, client.Session.DumpAt(report.LastAgreedTick)!));
     }

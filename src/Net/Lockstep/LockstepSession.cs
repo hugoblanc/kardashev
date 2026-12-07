@@ -131,12 +131,13 @@ public sealed partial class LockstepSession
         return ran;
     }
 
-    /// <summary>Runs at most one tick. False when waiting for another machine, the host is gone or the tick limit is reached.</summary>
+    /// <summary>Runs at most one tick. False when waiting for another machine, the host is gone, the match is over or the tick limit is reached.</summary>
     public bool TryAdvance(Simulation sim)
     {
         if (sim.Tick != _nextTick) throw new InvalidOperationException($"Simulation at tick {sim.Tick}, session at {_nextTick}: only the session may step it.");
         Poll();
-        if (HostLost || ReachedTickLimit) return false;
+        // Stopping at victory keeps every machine on the same final tick, whatever batch of ticks Update was running.
+        if (HostLost || ReachedTickLimit || sim.IsOver) return false;
         ThinkBots(sim);
         SendLocalInputs();
         if (!_inputs.IsReady(_nextTick)) return false;

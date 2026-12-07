@@ -21,6 +21,7 @@ internal sealed class HashChecker
     private readonly Dictionary<int, List<(int Seat, ulong Hash)>> _waiting = new();
     private readonly Dictionary<int, int> _agreedSeats = new();
     private readonly Dictionary<int, int> _lastAgreed = new();
+    private readonly HashSet<(int Seat, int Tick)> _reported = new();
 
     public HashChecker(int localSeat) => _localSeat = localSeat;
 
@@ -35,14 +36,17 @@ internal sealed class HashChecker
         return true;
     }
 
-    public void AddRemote(int seat, int tick, ulong hash)
+    /// <returns>False for a hash this seat already reported for this tick.</returns>
+    public bool AddRemote(int seat, int tick, ulong hash)
     {
+        if (!_reported.Add((seat, tick))) return false;
         if (_local.ContainsKey(tick)) Compare(seat, tick, hash);
         else
         {
             if (!_waiting.TryGetValue(tick, out var list)) _waiting[tick] = list = new();
             list.Add((seat, hash));
         }
+        return true;
     }
 
     /// <summary>True when every seat in <paramref name="seats"/> reported the same hash as ours for this tick.</summary>

@@ -42,7 +42,7 @@ public static class NetPlay
         int seats = int.Parse(opts.GetValueOrDefault("seats", "2"));
         int bots = int.Parse(opts.GetValueOrDefault("bots", "0"));
         var transport = TcpHostTransport.Listen(port);
-        var lobby = new HostLobby(transport, content);
+        var lobby = new HostLobby(transport, content, maxGuests: seats - 1);
         Console.WriteLine($"[hôte] écoute sur le port {transport.Port}, attente de {seats - 1} joueur(s)");
         if (!WaitFor(() => { lobby.Poll(); return lobby.Guests.Count == seats - 1; }, LobbyTimeout))
         {

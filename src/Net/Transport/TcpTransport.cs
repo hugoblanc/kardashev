@@ -14,6 +14,9 @@ public sealed class TcpHostTransport : ITransport
     private readonly TcpListener _listener;
     private readonly ConcurrentQueue<TransportEvent> _events = new();
     private readonly ConcurrentDictionary<int, FramedConnection> _connections = new();
+    // One reader thread per connection: cap them so a flood of connections cannot exhaust the host.
+    private const int MaxConnections = 32;
+
     private readonly Thread _acceptor;
     private int _nextPeer;
     private volatile bool _disposed;
@@ -51,7 +54,7 @@ public sealed class TcpHostTransport : ITransport
 
     public void Disconnect(int peer)
     {
-        if (_connections.TryGetValue(peer, out var c)) c.Close(DrainTimeout);
+        if (_connections.TryGetValue(peer, out var c)) c.BeginClose();
     }
 
     public void Dispose()
@@ -68,6 +71,7 @@ public sealed class TcpHostTransport : ITransport
             TcpClient client;
             try { client = _listener.AcceptTcpClient(); }
             catch (Exception e) when (e is SocketException or ObjectDisposedException or InvalidOperationException) { return; }
+            if (_connections.Count >= MaxConnections || _disposed) { client.Dispose(); continue; }
             int peer = Interlocked.Increment(ref _nextPeer);
             var connection = new FramedConnection(client, peer, _events);
             _connections[peer] = connection;
@@ -127,7 +131,7 @@ public sealed class TcpClientTransport : ITransport
 
     public void Disconnect(int peer)
     {
-        if (peer == Peers.Host) _connection.Close(DrainTimeout);
+        if (peer == Peers.Host) _connection.BeginClose();
     }
 
     public void Dispose() => _connection.Close(DrainTimeout);

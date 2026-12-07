@@ -31,13 +31,21 @@ internal sealed class InputBuffer
     /// <summary>Lowest tick for which this seat's input is still unknown.</summary>
     public int NextMissing(int seat) => HasLeft(seat) ? int.MaxValue : _nextMissing[seat];
 
-    public void Add(int seat, int tick, List<Command> commands)
+    /// <summary>
+    /// How far ahead of the next executed tick an input may be. No honest seat gets further ahead
+    /// than its input delay plus the ticks it may run while others still have to catch up.
+    /// </summary>
+    public const int MaxTicksAhead = 256;
+
+    /// <returns>False for a duplicate, a tick already executed or too far ahead: such inputs must not be relayed.</returns>
+    public bool Add(int seat, int tick, List<Command> commands)
     {
-        if (tick < _floor || seat < 0 || seat >= _match.SeatCount) return;
+        if (tick < _floor || tick > _floor + MaxTicksAhead || seat < 0 || seat >= _match.SeatCount || tick >= _leftFrom[seat]) return false;
         if (!_byTick.TryGetValue(tick, out var seats)) _byTick[tick] = seats = new List<Command>?[_match.SeatCount];
-        if (seats[seat] != null) return;
+        if (seats[seat] != null) return false;
         seats[seat] = commands;
         while (_byTick.TryGetValue(_nextMissing[seat], out var s) && s[seat] != null) _nextMissing[seat]++;
+        return true;
     }
 
     public void MarkLeft(int seat, int fromTick)

@@ -16,10 +16,11 @@ public sealed class ClientLobby
     private readonly ITransport _transport;
     private readonly HelloMessage _hello;
 
-    public ClientLobby(ITransport transport, GameContent content, string name, int protocolVersion = MessageCodec.ProtocolVersion)
+    public ClientLobby(ITransport transport, GameContent content, string name,
+                       int protocolVersion = MessageCodec.ProtocolVersion, string? simBuild = null)
     {
         _transport = transport;
-        _hello = new HelloMessage(protocolVersion, ContentFingerprint.Compute(content), name);
+        _hello = new HelloMessage(protocolVersion, ContentFingerprint.Compute(content), simBuild ?? SimBuild.Current, name);
     }
 
     public ClientLobbyState State { get; private set; } = ClientLobbyState.Connecting;
@@ -56,11 +57,21 @@ public sealed class ClientLobby
                 RejectReason = m.Reason;
                 State = ClientLobbyState.Rejected;
                 break;
+            case StartMessage m when !IsValid(m):
+                RejectReason = "L'hôte a envoyé une partie invalide.";
+                State = ClientLobbyState.Rejected;
+                break;
             case StartMessage m:
-                m.Match.Validate();
                 Result = new LobbyResult(m.Match, m.Seat, _transport, new Dictionary<int, int> { [Peers.Host] = 0 });
                 State = ClientLobbyState.Started;
                 break;
         }
+    }
+
+    private static bool IsValid(StartMessage m)
+    {
+        try { m.Match.Validate(); }
+        catch (System.ArgumentException) { return false; }
+        return m.Seat > 0 && m.Seat < m.Match.SeatCount;
     }
 }

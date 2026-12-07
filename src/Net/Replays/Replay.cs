@@ -58,13 +58,14 @@ public sealed class Replay
         if (r.ReadUInt32() != Magic) throw new InvalidDataException("Not a Kardashev replay.");
         int version = r.ReadInt32();
         if (version != FormatVersion) throw new InvalidDataException($"Replay format {version} is not supported (expected {FormatVersion}).");
-        var replay = new Replay { ContentFingerprint = r.ReadString(), Setup = MessageCodec.ReadSetup(r) };
+        var replay = new Replay { ContentFingerprint = MessageCodec.ReadText(r), Setup = MessageCodec.ReadSetup(r) };
         replay.FinalTick = r.ReadInt32();
         replay.FinalHash = r.ReadUInt64();
         int checkpoints = r.ReadInt32();
+        if (checkpoints < 0 || checkpoints > r.BaseStream.Length / 12) throw new InvalidDataException("Bad checkpoint count.");
         for (int i = 0; i < checkpoints; i++) replay.Checkpoints.Add((r.ReadInt32(), r.ReadUInt64()));
         int frames = r.ReadInt32();
-        for (int i = 0; i < frames; i++) replay.Frames.Add(new ReplayFrame(r.ReadInt32(), r.ReadBytes(r.ReadInt32())));
+        for (int i = 0; i < frames; i++) replay.Frames.Add(new ReplayFrame(r.ReadInt32(), MessageCodec.ReadBlob(r)));
         return replay;
     }
 }

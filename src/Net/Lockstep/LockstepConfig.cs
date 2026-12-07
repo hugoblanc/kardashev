@@ -15,7 +15,13 @@ public sealed record LockstepConfig
     public int MaxInputDelay { get; init; } = 12;
     /// <summary>Follows the measured round trip to the host: ceil(worst recent RTT / 50 ms) + 1.</summary>
     public bool AdaptiveDelay { get; init; } = true;
+    /// <summary>Pings double as heartbeats and are sent even when the delay is fixed.</summary>
     public int PingIntervalMs { get; init; } = 500;
+    /// <summary>
+    /// A peer silent for this long is considered gone (cable pulled, machine asleep: TCP alone may
+    /// never notice). The host then drops its seat; a client stops with HostLost.
+    /// </summary>
+    public int PeerTimeoutMs { get; init; } = 10_000;
     /// <summary>Keeps a text dump of the state at the last hash checkpoints, to diff after a desync.</summary>
     public bool KeepDumps { get; init; }
     /// <summary>Milliseconds clock for pings. Default: a Stopwatch. Tests inject the virtual network clock.</summary>

@@ -14,8 +14,8 @@ public enum MessageType : byte
 
 public abstract record NetMessage;
 
-/// <summary>Client to host, first message on a new connection.</summary>
-public sealed record HelloMessage(int ProtocolVersion, string ContentFingerprint, string Name) : NetMessage;
+/// <summary>Client to host, first message on a new connection. <see cref="SimBuild"/> identifies the simulation code.</summary>
+public sealed record HelloMessage(int ProtocolVersion, string ContentFingerprint, string SimBuild, string Name) : NetMessage;
 
 /// <summary>Host to client: refused, with a reason shown to the player.</summary>
 public sealed record RejectMessage(string Reason) : NetMessage;

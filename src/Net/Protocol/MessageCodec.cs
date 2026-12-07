@@ -10,7 +10,9 @@ namespace Kardashev.Net.Protocol;
 public static class MessageCodec
 {
     /// <summary>Bump on any change of the encoding or of the lockstep rules.</summary>
-    public const int ProtocolVersion = 1;
+    public const int ProtocolVersion = 2;
+
+    private const int MaxBlobBytes = 16 * 1024 * 1024;
 
     public static byte[] Encode(NetMessage message)
     {
@@ -18,7 +20,7 @@ public static class MessageCodec
         using var w = new BinaryWriter(ms, Encoding.UTF8);
         switch (message)
         {
-            case HelloMessage m: w.Write((byte)MessageType.Hello); w.Write(m.ProtocolVersion); w.Write(m.ContentFingerprint); w.Write(m.Name); break;
+            case HelloMessage m: w.Write((byte)MessageType.Hello); w.Write(m.ProtocolVersion); w.Write(m.ContentFingerprint); w.Write(m.SimBuild); w.Write(m.Name); break;
             case RejectMessage m: w.Write((byte)MessageType.Reject); w.Write(m.Reason); break;
             case StartMessage m: w.Write((byte)MessageType.Start); w.Write((byte)m.Seat); WriteMatch(w, m.Match); break;
             case InputMessage m: w.Write((byte)MessageType.Input); w.Write((byte)m.Seat); w.Write(m.Tick); w.Write(m.Commands.Length); w.Write(m.Commands); break;
@@ -35,8 +37,9 @@ public static class MessageCodec
     /// <summary>Returns null for a malformed message instead of throwing: a peer must not crash on garbage.</summary>
     public static NetMessage? TryDecode(byte[] data)
     {
+        // Any failure means garbage from a buggy or hostile peer; lengths are bounded so nothing big is allocated.
         try { return Decode(data); }
-        catch (Exception e) when (e is EndOfStreamException or IOException or ArgumentException or FormatException or InvalidDataException) { return null; }
+        catch (Exception) { return null; }
     }
 
     private static NetMessage? Decode(byte[] data)
@@ -44,16 +47,35 @@ public static class MessageCodec
         using var r = new BinaryReader(new MemoryStream(data), Encoding.UTF8);
         return (MessageType)r.ReadByte() switch
         {
-            MessageType.Hello => new HelloMessage(r.ReadInt32(), r.ReadString(), r.ReadString()),
-            MessageType.Reject => new RejectMessage(r.ReadString()),
+            MessageType.Hello => new HelloMessage(r.ReadInt32(), ReadText(r), ReadText(r), ReadText(r)),
+            MessageType.Reject => new RejectMessage(ReadText(r)),
             MessageType.Start => new StartMessage(r.ReadByte(), ReadMatch(r)),
-            MessageType.Input => new InputMessage(r.ReadByte(), r.ReadInt32(), r.ReadBytes(r.ReadInt32())),
+            MessageType.Input => new InputMessage(r.ReadByte(), r.ReadInt32(), ReadBlob(r)),
             MessageType.Hash => new HashMessage(r.ReadByte(), r.ReadInt32(), r.ReadUInt64()),
             MessageType.SeatLeft => new SeatLeftMessage(r.ReadByte(), r.ReadInt32()),
             MessageType.Ping => new PingMessage(r.ReadInt64()),
             MessageType.Pong => new PongMessage(r.ReadInt64()),
             _ => null,
         };
+    }
+
+    /// <summary>A length-prefixed byte array whose length is checked against what the stream really holds.</summary>
+    public static byte[] ReadBlob(BinaryReader r)
+    {
+        int length = r.ReadInt32();
+        long remaining = r.BaseStream.CanSeek ? r.BaseStream.Length - r.BaseStream.Position : MaxBlobBytes;
+        if (length < 0 || length > remaining || length > MaxBlobBytes) throw new InvalidDataException($"Bad length {length}.");
+        return r.ReadBytes(length);
+    }
+
+    /// <summary>BinaryReader.ReadString with the same bound as <see cref="ReadBlob"/> on the announced length.</summary>
+    public static string ReadText(BinaryReader r)
+    {
+        long start = r.BaseStream.Position;
+        int length = r.Read7BitEncodedInt();
+        if (length < 0 || length > r.BaseStream.Length - r.BaseStream.Position) throw new InvalidDataException($"Bad string length {length}.");
+        r.BaseStream.Position = start;
+        return r.ReadString();
     }
 
     public static void WriteSetup(BinaryWriter w, MatchSetup setup)
@@ -70,7 +92,7 @@ public static class MessageCodec
         int size = r.ReadInt32();
         int count = r.ReadByte();
         var players = new List<PlayerSetup>(count);
-        for (int i = 0; i < count; i++) players.Add(new PlayerSetup(r.ReadString(), r.ReadInt32()));
+        for (int i = 0; i < count; i++) players.Add(new PlayerSetup(ReadText(r), r.ReadInt32()));
         return new MatchSetup { Seed = seed, MapSize = size, Players = players };
     }
 

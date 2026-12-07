@@ -15,6 +15,10 @@ internal sealed class FramedConnection
 {
     // Larger than any legitimate message; protects against a hostile length prefix.
     private const int MaxFrameBytes = 4 * 1024 * 1024;
+    // A peer that stops reading must not freeze the game thread on a full send buffer.
+    private const int SendTimeoutMs = 5000;
+    // After we close our side, how long the peer gets to close its own before we cut.
+    private const int LingerAfterCloseMs = 5000;
 
     private readonly TcpClient _client;
     private readonly Socket _socket;
@@ -30,6 +34,7 @@ internal sealed class FramedConnection
         _client = client;
         _client.NoDelay = true;
         _socket = client.Client;
+        _socket.SendTimeout = SendTimeoutMs;
         _stream = client.GetStream();
         _peer = peer;
         _events = events;
@@ -58,14 +63,24 @@ internal sealed class FramedConnection
         }
     }
 
-    /// <summary>Sends FIN after pending data instead of resetting, so the peer reads everything we sent.</summary>
-    public void Close(TimeSpan drain)
+    /// <summary>
+    /// Sends FIN after pending data instead of resetting, so the peer reads everything we sent.
+    /// Never blocks: the reader thread closes the socket when the peer closes its side or stays silent too long.
+    /// </summary>
+    public void BeginClose()
     {
         try { _socket.Shutdown(SocketShutdown.Send); }
         catch (Exception e) when (e is SocketException or ObjectDisposedException) { }
+        System.Threading.Tasks.Task.Delay(LingerAfterCloseMs).ContinueWith(_ => _client.Close(), System.Threading.Tasks.TaskScheduler.Default);
+        MarkDisconnected();
+    }
+
+    /// <summary>Like <see cref="BeginClose"/>, then waits up to <paramref name="drain"/> for the peer before closing.</summary>
+    public void Close(TimeSpan drain)
+    {
+        BeginClose();
         if (Thread.CurrentThread != _reader) _reader.Join(drain);
         _client.Close();
-        MarkDisconnected();
     }
 
     private void ReadLoop()

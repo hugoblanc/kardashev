@@ -41,7 +41,7 @@ public static class ContentFingerprint
             case Fix f: sb.Append(f.Raw.ToString(CultureInfo.InvariantCulture)).Append('f'); return;
             case FixVec2 v: sb.Append('(').Append(v.X.Raw).Append(',').Append(v.Y.Raw).Append(')'); return;
             case Enum e: sb.Append(Convert.ToInt64(e, CultureInfo.InvariantCulture)); return;
-            case IFormattable n when value.GetType().IsPrimitive: sb.Append(n.ToString(null, CultureInfo.InvariantCulture)); return;
+            case var p when p.GetType().IsPrimitive: sb.Append(Convert.ToString(p, CultureInfo.InvariantCulture)); return;
             case IEnumerable list:
                 sb.Append('[');
                 foreach (var item in list) { Append(sb, item, depth + 1); sb.Append(';'); }

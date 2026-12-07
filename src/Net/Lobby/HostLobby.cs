@@ -22,15 +22,20 @@ public sealed class HostLobby
     private readonly ITransport _transport;
     private readonly string _fingerprint;
     private readonly int _protocolVersion;
+    private readonly string _simBuild;
+    private readonly int _maxGuests;
     private readonly List<LobbyGuest> _guests = new();
     private readonly HashSet<int> _connected = new();
     private bool _started;
 
-    public HostLobby(ITransport transport, GameContent content, int protocolVersion = MessageCodec.ProtocolVersion)
+    public HostLobby(ITransport transport, GameContent content, int maxGuests = 15,
+                     int protocolVersion = MessageCodec.ProtocolVersion, string? simBuild = null)
     {
         _transport = transport;
         _fingerprint = ContentFingerprint.Compute(content);
+        _maxGuests = maxGuests;
         _protocolVersion = protocolVersion;
+        _simBuild = simBuild ?? SimBuild.Current;
     }
 
     public IReadOnlyList<LobbyGuest> Guests => _guests;
@@ -61,17 +66,20 @@ public sealed class HostLobby
             throw new InvalidOperationException($"Match has {match.SeatCount} seats but {_guests.Count} guests are seated.");
         _started = true;
         foreach (var g in _guests) _transport.Send(g.Peer, MessageCodec.Encode(new StartMessage(g.Seat, match)));
+        // Connected but never said hello: the session would not know them, close them now.
+        foreach (int peer in _connected.Where(p => _guests.All(g => g.Peer != p)).ToList()) _transport.Disconnect(peer);
         return new LobbyResult(match, 0, _transport, _guests.ToDictionary(g => g.Peer, g => g.Seat));
     }
 
     private void OnHello(int peer, HelloMessage hello)
     {
         if (!_connected.Contains(peer) || _guests.Any(g => g.Peer == peer)) return;
-        string? reason = hello.ProtocolVersion != _protocolVersion
-            ? $"Version du protocole différente (hôte {_protocolVersion}, vous {hello.ProtocolVersion}). Mettez le jeu à jour."
-            : hello.ContentFingerprint != _fingerprint
-                ? $"Contenu du jeu différent (hôte {_fingerprint[..12]}, vous {Short(hello.ContentFingerprint)}). Les deux joueurs doivent avoir la même version du jeu."
-                : null;
+        string? reason =
+            hello.ProtocolVersion != _protocolVersion ? $"Version du protocole différente (hôte {_protocolVersion}, vous {hello.ProtocolVersion}). Mettez le jeu à jour."
+            : hello.SimBuild != _simBuild ? $"Version du jeu différente (hôte {_simBuild}, vous {hello.SimBuild}). Les deux joueurs doivent avoir la même version du jeu."
+            : hello.ContentFingerprint != _fingerprint ? $"Contenu du jeu différent (hôte {_fingerprint[..12]}, vous {Short(hello.ContentFingerprint)}). Les deux joueurs doivent avoir la même version du jeu."
+            : _guests.Count >= _maxGuests ? "La partie est complète."
+            : null;
         if (reason != null)
         {
             LastRejection = $"{hello.Name}: {reason}";
