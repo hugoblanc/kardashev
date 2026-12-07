@@ -35,9 +35,28 @@ public sealed partial class Minimap : Control
         _terrain = ImageTexture.CreateFromImage(TerrainBuilder.MinimapImage(sim.Map));
         MouseFilter = MouseFilterEnum.Stop;
         ClipContents = true;
+        TooltipText = "Minicarte : clic ou glisser pour déplacer la vue, clic droit pour un ordre";
     }
 
-    public override void _Process(double delta) => QueueRedraw();
+    public override void _Process(double delta)
+    {
+        // A release outside the window never reaches us.
+        if (_dragging && !Input.IsMouseButtonPressed(MouseButton.Left)) SetDragging(false);
+        QueueRedraw();
+    }
+
+    public bool Dragging => _dragging;
+
+    public override void _ExitTree()
+    {
+        if (_dragging) SetDragging(false);
+    }
+
+    private void SetDragging(bool on)
+    {
+        _dragging = on;
+        _camera.EdgeScrollSuspended = on;
+    }
 
     private float MiniScale => Mathf.Min(Size.X / _sim.Map.Width, Size.Y / _sim.Map.Height);
     private Vector2 ToMini(float x, float z) => new(x * MiniScale, z * MiniScale);
@@ -124,7 +143,7 @@ public sealed partial class Minimap : Control
         {
             if (mb.ButtonIndex == MouseButton.Left)
             {
-                _dragging = mb.Pressed;
+                SetDragging(mb.Pressed);
                 if (mb.Pressed) MoveCamera(mb.Position);
             }
             else if (mb.ButtonIndex == MouseButton.Right && mb.Pressed)
@@ -143,7 +162,8 @@ public sealed partial class Minimap : Control
 
     private void MoveCamera(Vector2 local)
     {
-        var world = local / MiniScale;
+        // Dragged past the border: the camera stops at the map edge instead of jumping off it.
+        var world = (local / MiniScale).Clamp(Vector2.Zero, new Vector2(_sim.Map.Width, _sim.Map.Height));
         _camera.LookAtPoint(new Vector3(world.X, 0, world.Y));
     }
 }

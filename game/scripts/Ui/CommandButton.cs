@@ -11,12 +11,29 @@ public sealed partial class CommandButton : Button
     /// <summary>Called with true when Shift is held (train five, keep the mode).</summary>
     public Action<bool> OnUse { get; }
     public Func<string?>? Blocker { get; set; }
+    /// <summary>A number in the top-right corner when above zero (units of this kind queued in the selected buildings).</summary>
+    public Func<int>? Badge { get; set; }
+    /// <summary>Times the button was used, by click or key (self-test).</summary>
+    public int Uses { get; private set; }
     private readonly RichTextLabel _cost;
+    private readonly ColorRect _flash;
+    private Label? _badge;
+    /// <summary>Slot and time of the last use: the grid is rebuilt when the queue changes, the new button replays the flash.</summary>
+    public static int LastUsedSlot { get; private set; } = -1;
+    public static double LastUsedAt { get; private set; } = -100;
+    private const double FlashSeconds = 0.3;
 
     public CommandButton(Texture2D? icon, string glyph, int slot, string cost, string tooltip, Action<bool> onUse, string? keyLabel = null)
     {
         Slot = slot;
-        OnUse = onUse;
+        OnUse = shift =>
+        {
+            Uses++;
+            LastUsedSlot = slot;
+            LastUsedAt = Time.GetTicksMsec() / 1000.0;
+            Flash(1f);
+            onUse(shift);
+        };
         CustomMinimumSize = CommandGrid.ButtonSize;
         TooltipText = tooltip;
         FocusMode = FocusModeEnum.None;
@@ -62,6 +79,47 @@ public sealed partial class CommandButton : Button
         _cost.OffsetBottom = 0;
         _cost.MouseFilter = MouseFilterEnum.Ignore;
         AddChild(_cost);
+
+        _flash = new ColorRect { Color = new Color(UiTheme.Accent, 0f), MouseFilter = MouseFilterEnum.Ignore };
+        _flash.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(_flash);
+    }
+
+    /// <summary>The button sinks and lights up: a key press or a click on a crowded selection must show it landed.</summary>
+    public override void _Ready()
+    {
+        double age = Time.GetTicksMsec() / 1000.0 - LastUsedAt;
+        if (Slot >= 0 && Slot == LastUsedSlot && age < FlashSeconds) Flash(1f - (float)(age / FlashSeconds));
+    }
+
+    private void Flash(float strength)
+    {
+        PivotOffset = CommandGrid.ButtonSize / 2;
+        var tween = CreateTween().SetParallel();
+        tween.TweenProperty(this, "scale", Vector2.One, 0.16).From(Vector2.One * (1f - 0.14f * strength)).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(_flash, "color", new Color(UiTheme.Accent, 0f), 0.3).From(new Color(UiTheme.Accent, 0.45f * strength));
+    }
+
+    private void UpdateBadge()
+    {
+        int n = Badge?.Invoke() ?? 0;
+        if (n <= 0) { if (_badge != null) _badge.Visible = false; return; }
+        if (_badge == null)
+        {
+            _badge = UiTheme.Label("", 11, new Color(0.02f, 0.05f, 0.07f), true);
+            var bg = new StyleBoxFlat { BgColor = UiTheme.Accent, ContentMarginLeft = 4, ContentMarginRight = 4 };
+            bg.SetCornerRadiusAll(6);
+            _badge.AddThemeStyleboxOverride("normal", bg);
+            _badge.MouseFilter = MouseFilterEnum.Ignore;
+            _badge.HorizontalAlignment = HorizontalAlignment.Center;
+            _badge.SetAnchorsPreset(LayoutPreset.TopRight);
+            _badge.GrowHorizontal = GrowDirection.Begin;
+            _badge.OffsetLeft = _badge.OffsetRight = -3;
+            _badge.OffsetTop = 2;
+            AddChild(_badge);
+        }
+        _badge.Visible = true;
+        _badge.Text = n.ToString();
     }
 
     public void Refresh()
@@ -69,5 +127,6 @@ public sealed partial class CommandButton : Button
         string? reason = Blocker?.Invoke();
         Disabled = reason != null;
         Modulate = Disabled ? new Color(1, 1, 1, 0.55f) : Colors.White;
+        UpdateBadge();
     }
 }

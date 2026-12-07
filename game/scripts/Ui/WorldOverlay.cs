@@ -68,10 +68,17 @@ public sealed partial class WorldOverlay : Control
                 var pr = new Rect2(rect.Position + new Vector2(0, h + 3), new Vector2(w, 4));
                 DrawRect(pr.Grow(1), new Color(0, 0, 0, 0.75f));
                 DrawRect(new Rect2(pr.Position, new Vector2(w * prog, 4)), UiTheme.Accent);
+                // Queue length beside the bars: with several buildings selected, each shows what it received.
+                var pill = new Rect2(rect.End.X + 5, rect.Position.Y - 2, 17, h + 9);
+                DrawRect(pill, new Color(0.03f, 0.05f, 0.07f, 0.85f));
+                DrawRect(pill, new Color(UiTheme.Accent, 0.7f), false, 1f);
+                DrawString(UiTheme.Bold, new Vector2(pill.Position.X, pill.End.Y - 3), e.ProductionQueue.Count.ToString(), HorizontalAlignment.Center, pill.Size.X, 12, UiTheme.Accent);
             }
         }
 
+        DrawQueuePops();
         DrawOrders();
+        DrawHoverHint();
 
         if (_input.Dragging)
         {
@@ -89,6 +96,57 @@ public sealed partial class WorldOverlay : Control
             DrawLine(m + new Vector2(0, -16), m + new Vector2(0, -6), c, 2f);
             DrawLine(m + new Vector2(0, 6), m + new Vector2(0, 16), c, 2f);
         }
+    }
+
+    // Production feedback ----------------------------------------------------------------------------
+
+    private const double PopSeconds = 0.8;
+    private readonly System.Collections.Generic.Dictionary<int, int> _queueSeen = new();
+    private readonly System.Collections.Generic.List<(int Id, double Born)> _pops = new();
+
+    /// <summary>A "+1" rising over each own building whose queue just grew.</summary>
+    private void DrawQueuePops()
+    {
+        double now = Time.GetTicksMsec() / 1000.0;
+        foreach (var e in _sim.Entities)
+        {
+            if (e.Kind != EntityKind.Building || e.Owner != _player) continue;
+            int n = e.Alive ? e.ProductionQueue.Count : 0;
+            if (_queueSeen.TryGetValue(e.Id, out int before) && n > before) _pops.Add((e.Id, now));
+            _queueSeen[e.Id] = n;
+        }
+        _pops.RemoveAll(p => now - p.Born > PopSeconds);
+        var cam = _camera.Camera;
+        foreach (var (id, born) in _pops)
+        {
+            if (!_world.Visuals.TryGetValue(id, out var v) || !v.Root.Visible) continue;
+            var anchor = v.Root.Position + new Vector3(0, v.Height + 0.35f, 0);
+            if (cam.IsPositionBehind(anchor)) continue;
+            float t = (float)((now - born) / PopSeconds);
+            // Right of the queue pill, rising and fading.
+            var p = cam.UnprojectPosition(anchor) + new Vector2(60, 4 - 26 * t);
+            var c = new Color(UiTheme.Accent.Lightened(0.35f), 1f - t * t);
+            DrawStringOutline(UiTheme.Bold, p, "+1", HorizontalAlignment.Left, -1, 19, 4, new Color(0.02f, 0.04f, 0.06f, c.A * 0.8f));
+            DrawString(UiTheme.Bold, p, "+1", HorizontalAlignment.Left, -1, 19, c);
+        }
+    }
+
+    public int ActivePops => _pops.Count;
+
+    // Hover hint -------------------------------------------------------------------------------------
+
+    /// <summary>What a right click would do here, next to the pointer (Réparer, Construire...).</summary>
+    private void DrawHoverHint()
+    {
+        if (_input.HoverHint is not { } hint) return;
+        var font = UiTheme.Bold;
+        var size = font.GetStringSize(hint, HorizontalAlignment.Left, -1, 13);
+        var at = _input.MousePos + new Vector2(18, 14);
+        var box = new Rect2(at, size + new Vector2(16, 6));
+        var accent = hint.StartsWith(PlayerInput.RepairHint) ?UiTheme.Good : UiTheme.Accent;
+        DrawRect(box, new Color(0.04f, 0.06f, 0.08f, 0.88f));
+        DrawRect(box, new Color(accent, 0.8f), false, 1.2f);
+        DrawString(font, at + new Vector2(8, 3 + font.GetAscent(13)), hint, HorizontalAlignment.Left, -1, 13, accent);
     }
 
     // Order paths ------------------------------------------------------------------------------------

@@ -20,6 +20,17 @@ public sealed partial class RtsCamera : Node3D
     public Vector2 MapSize { get; set; } = new(96, 96);
     /// <summary>Fraction of the camera distance: the bottom HUD hides about a quarter of the screen.</summary>
     public float HudCompensation { get; set; } = 0.09f;
+    /// <summary>Width of the edge-scroll band, as a fraction of the shorter side of the screen.</summary>
+    public const float EdgeFraction = 0.028f;
+    /// <summary>Speed at the inner border of the band; it climbs to full speed at the very edge.</summary>
+    public const float EdgeMinSpeed = 0.3f;
+    /// <summary>Band over buttons, tooltips and the minimap near the edge: they stay usable.</summary>
+    public const float EdgeBandOverInterface = 5f;
+    /// <summary>Set while the minimap is being dragged: the drag decides where the camera looks.</summary>
+    public bool EdgeScrollSuspended { get; set; }
+    /// <summary>Last pointer position seen in an input event, in viewport pixels (synthetic events of self-tests included).</summary>
+    public Vector2 Pointer { get; private set; } = new(-1, -1);
+    private bool _pointerInside = true;
 
     private float _distance = 26f;
     private float _targetDistance = 26f;
@@ -65,6 +76,37 @@ public sealed partial class RtsCamera : Node3D
         ApplyTransform();
     }
 
+    public override void _Input(InputEvent e)
+    {
+        if (e is InputEventMouse m)
+        {
+            Pointer = m.Position;
+            _pointerInside = true;
+        }
+    }
+
+    public override void _Notification(int what)
+    {
+        // In a window, leaving it must not keep the map scrolling from the last edge position.
+        if (what == NotificationWMMouseExit) _pointerInside = false;
+        else if (what == NotificationWMMouseEnter) _pointerInside = true;
+    }
+
+    /// <summary>
+    /// Pan direction from the pointer: each axis is 0 outside the edge band, then grows from
+    /// <see cref="EdgeMinSpeed"/> at its inner border to 1 at the edge of the screen.
+    /// </summary>
+    public static Vector2 EdgeScrollVector(Vector2 pointer, Vector2 screen, float band)
+    {
+        if (pointer.X < 0 || pointer.Y < 0 || pointer.X > screen.X || pointer.Y > screen.Y) return Vector2.Zero;
+        static float Ramp(float distance, float band) =>
+            distance >= band ? 0f : Mathf.Lerp(1f, EdgeMinSpeed, Mathf.Clamp(distance / band, 0f, 1f));
+        return new Vector2(Ramp(screen.X - pointer.X, band) - Ramp(pointer.X, band), Ramp(screen.Y - pointer.Y, band) - Ramp(pointer.Y, band));
+    }
+
+    /// <summary>Edge-scroll band in viewport pixels (about 25 px on a 1600 x 900 canvas, whatever the window size).</summary>
+    public static float EdgeBand(Vector2 screen) => Mathf.Max(14f, Mathf.Min(screen.X, screen.Y) * EdgeFraction);
+
     public override void _UnhandledInput(InputEvent e)
     {
         if (e is InputEventMouseButton { ButtonIndex: MouseButton.Middle } mid) _dragPan = mid.Pressed;
@@ -95,28 +137,30 @@ public sealed partial class RtsCamera : Node3D
             if (Held(Key.A) || Input.IsKeyPressed(Key.Left)) move.X -= 1;
             if (Held(Key.D) || Input.IsKeyPressed(Key.Right)) move.X += 1;
         }
-        if (EdgeScroll && DisplayServer.WindowIsFocused())
+        if (move != Vector2.Zero) move = move.Normalized();
+        if (EdgeScroll && _pointerInside && !_dragPan && !EdgeScrollSuspended && DisplayServer.WindowIsFocused())
         {
             var vp = GetViewport();
-            var mouse = vp.GetMousePosition();
-            var size = vp.GetVisibleRect().Size;
-            const float edge = 6f;
-            if (mouse.X >= 0 && mouse.Y >= 0 && mouse.X <= size.X && mouse.Y <= size.Y)
-            {
-                if (mouse.X < edge) move.X -= 1;
-                if (mouse.X > size.X - edge) move.X += 1;
-                if (mouse.Y < edge) move.Y -= 1;
-                if (mouse.Y > size.Y - edge) move.Y += 1;
-            }
+            var screen = vp.GetVisibleRect().Size;
+            float band = IsPreciseControl(vp.GuiGetHoveredControl()) ? EdgeBandOverInterface : EdgeBand(screen);
+            move = (move + EdgeScrollVector(Pointer, screen, band)).LimitLength(1f);
         }
         if (move != Vector2.Zero)
         {
             float speed = _distance * 1.15f;
-            _focus += new Vector3(move.X, 0, move.Y).Normalized() * speed * dt;
+            _focus += new Vector3(move.X, 0, move.Y) * speed * dt;
             Clamp();
         }
         _distance = Mathf.Lerp(_distance, _targetDistance, 1f - Mathf.Exp(-dt * 12f));
         ApplyTransform();
+    }
+
+    /// <summary>A control aimed at precisely (button, tooltip, minimap): there the band shrinks; over a plain panel it stays full.</summary>
+    private static bool IsPreciseControl(Control? c)
+    {
+        for (; c != null; c = c.GetParent() as Control)
+            if (c is BaseButton || c.TooltipText.Length > 0) return true;
+        return false;
     }
 
     /// <summary>A pan key, by physical position (W on QWERTY = Z on AZERTY), unless it currently means a command.</summary>

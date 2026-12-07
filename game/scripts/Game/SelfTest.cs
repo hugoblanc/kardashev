@@ -42,8 +42,12 @@ public sealed partial class SelfTest : Node
     private async Task Run()
     {
         await Frames(30);
+        // The real pointer must not drift the camera under the checks; EdgeScrolling() turns it back on for its own.
+        _match.Camera.EdgeScroll = false;
         var workers = Own(e => e.Kind == EntityKind.Unit).ToList();
         var hq = Own(e => e.Kind == EntityKind.Building).First();
+
+        await IdleButtonAtStart(workers);
 
         await Selection(workers);
         await Groups(workers);
@@ -63,7 +67,13 @@ public sealed partial class SelfTest : Node
         await Construction(workers, hq);
         await UnitCommands(workers[1], hq);
         await Production(hq, node);
+        await ProductionFeedback(hq);
+        await PickingThroughOverlays(hq, node);
+        await RepairFlow(workers[3]);
         await CameraAndTime(workers[4], hq);
+        await EdgeScrolling();
+        await MinimapDrag(workers[0], hq);
+        await DeleteKey(workers[0]);
 
         // Leave the HQ selected with its queue: that is the main screenshot.
         Key(Godot.Key.H);
@@ -142,8 +152,7 @@ public sealed partial class SelfTest : Node
         await Frames(2);
         Check(_match.Camera.Focus.DistanceTo(before) > 4f, "2 deux fois : centre la caméra sur le groupe");
         Key(Godot.Key.Backspace);
-        await Frames(2);
-        Check(_match.Camera.Focus.DistanceTo(before) < 0.5f, "Retour arrière : revient à la vue précédente");
+        Check(await Until(() => _match.Camera.Focus.DistanceTo(before) < 0.5f), "Retour arrière : revient à la vue précédente");
         Key(Godot.Key.H);
         await Frames(2);
     }
@@ -357,8 +366,7 @@ public sealed partial class SelfTest : Node
         Send(new InputEventMouseMotion { Position = m1, GlobalPosition = m1, Relative = m1 - m0, ButtonMask = MouseButtonMask.Middle });
         await Frames(1);
         Send(new InputEventMouseButton { Position = m1, GlobalPosition = m1, ButtonIndex = MouseButton.Middle, Pressed = false });
-        await Frames(2);
-        Check(_match.Camera.Focus.X > focus.X + 2f, "clic molette glissé : fait défiler la carte");
+        Check(await Until(() => _match.Camera.Focus.X > focus.X + 2f), "clic molette glissé : fait défiler la carte");
 
         await Tooltips(w);
 
@@ -520,5 +528,191 @@ public sealed partial class SelfTest : Node
         if (logical == Godot.Key.None) logical = key;
         Send(new InputEventKey { Keycode = logical, PhysicalKeycode = key, Pressed = true, CtrlPressed = ctrl, ShiftPressed = shift });
         Send(new InputEventKey { Keycode = logical, PhysicalKeycode = key, Pressed = false, CtrlPressed = ctrl, ShiftPressed = shift });
+    }
+
+    // Contrôles 2 : retours de partie de Hugo ----------------------------------------------------------
+
+    /// <summary>Waits for a condition rather than a fixed number of frames: a loaded machine slows the frames, not the logic.</summary>
+    private async Task<bool> Until(System.Func<bool> condition, int maxFrames = 60)
+    {
+        for (int i = 0; i < maxFrames; i++)
+        {
+            if (condition()) return true;
+            await Frames(1);
+        }
+        return condition();
+    }
+
+    private async Task IdleButtonAtStart(List<Entity> workers)
+    {
+        var btn = Hud.IdleWorkersButton;
+        await Until(() => btn.Count == workers.Count, 30);
+        Check(btn.Count == workers.Count && btn.Rises > 0, $"bouton ouvriers inactifs : {btn.Count}, clignote quand le nombre monte");
+        var bar = FindControl(Hud, c => c is PanelContainer && c.GetGlobalRect().Position.Y <= 1 && c.GetGlobalRect().Size.X > 600);
+        Check(bar != null && btn.GetGlobalRect().Position.Y < 20 && btn.GetGlobalRect().End.X < bar.GetGlobalRect().Position.X - 8,
+              "bouton ouvriers inactifs : en haut à gauche, sans toucher la barre du haut");
+        var home = _match.Camera.Focus;
+        Click(btn.GetGlobalRect().GetCenter());
+        await Frames(3);
+        var first = Sim.Get(In.Selection.FirstOrDefault());
+        var at = first == null ? Vector3.Zero : SimBridge.ToWorld(first.Position);
+        Check(In.Selection.Count == 1 && first != null && In.IsIdle(first) && new Vector2(_match.Camera.Focus.X - at.X, _match.Camera.Focus.Z - at.Z).Length() < 0.6f,
+              "clic sur le bouton : ouvrier inactif suivant, caméra dessus");
+        Click(btn.GetGlobalRect().GetCenter());
+        await Frames(3);
+        Check(In.Selection.Count == workers.Count, $"double-clic sur le bouton : tous les ouvriers inactifs ({In.Selection.Count})");
+        Save(Shot("inactifs"));
+        Key(Godot.Key.Escape);
+        await Frames(25); // past the double-click window
+        Send(new InputEventKey { Keycode = Godot.Key.Shift, PhysicalKeycode = Godot.Key.Shift, Pressed = true });
+        await Frames(2);
+        Click(btn.GetGlobalRect().GetCenter(), shift: true);
+        await Frames(2);
+        Send(new InputEventKey { Keycode = Godot.Key.Shift, PhysicalKeycode = Godot.Key.Shift, Pressed = false });
+        await Frames(2);
+        Check(In.Selection.Count == workers.Count, $"Maj + clic sur le bouton : tous les ouvriers inactifs ({In.Selection.Count})");
+        Check(Hud.Shortcuts().Any(k => k.Key == ". (point)") && Hud.Shortcuts().Any(k => k.What.Contains("Ouvrier inactif (double-clic")), "aide F1 : touche point et bouton des ouvriers inactifs");
+        Key(Godot.Key.Escape);
+        _match.Camera.LookAtPoint(home);
+        await Frames(25); // past the double-click windows
+    }
+
+    private async Task ProductionFeedback(Entity hq)
+    {
+        Check(PlayerInput.SpreadOrder([2, 0, 1], 4, 5).SequenceEqual([1, 1, 2, 0]) && PlayerInput.SpreadOrder([5, 5], 1, 5).Count == 0,
+              "production sur plusieurs bâtiments : le moins chargé d'abord, files pleines sautées");
+        Key(Godot.Key.Escape);
+        Key(Godot.Key.H);
+        await Frames(3);
+        var btn = Hud.Buttons.FirstOrDefault(b => b.Slot == 0);
+        var overlay = (WorldOverlay?)FindControl(Hud, c => c is WorldOverlay);
+        if (btn == null || overlay == null) { Check(false, "retour visuel de production : bouton et calque trouvés"); return; }
+        int uses = btn.Uses, queued = hq.ProductionQueue.Count;
+        Key(CommandGrid.PhysicalKeys[0]);
+        await Frames(2);
+        Check(btn.Uses == uses + 1 && CommandButton.LastUsedSlot == 0, "touche de production : le bouton s'enfonce et s'allume");
+        await Until(() => hq.ProductionQueue.Count > queued, 30);
+        await Until(() => overlay.ActivePops > 0, 10);
+        btn = Hud.Buttons.FirstOrDefault(b => b.Slot == 0) ?? btn; // the grid was rebuilt with the new queue
+        Check(overlay.ActivePops > 0 && btn.Badge?.Invoke() == hq.ProductionQueue.Count(q => q == hq.ProductionQueue[0]),
+              $"production : « +1 » sur le bâtiment et compteur sur le bouton ({btn.Badge?.Invoke()})");
+        Move(Screen(hq) + new Vector2(150, 80));
+        await Frames(4);
+        Save(Shot("production-retour"));
+    }
+
+    private async Task PickingThroughOverlays(Entity hq, Entity ore)
+    {
+        var v = _match.World.Visuals[hq.Id];
+        float size = Sim.BuildingDef(hq).Size;
+        var cam = _match.Camera.Camera;
+        // Top corner of the Centre's box, far from its mast and dome: only air there.
+        var air = cam.UnprojectPosition(v.Root.Position + new Vector3(-size * 0.45f, v.Height * 0.95f, -size * 0.45f));
+        Check(In.EntityAt(air)?.Id != hq.Id && In.EntityAt(Screen(hq))?.Id == hq.Id, "clic dans l'air de la boîte du Centre (mât) : passe au travers, clic sur le bâtiment : le prend");
+        Move(Screen(hq));
+        await Frames(2);
+        Check(GetViewport().GuiGetHoveredControl() == null, "aucun calque d'interface ne capte un clic sur le Centre");
+        Key(Godot.Key.H);
+        await Frames(2);
+        Check(In.Selection.SequenceEqual(new[] { hq.Id }) && In.EntityAt(Screen(ore), skipUnits: true)?.Id == ore.Id, "point de ralliement affiché : la ressource dessous reste cliquable");
+        Key(Godot.Key.Escape);
+        await Frames(12);
+    }
+
+    private async Task RepairFlow(Entity w)
+    {
+        Click(Screen(w));
+        await Frames(3);
+        w = Sim.Get(In.Selection.FirstOrDefault()) ?? w;
+        var repair = Hud.Buttons.FirstOrDefault(b => b.Slot == CommandGrid.RepairSlot);
+        Check(repair != null && repair.TooltipText.StartsWith("Réparer"), "grille de l'ouvrier : bouton Réparer");
+        var site = Own(e => e.Kind == EntityKind.Building && !e.IsComplete).FirstOrDefault();
+        if (site == null) { Check(false, "réparation : un chantier pour l'essai"); return; }
+        Move(Screen(site));
+        Check(await Until(() => In.HoverHint == PlayerInput.BuildHint, 20), $"ouvrier sélectionné, survol d'un chantier : « {PlayerInput.BuildHint} » ({In.HoverHint})");
+        Key(CommandGrid.PhysicalKeys[CommandGrid.RepairSlot]);
+        await Frames(3);
+        Check(In.Mode == InputMode.Repair && In.HoverHint == PlayerInput.RepairHint, $"{CommandGrid.Label(CommandGrid.RepairSlot)} : mode réparation, « Réparer » au curseur");
+        Save(Shot("reparer"));
+        Click(Screen(site));
+        await Ticks(2);
+        Check(w.Order == OrderKind.Build && w.TargetId == site.Id && In.Mode == InputMode.Normal, "mode réparation puis clic : l'ouvrier va travailler sur le bâtiment");
+        Key(Godot.Key.Escape);
+        Move(new Vector2(700, 300));
+        await Frames(2);
+    }
+
+    private async Task EdgeScrolling()
+    {
+        var full = new Vector2(1600, 900);
+        float band = RtsCamera.EdgeBand(full);
+        Check(band is >= 20 and <= 32 && RtsCamera.EdgeBand(new Vector2(1600, 1000)) <= 32, $"bord de l'écran : bande de {band:0} px sur 1600 x 900 (environ 3 %)");
+        var edge = RtsCamera.EdgeScrollVector(new Vector2(1, 450), full, band);
+        var inner = RtsCamera.EdgeScrollVector(new Vector2(band - 1, 450), full, band);
+        var outside = RtsCamera.EdgeScrollVector(new Vector2(band + 1, 450), full, band);
+        var corner = RtsCamera.EdgeScrollVector(new Vector2(1599, 899), full, band);
+        Check(edge.X < -0.95f && inner.X is < -0.25f and > -0.45f && outside == Vector2.Zero && corner.X > 0.95f && corner.Y > 0.95f,
+              "bord de l'écran : la vitesse monte vers le bord, rien hors de la bande");
+        if (!DisplayServer.WindowIsFocused()) { GD.Print("  (défilement réel aux bords non joué : la fenêtre n'a pas le focus)"); return; }
+        _match.Camera.EdgeScroll = true;
+        var focus = _match.Camera.Focus;
+        Move(new Vector2(full.X - 3, 450));
+        Check(await Until(() => _match.Camera.Focus.X > focus.X + 1f, 90), "souris au bord droit : la carte défile");
+        var credits = FindControl(Hud, c => c.TooltipText.StartsWith("Crédits"));
+        if (credits != null)
+        {
+            Move(credits.GetGlobalRect().GetCenter());
+            await Frames(3);
+            focus = _match.Camera.Focus;
+            await Frames(20);
+            Check(_match.Camera.Focus.DistanceTo(focus) < 0.05f, "survol de la barre du haut : la carte ne défile pas");
+        }
+        Move(new Vector2(800, 400));
+        _match.Camera.EdgeScroll = false;
+        await Frames(2);
+    }
+
+    private async Task MinimapDrag(Entity worker, Entity hq)
+    {
+        Click(Screen(worker));
+        await Frames(3);
+        var selected = In.Selection.ToList();
+        var mini = Hud.MinimapControl;
+        float scale = Mathf.Min(mini.Size.X / Sim.Map.Width, mini.Size.Y / Sim.Map.Height);
+        var origin = mini.GetGlobalRect().Position;
+        var a = origin + new Vector2(hq.TileX + 10, hq.TileY + 6) * scale;
+        var b = origin + new Vector2(hq.TileX + 22, hq.TileY + 14) * scale;
+        Press(a);
+        await Frames(2);
+        Move(a + (b - a) * 0.5f);
+        Move(b);
+        await Frames(2);
+        var target = (b - origin) / scale;
+        Check(mini.Dragging && _match.Camera.EdgeScrollSuspended && new Vector2(_match.Camera.Focus.X - target.X, _match.Camera.Focus.Z - target.Y).Length() < 1f,
+              "glisser sur la minicarte : la caméra suit, sans défilement aux bords");
+        Release(b);
+        await Frames(3);
+        Check(In.Selection.SequenceEqual(selected) && !In.Dragging && !_match.Camera.EdgeScrollSuspended, "minicarte : clic et glisser ne touchent pas la sélection");
+        Key(Godot.Key.Escape);
+        await Frames(2);
+    }
+
+    private async Task DeleteKey(Entity worker)
+    {
+        Key(Godot.Key.H);
+        await Frames(2);
+        var hq = Sim.Get(In.Selection.FirstOrDefault());
+        Key(PlayerInput.DeleteKey);
+        await Frames(2);
+        Check(hq is { Alive: true } && In.DeleteArmed && In.LastDelete == null, "Suppr sur un bâtiment : demande une confirmation");
+        Key(Godot.Key.Escape);
+        await Frames(2); // the key is read on the next frame: it would clear the selection made below
+        In.Select(new[] { worker.Id }); // the minimap test moved the camera away from it
+        await Frames(3);
+        Key(PlayerInput.DeleteKey);
+        Check(await Until(() => !worker.Alive || Sim.Get(worker.Id) == null, 30) && In.LastDelete != null && hq is { Alive: true },
+              $"Suppr sur un seul ouvrier : supprimé tout de suite, le Centre (non confirmé) reste (ordre {In.LastDelete != null}, vivant {worker.Alive}, sélection {In.Selection.Count})");
+        Key(Godot.Key.Escape);
+        await Frames(2);
     }
 }

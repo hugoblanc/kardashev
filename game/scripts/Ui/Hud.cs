@@ -36,8 +36,7 @@ public sealed partial class Hud : Control
     private string _selectionSignature = "";
     private readonly Dictionary<string, double> _messageThrottle = new();
     private Minimap _minimap = null!;
-    private Button _idleWorkers = null!, _idleArmy = null!;
-    private Label _idleWorkersCount = null!, _idleArmyCount = null!;
+    private IdleButton _idleWorkers = null!, _idleArmy = null!;
     private Control _pauseBanner = null!;
     private Control? _help;
     private double _lastAlertTime = -100;
@@ -73,6 +72,9 @@ public sealed partial class Hud : Control
 
     // Layout -------------------------------------------------------------------------------------
 
+    private const float IdleColumnWidth = 172;
+    private Button _resign = null!;
+
     private void BuildTopBar()
     {
         var bar = new PanelContainer { MouseFilter = MouseFilterEnum.Stop };
@@ -85,11 +87,14 @@ public sealed partial class Hud : Control
         bar.AddThemeStyleboxOverride("panel", style);
         var holder = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
         holder.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
+        // Keep clear of the idle buttons in the top-left corner (symmetric, so the bar stays centred).
+        holder.OffsetLeft = IdleColumnWidth;
+        holder.OffsetRight = -IdleColumnWidth;
         holder.AddChild(bar);
         AddChild(holder);
 
         var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 26);
+        row.AddThemeConstantOverride("separation", 18);
         bar.AddChild(row);
         (_food, _foodBox) = Resource(row, "Nourriture", UiTheme.Food);
         (_materials, _materialsBox) = Resource(row, "Matériaux", UiTheme.Materials);
@@ -107,7 +112,7 @@ public sealed partial class Hud : Control
         row.AddChild(_speed);
 
         // Two clicks to resign: the first one arms the button for three seconds.
-        var resign = new Button { Text = "Abandonner", FocusMode = FocusModeEnum.None, TooltipText = "Quitter la partie (compte comme une défaite)" };
+        var resign = _resign = new Button { Text = "Abandonner", FocusMode = FocusModeEnum.None, TooltipText = "Quitter la partie (compte comme une défaite)" };
         resign.AddThemeFontSizeOverride("font_size", 13);
         double armedAt = -10;
         resign.Pressed += () =>
@@ -203,48 +208,29 @@ public sealed partial class Hud : Control
         AddChild(_messages);
     }
 
-    /// <summary>Idle worker and idle army counters, sitting on top of the minimap like in the classics.</summary>
+    /// <summary>Idle worker and idle army counters, in the top-left corner where the eye looks for them (see <see cref="IdleButton"/>).</summary>
     private void BuildIdleButtons()
     {
-        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        // Stacked, not side by side: the resource bar in the middle grows with the numbers.
+        var row = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 6);
-        row.SetAnchorsPreset(LayoutPreset.BottomLeft);
-        row.OffsetLeft = 10;
-        row.OffsetTop = -BottomHeight - 10 - 6 - 44;
-        row.OffsetBottom = -BottomHeight - 10 - 6;
+        row.SetAnchorsPreset(LayoutPreset.TopLeft);
+        row.Position = new Vector2(10, 8);
         AddChild(row);
-        (_idleWorkers, _idleWorkersCount) = IdleButton(row, "worker", "Ouvriers inactifs", ". (point)", military: false);
-        (_idleArmy, _idleArmyCount) = IdleButton(row, "infantry", "Unités militaires inactives", ", (virgule)", military: true);
-    }
-
-    private (Button, Label) IdleButton(HBoxContainer row, string icon, string name, string key, bool military)
-    {
-        var b = new Button { CustomMinimumSize = new Vector2(74, 44), FocusMode = FocusModeEnum.None, TooltipText = $"{name} ({key})\nClic : la suivante   Ctrl + clic : toutes" };
-        var tr = new TextureRect { Texture = _icons.Get(icon, _player), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore };
-        tr.Position = new Vector2(6, 5);
-        tr.Size = new Vector2(34, 34);
-        b.AddChild(tr);
-        var count = UiTheme.Label("0", 18, UiTheme.Text, true);
-        count.Position = new Vector2(42, 9);
-        count.MouseFilter = MouseFilterEnum.Ignore;
-        b.AddChild(count);
-        b.Pressed += () => _input.SelectIdle(military, Input.IsKeyPressed(Key.Ctrl) || Input.IsKeyPressed(Key.Meta));
-        row.AddChild(b);
-        return (b, count);
+        _idleWorkers = new IdleButton(_icons.Get("worker", _player), "ouvriers inactifs", "Ouvriers inactifs (touche . point)\nClic : le suivant, caméra dessus\nDouble-clic ou Maj + clic : tous", new Vector2(150, 48), all => _input.SelectIdle(false, all));
+        _idleArmy = new IdleButton(_icons.Get("infantry", _player), "militaires inactifs", "Unités militaires inactives (touche , virgule)\nClic : la suivante   Double-clic ou Maj + clic : toutes", new Vector2(150, 36), all => _input.SelectIdle(true, all));
+        row.AddChild(_idleWorkers);
+        row.AddChild(_idleArmy);
     }
 
     private void UpdateIdleButtons()
     {
-        int workers = _input.IdleWorkers().Count, army = _input.IdleMilitary().Count;
-        _idleWorkersCount.Text = workers.ToString();
-        _idleWorkersCount.AddThemeColorOverride("font_color", workers > 0 ? UiTheme.Warning : UiTheme.TextDim);
-        _idleWorkers.Modulate = workers > 0 ? Colors.White : new Color(1, 1, 1, 0.6f);
-        _idleArmyCount.Text = army.ToString();
-        _idleArmy.Modulate = army > 0 ? Colors.White : new Color(1, 1, 1, 0.6f);
+        _idleWorkers.SetCount(_input.IdleWorkers().Count);
+        _idleArmy.SetCount(_input.IdleMilitary().Count);
     }
 
-    public int IdleWorkersShown => int.Parse(_idleWorkersCount.Text);
-    public Button IdleWorkersButton => _idleWorkers;
+    public int IdleWorkersShown => _idleWorkers.Count;
+    public IdleButton IdleWorkersButton => _idleWorkers;
     public bool HelpVisible => _help is { Visible: true };
     public Minimap MinimapControl => _minimap;
     public bool PauseBannerVisible => _pauseBanner.Visible;
@@ -301,7 +287,7 @@ public sealed partial class Hud : Control
             grid.AddChild(UiTheme.Label(what, 14, UiTheme.Text));
         }
         col.AddChild(grid);
-        var foot = UiTheme.Label("Les boutons suivent la position des touches : constructions sur " + RowLabel(0) + " et " + RowLabel(CommandGrid.Columns) + ", ordres sur " + string.Join(" ", Enumerable.Range(CommandGrid.OrdersRow, 3).Select(CommandGrid.Label)) + ".\nOuvrier sélectionné : ces touches construisent, la caméra défile aux flèches, aux bords ou au clic molette.   F1 : fermer", 13, UiTheme.TextDim);
+        var foot = UiTheme.Label("Les boutons suivent la position des touches : constructions sur " + RowLabel(0) + " et " + RowLabel(CommandGrid.Columns) + ", ordres sur " + string.Join(" ", Enumerable.Range(CommandGrid.OrdersRow, CommandGrid.RepairSlot - CommandGrid.OrdersRow + 1).Select(CommandGrid.Label)) + ".\nOuvrier sélectionné : ces touches construisent, la caméra défile aux flèches, aux bords ou au clic molette.   F1 : fermer", 13, UiTheme.TextDim);
         col.AddChild(foot);
         panel.AddChild(col);
         holder.AddChild(panel);
@@ -339,6 +325,9 @@ public sealed partial class Hud : Control
         ("Clic droit minicarte", "Déplacement, ou l'ordre du mode attaque ou patrouille"),
         ("F3", "Pause (solo)"),
         ("+ / - (AZERTY : = / ))", "Vitesse du jeu (solo)"),
+        (CommandGrid.Label(CommandGrid.RepairSlot) + " puis clic", "Réparer (ou clic droit sur un bâtiment endommagé)"),
+        ("Bouton en haut à gauche", "Ouvrier inactif (double-clic : tous)"),
+        ("Suppr (Mac : Cmd + Retour arr.)", "Supprimer la sélection (deux fois pour un bâtiment ou un groupe)"),
         ("Échap", "Annuler / désélectionner"),
         ("F1", "Cette aide"),
     ];
@@ -349,6 +338,7 @@ public sealed partial class Hud : Control
     {
         if (_sim == null) return;
         UpdateTopBar();
+        _resign.Visible = !_sim.IsOver;
         var sig = SelectionSignature();
         if (sig != _selectionSignature)
         {
@@ -658,6 +648,7 @@ public sealed partial class Hud : Control
                 {
                     Blocker = () => !buildings.Any(b => b.IsComplete) ? "Bâtiment en construction" : buildings.All(b => b.ProductionQueue.Count >= Simulation.MaxQueue) ? "File pleine"
                         : !me.CanAfford(u.Cost) ? "Ressources insuffisantes" : null,
+                    Badge = () => buildings.Sum(b => b.ProductionQueue.Count(q => q == u.Index)),
                 };
             }
             if (buildings.Count == 1 && buildings[0].ProductionQueue.Count > 0)
@@ -674,6 +665,7 @@ public sealed partial class Hud : Control
                 grid[CommandGrid.AttackMoveSlot] = new CommandButton(null, "⌖", CommandGrid.AttackMoveSlot, "", $"Attaque-déplacement ({a} ou A, puis clic) : avance et combat tout ce qui croise sa route\nMaj + clic : enchaîner les points", _ => _input.BeginAttackMove());
             grid[CommandGrid.StopSlot] = new CommandButton(null, "■", CommandGrid.StopSlot, "", $"Arrêter ({st} ou S) : annule aussi les ordres en file", _ => _input.StopSelected());
             grid[CommandGrid.PatrolSlot] = new CommandButton(null, "⇄", CommandGrid.PatrolSlot, "", $"Patrouille ({p} ou P, puis clic) : va-et-vient entre ici et le point, en combattant", _ => _input.BeginPatrol());
+            if (hasBuilder) grid[CommandGrid.RepairSlot] = RepairButton();
         }
 
         Fill(_commands, grid, 0, CommandGrid.OrdersRow);
@@ -700,19 +692,7 @@ public sealed partial class Hud : Control
     }
 
     /// <summary>Queues <paramref name="count"/> units, each in the building with the shortest queue.</summary>
-    private void TrainFrom(List<Entity> buildings, int unitDef, int count)
-    {
-        var planned = buildings.Where(b => b.IsComplete).Select(b => (b.Id, Count: b.ProductionQueue.Count)).ToList();
-        for (int i = 0; i < count; i++)
-        {
-            int best = -1;
-            for (int j = 0; j < planned.Count; j++)
-                if (planned[j].Count < Simulation.MaxQueue && (best < 0 || planned[j].Count < planned[best].Count)) best = j;
-            if (best < 0) break;
-            _input.Train(planned[best].Id, unitDef);
-            planned[best] = (planned[best].Id, planned[best].Count + 1);
-        }
-    }
+    private void TrainFrom(List<Entity> buildings, int unitDef, int count) => _input.TrainSpread(buildings, unitDef, count);
 
     private static string ShortCost(Cost c)
     {
@@ -848,4 +828,8 @@ public sealed partial class Hud : Control
             if (age > 3.6) ctl.QueueFree();
         }
     }
+
+    /// <summary>Repair order of the worker grid: the next click on a damaged building sends the workers there.</summary>
+    private CommandButton RepairButton() =>
+        new(null, "⚒", CommandGrid.RepairSlot, "", $"Réparer ({CommandGrid.Label(CommandGrid.RepairSlot)}, puis clic sur un bâtiment endommagé)\nCoûte des matériaux. Raccourci : clic droit sur le bâtiment", _ => _input.BeginRepair());
 }
