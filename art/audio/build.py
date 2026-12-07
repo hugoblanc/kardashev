@@ -40,6 +40,9 @@ def build_sfx(names: set[str] | None) -> None:
     for name, (count, gen) in sfx.SOUNDS.items():
         if names is not None and name not in names:
             continue
+        # Fewer variants than last time: the old extra files would still be picked by the game.
+        for old in (OUT / "sfx").glob(f"{name}_*.ogg"):
+            old.unlink()
         for v in range(count):
             r = np.random.default_rng(abs(hash_name(name)) + v)
             write(OUT / "sfx" / f"{name}_{v + 1}.ogg", normalize_peak(gen(r, v), -1.0), SFX_QUALITY)

@@ -173,10 +173,17 @@ public sealed partial class MatchAudio : Node
         _ => "impact_bullet",
     };
 
-    /// <summary>Own and allied entities are always heard; anything else only on a tile in sight right now.</summary>
+    /// <summary>
+    /// The same rule as the picture's live state: own and allied entities always, an enemy only if its real
+    /// position is in sight now. The visual's position is no guide: a unit that left our sight stays drawn where it was last seen.
+    /// A unit that just died is judged by its visibility on the last frame (it is no longer in the simulation);
+    /// a building does not move, so its tile tells.
+    /// </summary>
     public bool CanHear(EntityVisual v)
     {
+        if (_sim.Get(v.Id) is { } alive) return _world.Fog.InSight(alive);
         if (v.Owner == _player || (v.Owner >= 0 && !_sim.AreEnemies(_player, v.Owner))) return true;
+        if (v.Kind == EntityKind.Unit) return v.Root.Visible;
         var p = v.WorldPosition;
         return _world.Fog.IsVisible(Mathf.FloorToInt(p.X), Mathf.FloorToInt(p.Z));
     }
@@ -223,7 +230,7 @@ public sealed partial class MatchAudio : Node
             _gatherers[e.Id] = (e.CarryAmount, prev.Next);
             if (e.CarryAmount <= prev.Carry || now < prev.Next) continue;
             var pos = SimBridge.ToWorld(e.Position);
-            if (pos.DistanceTo(listener) > 30f || !_world.Visuals.TryGetValue(e.Id, out var v) || !CanHear(v)) continue;
+            if (pos.DistanceTo(listener) > 30f || !_world.Fog.InSight(e)) continue;
             if (HarvestCue(e) is { } cue && audio.PlayAt(cue, pos))
                 _gatherers[e.Id] = (e.CarryAmount, now + _rng.RandfRange(0.9f, 1.5f));
         }

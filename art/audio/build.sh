@@ -7,5 +7,6 @@
 set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
 python3 "$DIR/build.py" "$@"
-python3 "$DIR/check_levels.py" | grep -E "ÉCHEC|fichiers" || true
-python3 "$DIR/check_levels.py" > /dev/null
+out=$(python3 "$DIR/check_levels.py") && status=0 || status=$?
+echo "$out" | grep -E "ÉCHEC|fichiers"
+exit $status

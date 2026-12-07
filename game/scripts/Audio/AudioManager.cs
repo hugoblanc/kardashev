@@ -118,20 +118,20 @@ public sealed partial class AudioManager : Node
         var streams = AudioCatalog.Streams(cue);
         if (streams.Length == 0) return false;
         stream = streams[_rng.RandiRange(0, streams.Length - 1)];
-        _lastStart[cue.Name] = now;
         return true;
     }
 
     private void Start(Node player, Cue cue, AudioStream stream)
     {
         float pitch = 1f + _rng.RandfRange(-cue.PitchJitter, cue.PitchJitter);
-        float db = cue.VolumeDb + _rng.RandfRange(-cue.VolumeJitterDb, cue.VolumeJitterDb) * 0.5f;
+        float db = cue.VolumeDb + _rng.RandfRange(-cue.VolumeJitterDb, cue.VolumeJitterDb);
         switch (player)
         {
             case AudioStreamPlayer p: p.Stream = stream; p.PitchScale = pitch; p.VolumeDb = db; p.Bus = AudioSettings.BusName(cue.Bus); p.Play(); break;
             case AudioStreamPlayer3D p: p.Stream = stream; p.PitchScale = pitch; p.VolumeDb = db; p.Bus = AudioSettings.BusName(cue.Bus); p.Play(); break;
         }
         _cueOf[player] = cue.Name;
+        _lastStart[cue.Name] = Time.GetTicksMsec() / 1000.0;
         Started[cue.Name] = Started.GetValueOrDefault(cue.Name) + 1;
     }
 

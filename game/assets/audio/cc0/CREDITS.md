@@ -8,13 +8,13 @@ Deux clics du pack (`click_004`, `click_005`) ont été écartés : `art/audio/c
 
 | Fichiers | Pack (version, date de création) | Auteur | Licence | Source |
 | --- | --- | --- | --- | --- |
-| `click_001` à `click_003`, `back_001`, `back_002` | Interface Sounds (1.0, 11-02-2020) | Kenney | CC0 1.0 | https://kenney.nl/assets/interface-sounds |
+| `click_001` à `click_003` | Interface Sounds (1.0, 11-02-2020) | Kenney | CC0 1.0 | https://kenney.nl/assets/interface-sounds |
 | `impactWood_light_000` à `_004`, `impactMining_000` à `_004`, `impactPunch_medium_000` à `_004`, `impactSoft_heavy_000` à `_004` | Impact Sounds (1.0, 19-12-2019) | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |
 | `explosionCrunch_000` à `_004`, `laserSmall_000` à `_004` | Sci-Fi Sounds (1.0, 11-10-2020) | Kenney | CC0 1.0 | https://kenney.nl/assets/sci-fi-sounds |
 
 Usage dans le jeu (voir `game/scripts/Audio/AudioCatalog.cs`) :
 
-- `click` : clic d'interface ; `back` : annulation et retour.
+- `click` : clic d'interface.
 - `impactWood_light` : récolte du bois ; `impactMining` : récolte du minerai.
 - `impactPunch_medium` : coup d'un ouvrier ; `impactSoft_heavy` : chute d'un fantassin ou d'un ouvrier.
 - `explosionCrunch` : destruction d'un véhicule ou d'un drone ; `laserSmall` : tir d'un bâtiment défensif.

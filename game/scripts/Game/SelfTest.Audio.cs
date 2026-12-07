@@ -64,6 +64,17 @@ public sealed partial class SelfTest
         _match.Sound.HandleEvents([new SimEvent(SimEventType.EntityDied, ours.Id, MatchScene.LocalPlayer, Sim.Tick)]);
         bool heardOurs = audio.Started.GetValueOrDefault("explosion_building") == n + 1;
         Check(silentHidden && heardOurs, "audio : brouillard de guerre, une explosion cachée reste muette, la nôtre s'entend");
+
+        // An enemy unit out of sight that fires on one of ours: the shot is not heard (its real position decides, not where it was last drawn).
+        var foeUnit = Sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == 1 && e.Kind == EntityKind.Unit && !fog.InSight(e));
+        var ourUnit = Sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == MatchScene.LocalPlayer && e.Kind == EntityKind.Unit);
+        if (foeUnit == null || ourUnit == null || !_match.World.Visuals.TryGetValue(foeUnit.Id, out var foeVisual)) { Check(false, "audio : une unité adverse cachée et une des nôtres pour le test du brouillard"); return; }
+        await Frames(30);
+        string shotCue = foeVisual.Key switch { "worker" => "shot_worker", "infantry" or "tank" or "drone" or "artillery" => $"shot_{foeVisual.Key}", _ => "shot_turret" };
+        int before = audio.Started.GetValueOrDefault(shotCue);
+        _match.Sound.HandleEvents([new SimEvent(SimEventType.Attack, foeUnit.Id, ourUnit.Id, Sim.Tick)]);
+        Check(!_match.Sound.CanHear(foeVisual) && audio.Started.GetValueOrDefault(shotCue) == before,
+              $"audio : brouillard de guerre, le tir d'une unité adverse cachée reste muet ({foeVisual.Key})");
     }
 
     /// <summary>A barrage at the listener: the voice limit holds and the output stays under 0 dBFS.</summary>

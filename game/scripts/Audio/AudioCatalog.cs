@@ -15,20 +15,19 @@ namespace Kardashev.Client.Audio;
 /// <param name="PitchJitter">Random pitch spread (0.06 = up to 6 % up or down) so repeats never sound copied.</param>
 /// <param name="Range">For positional cues: distance (tiles) at which the sound is no longer heard.</param>
 public sealed record Cue(string Name, string[] Sources, AudioBus Bus, float VolumeDb, int MaxVoices, float MinInterval,
-    float PitchJitter = 0.05f, float VolumeJitterDb = 1.5f, float Range = 40f);
+    float PitchJitter = 0.05f, float VolumeJitterDb = 0.75f, float Range = 40f);
 
 public static class AudioCatalog
 {
     public const string Root = "res://assets/audio";
 
     private static Cue Fx(string name, string source, float db, int voices, float interval, float pitch = 0.05f, float range = 40f) =>
-        new(name, [source], AudioBus.Effects, db, voices, interval, pitch, 1.5f, range);
+        new(name, [source], AudioBus.Effects, db, voices, interval, pitch, 0.75f, range);
 
     public static readonly Cue[] All =
     [
         // Interface and orders (heard wherever the camera is)
         Fx("ui_click", "cc0/click", -8, 2, 0.04f, 0.04f),
-        Fx("ui_back", "cc0/back", -8, 1, 0.05f, 0.04f),
         Fx("ack_worker", "sfx/ack_worker", -9, 1, 0.18f, 0.03f),
         Fx("ack_infantry", "sfx/ack_infantry", -14, 1, 0.18f, 0.03f),
         Fx("ack_tank", "sfx/ack_tank", -8, 1, 0.18f, 0.03f),
