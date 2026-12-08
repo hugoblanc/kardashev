@@ -50,6 +50,7 @@ public sealed class HostLobby
             {
                 case TransportEventKind.Connected: _connected.Add(e.Peer); break;
                 case TransportEventKind.Disconnected: OnLeft(e.Peer); break;
+                case TransportEventKind.Data when e.Data.Length > MessageLimits.MaxMessageBytes: Refuse(e.Peer, $"pair {e.Peer}", MessageLimits.TooLarge(e.Data.Length)); break;
                 case TransportEventKind.Data when MessageCodec.TryDecode(e.Data) is HelloMessage hello: OnHello(e.Peer, hello); break;
             }
         }
@@ -80,14 +81,16 @@ public sealed class HostLobby
             : hello.ContentFingerprint != _fingerprint ? $"Contenu du jeu différent (hôte {_fingerprint[..12]}, vous {Short(hello.ContentFingerprint)}). Les deux joueurs doivent avoir la même version du jeu."
             : _guests.Count >= _maxGuests ? "La partie est complète."
             : null;
-        if (reason != null)
-        {
-            LastRejection = $"{hello.Name}: {reason}";
-            _transport.Send(peer, MessageCodec.Encode(new RejectMessage(reason)));
-            _transport.Disconnect(peer);
-            return;
-        }
-        _guests.Add(new LobbyGuest(peer, NextFreeSeat(), hello.Name));
+        string name = MessageLimits.TrimText(hello.Name, MessageLimits.MaxNameLength);
+        if (reason != null) Refuse(peer, name, reason);
+        else _guests.Add(new LobbyGuest(peer, NextFreeSeat(), name));
+    }
+
+    private void Refuse(int peer, string name, string reason)
+    {
+        LastRejection = $"{name}: {reason}";
+        _transport.Send(peer, MessageCodec.Encode(new RejectMessage(reason)));
+        _transport.Disconnect(peer);
     }
 
     private void OnLeft(int peer)

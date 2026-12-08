@@ -42,6 +42,9 @@ public sealed class ClientLobby
                 case TransportEventKind.Disconnected:
                     State = ClientLobbyState.Lost;
                     break;
+                case TransportEventKind.Data when e.Data.Length > MessageLimits.MaxMessageBytes:
+                    RefuseMatch($"L'hôte a envoyé un message trop grand ({e.Data.Length} octets).");
+                    break;
                 case TransportEventKind.Data:
                     var message = MessageCodec.TryDecode(e.Data);
                     // A start we cannot read (buggy or hostile host: same-build peers agree on every field) must end the wait, not hang it.
@@ -57,7 +60,7 @@ public sealed class ClientLobby
         switch (message)
         {
             case RejectMessage m:
-                RejectReason = m.Reason;
+                RejectReason = MessageLimits.TrimText(m.Reason, MessageLimits.MaxReasonLength);
                 State = ClientLobbyState.Rejected;
                 break;
             case StartMessage m when !IsValid(m):
@@ -70,9 +73,9 @@ public sealed class ClientLobby
         }
     }
 
-    private void RefuseMatch()
+    private void RefuseMatch(string reason = "L'hôte a envoyé une partie invalide.")
     {
-        RejectReason = "L'hôte a envoyé une partie invalide.";
+        RejectReason = reason;
         State = ClientLobbyState.Rejected;
         // The host already started and waits for this seat: leaving lets it drop the seat instead of hanging.
         _transport.Disconnect(Peers.Host);
