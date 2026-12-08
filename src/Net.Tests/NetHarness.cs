@@ -27,10 +27,10 @@ public static class NetHarness
         return new NetMatch { Setup = setup, Slots = slots, SeatCount = seats };
     }
 
-    /// <summary>Full handshake through the lobby, then one session per seat. Every player is driven by a bot, BasicBot by default.</summary>
-    public static List<Peer> Connect(InMemoryNetwork net, NetMatch match, Func<int, LockstepConfig>? config = null, Func<int, IBot>? bot = null)
+    /// <summary>Full handshake through the lobby, then one session per seat. Every player is driven by a bot, BasicBot by default. Default content unless given.</summary>
+    public static List<Peer> Connect(InMemoryNetwork net, NetMatch match, Func<int, LockstepConfig>? config = null, Func<int, IBot>? bot = null, GameContent? content = null)
     {
-        var content = GameContent.CreateDefault();
+        content ??= GameContent.CreateDefault();
         var hostTransport = net.CreateHost();
         var host = new HostLobby(hostTransport, content);
         var clients = Enumerable.Range(1, match.SeatCount - 1)

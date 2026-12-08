@@ -24,6 +24,7 @@ public sealed partial class Simulation
             ClimateNanoDeg += nano;
             p.EmittedNanoDeg += nano;
         }
+        AddThermalLoad();
         CrossClimateTiers();
         UpdateFloods();
     }

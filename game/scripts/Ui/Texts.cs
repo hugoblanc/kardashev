@@ -66,12 +66,7 @@ public static class Texts
         _ => "",
     };
 
-    public static string Resource(ResourceKind k) => k switch
-    {
-        ResourceKind.Food => "nourriture",
-        ResourceKind.Materials => "matériaux",
-        _ => "crédits",
-    };
+    public static string Resource(ResourceKind k) => StockStyle.Lower(k);
 
     /// <summary>A number the French way: 0,6 rather than 0.6.</summary>
     public static string Number(double v, string format = "0.#") =>
@@ -86,9 +81,8 @@ public static class Texts
     public static string CostText(Cost c)
     {
         var parts = new List<string>();
-        if (c.Food > 0) parts.Add($"{Count(c.Food)} nourriture");
-        if (c.Materials > 0) parts.Add($"{Count(c.Materials)} matériaux");
-        if (c.Credits > 0) parts.Add($"{Count(c.Credits)} crédits");
+        foreach (var k in Cost.Kinds)
+            if (c[k] > 0) parts.Add($"{Count(c[k])} {StockStyle.Lower(k)}");
         return parts.Count == 0 ? "Gratuit" : string.Join(", ", parts);
     }
 }

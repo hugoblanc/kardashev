@@ -100,8 +100,10 @@ public class OrbitNetTests
         // High stock (three times the starting point's): enough for the Pas de tir and both returns.
         match = match with { Setup = match.Setup with { MaxAge = 2, Scenario = ScenarioCatalog.EndOfAge1.Key, StartingResources = ResourceLevel.High } };
         var script = new ReturnsScript(0);
-        var peers = NetHarness.Connect(net, match, bot: p => p == 0 ? script : new Idle(p));
+        // And an arrival in orbit rich enough in age 2 stocks for the Pas de tir and both returns, without an economy to run.
         var content = GameContent.CreateDefault();
+        typeof(GameContent).GetProperty(nameof(GameContent.OrbitArrivalStock))!.SetValue(content, new Cost(0, 0, 0, 0, 5000, 5000, 5000));
+        var peers = NetHarness.Connect(net, match, bot: p => p == 0 ? script : new Idle(p), content: content);
         var recorder = ReplayRecorder.Attach(peers[1].Session, content);
 
         int end = 0;

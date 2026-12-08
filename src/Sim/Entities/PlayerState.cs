@@ -12,6 +12,11 @@ public sealed partial class PlayerState
     public Fix Food { get; internal set; }
     public Fix Materials { get; internal set; }
     public Fix Credits { get; internal set; }
+    // Age 2 stocks (design-age2-planetaire.md, section 1): national like the others, zero until the orbit opens.
+    public Fix Compute { get; internal set; }
+    public Fix AdvancedMaterials { get; internal set; }
+    public Fix OrbitalMass { get; internal set; }
+    public Fix Helium3 { get; internal set; }
 
     /// <summary>0 to 100, national social cohesion (ethics axis, see design docs).</summary>
     public Fix Cohesion { get; internal set; } = Fix.FromInt(60);
@@ -34,7 +39,11 @@ public sealed partial class PlayerState
     {
         ResourceKind.Food => Food,
         ResourceKind.Materials => Materials,
-        _ => Credits,
+        ResourceKind.Credits => Credits,
+        ResourceKind.Compute => Compute,
+        ResourceKind.AdvancedMaterials => AdvancedMaterials,
+        ResourceKind.OrbitalMass => OrbitalMass,
+        _ => Helium3,
     };
 
     internal void AddResource(ResourceKind kind, Fix amount)
@@ -43,24 +52,30 @@ public sealed partial class PlayerState
         {
             case ResourceKind.Food: Food += amount; break;
             case ResourceKind.Materials: Materials += amount; break;
-            default: Credits += amount; break;
+            case ResourceKind.Credits: Credits += amount; break;
+            case ResourceKind.Compute: Compute += amount; break;
+            case ResourceKind.AdvancedMaterials: AdvancedMaterials += amount; break;
+            case ResourceKind.OrbitalMass: OrbitalMass += amount; break;
+            default: Helium3 += amount; break;
         }
     }
 
-    public bool CanAfford(Cost cost) =>
-        Food >= Fix.FromInt(cost.Food) && Materials >= Fix.FromInt(cost.Materials) && Credits >= Fix.FromInt(cost.Credits);
+    public bool CanAfford(Cost cost)
+    {
+        foreach (var kind in Cost.Kinds)
+            if (Get(kind) < Fix.FromInt(cost[kind])) return false;
+        return true;
+    }
 
     internal void Pay(Cost cost)
     {
-        Food -= Fix.FromInt(cost.Food);
-        Materials -= Fix.FromInt(cost.Materials);
-        Credits -= Fix.FromInt(cost.Credits);
+        foreach (var kind in Cost.Kinds)
+            if (cost[kind] != 0) AddResource(kind, -Fix.FromInt(cost[kind]));
     }
 
     internal void Refund(Cost cost)
     {
-        Food += Fix.FromInt(cost.Food);
-        Materials += Fix.FromInt(cost.Materials);
-        Credits += Fix.FromInt(cost.Credits);
+        foreach (var kind in Cost.Kinds)
+            if (cost[kind] != 0) AddResource(kind, Fix.FromInt(cost[kind]));
     }
 }

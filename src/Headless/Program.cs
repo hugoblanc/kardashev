@@ -164,5 +164,8 @@ static void PrintStatus(Simulation sim)
                           $"gathered={p.TotalGathered.ToIntFloor()} kills={p.UnitsKilled} lost={p.UnitsLost}{(p.Defeated ? " DEFEATED" : "")}");
         Console.WriteLine($"      cohesion={p.Cohesion.ToIntFloor()}/{p.CohesionTarget.ToIntFloor()} K={sim.KardashevIndex(p.Index)} genius={p.GeniusGauge.ToIntFloor()}{(p.GeniusHosted ? "+" : "")} " +
                           $"launches={p.Launches} blame={sim.ClimateResponsibilityPercent(p.Index)}% project={(p.PlanetaryActive ? sim.PlanetaryProgressPercent(p.Index) + "%" : sim.PlanetaryBlocker(p.Index) ?? "prêt")}");
+        if (p.Age >= 2)
+            Console.WriteLine($"      age2: calcul={p.Compute.ToIntFloor()} matav={p.AdvancedMaterials.ToIntFloor()} masse={p.OrbitalMass.ToIntFloor()} he3={p.Helium3.ToIntFloor()} " +
+                              $"thermal={sim.ThermalLoad(p.Index)}m°/min maps={p.EnteredTheatres}");
     }
 }

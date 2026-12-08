@@ -19,6 +19,7 @@ public sealed partial class Simulation
             if (def.Damage > 0) UpdateBuildingDefense(b, def);
             if (b.IsOnStrike(Tick)) continue;
             if (def.FuelCentiPerSecond > 0) PayFuel(player, player.Scale(Stat.FossilFuel, def.FuelCentiPerSecond));
+            if (IsConverter(def)) RunConversion(b, def, player);
 
             if (def.CreditsPerSecond > 0)
             {

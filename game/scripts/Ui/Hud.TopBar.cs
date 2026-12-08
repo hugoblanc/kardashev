@@ -72,6 +72,7 @@ public sealed partial class Hud
         var climate = _climate = new ClimateGauge { CustomMinimumSize = new Vector2(ClimateWidth, 0) };
         grid.AddChild(climate);
         climate.Init(_sim, _player, this);
+        BuildAge2Stocks(grid);
 
         BuildClockCorner();
     }

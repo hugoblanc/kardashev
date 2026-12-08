@@ -53,7 +53,7 @@ public sealed partial class Simulation
 
     /// <summary>
     /// The Planetary project is done in a match beyond age 1: the player's Dock appears in its start zone of the
-    /// orbit with a few Cargos and a stock to start with (Materials stand for the Orbital mass until lot 6a).
+    /// orbit with a few Cargos and a stock to start with (<see cref="GameContent.OrbitArrivalStock"/>).
     /// </summary>
     private void OpenOrbit(PlayerState p, List<SimEvent> events)
     {
@@ -61,7 +61,7 @@ public sealed partial class Simulation
         var dock = SpawnStartAnchor(p.Index, orbit);
         var cargo = Content.Units.IndexOf(GameContent.CargoKey);
         for (int i = 0; i < Content.OrbitArrivalCargos; i++) SpawnUnitNear(cargo, p.Index, dock);
-        p.Materials += Fix.FromInt(Content.OrbitArrivalMaterials);
+        p.Refund(Content.OrbitArrivalStock);
         EnterTheatre(p, dock, events);
     }
 

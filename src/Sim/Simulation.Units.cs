@@ -452,14 +452,17 @@ public sealed partial class Simulation
         var bdef = BuildingDef(b);
         int hp = System.Math.Max(1, bdef.Hp / bdef.BuildTicks);
         var cost = Fix.Ratio(bdef.Cost.Materials * hp, 2 * bdef.Hp);
+        // Age 2 buildings are made of Advanced materials: they are repaired with them (zero for an age 1 building).
+        var advanced = Fix.Ratio(bdef.Cost.AdvancedMaterials * hp, 2 * bdef.Hp);
         var player = _players[u.Owner];
-        if (player.Materials < cost)
+        if (player.Materials < cost || player.AdvancedMaterials < advanced)
         {
             Emit(SimEventType.NotEnoughResources, b, u.Owner);
             EndRepair(u, def, b);
             return;
         }
         player.Materials -= cost;
+        player.AdvancedMaterials -= advanced;
         b.Hp = System.Math.Min(bdef.Hp, b.Hp + hp);
     }
 
