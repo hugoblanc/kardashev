@@ -91,7 +91,9 @@ internal sealed class BotContext
     /// on a ring, so several enemies are often about as near: among those within 15 % of the nearest,
     /// the next player after us in index order wins. With a plain nearest-first rule, ties went to
     /// the lowest index, and in a four-player free-for-all two bots ganged up on player 0 and 1 while
-    /// players 2 and 3 won every match; the cyclic rule makes everyone face one neighbour.
+    /// players 2 and 3 won every match; the cyclic rule makes everyone face one neighbour. The
+    /// direction of the cycle flips with the seed's parity: in a fixed direction, the same seat of a
+    /// three-player match was never attacked first and won 11 games out of 12.
     /// </summary>
     private Entity? PickTarget(Simulation sim, int player, FixVec2 home)
     {
@@ -107,7 +109,7 @@ internal sealed class BotContext
         foreach (var b in EnemyBuildings)
         {
             if (!sim.BuildingDef(b).IsHeadquarters || Dist2(b.Position, home) > limit) continue;
-            int rank = (b.Owner - player + n) % n;
+            int rank = (sim.Setup.Seed & 1) == 0 ? (b.Owner - player + n) % n : (player - b.Owner + n) % n;
             if (rank < bestRank) { bestRank = rank; best = b; }
         }
         return best;

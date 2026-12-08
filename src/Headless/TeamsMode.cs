@@ -11,7 +11,7 @@ namespace Kardashev.Headless;
 ///   --size small|medium|large|huge|N              map size (default: the smallest one that fits the players)
 ///   --bots normal | easy,hard,...                 one level for every seat, or one per seat
 ///   --games G --seed N --minutes M               G matches on seeds N..N+G-1
-///   --nations usa,china,...                       nation per seat (default usa,china,india,eu)
+///   --nations usa,china,...                       nation per seat (default usa,china repeated)
 ///   --fairness                                    only the start check, on G seeds, without playing
 /// </summary>
 internal static class TeamsMode

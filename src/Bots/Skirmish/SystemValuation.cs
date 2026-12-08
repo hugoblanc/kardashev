@@ -90,6 +90,24 @@ internal static class SystemValuation
     }
 
     /// <summary>
+    /// The cohesion target to plan with: today's, plus what is already on its way (technologies in
+    /// research, whose effect only starts when they end) and minus the bills to come (the climate
+    /// tiers not crossed yet, the genius' own cohesion effect before hosting it). Without it the bot
+    /// starts several predatory upgrades at once, each judged on the same target, and falls into
+    /// strikes.
+    /// </summary>
+    public static double PlanningTarget(BotContext c)
+    {
+        double target = c.Me.CohesionTarget.ToIntFloor();
+        foreach (var b in c.Buildings)
+            foreach (int t in b.ResearchQueue) target += CohesionPoints(c.Sim.Content.Techs[t].Modifiers);
+        var tiers = c.Sim.Content.ClimateTiers;
+        for (int t = c.Sim.ClimateTier; t < tiers.Count; t++) target += System.Math.Min(0, CohesionPoints(tiers[t].Modifiers));
+        if (!c.Me.GeniusHosted && c.Sim.GeniusOf(c.Player) is { } genius) target += System.Math.Min(0, CohesionPoints(genius.Modifiers));
+        return target;
+    }
+
+    /// <summary>
     /// Worth of a cohesion target, from the rules' thresholds: the bonus above, the malus, strikes,
     /// riots and the brain drain below. Each threshold counts over a band of ten points around it,
     /// so a target sitting on a threshold is worth half its effect and small changes do not flip
@@ -99,15 +117,14 @@ internal static class SystemValuation
     {
         var r = c.Sim.Content.Rules;
         double t = System.Math.Clamp(target, 0, 100), country = e.Total, v = 0;
-        // The predator shrugs off a grumbling country; only strikes, riots and the brain drain worry it.
-        if (c.Stance != BotProfile.Predator)
-        {
-            v += Above(t, r.CohesionBonusAbove) * (r.CohesionBonusPercent / 100.0 * country + e.ArmyValue / 40);
-            v -= Below(t, r.CohesionMalusBelow) * r.CohesionMalusPercent / 100.0 * country;
-        }
+        // The predator shrugs off the bonus of a united country, not the bill of a divided one. The
+        // bonus' army part is its home defense, which wins the battles fought at home: valued lower,
+        // a balanced bot chose it or not by the nation's small differences, and one nation won 4 in 5.
+        if (c.Stance != BotProfile.Predator) v += Above(t, r.CohesionBonusAbove) * (r.CohesionBonusPercent / 100.0 * country + e.ArmyValue / 10);
+        v -= Below(t, r.CohesionMalusBelow) * r.CohesionMalusPercent / 100.0 * country;
         v -= System.Math.Max(0, r.StrikesBelow + Band / 2 - t) * r.StrikeChancePerPoint / 100.0 * country * 0.5;
         v -= Below(t, r.RiotsBelow) * (country + e.ArmyValue / 10);
-        if (!c.Me.GeniusHosted && c.Sim.GeniusOf(c.Player) != null && (c.Stance != BotProfile.Predator || c.PlanetaryPrep)) v -= Below(t, r.GeniusBlockedBelowCohesion) * 0.3 * country;
+        if (!c.Me.GeniusHosted && c.Sim.GeniusOf(c.Player) != null) v -= Below(t, r.GeniusBlockedBelowCohesion) * 0.3 * country;
         if (c.Stance == BotProfile.Virtuous) v += t * 0.5;
         return v;
     }

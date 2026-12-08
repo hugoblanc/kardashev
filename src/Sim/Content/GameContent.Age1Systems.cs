@@ -63,7 +63,7 @@ public sealed partial class GameContent
         c.Add(new TechDef
         {
             Key = "fertilizers", Name = "Engrais de synthèse avancés", Tag = EthicsTag.Predatory,
-            Description = "Fermes +30%, mais les sols s'épuisent : -3% par minute (jusqu'à -60%).",
+            Description = "Fermes +30%, puis 3 points de moins par minute : nul après 10 min, -30% après 20 (sols épuisés).",
             Cost = new(0, 0, 150), ResearchTicks = Seconds(30), Building = "hq",
             Modifiers = [new(Stat.FarmYield, 30, PerMinute: -3, Cap: -60)],
         });
@@ -128,7 +128,7 @@ public sealed partial class GameContent
                 },
                 new DecreeOption
                 {
-                    Name = "Dérégulation", Tag = EthicsTag.Predatory, Description = "Collecte +15%, Cohésion -10 puis -1 par minute.",
+                    Name = "Dérégulation", Tag = EthicsTag.Predatory, Description = "Collecte +15%, Cohésion -10 puis -1 par minute (jusqu'à -40).",
                     Modifiers = [new(Stat.GatherRate, 15), new(Stat.CohesionTarget, -10, PerMinute: -1, Cap: -30)],
                 },
             ],
@@ -189,7 +189,7 @@ public sealed partial class GameContent
         c.Add(new NationDef
         {
             Key = "china", Name = RealWorldNames.ChinaName, Genius = "china_genius",
-            Description = "Planification : construction +15% plus rapide, un Ouvrier de plus au départ.",
+            Description = "Planification : construction +15% plus rapide.",
             Modifiers = [new(Stat.BuildSpeed, 15)], ExtraStartingWorkers = 0,
         });
     }

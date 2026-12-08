@@ -10,7 +10,7 @@ namespace Kardashev.Headless;
 ///   --bench [--budget B]                              combat bench at equal cost, counters, siege times
 ///   --fight "tank 3-10 infantry 21"                   one fight per count of the first unit (add "noswap" or "swap" for one side only)
 ///   --perf [--seed N --minutes M]                     tick cost: 4 Hard bots free for all, then a 4 x 120 population brawl
-///   --nations usa,usa                                 nation per seat (default usa,china,india,eu; nations have different bonuses)
+///   --nations usa,usa                                 nation per seat (default usa,china repeated; nations have different bonuses)
 /// </summary>
 internal static class SkirmishTools
 {

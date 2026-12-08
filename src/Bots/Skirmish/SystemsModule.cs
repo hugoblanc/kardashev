@@ -66,7 +66,7 @@ internal sealed class SystemsModule
     /// </summary>
     private static void ChooseDecrees(BotContext c, SystemValuation.Economy e)
     {
-        double target = c.Me.CohesionTarget.ToIntFloor();
+        double target = SystemValuation.PlanningTarget(c);
         int bestDecree = -1, bestOption = 0;
         double bestGain = 0;
         foreach (var decree in c.Sim.Content.Decrees.All)
@@ -109,7 +109,7 @@ internal sealed class SystemsModule
         TechDef? best = null;
         Entity? where = null;
         double bestPayback = c.Profile.ResearchHorizonMinutes;
-        double target = c.Me.CohesionTarget.ToIntFloor();
+        double target = SystemValuation.PlanningTarget(c);
         double cohesionNow = SystemValuation.Cohesion(c, target, e);
         foreach (var b in c.Buildings)
         {

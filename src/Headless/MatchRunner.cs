@@ -50,8 +50,12 @@ internal static class MatchRunner
             : bot;
     }
 
-    /// <summary>Nations by seat. Nations have different bonuses: use one nation for all seats to measure the bots alone.</summary>
-    public static string[] Nations = ["usa", "china", "india", "eu"];
+    /// <summary>
+    /// Nations by seat, repeated past the last one. Nations have different bonuses: use one nation for
+    /// all seats to measure the bots alone. Only nations of the content: an unknown key silently
+    /// plays without nation bonus nor genius, which skewed the free-for-all measures (seats 2 and 3).
+    /// </summary>
+    public static string[] Nations = ["usa", "china"];
 
     /// <summary>Starting point of every match (--scenario), see ScenarioCatalog.</summary>
     public static string Scenario = Kardashev.Sim.Scenarios.ScenarioCatalog.Default;
