@@ -72,6 +72,7 @@ public sealed partial class Main : Node
         }
         Audio.AudioSettings.Persist = !IsTestRun;
         AddChild(new Audio.AudioManager { Name = "Audio" });
+        if (IsAutomated && !BackgroundRun.Disabled) BackgroundRun.Apply(GetWindow());
         _screenshot = _args.GetValueOrDefault("screenshot");
         if (_args.TryGetValue("frames", out var f)) _shotFrames = int.Parse(f);
         if (_args.TryGetValue("sim-seconds", out var s)) _shotSimSeconds = double.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
@@ -90,6 +91,10 @@ public sealed partial class Main : Node
         || _args.ContainsKey("teamcheck") || _args.ContainsKey("gallery")
         // Godot consumes --resolution itself: it is not in OS.GetCmdlineArgs.
         || System.Environment.GetCommandLineArgs().Contains("--resolution");
+
+    /// <summary>Runs launched by a script or an agent, not by a player: they stay silent and off the main screen.</summary>
+    private bool IsAutomated => IsTestRun || _args.ContainsKey("workercheck") || _args.ContainsKey("autoplay")
+        || _args.ContainsKey("fight") || _args.ContainsKey("sim-seconds") || _args.ContainsKey("frames");
 
     private void ParseArgs()
     {
