@@ -165,7 +165,7 @@ public sealed partial class Hud
         _guideDetail.Text = s.Detail;
         _guide.TooltipText = s.Action switch
         {
-            GuideAction.Build when s.Key == GameContent.PetalKey => "Clic : envoyer vos Cargos inactifs bâtir le Premier Pétale",
+            GuideAction.Build when s.Key == GameContent.PetalKey => "Clic : envoyer vos Cargos bâtir le Premier Pétale",
             GuideAction.Build => "Clic : choisir un ouvrier et poser le bâtiment",
             GuideAction.SelectBuilding => "Clic : sélectionner le bâtiment",
             GuideAction.OpenGovernment => "Clic : ouvrir le Gouvernement (F4)",

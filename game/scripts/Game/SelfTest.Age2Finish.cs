@@ -70,7 +70,12 @@ public sealed partial class SelfTest
     {
         var views = _match.Views;
         var cargos = Own(e => e.Theatre == orbit && e.Kind == EntityKind.Unit && Sim.UnitDef(e).Key == GameContent.CargoKey).Select(e => e.Id).ToArray();
-        Check(Hud.GuideShown is { Action: Ui.GuideAction.Build, Key: GameContent.PetalKey } g && g.Map == orbit, $"guide : bâtir le Premier Pétale, sur l'orbite ({Hud.GuideShown?.Text})");
+        Check(Hud.GuideShown is { Action: Ui.GuideAction.Build, Key: GameContent.PetalKey } g && g.Map == orbit, $"guide sur Terre : bâtir le Premier Pétale, sur l'orbite ({Hud.GuideShown?.Text})");
+        // On the orbit too, the affordable Petal comes before the idle Cargos and the fleet.
+        Key(MatchScene.SwitchKey);
+        await Until(() => views.Current == orbit, 60, "F6 vers l'orbite");
+        await Settled();
+        Check(Hud.GuideShown is { Action: Ui.GuideAction.Build, Key: GameContent.PetalKey }, $"guide sur l'orbite : le Premier Pétale passe avant les Cargos inactifs ({Hud.GuideShown?.Text})");
         Click(Hud.GuideCard.GetGlobalRect().GetCenter());
         await Until(() => views.Current == orbit && Sim.FindPetal(me) != null, 120, "clic sur le guide : chantier du Pétale");
         var site = Sim.PetalSite(me)!.Value;

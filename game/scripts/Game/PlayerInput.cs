@@ -156,7 +156,7 @@ public sealed partial class PlayerInput : Node
     {
         if (_sim.PetalSite(_player) is not { } site) return;
         if (_sim.PetalBlocker(_player) is { } reason) { Message?.Invoke(reason); return; }
-        if (!_sim.Players[_player].CanAfford(_sim.Content.Buildings[buildingDef].Cost)) { Message?.Invoke("Ressources insuffisantes"); return; }
+        if (!_sim.Players[_player].CanAfford(_sim.BuildingCost(_player, _sim.Content.Buildings[buildingDef]))) { Message?.Invoke("Ressources insuffisantes"); return; }
         var builders = BuilderIds();
         if (builders.Length == 0) return;
         _driver.Submit(Command.Build(_player, builders, buildingDef, site.TileX, site.TileY));
