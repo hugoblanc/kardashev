@@ -137,5 +137,6 @@ Rapport complet : `_sessions/2026-12-07-rts-futuriste-mvp/revue-unites-sol.md`.
 - Les `.glb` neufs demandent un `Godot --headless --path game --import` dans chaque copie de travail, sinon les unités s'affichent en cubes.
 - Deux contrôles de début de partie du `--selftest`, joués avant tout code de cette branche, échouent parfois :
   - une fois, six contrôles de sélection à la souris (rectangle, groupes, ouvriers inactifs), dans un lancement par `guide_captures.sh` pendant que d'autres jeux tournaient ;
-  - une fois, « Maj + clic sur le bouton : tous les ouvriers inactifs » en 1280x720.
+  - une fois, « Maj + clic sur le bouton : tous les ouvriers inactifs » en 1280x720 ;
+  - une fois, « génie prêt : bouton Accueillir actif » dans le scénario `spatial` en 1600x900, suivi de 27 échecs en cascade (projet, orbite, carte de test) ; ce contrôle concerne le joueur humain, que les changements de bots de cette branche ne touchent pas.
   Relancés seuls, ils passent (246 sur 246 aux deux résolutions) : c'est sans doute une sensibilité à la charge de la machine, à rendre robuste.
