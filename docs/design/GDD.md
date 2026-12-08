@@ -54,7 +54,7 @@ Recherchées au Centre de gouvernement, qui sert d'Université dans le MVP, sauf
 
 ### Améliorations de bâtiments (27, façon Age of Empires)
 
-Chaque bâtiment sauf le Centre de gouvernement et le Centre spatial propose trois améliorations, achetées sur le bâtiment et valables pour tous ceux du joueur : une neutre, et un choix exclusif entre une vertueuse (Cohésion +2 à +5) et une prédatrice (plus forte, moins chère, Cohésion -3 à -6).
+Chaque bâtiment sauf le Centre de gouvernement et le Centre spatial propose trois améliorations, achetées sur le bâtiment et valables pour tous ceux du joueur : une neutre, et un choix exclusif entre une vertueuse (Cohésion +2 à +5) et une prédatrice (plus forte, en général moins chère, Cohésion -3 à -6).
 La liste, les coûts et les effets sont dans `src/Sim/Content/GameContent.Upgrades.cs` ; le détail et les cas réels qui les inspirent dans `rapport-ameliorations.md`.
 Les malus de Cohésion des améliorations prédatrices s'additionnent : toutes ensemble, elles coûtent environ 45 points, de quoi passer d'un départ à 60 aux grèves.
 
@@ -68,7 +68,7 @@ Les malus de Cohésion des améliorations prédatrices s'additionnent : toutes e
 ### Cohésion
 
 - Chaque choix fixe une cible (60 + décrets + technologies + génie + climat) ; la Cohésion rejoint la cible à 5 points par minute : le gain d'un décret prédateur est immédiat, la facture sociale arrive quelques minutes plus tard.
-- Au-dessus de 70 : production, recherche et collecte +10%, et les unités qui se battent à moins de 24 cases de leur Centre de gouvernement font 35% de dégâts en plus et en subissent 35% de moins.
+- Au-dessus de 70 : production, recherche et collecte +10%, et les unités qui se battent à moins de 24 cases de leur Centre de gouvernement font 25% de dégâts en plus et en subissent 25% de moins (35% jusqu'au 8 décembre, voir `critique-gameplay-age1.md`).
 - Sous 40 : production, recherche et collecte -10%.
 - Sous 30 : grèves (toutes les 10 s, chance de 6% par point manquant qu'un bâtiment au hasard s'arrête 30 s : plus d'énergie, de revenus, de production ni de dépôt), et fuite des cerveaux (la jauge de génie s'arrête).
 - Sous 15 : émeutes, plus aucune unité produite.

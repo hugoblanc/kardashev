@@ -28,7 +28,7 @@ internal static class TeamsMode
         int minutes = int.Parse(opts.GetValueOrDefault("minutes", "45"));
         var levels = opts.GetValueOrDefault("bots", "normal").Split(',');
         var bots = teams.Select((_, p) => levels[p % levels.Length]).ToArray();
-        if (opts.TryGetValue("nations", out var nations)) MatchRunner.Nations = nations.Split(',');
+        if (opts.TryGetValue("nations", out var nations)) MatchRunner.Nations = MatchRunner.ParseNations(nations);
 
         MatchSetup SetupFor(ulong s) => new()
         {

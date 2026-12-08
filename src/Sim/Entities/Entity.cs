@@ -89,7 +89,8 @@ public sealed class Entity
     public IReadOnlyList<int> ResearchQueue => ResearchItems;
     internal readonly List<int> ResearchItems = new();
     /// <summary>Price paid for each queued research, refunded as is on cancel even if the price has changed since.</summary>
-    internal readonly List<Content.Cost> ResearchPaid = new();
+    public IReadOnlyList<Content.Cost> ResearchPaid => ResearchPaidItems;
+    internal readonly List<Content.Cost> ResearchPaidItems = new();
     public Fix ResearchProgress { get; internal set; }
     /// <summary>On strike until this tick: no production, research, income or energy.</summary>
     public int StrikeUntilTick { get; internal set; } = -1;

@@ -99,6 +99,8 @@ public class ResearchTests
 
         // Launches get 40% cheaper while the second one waits in the queue.
         sim.GrantTech(0, "reusable_launchers");
+        sim.Run(1);
+        Assert.Equal(150, sim.TechCost(0, sim.Content.Techs[launch]).Materials);
         sim.Run(1, Command.CancelResearch(0, spaceport.Id));
         Assert.Equal(before - 250, sim.Players[0].Materials.ToIntFloor());
     }

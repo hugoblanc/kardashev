@@ -24,7 +24,7 @@ internal static class SkirmishTools
         int size = int.Parse(opts.GetValueOrDefault("size", "96"));
         int games = int.Parse(opts.GetValueOrDefault("games", "1"));
         var bots = opts.GetValueOrDefault("bots", "normal,normal").Split(',');
-        if (opts.TryGetValue("nations", out var nations)) MatchRunner.Nations = nations.Split(',');
+        if (opts.TryGetValue("nations", out var nations)) MatchRunner.Nations = MatchRunner.ParseNations(nations);
 
         if (opts.TryGetValue("fight", out var fightSpec)) { BenchMode.Sweep(fightSpec); return; }
         if (opts.ContainsKey("bench")) { BenchMode.Run(int.Parse(opts.GetValueOrDefault("budget", "1500"))); return; }

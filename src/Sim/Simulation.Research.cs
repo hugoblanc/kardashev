@@ -53,7 +53,7 @@ public sealed partial class Simulation
         var cost = TechCost(cmd.Player, tech);
         _players[cmd.Player].Pay(cost);
         b.ResearchItems.Add(tech.Index);
-        b.ResearchPaid.Add(cost);
+        b.ResearchPaidItems.Add(cost);
     }
 
     private void ApplyCancelResearch(Command cmd)
@@ -64,7 +64,7 @@ public sealed partial class Simulation
         if (slot >= b.ResearchQueue.Count) return;
         var paid = b.ResearchPaid[slot];
         b.ResearchItems.RemoveAt(slot);
-        b.ResearchPaid.RemoveAt(slot);
+        b.ResearchPaidItems.RemoveAt(slot);
         if (slot == 0) b.ResearchProgress = Fix.Zero;
         _players[cmd.Player].Refund(paid);
     }
@@ -77,7 +77,7 @@ public sealed partial class Simulation
         if (b.ResearchProgress < Fix.FromInt(tech.ResearchTicks)) return;
 
         b.ResearchItems.RemoveAt(0);
-        b.ResearchPaid.RemoveAt(0);
+        b.ResearchPaidItems.RemoveAt(0);
         b.ResearchProgress = Fix.Zero;
         if (tech.IsLaunch)
         {

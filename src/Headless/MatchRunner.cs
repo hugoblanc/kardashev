@@ -57,6 +57,16 @@ internal static class MatchRunner
     /// </summary>
     public static string[] Nations = ["usa", "china"];
 
+    /// <summary>"usa,china" from the command line; an unknown nation stops the run instead of playing without bonus nor genius.</summary>
+    public static string[] ParseNations(string csv)
+    {
+        var known = Kardashev.Sim.Content.GameContent.CreateDefault().Nations;
+        var keys = csv.Split(',');
+        foreach (var k in keys)
+            if (!known.Contains(k)) throw new ArgumentException($"--nations : pays inconnu « {k} »");
+        return keys;
+    }
+
     /// <summary>Starting point of every match (--scenario), see ScenarioCatalog.</summary>
     public static string Scenario = Kardashev.Sim.Scenarios.ScenarioCatalog.Default;
 

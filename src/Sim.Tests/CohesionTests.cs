@@ -65,7 +65,7 @@ public class CohesionTests
         Assert.Equal(Fix.FromInt(85), sim.Players[0].CohesionTarget);
         Assert.True(sim.Players[0].Cohesion > Fix.FromInt(70));
         Assert.Equal(10, sim.Players[0].Modifier(Stat.UnitProductionSpeed));
-        Assert.Equal(35, sim.Players[0].Modifier(Stat.HomeDefense));
+        Assert.Equal(sim.Content.Rules.CohesionDefensePercent, sim.Players[0].Modifier(Stat.HomeDefense));
         Assert.Equal(Fix.FromInt(60), sim.Players[1].Cohesion);
         Assert.Equal(0, sim.Players[1].Modifier(Stat.UnitProductionSpeed));
     }

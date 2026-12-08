@@ -92,8 +92,9 @@ internal sealed class BotContext
     /// the next player after us in index order wins. With a plain nearest-first rule, ties went to
     /// the lowest index, and in a four-player free-for-all two bots ganged up on player 0 and 1 while
     /// players 2 and 3 won every match; the cyclic rule makes everyone face one neighbour. The
-    /// direction of the cycle flips with the seed's parity: in a fixed direction, the same seat of a
-    /// three-player match was never attacked first and won 11 games out of 12.
+    /// direction of the cycle flips with the seed's parity: in a fixed direction, one seat of a three-player
+    /// match never won (12 games, same nation everywhere); flipped, wins spread over the three seats.
+    /// The balance holds over seeds, not within one seed.
     /// </summary>
     private Entity? PickTarget(Simulation sim, int player, FixVec2 home)
     {

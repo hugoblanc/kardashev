@@ -27,7 +27,7 @@ internal static class PerfMode
 
     private static void Match(ulong seed, int minutes)
     {
-        var players = new List<PlayerSetup> { new("usa", 0), new("china", 1), new("india", 2), new("eu", 3) };
+        var players = new List<PlayerSetup> { new("usa", 0), new("china", 1), new("usa", 2), new("china", 3) };
         var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = 96, Players = players });
         var bots = new IBot[4];
         for (int p = 0; p < 4; p++) bots[p] = MatchRunner.CreateBot("hard", p, seed);
