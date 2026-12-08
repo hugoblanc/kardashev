@@ -87,12 +87,20 @@ public static class AudioSettings
         VolumeChanged?.Invoke(bus, linear);
     }
 
+    /// <summary>Automated runs (agents' tests) play their sounds into a muted Master, so they stay silent.</summary>
+    public static bool Silent
+    {
+        get => _silent;
+        set { _silent = value; Apply(AudioBus.Master); }
+    }
+    private static bool _silent;
+
     private static void Apply(AudioBus bus)
     {
         int i = AudioServer.GetBusIndex(BusName(bus));
         if (i < 0) return;
         float v = Volumes[(int)bus];
-        AudioServer.SetBusMute(i, v <= 0.001f);
+        AudioServer.SetBusMute(i, v <= 0.001f || (_silent && bus == AudioBus.Master));
         // Squared: a slider feels even with a squared gain, a raw linear one does everything in its first quarter.
         AudioServer.SetBusVolumeDb(i, Mathf.LinearToDb(Mathf.Max(v * v, 1e-4f)));
     }
