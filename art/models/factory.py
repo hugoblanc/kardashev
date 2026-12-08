@@ -130,4 +130,33 @@ for i, (x, y, h, r) in enumerate(((1.35, 1.5, 2.95, 0.13), (1.7, 1.15, 2.3, 0.1)
     k.cyl(f"stack_lip_{i}", r * 0.95, 0.05, (x, y, 0.05 + h), "metal", segments=10, bevel=0.006)
 k.box("stack_base", (0.6, 0.6, 0.16), (1.5, 1.35, 0.13), "concrete_dark", bevel=0.015)
 
-k.build(hide=("Beacon",))
+# Améliorations (FactoryModel.cs les montre quand le propriétaire les a achetées) -----------------------
+
+# Neutre, blindage réactif : palettes de briques de blindage, coin avant gauche.
+for i, (x, y) in enumerate(((-1.62, -1.62), (-1.3, -1.62))):
+    k.box(f"era_pallet_{i}", (0.28, 0.28, 0.05), (x, y, 0.08), "wood_light", bevel=0.008, group="upg_neutral")
+    for j in range(4):
+        dx, dy = (j % 2 - 0.5) * 0.13, (j // 2 - 0.5) * 0.13
+        k.box(f"era_tile_{i}_{j}", (0.12, 0.12, 0.14), (x + dx, y + dy, 0.18), "olive_dark", bevel=0.012, group="upg_neutral")
+
+# Vertueuse, motorisation électrique : conteneur de batteries et deux bornes de recharge au bord du parvis.
+k.box("battery", (0.6, 0.32, 0.32), (-1.55, -1.18, 0.21), "paint_white", bevel=0.015, group="upg_virtuous")
+k.box("battery_band", (0.61, 0.33, 0.06), (-1.55, -1.18, 0.3), "team", bevel=0.0, group="upg_virtuous")
+for i, y in enumerate((-1.62, -1.2)):
+    k.box(f"charger_{i}", (0.1, 0.12, 0.3), (-1.05, y, 0.2), "paint_white", bevel=0.012, group="upg_virtuous")
+    k.box(f"charger_screen_{i}", (0.02, 0.08, 0.06), (-0.995, y, 0.27), "lamp", bevel=0.0, group="upg_virtuous")
+    k.beam(f"charger_cable_{i}", (-1.25, -1.18, 0.1), (-1.05, y, 0.08), 0.03, "rubber", bevel=0.0, group="upg_virtuous")
+
+# Prédatrice, calibrage optimisé : banc d'essai, une caisse de blindé sur rouleaux, ordinateur qui « calibre »,
+# pot d'échappement d'où sort la fumée noire (FactoryModel.cs).
+BX, BY = 0.15, -1.5
+for dx in (-0.15, 0.15):
+    k.cyl(f"dyno_roller_{dx}", 0.05, 0.4, (BX + dx, BY, 0.1), "rubber", rot=(90, 0, 0), segments=8, bevel=0.0, group="upg_predatory")
+k.box("dyno_frame", (0.5, 0.5, 0.04), (BX, BY, 0.07), "metal", bevel=0.008, group="upg_predatory")
+k.box("dyno_hull", (0.48, 0.3, 0.14), (BX, BY, 0.23), "olive", bevel=0.02, taper=(0.85, 1.0), group="upg_predatory")
+k.cyl("dyno_exhaust", 0.03, 0.28, (BX - 0.2, BY + 0.12, 0.36), "metal", segments=6, bevel=0.0, group="upg_predatory")
+k.box("laptop_cart", (0.16, 0.12, 0.24), (BX + 0.38, BY - 0.12, 0.17), "metal_light", bevel=0.01, group="upg_predatory")
+k.box("laptop_screen", (0.12, 0.02, 0.09), (BX + 0.38, BY - 0.1, 0.34), "lamp", bevel=0.0, rot=(-15, 0, 0), group="upg_predatory")
+k.box("soot_patch", (0.5, 0.4, 0.008), (BX - 0.15, BY + 0.25, 0.066), "soot", bevel=0.0, group="upg_predatory")
+
+k.build(hide=("Beacon", "upg_"))

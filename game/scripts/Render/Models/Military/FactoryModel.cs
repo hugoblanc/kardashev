@@ -7,6 +7,8 @@ namespace Kardashev.Client.Render.Models;
 /// Complexe industriel (4x4): built by art/models/factory.py.
 /// Running: the stacks smoke. Producing: the roller door rolls up, the gantry crane shuttles a tank hull,
 /// a drone takes off and circles over its pad, the door beacons flash. On strike everything stops.
+/// Upgrades: pallets of reactive armour tiles (neutral), a battery container and chargers (virtuous),
+/// or a test bench where a hull is "calibrated" and blows black smoke (predatory).
 /// </summary>
 public sealed class FactoryModel : GlbModel
 {
@@ -16,11 +18,13 @@ public sealed class FactoryModel : GlbModel
         new("Chantier 70 %", ModelState.Default with { Progress = 0.7f }),
         new("Terminé", ModelState.Default, 4f),
         new("En production", ModelState.Default with { Producing = true }, 8f),
+        .. UpgradePoses(8f),
     ]);
 
     private readonly Node3D? _door, _crane, _hook, _drone, _beacon;
     private readonly Vector3 _craneHome, _hookHome, _droneHome;
     private readonly CpuParticles3D[] _smoke;
+    private readonly CpuParticles3D _exhaust;
     private float _open, _fly, _phase;
 
     private FactoryModel(int owner, int seed) : base("factory", owner, seed)
@@ -38,6 +42,11 @@ public sealed class FactoryModel : GlbModel
         ModelKit.Smoke(Root, new Vector3(1.35f, 3.05f, -1.5f), new Color(0.42f, 0.42f, 0.44f, 0.5f), 0.16f);
         ModelKit.Smoke(Root, new Vector3(1.7f, 2.4f, -1.15f), new Color(0.5f, 0.5f, 0.52f, 0.4f), 0.12f);
         _smoke = [.. Root.FindChildren("Smoke*", "CPUParticles3D", true, false).Cast<CpuParticles3D>()];
+        // Exhaust of the test bench (predatory upgrade), off until the upgrade is bought.
+        ModelKit.Smoke(Root, new Vector3(-0.05f, 0.52f, 1.38f), new Color(0.08f, 0.08f, 0.08f, 0.85f), 0.09f);
+        _exhaust = (CpuParticles3D)Root.GetChild(Root.GetChildCount() - 1);
+        _exhaust.Name = "Exhaust";
+        _exhaust.Emitting = false;
     }
 
     public override void Animate(in ModelState s)
@@ -46,6 +55,7 @@ public sealed class FactoryModel : GlbModel
         bool running = s.Complete && !s.OnStrike;
         bool producing = running && s.Producing;
         foreach (var p in _smoke) p.Emitting = running;
+        _exhaust.Emitting = running && ShowUpgrades(s).HasFlag(UpgradeMarks.Predatory);
 
         _open = Mathf.MoveToward(_open, producing ? 1f : 0f, s.Dt * 1.2f);
         if (_door != null) _door.Scale = new Vector3(1f, 1f - 0.88f * Mathf.SmoothStep(0f, 1f, _open), 1f);

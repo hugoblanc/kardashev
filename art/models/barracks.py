@@ -130,4 +130,33 @@ k.box("jeep_glass", (0.03, 0.18, 0.07), (JX + 0.06, JY, 0.24), "glass", bevel=0.
 for i, (dx, dy) in enumerate(((0.13, 0.11), (0.13, -0.11), (-0.13, 0.11), (-0.13, -0.11))):
     k.cyl(f"jeep_wheel_{i}", 0.055, 0.05, (JX + dx, JY + dy, 0.11), "rubber", rot=(90, 0, 0), segments=8, bevel=0.008)
 
-k.build()
+# Améliorations (BarracksModel.cs les montre quand le propriétaire les a achetées) ----------------------
+
+# Neutre, gilets pare-balles : palette de caisses de gilets, au fond de la cour.
+k.box("vest_pallet", (0.36, 0.3, 0.05), (0.3, -0.05, 0.08), "wood_light", bevel=0.008, group="upg_neutral")
+for j, (dx, dy, dz) in enumerate(((-0.08, -0.06, 0), (0.08, -0.06, 0), (-0.08, 0.07, 0), (0.08, 0.07, 0), (0, 0, 0.12))):
+    k.box(f"vest_crate_{j}", (0.15, 0.12, 0.11), (0.3 + dx, -0.05 + dy, 0.16 + dz), "olive_dark", bevel=0.012, group="upg_neutral")
+k.box("vest_label", (0.1, 0.02, 0.05), (0.3, -0.18, 0.28), "reflective", bevel=0.0, group="upg_neutral")
+
+# Vertueuse, réservistes citoyens : tente de recrutement ouverte sur la cour, banc et panneau d'accueil.
+TX_, TY_ = -0.6, -0.05
+k.box("tent", (0.6, 0.4, 0.3), (TX_, TY_, 0.21), "paint_white", bevel=0.0, taper=(0.02, 1.0), group="upg_virtuous")
+k.box("tent_band", (0.62, 0.42, 0.06), (TX_, TY_, 0.09), "team", bevel=0.0, group="upg_virtuous")
+k.box("tent_floor", (0.6, 0.4, 0.02), (TX_, TY_, 0.065), "concrete", bevel=0.0, group="upg_virtuous")
+k.box("bench", (0.36, 0.08, 0.05), (TX_ + 0.05, TY_ - 0.36, 0.12), "wood_light", bevel=0.008, group="upg_virtuous")
+for dx in (-0.14, 0.14):
+    k.box(f"bench_leg_{dx}", (0.04, 0.06, 0.08), (TX_ + 0.05 + dx, TY_ - 0.36, 0.08), "metal", bevel=0.0, group="upg_virtuous")
+
+# Prédatrice, sociétés militaires privées : deux 4x4 noirs garés au portail et un conteneur de bureau sans insigne.
+for i, (x, y) in enumerate(((-0.45, -1.08), (-0.05, -1.08))):
+    k.box(f"suv_body_{i}", (0.24, 0.42, 0.12), (x, y, 0.15), "suit", bevel=0.025, group="upg_predatory")
+    k.box(f"suv_cab_{i}", (0.22, 0.26, 0.1), (x, y + 0.04, 0.26), "suit", bevel=0.02, group="upg_predatory")
+    k.box(f"suv_glass_{i}", (0.2, 0.03, 0.07), (x, y - 0.1, 0.26), "glass", bevel=0.0, group="upg_predatory")
+    for dx in (-0.12, 0.12):
+        for dy in (-0.13, 0.13):
+            k.cyl(f"suv_wheel_{i}_{dx}_{dy}", 0.06, 0.04, (x + dx, y + dy, 0.1), "rubber", rot=(0, 90, 0), segments=8,
+                  bevel=0.0, group="upg_predatory")
+k.box("pmc_box", (0.5, 0.26, 0.26), (-0.95, -0.12, 0.19), "suit", bevel=0.012, group="upg_predatory")
+k.box("pmc_door", (0.1, 0.02, 0.18), (-0.85, -0.255, 0.16), "metal", bevel=0.0, group="upg_predatory")
+
+k.build(hide=("upg_",))
