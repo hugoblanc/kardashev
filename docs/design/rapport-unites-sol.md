@@ -24,7 +24,13 @@ Branche `worktree-agent-a68a0f3f85e1308a0`, commits locaux, rien de poussé.
   - réserve des Crédits du génie une fois sa jauge pleine.
 - Client :
   - boutons et touches de la grille ;
-  - infobulles « Fort contre / Faible contre / Peu efficace contre » lues dans les bonus (`game/scripts/Ui/UnitMatchups.cs`) ;
+  - infobulles « Fort contre / Faible contre / Peu efficace contre » lues dans les bonus, par le `game/scripts/Ui/Matchups.cs` du guide visuel (mon `UnitMatchups.cs`, qui faisait la même chose, est retiré à la fusion) ;
+  - guide « Comment jouer » :
+    - le chapitre « Qui bat qui » a deux pages, une pour la Terre sur toute la largeur (sept unités, légende en deux colonnes) et une pour l'orbite ;
+    - quand deux unités se battent mutuellement (Drone et Batterie antiaérienne), leurs deux flèches sont côte à côte, chacune avec son étiquette ;
+    - l'Infirmier, sans arme, n'est pas sur le graphe : le texte de la page dit qu'il soigne l'infanterie ;
+    - la page « L'armée » nomme les quatre nouvelles unités ;
+    - images `unit-sniper`, `unit-recon` et `unit-antiair` générées par `game/tools/guide_captures.sh`, qui les produit désormais ;
   - sons synthétisés (`art/audio/sfx.py` : trois tirs, le soin, quatre accusés de réception) ;
   - tracés de tir propres à chaque unité ;
   - lueur verte de soin au-dessus du soldat soigné.
@@ -106,7 +112,8 @@ Le bot atteint 20 ouvriers en 5m00 (Normal) et 4m27 (Difficile), comme avant.
 ## Vérifications
 
 - `dotnet build` : aucun avertissement.
-- `dotnet test Kardashev.slnx` après la fusion de `main` : Net 81 sur 81, Sim 388 sur 390 (2 ignorés, qui l'étaient déjà).
+- `dotnet test Kardashev.slnx` après la dernière fusion de `main` : Net 81 sur 81, Sim 389 sur 391 (2 ignorés, qui l'étaient déjà).
+- `--guidecheck` : 150 contrôles sur 150 ; 146 avant, plus 4 pour la nouvelle page « Qui bat qui en orbite ».
 - `--selftest` en 1600x900 et en 1280x720 : tous les contrôles passent, dont les 11 nouveaux.
 - `--unitcheck` : les huit unités au sol tirent ou soignent, dont les quatre nouvelles.
 - Captures dans `_sessions/2026-12-07-rts-futuriste-mvp/captures/unites-*.png`.
@@ -126,8 +133,9 @@ Rapport complet : `_sessions/2026-12-07-rts-futuriste-mvp/revue-unites-sol.md`.
 
 ## Pour l'intégrateur
 
-- La branche du guide visuel (`worktree-agent-aedd39462200ae70f`) a son propre `game/scripts/Ui/Matchups.cs`, qui écrit les mêmes lignes dans `Hud.TrainTooltip`.
-  Garder le sien, qui sert aussi la page « Qui bat qui », et retirer `UnitMatchups.cs` et son appel à la fusion, sinon les lignes s'affichent deux fois.
-- La page « Qui bat qui » (`GuideVisuals.Matchups`) et la page « L'armée » (`GuideBook.cs`) du guide ne connaissent que les quatre unités d'avant : elles sont à compléter après la fusion.
 - `--gallery lineup` coupe la rangée des unités au bord droit de l'image depuis l'ajout des quatre modèles : `ModelGallery.cs` doit passer à la ligne.
 - Les `.glb` neufs demandent un `Godot --headless --path game --import` dans chaque copie de travail, sinon les unités s'affichent en cubes.
+- Deux contrôles de début de partie du `--selftest`, joués avant tout code de cette branche, échouent parfois :
+  - une fois, six contrôles de sélection à la souris (rectangle, groupes, ouvriers inactifs), dans un lancement par `guide_captures.sh` pendant que d'autres jeux tournaient ;
+  - une fois, « Maj + clic sur le bouton : tous les ouvriers inactifs » en 1280x720.
+  Relancés seuls, ils passent (246 sur 246 aux deux résolutions) : c'est sans doute une sensibilité à la charge de la machine, à rendre robuste.

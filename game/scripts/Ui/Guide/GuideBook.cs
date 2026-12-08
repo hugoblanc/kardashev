@@ -111,7 +111,7 @@ public static class GuideBook
                 ], a => GuideVisuals.Picture(a, "batiments")),
                 new("armee", "L'armée",
                 [
-                    "La Base militaire forme les Fantassins ; le Complexe industriel, les Blindés, les Drones et l'Artillerie.",
+                    "Base militaire : Fantassins, Tireurs d'élite, Infirmiers. Complexe industriel : Blindés, Drones, Artillerie, Éclaireurs, Antiaériens.",
                     "Clic droit sur un ennemi : attaquer. A puis clic : attaque-déplacement, on tire sur tout ce qu'on croise.",
                     "Chaque type d'unité en bat un autre : voir « Qui bat qui ».",
                 ], a => GuideVisuals.Picture(a, "armee")),
@@ -142,11 +142,16 @@ public static class GuideBook
             ]),
             new("unites", "Qui bat qui",
             [
-                new("qui-bat-qui", "Qui bat qui",
+                new("qui-bat-qui", "Qui bat qui sur Terre",
                 [
                     "Chaque flèche va du plus fort au plus faible : un bonus de dégâts contre ce type d'unité.",
-                    "Mélangez les types et visez les faiblesses adverses ; l'infobulle de chaque unité le rappelle.",
-                ], a => GuideVisuals.Matchups(a, Content)),
+                    "L'Infirmier n'a pas d'arme : il soigne l'infanterie. Mélangez les types et visez les faiblesses adverses.",
+                ], a => GuideVisuals.GroundMatchups(a, Content)),
+                new("qui-bat-qui-orbite", "Qui bat qui en orbite",
+                [
+                    "Même lecture en orbite : chaque flèche est un bonus de dégâts.",
+                    "L'infobulle de chaque unité rappelle contre quoi elle est forte et faible.",
+                ], a => GuideVisuals.OrbitMatchups(a, Content)),
             ]),
             new("age2", "Âge 2",
             [
