@@ -9,8 +9,8 @@ using static Kardashev.Sim.Tests.SystemsTestUtil;
 namespace Kardashev.Sim.Tests;
 
 /// <summary>
-/// The solar system in the simulation (plan-technique-age3.md, lot 3), reached through the sandbox until lot 4 lets a
-/// match open it: the Forge and its Flux, the Construction swarm that gathers and builds without Flux, the Segments
+/// The solar system in the simulation (plan-technique-age3.md, lot 3), reached through the sandbox (a match opens it
+/// with the First Petal since lot 4, SolarOpeningTests): the Forge and its Flux, the Construction swarm that gathers and builds without Flux, the Segments
 /// on their seat's slots only, and ships that go round the Sun.
 /// </summary>
 public class SolarTheatreTests
@@ -30,10 +30,10 @@ public class SolarTheatreTests
         sim.Theatres[solar].Sites.Where(s => s.Kind == SiteKind.SwarmSegment && s.Seat == seat).ElementAt(index);
 
     [Fact]
-    public void No_match_reaches_the_solar_system_before_lot_4()
+    public void Only_a_match_of_age_3_has_the_solar_system()
     {
         Assert.Equal(-1, Simulation.Create(new MatchSetup { Seed = 3, MaxAge = 2 }).TheatreIndex(GameContent.SolarTheatre));
-        Assert.Throws<System.ArgumentException>(() => new MatchSetup { MaxAge = 3 }.Validate());
+        Assert.Equal(2, Simulation.Create(new MatchSetup { Seed = 3, MaxAge = 3 }).TheatreIndex(GameContent.SolarTheatre));
         Assert.Throws<System.InvalidOperationException>(() => Simulation.Create(new MatchSetup()).SandboxAddSolar());
     }
 

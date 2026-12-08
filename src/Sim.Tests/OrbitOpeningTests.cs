@@ -355,11 +355,14 @@ public class OrbitOpeningTests
     [Fact]
     public void Returns_need_the_project_done()
     {
-        // Age 1 match: the Pas de tir exists, but no Module before the project opened the orbit.
+        // Age 1 match: the Pas de tir exists, but no Module, since the match has no orbit to land on.
         var sim = Simulation.Create(new MatchSetup { Seed = 7, Scenario = ScenarioCatalog.Space.Key });
         var pad = sim.Place(0, GameContent.LaunchPadKey);
         var module = sim.Content.Units["station_module"];
-        Assert.Equal("Projet planétaire achevé requis", sim.DeliveryBlocker(0, module));
+        Assert.Equal("Carte absente de cette partie", sim.DeliveryBlocker(0, module));
+        // In a match that has the orbit, the gate comes first.
+        var age2 = Simulation.Create(new MatchSetup { Seed = 7, MaxAge = 2, Scenario = ScenarioCatalog.Space.Key });
+        Assert.Equal("Projet planétaire achevé requis", age2.DeliveryBlocker(0, module));
         sim.RunCollect(1, Command.Train(0, pad.Id, module.Index));
         Assert.Empty(pad.ProductionQueue);
     }

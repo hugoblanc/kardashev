@@ -115,6 +115,10 @@ public enum Delivery : byte
     StationModule,
     /// <summary>Built at a Dock: a Centre de gouvernement site and a few workers on the player's Earth start.</summary>
     ReturnCapsule,
+    /// <summary>Built at a Dock: a Stellar Forge with the system's arrival units and its return stock (age 3).</summary>
+    SwarmSeed,
+    /// <summary>Built at a Stellar Forge: a Dock in the player's start zone of the orbit (age 3).</summary>
+    ReturnShuttle,
 }
 
 public sealed class BuildingDef

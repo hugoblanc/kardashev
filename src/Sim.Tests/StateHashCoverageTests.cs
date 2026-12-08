@@ -70,6 +70,7 @@ public class StateHashCoverageTests
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
+    [InlineData(3)]
     public void Every_player_field_changes_the_hash(int maxAge)
     {
         var failures = new List<string>();
@@ -82,15 +83,17 @@ public class StateHashCoverageTests
         Assert.True(failures.Count == 0, string.Join("\n", failures));
     }
 
-    [Fact]
-    public void Every_entity_field_changes_the_hash()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void Every_entity_field_changes_the_hash(int maxAge)
     {
         var failures = new List<string>();
         foreach (var f in StateFields(typeof(Entity)))
         {
-            var sim = Simulation.Create(new MatchSetup { Seed = 3 });
+            var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = maxAge });
             // A second theatre: an age 1 match leaves the theatre out of the hash, to keep its age 1 value.
-            sim.AddTheatre(new Content.TheatreDef { Key = "test" }, new World.Map(16, 16));
+            if (maxAge == 1) sim.AddTheatre(new Content.TheatreDef { Key = "test" }, new World.Map(16, 16));
             var worker = sim.Entities.Last(e => e.Kind == EntityKind.Unit);
             Check(sim, worker, f, failures);
         }

@@ -9,7 +9,8 @@ namespace Kardashev.Sim;
 /// age 2. Cargos raise it on the player's own L1 slot, in the middle of the orbit, at reach of the opponent. Once
 /// complete it counts down (<see cref="GameContent.PetalCountdownTicks"/>), as an Age of Empires wonder: every
 /// player is warned at each step, and destroying it cancels everything. At the end of the countdown it wins a match
-/// whose last age is 2, as the Planetary project wins a match whose last age is 1.
+/// whose last age is 2, as the Planetary project wins a match whose last age is 1; in a match that has the solar
+/// system it opens that map to the player instead, once (plan-technique-age3.md, section 3.2).
 /// Nothing here runs in a match without orbit, so an age 1 match is unchanged.
 /// </summary>
 public sealed partial class Simulation
@@ -31,6 +32,7 @@ public sealed partial class Simulation
         int orbit = TheatreIndex(GameContent.OrbitTheatre);
         if (orbit < 0 || PetalSite(player) is not { } site) return "Pas d'orbite dans cette partie";
         if (!p.PlanetaryDone) return "Projet planétaire achevé requis";
+        if (p.PetalDone) return "Premier Pétale déjà achevé";
         if (!p.InTheatre(orbit)) return "Il faut tenir l'orbite";
         if (FindPetal(player) != null) return p.PetalActive ? "Premier Pétale déjà achevé" : "Premier Pétale déjà en chantier";
         if (!_theatres[orbit].Map.CanPlace(site.TileX, site.TileY, site.Size)) return "Votre emplacement de L1 est occupé";
@@ -102,13 +104,16 @@ public sealed partial class Simulation
         if (IsOver || TheatreIndex(GameContent.OrbitTheatre) < 0) return;
         foreach (var p in _players)
         {
-            if (p.Defeated) continue;
+            // A Petal that opened the system is done: its countdown never starts again, whatever becomes of it.
+            if (p.Defeated || p.PetalDone) continue;
             if (!p.PetalActive) { StartPetalCountdown(p); continue; }
             var petal = Get(p.PetalId);
             if (petal == null) { CancelPetal(p); continue; }
             if (petal.IsOnStrike(Tick)) continue;
             p.PetalTicksDone++;
-            if (p.PetalTicksDone >= Content.PetalCountdownTicks) { CompletePetal(p, petal); return; }
+            if (p.PetalTicksDone < Content.PetalCountdownTicks) continue;
+            CompletePetal(p, petal);
+            if (IsOver) return;
         }
     }
 
@@ -132,12 +137,23 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// The passage to type II. Age 3 does not exist yet (<see cref="MatchSetup.MaxSupportedAge"/> is 2), so it always
-    /// ends the match: the day the solar system map exists, a match beyond age 2 will open it here instead.
+    /// The passage to type II. In a match that has the solar system (<see cref="MatchSetup.MaxAge"/> 3), it opens that
+    /// map to the player: its Forge, two Construction swarms and a stock (<see cref="OpenTheatre"/>), and the Petal
+    /// stays in orbit with no other effect, so destroying it later closes nothing. Otherwise it ends the match.
     /// </summary>
     private void CompletePetal(PlayerState p, Entity petal)
     {
         Emit(SimEventType.PetalCompleted, petal, p.Index);
+        int solar = TheatreIndex(GameContent.SolarTheatre);
+        if (solar >= 0)
+        {
+            p.PetalDone = true;
+            p.PetalId = 0;
+            p.PetalTicksDone = 0;
+            // The sandbox may have put every player there already.
+            if (!p.InTheatre(solar)) OpenTheatre(p, GameContent.SolarTheatre, _events);
+            return;
+        }
         IsOver = true;
         WinningTeam = p.Team;
         Victory = VictoryKind.Petal;

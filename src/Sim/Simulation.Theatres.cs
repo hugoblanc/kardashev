@@ -80,14 +80,16 @@ public sealed partial class Simulation
     {
         var theatre = _theatres[TheatreIndex(key)];
         var anchor = SpawnStartAnchor(p.Index, theatre);
-        var def = theatre.Def;
-        if (def.ArrivalUnit != null)
-        {
-            int unit = Content.Units.IndexOf(def.ArrivalUnit);
-            for (int i = 0; i < def.ArrivalUnitCount; i++) SpawnUnitNear(unit, p.Index, anchor);
-        }
-        p.Refund(def.ArrivalStock);
+        SpawnArrivalUnits(p, anchor, theatre.Def);
+        p.Refund(theatre.Def.ArrivalStock);
         EnterTheatre(p, anchor, events);
+    }
+
+    private void SpawnArrivalUnits(PlayerState p, Entity anchor, TheatreDef def)
+    {
+        if (def.ArrivalUnit == null) return;
+        int unit = Content.Units.IndexOf(def.ArrivalUnit);
+        for (int i = 0; i < def.ArrivalUnitCount; i++) SpawnUnitNear(unit, p.Index, anchor);
     }
 
     private void EnterTheatre(PlayerState p, Entity anchor, List<SimEvent> events)
@@ -116,8 +118,10 @@ public sealed partial class Simulation
     /// <summary>How a return lands on its map.</summary>
     private enum Arrival : byte
     {
-        /// <summary>The map's anchor, complete, in the player's start zone (the Station module's Dock).</summary>
+        /// <summary>The map's anchor, complete, in the player's start zone (the Dock of the Station module and of the Return shuttle).</summary>
         Anchor,
+        /// <summary>The anchor, with the map's arrival units and its return stock (the Forge of the Swarm seed).</summary>
+        Settlement,
         /// <summary>A site of the map's anchor and a few workers on the player's first Earth start (the Return capsule).</summary>
         GroundSite,
     }
@@ -127,6 +131,8 @@ public sealed partial class Simulation
     [
         (Delivery.StationModule, GameContent.OrbitTheatre, Arrival.Anchor, "Vous tenez déjà l'orbite"),
         (Delivery.ReturnCapsule, GameContent.GroundTheatre, Arrival.GroundSite, "Vous tenez déjà la Terre"),
+        (Delivery.SwarmSeed, GameContent.SolarTheatre, Arrival.Settlement, "Vous tenez déjà le système solaire"),
+        (Delivery.ReturnShuttle, GameContent.OrbitTheatre, Arrival.Anchor, "Vous tenez déjà l'orbite"),
     ];
 
     private static (Delivery Kind, string Theatre, Arrival Form, string AlreadyHeld) DeliveryOf(UnitDef unit)
@@ -151,14 +157,18 @@ public sealed partial class Simulation
     {
         if (unit.Delivers == Delivery.None) return null;
         var p = _players[player];
+        int target = DeliveryTheatre(unit);
+        // First: in a match that never reaches that map (a Swarm seed at age 2), no gate would ever open it.
+        if (target < 0) return "Carte absente de cette partie";
         int age = DeliveryAge(unit);
         if (p.Age < age) return AgeRequirement(age);
-        int target = DeliveryTheatre(unit);
-        if (target < 0) return "Carte absente de cette partie";
         if (p.InTheatre(target)) return DeliveryOf(unit).AlreadyHeld;
         if (IsTraining(player, unit.Index)) return "Déjà en production";
         return null;
     }
+
+    /// <summary>Whether the match has the map this return lands on: the menus hide a return that could never be produced.</summary>
+    public bool HasDeliveryMap(UnitDef unit) => unit.Delivers == Delivery.None || DeliveryTheatre(unit) >= 0;
 
     private int DeliveryTheatre(UnitDef unit) => TheatreIndex(DeliveryOf(unit).Theatre);
 
@@ -170,16 +180,18 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// A Station module becomes a Dock in the player's orbital start zone; a Return capsule becomes a Centre de
-    /// gouvernement site with workers on the player's Earth start (<see cref="Deliveries"/>). No room to land (or the player already back
+    /// A Station module or a Return shuttle becomes a Dock in the player's orbital start zone; a Return capsule becomes a
+    /// Centre de gouvernement site with workers on the player's Earth start; a Swarm seed becomes a Forge with its
+    /// Construction swarms and a stock in the system (<see cref="Deliveries"/>). No room to land (or the player already back
     /// there, which the blocker forbids): the price is given back.
     /// </summary>
     private void Deliver(Entity from, PlayerState p, UnitDef unit)
     {
         int target = DeliveryTheatre(unit);
         Entity? anchor = null;
+        var form = DeliveryOf(unit).Form;
         if (target >= 0 && !p.InTheatre(target))
-            anchor = DeliveryOf(unit).Form == Arrival.Anchor ? LandAnchor(p, _theatres[target]) : LandCapsule(p);
+            anchor = form == Arrival.GroundSite ? LandCapsule(p) : LandAnchor(p, _theatres[target]);
         if (anchor == null)
         {
             p.Refund(unit.Cost);
@@ -187,6 +199,11 @@ public sealed partial class Simulation
             return;
         }
         RaiseArrivalShield(anchor);
+        if (form == Arrival.Settlement)
+        {
+            SpawnArrivalUnits(p, anchor, _theatres[target].Def);
+            p.Refund(_theatres[target].Def.ReturnStock);
+        }
         EnterTheatre(p, anchor, _events);
     }
 

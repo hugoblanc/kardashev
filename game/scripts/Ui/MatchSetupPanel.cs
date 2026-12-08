@@ -35,8 +35,12 @@ public sealed partial class MatchSetupPanel : PanelContainer
         (MapType.Highlands, "Montagnes et cols", "Une crête entre chaque base voisine, franchie par un col étroit : les combats s'y jouent."),
     ];
     private static readonly (ResourceLevel Level, string Name)[] Stocks = [(ResourceLevel.Low, "Réduites"), (ResourceLevel.Standard, "Standard"), (ResourceLevel.High, "Abondantes")];
-    /// <summary>Last age this client can show: every age the simulation plays (the orbit since lots 5a and 5b).</summary>
-    private const int ClientMaxAge = MatchSetup.MaxSupportedAge;
+    /// <summary>
+    /// Last age the menu offers. The simulation plays age 3 since lot 4 of plan-technique-age3.md, but the solar
+    /// system stays hidden until it is finished (lot 10 sets this back to MatchSetup.MaxSupportedAge); --max-age 3
+    /// on the command line still reaches it.
+    /// </summary>
+    public const int ClientMaxAge = 2;
     /// <summary>Index i is age i + 1 (GDD, section 4). Ages above ClientMaxAge are shown greyed out.</summary>
     private static readonly string[] Ages = ["1 - Contemporain", "2 - Planétaire", "3 - Stellaire", "4 - Galactique"];
     private static readonly (double Speed, string Name)[] Speeds = [(0.75, "Lente"), (1.0, "Normale"), (1.5, "Rapide")];

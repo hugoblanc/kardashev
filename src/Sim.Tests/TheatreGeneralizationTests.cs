@@ -13,6 +13,7 @@ public class TheatreGeneralizationTests
     [Theory]
     [InlineData(1, new[] { GameContent.GroundTheatre })]
     [InlineData(2, new[] { GameContent.GroundTheatre, GameContent.OrbitTheatre })]
+    [InlineData(3, new[] { GameContent.GroundTheatre, GameContent.OrbitTheatre, GameContent.SolarTheatre })]
     public void A_match_holds_the_maps_up_to_its_max_age(int maxAge, string[] keys)
     {
         var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = maxAge });
@@ -22,10 +23,11 @@ public class TheatreGeneralizationTests
     }
 
     [Fact]
-    public void The_third_age_is_still_refused()
+    public void The_third_age_is_the_last_one_played()
     {
-        Assert.Equal(2, MatchSetup.MaxSupportedAge);
-        Assert.Throws<ArgumentException>(new MatchSetup { MaxAge = 3 }.Validate);
+        Assert.Equal(3, MatchSetup.MaxSupportedAge);
+        new MatchSetup { MaxAge = 3 }.Validate();
+        Assert.Throws<ArgumentException>(new MatchSetup { MaxAge = 4 }.Validate);
     }
 
     [Fact]

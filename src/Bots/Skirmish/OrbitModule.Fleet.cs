@@ -131,8 +131,9 @@ internal sealed partial class OrbitModule
         if (target == null) { _attacking = false; Wait(c, home, home); return; }
         if (_attacking && FallBack(c, p)) _attacking = false;
         else if (!_attacking && ReadyToStrike(c, p, pursuit)) { _attacking = true; Attacks++; }
-        // Our own Petal standing: the fleet waits beside it, where PetalModule guards it, not by the Dock.
-        if (!_attacking && c.Sim.FindPetal(c.Player) is { } petal) { Wait(c, petal.Position, petal.Position); return; }
+        // Our own Petal standing: the fleet waits beside it, where PetalModule guards it, not by the Dock. Once it has
+        // opened the solar system (age 3) there is nothing left to guard.
+        if (!_attacking && !c.Me.PetalDone && c.Sim.FindPetal(c.Player) is { } petal) { Wait(c, petal.Position, petal.Position); return; }
         if (!_attacking) { Wait(c, home, target.Position); return; }
         foreach (var u in _fleet) AttackMove(c, u, target.Position);
     }

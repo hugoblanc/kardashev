@@ -16,6 +16,15 @@ public static class KardashevScale
         return (Log2(Fix.FromInt(megawatts)) * Log10Of2 + Offset) / 10;
     }
 
+    /// <summary>log10(3.8e24) - 6: one Swarm segment captures 1 % of the Sun's 3.8e26 W.</summary>
+    private static readonly Fix SegmentOffset = Fix.Ratio(185_797_836, 10_000_000);
+
+    /// <summary>
+    /// The index of a player whose Swarm segments capture N % of the Sun (design-age3-stellaire.md, section 3.2):
+    /// 1.86 with one, 1.99 with twenty, 2.00 (type II) from twenty-seven.
+    /// </summary>
+    public static Fix IndexOfSegments(int segments) => (Log2(Fix.FromInt(segments)) * Log10Of2 + SegmentOffset) / 10;
+
     /// <summary>Binary logarithm by repeated squaring: integer-only, identical on every CPU.</summary>
     public static Fix Log2(Fix x)
     {

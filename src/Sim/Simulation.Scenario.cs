@@ -36,6 +36,11 @@ public sealed partial class Simulation
             foreach (var hq in hqs) OpenOrbitAtStart(_players[hq.Owner]);
             RecomputePlayerStats();
         }
+        if (scenario.SystemOpen)
+        {
+            foreach (var hq in hqs) OpenSystemAtStart(_players[hq.Owner]);
+            RecomputePlayerStats();
+        }
         if (!scenario.PlanetaryStarted || !Setup.PlanetaryVictory) return;
         foreach (var hq in hqs)
         {
@@ -53,6 +58,15 @@ public sealed partial class Simulation
         p.PlanetarySpaceportId = FirstOwned(p.Index, Content.Rules.SpaceportKey)?.Id ?? 0;
         p.PlanetaryDone = true;
         OpenTheatre(p, GameContent.OrbitTheatre, _scenarioEvents);
+    }
+
+    /// <summary>The Petal done "before" tick 0: it stands on the player's L1 slot, and the system opens as at the end of its countdown.</summary>
+    private void OpenSystemAtStart(PlayerState p)
+    {
+        var site = PetalSite(p.Index) ?? throw new System.InvalidOperationException($"No L1 slot for player {p.Index}.");
+        SpawnBuilding(Content.Buildings.IndexOf(GameContent.PetalKey), p.Index, site.TileX, site.TileY, complete: true, TheatreIndex(GameContent.OrbitTheatre));
+        p.PetalDone = true;
+        OpenTheatre(p, GameContent.SolarTheatre, _scenarioEvents);
     }
 
     private void AnnounceScenario()

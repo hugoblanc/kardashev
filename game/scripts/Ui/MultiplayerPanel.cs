@@ -275,6 +275,9 @@ public sealed partial class MultiplayerPanel : PanelContainer
         _age.TooltipText = "Âge 2 : le Projet planétaire ouvre l'orbite.";
         col.AddChild(Row("Âge maximal", _age));
         _start = Choice(ScenarioCatalog.All.Select(s => s.Name), 0);
+        // The start of an age the menu does not offer yet (the solar system) stays greyed, as in MatchSetupPanel.
+        for (int i = 0; i < ScenarioCatalog.All.Count; i++)
+            if (ScenarioCatalog.All[i].MinAge > MatchSetupPanel.ClientMaxAge) _start.SetItemDisabled(i, true);
         col.AddChild(Row("Départ", _start));
         return col;
     }
