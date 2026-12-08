@@ -49,8 +49,8 @@ internal static class SystemValuation
                            production * PerProductionBuilding, credits, army);
     }
 
-    /// <summary>Value of a cost: one point per unit of food, materials or credits.</summary>
-    public static double Value(Cost cost) => cost.Food + cost.Materials + cost.Credits;
+    /// <summary>Value of a cost: one point per unit of any stock.</summary>
+    public static double Value(Cost cost) => BotContext.Value(cost);
 
     /// <summary>Average of a modifier over the horizon, drift included.</summary>
     public static double Average(Modifier m)

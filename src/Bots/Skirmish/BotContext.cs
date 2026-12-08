@@ -151,21 +151,45 @@ internal sealed class BotContext
 
     // Resources -----------------------------------------------------------------------------------
 
+    /// <summary>
+    /// Every stock, the age 2 ones included, on top of what the modules that ran before reserved. The age 1 stocks
+    /// and the age 2 ones are two budgets: a reserve in one never blocks a price paid only in the other (a Dock paid
+    /// in Orbital mass is not held back by Materials saved for a house), while within a budget the reserve still
+    /// holds every stock back, as at age 1.
+    /// </summary>
     public bool CanAfford(Cost cost, bool ignoreReserve = false)
     {
         var r = ignoreReserve ? Cost.None : Reserved;
-        return Me.Food >= Fix.FromInt(cost.Food + r.Food)
-            && Me.Materials >= Fix.FromInt(cost.Materials + r.Materials)
-            && Me.Credits >= Fix.FromInt(cost.Credits + r.Credits);
+        bool age1 = false, age2 = false;
+        foreach (var kind in Cost.Kinds)
+            if (cost[kind] > 0) { if (IsAge2(kind)) age2 = true; else age1 = true; }
+        // A free price still respects what is set aside on the Earth, as before the age 2 stocks.
+        if (!age2) age1 = true;
+        foreach (var kind in Cost.Kinds)
+        {
+            if (cost[kind] == 0 && !(IsAge2(kind) ? age2 : age1)) continue;
+            if (Me.Get(kind) < Fix.FromInt(cost[kind] + r[kind])) return false;
+        }
+        return true;
     }
 
+    private static bool IsAge2(ResourceKind kind) => kind > ResourceKind.Credits;
+
     /// <summary>Keeps resources away from the modules that run next (a purchase issued, or a goal saved for).</summary>
-    public void Reserve(Cost cost) =>
-        Reserved = new Cost(Reserved.Food + cost.Food, Reserved.Materials + cost.Materials, Reserved.Credits + cost.Credits);
+    public void Reserve(Cost cost) => Reserved = Sum(Reserved, cost);
+
+    public static Cost Sum(Cost a, Cost b) => new(a.Food + b.Food, a.Materials + b.Materials, a.Credits + b.Credits,
+        a.Compute + b.Compute, a.AdvancedMaterials + b.AdvancedMaterials, a.OrbitalMass + b.OrbitalMass, a.Helium3 + b.Helium3);
 
     public bool PopRoom(int pop) => Me.PopUsed + pop <= Me.PopCap;
 
-    public static int Value(Cost c) => c.Food + c.Materials + c.Credits;
+    /// <summary>One point per unit of any stock: an age 2 ship is worth what it costs in Orbital mass and Advanced materials.</summary>
+    public static int Value(Cost c)
+    {
+        int v = 0;
+        foreach (var kind in Cost.Kinds) v += c[kind];
+        return v;
+    }
     public int Value(Entity unit) => Value(Sim.UnitDef(unit).Cost);
 
     // Geometry ------------------------------------------------------------------------------------

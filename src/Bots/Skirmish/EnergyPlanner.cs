@@ -43,7 +43,9 @@ internal static class EnergyPlanner
         double bestScore = double.MaxValue, bestCleanScore = double.MaxValue;
         foreach (var def in c.Sim.Content.Buildings.All)
         {
-            if (def.EnergyDelta <= 0 || def.IsHeadquarters || !c.Sim.MeetsRequirements(c.Player, def)) continue;
+            // An age 2 plant (the Étoile captive) is paid in Advanced materials and burns Helium-3: the orbit's
+            // economy decides on it, not the age 1 grid planner, which would save Advanced materials the fleet needs.
+            if (def.EnergyDelta <= 0 || def.IsHeadquarters || def.Age > 1 || !c.Sim.MeetsRequirements(c.Player, def)) continue;
             double score = CostPerMw(c, def) + PathPenalty(c, def);
             if (def.Source == EnergySource.Fossil && c.Stance == BotProfile.Predator) score *= 0.7;
             if (score < bestScore) { bestScore = score; best = def.Key; }

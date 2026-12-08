@@ -193,7 +193,7 @@ internal sealed class SystemsModule
 
     /// <summary>Enough banked to pay three times the cost: the army is not short of it.</summary>
     private static bool Floating(BotContext c, Cost cost) =>
-        c.CanAfford(new Cost(cost.Food * 3, cost.Materials * 3, cost.Credits * 3));
+        c.CanAfford(cost.Percent(300));
 
     private static int QueuedLaunches(BotContext c)
     {

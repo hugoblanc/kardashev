@@ -6,6 +6,10 @@ namespace Kardashev.Bots.Skirmish;
 /// </summary>
 public sealed record OrbitProfile
 {
+    /// <summary>Nanofabriques on the Earth: each turns 240 Credits into 120 Advanced materials a minute.</summary>
+    public required int Nanofactories { get; init; }
+    /// <summary>Pas de tir on the Earth: each launches 60 Orbital mass a minute, the only source of it.</summary>
+    public required int LaunchPads { get; init; }
     /// <summary>Cargos kept mining while the orbit has resources left.</summary>
     public required int Cargos { get; init; }
     /// <summary>Docks held at most: each one adds 10 population on the orbit and a production line.</summary>
@@ -14,6 +18,13 @@ public sealed record OrbitProfile
     public required int FleetPop { get; init; }
     /// <summary>Share of the fleet's value in Frigates; the rest are Fighters (fast, with a bonus against Cargos).</summary>
     public required double FrigateShare { get; init; }
+    /// <summary>
+    /// Builds against the enemy fleet (the triangle of lot 6b; the Torpilleurs' Compute comes from the Datacité that
+    /// PetalModule raises); otherwise Frégates and Chasseurs by <see cref="FrigateShare"/>, blind to what the enemy fields.
+    /// </summary>
+    public required bool Counters { get; init; }
+    /// <summary>Defence platforms beside the home Dock.</summary>
+    public required int Platforms { get; init; }
     /// <summary>Minute from which the fleet may strike the enemy Dock.</summary>
     public required int FirstAttackMinute { get; init; }
     /// <summary>Fleet value (sum of costs) needed to strike the enemy Dock.</summary>
@@ -26,19 +37,19 @@ public sealed record OrbitProfile
     /// <summary>Beatable: a small fleet, late and blind strikes.</summary>
     public static readonly OrbitProfile Easy = new()
     {
-        Cargos = 3, MaxDocks = 1, FleetPop = 6, FrigateShare = 0.5, FirstAttackMinute = 12,
+        Nanofactories = 1, LaunchPads = 1, Cargos = 3, MaxDocks = 1, FleetPop = 6, FrigateShare = 0.5, Counters = false, Platforms = 0, FirstAttackMinute = 12,
         AttackValue = 700, AttackAdvantage = 0, RetreatRatio = 0,
     };
 
     public static readonly OrbitProfile Normal = new()
     {
-        Cargos = 4, MaxDocks = 2, FleetPop = 14, FrigateShare = 0.6, FirstAttackMinute = 8,
+        Nanofactories = 2, LaunchPads = 2, Cargos = 4, MaxDocks = 2, FleetPop = 14, FrigateShare = 0.6, Counters = true, Platforms = 1, FirstAttackMinute = 8,
         AttackValue = 1400, AttackAdvantage = 1.1, RetreatRatio = 0.5,
     };
 
     public static readonly OrbitProfile Hard = new()
     {
-        Cargos = 6, MaxDocks = 3, FleetPop = 24, FrigateShare = 0.7, FirstAttackMinute = 5,
+        Nanofactories = 2, LaunchPads = 3, Cargos = 6, MaxDocks = 3, FleetPop = 24, FrigateShare = 0.7, Counters = true, Platforms = 2, FirstAttackMinute = 5,
         AttackValue = 1700, AttackAdvantage = 1.25, RetreatRatio = 0.7,
     };
 

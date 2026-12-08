@@ -16,7 +16,7 @@ public sealed partial class Hud
     private static readonly Dictionary<ResourceKind, string> Age2Tips = new()
     {
         [ResourceKind.Compute] = "Calcul : produit par les Datacités, au rythme de leur réseau électrique.",
-        [ResourceKind.AdvancedMaterials] = "Matériaux avancés : les Nanofabriques les tirent des Matériaux ; les Cargos en rapportent des astéroïdes. Tout ce qui se bâtit en orbite en coûte.",
+        [ResourceKind.AdvancedMaterials] = "Matériaux avancés : les Nanofabriques les tirent des Crédits ; les Cargos en rapportent des astéroïdes. Tout ce qui se bâtit en orbite en coûte.",
         [ResourceKind.OrbitalMass] = "Masse orbitale : le Pas de tir la lance depuis la Terre à partir de Matériaux avancés. Elle paie les vaisseaux et les bâtiments de l'orbite.",
         [ResourceKind.Helium3] = "Hélium-3 : les Cargos le rapportent de la Lune. Les Étoiles captives le brûlent ; sans lui, elles ne donnent que la moitié de leurs MW.",
     };

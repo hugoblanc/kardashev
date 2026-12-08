@@ -65,7 +65,7 @@ public sealed partial class GameContent
     private static void AddNanofactoryUpgrades(GameContent c)
     {
         Upgrade2(c, NanofactoryKey, "nano_assembly", "Assemblage moléculaire", EthicsTag.Neutral,
-            "Nanofabriques : +20 % de Matériaux avancés pour les mêmes Matériaux.",
+            "Nanofabriques : +20 % de Matériaux avancés pour les mêmes Crédits.",
             new(0, 0, 0, Compute: 120, AdvancedMaterials: 100), 45, [new(Stat.BuildingOutput, 20, Building: NanofactoryKey)]);
         Upgrade2(c, NanofactoryKey, "nano_circular", "Économie circulaire", EthicsTag.Virtuous,
             "Les Nanofabriques recyclent les déchets de la ville : elles consomment 30 % de moins pour la même production, Cohésion +2.",

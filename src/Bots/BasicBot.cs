@@ -61,6 +61,7 @@ public sealed partial class BasicBot : IBot
             if (me.PopCap - me.PopUsed <= 3 && me.PopCap < sim.Content.PopulationHardCap) next = "housing";
             else if (Count("farm") < workers.Count / 4) next = "farm";
             else if (me.EnergyConsumed + 15 > me.EnergyProduced && Count("thermal") + Count("solar") < 6) next = EnergyBuildingKey(sim);
+            else if (OrbitModule.EarthWish(sim, Player, OrbitProfile.Basic) is { } age2) next = age2;
             else if (Count("barracks") == 0) next = "barracks";
             else if (Count("business") == 0) next = "business";
             else if (Count("factory") == 0) next = "factory";

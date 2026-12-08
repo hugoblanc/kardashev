@@ -3,7 +3,7 @@ namespace Kardashev.Sim.Content;
 /// <summary>
 /// The age 2 economy on the Earth (plan-technique-age2.md, lot 6a; design-age2-planetaire.md, sections 1 and 2).
 /// The flows, per minute at full power:
-/// Materials -> Nanofabrique -> Advanced materials -> Pas de tir -> Orbital mass, spent in orbit;
+/// Credits -> Nanofabrique -> Advanced materials -> Pas de tir -> Orbital mass, spent in orbit;
 /// Datacité -> Compute; Cargos bring Helium-3 from the Moon and Advanced materials from the asteroids;
 /// the Étoile captive burns the Helium-3 and gives half its MW without it.
 /// Every building here is of age 2: it needs the Planetary project done, so an age 1 match never sees it.
@@ -23,12 +23,15 @@ public sealed partial class GameContent
 
     private static void AddAge2Economy(GameContent c)
     {
-        // The way into age 2's economy: paid in age 1 stocks, it turns Materials into Advanced materials.
+        // The way into age 2's economy: paid in age 1 stocks, it turns Credits into Advanced materials. Credits, not
+        // Materials: the map's Materials run out about twenty minutes after the orbit opens, and with them every ship
+        // (lot 7c report). Two Credits for one Advanced material keeps a Frégate dearer than before lot 6a (240 Credits
+        // and Materials then, 480 Credits now through the Pas de tir).
         c.Add(new BuildingDef
         {
             Key = NanofactoryKey, Name = "Nanofabrique", Cost = new(0, 400, 200), Hp = 1200, Size = 3, BuildTicks = Seconds(60),
             Age = 2, EnergyDelta = -20,
-            ConsumesPerMinute = new(0, 240, 0), ProducesPerMinute = new(0, 0, 0, AdvancedMaterials: 120),
+            ConsumesPerMinute = new(0, 0, 240), ProducesPerMinute = new(0, 0, 0, AdvancedMaterials: 120),
         });
         // Water-cooled: it warms the Climate a little, on top of the grid it draws on.
         c.Add(new BuildingDef
