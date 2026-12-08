@@ -47,8 +47,8 @@ public sealed partial class SelfTest
         var main = (Main)_match.GetParent();
         Reparent(main);
         _match = main.Restart(_match.Options with { Scenario = scenario });
-        await Frames(30);
         _match.Camera.EdgeScroll = false;
+        await Frames(30);
         Check(Sim.Scenario.Key == scenario && Spaceport(MatchScene.LocalPlayer) != null && Spaceport(1) != null,
               $"--scenario {scenario} : la partie démarre avec un Centre spatial de chaque côté");
     }

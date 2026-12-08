@@ -35,6 +35,8 @@ public sealed partial class SelfTest : Node
     public override void _Ready()
     {
         _toWindow = GetViewport().GetFinalTransform();
+        // From the first frame: while the window still has the focus, the real pointer outside it would scroll the map.
+        _match.Camera.EdgeScroll = false;
         GetTree().Root.CallDeferred(Node.MethodName.AddChild, _isolation);
         // BackgroundRun hands the focus back 0.6 s after launch: the checks start once that is over.
         _settled = GetTree().CreateTimer(1.0);
