@@ -93,4 +93,27 @@ public class TheatreGeneralizationTests
         sim.Players[1].PetalDone = true;
         Assert.Equal(before, sim.ComputeHash());
     }
+
+    /// <summary>Until the solar system exists (lot 3), a test map of age 3 stands in for it.</summary>
+    [Fact]
+    public void The_state_of_age_3_is_in_the_hash_once_a_map_of_age_3_is_there()
+    {
+        var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = 2 });
+        sim.AddTheatre(new TheatreDef { Key = "age3-test", Age = 3 }, new World.Map(16, 16));
+        Assert.Equal(3, sim.TopAge);
+
+        ulong h0 = sim.ComputeHash();
+        sim.Players[0].Flux = Math.Fix.FromInt(500);
+        ulong h1 = sim.ComputeHash();
+        sim.Players[1].PetalDone = true;
+        ulong h2 = sim.ComputeHash();
+        var worker = sim.Entities.First(e => e.Kind == Entities.EntityKind.Unit);
+        worker.ResearchPaidItems.Add(new Cost(0, 0, 0, Flux: 1));
+        ulong h3 = sim.ComputeHash();
+        worker.ResearchPaidItems[^1] = new Cost(0, 0, 0, Flux: 2);
+        Assert.NotEqual(h0, h1);
+        Assert.NotEqual(h1, h2);
+        Assert.NotEqual(h2, h3);
+        Assert.NotEqual(h3, sim.ComputeHash());
+    }
 }
