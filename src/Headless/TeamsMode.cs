@@ -21,6 +21,7 @@ internal static class TeamsMode
     public static void Run(Dictionary<string, string> opts)
     {
         var teams = ParseTeams(opts.GetValueOrDefault("teams", "ffa"), opts.TryGetValue("players", out var n) ? int.Parse(n) : 4);
+        if (MatchRunner.SeatsError(teams.Count) is { } seatsError) { Console.Error.WriteLine(seatsError); Environment.ExitCode = 2; return; }
         var type = Enum.Parse<MapType>(opts.GetValueOrDefault("map", "continent"), ignoreCase: true);
         int size = ParseSize(opts.GetValueOrDefault("size", ""), teams.Count);
         ulong seed = ulong.Parse(opts.GetValueOrDefault("seed", "1"));

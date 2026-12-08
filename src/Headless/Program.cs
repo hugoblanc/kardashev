@@ -7,7 +7,7 @@ using Kardashev.Sim.Commands;
 // Usage: dotnet run --project src/Headless -c Release -- [--seed N] [--minutes M] [--size S] [--games G] [--quiet]
 //        [--profiles virtuous,predator] (balanced, virtuous or predator; sides swap every other game) [--nations usa,china]
 //        [--scenario debut|eco|militaire|spatial|fin-age1] (starting point, also read by SkirmishTools)
-//        [--max-age N] (last age of the match; only 1 is playable for now, other values are refused)
+//        [--max-age N] (last age of the match, 1 or 2; beyond 1, two players at most, and --scenario orbite starts in orbit)
 // Save and reload timing: --save-bench [--minutes 30] (see SaveBench).
 // Network, replay and desync tools: see NetPlay (--host, --join, --replay, --diff).
 // Skirmish AI, balance and performance tools: see SkirmishTools (--bots, --series, --bench, --fight, --perf).

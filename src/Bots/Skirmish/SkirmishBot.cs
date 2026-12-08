@@ -28,6 +28,7 @@ public sealed class SkirmishBot : IBot
     private readonly ArmyModule _army = new();
     private readonly TacticsModule _tactics = new();
     private readonly SystemsModule _systems = new();
+    private readonly OrbitModule _orbit = new();
     private readonly DetRandom _rng;
 
     public SkirmishBot(int player, BotDifficulty difficulty, ulong seed = 1, BotProfile stance = BotProfile.Balanced)
@@ -40,6 +41,8 @@ public sealed class SkirmishBot : IBot
 
     /// <summary>Number of attacks launched so far, for match summaries.</summary>
     public int Attacks => _tactics.Attacks;
+    /// <summary>Strikes launched on an enemy Dock in orbit.</summary>
+    public int OrbitAttacks => _orbit.Attacks;
     public string Phase => _tactics.PhaseName;
     /// <summary>Launch time (seconds) and population of each attack wave.</summary>
     public IReadOnlyList<(int Second, int Pop)> Waves => _tactics.Waves;
@@ -58,11 +61,18 @@ public sealed class SkirmishBot : IBot
         _ctx.ForbiddenTechs = ForbiddenTechs;
         _ctx.Rng = _rng;
         _ctx.Refresh(sim, Player, _out);
-        if (_ctx.Hq == null) return _out;
+        // Without the Earth, the bot still plays the orbit, from where a Return capsule brings it back.
+        if (_ctx.Hq == null)
+        {
+            _orbit.Think(_ctx, Profile.Orbit);
+            return _out;
+        }
         _systems.Plan.Update(_ctx);
         _construction.Think(_ctx, _economy);
         _systems.Think(_ctx);
         _economy.Think(_ctx, _army.InfantryShare);
+        // Before the Earth army, so that a way back or the fleet is not starved by land units.
+        _orbit.Think(_ctx, Profile.Orbit);
         _army.Think(_ctx);
         _tactics.Think(_ctx);
         return _out;

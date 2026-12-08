@@ -147,6 +147,7 @@ public sealed partial class Simulation
 
     internal void DealDamage(Entity attacker, int baseDamage, DamageBonus[] bonuses, Entity target)
     {
+        if (ShieldAbsorbs(attacker, target)) return;
         var armor = ArmorOf(target);
         int percent = 100;
         foreach (var b in bonuses) if (b.Against == armor) percent += b.Percent;

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Kardashev.Bots.Skirmish;
 using Kardashev.Sim;
 using Kardashev.Sim.Commands;
 using Kardashev.Sim.Content;
@@ -23,6 +24,9 @@ public sealed partial class BasicBot : IBot
     private readonly List<Command> _out = new();
     // Units already given an order during this think, so later steps do not override it.
     private readonly HashSet<int> _busy = new();
+    private readonly OrbitModule _orbit = new();
+    private readonly BotContext _orbitCtx = new();
+    private static readonly DifficultyProfile OrbitDifficulty = DifficultyProfile.For(BotDifficulty.Easy);
 
     public BasicBot(int player) => Player = player;
 
@@ -39,7 +43,7 @@ public sealed partial class BasicBot : IBot
         var army = mine.Where(e => e.Kind == EntityKind.Unit && !sim.UnitDef(e).CanGather).ToList();
         var buildings = mine.Where(e => e.Kind == EntityKind.Building).ToList();
         var hq = buildings.FirstOrDefault(b => sim.BuildingDef(b).IsHeadquarters);
-        if (hq == null) return _out;
+        if (hq == null) return ThinkOrbit(sim);
 
         int Count(string key) => buildings.Count(b => sim.BuildingDef(b).Key == key);
         bool popRoom(int extra) => me.PopUsed + extra <= me.PopCap;
@@ -69,6 +73,17 @@ public sealed partial class BasicBot : IBot
         AssignIdleWorkers(sim, workers, hq);
         if (!SavingForGoals(sim, me, buildings, army.Count)) TrainArmy(sim, buildings, me);
         if (!StrikeEnemyPlanetaryProject(sim, army) && !me.PlanetaryActive) ManageArmy(sim, army);
+        return ThinkOrbit(sim);
+    }
+
+    /// <summary>The orbit and the ways back, with the skirmish bot's module and the reference bot's own pace (see OrbitProfile.Basic).</summary>
+    private IReadOnlyList<Command> ThinkOrbit(Simulation sim)
+    {
+        if (!OrbitModule.InPlay(sim)) return _out;
+        _orbitCtx.Profile = OrbitDifficulty;
+        _orbitCtx.Refresh(sim, Player, _out);
+        foreach (int id in _busy) _orbitCtx.Busy.Add(id);
+        _orbit.Think(_orbitCtx, OrbitProfile.Basic);
         return _out;
     }
 
@@ -130,6 +145,7 @@ public sealed partial class BasicBot : IBot
             if (def.IsHeadquarters || def.Trains.Length == 0) continue;
             string unit = def.Trains[(sim.Tick / ThinkInterval + b.Id) % def.Trains.Length];
             var udef = sim.Content.Units[unit];
+            if (udef.Delivers != Delivery.None) continue;
             if (me.CanAfford(udef.Cost) && me.PopUsed + udef.Pop <= me.PopCap)
                 _out.Add(Command.Train(Player, b.Id, udef.Index));
         }
