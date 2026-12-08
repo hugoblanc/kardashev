@@ -36,6 +36,18 @@ public readonly record struct Cost(int Food, int Materials, int Credits,
         _ => Helium3,
     };
 
+    /// <summary>Only <paramref name="amount"/> of one stock.</summary>
+    public static Cost Of(ResourceKind kind, int amount) => kind switch
+    {
+        ResourceKind.Food => new(amount, 0, 0),
+        ResourceKind.Materials => new(0, amount, 0),
+        ResourceKind.Credits => new(0, 0, amount),
+        ResourceKind.Compute => new(0, 0, 0, Compute: amount),
+        ResourceKind.AdvancedMaterials => new(0, 0, 0, AdvancedMaterials: amount),
+        ResourceKind.OrbitalMass => new(0, 0, 0, OrbitalMass: amount),
+        _ => new(0, 0, 0, Helium3: amount),
+    };
+
     /// <summary>Each amount times <paramref name="percent"/> / 100, rounded down like every other scaled cost.</summary>
     public Cost Percent(int percent) => new(Food * percent / 100, Materials * percent / 100, Credits * percent / 100,
         Compute * percent / 100, AdvancedMaterials * percent / 100, OrbitalMass * percent / 100, Helium3 * percent / 100);
@@ -136,6 +148,11 @@ public sealed class BuildingDef
     public Cost ConsumesPerMinute { get; init; }
     /// <summary>Stocks made per minute while the building works and has its inputs, at the pace of its map's grid.</summary>
     public Cost ProducesPerMinute { get; init; }
+    /// <summary>
+    /// Its inputs are alternatives: each tick it draws only the one the player holds most of (the first in
+    /// <see cref="Cost.Kinds"/> on a tie), so it eats whatever piles up. Otherwise it draws them all.
+    /// </summary>
+    public bool DrawsLargestStock { get; init; }
     /// <summary>Share of its MW that a plant still gives without its fuel (<see cref="ConsumesPerMinute"/>), in percent.</summary>
     public int UnfueledEnergyPercent { get; init; } = 100;
 

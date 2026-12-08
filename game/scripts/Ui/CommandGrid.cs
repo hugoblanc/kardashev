@@ -7,7 +7,8 @@ namespace Kardashev.Client.Ui;
 /// The command panel, keyed by physical position like the keyboard under the left hand:
 /// row 1 = Q W E R T Y, row 2 = A S D F G H, row 3 = Z X C V B N on QWERTY
 /// (A Z E R T Y / Q S D F G H / W X C V B N on AZERTY).
-/// Rows 1 and 2 hold constructions and production, row 3 the unit orders, drawn apart.
+/// Rows 1 and 2 hold constructions and production, row 3 the unit orders, drawn apart; its last two keys (B N)
+/// hold what rows 1 and 2 have no room for: the Centre de recyclage and the age 2 build page.
 /// Every button sits at the slot of its key, and the label shows the key of the player's own layout.
 /// </summary>
 public static class CommandGrid
@@ -46,6 +47,9 @@ public static class CommandGrid
     {
         ["housing"] = 0, ["farm"] = 1, ["mine"] = 2, ["thermal"] = 3, ["solar"] = 4, ["fusion"] = 5,
         ["business"] = 6, ["barracks"] = 7, ["factory"] = 8, ["spaceport"] = 9, ["hq"] = 10,
+        // Rows 1 and 2 are full: the Centre de recyclage takes B, beside the build page button (N), never H (the
+        // Centre de gouvernement key) nor an order key.
+        ["recycling"] = 16,
         ["worker"] = 0, ["infantry"] = 0, ["tank"] = 0, ["drone"] = 1, ["artillery"] = 2,
         // Orbit (lot 3): the build menu shows only the buildings of the map shown, so the Dock takes the first slot of
         // the Cargo's menu, where the eye starts. Returns to a lost map (lot 4): the Module is the Pas de tir's only

@@ -20,6 +20,8 @@ public sealed class SkirmishBot : IBot
     public BotProfile Stance { get; }
     /// <summary>Technology keys this bot never researches, to measure what one technology is worth (headless experiments).</summary>
     public string[] ForbiddenTechs { get; init; } = [];
+    /// <summary>Never attacks (headless experiments): long matches to measure an economy once the map runs dry.</summary>
+    public bool Peaceful { get; init; }
 
     private readonly List<Command> _out = new();
     private readonly BotContext _ctx = new();
@@ -76,7 +78,7 @@ public sealed class SkirmishBot : IBot
         _petal.Think(_ctx);
         _orbit.Think(_ctx, Profile.Orbit);
         _army.Think(_ctx);
-        _tactics.Think(_ctx);
+        if (!Peaceful) _tactics.Think(_ctx);
         return _out;
     }
 }

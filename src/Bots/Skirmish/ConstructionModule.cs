@@ -42,6 +42,8 @@ internal sealed class ConstructionModule
             && c.Me.PopCap - c.Me.PopUsed <= p.HouseMargin + production) return "housing";
         if (NeedsPower(c) && EnergyPlanner.PowerPlant(c) is { } plant) return plant;
         if (eco.DesiredFoodWorkers > eco.FarmSlots && !Building(c, "farm")) return "farm";
+        // Before the mine: once the base runs dry, a mine by a far node pays less than a Centre de recyclage.
+        if (WantsRecycling(c, eco)) return GameContent.RecyclingKey;
         if (p.BuildMines && eco.BestNode != null && eco.BestNodeDropOffTiles > 7 && !Building(c, "mine") && workers >= 8) return "mine";
         if (OrbitModule.EarthWish(c.Sim, c.Player, p.Orbit) is { } age2 && !Building(c, age2)) return age2;
 
@@ -62,6 +64,11 @@ internal sealed class ConstructionModule
         }
         return null;
     }
+
+    /// <summary>One more Centre de recyclage once the map runs dry (it needs a finished Centre d'affaires).</summary>
+    private static bool WantsRecycling(BotContext c, EconomyModule eco) =>
+        !Building(c, GameContent.RecyclingKey) && c.CountBuildings("business", completeOnly: true) > 0
+        && c.CountBuildings(GameContent.RecyclingKey) < eco.RecyclersWanted(c);
 
     private static bool Floating(BotContext c) =>
         c.Me.Food + c.Me.Materials > Fix.FromInt(1000) && c.Me.Credits > Fix.FromInt(300);

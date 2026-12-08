@@ -11,6 +11,7 @@ namespace Kardashev.Headless;
 ///   --fight "tank 3-10 infantry 21"                   one fight per count of the first unit (add "noswap" or "swap" for one side only)
 ///   --perf [--seed N --minutes M]                     tick cost: 4 Hard bots free for all (2 then 8 beyond age 1), a 4 x 120 population brawl, two full maps
 ///   --nations usa,usa                                 nation per seat (default usa,china repeated; nations have different bonuses)
+///   --peaceful                                        skirmish bots never attack: long matches that show the economy once the map runs dry
 /// Every mode follows --max-age and --scenario (see Program).
 /// </summary>
 internal static class SkirmishTools
@@ -26,6 +27,7 @@ internal static class SkirmishTools
         int games = int.Parse(opts.GetValueOrDefault("games", "1"));
         var bots = opts.GetValueOrDefault("bots", "normal,normal").Split(',');
         if (opts.TryGetValue("nations", out var nations)) MatchRunner.Nations = MatchRunner.ParseNations(nations);
+        MatchRunner.Peaceful = opts.ContainsKey("peaceful");
         if (opts.TryGetValue("fight", out var fightSpec)) { BenchMode.Sweep(fightSpec); return; }
         if (opts.ContainsKey("bench")) { BenchMode.Run(int.Parse(opts.GetValueOrDefault("budget", "1500"))); return; }
         if (opts.ContainsKey("perf")) { PerfMode.Run(seed, minutes); return; }
@@ -49,5 +51,7 @@ internal static class SkirmishTools
         SeriesMode.PrintSystems(bots.Distinct(), results);
         Console.WriteLine();
         SeriesMode.PrintArmies(bots.Distinct(), results);
+        Console.WriteLine();
+        SeriesMode.PrintMaterials(bots.Distinct(), results);
     }
 }

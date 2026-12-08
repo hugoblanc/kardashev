@@ -21,18 +21,29 @@ public sealed partial class Simulation
     {
         var pace = def.EnergyDelta > 0 ? Fix.One : p.EconomyIn(b.Theatre).EnergyRatio;
         int input = BuildingPercent(p, def, Stat.BuildingInput), output = BuildingPercent(p, def, Stat.BuildingOutput);
-        if (!HasInputs(p, def, pace, input)) return;
+        var inputs = Inputs(p, def);
+        if (!HasInputs(p, inputs, pace, input)) return;
         foreach (var kind in Cost.Kinds)
         {
-            if (def.ConsumesPerMinute[kind] != 0) p.AddResource(kind, -PerTick(def.ConsumesPerMinute[kind], pace) * input / 100);
+            if (inputs[kind] != 0) p.AddResource(kind, -PerTick(inputs[kind], pace) * input / 100);
             if (def.ProducesPerMinute[kind] != 0) p.AddResource(kind, PerTick(def.ProducesPerMinute[kind], pace) * output / 100);
         }
     }
 
-    private static bool HasInputs(PlayerState p, BuildingDef def, Fix pace, int inputPercent)
+    /// <summary>What a converter draws this tick: all its inputs, or only the largest stock among them (<see cref="BuildingDef.DrawsLargestStock"/>).</summary>
+    public static Cost Inputs(PlayerState p, BuildingDef def)
+    {
+        if (!def.DrawsLargestStock) return def.ConsumesPerMinute;
+        ResourceKind? largest = null;
+        foreach (var kind in Cost.Kinds)
+            if (def.ConsumesPerMinute[kind] != 0 && (largest is not { } l || p.Get(kind) > p.Get(l))) largest = kind;
+        return largest is { } k ? Cost.Of(k, def.ConsumesPerMinute[k]) : Cost.None;
+    }
+
+    private static bool HasInputs(PlayerState p, Cost inputs, Fix pace, int inputPercent)
     {
         foreach (var kind in Cost.Kinds)
-            if (def.ConsumesPerMinute[kind] != 0 && p.Get(kind) < PerTick(def.ConsumesPerMinute[kind], pace) * inputPercent / 100) return false;
+            if (inputs[kind] != 0 && p.Get(kind) < PerTick(inputs[kind], pace) * inputPercent / 100) return false;
         return true;
     }
 
@@ -49,7 +60,7 @@ public sealed partial class Simulation
 
     /// <summary>MW of a plant this tick: without its fuel in stock, only <see cref="BuildingDef.UnfueledEnergyPercent"/> of it.</summary>
     private static int FuelledEnergy(PlayerState p, BuildingDef def, int mw) =>
-        def.ConsumesPerMinute == Cost.None || HasInputs(p, def, Fix.One, BuildingPercent(p, def, Stat.BuildingInput)) ? mw : mw * def.UnfueledEnergyPercent / 100;
+        def.ConsumesPerMinute == Cost.None || HasInputs(p, def.ConsumesPerMinute, Fix.One, BuildingPercent(p, def, Stat.BuildingInput)) ? mw : mw * def.UnfueledEnergyPercent / 100;
 
     /// <summary>
     /// Waste heat of the player's ground grid, in thousandths of a degree per minute: each full 100 MW produced on the

@@ -546,6 +546,7 @@ public sealed partial class Hud : Control
                 if (b.EmissionsMilliDegPerMinute > 0) stats.Add("Émet du CO2");
                 if (stats.Count > 0) lines.Add(string.Join("   ", stats));
                 if (Texts.Blurb.TryGetValue(b.Key, out var blurb)) lines.Add(blurb);
+                if (e.Owner == _player && e.IsComplete && b.DrawsLargestStock) lines.Add(DrawingNow(b));
                 if (e.Owner == _player && e.IsComplete && b.Trains.Length > 0)
                     lines.Add($"Clic droit : point de ralliement (sur une ressource, les {(e.Theatre == Simulation.Ground ? "ouvriers" : "Cargos")} iront la récolter)");
                 break;

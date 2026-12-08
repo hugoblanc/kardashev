@@ -49,6 +49,6 @@ public static class StockStyle
     };
 
     /// <summary>"120 matériaux et 60 calcul" for a flow, "" when none.</summary>
-    public static string Flow(Cost c) =>
-        string.Join(" et ", Cost.Kinds.Where(k => c[k] > 0).Select(k => $"{Texts.Count(c[k])} {Lower(k)}"));
+    public static string Flow(Cost c, string separator = " et ") =>
+        string.Join(separator, Cost.Kinds.Where(k => c[k] > 0).Select(k => $"{Texts.Count(c[k])} {Lower(k)}"));
 }

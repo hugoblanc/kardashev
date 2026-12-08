@@ -126,6 +126,7 @@ public sealed partial class GameContent
         AddAge2Orbit(c);
         AddAge2Economy(c);
         AddAge2Techs(c);
+        AddRecycling(c);
         return c;
     }
 }

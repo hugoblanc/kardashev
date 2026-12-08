@@ -100,7 +100,7 @@ internal sealed partial class OrbitModule
     private static void FeedConverters(BotContext c)
     {
         foreach (var b in c.Buildings)
-            if (b.IsComplete && c.Sim.BuildingDef(b).ConsumesPerMinute is var feed && feed != Cost.None) c.Reserve(feed.Percent(50));
+            if (b.IsComplete && c.Sim.BuildingDef(b) is { DrawsLargestStock: false, ConsumesPerMinute: var feed } && feed != Cost.None) c.Reserve(feed.Percent(50));
     }
 
     /// <summary>The first complete Dock (smallest id): where the fleet waits and new Docks go.</summary>

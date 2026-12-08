@@ -21,6 +21,14 @@ internal sealed class EconomyModule
     /// <summary>Best materials node and its distance to the nearest drop-off, read by construction to plan mines.</summary>
     public Entity? BestNode { get; private set; }
     public int BestNodeDropOffTiles { get; private set; }
+    /// <summary>Materials left in the nodes within <see cref="NearbyTiles"/> of a drop-off: what the base can still mine.</summary>
+    public int NearbyMaterials { get; private set; }
+
+    private const int NearbyTiles = 12;
+    /// <summary>Under this many Materials left near the base (about two ore deposits), the map is running dry.</summary>
+    private const int DryMaterials = 1200;
+    /// <summary>With this many Materials in stock, a new Centre de recyclage is not worth its price yet.</summary>
+    private const int PlentyMaterials = 1000;
 
     public void Think(BotContext c, double infantryShare)
     {
@@ -59,6 +67,23 @@ internal sealed class EconomyModule
         BestNode = null;
         if (c.Hq != null) BestNode = PickNode(c, c.Hq.Position, out _);
         BestNodeDropOffTiles = BestNode == null ? 0 : DropOffTiles(c, BestNode);
+        NearbyMaterials = 0;
+        foreach (var n in c.Nodes)
+            if (n.Amount > 0 && DropOffTiles(c, n) <= NearbyTiles) NearbyMaterials += n.Amount;
+    }
+
+    /// <summary>
+    /// Centres de recyclage wanted: none while the base still has Materials to mine nearby or in stock, or while
+    /// nothing piles up; then one, plus one for each 800 of Credits and Food (a Food counts for three quarters of a Credit, as the
+    /// Centre de recyclage pays them) in stock, up to the level's cap.
+    /// </summary>
+    public int RecyclersWanted(BotContext c)
+    {
+        bool dry = NearbyMaterials < DryMaterials || BestNode == null;
+        if (!dry || c.Me.Materials > Fix.FromInt(PlentyMaterials)) return 0;
+        int surplus = c.Me.Credits.ToIntFloor() + c.Me.Food.ToIntFloor() * 3 / 4;
+        if (surplus < 300) return 0;
+        return System.Math.Min(c.Profile.MaxRecyclers, 1 + surplus / 800);
     }
 
     private static int SourceOf(Entity w) =>
@@ -98,7 +123,8 @@ internal sealed class EconomyModule
             else continue;
 
             var src = wantFood ? FreeFarm(c, w.Position) : PickNode(c, w.Position, out _);
-            if (src == null && wantFood) src = PickNode(c, w.Position, out _);
+            // A dry map leaves the farms: their Food becomes Materials at the Centre de recyclage.
+            src ??= wantFood ? PickNode(c, w.Position, out _) : FreeFarm(c, w.Position);
             if (src == null) continue;
             bool srcFood = src.Kind == EntityKind.Building;
             if (!idle && srcFood == isFood) continue;

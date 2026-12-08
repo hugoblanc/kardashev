@@ -77,6 +77,7 @@ public sealed partial class SelfTest : Node
         await Government();
         await Spaceport(hq);
         await Upgrades(hq);
+        await Recycling(hq);
         await EdgeScrolling();
         await MinimapDrag(workers[0], hq);
         await DeleteKey(workers[0]);
