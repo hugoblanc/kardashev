@@ -13,7 +13,7 @@ public static class ModelRegistry
     public static readonly IReadOnlyList<ModelSpec> All =
     [
         // Personnages
-        WorkerModel.Spec, InfantryModel.Spec, GeniusModel.Spec,
+        WorkerModel.Spec, InfantryModel.Spec, SniperModel.Spec, MedicModel.Spec, GeniusModel.Spec,
         // Véhicules
         TankModel.Spec, DroneModel.Spec, ArtilleryModel.Spec,
         // Bâtiments civils
