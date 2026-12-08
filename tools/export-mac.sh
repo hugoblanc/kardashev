@@ -64,6 +64,15 @@ BIN=$APP/Contents/MacOS/Kardashev
 [ -s "$CHECK/menu.png" ] || { echo "L'application exportée ne s'affiche pas, voir $CHECK/menu.log"; exit 1; }
 echo "Menu affiché : $(pwd)/$CHECK/menu.png"
 
+# Assets read as raw files (models, sounds, guide images) must be in the package: their .import says importer="keep".
+"$BIN" --autostart --seed 3 --sim-seconds 20 --screenshot "$CHECK/partie.png" > "$CHECK/partie.log" 2>&1
+if grep -qE "illisible|Can't open file" "$CHECK/partie.log"; then
+    grep -E "illisible|Can't open file" "$CHECK/partie.log" | head -5
+    echo "Fichiers manquants dans l'export : passer leur .import en importer=\"keep\"." >&2
+    exit 1
+fi
+echo "Partie affichée avec ses modèles : $(pwd)/$CHECK/partie.png"
+
 PORT=$((47950 + $$ % 40))
 "$BIN" --resolution 1280x720 --host "$PORT" --name Hote --nettest "$(pwd)/$CHECK" --nettest-seconds 30 --fast 4 > "$CHECK/hote.log" 2>&1 &
 HOST_PID=$!
