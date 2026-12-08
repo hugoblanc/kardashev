@@ -436,6 +436,14 @@ public enum SimEventType : byte
     TheatreLost,
     /// <summary>A = producing building, B = player, C = unit def index. A return to another map found no room to land: refunded.</summary>
     DeliveryFailed,
+    /// <summary>A = the Petal site on L1, B = player. Every player is told.</summary>
+    PetalStarted,
+    /// <summary>A = the complete Petal, B = player. Its countdown to the passage to type II starts; every player is told.</summary>
+    PetalCountdownStarted,
+    /// <summary>A = the destroyed Petal, B = player. The countdown is lost.</summary>
+    PetalCancelled,
+    /// <summary>A = the Petal, B = player. Wins a match whose last age is 2 (MatchOver follows).</summary>
+    PetalCompleted,
 }
 
 /// <summary>

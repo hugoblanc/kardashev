@@ -16,11 +16,14 @@ public sealed partial class Simulation
         foreach (var e in _entities)
         {
             if (!e.Alive || e.Kind != EntityKind.Building || !e.IsComplete || e.IsOnStrike(Tick)) continue;
-            int milli = BuildingDef(e).EmissionsMilliDegPerMinute;
+            var def = BuildingDef(e);
+            int milli = def.EmissionsMilliDegPerMinute;
             if (milli <= 0) continue;
             var p = _players[e.Owner];
+            // National emission modifiers, plus those of this building type (age 2 upgrades; zero at age 1).
+            int percent = System.Math.Max(0, 100 + p.Modifier(Stat.Emissions) + p.BuildingModifier(def.Index, Stat.Emissions));
             // milli-degrees per minute -> nano-degrees per tick.
-            long nano = (long)milli * 1_000_000 * p.Percent(Stat.Emissions) / 100 / (60 * TicksPerSecond);
+            long nano = (long)milli * 1_000_000 * percent / 100 / (60 * TicksPerSecond);
             ClimateNanoDeg += nano;
             p.EmittedNanoDeg += nano;
         }
@@ -83,6 +86,7 @@ public sealed partial class Simulation
     {
         var p = _players[worker.Owner];
         var amount = p.Scale(Stat.GatherRate, def.GatherRate);
+        if (def.Theatre != GameContent.GroundTheatre) amount = p.Scale(Stat.OrbitalGather, amount);
         if (source.Kind != EntityKind.Building)
             return NodeDef(source).Gives == ResourceKind.Materials ? p.Scale(Stat.MaterialsGather, amount) : amount;
         if (source.IsOnStrike(Tick)) return Fix.Zero;

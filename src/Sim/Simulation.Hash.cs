@@ -22,11 +22,12 @@ public sealed partial class Simulation
         bool theatres = _theatres.Count > 1;
         foreach (var p in _players)
         {
-            HashPlayer(ref h, p);
+            HashPlayer(ref h, p, theatres ? Content.Techs.Count : Age1Techs());
             if (theatres)
             {
                 h.Add(p.EnteredTheatres); h.Add(p.PlanetaryDone);
                 h.Add(p.Compute); h.Add(p.AdvancedMaterials); h.Add(p.OrbitalMass); h.Add(p.Helium3);
+                h.Add(p.PetalId); h.Add(p.PetalTicksDone);
             }
         }
         h.Add(_entities.Count);
@@ -40,7 +41,19 @@ public sealed partial class Simulation
         return h.Value;
     }
 
-    private static void HashPlayer(ref StateHasher h, PlayerState p)
+    /// <summary>
+    /// Technologies of age 1, the only ones in the hash of an age 1 match: the age 2 ones (appended after them in the
+    /// content) stay unresearched there, and leaving them out keeps the hash the reference replays recorded.
+    /// </summary>
+    private int Age1Techs()
+    {
+        int n = 0;
+        while (n < Content.Techs.Count && Content.Techs[n].Age == 1) n++;
+        return n;
+    }
+
+    /// <param name="techs">How many technologies, from the first, go in the hash.</param>
+    private static void HashPlayer(ref StateHasher h, PlayerState p, int techs)
     {
         h.Add(p.Food); h.Add(p.Materials); h.Add(p.Credits);
         h.Add(p.Cohesion); h.Add(p.CohesionTarget); h.Add(p.Rioting); h.Add(p.Defeated);
@@ -48,7 +61,7 @@ public sealed partial class Simulation
         h.Add(p.GeniusGauge); h.Add(p.GeniusHosted); h.Add(p.GeniusHostedTick); h.Add(p.GeniusReadyAnnounced);
         h.Add(p.Launches); h.Add(p.EmittedNanoDeg);
         h.Add((int)p.PlanetaryPath); h.Add(p.PlanetarySpaceportId); h.Add(p.PlanetaryTicksDone);
-        foreach (int t in p.TechTicks) h.Add(t);
+        for (int t = 0; t < techs; t++) h.Add(p.TechTicks[t]);
         foreach (int o in p.DecreeOptions) h.Add(o);
         foreach (int t in p.DecreeTicks) h.Add(t);
     }

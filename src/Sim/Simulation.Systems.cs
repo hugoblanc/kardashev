@@ -5,7 +5,8 @@ using Kardashev.Sim.Math;
 
 namespace Kardashev.Sim;
 
-public enum VictoryKind : byte { None, Conquest, Planetary }
+/// <summary>Petal: the First Petal of age 2 completed its countdown (Simulation.Petal.cs).</summary>
+public enum VictoryKind : byte { None, Conquest, Planetary, Petal }
 
 /// <summary>Entry points of the age 1 systems: commands, per-tick update and setup.</summary>
 public sealed partial class Simulation
@@ -30,6 +31,7 @@ public sealed partial class Simulation
         UpdateCohesion();
         UpdateGenius();
         UpdatePlanetary();
+        UpdatePetals();
     }
 
     private void InitPlayerSystems(PlayerState p)

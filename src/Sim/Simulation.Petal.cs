@@ -1,0 +1,123 @@
+using Kardashev.Sim.Content;
+using Kardashev.Sim.Entities;
+using Kardashev.Sim.World;
+
+namespace Kardashev.Sim;
+
+/// <summary>
+/// The First Petal (design-age2-planetaire.md, sections 3 and 8; plan-technique-age2.md, lot 6c), the wonder of
+/// age 2. Cargos raise it on the player's own L1 slot, in the middle of the orbit, at reach of the opponent. Once
+/// complete it counts down (<see cref="GameContent.PetalCountdownTicks"/>), as an Age of Empires wonder: every
+/// player is warned at each step, and destroying it cancels everything. At the end of the countdown it wins a match
+/// whose last age is 2, as the Planetary project wins a match whose last age is 1.
+/// Nothing here runs in a match without orbit, so an age 1 match is unchanged.
+/// </summary>
+public sealed partial class Simulation
+{
+    /// <summary>The L1 slot of this player, where its Petal must stand; null when the match has no orbit or no slot for it.</summary>
+    public TheatreSite? PetalSite(int player)
+    {
+        int orbit = TheatreIndex(GameContent.OrbitTheatre);
+        if (orbit < 0) return null;
+        foreach (var s in _theatres[orbit].Sites)
+            if (s.Kind == SiteKind.LagrangePetal && s.Seat == player) return s;
+        return null;
+    }
+
+    /// <summary>Why the player cannot order its Petal now (French, for buttons and bots), or null when it can, costs aside.</summary>
+    public string? PetalBlocker(int player)
+    {
+        var p = _players[player];
+        int orbit = TheatreIndex(GameContent.OrbitTheatre);
+        if (orbit < 0 || PetalSite(player) is not { } site) return "Pas d'orbite dans cette partie";
+        if (!p.PlanetaryDone) return "Projet planétaire achevé requis";
+        if (!p.InTheatre(orbit)) return "Il faut tenir l'orbite";
+        if (FindPetal(player) != null) return p.PetalActive ? "Premier Pétale déjà achevé" : "Premier Pétale déjà en chantier";
+        if (!_theatres[orbit].Map.CanPlace(site.TileX, site.TileY, site.Size)) return "Votre emplacement de L1 est occupé";
+        return null;
+    }
+
+    /// <summary>The player's Petal, complete or not, or null.</summary>
+    public Entity? FindPetal(int player)
+    {
+        if (!Content.Buildings.Contains(GameContent.PetalKey)) return null;
+        int def = Content.Buildings.IndexOf(GameContent.PetalKey);
+        foreach (var e in _entities)
+            if (e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.DefIndex == def) return e;
+        return null;
+    }
+
+    public bool IsPetal(Entity e) => e.Kind == EntityKind.Building && BuildingDef(e).Key == GameContent.PetalKey;
+
+    public int PetalTicksRemaining(int player) =>
+        _players[player].PetalActive ? System.Math.Max(0, Content.PetalCountdownTicks - _players[player].PetalTicksDone) : 0;
+
+    /// <summary>Progress of the countdown, 0 to 100.</summary>
+    public int PetalProgressPercent(int player) => _players[player].PetalTicksDone * 100 / Content.PetalCountdownTicks;
+
+    /// <summary>
+    /// The L1 slots are kept for what the design puts there: a player's Petal only on its own slot, exactly, and no
+    /// other building over any L1 slot (so nobody walls in the slot of the other). Other buildings are not concerned.
+    /// </summary>
+    private bool SiteAllows(int player, Theatre t, BuildingDef def, int tileX, int tileY)
+    {
+        bool petal = def.Key == GameContent.PetalKey;
+        foreach (var s in t.Sites)
+        {
+            if (s.Kind is not (SiteKind.LagrangePetal or SiteKind.LagrangeCentre)) continue;
+            if (petal && s.Kind == SiteKind.LagrangePetal && s.Seat == player) return tileX == s.TileX && tileY == s.TileY;
+            if (!petal && new TileRect(s.TileX, s.TileY, s.Size, s.Size).Overlaps(tileX, tileY, def.Size)) return false;
+        }
+        return !petal;
+    }
+
+    /// <summary>A Petal site went up: every player hears of it, as the design wants the passage to type II seen by all.</summary>
+    private void AnnouncePetalSite(Entity site)
+    {
+        if (IsPetal(site)) Emit(SimEventType.PetalStarted, site, site.Owner);
+    }
+
+    private void UpdatePetals()
+    {
+        if (IsOver || TheatreIndex(GameContent.OrbitTheatre) < 0) return;
+        foreach (var p in _players)
+        {
+            if (p.Defeated) continue;
+            if (!p.PetalActive) { StartPetalCountdown(p); continue; }
+            var petal = Get(p.PetalId);
+            if (petal == null) { CancelPetal(p); continue; }
+            if (petal.IsOnStrike(Tick)) continue;
+            p.PetalTicksDone++;
+            if (p.PetalTicksDone >= Content.PetalCountdownTicks) { CompletePetal(p, petal); return; }
+        }
+    }
+
+    private void StartPetalCountdown(PlayerState p)
+    {
+        var petal = FindPetal(p.Index);
+        if (petal == null || !petal.IsComplete) return;
+        p.PetalId = petal.Id;
+        p.PetalTicksDone = 0;
+        Emit(SimEventType.PetalCountdownStarted, petal, p.Index);
+    }
+
+    private void CancelPetal(PlayerState p)
+    {
+        _events.Add(new SimEvent(SimEventType.PetalCancelled, p.PetalId, p.Index, Tick, 0, TheatreOfId(p.PetalId)));
+        p.PetalId = 0;
+        p.PetalTicksDone = 0;
+    }
+
+    /// <summary>
+    /// The passage to type II. Age 3 does not exist yet (<see cref="MatchSetup.MaxSupportedAge"/> is 2), so it always
+    /// ends the match: the day the solar system map exists, a match beyond age 2 will open it here instead.
+    /// </summary>
+    private void CompletePetal(PlayerState p, Entity petal)
+    {
+        Emit(SimEventType.PetalCompleted, petal, p.Index);
+        IsOver = true;
+        WinningTeam = p.Team;
+        Victory = VictoryKind.Petal;
+        _events.Add(new SimEvent(SimEventType.MatchOver, 0, p.Team, Tick));
+    }
+}

@@ -206,6 +206,7 @@ public sealed partial class Simulation
         var def = Content.Buildings[buildingDef];
         return def.Theatre == t.Def.Key
             && t.Map.CanPlace(tileX, tileY, def.Size)
-            && !t.InOtherStartZone(player, tileX, tileY, def.Size);
+            && !t.InOtherStartZone(player, tileX, tileY, def.Size)
+            && SiteAllows(player, t, def, tileX, tileY);
     }
 }

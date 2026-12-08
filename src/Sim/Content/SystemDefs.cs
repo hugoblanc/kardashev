@@ -42,6 +42,12 @@ public enum Stat : byte
     BuildingEnergy,
     /// <summary>Scoped to a building: population capacity added to each one.</summary>
     BuildingPop,
+    /// <summary>Resources gathered by the units of the orbit (Cargos), on top of <see cref="GatherRate"/>.</summary>
+    OrbitalGather,
+    /// <summary>Scoped to a building: what each one makes, stocks per minute and MW of a plant (age 2 upgrades).</summary>
+    BuildingOutput,
+    /// <summary>Scoped to a building: what each one consumes per minute, its inputs or its fuel.</summary>
+    BuildingInput,
 }
 
 /// <summary>
@@ -75,6 +81,8 @@ public sealed class TechDef
     public string? Requires { get; init; }
     /// <summary>Technology that rules this one out (both ways): a building's virtuous and predatory upgrades exclude each other.</summary>
     public string? Excludes { get; init; }
+    /// <summary>Age that unlocks it, like <see cref="BuildingDef.Age"/>; an age 2 technology stays out of an age 1 match's hash.</summary>
+    public int Age { get; init; } = 1;
 
     public int Index { get; internal set; }
 }

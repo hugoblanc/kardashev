@@ -269,6 +269,7 @@ public sealed partial class Simulation
 
         player.Pay(cost);
         var site = SpawnBuilding(def.Index, cmd.Player, cmd.TileX, cmd.TileY, complete: false, theatre);
+        AnnouncePetalSite(site);
         foreach (var u in builders)
         {
             if (!UnitDef(u).CanBuild) continue;
