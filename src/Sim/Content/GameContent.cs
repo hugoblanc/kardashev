@@ -132,6 +132,7 @@ public sealed partial class GameContent
         AddRecycling(c);
         // Age 3 (plan-technique-age3.md, lot 3): last again, so that no index of ages 1 and 2 moves.
         AddAge3Solar(c);
+        AddAge3Economy(c);
         return c;
     }
 }

@@ -8,7 +8,9 @@ namespace Kardashev.Sim.Content;
 /// Stellar Forge, anchor of the map and a renewable trickle of Flux; the Construction swarm, its worker, paid without
 /// Flux so that a player whose Segments fell can always start again; the Swarm segment, on its seat's slots of the
 /// capture ring only; the deposits of the belt, the rocky planets and the gas giants; two test ships that lot 6b
-/// replaces by the real fleet. Every cost is provisional: lot 6a sets them.
+/// replaces by the real fleet. Costs settled by lot 6a: the design's (section 4) for the Forge, the Segment and the
+/// Essaim, which the age 2 economy already pays at its pace (a Dock is 400 Advanced materials and 600 Orbital mass);
+/// lot 10 measures them in headless once the bots play the system.
 /// </summary>
 public sealed partial class GameContent
 {
@@ -74,12 +76,15 @@ public sealed partial class GameContent
     /// The Seed is paid in what the Earth and the orbit make (Advanced materials, Orbital mass, Compute); the Shuttle in
     /// Flux alone, which a lone Forge makes forever: no return of the system hangs on a deposit that runs out.
     /// Immobile like the Module and the Capsule: they become an anchor on the other map at the end of their production.
+    /// The Seed costs about two thirds of what it brings back (a Forge, two Essaims and its stock: 920 Advanced
+    /// materials and 550 Flux), as the Module de station costs 700 for a 1,000 Dock; the 800 of lot 4 (300, 300 and 200
+    /// Compute) were barely more than the Module, for more than half again as much brought back.
     /// </summary>
     private static void AddAge3Returns(GameContent c)
     {
         c.Add(new UnitDef
         {
-            Key = SwarmSeedKey, Name = "Graine d'essaim", Theatre = OrbitTheatre, Cost = new(0, 0, 0, Compute: 200, AdvancedMaterials: 300, OrbitalMass: 300),
+            Key = SwarmSeedKey, Name = "Graine d'essaim", Theatre = OrbitTheatre, Cost = new(0, 0, 0, Compute: 200, AdvancedMaterials: 400, OrbitalMass: 400),
             Hp = 1, Armor = ArmorClass.Civilian, Speed = Fix.Zero, Pop = 0, TrainTicks = Seconds(120), Delivers = Delivery.SwarmSeed,
         });
         c.Add(new UnitDef

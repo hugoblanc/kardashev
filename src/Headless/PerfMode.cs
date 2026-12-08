@@ -2,8 +2,10 @@ using System.Diagnostics;
 using Kardashev.Bots;
 using Kardashev.Sim;
 using Kardashev.Sim.Commands;
+using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 using Kardashev.Sim.Math;
+using Kardashev.Sim.Scenarios;
 
 namespace Kardashev.Headless;
 
@@ -11,7 +13,9 @@ namespace Kardashev.Headless;
 /// --perf: cost of one simulation tick in two worst cases, with the final state hash so that an
 /// optimisation can be checked to change nothing.
 /// 1. A real match of 4 Hard bots (free for all), from the --scenario start; with --max-age 2, the duel then
-///    8 Hard bots on the ring orbit (orbite opens the orbit from the first tick): the widest age 2 match.
+///    8 Hard bots on the ring orbit (orbite opens the orbit from the first tick): the widest age 2 match; with
+///    --max-age 3, also 8 Hard bots on three maps (systeme opens the solar system from the first tick), with the
+///    entities of each map.
 /// 2. A brawl: 4 armies at the population cap (120 each) spawned in the corners of a sandbox,
 ///    attack-moving to the centre.
 /// 3. Two full maps: the same kind of brawl on the Earth and a fleet battle around the globe in orbit, at the
@@ -21,11 +25,11 @@ internal static class PerfMode
 {
     public static void Run(ulong seed, int minutes)
     {
-        int[] seatCounts = MatchRunner.MaxAge > MatchSetup.FirstAge ? [2, 8] : [4];
-        foreach (int seats in seatCounts)
+        foreach (var (seats, scenario) in Matches())
         {
-            Console.WriteLine($"== Match {seats} x Difficile, graine {seed}, {minutes} min (carte {MapSizes.MinFor(seats)}, âge max {MatchRunner.MaxAge}, départ {MatchRunner.Scenario})");
-            Match(seed, minutes, seats);
+            string threeMaps = MatchRunner.MaxAge > 2 && scenario == ScenarioCatalog.SolarSystem.Key ? ", trois cartes" : "";
+            Console.WriteLine($"== Match {seats} x Difficile, graine {seed}, {minutes} min (carte {MapSizes.MinFor(seats)}, âge max {MatchRunner.MaxAge}, départ {scenario}{threeMaps})");
+            Match(seed, minutes, seats, scenario);
             Console.WriteLine();
         }
         Console.WriteLine("== Mêlée : 4 armées de 120 de population (40 fantassins, 20 blindés, 20 drones) au centre d'une carte 96");
@@ -35,11 +39,25 @@ internal static class PerfMode
         TwoMaps(seed);
     }
 
-    private static void Match(ulong seed, int minutes, int seats)
+    /// <summary>
+    /// Seats and start of each measured match. With --max-age 3, the widest case is 8 bots on three maps from the
+    /// first tick: when --scenario does not start in the system, that case is added after the two of the scenario.
+    /// </summary>
+    private static List<(int Seats, string Scenario)> Matches()
+    {
+        string scenario = MatchRunner.Scenario;
+        if (MatchRunner.MaxAge == MatchSetup.FirstAge) return [(4, scenario)];
+        var matches = new List<(int, string)> { (2, scenario), (8, scenario) };
+        if (MatchRunner.MaxAge > 2 && scenario != ScenarioCatalog.SolarSystem.Key) matches.Add((8, ScenarioCatalog.SolarSystem.Key));
+        return matches;
+    }
+
+    private static void Match(ulong seed, int minutes, int seats, string scenario)
     {
         var players = new List<PlayerSetup>();
         for (int p = 0; p < seats; p++) players.Add(new(p % 2 == 0 ? "usa" : "china", p));
-        var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = MapSizes.MinFor(seats), Players = players, MaxAge = MatchRunner.MaxAge, Scenario = MatchRunner.Scenario });
+        var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = MapSizes.MinFor(seats), Players = players, MaxAge = MatchRunner.MaxAge, Scenario = scenario });
+        var peakByMap = new int[sim.Theatres.Count];
         var bots = new IBot[seats];
         for (int p = 0; p < seats; p++) bots[p] = MatchRunner.CreateBot("hard", p, seed);
         var times = new List<double>();
@@ -67,7 +85,11 @@ internal static class PerfMode
             var after = sim.PathStats;
             if (sw.Elapsed.TotalMilliseconds > 5)
                 slow.Add((sim.Tick, sw.Elapsed.TotalMilliseconds, commands.Count, (int)(after.Searches - before.Searches), (int)(after.Expanded - before.Expanded)));
-            if (sim.Tick % 1200 == 0) peakUnits = Math.Max(peakUnits, sim.Entities.Count(e => e.Kind == EntityKind.Unit));
+            if (sim.Tick % 1200 == 0)
+            {
+                peakUnits = Math.Max(peakUnits, sim.Entities.Count(e => e.Kind == EntityKind.Unit));
+                for (int t = 0; t < peakByMap.Length; t++) peakByMap[t] = Math.Max(peakByMap[t], sim.Entities.Count(e => e.Alive && e.Theatre == t));
+            }
         }
         Report("simulation", times);
         Report($"{seats} bots", botTimes);
@@ -77,6 +99,22 @@ internal static class PerfMode
             Console.WriteLine($"   tick lent {t.Tick}: {t.Ms:0.0} ms, {t.Commands} ordres, {t.Searches} recherches A*, {t.Expanded} cases explorées");
         Console.WriteLine($"   fin à {MatchRunner.Clock(sim.Tick / Simulation.TicksPerSecond)}, unités au pic (relevé par minute) {peakUnits}, " +
                           $"population finale {string.Join(" ", sim.Players.Select(p => p.PopUsed))}, hash={sim.ComputeHash():x16}");
+        if (sim.Theatres.Count > 2) PrintMaps(sim, peakByMap);
+    }
+
+    /// <summary>
+    /// Where the load is in a three-map match: entities by map at their peak (sampled every minute) and at the end,
+    /// and what the bots raised in the system. Segments at 0 mean the bots do not play the system yet, not a bug of the measure.
+    /// </summary>
+    private static void PrintMaps(Simulation sim, int[] peakByMap)
+    {
+        var maps = sim.Theatres.Select(t => $"{t.Def.Name} {peakByMap[t.Index]} / {sim.Entities.Count(e => e.Alive && e.Theatre == t.Index)}");
+        int solar = sim.TheatreIndex(GameContent.SolarTheatre);
+        int segments = sim.Entities.Count(e => e.Alive && e.Kind == EntityKind.Building && e.Theatre == solar && sim.BuildingDef(e).Key == GameContent.SwarmSegmentKey);
+        int ships = sim.Entities.Count(e => e.Alive && e.Kind == EntityKind.Unit && e.Theatre == solar && !sim.UnitDef(e).CanGather);
+        Console.WriteLine($"   entités par carte (pic / fin) : {string.Join(", ", maps)} ; dans le système à la fin : {segments} Segments, {ships} vaisseaux, " +
+                          $"joueurs qui le tiennent {sim.Players.Count(p => !p.Defeated && p.InTheatre(solar))}/{sim.Players.Count}, " +
+                          $"dont réduits au système seul {sim.Players.Count(p => !p.Defeated && p.EnteredTheatres == 1 << solar)}");
     }
 
     private static void Brawl(ulong seed)

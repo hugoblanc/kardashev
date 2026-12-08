@@ -119,6 +119,46 @@ public sealed class ResourceTips
         return sb.ToString();
     }
 
+    /// <summary>
+    /// The Flux, walked the way the simulation's building update pays it: complete, not on strike, once a second for the
+    /// Forges and the Segments (their yield included), every tick for a Substrat that has Flux to burn. For the Flux box
+    /// of the system's top bar (lot 5b), which the integrator wires to it.
+    /// </summary>
+    public string Flux()
+    {
+        int forges = 0, segments = 0, substrates = 0, idle = 0, striking = 0;
+        double made = 0, burnt = 0;
+        foreach (var e in _own)
+        {
+            if (e.Kind != EntityKind.Building || !e.IsComplete) continue;
+            var d = _sim.BuildingDef(e);
+            int uses = d.ConsumesPerMinute.Flux;
+            if (d.FluxPerMinute <= 0 && uses <= 0) continue;
+            if (e.IsOnStrike(_sim.Tick)) { striking++; continue; }
+            if (d.FluxPerMinute > 0)
+            {
+                if (d.Key == GameContent.StellarForgeKey) forges++; else segments++;
+                made += SimBridge.ToFloat(Simulation.FluxPerSecond(_me, d)) * 60;
+            }
+            if (uses <= 0) continue;
+            substrates++;
+            if (_sim.ConverterFed(_player, d)) burnt += uses * Simulation.BuildingInputPercent(_me, d) / 100.0;
+            else idle++;
+        }
+
+        var sb = new StringBuilder();
+        sb.Append("Flux\n");
+        sb.Append("La lumière du Soleil captée dans le système solaire, seul endroit où il se produit.\n");
+        sb.Append($"  Forges stellaires ({forges}) et Segments d'essaim ({segments}) : {Texts.Signed(made)}/min\n");
+        sb.Append($"  Substrats de calcul ({substrates}) : {Texts.Signed(-burnt)}/min\n");
+        sb.Append($"Bilan : {Texts.Signed(made - burnt)}/min");
+        if (idle > 0) sb.Append($"\n{idle} Substrat(s) à l'arrêt, faute de Flux.");
+        if (striking > 0) sb.Append($"\n{striking} bâtiment(s) en grève : ni Flux ni calcul.");
+        sb.Append("\nPour en gagner plus : des Segments d'essaim sur vos emplacements de l'anneau de captage.\n");
+        sb.Append("Paie la Forge stellaire, les bâtiments du système hors Segments, et la Navette de retour.");
+        return sb.ToString();
+    }
+
     public string Population() =>
         "Population\n" +
         "Habitants actuels / logements disponibles.\n" +
