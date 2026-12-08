@@ -60,8 +60,6 @@ public sealed record NetHostSettings
         if (guests < 1) return "En attente d'un autre joueur : donnez-lui l'adresse ci-dessus.";
         if (Together && Bots == 0) return "Ensemble contre l'IA : ajoutez au moins une IA.";
         var (match, _) = Build(guests);
-        if (match.Setup.MaxAge > MatchSetup.FirstAge && match.Setup.Players.Count > MatchSetup.MaxPlayersBeyondFirstAge)
-            return $"L'âge {match.Setup.MaxAge} se joue à {MatchSetup.MaxPlayersBeyondFirstAge} joueurs : retirez les IA ou choisissez l'âge 1.";
         try { match.Validate(); }
         catch (ArgumentException e) { return $"Partie impossible : {e.Message}"; }
         return null;

@@ -272,7 +272,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         _stock = Choice(Stocks.Select(s => s.Name), 1);
         col.AddChild(Row("Ressources", _stock));
         _age = Choice(["1 - Contemporain", "2 - Planétaire"], 0);
-        _age.TooltipText = "Âge 2 : le Projet planétaire ouvre l'orbite ; deux joueurs seulement.";
+        _age.TooltipText = "Âge 2 : le Projet planétaire ouvre l'orbite.";
         col.AddChild(Row("Âge maximal", _age));
         _start = Choice(ScenarioCatalog.All.Select(s => s.Name), 0);
         col.AddChild(Row("Départ", _start));
