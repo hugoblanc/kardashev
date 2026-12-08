@@ -16,7 +16,8 @@ public sealed class TankModel : GlbModel
         new("Tir, départ", Shot(0.02f), 1.2f),
         new("Tir, recul", Shot(0.12f), 1.2f),
         new("Tir, retour", Shot(0.35f), 1.2f),
-    ]);
+        new("Endommagé", ModelState.Default with { Health = 0.2f }, 1.2f),
+    ]) { Machine = true };
 
     /// <summary>World speed of the tank in the content (1.7 tiles per second).</summary>
     private const float DriveSpeed = 1.7f;

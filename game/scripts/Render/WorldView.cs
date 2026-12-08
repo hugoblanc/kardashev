@@ -37,6 +37,7 @@ public sealed partial class WorldView : Node3D
     private readonly Dictionary<int, EntityVisual> _visuals = new();
     private readonly Dictionary<int, EntityVisual> _remembered = new();
     private readonly HashSet<int> _alive = new();
+    private readonly HashSet<int> _screens = new();
     private readonly List<int> _toRemove = new();
     private readonly HashSet<int> _selected = new();
     private readonly List<Effect> _effects = new();
@@ -86,15 +87,21 @@ public sealed partial class WorldView : Node3D
     public override void _Process(double delta)
     {
         if (_sim == null) return;
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
         float dt = (float)delta;
         _time += dt;
         Sync(dt);
         UpdateEffects(dt);
+        LastUpdateMs = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }
+
+    /// <summary>CPU time of the last visual update (models, effects), read by the --perf probe.</summary>
+    public static double LastUpdateMs { get; private set; }
 
     private void Sync(float dt)
     {
         _alive.Clear();
+        FindScreens();
         foreach (var e in _sim.Entities)
         {
             if (!e.Alive) continue;
@@ -107,7 +114,7 @@ public sealed partial class WorldView : Node3D
             }
             // Remembered enemy buildings and explored resources keep their last seen state:
             // updating them would show production, strikes or damage through the fog.
-            if (Fog.InSight(e)) v.Update(_sim, _driver, e, dt, _time);
+            if (Fog.InSight(e)) v.Update(_sim, _driver, e, dt, _time, _screens.Contains(e.Id));
             bool visible = Fog.CanSee(e);
             v.Root.Visible = visible;
             bool sel = _selected.Contains(e.Id) && visible;
@@ -125,8 +132,12 @@ public sealed partial class WorldView : Node3D
                 _remembered[id] = v;
                 continue;
             }
-            if (v.Root.Visible && v.Kind != EntityKind.ResourceNode) SpawnDeath(v);
-            v.Root.QueueFree();
+            if (v.Root.Visible && v.Kind != EntityKind.ResourceNode)
+            {
+                SpawnDeath(v);
+                LeaveRemains(v);
+            }
+            else v.Root.QueueFree();
         }
         ForgetRememberedInSight();
     }
@@ -154,6 +165,23 @@ public sealed partial class WorldView : Node3D
         {
             _remembered[id].Root.QueueFree();
             _remembered.Remove(id);
+        }
+    }
+
+    /// <summary>
+    /// Resource nodes with a gatherer just north of them: the camera looks north, so the tree hides the worker
+    /// and its model fades (<see cref="ModelState.Screening"/>).
+    /// </summary>
+    private void FindScreens()
+    {
+        _screens.Clear();
+        foreach (var e in _sim.Entities)
+        {
+            if (!e.Alive || e.Kind != EntityKind.Unit || e.Order != OrderKind.Gather) continue;
+            if (!Fog.CanSee(e)) continue;  // a fading tree must not give away a worker hidden in the fog
+            if (_sim.Get(e.TargetId) is not { Kind: EntityKind.ResourceNode } node) continue;
+            var d = e.Position - node.Position;
+            if (d.Y < Kardashev.Sim.Math.Fix.Zero && d.LengthSquared() < Kardashev.Sim.Math.Fix.FromInt(4)) _screens.Add(node.Id);
         }
     }
 
@@ -226,7 +254,7 @@ public sealed partial class WorldView : Node3D
     {
         bool big = v.Kind == EntityKind.Building;
         var center = v.Root.Position + new Vector3(0, big ? 0.8f : (v.Flying ? EntityVisual.FlyHeight : 0.3f), 0);
-        var flash = Flash(center, new Color(1f, 0.6f, 0.25f), big ? 1.2f : 0.35f);
+        var flash = Flash(center, new Color(1f, 0.6f, 0.25f), big ? 1.2f : IsPerson(v) ? 0.15f : 0.35f);
         AddEffect(flash, big ? 0.6f : 0.35f, (fx, t) =>
         {
             fx.Node.Scale = Vector3.One * (0.5f + t * 1.5f);
@@ -234,7 +262,7 @@ public sealed partial class WorldView : Node3D
         });
 
         var rng = new RandomNumberGenerator { Seed = (ulong)v.Id };
-        int debris = big ? 18 : 7;
+        int debris = big ? 18 : IsPerson(v) ? 0 : 7;  // people fall (LeaveRemains), they do not burst into cubes
         var debrisMat = Palette.Mat(v.Owner >= 0 ? Palette.TeamColor(v.Owner).Darkened(0.3f) : Palette.Metal);
         for (int i = 0; i < debris; i++)
         {

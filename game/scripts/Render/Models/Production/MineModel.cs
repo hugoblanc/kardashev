@@ -5,6 +5,8 @@ namespace Kardashev.Client.Render.Models;
 /// <summary>
 /// Mine (2x2), built by art/models/mine.py: team-painted headframe whose sheave wheel turns while it runs,
 /// a cage going up and down the shaft and ore chunks riding the conveyor to the pile.
+/// Upgrades: a power line and a lit charger (neutral), yellow guard rails and a safety certificate (virtuous),
+/// or a cracked tailings pond that replaces the rail cart (predatory).
 /// </summary>
 public sealed class MineModel : ProductionBuilding
 {
@@ -21,6 +23,7 @@ public sealed class MineModel : ProductionBuilding
 
     protected override void Run(in ModelState s)
     {
+        Show("rails", !(s.Complete && s.Upgrades.HasFlag(UpgradeMarks.Predatory)));
         float dt = s.Dt * Drive;
         Part("Wheel")?.RotateZ(-dt * 3f);
         _belt = (_belt + dt / BeltSeconds) % 1f;

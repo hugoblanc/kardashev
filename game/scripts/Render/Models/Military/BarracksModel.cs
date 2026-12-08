@@ -6,6 +6,8 @@ namespace Kardashev.Client.Render.Models;
 /// Base militaire (3x3): built by art/models/barracks.py.
 /// While training, the gate leaves slide open, the boom barrier lifts and the guard post beacon flashes;
 /// the team flag flies whenever the base runs.
+/// Upgrades: crates of body armour (neutral), a recruiting tent for citizen reservists (virtuous),
+/// or black SUVs and an unmarked office for a private military company (predatory).
 /// </summary>
 public sealed class BarracksModel : GlbModel
 {
@@ -15,6 +17,7 @@ public sealed class BarracksModel : GlbModel
         new("Chantier 70 %", ModelState.Default with { Progress = 0.7f }),
         new("Terminé", ModelState.Default, 4f),
         new("En production", ModelState.Default with { Producing = true }, 4f),
+        .. UpgradePoses(4f),
     ]);
 
     private const float GateTravel = 0.4f, GateSpeed = 0.5f;
@@ -37,6 +40,7 @@ public sealed class BarracksModel : GlbModel
     public override void Animate(in ModelState s)
     {
         ModelKit.Grow(Root, s);
+        ShowUpgrades(s);
         bool running = s.Complete && !s.OnStrike;
         bool producing = running && s.Producing;
         _open = Mathf.MoveToward(_open, producing ? 1f : 0f, s.Dt * GateSpeed / GateTravel);

@@ -15,6 +15,7 @@ public sealed class ForestModel : GlbModel
         new("Plein", ModelState.Default, 4f),
         new("À moitié", ModelState.Default with { Progress = 0.5f }, 4f),
         new("Souche", ModelState.Default with { Progress = 0.1f }, 4f),
+        new("Ouvrier derrière", ModelState.Default with { Screening = true }, 4f),
     ]);
 
     private const int Species = 6;
@@ -26,7 +27,10 @@ public sealed class ForestModel : GlbModel
     private readonly Node3D? _tree;
     private readonly Node3D? _stump;
     private readonly float _phase, _scale;
-    private float _lastProgress = -1f, _shake, _scaledAt = -1f;
+    private readonly List<GeometryInstance3D> _meshes = new();
+    private float _lastProgress = -1f, _shake, _scaledAt = -1f, _fade;
+    /// <summary>How see-through the tree gets while a worker cuts it from behind (north, hidden from the camera).</summary>
+    private const float ScreenFade = 0.55f;
 
     private ForestModel(int owner, int seed) : base("forest", owner, seed)
     {
@@ -44,6 +48,8 @@ public sealed class ForestModel : GlbModel
         Scene.Position = new Vector3(((int)(h >> 12 & 0xff) % 21 - 10) / 100f, 0, ((int)(h >> 20 & 0xff) % 21 - 10) / 100f);
         if (_tree == null) return;
         _tree.Scale = Vector3.One * _scale;
+        foreach (var n in _tree.FindChildren("*", "GeometryInstance3D", true, false)) _meshes.Add((GeometryInstance3D)n);
+        if (_tree is GeometryInstance3D self) _meshes.Add(self);
         Shade(_tree, (int)((h >> 24) % (uint)Shades.Length));
     }
 
@@ -58,6 +64,7 @@ public sealed class ForestModel : GlbModel
         _tree.Visible = !stump;
         if (_stump != null) _stump.Visible = stump;
         if (stump) return;
+        Fade(s);
 
         // Wind: two slow sines per axis, out of phase between trees; an axe blow adds a short, fast shudder.
         float t = s.Time + _phase;
@@ -71,6 +78,18 @@ public sealed class ForestModel : GlbModel
             _scaledAt = s.Progress;
             _tree.Scale = Vector3.One * _scale * (0.9f + 0.1f * s.Progress);
         }
+    }
+
+    /// <summary>
+    /// Eases the tree toward see-through while a worker stands behind it, so the gatherer stays readable;
+    /// it keeps casting its full shadow.
+    /// </summary>
+    private void Fade(in ModelState s)
+    {
+        float goal = s.Screening ? ScreenFade : 0f;
+        if (_fade == goal) return;
+        _fade = s.Dt > 0f ? Mathf.MoveToward(_fade, goal, s.Dt * 2.5f) : goal;
+        foreach (var m in _meshes) m.Transparency = _fade;
     }
 
     /// <summary>Darkens or lightens the leaves of this tree with a shared, cached copy of the palette material.</summary>

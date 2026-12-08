@@ -5,6 +5,8 @@ namespace Kardashev.Client.Render.Models;
 /// <summary>
 /// Centre d'affaires (3x3): built by art/models/business.py. Once open, the panoramic lift rides up and down
 /// the front of the tower, pausing at the top and at the bottom, the shop is lit and the spire beacon blinks.
+/// Upgrades: a microwave relay mast for high-frequency trading (neutral), market stalls of the social economy
+/// on the forecourt (virtuous), or a helipad with the shareholder's black helicopter (predatory).
 /// </summary>
 public sealed class BusinessModel : GlbModel
 {
@@ -14,6 +16,7 @@ public sealed class BusinessModel : GlbModel
         new("Chantier 70 %", ModelState.Default with { Progress = 0.7f }),
         new("En marche", ModelState.Default, LiftCycle),
         new("Grève", ModelState.Default with { OnStrike = true }, LiftCycle),
+        .. UpgradePoses(LiftCycle),
     ]);
 
     /// <summary>Lift round trip in seconds, and its travel height (Blender lift shaft, in metres).</summary>
@@ -26,6 +29,7 @@ public sealed class BusinessModel : GlbModel
     public override void Animate(in ModelState s)
     {
         ModelKit.Grow(Root, s);
+        ShowUpgrades(s);
         bool running = s.Complete && !s.OnStrike;
         if (running) _lift = Mathf.Wrap(_lift + s.Dt, 0f, LiftCycle);
         if (Part("Lift") is { } lift) lift.Position = _liftRest + Vector3.Up * LiftTravel * LiftHeight((_lift + Seed * 1.7f) / LiftCycle);

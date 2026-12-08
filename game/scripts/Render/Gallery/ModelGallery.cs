@@ -63,7 +63,7 @@ public sealed partial class ModelGallery : Control
                 var (m, s) = c.Models[i];
                 s.Dt = dt;
                 s.Time += dt;
-                m.Animate(s);
+                m.Update(s);
                 c.Models[i] = (m, s);
             }
     }
@@ -202,9 +202,9 @@ public sealed partial class ModelGallery : Control
         for (float t = 0; t < advance; t += state.Dt)
         {
             state.Time += state.Dt;
-            model.Animate(state);
+            model.Update(state);
         }
-        model.Animate(state with { Dt = 0f });
+        model.Update(state with { Dt = 0f });
         cell.Models.Add((model, state));
     }
 

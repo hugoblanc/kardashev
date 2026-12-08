@@ -24,6 +24,7 @@ public abstract class ProductionBuilding : GlbModel
         if (_started) Drive = Mathf.MoveToward(Drive, running ? 1f : 0f, s.Dt * 0.8f);
         else Start(running);
         if (running != _smoking) SetSmoke(_smoking = running);
+        ShowUpgrades(s);
         Run(s);
     }
 
@@ -41,15 +42,18 @@ public abstract class ProductionBuilding : GlbModel
     protected abstract void Run(in ModelState s);
 
     /// <summary>A smoke or steam plume attached to the model, switched off while building and during strikes.</summary>
-    protected void AddSmoke(Vector3 at, Color color, float size, int amount = 10, float lifetime = 3f, float speed = 0.45f)
+    /// <param name="own">The subclass switches this plume itself (it starts off); otherwise it follows construction and strikes.</param>
+    protected CpuParticles3D AddSmoke(Vector3 at, Color color, float size, int amount = 10, float lifetime = 3f, float speed = 0.45f, bool own = false)
     {
         ModelKit.Smoke(Root, at, color, size);
         var p = (CpuParticles3D)Root.GetChild(Root.GetChildCount() - 1);
-        _smoke.Add(p);
+        if (own) p.Emitting = p.Visible = false;
+        else _smoke.Add(p);
         p.Amount = amount;
         p.Lifetime = p.Preprocess = lifetime;
         p.InitialVelocityMin = speed * 0.8f;
         p.InitialVelocityMax = speed * 1.2f;
+        return p;
     }
 
     private void SetSmoke(bool on)
@@ -61,11 +65,13 @@ public abstract class ProductionBuilding : GlbModel
         }
     }
 
-    /// <summary>Gallery poses shared by the family: construction, running (one cycle) and strike.</summary>
+    /// <summary>Gallery poses shared by the family: construction, running (one cycle), strike, burning and both upgrade paths.</summary>
     protected static ModelPose[] Poses(float period) =>
     [
         new("Chantier 40 %", ModelState.Default with { Progress = 0.4f }, period),
         new("En marche", ModelState.Default, period),
         new("Grève", ModelState.Default with { OnStrike = true }, period),
+        new("En feu", ModelState.Default with { Health = 0.2f }, period),
+        .. UpgradePoses(period),
     ];
 }

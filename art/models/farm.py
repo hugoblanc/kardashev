@@ -26,12 +26,17 @@ WY0, WY1 = -1.38, -0.12
 for i in range(7):
     x = FX0 + 0.14 + i * 0.24
     k.box(f"wheat_{i}", (0.19, WY1 - WY0 - 0.06, 0.12), (x, (WY0 + WY1) / 2, 0.1), "crop", bevel=0.012, taper=(0.75, 0.97))
+# Le potager de droite (groupe "veg") laisse la place à la méga-bassine quand elle est achetée.
+BASIN_X0 = -0.86
 for i in range(5):
     y = 0.2 + i * 0.25
-    k.box(f"veg_row_{i}", (FX1 - FX0 - 0.08, 0.12, 0.06), ((FX0 + FX1) / 2, y, 0.075), "leaves_dark", bevel=0.015)
+    k.box(f"veg_row_l_{i}", (BASIN_X0 - FX0 - 0.04, 0.12, 0.06), ((FX0 + 0.04 + BASIN_X0) / 2, y, 0.075), "leaves_dark", bevel=0.015)
+    k.box(f"veg_row_r_{i}", (FX1 - BASIN_X0 - 0.04, 0.12, 0.06), ((BASIN_X0 + FX1 - 0.04) / 2, y, 0.075), "leaves_dark",
+          bevel=0.015, group="veg")
     for j in range(6):
-        x = FX0 + 0.16 + j * 0.27
-        k.sphere(f"veg_{i}_{j}", 0.085, (x + (i % 2) * 0.08, y, 0.12), "crop_green", segments=6, rings=4, scale=(1, 1, 0.75))
+        x = FX0 + 0.16 + j * 0.27 + (i % 2) * 0.08
+        k.sphere(f"veg_{i}_{j}", 0.085, (x, y, 0.12), "crop_green", segments=6, rings=4, scale=(1, 1, 0.75),
+                 group="veg" if x > BASIN_X0 else None)
 
 # Clôture basse en bois autour des champs
 for name, size, at in [
@@ -90,4 +95,56 @@ for i in range(8):
           rot=(0, i * 45, 0), group="Rotor")
 k.pivot("Rotor", ROTOR)
 
-k.build()
+# Améliorations (FarmModel.cs les montre quand le propriétaire les a achetées) -----------------------------
+
+# Neutre, moissonneuses autonomes : une moissonneuse sans cabine, capteur sur le toit, qui fait des allers-retours
+# dans le blé (groupe "upg_neutral", animé ; elle regarde vers la caméra, -Y).
+HV, S = (-0.55, -0.75, 0.16), 1.45  # S : grossie pour se lire à la distance de jeu
+def hv(dx, dy, dz):
+    return (HV[0] + dx * S, HV[1] + dy * S, HV[2] + dz * S)
+def hs(*size):
+    return tuple(c * S for c in size)
+k.box("harv_body", hs(0.24, 0.3, 0.14), hv(0, 0.03, 0.1), "team", bevel=0.02, group="upg_neutral")
+k.box("harv_tank", hs(0.18, 0.14, 0.08), hv(0, 0.1, 0.21), "crop", bevel=0.015, group="upg_neutral")
+k.cyl("harv_reel", 0.06 * S, 0.36 * S, hv(0, -0.16, 0.06), "metal_light", rot=(0, 90, 0), segments=8, group="upg_neutral")
+k.box("harv_header", hs(0.4, 0.08, 0.04), hv(0, -0.16, 0.0), "metal", bevel=0.008, group="upg_neutral")
+k.cyl("harv_lidar", 0.035 * S, 0.05 * S, hv(0, -0.02, 0.2), "lamp", segments=8, group="upg_neutral")
+for dx in (-0.13, 0.13):
+    for dy in (-0.06, 0.12):
+        k.cyl(f"harv_wheel_{dx}_{dy}", 0.055 * S, 0.04 * S, hv(dx, dy, 0.02), "rubber", rot=(0, 90, 0),
+              segments=8, bevel=0.0, group="upg_neutral")
+k.pivot("upg_neutral", HV)
+
+# Vertueuse, irrigation goutte-à-goutte : un tuyau noir le long de chaque rang du potager, une cuve d'eau de pluie
+# derrière le hangar et une haie le long du champ de blé.
+for i in range(5):
+    y = 0.2 + i * 0.25 - 0.07
+    k.box(f"drip_{i}", (FX1 - FX0 - 0.1, 0.035, 0.035), ((FX0 + FX1) / 2, y, 0.1), "rubber", bevel=0.0,
+          group="upg_virtuous")
+k.box("drip_main", (0.035, 1.1, 0.035), (FX1 - 0.02, 0.62, 0.1), "rubber", bevel=0.0, group="upg_virtuous")
+# La cuve d'eau de pluie, devant à droite de la cour (visible de la caméra), alimente le réseau par un tuyau.
+TK = (1.32, -1.28)
+k.cyl("rain_tank", 0.12, 0.4, (TK[0], TK[1], 0.27), "water", segments=10, group="upg_virtuous")
+k.cyl("rain_tank_lid", 0.13, 0.04, (TK[0], TK[1], 0.49), "concrete_dark", segments=10, group="upg_virtuous")
+k.beam("rain_pipe", (TK[0] - 0.12, TK[1], 0.1), (FX1 + 0.02, -0.06, 0.1), 0.035, "rubber", bevel=0.0, group="upg_virtuous")
+k.beam("rain_pipe_up", (FX1 + 0.02, -0.06, 0.1), (FX1 - 0.02, 0.62, 0.1), 0.035, "rubber", bevel=0.0, group="upg_virtuous")
+for i in range(6):
+    k.sphere(f"hedge_{i}", 0.11, (FX0 + 0.12 + i * 0.28, -H + 0.12, 0.16), "leaves", segments=6, rings=4,
+             scale=(1.4, 0.8, 1), group="upg_virtuous")
+
+# Prédatrice, méga-bassine : un réservoir à ciel ouvert sur talus, bâche noire, clôture, pompe qui tire la nappe.
+BX0, BX1, BY0, BY1 = BASIN_X0 + 0.02, FX1 - 0.02, 0.08, H - 0.06
+BCX, BCY, BW_, BD_ = (BX0 + BX1) / 2, (BY0 + BY1) / 2, BX1 - BX0, BY1 - BY0
+k.box("basin_dike", (BW_, BD_, 0.16), (BCX, BCY, 0.13), "soil", bevel=0.02, taper=(0.9, 0.9), group="upg_predatory")
+k.box("basin_liner", (BW_ - 0.12, BD_ - 0.12, 0.03), (BCX, BCY, 0.2), "rubber", bevel=0.01, group="upg_predatory")
+k.box("basin_water", (BW_ - 0.22, BD_ - 0.22, 0.02), (BCX, BCY, 0.215), "water", bevel=0.0, group="upg_predatory")
+for i, (x, y) in enumerate([(BX0, BY0), (BX1, BY0), (BX0, BY1), (BX1, BY1)]):
+    k.box(f"basin_post_{i}", (0.04, 0.04, 0.22), (x, y, 0.29), "steel_edge", bevel=0.006, group="upg_predatory")
+for name, size, at in [("front", (BW_, 0.03, 0.03), (BCX, BY0, 0.36)), ("back", (BW_, 0.03, 0.03), (BCX, BY1, 0.36)),
+                       ("left", (0.03, BD_, 0.03), (BX0, BCY, 0.36)), ("right", (0.03, BD_, 0.03), (BX1, BCY, 0.36))]:
+    k.box(f"basin_fence_{name}", size, at, "steel_edge", bevel=0.0, group="upg_predatory")
+k.box("basin_pump", (0.16, 0.14, 0.14), (BX1 + 0.12, BY0 + 0.14, 0.15), "metal", bevel=0.012, group="upg_predatory")
+k.beam("basin_pump_pipe", (BX1 + 0.05, BY0 + 0.14, 0.18), (BX1 - 0.12, BY0 + 0.2, 0.24), 0.04, "metal_light",
+       group="upg_predatory")
+
+k.build(hide=("upg_",))

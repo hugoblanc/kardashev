@@ -57,4 +57,25 @@ k.box("mast_arm", (0.24, 0.03, 0.03), (MAST[0], MAST[1], 1.16), "metal", bevel=0
 for dx in (-0.12, 0.12):
     k.dome(f"mast_cup_{dx}", 0.04, (MAST[0] + dx, MAST[1], 1.16), "metal_light", segments=6, rings=2)
 
-k.build()
+# Améliorations (SolarModel.cs les montre quand le propriétaire les a achetées) -------------------------
+
+# Neutre, panneaux bifaciaux : un sol blanc réfléchissant sous chaque rangée renvoie la lumière sur leur face arrière.
+for r, y in enumerate(ROWS):
+    k.box(f"albedo_{r}", (X1 - X0 + 0.06, 0.64, 0.008), ((X0 + X1) / 2, y, 0.056), "paint_white", bevel=0.0, group="upg_neutral")
+
+# Vertueuse, recyclage : conteneur de collecte et palette de vieux panneaux démontés, au fond à droite.
+k.box("recycle_box", (0.52, 0.3, 0.28), (1.08, 1.1, 0.18), "concrete", bevel=0.014, group="upg_virtuous")
+k.box("recycle_band", (0.53, 0.31, 0.08), (1.08, 1.1, 0.24), "crop_green", bevel=0.0, group="upg_virtuous")
+k.box("recycle_pallet", (0.36, 0.3, 0.04), (0.98, 0.76, 0.06), "wood_light", bevel=0.006, group="upg_virtuous")
+for i in range(3):
+    k.box(f"recycle_panel_{i}", (0.32, 0.26, 0.03), (0.98, 0.76, 0.1 + i * 0.035), "solar" if i % 2 == 0 else "metal_light",
+          bevel=0.004, group="upg_virtuous")
+
+# Prédatrice, silicium au rabais : les panneaux bon marché cassent, un tas de dalles fendues jeté devant le poste.
+for i, (dx, dy, rz, tilt) in enumerate(((0, 0, 10, 8), (0.1, 0.06, -25, -12), (-0.08, 0.1, 40, 15), (0.04, -0.06, 70, 0))):
+    k.box(f"broken_{i}", (0.3, 0.22, 0.025), (1.05 + dx, -1.22 + dy, 0.08 + i * 0.03), "solar", bevel=0.004,
+          rot=(tilt, 0, rz), group="upg_predatory")
+k.box("broken_shard", (0.12, 0.08, 0.02), (0.82, -1.3, 0.06), "glass", bevel=0.0, rot=(0, 0, 30), group="upg_predatory")
+k.box("broken_frame", (0.34, 0.04, 0.04), (1.25, -1.05, 0.08), "metal", bevel=0.004, rot=(0, 0, -35), group="upg_predatory")
+
+k.build(hide=("upg_",))
