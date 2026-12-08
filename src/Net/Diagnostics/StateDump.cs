@@ -22,7 +22,7 @@ public static class StateDump
         var sb = new StringBuilder();
         Line(sb, $"tick={sim.Tick} hash={sim.ComputeHash():x16} climate={sim.ClimateNanoDeg} tier={sim.ClimateTier} over={sim.IsOver} winner={sim.WinningTeam} victory={sim.Victory} maxAge={sim.Setup.MaxAge}");
         foreach (var p in sim.Players)
-            Line(sb, $"player {p.Index} {p.Nation} team={p.Team} food={p.Food.Raw} materials={p.Materials.Raw} credits={p.Credits.Raw} " +
+            Line(sb, $"player {p.Index} {p.Nation} team={p.Team} food={p.Food.Raw} materials={p.Materials.Raw} credits={p.Credits.Raw} compute={p.Compute.Raw} advanced={p.AdvancedMaterials.Raw} mass={p.OrbitalMass.Raw} helium3={p.Helium3.Raw} " +
                      $"cohesion={p.Cohesion.Raw}/{p.CohesionTarget.Raw} riots={p.Rioting} {Grids(sim, p)} defeated={p.Defeated} " +
                      $"genius={p.GeniusGauge.Raw}:{p.GeniusHosted}@{p.GeniusHostedTick} launches={p.Launches} emitted={p.EmittedNanoDeg} " +
                      $"planetary={p.PlanetaryPath}:{p.PlanetarySpaceportId}:{p.PlanetaryTicksDone} planetaryDone={p.PlanetaryDone} maps={p.EnteredTheatres} gathered={p.TotalGathered.Raw} lost={p.UnitsLost} killed={p.UnitsKilled}");

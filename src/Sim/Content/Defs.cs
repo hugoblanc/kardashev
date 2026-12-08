@@ -3,21 +3,42 @@ using Kardashev.Sim.Math;
 
 namespace Kardashev.Sim.Content;
 
-public enum ResourceKind : byte { Food = 0, Materials = 1, Credits = 2 }
+/// <summary>
+/// Stocks of a player. The first three are age 1; the others come with age 2 (design-age2-planetaire.md, section 1)
+/// and are appended so that the age 1 values never move.
+/// </summary>
+public enum ResourceKind : byte { Food = 0, Materials = 1, Credits = 2, Compute = 3, AdvancedMaterials = 4, OrbitalMass = 5, Helium3 = 6 }
 
 /// <summary>Ship: warships of the orbit (age 2), outside the armor upgrades of the ground army.</summary>
 public enum ArmorClass : byte { Civilian, Infantry, Vehicle, Air, Siege, Building, Ship }
 
-/// <summary>Food, Materials, Credits. Energy is not a stock: it is a capacity in MW (see PlayerState).</summary>
-public readonly record struct Cost(int Food, int Materials, int Credits)
+/// <summary>
+/// An amount of every stock: a price, or a flow per minute (<see cref="BuildingDef.ConsumesPerMinute"/>).
+/// Energy is not a stock: it is a capacity in MW (see PlayerState). The age 2 stocks default to zero, so an
+/// age 1 price reads as before.
+/// </summary>
+public readonly record struct Cost(int Food, int Materials, int Credits,
+    int Compute = 0, int AdvancedMaterials = 0, int OrbitalMass = 0, int Helium3 = 0)
 {
     public static readonly Cost None = new(0, 0, 0);
+    /// <summary>Every stock, in display order.</summary>
+    public static readonly System.Collections.Generic.IReadOnlyList<ResourceKind> Kinds =
+        [ResourceKind.Food, ResourceKind.Materials, ResourceKind.Credits, ResourceKind.Compute, ResourceKind.AdvancedMaterials, ResourceKind.OrbitalMass, ResourceKind.Helium3];
+
     public int this[ResourceKind kind] => kind switch
     {
         ResourceKind.Food => Food,
         ResourceKind.Materials => Materials,
-        _ => Credits,
+        ResourceKind.Credits => Credits,
+        ResourceKind.Compute => Compute,
+        ResourceKind.AdvancedMaterials => AdvancedMaterials,
+        ResourceKind.OrbitalMass => OrbitalMass,
+        _ => Helium3,
     };
+
+    /// <summary>Each amount times <paramref name="percent"/> / 100, rounded down like every other scaled cost.</summary>
+    public Cost Percent(int percent) => new(Food * percent / 100, Materials * percent / 100, Credits * percent / 100,
+        Compute * percent / 100, AdvancedMaterials * percent / 100, OrbitalMass * percent / 100, Helium3 * percent / 100);
 }
 
 public readonly record struct DamageBonus(ArmorClass Against, int Percent);
@@ -106,6 +127,17 @@ public sealed class BuildingDef
     public string? RequiresTech { get; init; }
     /// <summary>Key of the theatre (map) where this building stands: builders of another map cannot raise it.</summary>
     public string Theatre { get; init; } = GameContent.GroundTheatre;
+    /// <summary>Age that unlocks it: an age 2 building needs the player's Planetary project done (PlayerState.Age).</summary>
+    public int Age { get; init; } = 1;
+    /// <summary>
+    /// Stocks used per minute while the building works: the inputs of a converter, or the fuel of a plant. Without
+    /// them it stands still (a converter) or gives <see cref="UnfueledEnergyPercent"/> of its MW (a plant).
+    /// </summary>
+    public Cost ConsumesPerMinute { get; init; }
+    /// <summary>Stocks made per minute while the building works and has its inputs, at the pace of its map's grid.</summary>
+    public Cost ProducesPerMinute { get; init; }
+    /// <summary>Share of its MW that a plant still gives without its fuel (<see cref="ConsumesPerMinute"/>), in percent.</summary>
+    public int UnfueledEnergyPercent { get; init; } = 100;
 
     public int Index { get; internal set; }
 }

@@ -20,7 +20,7 @@ public class OrbitTheatreTests
     private static (Simulation Sim, int Orbit) Orbit(int cargos = 2)
     {
         var sim = Simulation.CreateSandbox(2, 64);
-        foreach (var p in sim.Players) { p.Food = Fix.FromInt(2000); p.Materials = Fix.FromInt(2000); p.Credits = Fix.FromInt(2000); }
+        foreach (var p in sim.Players) p.Refund(SystemsTestUtil.Each(2000));
         return (sim, sim.SandboxAddOrbit(cargos));
     }
 
@@ -152,12 +152,12 @@ public class OrbitTheatreTests
         var cargo = sim.UnitsOf(0, "cargo").Single();
         var asteroid = sim.NearestNode(dock, "asteroid");
         Assert.Equal(orbit, asteroid.Theatre);
-        var before = sim.Players[0].Materials;
+        var before = sim.Players[0].AdvancedMaterials;
         int capacity = sim.UnitDef(cargo).CarryCapacity;
 
         sim.Step([Command.Interact(0, [cargo.Id], asteroid.Id)]);
         bool unloadedAtDock = false;
-        for (int t = 0; t < 120 * Second && sim.Players[0].Materials < before + Fix.FromInt(capacity); t++)
+        for (int t = 0; t < 120 * Second && sim.Players[0].AdvancedMaterials < before + Fix.FromInt(capacity); t++)
         {
             if (cargo.Order == OrderKind.ReturnCargo) unloadedAtDock = cargo.TargetId == dock.Id;
             sim.Step([]);
@@ -165,7 +165,7 @@ public class OrbitTheatreTests
             Assert.Equal(Terrain.Grass, sim.MapOf(cargo).GetTerrain(cargo.Position.TileX, cargo.Position.TileY));
         }
 
-        Assert.True(sim.Players[0].Materials >= before + Fix.FromInt(capacity), "a full load reached the stock");
+        Assert.True(sim.Players[0].AdvancedMaterials >= before + Fix.FromInt(capacity), "a full load of Advanced materials reached the stock");
         Assert.True(unloadedAtDock, "the load went to the Dock, the only drop-off of the orbit");
         Assert.True(asteroid.Amount < sim.NodeDef(asteroid).Amount);
     }
@@ -319,18 +319,18 @@ public class OrbitTheatreTests
         Assert.True(sim.CanBuildAt(0, orbit, dock, inZoneX, inZoneY));
         // A footprint that only touches the zone's last row is still refused.
         Assert.False(sim.CanBuildAt(1, orbit, dock, north.X + 4, north.Y + north.Height - 1));
-        var materials = sim.Players[1].Materials;
+        var mass = sim.Players[1].OrbitalMass;
 
         sim.Run(5, Command.Build(1, [intruder.Id], dock, inZoneX, inZoneY));
         Assert.Equal(2, sim.Entities.Count(e => e.Kind == EntityKind.Building && e.DefIndex == dock));
-        Assert.Equal(materials, sim.Players[1].Materials);
+        Assert.Equal(mass, sim.Players[1].OrbitalMass);
 
         // Outside both zones, the same cargo builds.
         int freeX = OrbitMapGenerator.L1X - 20, freeY = north.Y;
         sim.Run(5, Command.Build(1, [intruder.Id], dock, freeX, freeY));
         var site = sim.Entities.Single(e => e.Kind == EntityKind.Building && e.DefIndex == dock && !e.IsComplete);
         Assert.Equal((orbit, 1, freeX, freeY), (site.Theatre, site.Owner, site.TileX, site.TileY));
-        Assert.True(sim.Players[1].Materials < materials);
+        Assert.True(sim.Players[1].OrbitalMass < mass);
     }
 
     [Fact]

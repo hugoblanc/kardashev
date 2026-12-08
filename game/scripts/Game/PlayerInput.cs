@@ -616,8 +616,10 @@ public sealed partial class PlayerInput : Node
     {
         if (!b.IsComplete) return repairMode ? RepairHint : BuildHint;
         var def = _sim.BuildingDef(b);
-        int cost = (int)Math.Ceiling(def.Cost.Materials * (def.Hp - b.Hp) / (2.0 * def.Hp));
-        return cost > 0 ? $"{RepairHint} : {cost} matériaux" : RepairHint;
+        int Half(int amount) => (int)Math.Ceiling(amount * (def.Hp - b.Hp) / (2.0 * def.Hp));
+        // Age 2 buildings are repaired with Advanced materials (Simulation.UpdateRepair).
+        var cost = Ui.StockStyle.Flow(new Kardashev.Sim.Content.Cost(0, Half(def.Cost.Materials), 0, AdvancedMaterials: Half(def.Cost.AdvancedMaterials)));
+        return cost.Length > 0 ? $"{RepairHint} : {cost}" : RepairHint;
     }
 
     private void RepairAt(Vector2 screen, bool shift)

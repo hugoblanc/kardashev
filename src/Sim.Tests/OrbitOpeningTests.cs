@@ -46,7 +46,7 @@ public class OrbitOpeningTests
         int orbit = OrbitIndex(sim);
         Assert.Equal(2, sim.Theatres.Count);
         Assert.DoesNotContain(sim.Entities, e => e.Theatre == orbit && e.Owner >= 0);
-        var materials = sim.Players.Select(p => p.Materials).ToArray();
+        Assert.All(sim.Players, p => Assert.Equal(Fix.Zero, p.OrbitalMass));
 
         var events = sim.RunCollect(Minutes(4));
         Assert.False(sim.IsOver);
@@ -63,7 +63,11 @@ public class OrbitOpeningTests
             Assert.Single(events, e => e.Type == SimEventType.TheatreOpened && e.B == p && e.C == orbit && e.Theatre == orbit);
         }
         Assert.DoesNotContain(events, e => e.Type == SimEventType.MatchOver);
-        Assert.True(sim.Players[0].Materials > materials[0], "the opening gives a stock to start with");
+        // The opening gives a stock to start with: the 200 Orbital mass of the design.
+        var arrival = sim.Content.OrbitArrivalStock;
+        Assert.Equal(200, arrival.OrbitalMass);
+        Assert.All(sim.Players, p => Assert.Equal(Fix.FromInt(arrival.OrbitalMass), p.OrbitalMass));
+        Assert.All(sim.Players, p => Assert.Equal(Fix.FromInt(arrival.AdvancedMaterials), p.AdvancedMaterials));
 
         // Done is done: no second Dock, and the project cannot be launched again.
         var spaceport = Building(sim, 0, sim.Content.Rules.SpaceportKey);
@@ -238,7 +242,7 @@ public class OrbitOpeningTests
         // The Earth's deficit does not slow the Dock: a Cargo comes out on time.
         var cargo = sim.Content.Units[GameContent.CargoKey];
         var dock = Dock(sim, 0);
-        sim.Give(0, 1000, 1000, 1000);
+        sim.Give(0, Each(1000));
         var events = sim.RunCollect(cargo.TrainTicks + 1, Command.Train(0, dock.Id, cargo.Index));
         Assert.Contains(events, e => e.Type == SimEventType.UnitTrained && e.Theatre == orbit);
 
@@ -247,7 +251,7 @@ public class OrbitOpeningTests
         int o = fullEarth.SandboxAddOrbit(cargos: 0);
         for (int i = 0; i < 20; i++) fullEarth.SandboxSpawnUnit("worker", 0, new FixVec2(Fix.FromInt(10), Fix.FromInt(10)));
         fullEarth.Run(1);
-        fullEarth.Give(0, 1000, 1000, 1000);
+        fullEarth.Give(0, Each(1000));
         Assert.True(fullEarth.Players[0].PopUsed >= fullEarth.Players[0].PopCap);
         var ev = fullEarth.RunCollect(cargo.TrainTicks + 2, Command.Train(0, Dock(fullEarth, 0).Id, cargo.Index));
         Assert.Contains(ev, e => e.Type == SimEventType.UnitTrained && e.Theatre == o);
@@ -267,22 +271,24 @@ public class OrbitOpeningTests
         int orbit = OrbitIndex(sim);
         var pad = sim.Place(0, GameContent.LaunchPadKey);
         var module = sim.Content.Units["station_module"];
-        sim.Give(0, 0, 5000, 5000);
+        sim.Give(0, Each(5000));
 
         // While the Dock stands, the Module is refused and nothing is paid.
         Assert.Equal("Vous tenez déjà l'orbite", sim.DeliveryBlocker(0, module));
-        var materials = sim.Players[0].Materials;
+        // The Pas de tir turns Advanced materials into as much Orbital mass every tick: their sum only moves when paying.
+        Fix Launchable() => sim.Players[0].OrbitalMass + sim.Players[0].AdvancedMaterials;
+        var mass = Launchable();
         sim.RunCollect(1, Command.Train(0, pad.Id, module.Index));
         Assert.Empty(pad.ProductionQueue);
-        Assert.Equal(materials, sim.Players[0].Materials);
+        Assert.Equal(mass, Launchable());
 
         sim.RunCollect(2, Command.Delete(0, [Dock(sim, 0).Id]));
         Assert.False(sim.Players[0].InTheatre(orbit));
         Assert.Null(sim.DeliveryBlocker(0, module));
-        materials = sim.Players[0].Materials;
+        mass = Launchable();
         sim.RunCollect(1, Command.Train(0, pad.Id, module.Index), Command.Train(0, pad.Id, module.Index));
         Assert.Single(pad.ProductionQueue); // one return at a time
-        Assert.Equal(materials - Fix.FromInt(module.Cost.Materials), sim.Players[0].Materials);
+        Assert.Equal(mass - Fix.FromInt(module.Cost.OrbitalMass + module.Cost.AdvancedMaterials), Launchable());
 
         var events = sim.RunCollect(module.TrainTicks + Seconds(2));
         Assert.True(sim.Players[0].InTheatre(orbit));
@@ -305,7 +311,7 @@ public class OrbitOpeningTests
         var capsule = sim.Content.Units["return_capsule"];
         var hq = sim.Hq(0);
         (int X, int Y) start = (hq.TileX, hq.TileY);
-        sim.Give(0, 0, 5000, 5000);
+        sim.Give(0, Each(5000));
         Assert.Equal("Vous tenez déjà la Terre", sim.DeliveryBlocker(0, capsule));
 
         sim.RunCollect(2, Command.Delete(0, [hq.Id]));
@@ -333,7 +339,7 @@ public class OrbitOpeningTests
         var sim = Orbit();
         var hq = sim.Hq(0);
         (int X, int Y) start = (hq.TileX, hq.TileY);
-        sim.Give(0, 0, 5000, 5000);
+        sim.Give(0, Each(5000));
         sim.RunCollect(2, Command.Delete(0, [hq.Id]));
         // The enemy has built where the capsule would land.
         var squatter = sim.SpawnBuilding(sim.Content.Buildings.IndexOf("housing"), 1, start.X, start.Y, complete: true, Simulation.Ground);
@@ -401,14 +407,16 @@ public class OrbitOpeningTests
         for (int y = sy - 30; y <= sy + 30; y += 2)
             for (int x = sx - 30; x <= sx + 30; x += 2)
                 if (map.CanPlace(x, y, 2)) sim.SpawnBuilding(house, 1, x, y, complete: true, Simulation.Ground);
-        sim.Give(0, 0, 5000, 5000);
+        sim.Give(0, Each(5000));
         var capsule = sim.Content.Units["return_capsule"];
-        var materials = sim.Players[0].Materials;
+        var before = sim.Players[0];
+        var (advanced, helium) = (before.AdvancedMaterials, before.Helium3);
 
         var events = sim.RunCollect(capsule.TrainTicks + Seconds(2), Command.Train(0, Dock(sim, 0).Id, capsule.Index));
         Assert.Single(events, e => e.Type == SimEventType.DeliveryFailed && e.B == 0 && e.C == capsule.Index);
         Assert.False(sim.Players[0].InTheatre(Simulation.Ground));
-        Assert.Equal(materials, sim.Players[0].Materials);
+        Assert.Equal(advanced, sim.Players[0].AdvancedMaterials);
+        Assert.Equal(helium, sim.Players[0].Helium3);
     }
 
     [Fact]
@@ -444,8 +452,8 @@ public class OrbitOpeningTests
         {
             var sim = Orbit(seed: 11);
             var pad = sim.Place(0, GameContent.LaunchPadKey);
-            sim.Give(0, 0, 5000, 5000);
-            sim.Give(1, 0, 5000, 5000);
+            sim.Give(0, Each(5000));
+            sim.Give(1, Each(5000));
             sim.RunCollect(2, Command.Delete(0, [Dock(sim, 0).Id]), Command.Delete(1, [sim.Hq(1).Id]));
             sim.RunCollect(Minutes(2) + Seconds(5),
                 Command.Train(0, pad.Id, sim.Content.Units.IndexOf("station_module")),

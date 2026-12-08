@@ -63,7 +63,7 @@ public class StateHashCoverageTests
     }
 
     // Only hashed in a match with several maps, so that an age 1 match keeps its hashes.
-    private static readonly string[] HashedBeyondAge1 = ["EnteredTheatres", "PlanetaryDone"];
+    private static readonly string[] HashedBeyondAge1 = ["EnteredTheatres", "PlanetaryDone", "Compute", "AdvancedMaterials", "OrbitalMass", "Helium3"];
 
     [Theory]
     [InlineData(1)]

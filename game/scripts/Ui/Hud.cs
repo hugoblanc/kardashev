@@ -305,6 +305,7 @@ public sealed partial class Hud : Control
         _food.Text = me.Food.ToIntFloor().ToString();
         _materials.Text = me.Materials.ToIntFloor().ToString();
         _credits.Text = me.Credits.ToIntFloor().ToString();
+        UpdateAge2Stocks(me);
         _pop.Text = $"{me.PopUsed} / {me.PopCap}";
         _pop.AddThemeColorOverride("font_color", me.PopUsed >= me.PopCap ? UiTheme.Warning : UiTheme.Text);
         _energy.Text = $"{me.EnergyProduced} / {me.EnergyConsumed} MW";
@@ -631,6 +632,7 @@ public sealed partial class Hud : Control
             {
                 var d = def;
                 if (d.Theatre != _sim.Theatres[_input.Theatre].Def.Key) continue;
+                if (!OnBuildPage(d)) continue;
                 if (!CommandGrid.SlotOf.TryGetValue(d.Key, out int slot) || grid[slot] != null) continue;
                 var cost = _sim.BuildingCost(_player, d);
                 grid[slot] = new CommandButton(_icons.Get(d.Key, _player), "", slot, ShortCost(cost), BuildTooltip(d, slot), _ => _input.StartBuild(d.Index))
@@ -638,6 +640,7 @@ public sealed partial class Hud : Control
                     Blocker = () => !_sim.MeetsRequirements(_player, d) ? MissingRequirement(d) : !me.CanAfford(cost) ? "Ressources insuffisantes" : null,
                 };
             }
+        if (hasBuilder) AddBuildPageButton(grid);
 
         // One building, or several of the same type (Ctrl + clic): production goes to the shortest queue.
         var buildings = list.Where(e => e.Kind == EntityKind.Building).ToList();
@@ -702,9 +705,8 @@ public sealed partial class Hud : Control
     private static string ShortCost(Cost c)
     {
         var parts = new List<string>();
-        if (c.Food > 0) parts.Add($"[color=#{UiTheme.Food.ToHtml(false)}]{c.Food}[/color]");
-        if (c.Materials > 0) parts.Add($"[color=#{UiTheme.Materials.ToHtml(false)}]{c.Materials}[/color]");
-        if (c.Credits > 0) parts.Add($"[color=#{UiTheme.Credits.ToHtml(false)}]{c.Credits}[/color]");
+        foreach (var k in Cost.Kinds)
+            if (c[k] > 0) parts.Add($"[color=#{StockStyle.Color(k).ToHtml(false)}]{c[k]}[/color]");
         return string.Join(" ", parts);
     }
 
@@ -720,6 +722,7 @@ public sealed partial class Hud : Control
         if (d.FuelCentiPerSecond > 0) sb.Append($"Combustible : -{Texts.Number(d.FuelCentiPerSecond / 100.0)} Crédit/s\n");
         if (d.PopProvided > 0) sb.Append($"Population : +{d.PopProvided}\n");
         if (d.EmissionsMilliDegPerMinute > 0) sb.Append("Émet du CO2 : réchauffe le climat\n");
+        if (d.ProducesPerMinute != Cost.None || d.ConsumesPerMinute != Cost.None) sb.Append(Age2FlowText(d)).Append('\n');
         var reqs = d.RequiresBuildings.Select(k => _sim.Content.Buildings[k].Name).ToList();
         if (d.RequiresTech != null) reqs.Add("technologie " + _sim.Content.Techs[d.RequiresTech].Name);
         if (reqs.Count > 0) sb.Append("Nécessite : ").Append(string.Join(", ", reqs)).Append('\n');

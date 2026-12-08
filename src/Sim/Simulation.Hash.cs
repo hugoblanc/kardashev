@@ -23,13 +23,19 @@ public sealed partial class Simulation
         foreach (var p in _players)
         {
             HashPlayer(ref h, p);
-            if (theatres) { h.Add(p.EnteredTheatres); h.Add(p.PlanetaryDone); }
+            if (theatres)
+            {
+                h.Add(p.EnteredTheatres); h.Add(p.PlanetaryDone);
+                h.Add(p.Compute); h.Add(p.AdvancedMaterials); h.Add(p.OrbitalMass); h.Add(p.Helium3);
+            }
         }
         h.Add(_entities.Count);
         foreach (var e in _entities)
         {
             HashEntity(ref h, e);
-            if (theatres) { h.Add(e.Theatre); h.Add(e.ShieldUntilTick); }
+            if (!theatres) continue;
+            h.Add(e.Theatre); h.Add(e.ShieldUntilTick);
+            foreach (var c in e.ResearchPaid) { h.Add(c.Compute); h.Add(c.AdvancedMaterials); h.Add(c.OrbitalMass); h.Add(c.Helium3); }
         }
         return h.Value;
     }
