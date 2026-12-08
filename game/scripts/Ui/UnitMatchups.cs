@@ -20,9 +20,11 @@ public static class UnitMatchups
         if (u.Damage <= 0) return "";
         var units = content.Units.All.Where(d => d.Theatre == u.Theatre && d.Delivers == Delivery.None && d.Speed.Raw > 0).ToList();
         var strong = Names(units, u.Bonuses.Where(b => b.Percent > 0).Select(b => b.Against));
+        // A unit it hunts is not also listed as a threat: the anti-air battery beats the drones that have a bonus on vehicles.
         var weak = units.Where(d => d.Key != u.Key && d.Damage > 0 && !d.CanGather && d.Bonuses.Any(b => b.Against == u.Armor && b.Percent > 0))
-                        .Select(d => d.Name).ToList();
-        var poor = Names(units, u.Bonuses.Where(b => b.Percent <= HeavyMalus && b.Against != ArmorClass.Civilian).Select(b => b.Against));
+                        .Select(d => d.Name).Where(n => !strong.Contains(n)).ToList();
+        var poor = Names(units, u.Bonuses.Where(b => b.Percent <= HeavyMalus && b.Against != ArmorClass.Civilian).Select(b => b.Against))
+                        .Where(n => n != u.Name).ToList();
         var sb = new StringBuilder();
         if (strong.Count > 0) sb.Append("Fort contre : ").Append(string.Join(", ", strong)).Append('\n');
         if (weak.Count > 0) sb.Append("Faible contre : ").Append(string.Join(", ", weak)).Append('\n');

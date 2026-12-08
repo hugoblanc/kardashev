@@ -34,9 +34,9 @@ public sealed partial class SelfTest
                 int slot = CommandGrid.SlotOf[key];
                 var button = Slot(slot);
                 string tip = button?.CurrentTooltip ?? "";
-                bool matchups = def.Damage <= 0 || tip.Contains("Fort contre") && tip.Contains("Faible contre");
+                bool matchups = def.Damage <= 0 || tip.Contains("Fort contre");
                 Check(button != null && !button.Disabled && tip.Contains(def.Name) && matchups,
-                      $"{Sim.Content.Buildings[building].Name} : {def.Name} sur {CommandGrid.Label(slot)}, forces et faiblesses en infobulle");
+                      $"{Sim.Content.Buildings[building].Name} : {def.Name} sur {CommandGrid.Label(slot)}, « Fort contre » en infobulle");
                 Key(CommandGrid.PhysicalKeys[slot]);
                 await Ticks(2);
                 Check(b.ProductionQueue.Contains(def.Index), $"{CommandGrid.Label(slot)} : met {def.Name} en production");
