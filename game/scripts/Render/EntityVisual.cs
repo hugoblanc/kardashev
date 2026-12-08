@@ -192,6 +192,17 @@ public sealed class EntityVisual
         if (e.Owner >= 0 && sim.Players[e.Owner].PetalId == e.Id) s.Producing = true;
         if (_scaffold != null) _scaffold.Visible = !e.IsComplete;
         s.Upgrades = UpgradesOf(sim, e.Owner, Key);
+        if (def.Damage > 0) AimBuilding(sim, e, ref s);
+    }
+
+    /// <summary>A building that shoots (the orbit's defence platform) turns its turret toward its last target.</summary>
+    private static void AimBuilding(Simulation sim, Entity e, ref ModelState s)
+    {
+        s.SinceShot = (float)(sim.Tick - e.LastAttackTick) / Simulation.TicksPerSecond;
+        if (sim.Tick - e.LastAttackTick >= 40 || sim.Get(e.LastAttackTargetId) is not { } foe) return;
+        var d = foe.Position - e.Position;
+        s.Aiming = true;
+        s.AimYaw = Mathf.Atan2(-SimBridge.ToFloat(d.Y), SimBridge.ToFloat(d.X));
     }
 
     private static readonly System.Collections.Generic.Dictionary<string, (int Tech, UpgradeMarks Mark)[]> UpgradeTechs = new();

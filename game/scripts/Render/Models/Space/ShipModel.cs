@@ -3,7 +3,7 @@ using static Kardashev.Client.Render.Models.ModelKit;
 
 namespace Kardashev.Client.Render.Models;
 
-public enum ShipShape { Cargo, Fighter, Frigate }
+public enum ShipShape { Cargo, Fighter, Frigate, Torpedo }
 
 /// <summary>A ship: a hull in metal, a stripe in the owner's colour, a glowing engine at the back; it bobs in place.</summary>
 public sealed class ShipModel : Model
@@ -29,6 +29,13 @@ public sealed class ShipModel : Model
                 Box(_body, new Vector3(1.1f, 0.26f, 0.34f), new Vector3(0, 0.15f, 0), hull);
                 Box(_body, new Vector3(0.5f, 0.14f, 0.38f), new Vector3(-0.1f, 0.34f, 0), Team(owner));
                 Cyl(_body, 0.04f, 0.04f, 0.5f, new Vector3(0.6f, 0.2f, 0), OrbitModels.Dark).RotationDegrees = new Vector3(0, 0, 90);
+                break;
+            case ShipShape.Torpedo:
+                // Provisional (lot 9 waits for Hugo): a long hull with a launch tube on each side.
+                Box(_body, new Vector3(0.95f, 0.2f, 0.26f), new Vector3(0, 0.14f, 0), hull);
+                Box(_body, new Vector3(0.36f, 0.12f, 0.3f), new Vector3(-0.2f, 0.29f, 0), Team(owner));
+                Cyl(_body, 0.06f, 0.06f, 0.7f, new Vector3(0.1f, 0.14f, 0.2f), OrbitModels.Dark).RotationDegrees = new Vector3(0, 0, 90);
+                Cyl(_body, 0.06f, 0.06f, 0.7f, new Vector3(0.1f, 0.14f, -0.2f), OrbitModels.Dark).RotationDegrees = new Vector3(0, 0, 90);
                 break;
         }
         Sphere(_body, shape == ShipShape.Frigate ? 0.13f : 0.09f, new Vector3(shape == ShipShape.Frigate ? -0.57f : -0.38f, 0.17f, 0), TeamGlow(owner), 8, 4);

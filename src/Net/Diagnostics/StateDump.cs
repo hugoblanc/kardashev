@@ -32,6 +32,8 @@ public static class StateDump
                      $"carry={e.CarryKind}:{e.CarryAmount.Raw} gather={e.GatherTargetId} amount={e.Amount} " +
                      $"complete={e.IsComplete} build={e.BuildProgress.Raw} prod={e.ProductionProgress.Raw} queue=[{string.Join(",", e.ProductionQueue)}] " +
                      $"research=[{string.Join(",", e.ResearchQueue)}]:{e.ResearchProgress.Raw} paid=[{string.Join(",", e.ResearchPaid)}] rally=({e.RallyPoint?.X.Raw},{e.RallyPoint?.Y.Raw}) strike={e.StrikeUntilTick} shield={e.ShieldUntilTick}");
+        foreach (var d in sim.Debris)
+            Line(sb, $"debris #{d.Id} theatre={d.Theatre} pos=({d.Position.X.Raw},{d.Position.Y.Raw}) mass={d.Mass} born={d.BornTick} expires={d.ExpiresTick}");
         return sb.ToString();
     }
 

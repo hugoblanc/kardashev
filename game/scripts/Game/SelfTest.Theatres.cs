@@ -122,7 +122,11 @@ public sealed partial class SelfTest
         Check(fleet.All(u => _match.World.Visuals.TryGetValue(u.Id, out var v) && new Vector2(v.Root.Position.X, v.Root.Position.Z).DistanceTo(new Vector2(SimBridge.ToWorld(u.Position).X, SimBridge.ToWorld(u.Position).Z)) < 0.6f),
               $"retour : les modèles de l'{name} ont rattrapé la simulation");
         Check(_sent.Count > 0 && _sent.All(SingleTheatre), $"aucun ordre envoyé ne mélange deux cartes ({_sent.Count} ordres)");
-        if (space) await OrbitContent(other);
+        if (space)
+        {
+            await OrbitContent(other);
+            await OrbitWar(other);
+        }
     }
 
     /// <summary>
@@ -143,7 +147,7 @@ public sealed partial class SelfTest
         In.CancelMode();
         Slot(Kardashev.Client.Ui.CommandGrid.SlotOf["farm"])?.OnUse(false);
         Check(dockOffered && In.BuildDef < 0 && Hud.Buttons.Count(b => b.Slot >= 0 && b.Slot < Kardashev.Client.Ui.CommandGrid.OrdersRow) == OrbitBuildings() && Slot(0) != null,
-              "orbite : le Cargo propose le Dock, sur la première touche, et aucun bâtiment de la Terre");
+              "orbite : le Cargo propose le Dock, sur la première touche, la Plateforme et le Pétale, sans bâtiment de la Terre");
         In.CancelMode();
 
         // A Cargo of ours on the edge of the enemy start zone: the tiles on both sides are seen and free, yet the ghost

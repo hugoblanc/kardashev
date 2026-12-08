@@ -38,6 +38,12 @@ public sealed partial class Simulation
             h.Add(e.Theatre); h.Add(e.ShieldUntilTick);
             foreach (var c in e.ResearchPaid) { h.Add(c.Compute); h.Add(c.AdvancedMaterials); h.Add(c.OrbitalMass); h.Add(c.Helium3); }
         }
+        // Only orbital losses leave debris: an age 1 match never has any, and keeps its hash.
+        if (_debris.Count > 0)
+        {
+            h.Add(_debris.Count);
+            foreach (var d in _debris) { h.Add(d.Id); h.Add(d.Theatre); h.Add(d.Position); h.Add(d.Mass); h.Add(d.BornTick); h.Add(d.ExpiresTick); }
+        }
         return h.Value;
     }
 

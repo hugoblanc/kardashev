@@ -181,6 +181,7 @@ public sealed partial class Simulation
             if (e.Alive && e.Kind == EntityKind.Unit) UpdateUnit(e);
         }
         SeparateUnits();
+        UpdateDebris();
         UpdateClimate();
         UpdateSystems();
         CleanupDead();
