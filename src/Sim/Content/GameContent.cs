@@ -10,6 +10,7 @@ namespace Kardashev.Sim.Content;
 public sealed partial class GameContent
 {
     public const int TicksPerSecond = 20;
+    public const string WorkerKey = "worker";
 
     public Registry<UnitDef> Units { get; } = new();
     public Registry<BuildingDef> Buildings { get; } = new();
@@ -34,7 +35,7 @@ public sealed partial class GameContent
         // Units -------------------------------------------------------------------------
         c.Add(new UnitDef
         {
-            Key = "worker", Name = "Ouvrier", Cost = new(50, 0, 0), Hp = 30, Armor = ArmorClass.Civilian,
+            Key = WorkerKey, Name = "Ouvrier", Cost = new(50, 0, 0), Hp = 30, Armor = ArmorClass.Civilian,
             Speed = TilesPerSecond(220), Damage = 2, Range = Fix.Cents(60), AttackCooldownTicks = 30,
             CanGather = true, CanBuild = true, TrainTicks = Seconds(13), SightTiles = 6,
         });

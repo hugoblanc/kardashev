@@ -64,6 +64,8 @@ public class StateHashCoverageTests
 
     // Only hashed in a match with several maps, so that an age 1 match keeps its hashes.
     private static readonly string[] HashedBeyondAge1 = ["EnteredTheatres", "PlanetaryDone", "Compute", "AdvancedMaterials", "OrbitalMass", "Helium3", "PetalId", "PetalTicksDone"];
+    // Only hashed in a match that reaches the solar system, so that an age 2 match keeps its hashes (checked from lot 4 of plan-technique-age3.md).
+    private static readonly string[] HashedFromAge3 = ["Flux", "PetalDone"];
 
     [Theory]
     [InlineData(1)]
@@ -73,7 +75,7 @@ public class StateHashCoverageTests
         var failures = new List<string>();
         foreach (var f in StateFields(typeof(PlayerState)))
         {
-            if (NotHashedPlayer.ContainsKey(Name(f)) || maxAge == 1 && HashedBeyondAge1.Contains(Name(f))) continue;
+            if (NotHashedPlayer.ContainsKey(Name(f)) || maxAge == 1 && HashedBeyondAge1.Contains(Name(f)) || maxAge < 3 && HashedFromAge3.Contains(Name(f))) continue;
             var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = maxAge });
             Check(sim, sim.Players[1], f, failures);
         }

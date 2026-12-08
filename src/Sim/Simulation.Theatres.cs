@@ -25,19 +25,37 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// Adds the orbit map with its resources. Setup only, like every theatre: nothing in it draws from the
-    /// match's random generator. Opening it to a player (its Dock, lot 4) is <see cref="SpawnStartAnchor"/>.
+    /// Adds a map beyond the Earth with its resources, laid out by its generator. Setup only, like every theatre:
+    /// no generator draws from the match's random generator. Opening it to a player is <see cref="OpenTheatre"/>.
     /// </summary>
-    internal Theatre AddOrbitTheatre()
+    internal Theatre AddTheatreFor(TheatreDef def)
     {
-        if (TheatreIndex(GameContent.OrbitTheatre) >= 0) throw new System.InvalidOperationException("The match already has its orbit.");
+        if (TheatreIndex(def.Key) >= 0) throw new System.InvalidOperationException($"The match already has its {def.Key} theatre.");
         var teams = new List<int>();
         foreach (var p in _players) teams.Add(p.Team);
-        var layout = OrbitMapGenerator.Generate(teams);
-        var theatre = AddTheatre(Content.Theatres[GameContent.OrbitTheatre], layout.Map, layout);
+        var layout = def.Generator switch
+        {
+            TheatreGenerator.Orbit => OrbitMapGenerator.Generate(teams),
+            _ => throw new System.NotSupportedException($"No generator for the {def.Key} theatre ({def.Generator})."),
+        };
+        var theatre = AddTheatre(def, layout.Map, layout);
         foreach (var node in layout.Nodes)
             SpawnNode(Content.Nodes.IndexOf(node.NodeKey), node.X, node.Y, theatre.Index);
         return theatre;
+    }
+
+    /// <summary>
+    /// The highest age among the maps of the match: its <see cref="MatchSetup.MaxAge"/> in a real match (Create adds every
+    /// map up to it), the maps added in a sandbox. The state of a later age stays out of the hash below it.
+    /// </summary>
+    public int TopAge
+    {
+        get
+        {
+            int age = MatchSetup.FirstAge;
+            foreach (var t in _theatres) age = System.Math.Max(age, t.Def.Age);
+            return age;
+        }
     }
 
     /// <summary>The theatre's anchor building, complete, in the player's start zone: on its anchor tile, or the nearest free spot.</summary>
@@ -54,17 +72,21 @@ public sealed partial class Simulation
     // Holding maps (section 3.8) ---------------------------------------------------------------------
 
     /// <summary>
-    /// The Planetary project is done in a match beyond age 1: the player's Dock appears in its start zone of the
-    /// orbit with a few Cargos and a stock to start with (<see cref="GameContent.OrbitArrivalStock"/>).
+    /// The gate of this map is passed (the Planetary project for the orbit): the player's anchor appears in its start
+    /// zone, with the arrival units and stock of the map (<see cref="TheatreDef.ArrivalUnit"/>, <see cref="TheatreDef.ArrivalStock"/>).
     /// </summary>
-    private void OpenOrbit(PlayerState p, List<SimEvent> events)
+    private void OpenTheatre(PlayerState p, string key, List<SimEvent> events)
     {
-        var orbit = _theatres[TheatreIndex(GameContent.OrbitTheatre)];
-        var dock = SpawnStartAnchor(p.Index, orbit);
-        var cargo = Content.Units.IndexOf(GameContent.CargoKey);
-        for (int i = 0; i < Content.OrbitArrivalCargos; i++) SpawnUnitNear(cargo, p.Index, dock);
-        p.Refund(Content.OrbitArrivalStock);
-        EnterTheatre(p, dock, events);
+        var theatre = _theatres[TheatreIndex(key)];
+        var anchor = SpawnStartAnchor(p.Index, theatre);
+        var def = theatre.Def;
+        if (def.ArrivalUnit != null)
+        {
+            int unit = Content.Units.IndexOf(def.ArrivalUnit);
+            for (int i = 0; i < def.ArrivalUnitCount; i++) SpawnUnitNear(unit, p.Index, anchor);
+        }
+        p.Refund(def.ArrivalStock);
+        EnterTheatre(p, anchor, events);
     }
 
     private void EnterTheatre(PlayerState p, Entity anchor, List<SimEvent> events)
@@ -90,25 +112,54 @@ public sealed partial class Simulation
 
     // Productions that arrive on another map (section 3.7) ----------------------------------------------
 
+    /// <summary>How a return lands on its map.</summary>
+    private enum Arrival : byte
+    {
+        /// <summary>The map's anchor, complete, in the player's start zone (the Station module's Dock).</summary>
+        Anchor,
+        /// <summary>A site of the map's anchor and a few workers on the player's first Earth start (the Return capsule).</summary>
+        GroundSite,
+    }
+
+    /// <summary>Each return: the map it lands on, how, and what the blocker says when the player already holds that map.</summary>
+    private static readonly (Delivery Kind, string Theatre, Arrival Form, string AlreadyHeld)[] Deliveries =
+    [
+        (Delivery.StationModule, GameContent.OrbitTheatre, Arrival.Anchor, "Vous tenez déjà l'orbite"),
+        (Delivery.ReturnCapsule, GameContent.GroundTheatre, Arrival.GroundSite, "Vous tenez déjà la Terre"),
+    ];
+
+    private static (Delivery Kind, string Theatre, Arrival Form, string AlreadyHeld) DeliveryOf(UnitDef unit)
+    {
+        foreach (var d in Deliveries)
+            if (d.Kind == unit.Delivers) return d;
+        throw new System.InvalidOperationException($"No arrival for the return {unit.Key} ({unit.Delivers}).");
+    }
+
+    /// <summary>
+    /// The age a return needs: the one that opens the later of its two maps (the Capsule from the orbit to the Earth
+    /// needs age 2, as the Module from the Earth to the orbit).
+    /// </summary>
+    private int DeliveryAge(UnitDef unit) =>
+        System.Math.Max(Content.Theatres[unit.Theatre].Age, Content.Theatres[DeliveryOf(unit).Theatre].Age);
+
+    /// <summary>The gate that gives this age, for a blocker (French).</summary>
+    public static string AgeRequirement(int age) => age <= 2 ? "Projet planétaire achevé requis" : "Premier Pétale achevé requis";
+
     /// <summary>Why this return cannot be produced now, or null when it can (null too for an ordinary unit).</summary>
     public string? DeliveryBlocker(int player, UnitDef unit)
     {
         if (unit.Delivers == Delivery.None) return null;
         var p = _players[player];
-        if (!p.PlanetaryDone) return "Projet planétaire achevé requis";
+        int age = DeliveryAge(unit);
+        if (p.Age < age) return AgeRequirement(age);
         int target = DeliveryTheatre(unit);
         if (target < 0) return "Carte absente de cette partie";
-        if (p.InTheatre(target)) return unit.Delivers == Delivery.StationModule ? "Vous tenez déjà l'orbite" : "Vous tenez déjà la Terre";
+        if (p.InTheatre(target)) return DeliveryOf(unit).AlreadyHeld;
         if (IsTraining(player, unit.Index)) return "Déjà en production";
         return null;
     }
 
-    private int DeliveryTheatre(UnitDef unit) => unit.Delivers switch
-    {
-        Delivery.StationModule => TheatreIndex(GameContent.OrbitTheatre),
-        Delivery.ReturnCapsule => Ground,
-        _ => -1,
-    };
+    private int DeliveryTheatre(UnitDef unit) => TheatreIndex(DeliveryOf(unit).Theatre);
 
     private bool IsTraining(int player, int unitDef)
     {
@@ -119,7 +170,7 @@ public sealed partial class Simulation
 
     /// <summary>
     /// A Station module becomes a Dock in the player's orbital start zone; a Return capsule becomes a Centre de
-    /// gouvernement site with workers on the player's Earth start. No room to land (or the player already back
+    /// gouvernement site with workers on the player's Earth start (<see cref="Deliveries"/>). No room to land (or the player already back
     /// there, which the blocker forbids): the price is given back.
     /// </summary>
     private void Deliver(Entity from, PlayerState p, UnitDef unit)
@@ -127,7 +178,7 @@ public sealed partial class Simulation
         int target = DeliveryTheatre(unit);
         Entity? anchor = null;
         if (target >= 0 && !p.InTheatre(target))
-            anchor = unit.Delivers == Delivery.StationModule ? LandModule(p, _theatres[target]) : LandCapsule(p);
+            anchor = DeliveryOf(unit).Form == Arrival.Anchor ? LandAnchor(p, _theatres[target]) : LandCapsule(p);
         if (anchor == null)
         {
             p.Refund(unit.Cost);
@@ -138,11 +189,11 @@ public sealed partial class Simulation
         EnterTheatre(p, anchor, _events);
     }
 
-    private Entity? LandModule(PlayerState p, Theatre orbit)
+    private Entity? LandAnchor(PlayerState p, Theatre theatre)
     {
-        var zone = orbit.StartZones[p.Index];
-        var spot = FindSite(p.Index, orbit.Index, orbit.AnchorDef, zone.AnchorX, zone.AnchorY);
-        return spot is { } s ? SpawnBuilding(orbit.AnchorDef, p.Index, s.X, s.Y, complete: true, orbit.Index) : null;
+        var zone = theatre.StartZones[p.Index];
+        var spot = FindSite(p.Index, theatre.Index, theatre.AnchorDef, zone.AnchorX, zone.AnchorY);
+        return spot is { } s ? SpawnBuilding(theatre.AnchorDef, p.Index, s.X, s.Y, complete: true, theatre.Index) : null;
     }
 
     private Entity? LandCapsule(PlayerState p)
@@ -151,7 +202,7 @@ public sealed partial class Simulation
         var (x, y) = _groundStarts[p.Index];
         if (FindSite(p.Index, Ground, earth.AnchorDef, x, y) is not { } spot) return null;
         var site = SpawnBuilding(earth.AnchorDef, p.Index, spot.X, spot.Y, complete: false, Ground);
-        var worker = Content.Units.IndexOf("worker");
+        var worker = Content.Units.IndexOf(GameContent.WorkerKey);
         for (int i = 0; i < Content.CapsuleWorkers; i++) AssignInteraction(SpawnUnitNear(worker, p.Index, site), site);
         return site;
     }

@@ -102,7 +102,7 @@ public class OrbitNetTests
         var script = new ReturnsScript(0);
         // And an arrival in orbit rich enough in age 2 stocks for the Pas de tir and both returns, without an economy to run.
         var content = GameContent.CreateDefault();
-        typeof(GameContent).GetProperty(nameof(GameContent.OrbitArrivalStock))!.SetValue(content, new Cost(0, 0, 0, 0, 5000, 5000, 5000));
+        typeof(TheatreDef).GetProperty(nameof(TheatreDef.ArrivalStock))!.SetValue(content.Theatres[GameContent.OrbitTheatre], new Cost(0, 0, 0, 0, 5000, 5000, 5000));
         var peers = NetHarness.Connect(net, match, bot: p => p == 0 ? script : new Idle(p), content: content);
         var recorder = ReplayRecorder.Attach(peers[1].Session, content);
 

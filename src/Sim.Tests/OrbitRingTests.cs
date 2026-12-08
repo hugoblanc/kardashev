@@ -220,7 +220,7 @@ public class OrbitRingTests
             var dock = Dock(sim, p);
             var zone = sim.Theatres[orbit].StartZones[p];
             Assert.Equal((zone.AnchorX, zone.AnchorY), (dock.TileX, dock.TileY));
-            Assert.Equal(sim.Content.OrbitArrivalCargos, sim.UnitsOf(p, GameContent.CargoKey).Count(c => c.Theatre == orbit));
+            Assert.Equal(sim.Content.Theatres[GameContent.OrbitTheatre].ArrivalUnitCount, sim.UnitsOf(p, GameContent.CargoKey).Count(c => c.Theatre == orbit));
             Assert.Single(events, e => e.Type == SimEventType.TheatreOpened && e.B == p && e.C == orbit);
             Assert.NotNull(sim.PetalSite(p));
         }

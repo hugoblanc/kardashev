@@ -66,8 +66,8 @@ public sealed partial class Simulation
     public int SandboxAddOrbit(int cargos = 2)
     {
         RequireSandbox();
-        var orbit = AddOrbitTheatre();
-        var cargo = Content.Units.IndexOf("cargo");
+        var orbit = AddTheatreFor(Content.Theatres[GameContent.OrbitTheatre]);
+        var cargo = Content.Units.IndexOf(GameContent.CargoKey);
         foreach (var p in _players)
         {
             var dock = SpawnStartAnchor(p.Index, orbit);

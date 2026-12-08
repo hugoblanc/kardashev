@@ -1,4 +1,5 @@
 using Kardashev.Sim.Commands;
+using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 using Kardashev.Sim.Math;
 
@@ -92,7 +93,7 @@ public sealed partial class Simulation
         if (Setup.MaxAge > MatchSetup.FirstAge)
         {
             p.PlanetaryDone = true;
-            OpenOrbit(p, _events);
+            OpenTheatre(p, GameContent.OrbitTheatre, _events);
             return;
         }
         IsOver = true;

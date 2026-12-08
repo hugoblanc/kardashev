@@ -17,6 +17,8 @@ public sealed partial class PlayerState
     public Fix AdvancedMaterials { get; internal set; }
     public Fix OrbitalMass { get; internal set; }
     public Fix Helium3 { get; internal set; }
+    /// <summary>Age 3 stock (design-age3-stellaire.md, section 3): the sunlight caught by the swarm, zero until the solar system opens.</summary>
+    public Fix Flux { get; internal set; }
 
     /// <summary>0 to 100, national social cohesion (ethics axis, see design docs).</summary>
     public Fix Cohesion { get; internal set; } = Fix.FromInt(60);
@@ -43,7 +45,9 @@ public sealed partial class PlayerState
         ResourceKind.Compute => Compute,
         ResourceKind.AdvancedMaterials => AdvancedMaterials,
         ResourceKind.OrbitalMass => OrbitalMass,
-        _ => Helium3,
+        ResourceKind.Helium3 => Helium3,
+        ResourceKind.Flux => Flux,
+        _ => throw Cost.UnknownKind(kind),
     };
 
     internal void AddResource(ResourceKind kind, Fix amount)
@@ -56,7 +60,9 @@ public sealed partial class PlayerState
             case ResourceKind.Compute: Compute += amount; break;
             case ResourceKind.AdvancedMaterials: AdvancedMaterials += amount; break;
             case ResourceKind.OrbitalMass: OrbitalMass += amount; break;
-            default: Helium3 += amount; break;
+            case ResourceKind.Helium3: Helium3 += amount; break;
+            case ResourceKind.Flux: Flux += amount; break;
+            default: throw Cost.UnknownKind(kind);
         }
     }
 

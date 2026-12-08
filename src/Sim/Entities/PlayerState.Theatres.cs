@@ -49,13 +49,21 @@ public sealed partial class PlayerState
     /// <summary>The Planetary project was completed: in a match beyond age 1 it opened the orbit and is never run again.</summary>
     public bool PlanetaryDone { get; internal set; }
 
-    /// <summary>The player's age: 2 once its Planetary project is done, which unlocks the age 2 buildings for good.</summary>
-    public int Age => PlanetaryDone ? 2 : 1;
+    /// <summary>
+    /// The First Petal was completed: in a match beyond age 2 it opens the solar system and is never run again (set
+    /// from lot 4 of plan-technique-age3.md; until then a Petal always wins, and this stays false).
+    /// </summary>
+    public bool PetalDone { get; internal set; }
+
+    /// <summary>
+    /// The highest age the player reached, for good: each gate passed opens the next one (2 with the Planetary
+    /// project, 3 with the First Petal). It unlocks that age's buildings and the maps whose age it reaches.
+    /// </summary>
+    public int Age => PetalDone ? 3 : PlanetaryDone ? 2 : 1;
 
     public bool InTheatre(int theatre) => (EnteredTheatres & (1 << theatre)) != 0;
 
-    /// <summary>Population and grid of one map; an empty one for a theatre the simulation has not sized yet.</summary>
-    /// <summary>A map not sized yet (added this step) reads as empty.</summary>
+    /// <summary>Population and grid of one map; an empty one for a theatre the simulation has not sized yet (added this step).</summary>
     public MapEconomy EconomyIn(int theatre) => theatre < Economies.Length ? Economies[theatre] : new();
 
     private MapEconomy Earth => Economies[Simulation.Ground];

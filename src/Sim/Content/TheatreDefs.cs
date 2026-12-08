@@ -2,7 +2,8 @@ namespace Kardashev.Sim.Content;
 
 /// <summary>
 /// A playable map of a match (docs/design/plan-technique-age2.md, section 3.1): the Earth at age 1, the
-/// orbit at age 2. Every theatre of a match lives in the same simulation, at the same tick.
+/// orbit at age 2. Every theatre of a match lives in the same simulation, at the same tick. A match holds every
+/// theatre whose <see cref="Age"/> is at most its <see cref="MatchSetup.MaxAge"/> (Simulation.Create).
 /// </summary>
 public sealed class TheatreDef
 {
@@ -30,8 +31,18 @@ public sealed class TheatreDef
     public bool LeavesDebris { get; init; }
     /// <summary>Radius of the zone where debris is denser and lasts longer (the low orbit), around the map's hub (Theatre.Hub); 0 for none.</summary>
     public int DenseDebrisRadius { get; init; }
+    /// <summary>What lays out this map, and how the client draws it.</summary>
+    public TheatreGenerator Generator { get; init; }
+    /// <summary>Units beside the anchor when the map opens to a player (the Cargos of the orbit); null for none.</summary>
+    public string? ArrivalUnit { get; init; }
+    public int ArrivalUnitCount { get; init; }
+    /// <summary>Stock given with the anchor when the map opens to a player.</summary>
+    public Cost ArrivalStock { get; init; }
     public int Index { get; internal set; }
 }
+
+/// <summary>Generator of a theatre's map: the Earth from the setup, the orbit and its rings without randomness.</summary>
+public enum TheatreGenerator : byte { Ground, Orbit }
 
 public sealed partial class GameContent
 {
@@ -51,6 +62,10 @@ public sealed partial class GameContent
         AddTheatre(r, new TheatreDef
         {
             Key = OrbitTheatre, Name = "Orbite terrestre", Age = 2, AnchorBuilding = OrbitalDockKey,
+            Generator = TheatreGenerator.Orbit,
+            // Two Cargos (design-age2-planetaire.md, section 0), the 200 Orbital mass of the design, and enough
+            // Advanced materials for a first Cargo, since everything in orbit is also paid in them.
+            ArrivalUnit = CargoKey, ArrivalUnitCount = 2, ArrivalStock = new(0, 0, 0, AdvancedMaterials: 100, OrbitalMass: 200),
             PathSearchBudget = 22_000, BlockedGoalRings = World.OrbitMapGenerator.EarthRadius + 4,
             // The low orbit, where the Docks stand, out to halfway to the medium orbit (design-age2-planetaire.md, section 3).
             LeavesDebris = true,
