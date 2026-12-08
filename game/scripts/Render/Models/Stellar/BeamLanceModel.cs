@@ -22,6 +22,7 @@ public sealed class BeamLanceModel : GlbModel
     private readonly Node3D? _turret, _flash;
     private readonly StandardMaterial3D? _flux;
     private readonly float _glow;
+    private readonly Color _albedo;
 
     private BeamLanceModel(int owner, int seed) : base(StellarModels.Lance, owner, seed)
     {
@@ -30,6 +31,7 @@ public sealed class BeamLanceModel : GlbModel
         if (_flash != null) _flash.Visible = false;
         _flux = StellarModels.OwnMaterial(Scene, "flux");
         _glow = _flux?.EmissionEnergyMultiplier ?? 1f;
+        _albedo = _flux?.AlbedoColor ?? Colors.White;
     }
 
     public override void Animate(in ModelState s)
@@ -40,6 +42,8 @@ public sealed class BeamLanceModel : GlbModel
         if (_flash != null) _flash.Visible = s.SinceShot < 0.1f;
         // The lens flares on the shot, then comes back over a second, as the Flux recharges it.
         float charge = Mathf.Clamp(s.SinceShot / 1f, 0f, 1f);
-        if (_flux != null) _flux.EmissionEnergyMultiplier = _glow * (s.OnStrike ? 0.15f : s.SinceShot < 0.1f ? 1.6f : Mathf.Lerp(0.3f, 1f, charge));
+        if (_flux == null) return;
+        _flux.EmissionEnergyMultiplier = _glow * (s.OnStrike ? 0.15f : s.SinceShot < 0.1f ? 1.6f : Mathf.Lerp(0.3f, 1f, charge));
+        _flux.AlbedoColor = s.OnStrike ? _albedo.Darkened(0.7f) : _albedo;
     }
 }

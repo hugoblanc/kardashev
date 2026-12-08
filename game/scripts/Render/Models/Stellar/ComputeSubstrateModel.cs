@@ -8,7 +8,7 @@ namespace Kardashev.Client.Render.Models;
 /// </summary>
 public sealed class ComputeSubstrateModel : ProductionBuilding
 {
-    public static readonly ModelSpec Spec = new(StellarModels.Substrate, ModelKind.Building, 1.9f, 3, (owner, seed) => new ComputeSubstrateModel(owner, seed), Poses(Cycle));
+    public static readonly ModelSpec Spec = new(StellarModels.Substrate, ModelKind.Building, 2.4f, 3, (owner, seed) => new ComputeSubstrateModel(owner, seed), Poses(Cycle));
 
     private const float Cycle = 1.5f;
     private readonly StandardMaterial3D? _seams;

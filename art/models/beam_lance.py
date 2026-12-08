@@ -2,7 +2,7 @@
 
 Trait distinctif : un long canon optique cerclé de trois bagues dorées et terminé par une lentille qui luit, sur une
 tourelle qui pivote (groupe Turret) au sommet d'un fût en céramique. Le tir allume l'éclair de bouche (Flash) ;
-les condensateurs d'équipe à la culasse se rechargent ensuite (BeamLanceModel.cs).
+la lentille s'éteint puis se rallume pendant la recharge (BeamLanceModel.cs).
 Axes : +X à droite de l'écran (le canon regarde par défaut vers la droite), +Y vers le fond, Z vers le haut.
 """
 

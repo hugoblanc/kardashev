@@ -77,14 +77,15 @@ MATERIALS = {
     # Âge 3, système solaire (direction-artistique.md, section 9) : céramiques claires pour que la coque se lise sur
     # le fond bleu nuit du plateau, métal anodisé sombre (bronze, jamais bleu) pour les structures, et la lumière du
     # Soleil captée (Flux, or chaud) comme seule couleur vive avec l'équipe. L'Hélium-3 est rose, comme sur la carte.
+    # Les couleurs de sièges 3 à 8 (vert, jaune, rose...) existent aussi : rose et vert restent sur de petites pièces.
     "ceramic": ((0.80, 0.80, 0.78), 0.45, 0.05, 0.0),
     "anodized": ((0.25, 0.23, 0.22), 0.35, 0.8, 0.0),
     "gold_foil": ((0.88, 0.68, 0.30), 0.3, 0.9, 0.0),
     "mirror": ((1.00, 0.80, 0.42), 0.25, 0.2, 0.6),
     "flux": ((1.00, 0.84, 0.50), 0.3, 0.0, 2.2),
-    "helium3": ((1.00, 0.62, 0.86), 0.3, 0.0, 1.6),
+    "helium3": ((1.00, 0.66, 0.86), 0.3, 0.0, 1.1),
     "ice": ((0.86, 0.94, 0.96), 0.12, 0.1, 0.15),
-    "data_glow": ((0.45, 1.00, 0.72), 0.3, 0.0, 1.6),
+    "data_glow": ((0.58, 0.95, 0.78), 0.3, 0.0, 1.0),
 }
 
 

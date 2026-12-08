@@ -3,7 +3,8 @@
 Trait distinctif : il pousse devant lui un gros rocher (groupe Payload) serré entre deux longs rails de lancement ;
 à l'arrière, un bloc moteur trapu à quatre tuyères. Au tir, le rocher part (TugModel.cs le cache, puis un
 nouveau rocher glisse dans les rails) et la bouche des rails s'allume (Flash).
-Dessiné à sa hauteur de vol (H) ; groupe Body pour le flottement, Engines pour la poussée.
+Dessiné à sa hauteur de vol (H) ; groupe Body pour le flottement, Engines et Thrust
+(flammes, en vol seulement) pour la poussée.
 Axes : l'unité regarde vers +X, Z vers le haut.
 """
 
@@ -30,6 +31,11 @@ for i, (y, z) in enumerate([(-0.12, 0.0), (0.12, 0.0), (-0.12, 0.12), (0.12, 0.1
     k.cyl(f"nozzle_{i}", 0.05, 0.04, (-0.7, y, H + z), "team_glow", segments=8, bevel=0.0, rot=(0, 90, 0), group="Engines")
 k.pivot("Engines", (-0.7, 0, H + 0.06))
 k.parent("Engines", B)
+# Flammes de poussée, montrées en vol seulement (groupe Thrust)
+for i, y in enumerate((-0.12, 0.12)):
+    k.cyl(f"thrust_{i}", 0.06, 0.24, (-0.72 - 0.12, y, H + 0.06), "flux", top=0.0, segments=6, bevel=0.0, rot=(0, -90, 0), group="Thrust")
+k.pivot("Thrust", (-0.72, 0, H + 0.06))
+k.parent("Thrust", B)
 
 # Deux rails de lancement vers l'avant, bandes d'équipe, mâchoires qui serrent le rocher
 for s in (-1, 1):

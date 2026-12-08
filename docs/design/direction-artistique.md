@@ -32,7 +32,7 @@ Un nom de palette devient un matériau du même nom dans le `.glb` : réutiliser
 | Nature et ressources | `wood`, `wood_light`, `leaves`, `leaves_dark`, `leaves_light`, `bark_birch`, `crop`, `crop_green`, `hay`, `soil`, `rock`, `rock_dark`, `ore`, `ore_crystal` | Couleurs naturelles ; le minerai (`ore`, orange légèrement émissif, et ses cristaux `ore_crystal`, émission 0,9) doit se repérer de loin. |
 | Équipe | `team`, `team_glow` | Seules couleurs saturées bleu ou rouge du monde (voir ci-dessous). |
 | Effets | `muzzle_flash` | Émissifs, visibles un instant seulement (flamme de bouche au tir). |
-| Âge 3, système solaire | `ceramic`, `anodized`, `gold_foil`, `mirror`, `flux`, `helium3`, `ice`, `data_glow` | Coques en céramique claire pour se lire sur le fond presque noir du plateau, structures en métal anodisé bronze (jamais bleu) ; la lumière captée (`mirror`, `flux`, or chaud) est la seule couleur vive avec l'équipe, l'Hélium-3 est rose comme sur la carte, le Calcul vert. |
+| Âge 3, système solaire | `ceramic`, `anodized`, `gold_foil`, `mirror`, `flux`, `helium3`, `ice`, `data_glow` | Coques en céramique claire pour se lire sur le fond presque noir du plateau, structures en métal anodisé bronze (jamais bleu) ; la lumière captée (`mirror`, `flux`, or chaud) est la seule couleur vive avec l'équipe, l'Hélium-3 est rose comme sur la carte, le Calcul vert. Les sièges 3 à 8 jouent aussi en vert, jaune, rose ou cyan : ces teintes restent sur de petites pièces (cerclages, voyants), jamais sur une surface plus grande que celle de l'équipe. |
 
 ## 3. Couleur d'équipe
 

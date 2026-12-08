@@ -38,7 +38,7 @@ for i in range(4):
     k.cyl(f"tower_cap_{i}", 0.23, 0.12, (x, y, 1.66), "team", segments=8, bevel=0.01)
     for j, z in enumerate((0.75, 1.15)):
         k.torus(f"tower_coil_{i}_{j}", 0.24, 0.03, (x, y, z), "gold_foil", segments=12, sides=4)
-    k.beam(f"stay_{i}", (x, y, 1.72), (math.cos(a) * 0.38, math.sin(a) * 0.38, TOPZ - 0.15), 0.035, "steel_edge")
+    k.beam(f"stay_{i}", (x, y, 1.72), (math.cos(a) * 0.3, math.sin(a) * 0.3, TOPZ - 0.15), 0.035, "steel_edge")
 
 # Couronne d'émetteurs : grand anneau doré, huit nœuds de Flux, rayons vers la lentille
 RZ = TOPZ + 0.15

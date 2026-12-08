@@ -156,7 +156,7 @@ public sealed partial class ModelGallery : Control
         // Seen from the game camera at distance d (pitch 55°, field 40°), the ground spans from 0.6 d beyond the point
         // aimed at to 0.35 d before it: aim so the last row sits at the bottom edge, and back off until the first fits.
         const float top = -11f, far = 0.596f, near = 0.354f;
-        float bottom = z + 2.5f;
+        float bottom = z + 3f;
         float distance = Mathf.Max(GameDistance, (bottom - top) / (far + near) * 1.04f);
         float aim = bottom - near * distance;
         var cam = new Camera3D { Fov = GameFov, Current = true };

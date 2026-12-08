@@ -62,20 +62,22 @@ for i in range(5):
     x = -0.55 + i * 0.4
     k.torus(f"keel_rib_{i}", 0.4, 0.04, (x, 0, 0.72), "mirror", segments=12, sides=4, rot=(0, 90, 0), group="Keel")
 k.box("keel_spine", (1.9, 0.12, 0.1), (0.25, 0, 0.36), "anodized", bevel=0.01, group="Keel")
-k.box("keel_plates", (0.9, 0.62, 0.05), (-0.35, 0, 1.1), "ceramic", bevel=0.01, group="Keel")
+k.box("keel_plates", (1.4, 0.62, 0.05), (-0.15, 0, 1.1), "ceramic", bevel=0.01, group="Keel")
+k.box("keel_bow", (0.3, 0.5, 0.4), (1.05, 0, 0.72), "ceramic", bevel=0.03, taper=(0.4, 0.6), rot=(0, 90, 0), group="Keel")
 for i, (x, y, z) in enumerate([(0.15, 0.36, 0.85), (0.55, -0.37, 0.6), (-0.35, -0.38, 0.95)]):
     k.sphere(f"spark_{i}", 0.06, (x, y, z), "flux", segments=6, rings=4, group="Sparks")
 
 # Améliorations (StellarYardModel.cs les montre quand le propriétaire les a achetées) ----------------------------
 
-# Neutre, coques modulaires : des modules de coque empilés sur la quille, devant à gauche.
-for i, (x, y, z) in enumerate([(-1.45, -1.25, 0.4), (-1.0, -1.25, 0.4), (-1.22, -1.25, 0.66)]):
+# Neutre, coques modulaires : des modules de coque empilés sur le quai avant, à gauche.
+for i, (x, y, z) in enumerate([(-1.2, -1.3, 1.07), (-0.75, -1.3, 1.07), (-0.97, -1.3, 1.33)]):
     k.box(f"upg_n_module_{i}", (0.4, 0.4, 0.26), (x, y - 0.0, z), "ceramic", bevel=0.02, group="upg_neutral")
-    k.box(f"upg_n_module_cap_{i}", (0.36, 0.36, 0.03), (x, y, z + 0.14), "anodized", bevel=0.0, group="upg_neutral")
+    k.box(f"upg_n_module_cap_{i}", (0.36, 0.36, 0.03), (x, y, z + 0.14), "safety_orange", bevel=0.0, group="upg_neutral")
 
 # Vertueuse, équipages volontaires : un petit anneau d'habitat éclairé au-dessus du pont du fond.
-k.torus("upg_v_habitat", 0.5, 0.09, (-1.55, 0, 1.85), "ceramic", segments=20, sides=6, rot=(0, 90, 0), group="upg_virtuous")
-k.torus("upg_v_windows", 0.5, 0.05, (-1.48, 0, 1.85), "window_lit", segments=20, sides=4, rot=(0, 90, 0), group="upg_virtuous")
+k.beam("upg_v_strut", (-1.55, 0, 1.3), (-1.55, 0, 1.4), 0.08, "steel_edge", group="upg_virtuous")
+k.torus("upg_v_habitat", 0.5, 0.09, (-1.55, 0, 1.86), "ceramic", segments=20, sides=6, rot=(0, 90, 0), group="upg_virtuous")
+k.torus("upg_v_windows", 0.5, 0.05, (-1.48, 0, 1.86), "window_lit", segments=20, sides=4, rot=(0, 90, 0), group="upg_virtuous")
 
 # Prédatrice, pilotes sous contrat : un panneau de recrutement criard et un feu orange sur la poutre avant.
 k.box("upg_p_board", (1.0, 0.05, 0.42), (-0.4, GY - 0.27, 1.55), "safety_orange", bevel=0.01, group="upg_predatory")

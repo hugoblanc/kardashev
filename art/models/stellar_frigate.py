@@ -2,8 +2,8 @@
 
 Trait distinctif vu de dessus : une proue de glace blanche à facettes, un gros bloc de glace qui protège la coque
 large et trapue, trois réacteurs à l'arrière. Deux ponts d'équipe, une tour de passerelle, une tourelle double
-(groupe Gun) et son éclair (Flash). Dessinée à sa hauteur de vol (H) ; groupe Body pour le flottement, Engines pour
-la poussée.
+(groupe Gun) et son éclair (Flash). Dessinée à sa hauteur de vol (H) ; groupe Body pour le flottement, Engines et
+Thrust (flammes, en vol seulement) pour la poussée.
 Axes : l'unité regarde vers +X, Z vers le haut.
 """
 
@@ -38,6 +38,11 @@ for i, y in enumerate((-0.12, 0.0, 0.12)):
     k.cyl(f"nozzle_{i}", 0.05, 0.04, (-0.63, y, H + 0.02), "team_glow", segments=8, bevel=0.0, rot=(0, 90, 0), group="Engines")
 k.pivot("Engines", (-0.62, 0, H + 0.02))
 k.parent("Engines", B)
+# Flammes de poussée, montrées en vol seulement (groupe Thrust)
+for i, y in enumerate((-0.12, 0.0, 0.12)):
+    k.cyl(f"thrust_{i}", 0.045, 0.24, (-0.65 - 0.12, y, H + 0.02), "flux", top=0.0, segments=6, bevel=0.0, rot=(0, -90, 0), group="Thrust")
+k.pivot("Thrust", (-0.65, 0, H + 0.02))
+k.parent("Thrust", B)
 
 # Tourelle double sur le pont avant
 GX, GZ = 0.06, H + 0.19

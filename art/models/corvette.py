@@ -2,8 +2,8 @@
 
 Trait distinctif vu de dessus : une aiguille, la coque la plus longue et la plus fine du système, deux ailerons
 en flèche à l'arrière et deux réacteurs. Dos d'équipe ; tourelle laser jumelée sur le dos (groupe Gun) ;
-éclair de tir (Flash). Dessinée à sa hauteur de vol (H) ; groupe Body pour le flottement et l'inclinaison,
-Engines pour la poussée.
+éclair de tir (Flash). Dessinée à sa hauteur de vol (H) ; groupe Body pour le flottement,
+Engines et Thrust (flammes, en vol seulement) pour la poussée.
 Axes : l'unité regarde vers +X, Z vers le haut.
 """
 
@@ -36,6 +36,11 @@ for s in (-1, 1):
     k.cyl(f"nozzle_{s}", 0.04, 0.04, (-0.47, s * 0.06, H + 0.01), "team_glow", segments=8, bevel=0.0, rot=(0, 90, 0), group="Engines")
 k.pivot("Engines", (-0.46, 0, H + 0.01))
 k.parent("Engines", B)
+# Flammes de poussée, montrées en vol seulement (groupe Thrust)
+for i, y in enumerate((-0.06, 0.06)):
+    k.cyl(f"thrust_{i}", 0.035, 0.2, (-0.49 - 0.1, y, H + 0.01), "flux", top=0.0, segments=6, bevel=0.0, rot=(0, -90, 0), group="Thrust")
+k.pivot("Thrust", (-0.49, 0, H + 0.01))
+k.parent("Thrust", B)
 
 # Tourelle laser jumelée sur le dos
 GX, GZ = 0.02, H + 0.11

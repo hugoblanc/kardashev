@@ -2,8 +2,8 @@
 
 On en voit des dizaines côte à côte : le modèle reste sobre (budget bas, six matériaux).
 Trait distinctif vu de dessus, repris de la maquette validée par Hugo : un miroir hexagonal doré, la chose la plus
-claire de l'anneau après le Soleil, sur un cadre carré aux couleurs de l'équipe. Le miroir (groupe Mirror) frémit
-quand le Segment capte, et se ternit pendant une grève (SwarmSegmentModel.cs).
+claire de l'anneau après le Soleil, sur un cadre carré aux couleurs de l'équipe. Le miroir (groupe Mirror) oscille
+doucement quand le Segment capte, et s'immobilise pendant une grève (SwarmSegmentModel.cs).
 Axes : +X à droite de l'écran, +Y vers le fond, Z vers le haut.
 """
 
@@ -51,6 +51,6 @@ k.torus("upg_v_ring", 0.93, 0.03, (0, 0, 0.62), "ceramic", segments=18, sides=4,
 
 # Prédatrice, rideau de lumière : deux grands volets sombres dressés sur les côtés, qui font de l'ombre au voisin.
 for s in (-1, 1):
-    k.box(f"upg_p_vane_{s}", (0.06, 1.3, 0.75), (s * 0.95, 0, 0.75), "soot", bevel=0.01, rot=(0, s * 12, 0), group="upg_predatory")
+    k.box(f"upg_p_vane_{s}", (0.06, 1.3, 0.75), (s * 0.84, 0, 0.75), "metal_light", bevel=0.01, rot=(0, s * 12, 0), group="upg_predatory")
 
 k.build(hide=("upg_",))

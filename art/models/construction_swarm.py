@@ -2,7 +2,7 @@
 
 Trait distinctif : un module hexagonal autour duquel tournent trois petits drones (groupe Orbiters), et une pince
 jaune vif à l'avant, le jaune des ouvriers (direction-artistique.md, section 2). Le chargement (groupe Cargo, un bloc
-de minerai) n'apparaît que lorsqu'il revient plein ; le rayon tracteur (Tractor) s'allume quand il récolte ou bâtit.
+de minerai serré dans la pince) n'apparaît que lorsqu'il revient plein ; le rayon tracteur (Tractor) s'allume quand il récolte ou bâtit.
 Dessiné à sa hauteur de vol (H) ; groupe Body pour le flottement.
 Axes : l'unité regarde vers +X, Z vers le haut.
 """
@@ -37,10 +37,10 @@ k.cyl("tractor", 0.07, 0.3, (0.55, 0, H + 0.03), "flux", top=0.015, segments=6, 
 k.pivot("Tractor", (0.42, 0, H + 0.03))
 k.parent("Tractor", B)
 
-# Chargement : un bloc de minerai sous le module
-k.blob("cargo", 0.11, (-0.02, 0, H - 0.07), "rock", seed=4, jitter=0.2, scale=(1.2, 1, 0.8),
+# Chargement : un bloc de minerai serré dans la pince, visible de dessus
+k.blob("cargo", 0.11, (0.43, 0, H + 0.05), "rock", seed=4, jitter=0.2, scale=(1.2, 1, 0.8),
        accent=("ore_crystal", lambda c, n: n.z > 0.2), group="Cargo")
-k.pivot("Cargo", (-0.02, 0, H - 0.07))
+k.pivot("Cargo", (0.43, 0, H + 0.05))
 k.parent("Cargo", B)
 
 # Trois petits drones qui tournent autour du module

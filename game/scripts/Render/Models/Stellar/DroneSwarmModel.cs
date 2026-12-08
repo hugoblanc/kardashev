@@ -21,6 +21,14 @@ public sealed class DroneSwarmModel : StellarShip
             _drones[i] = Part($"Drone{i}");
             _rest[i] = _drones[i]?.Position ?? Vector3.Zero;
         }
+        // The drones would shade each other into a darker blue: each one keeps the team colour.
+        NoShadow(Scene);
+    }
+
+    private static void NoShadow(Node node)
+    {
+        if (node is GeometryInstance3D g) g.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+        foreach (var c in node.GetChildren()) NoShadow(c);
     }
 
     protected override void Fly(in ModelState s)

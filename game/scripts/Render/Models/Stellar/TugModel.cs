@@ -13,7 +13,7 @@ public sealed class TugModel : StellarShip
     { Machine = true };
 
     /// <summary>Seconds without a rock after a shot, then seconds for the next one to slide in, and how far back it starts.</summary>
-    private const float Gone = 0.6f, Reload = 1.2f, Slide = 0.35f;
+    private const float Gone = 0.6f, Reload = 1.2f, Slide = 0.25f;
 
     private readonly Node3D? _payload;
     private readonly Vector3 _payloadRest;

@@ -4,15 +4,16 @@ namespace Kardashev.Client.Render.Models;
 
 /// <summary>
 /// Station d'écopage (3x3): built by art/models/scoop_station.py. Running, the intake crown at the mouth of the scoop
-/// turns about the boom and the Helium-3 bands of the tanks pulse; a strike stops the crown and dims the bands.
+/// turns about the funnel's axis and the Helium-3 rings pulse; a strike stops the crown and dims the bands.
 /// </summary>
 public sealed class ScoopStationModel : ProductionBuilding
 {
     public static readonly ModelSpec Spec = new(StellarModels.Scoop, ModelKind.Building, 1.7f, 3, (owner, seed) => new ScoopStationModel(owner, seed), Poses(Pulse));
 
     private const float Pulse = 2f;
-    /// <summary>Direction of the boom in art/models/scoop_station.py (35° toward the camera from +X), in Godot axes.</summary>
-    private static readonly Vector3 BoomAxis = new Vector3(Mathf.Cos(Mathf.DegToRad(35f)), 0, Mathf.Sin(Mathf.DegToRad(35f))).Normalized();
+    /// <summary>Axis of the funnel in art/models/scoop_station.py (35° toward the camera from +X, raised 25°), in Godot axes.</summary>
+    private static readonly Vector3 BoomAxis = new Vector3(
+        Mathf.Cos(Mathf.DegToRad(25f)) * Mathf.Cos(Mathf.DegToRad(35f)), Mathf.Sin(Mathf.DegToRad(25f)), Mathf.Cos(Mathf.DegToRad(25f)) * Mathf.Sin(Mathf.DegToRad(35f)));
 
     private readonly Node3D? _intake;
     private readonly StandardMaterial3D? _helium;

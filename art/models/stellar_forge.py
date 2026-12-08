@@ -36,10 +36,10 @@ for i, a in enumerate(ARMS):
     k.box(f"arm_roof_{i}", (1.1, 0.42, 0.06), polar(1.7, a, 0.76), "team", bevel=0.015, rot=(0, 0, a))
     for s in (-1, 1):
         off = math.radians(a + 90)
-        x, y, _ = polar(2.3, a)
+        x, y, _ = polar(2.2, a)
         k.box(f"cradle_{i}_{s}", (0.42, 0.08, 0.34), (x + math.cos(off) * 0.24 * s, y + math.sin(off) * 0.24 * s, 0.72),
               "anodized", bevel=0.012, rot=(0, 0, a))
-    k.box(f"arm_light_{i}", (0.1, 0.44, 0.05), polar(2.46, a, 0.62), "team_glow", bevel=0.01, rot=(0, 0, a))
+    k.box(f"arm_light_{i}", (0.1, 0.44, 0.05), polar(2.36, a, 0.62), "team_glow", bevel=0.01, rot=(0, 0, a))
 
 # Creuset : vasque anodisée sur pied, lèvre dorée, cœur de Flux à l'intérieur
 vessel = [(0.5, 0.0), (0.62, 0.35), (0.85, 0.95), (0.95, 1.2)]
@@ -50,10 +50,10 @@ k.sphere("core", 0.5, (0, 0, 1.55), "flux", segments=12, rings=7, group="Core")
 k.pivot("Core", (0, 0, 1.55))
 
 # Anneau de cardan autour du cœur : il tourne quand la Forge travaille
-k.torus("gimbal", 0.78, 0.05, (0, 0, 1.95), "steel_edge", segments=24, sides=5, rot=(90, 0, 0), group="Gimbal")
+k.torus("gimbal", 0.78, 0.05, (0, 0, 1.55), "steel_edge", segments=24, sides=5, rot=(90, 0, 0), group="Gimbal")
 for s in (-1, 1):
-    k.sphere(f"gimbal_node_{s}", 0.08, (0.78 * s, 0, 1.95), "team_glow", segments=8, rings=4, group="Gimbal")
-k.pivot("Gimbal", (0, 0, 1.95))
+    k.sphere(f"gimbal_node_{s}", 0.08, (0.78 * s, 0, 1.55), "team_glow", segments=8, rings=4, group="Gimbal")
+k.pivot("Gimbal", (0, 0, 1.55))
 
 # Trois miroirs dorés entre les bras, ouverts vers le ciel comme une corolle, sur des mâts tendus de câbles
 for i, a in enumerate(ARMS):
@@ -79,18 +79,18 @@ k.cyl("upg_n_base", 0.12, 0.12, (NX, NY, 0.85), "anodized", segments=8, bevel=0.
 k.beam("upg_n_arm1", (NX, NY, 0.9), (NX - 0.1, NY - 0.15, 1.35), 0.07, "safety_orange", group="upg_neutral")
 k.beam("upg_n_arm2", (NX - 0.1, NY - 0.15, 1.35), (NX + 0.25, NY - 0.35, 1.2), 0.06, "safety_orange", group="upg_neutral")
 
-# Vertueuse, recyclage intégral : trois bacs de tri en céramique et un tore de récupération qui luit doucement.
+# Vertueuse, recyclage intégral : trois bacs de tri en céramique à couvercle vert, sur le pont avant gauche.
 for i in range(3):
-    x, y, _ = polar(1.35 + i * 0.28, 205 + i * 9)
-    k.box(f"upg_v_bin_{i}", (0.22, 0.22, 0.2), (x, y, 0.58), "ceramic", bevel=0.02, group="upg_virtuous")
-    k.box(f"upg_v_lid_{i}", (0.2, 0.2, 0.03), (x, y, 0.69), "data_glow", bevel=0.006, group="upg_virtuous")
+    x, y, _ = polar(1.45, 236 + i * 11)
+    k.box(f"upg_v_bin_{i}", (0.24, 0.24, 0.22), (x, y, 0.59), "ceramic", bevel=0.02, rot=(0, 0, 236 + i * 11), group="upg_virtuous")
+    k.box(f"upg_v_lid_{i}", (0.22, 0.22, 0.03), (x, y, 0.71), "data_glow", bevel=0.006, rot=(0, 0, 236 + i * 11), group="upg_virtuous")
 
-# Prédatrice, main-d'oeuvre jetable : un tas d'Essaims usés jetés au bord du pont, et un feu de danger.
+# Prédatrice, main-d'oeuvre jetable : un tas d'Essaims usés jetés sur le pont avant droit, et un feu de danger.
 for i in range(4):
-    x, y, _ = polar(1.5 + (i % 2) * 0.22, 150 + i * 7)
-    k.box(f"upg_p_scrap_{i}", (0.22, 0.16, 0.1), (x, y, 0.55 + 0.06 * (i // 2)), "soot", bevel=0.01,
+    x, y, _ = polar(1.35 + (i % 2) * 0.25, 290 + i * 7)
+    k.box(f"upg_p_scrap_{i}", (0.22, 0.16, 0.1), (x, y, 0.55 + 0.06 * (i // 2)), "metal_light", bevel=0.01,
           rot=(10 * i, 15, 30 * i), group="upg_predatory")
-x, y, _ = polar(1.7, 160)
-k.cyl("upg_p_light", 0.06, 0.12, (x, y, 0.62), "beacon", segments=6, bevel=0.0, group="upg_predatory")
+x, y, _ = polar(1.85, 300)
+k.cyl("upg_p_light", 0.06, 0.12, (x, y, 0.6), "beacon", segments=6, bevel=0.0, group="upg_predatory")
 
 k.build(hide=("upg_",))

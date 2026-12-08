@@ -2,7 +2,7 @@
 
 Trait distinctif vu de dessus : un grand carré de voile posé en losange, quatre pans alternés or et couleur
 d'équipe (un moulinet), tenus par deux espars en croix ; la nacelle est minuscule sous le moyeu. La voile
-(groupe Sail) gonfle et s'incline en vol ; un petit émetteur sous la nacelle (Gun) tire, avec son éclair (Flash).
+(groupe Sail) tourne sur son mât et s'incline en vol ; un petit émetteur sous la nacelle (Gun) tire, avec son éclair (Flash).
 Dessinée à sa hauteur de vol (H) ; groupe Body pour le flottement.
 Axes : l'unité regarde vers +X, Z vers le haut.
 """

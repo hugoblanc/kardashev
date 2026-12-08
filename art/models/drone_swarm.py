@@ -2,7 +2,8 @@
 
 Trait distinctif : c'est la seule unité en morceaux séparés, un nuage de chevrons d'équipe à des hauteurs
 différentes (groupes Drone0 à Drone6, que DroneSwarmModel.cs fait tourbillonner et piquer vers la cible au tir).
-Chaque chevron a un œil vert, la couleur du Calcul qui paie la Nuée.
+Chaque chevron a un œil vert, la couleur du Calcul qui paie la Nuée ; au tir, les trois drones de tête crachent
+un éclair (groupe Flash).
 Axes : l'unité regarde vers +X, Z vers le haut.
 """
 
@@ -30,6 +31,12 @@ for i, (x, y, z, s) in enumerate(DRONES):
     k.box(f"d{i}_jet", (0.03 * s, 0.05 * s, 0.02 * s), (x - 0.06 * s, y, z + 0.005), "team_glow", bevel=0.0, group=g)
     k.pivot(g, (x, y, z))
 
+# Tirs des trois drones de tête (groupe Flash, montré un instant après le tir)
+for i in (0, 1, 2):
+    x, y, z, _ = DRONES[i]
+    k.sphere(f"flash_{i}", 0.045, (x + 0.24, y, z + 0.02), "flux", segments=6, rings=4, group="Flash")
+k.pivot("Flash", (0.3, 0, 0.5))
+
 # La grappe entière grossit autour de son centre : chaque drone doit se lire à la distance de jeu.
 k.scale(1.25, (0, 0, 0.45))
-k.build()
+k.build(hide=("Flash",))

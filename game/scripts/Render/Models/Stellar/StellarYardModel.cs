@@ -8,7 +8,7 @@ namespace Kardashev.Client.Render.Models;
 /// </summary>
 public sealed class StellarYardModel : ProductionBuilding
 {
-    public static readonly ModelSpec Spec = new(StellarModels.Yard, ModelKind.Building, 3.0f, 4, (owner, seed) => new StellarYardModel(owner, seed),
+    public static readonly ModelSpec Spec = new(StellarModels.Yard, ModelKind.Building, 3.6f, 4, (owner, seed) => new StellarYardModel(owner, seed),
     [
         .. Poses(CraneSeconds),
         new("En production", ModelState.Default with { Producing = true }, CraneSeconds),
