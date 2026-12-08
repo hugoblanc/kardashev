@@ -52,35 +52,44 @@ Rien n'a été touché dans `src/Sim` ni dans `src/Bots`.
 - `game/scripts/Render/SpaceBoard.cs` (nouveau) : plateau translucide quadrillé tous les 10 cases, bordure lumineuse, ciel étoilé.
 - Les corps célestes ne sont pas écrits en dur : `SpaceBoard.Bodies` cherche les plaques de terrain infranchissable qui ne touchent pas le bord, la plus grande devient la Terre de la maquette (`Earth`, nuages, atmosphère) avec trois anneaux d'orbite, les autres des lunes (`BoardKit.Planet`).
   Le globe est enfoncé dans le plateau de façon que sa coupe au niveau du plateau recouvre exactement les cases bloquées.
-- Le plan (section 6) prévoit que le lot 3 marque le globe et la Lune en cases infranchissables ; si le générateur du lot 3 les représente autrement, seule `Bodies` est à adapter.
+- Sur la vraie carte du lot 3, `Bodies` trouve bien le globe et la Lune (testé) ; les anneaux d'orbite prennent les rayons publics d'`OrbitMapGenerator` (31, 43 et 56 cases), en proportion du globe trouvé.
+- Les emplacements de la carte (`Theatre.Sites`) sont dessinés en carrés pâles : bleus pour les géostationnaires, dorés pour L1.
 - Il réutilise `Earth`, `SpaceKit` et `BoardKit` de `game/prototypes/space/` sans les déplacer.
+
+### Contenu de l'orbite dans le client
+
+- Modèles provisoires en primitives (`game/scripts/Render/Models/Space/`, un fichier par modèle) : Dock (moyeu aux couleurs du joueur dans un anneau qui tourne), Cargo, Chasseur, Frégate (coques métal, bande aux couleurs du joueur, moteur lumineux), régolithe et astéroïde ; les modèles définitifs attendent la validation d'Hugo.
+- Raccourcis : Cargo, Chasseur et Frégate sur les trois premières cases du Dock, le Dock sur la case du Centre de gouvernement dans le menu de construction du Cargo.
+- Le menu de construction ne montre que les bâtiments de la carte affichée (`BuildingDef.Theatre`) : un Cargo ne propose pas de Base militaire, un Ouvrier pas de Dock.
+- Le fantôme de construction est validé par `Simulation.CanBuildAt` : il est rouge sur la zone de départ de l'adversaire, comme la simulation refuserait l'ordre.
 
 ### Lancer une partie sur plusieurs cartes
 
 - `--theatre ground|orbit|test` (nouveau, `Main.cs`) choisit la carte affichée au départ et lance la partie.
-- `--theatre test` : bac à sable de la simulation (`CreateSandbox` et `SandboxAddTheatre`) avec une Terre de 64 cases et une carte de test de 96 x 80 cases, dessinée en terrain, un Centre de gouvernement et des unités de chaque côté.
-- `--theatre orbit` : si le contenu a un théâtre `orbit` (lot 3), une vraie partie avec `MaxAge` relevé à l'âge de l'orbite ; sinon, le même bac à sable avec une carte de test de 160 x 140 cases dessinée en espace, et un avertissement dans la console.
+- `--theatre orbit` : bac à sable de la simulation (`CreateSandbox`) avec une Terre de 96 cases et la vraie carte orbitale du lot 3 (`SandboxAddOrbit` : un Dock et deux Cargos par joueur), plus quatre Chasseurs et deux Frégates pour le joueur et quatre Chasseurs pour l'adversaire ; une partie réelle n'atteindra l'orbite qu'avec le lot 4.
+- `--theatre test` : la même Terre et une carte de test de 96 x 80 cases dessinée en terrain (`SandboxAddTheatre`), avec un Centre de gouvernement et des unités de chaque côté.
+- Sur Terre, un ennemi est posé sur les cases que la flotte voit sur l'autre carte : le brouillard de chaque carte est ainsi vérifié contre l'autre.
 - Une partie en bac à sable n'est pas sauvegardable (F5 répond « Sauvegarde impossible dans une partie de test des cartes ») : ses entités apparaissent hors des ordres, un replay ne pourrait pas la refaire.
 
 ## Tests dans le vrai client (`SelfTest.Theatres.cs`)
 
-Ils tournent à la fin de `--selftest`, et seuls avec `--selftest F.png --theatre test`.
+Ils tournent à la fin de `--selftest`, une fois sur l'orbite puis une fois sur la carte de test, et seuls avec `--selftest F.png --theatre orbit` (ou `test`).
 
 - Partie d'âge 1 : une seule carte, pas de bouton, F6 ne fait rien.
-- Carte de test : la vue ne dessine que ses entités ; un ennemi de la Terre posé sur une case vue de la carte de test n'y apparaît pas ; les ennemis hors de vue restent cachés ; mise en page du HUD avec le bouton.
-- Sélection au cadre de la flotte de la carte de test, clic droit : la flotte part, les troupes de la Terre ne bougent pas.
-- F6 : la Terre est affichée, caméra à la taille de sa carte, sélection vide ; l'ennemi hors de vue reste caché ; Ctrl + virgule ne prend que les militaires de la Terre.
-- Une sélection qui contiendrait des unités des deux cartes est purgée de l'autre carte ; clic droit : les troupes partent, la flotte garde son ordre.
-- Bouton : retour sur la carte de test, même sélection, même position de caméra, modèles recalés sur la simulation.
-- Tous les ordres envoyés pendant le test nomment des entités (unités et cible) d'une seule carte.
-- `--theatre orbit` : plateau spatial, ciel de l'espace, plan lointain de l'espace ; mise en page ; clic droit sur la flotte ; F6 rend à la Terre son ciel et sa caméra.
-- Captures : `carte-test`, `carte-terre`, `carte-orbite`, `carte-orbite-ordre`, dans les deux résolutions, prises après le raccord.
+- Orbite : ciel et plan lointain de l'espace, la vraie carte du lot 3, le globe et la Lune trouvés par `SpaceBoard`.
+- La vue de l'autre carte ne dessine que ses entités ; un ennemi de la Terre posé sur une case vue de l'autre carte n'y apparaît pas ; les ennemis hors de vue restent cachés ; mise en page du HUD avec le bouton.
+- Sélection au cadre de la flotte, clic droit : la flotte part, les troupes de la Terre ne bougent pas.
+- F6 : la Terre est affichée, avec sa caméra, son plan lointain et une sélection vide ; l'ennemi hors de vue reste caché ; Ctrl + virgule ne prend que les militaires de la Terre.
+- Une sélection n'accepte jamais d'unité de l'autre carte ; un ordre donné alors que la sélection en contient de force ne part qu'avec les unités de la Terre, la flotte garde son ordre.
+- Bouton : retour sur l'autre carte, même sélection, même position de caméra, modèles recalés sur la simulation.
+- Tous les ordres envoyés nomment des entités (unités et cible) d'une seule carte.
+- Captures : `carte-orbite`, `carte-terre-orbite`, `carte-test`, `carte-terre`, dans les deux résolutions, prises après le raccord.
 
 ## Vérifications
 
 - `dotnet build Kardashev.slnx` : 0 avertissement, 0 erreur.
-- `dotnet test Kardashev.slnx` : 211 tests de simulation verts (1 ignoré, déjà ignoré sur `main`), 39 tests réseau verts.
-- `--selftest` : 151/151 en 1600 x 900 et 151/151 en 1280 x 720 (127 et 125 sur `main`, l'écart vient des tests de ce lot).
+- `dotnet test Kardashev.slnx` après fusion du lot 3 : 241 tests de simulation verts (2 ignorés, ceux de `main`), 62 tests réseau verts.
+- `--selftest` : 170/170 en 1600 x 900 et en 1280 x 720 (127 et 125 sur `main` avant le lot 3 ; l'écart vient des tests de ce lot, joués sur l'orbite puis sur la carte de test).
 - `--endcheck`, `--teamcheck`, `--workercheck` : OK.
 - Captures regardées : les quatre captures des cartes dans les deux résolutions, et l'écran de fin.
 - Âge 1 inchangé : les captures du selftest de `main` et de cette branche diffèrent de 0,01 à 3,6 % des pixels, autant que deux passages de cette branche entre eux (0,04 à 3,6 %) ; les plus forts écarts (`chantiers`, `placement`, `grille`) sont des ouvriers et des chantiers animés, à la même place.
@@ -113,15 +122,26 @@ Rapport complet : `_sessions/2026-12-07-rts-futuriste-mvp/revue-age2-lot5a.md` (
 | F6 actif sur l'écran de fin | Corrigé : pas de bascule une fois la partie finie |
 | Événement `TheatreViews.Changed` sans abonné, commentaire vers `MatchScene.TheatreOption` qui n'existe pas | Corrigés |
 | Pas de son d'alerte pour une attaque sur une carte cachée, pas de ping du Projet adverse hors de la carte, alerte d'une carte cachée non testée | Laissés au lot 5b, qui refait les alertes avec les onglets |
-| Zoom bloqué 1,5 s pendant la pose de la caméra, `LastUpdateMs` gonflé par les vues cachées, coût du brouillard de mini-carte sur une grande orbite | Laissés : sans effet sur l'âge 1, à mesurer sur la vraie orbite du lot 3 |
+| Zoom bloqué 1,5 s pendant la pose de la caméra, `LastUpdateMs` gonflé par les vues cachées, coût du brouillard de mini-carte sur une grande orbite | Laissés : sans effet sur l'âge 1, à mesurer quand une vraie partie aura son orbite (lot 4) |
 | Bot adverse actif dans le bac à sable, tailles de carte en dur dans le test, `StartView` qui recopie les réglages par défaut de la caméra | Laissés : outil de test, pas de jeu réel |
+
+### Deuxième revue, sur le branchement de l'orbite
+
+Rapport complet : `_sessions/2026-12-07-rts-futuriste-mvp/revue-age2-lot5a-orbite.md` (aucun bloquant, aucune régression de l'âge 1, trois importants).
+
+| Constat | Suite |
+| --- | --- |
+| Le selftest ne vérifiait ni le menu par carte, ni le fantôme dans la zone adverse, ni les modèles | Corrigé : trois contrôles ajoutés (le fantôme est testé sur des cases libres et vues, de part et d'autre du bord de la zone) |
+| Icône du Dock rognée, portraits du régolithe et de l'astéroïde minuscules | Corrigés : cadrage du Dock sur 5 cases, gisements reconnus par leur genre de modèle |
+| Trois modèles dans un fichier, champ `Cargo` homonyme de l'énumération `Cargo` | Corrigés : un fichier par modèle, champ renommé `CargoShip` |
+| Rapport et commentaires inexacts, Dock retrouvé en parcourant les entités, ennemi terrestre qui pourrait sortir de la carte | Corrigés |
+| Dock seul en case 10 dans la grille du Cargo, pas d'infobulle de description, piquet de grève et échafaudage terrestres sur le Dock, Cargo compté comme ouvrier inactif par le guide | Laissés aux lots 5b et 6, qui font l'interface et le contenu de l'orbite |
 
 ## Ce qui reste
 
-- Tester contre la carte orbitale du lot 3 quand elle sera fusionnée : `--theatre orbit` passera alors sur la vraie carte, et le globe de `SpaceBoard` sera vu pour la première fois sur une vraie carte (le bac à sable n'a pas de terrain bloqué au milieu).
+- Lot 4 : quand une partie réelle aura son orbite, `--theatre orbit` pourra lancer une vraie partie au lieu du bac à sable.
 - Lot 5b : onglets, alertes cliquables d'une carte cachée, barre du haut par carte, écran de fin par carte ; le bouton et la touche F6 de ce lot sont à retirer alors.
-- Les modèles des unités sont ceux de l'âge 1 sur le plateau spatial tant que le lot 9 n'existe pas.
-- La grille de commandes affiche tous les bâtiments, quelle que soit la carte : `BuildingDef` n'a pas encore de théâtre (lot 6).
+- Les modèles de l'orbite sont provisoires (primitives) jusqu'aux modèles définitifs que Hugo doit valider.
 
 ## Décisions à remonter à Hugo
 

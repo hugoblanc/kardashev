@@ -467,8 +467,8 @@ public sealed partial class PlayerInput : Node
     /// What the player knows: a free and explored spot, not covered by a remembered ruin
     /// (a green footprint there would reveal that the building is gone).
     /// </summary>
-    private bool CanPlaceHere(int tx, int ty, int size) =>
-        _sim.CanPlaceBuilding(Theatre, BuildDef, tx, ty) && AreaExplored(tx, ty, size) && !_world.RememberedOverlaps(tx, ty, size);
+    internal bool CanPlaceHere(int tx, int ty, int size) =>
+        _sim.CanBuildAt(_player, Theatre, BuildDef, tx, ty) && AreaExplored(tx, ty, size) && !_world.RememberedOverlaps(tx, ty, size);
 
     private bool AreaExplored(int tx, int ty, int size)
     {

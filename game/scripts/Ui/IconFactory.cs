@@ -26,15 +26,16 @@ public sealed partial class IconFactory : Node
         };
         AddChild(vp);
         bool unit = ModelRegistry.Find(key)?.Kind == ModelKind.Unit;
+        bool node = ModelRegistry.Find(key)?.Kind == ModelKind.Node;
         Node3D model = unit ? ModelFactory.Unit(key, owner)
-                     : key is "forest" or "ore" ? ModelFactory.Node(key, 3)
+                     : node ? ModelFactory.Node(key, 3)
                      : ModelFactory.Building(key, owner);
         foreach (var n in model.FindChildren("Smoke*", "CPUParticles3D", true, false)) ((Node3D)n).Visible = false;
         if (key == "drone") model.Position = new Vector3(0, -1.2f, 0);
         vp.AddChild(model);
 
         float h = ModelFactory.HeightOf(key) - (key == "drone" ? 1.2f : 0f);
-        float size = unit ? 1.1f : key is "forest" or "ore" ? 1.2f : SizeOf(key);
+        float size = unit ? 1.1f : node ? 1.2f : SizeOf(key);
         float extent = Mathf.Max(size * 0.95f, h * 1.15f);
         var cam = new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, Size = extent * 1.25f, Near = 0.05f, Far = 100f };
         vp.AddChild(cam);
@@ -60,6 +61,7 @@ public sealed partial class IconFactory : Node
 
     private static float SizeOf(string key) => key switch
     {
+        Kardashev.Sim.Content.GameContent.OrbitalDockKey => 5f,
         "hq" or "factory" or "spaceport" => 4f,
         "housing" or "mine" => 2f,
         _ => 3f,

@@ -24,7 +24,7 @@ public static class SpaceBoard
     /// <summary>The globe is sunk into the plate like a relief: its cut at the plate matches the blocked tiles.</summary>
     private const float SinkRatio = 0.55f;
 
-    public static Node3D Build(Map map)
+    public static Node3D Build(Map map, IReadOnlyList<TheatreSite> sites)
     {
         var root = new Node3D { Name = "SpaceBoard" };
         var size = new Vector2(map.Width, map.Height);
@@ -32,6 +32,7 @@ public static class SpaceBoard
         var bodies = Bodies(map);
         for (int i = 0; i < bodies.Count; i++) root.AddChild(i == 0 ? Globe(bodies[i]) : Moon(bodies[i], i));
         if (bodies.Count > 0) AddLanes(root, bodies[0]);
+        foreach (var site in sites) root.AddChild(Site(site));
         return root;
     }
 
@@ -117,16 +118,39 @@ public static class SpaceBoard
         return moon;
     }
 
-    /// <summary>The three orbits of the mock-up around the globe: low, medium and geostationary, as faint rings.</summary>
+    /// <summary>
+    /// The low, medium and geostationary orbits around the globe, as faint rings. Their radii are the orbit map's
+    /// (OrbitMapGenerator), in proportion to the globe found (the same, on the orbit of lot 3).
+    /// </summary>
     private static void AddLanes(Node3D root, Body earth)
     {
-        foreach (float k in new[] { 1.6f, 2.2f, 2.9f })
+        float globe = OrbitMapGenerator.EarthRadius;
+        foreach (int r in new[] { OrbitMapGenerator.LowOrbitRadius, OrbitMapGenerator.MediumOrbitRadius, OrbitMapGenerator.GeostationaryRadius })
         {
-            var ring = SpaceKit.Ring(earth.Radius * k, 0.18f, new Color(0.55f, 0.75f, 1f, 0.28f), 200);
+            var ring = SpaceKit.Ring(earth.Radius * r / globe, 0.18f, new Color(0.55f, 0.75f, 1f, 0.28f), 200);
             ring.Name = "Lane";
             ring.Position = new Vector3(earth.Centre.X, 0.02f, earth.Centre.Y);
             root.AddChild(ring);
         }
+    }
+
+    /// <summary>A site the map reserves (geostationary slot, L1): a faint square, gold for L1, so it reads as a place to build.</summary>
+    private static Node3D Site(TheatreSite site)
+    {
+        var colour = site.Kind == SiteKind.Geostationary ? new Color(0.45f, 0.8f, 1f, 0.22f) : new Color(1f, 0.8f, 0.35f, 0.22f);
+        var mat = new StandardMaterial3D
+        {
+            AlbedoColor = colour, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha, DepthDrawMode = BaseMaterial3D.DepthDrawModeEnum.Disabled,
+        };
+        return new MeshInstance3D
+        {
+            Name = $"Site{site.Kind}",
+            Mesh = new PlaneMesh { Size = new Vector2(site.Size, site.Size) },
+            MaterialOverride = mat,
+            Position = new Vector3(site.TileX + site.Size / 2f, 0.03f, site.TileY + site.Size / 2f),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        };
     }
 
     /// <summary>

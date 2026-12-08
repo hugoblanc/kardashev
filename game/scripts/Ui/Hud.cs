@@ -630,6 +630,7 @@ public sealed partial class Hud : Control
             foreach (var def in _sim.Content.Buildings.All)
             {
                 var d = def;
+                if (d.Theatre != _sim.Theatres[_input.Theatre].Def.Key) continue;
                 if (!CommandGrid.SlotOf.TryGetValue(d.Key, out int slot) || grid[slot] != null) continue;
                 var cost = _sim.BuildingCost(_player, d);
                 grid[slot] = new CommandButton(_icons.Get(d.Key, _player), "", slot, ShortCost(cost), BuildTooltip(d, slot), _ => _input.StartBuild(d.Index))

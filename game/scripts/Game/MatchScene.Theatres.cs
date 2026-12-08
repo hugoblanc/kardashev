@@ -26,13 +26,12 @@ public sealed partial class MatchScene
     public const float CutSeconds = 1.1f, SettleSeconds = 1.5f;
 
     /// <summary>
-    /// The match is a sandbox built for the map switch (--theatre test, or --theatre orbit while the content has no
-    /// orbit yet): spawned outside the rules, so it cannot be saved or replayed.
+    /// The match is a sandbox built for the map switch (--theatre test or orbit): spawned outside the rules, so it
+    /// cannot be saved or replayed. A real match reaches the orbit with the planetary Project (lot 4).
     /// </summary>
     public bool TheatreSandbox => _sim.IsSandbox;
 
     private int _sandboxTheatre = -1;
-    private bool _spaceStandIn;
     private readonly Dictionary<int, RtsCamera.ViewState> _cameraViews = new();
     private WorldEnvironment? _environment;
     private Godot.Environment? _groundEnvironment, _spaceEnvironment;
@@ -44,48 +43,59 @@ public sealed partial class MatchScene
 
     private Simulation CreateSimulation(MatchOptions o, GameContent content)
     {
-        bool orbitInContent = content.Theatres.Contains(OrbitTheatre);
-        if (o.Theatre == OrbitTheatre && orbitInContent)
-            return Simulation.Create(o.ToSetup() with { MaxAge = Math.Max(o.MaxAge, content.Theatres[OrbitTheatre].Age) }, content);
-        if (o.Theatre is TestTheatre or OrbitTheatre)
-        {
-            // No orbit in the content yet (lot 3): the test map of the sandbox stands in for it, drawn as space.
-            _spaceStandIn = o.Theatre == OrbitTheatre;
-            if (_spaceStandIn) GD.PushWarning("--theatre orbit : la carte orbitale n'existe pas encore, une carte de test la remplace (bac à sable)");
-            return CreateTheatreSandbox(o, content);
-        }
+        if (o.Theatre is TestTheatre or OrbitTheatre) return CreateTheatreSandbox(o, content);
         if (o.Theatre != null && o.Theatre != GameContent.GroundTheatre)
             GD.PushWarning($"--theatre {o.Theatre} inconnu ({GameContent.GroundTheatre}, {OrbitTheatre}, {TestTheatre}) : la Terre");
         return Simulation.Create(o.ToSetup(), content);
     }
 
     /// <summary>
-    /// Two players, a 64-tile Earth with a headquarters each (CreateSandbox), and a test map with an anchor and units
-    /// for each, far apart so the player's units never see the enemy's at the start.
+    /// Two players on a 96-tile Earth with a headquarters each (CreateSandbox), and a second map: the real orbit with
+    /// its Docks and Cargos (SandboxAddOrbit, lot 3), or an empty test map drawn as terrain. Each side gets a few
+    /// warships there, far apart; on the Earth, an enemy stands on the tiles the player's fleet sees on the other map,
+    /// so the fog of each map is checked against the other.
     /// </summary>
     private Simulation CreateTheatreSandbox(MatchOptions o, GameContent content)
     {
-        var sim = Simulation.CreateSandbox(2, 64, content, o.Seed);
-        var (w, h) = _spaceStandIn ? (160, 140) : (96, 80);
-        int t = _sandboxTheatre = sim.SandboxAddTheatre(w, h);
+        var sim = Simulation.CreateSandbox(2, 96, content, o.Seed);
         static FixVec2 At(int x, int y) => FixVec2.TileCenter(x, y);
         for (int i = 0; i < 4; i++) sim.SandboxSpawnUnit("worker", LocalPlayer, At(8 + i, 9));
         for (int i = 0; i < 3; i++) sim.SandboxSpawnUnit("infantry", LocalPlayer, At(8 + i, 11));
-        for (int i = 0; i < 3; i++) sim.SandboxSpawnUnit("infantry", 1, At(52 + i, 55));
-        // An enemy on the Earth, out of the player's sight there, on tiles its units see on the test map.
-        sim.SandboxSpawnUnit("infantry", 1, At(20, 20));
+        for (int i = 0; i < 3; i++) sim.SandboxSpawnUnit("infantry", 1, At(80 + i, 83));
 
-        sim.SandboxSpawnBuilding("hq", LocalPlayer, 12, 12, t);
-        sim.SandboxSpawnBuilding("hq", 1, w - 18, h - 18, t);
-        for (int i = 0; i < 4; i++) sim.SandboxSpawnUnit("infantry", LocalPlayer, At(18 + i, 19), t);
-        for (int i = 0; i < 2; i++) sim.SandboxSpawnUnit("tank", LocalPlayer, At(18 + 2 * i, 21), t);
-        sim.SandboxSpawnUnit("drone", LocalPlayer, At(23, 21), t);
-        for (int i = 0; i < 4; i++) sim.SandboxSpawnUnit("infantry", 1, At(w - 24 + i, h - 22), t);
+        int t;
+        (int X, int Y) own, foe;
+        string light, heavy;
+        if (o.Theatre == OrbitTheatre)
+        {
+            t = sim.SandboxAddOrbit();
+            own = DockTile(sim, t, LocalPlayer);
+            foe = DockTile(sim, t, 1);
+            (light, heavy) = ("fighter", "frigate");
+        }
+        else
+        {
+            t = sim.SandboxAddTheatre(96, 80);
+            sim.SandboxSpawnBuilding("hq", LocalPlayer, 12, 12, t);
+            sim.SandboxSpawnBuilding("hq", 1, 78, 62, t);
+            (own, foe) = ((14, 14), (80, 64));
+            (light, heavy) = ("infantry", "tank");
+        }
+        _sandboxTheatre = t;
+        for (int i = 0; i < 4; i++) sim.SandboxSpawnUnit(light, LocalPlayer, At(own.X + 6 + i, own.Y + 5), t);
+        for (int i = 0; i < 2; i++) sim.SandboxSpawnUnit(heavy, LocalPlayer, At(own.X + 6 + 2 * i, own.Y + 7), t);
+        for (int i = 0; i < 4; i++) sim.SandboxSpawnUnit(light, 1, At(foe.X - 4 + i, foe.Y - 4), t);
+        sim.SandboxSpawnUnit("infantry", 1, At(Math.Min(own.X + 7, 90), Math.Min(own.Y + 6, 90)));
         return sim;
     }
 
-    private bool IsSpaceTheatre(int theatre) =>
-        _sim.Theatres[theatre].Def.Key == OrbitTheatre || (_spaceStandIn && theatre == _sandboxTheatre);
+    private static (int X, int Y) DockTile(Simulation sim, int theatre, int player)
+    {
+        var zone = sim.Theatres[theatre].StartZones[player];
+        return (zone.AnchorX, zone.AnchorY);
+    }
+
+    private bool IsSpaceTheatre(int theatre) => _sim.Theatres[theatre].Def.Key == OrbitTheatre;
 
     private int StartTheatre()
     {
@@ -112,7 +122,8 @@ public sealed partial class MatchScene
         if (!IsSpaceTheatre(theatre)) return new(size, 11f, 52f, 400f, 0.09f, focus, 24f, null);
         // Space: a wider zoom range and a far plane deep enough for the globe and the stars, as on the mock-up's boards.
         float max = Mathf.Clamp(Mathf.Max(size.X, size.Y) * 0.75f, 52f, 170f);
-        return new(size, 14f, max, 2000f, 0.05f, focus, max * 0.45f, null);
+        // Start close enough to read the ships (the orbit is 220 tiles wide); the wheel zooms out to the whole board.
+        return new(size, 14f, max, 2000f, 0.05f, focus, Mathf.Min(max * 0.45f, 38f), null);
     }
 
     private void ReadyTheatres()

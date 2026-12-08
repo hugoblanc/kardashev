@@ -73,7 +73,7 @@ public sealed partial class WorldView : Node3D
         Space = space;
         Fog = new FogOfWar { Name = "Fog", Disabled = revealAll };
         Fog.Init(sim, player, theatre);
-        AddChild(space ? SpaceBoard.Build(Map) : TerrainBuilder.Build(Map, Fog));
+        AddChild(space ? SpaceBoard.Build(Map, sim.Theatres[theatre].Sites) : TerrainBuilder.Build(Map, Fog));
         AddChild(Fog);
 
         _rallyFlag = new MeshInstance3D { Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
