@@ -34,6 +34,11 @@ public sealed partial class SettingsPanel : PanelContainer
         col.AddChild(UiTheme.Label("Caméra", 15, UiTheme.TextDim, true));
         col.AddChild(Slider("Défilement", GameSettings.CameraSpeed, 50, 200, "%", v => GameSettings.CameraSpeed = v));
 
+        col.AddChild(UiTheme.Label("Partie", 15, UiTheme.TextDim, true));
+        var briefing = Toggle("Briefing avant chaque partie", GameSettings.ShowBriefing, "Comment gagner et rappels du guide, avant « Démarrer »");
+        briefing.Toggled += on => GameSettings.ShowBriefing = on;
+        col.AddChild(briefing);
+
         col.AddChild(UiTheme.Label("Affichage", 15, UiTheme.TextDim, true));
         var full = Toggle("Plein écran", GameSettings.Fullscreen, "");
         col.AddChild(full);

@@ -48,7 +48,7 @@ public sealed partial class BriefingScreen : Control
             return $"Pour gagner : faites tenir votre Premier Pétale {petal} sur L1, en orbite, ou battez chaque adversaire sur toutes ses cartes."
                 + (start is { OrbitOpen: true } ? "" : " Le Projet planétaire vous ouvre l'orbite.");
         if (o.PlanetaryVictory)
-            return $"Pour gagner : achevez le Projet planétaire et tenez {project}, ou détruisez le Centre de gouvernement de chaque adversaire.";
+            return $"Pour gagner : lancez le Projet planétaire au Centre spatial et tenez {project}, ou détruisez le Centre de gouvernement de chaque adversaire.";
         return "Pour gagner : détruisez le Centre de gouvernement de chaque adversaire.";
     }
 
@@ -62,7 +62,7 @@ public sealed partial class BriefingScreen : Control
         return o.Scenario switch
         {
             "militaire" => ["armee", age2 ? "projet" : goal, "groupes"],
-            "spatial" or "fin-age1" => age2 ? ["projet", "orbite", "petale"] : ["projet", "genies", "ethique"],
+            "spatial" or "fin-age1" => age2 ? ["projet", "orbite", "petale"] : [goal, "genies", "ethique"],
             _ => age2 ? ["ressources", "projet", "petale"] : ["ressources", goal, "armee"],
         };
     }
@@ -94,7 +94,7 @@ public sealed partial class BriefingScreen : Control
 
     private string Summary()
     {
-        var me = _options.Seats[0];
+        var me = _options.Seats[_options.LocalPlayer];
         var foes = _options.Seats.Skip(1).Where(s => s.Team != me.Team).Select(s => Texts.Nation(s.Nation)).Distinct();
         var start = ScenarioCatalog.Find(_options.Scenario);
         return $"{Texts.Nation(me.Nation)} contre {string.Join(", ", foes)}   ·   âge maximal {_options.MaxAge}   ·   départ « {start?.Name ?? _options.Scenario} »";
@@ -165,7 +165,7 @@ public sealed partial class BriefingScreen : Control
         if (!Preview)
         {
             DontShow = SettingsPanel.Toggle("Ne plus afficher avant une partie", !Settings.GameSettings.ShowBriefing,
-                "Le briefing reste disponible dans « Comment jouer ».");
+                "Le briefing reste disponible dans « Comment jouer », et se réactive dans les Réglages.");
             DontShow.AddThemeFontSizeOverride("font_size", 15);
             DontShow.Toggled += on =>
             {

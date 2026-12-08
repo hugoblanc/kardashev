@@ -141,7 +141,7 @@ public sealed partial class Main : Node
         menu.StartNet += (launch, levels) => Callable.From(() => StartNetMatch(launch, levels)).CallDeferred();
         AddChild(menu);
         _current = menu;
-        if (_args.GetValueOrDefault("menu") == "guide") menu.OpenGuide();
+        if (_args.GetValueOrDefault("menu") == "guide" && _args.Remove("menu")) menu.OpenGuide();
         Audio.AudioManager.Instance?.Music.PlayMenu();
     }
 
@@ -234,7 +234,8 @@ public sealed partial class Main : Node
     /// </summary>
     public async void StartFromMenu(MatchOptions chosen)
     {
-        if (!Settings.GameSettings.ShowBriefing || Briefing != null) { StartMatch(chosen); return; }
+        if (Briefing != null) return;
+        if (!Settings.GameSettings.ShowBriefing) { StartMatch(chosen); return; }
         var layer = new CanvasLayer { Name = "BriefingLayer", Layer = 20 };
         var briefing = Briefing = new Ui.Guide.BriefingScreen(chosen);
         layer.AddChild(briefing);

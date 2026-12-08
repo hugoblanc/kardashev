@@ -245,7 +245,7 @@ public static class GuideVisuals
         var tiers = content.ClimateTiers;
         var climate = new List<(float From, float To, string Name, string Text, Color Color)>
         {
-            (0, tiers[0].ThresholdNanoDeg / 1e9f, "Sans effet", "Le réchauffement monte avec les centrales thermiques de tous les pays.", new Color(0.3f, 0.6f, 0.45f)),
+            (Simulation.StartClimateNanoDeg / 1e9f, tiers[0].ThresholdNanoDeg / 1e9f, "Départ", "La partie commence ici, tout près du premier palier.", new Color(0.3f, 0.6f, 0.45f)),
         };
         var heat = new[] { new Color(0.85f, 0.75f, 0.3f), new Color(0.9f, 0.5f, 0.2f), new Color(0.85f, 0.25f, 0.2f) };
         for (int i = 0; i < tiers.Count; i++)
@@ -259,7 +259,7 @@ public static class GuideVisuals
         var r = content.Rules;
         var cohesion = new List<(float, float, string, string, Color)>
         {
-            (0, r.RiotsBelow, "Émeutes", "Plus aucune production.", new Color(0.85f, 0.25f, 0.2f)),
+            (0, r.RiotsBelow, "Émeutes", "Plus aucune unité formée.", new Color(0.85f, 0.25f, 0.2f)),
             (r.RiotsBelow, r.StrikesBelow, "Grèves", "Des bâtiments s'arrêtent au hasard.", new Color(0.9f, 0.5f, 0.2f)),
             (r.StrikesBelow, r.CohesionMalusBelow, "Ralenti", $"Production et collecte -{r.CohesionMalusPercent} %.", new Color(0.85f, 0.75f, 0.3f)),
             (r.CohesionMalusBelow, r.CohesionBonusAbove, "Normal", $"Départ à {r.CohesionBase}.", new Color(0.35f, 0.5f, 0.6f)),

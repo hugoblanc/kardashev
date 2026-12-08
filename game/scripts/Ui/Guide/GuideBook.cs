@@ -99,7 +99,7 @@ public static class GuideBook
             [
                 new("ressources", "Ouvriers et ressources",
                 [
-                    "Les ouvriers récoltent la Nourriture (fermes) et les Matériaux (forêts, gisements) et les rapportent au Centre de gouvernement.",
+                    "Les ouvriers récoltent la Nourriture (fermes) et les Matériaux (forêts, gisements), et les déposent au Centre de gouvernement, à une Ferme ou à une Mine.",
                     "Les Crédits viennent du Centre de gouvernement, des Centres d'affaires et des décrets ; l'Énergie (MW), des centrales.",
                     "Un déficit d'énergie ralentit production, recherche et revenus. Touche . (point) : ouvrier inactif suivant.",
                 ], a => GuideVisuals.Picture(a, "ressources")),
@@ -189,7 +189,7 @@ public static class GuideBook
                 [
                     "Terre perdue : produisez une Capsule de retour au Dock ; elle pose un chantier de Centre de gouvernement et trois ouvriers.",
                     "Orbite perdue : bâtissez un Pas de tir sur Terre et produisez-y un Module de station, qui rend un Dock.",
-                    $"Ce qui arrive est protégé {shield} secondes par un bouclier d'arrivée, jusqu'à son premier tir.",
+                    $"Le Dock ou le chantier qui arrive est protégé {shield} secondes par un bouclier d'arrivée ; pas les ouvriers.",
                 ], a => GuideVisuals.Picture(a, "retour")),
                 conquest with { Key = "conquete-age2" },
             ]),
@@ -250,7 +250,7 @@ public static class GuideBook
             new("Étoile captive", "La centrale à fusion de l'âge 2 : pleine puissance en brûlant de l'Hélium-3, moitié sans.", null, GameContent.CaptiveStarKey),
             new("Nanofabrique", "Bâtiment terrestre d'âge 2 : change les Crédits en Matériaux avancés.", null, GameContent.NanofactoryKey),
             new("Datacité", "Bâtiment terrestre d'âge 2 : produit du Calcul, consomme beaucoup d'énergie et réchauffe un peu le Climat.", null, GameContent.DatacityKey),
-            new("Bouclier d'arrivée", $"{shield} secondes d'invulnérabilité pour ce qu'apportent le Module et la Capsule, perdues à leur premier tir.", "lex-bouclier"),
+            new("Bouclier d'arrivée", $"{shield} secondes d'invulnérabilité pour le Dock du Module et le chantier de la Capsule ; les ouvriers ne sont pas protégés.", "lex-bouclier"),
             new("Plateforme de défense", "Tourelle orbitale bâtie par les Cargos : sa portée dépasse celle de tous les vaisseaux.", "unit-defense_platform"),
         ];
     }

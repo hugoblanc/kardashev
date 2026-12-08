@@ -744,7 +744,7 @@ public sealed partial class Hud : Control
         return d.RequiresTech != null ? $"Nécessite la technologie {_sim.Content.Techs[d.RequiresTech].Name}" : "Prérequis manquant";
     }
 
-    private string TrainTooltip(UnitDef u, int slot)
+    internal string TrainTooltip(UnitDef u, int slot)
     {
         if (u.Delivers != Delivery.None) return DeliveryTooltip(u, slot);
         var sb = new StringBuilder();

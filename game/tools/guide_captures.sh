@@ -8,10 +8,16 @@ WORK="${1:?dossier de travail}"
 GODOT="${2:-/Applications/Godot_mono.app/Contents/MacOS/Godot}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}" PATH="$HOME/.dotnet:$PATH"
-mkdir -p "$WORK/base" "$WORK/auto" "$WORK/gs" "$WORK/gal"
-dotnet build "$ROOT/game/Game.csproj" -v q -nologo | tail -2
-run() { "$GODOT" --path "$ROOT/game" --resolution 1600x900 "$@" 2>&1 | grep -E "capture|AUTOTEST|GUIDESHOTS|ÉCHEC" || true; }
+dotnet build "$ROOT/game/Game.csproj" -v q -nologo
+# Each run must exit cleanly and say no ÉCHEC; a stale or missing capture would silently become a wrong picture.
+run() {
+    log="$WORK/run.log"
+    "$GODOT" --path "$ROOT/game" --resolution 1600x900 "$@" > "$log" 2>&1 || { tail -20 "$log"; echo "Échec : $*" >&2; exit 1; }
+    if grep -q "ÉCHEC" "$log"; then grep "ÉCHEC" "$log"; echo "Échec : $*" >&2; exit 1; fi
+}
+rm -rf "$WORK/base" "$WORK/auto" "$WORK/gs" "$WORK/gal"
 
+mkdir -p "$WORK/base" "$WORK/auto" "$WORK/gs" "$WORK/gal"
 run --selftest "$WORK/base/st.png"
 run --autoplay --fast 12 --sim-seconds 420 --screenshot "$WORK/auto/eco.png"
 run --scenario militaire --autoplay --fast 8 --sim-seconds 150 --fight --screenshot "$WORK/auto/fight.png"

@@ -22,5 +22,11 @@ public sealed partial class SelfTest
         Key(Godot.Key.Escape);
         await Frames(10);
         Check(Hud.Guide == null && Sim.Tick > tick && _match.Camera.KeyboardEnabled, "Échap ferme le guide, la partie et la caméra reprennent");
+
+        var units = Sim.Content.Units;
+        string infantry = Hud.TrainTooltip(units["infantry"], 0), worker = Hud.TrainTooltip(units["worker"], 0);
+        Check(infantry.Contains("Fort contre : Drone d'attaque (+100 %)") && infantry.Contains("Faible contre : Blindé"),
+            $"infobulle du Fantassin : fort et faible contre, lus dans les bonus ({infantry.Replace('\n', ' ')})");
+        Check(!worker.Contains("contre :"), "infobulle de l'Ouvrier : pas de « fort contre »");
     }
 }
