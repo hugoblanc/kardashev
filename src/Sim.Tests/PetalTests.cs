@@ -151,7 +151,8 @@ public class PetalTests
         var events = sim.RunCollect(2, Command.Delete(0, [dock.Id]));
         Assert.Null(sim.FindPetal(0));
         Assert.False(sim.Players[0].PetalActive);
-        Assert.Contains(events, e => e.Type == SimEventType.PetalCancelled && e.B == 0);
+        // The Petal went with the rest of the orbit the tick before: the alert still names the orbit, for the client to jump there.
+        Assert.Contains(events, e => e.Type == SimEventType.PetalCancelled && e.B == 0 && e.Theatre == OrbitIndex(sim));
     }
 
     [Fact]

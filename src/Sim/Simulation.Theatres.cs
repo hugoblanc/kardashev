@@ -161,13 +161,14 @@ public sealed partial class Simulation
 
     /// <summary>
     /// The nearest spot to (x, y) where the player may raise this building (<see cref="CanBuildAt"/>) with a free
-    /// tile all around it, so that what lands there can walk out; ring by ring, then by y and x. Null when none.
+    /// tile all around it, so that what lands there can walk out; ring by ring from <paramref name="fromRing"/>, then
+    /// by y and x. Null when none. The bots place their orbital buildings with it too.
     /// </summary>
-    private (int X, int Y)? FindSite(int player, int theatre, int buildingDef, int x, int y)
+    public (int X, int Y)? FindSite(int player, int theatre, int buildingDef, int x, int y, int fromRing = 0)
     {
         var map = _theatres[theatre].Map;
         int size = Content.Buildings[buildingDef].Size;
-        for (int ring = 0; ring <= LandingRings; ring++)
+        for (int ring = fromRing; ring <= LandingRings; ring++)
             for (int ty = y - ring; ty <= y + ring; ty++)
                 for (int tx = x - ring; tx <= x + ring; tx++)
                 {
