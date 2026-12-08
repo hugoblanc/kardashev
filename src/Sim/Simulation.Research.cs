@@ -36,7 +36,7 @@ public sealed partial class Simulation
     private bool IsQueuedAnywhere(int player, int tech)
     {
         foreach (var e in _entities)
-            if (e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.ResearchQueue.Contains(tech)) return true;
+            if (e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.ResearchItems.Contains(tech)) return true;
         return false;
     }
 
@@ -47,11 +47,11 @@ public sealed partial class Simulation
         var tech = Content.Techs[cmd.DefIndex];
         if (ResearchBlocker(cmd.Player, b, tech) != null)
         {
-            Events.Add(new SimEvent(SimEventType.NotEnoughResources, b.Id, cmd.Player, Tick));
+            _events.Add(new SimEvent(SimEventType.NotEnoughResources, b.Id, cmd.Player, Tick));
             return;
         }
         _players[cmd.Player].Pay(TechCost(cmd.Player, tech));
-        b.ResearchQueue.Add(tech.Index);
+        b.ResearchItems.Add(tech.Index);
     }
 
     private void ApplyCancelResearch(Command cmd)
@@ -61,7 +61,7 @@ public sealed partial class Simulation
         int slot = cmd.TargetId > 0 ? cmd.TargetId - 1 : b.ResearchQueue.Count - 1;
         if (slot >= b.ResearchQueue.Count) return;
         int cancelled = b.ResearchQueue[slot];
-        b.ResearchQueue.RemoveAt(slot);
+        b.ResearchItems.RemoveAt(slot);
         if (slot == 0) b.ResearchProgress = Fix.Zero;
         _players[cmd.Player].Refund(TechCost(cmd.Player, Content.Techs[cancelled]));
     }
@@ -73,16 +73,16 @@ public sealed partial class Simulation
         b.ResearchProgress += player.Scale(Stat.ResearchSpeed, player.EnergyRatio);
         if (b.ResearchProgress < Fix.FromInt(tech.ResearchTicks)) return;
 
-        b.ResearchQueue.RemoveAt(0);
+        b.ResearchItems.RemoveAt(0);
         b.ResearchProgress = Fix.Zero;
         if (tech.IsLaunch)
         {
             player.Launches++;
-            Events.Add(new SimEvent(SimEventType.SatelliteLaunched, b.Id, player.Index, Tick, player.Launches));
+            _events.Add(new SimEvent(SimEventType.SatelliteLaunched, b.Id, player.Index, Tick, player.Launches));
             return;
         }
         player.TechTicks[tech.Index] = Tick;
-        Events.Add(new SimEvent(SimEventType.ResearchCompleted, b.Id, player.Index, Tick, tech.Index));
+        _events.Add(new SimEvent(SimEventType.ResearchCompleted, b.Id, player.Index, Tick, tech.Index));
     }
 
     public bool HasTech(int player, string techKey) => _players[player].HasTech(Content.Techs.IndexOf(techKey));

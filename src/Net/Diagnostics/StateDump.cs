@@ -15,15 +15,18 @@ public static class StateDump
     public static string Write(Simulation sim)
     {
         var sb = new StringBuilder();
-        Line(sb, $"tick={sim.Tick} hash={sim.ComputeHash():x16} climate={sim.ClimateNanoDeg} over={sim.IsOver} winner={sim.WinningTeam}");
+        Line(sb, $"tick={sim.Tick} hash={sim.ComputeHash():x16} climate={sim.ClimateNanoDeg} tier={sim.ClimateTier} over={sim.IsOver} winner={sim.WinningTeam} victory={sim.Victory}");
         foreach (var p in sim.Players)
             Line(sb, $"player {p.Index} {p.Nation} team={p.Team} food={p.Food.Raw} materials={p.Materials.Raw} credits={p.Credits.Raw} " +
-                     $"cohesion={p.Cohesion.Raw} pop={p.PopUsed}/{p.PopCap} energy={p.EnergyProduced}/{p.EnergyConsumed} defeated={p.Defeated}");
+                     $"cohesion={p.Cohesion.Raw}/{p.CohesionTarget.Raw} riots={p.Rioting} pop={p.PopUsed}/{p.PopCap} energy={p.EnergyProduced}/{p.EnergyConsumed} defeated={p.Defeated} " +
+                     $"genius={p.GeniusGauge.Raw}:{p.GeniusHosted}@{p.GeniusHostedTick} launches={p.Launches} emitted={p.EmittedNanoDeg} " +
+                     $"planetary={p.PlanetaryPath}:{p.PlanetarySpaceportId}:{p.PlanetaryTicksDone} gathered={p.TotalGathered.Raw} lost={p.UnitsLost} killed={p.UnitsKilled}");
         foreach (var e in sim.Entities)
             Line(sb, $"entity #{e.Id} {e.Kind}[{e.DefIndex}] p{e.Owner} pos=({e.Position.X.Raw},{e.Position.Y.Raw}) hp={e.Hp} " +
-                     $"order={e.Order} target={e.TargetId} targetPos=({e.TargetPos.X.Raw},{e.TargetPos.Y.Raw}) " +
+                     $"order={e.Order} target={e.TargetId} targetPos=({e.TargetPos.X.Raw},{e.TargetPos.Y.Raw}) queued={e.OrderQueue.Count} " +
                      $"carry={e.CarryKind}:{e.CarryAmount.Raw} gather={e.GatherTargetId} amount={e.Amount} " +
-                     $"complete={e.IsComplete} build={e.BuildProgress.Raw} prod={e.ProductionProgress.Raw} queue=[{string.Join(",", e.ProductionQueue)}]");
+                     $"complete={e.IsComplete} build={e.BuildProgress.Raw} prod={e.ProductionProgress.Raw} queue=[{string.Join(",", e.ProductionQueue)}] " +
+                     $"research=[{string.Join(",", e.ResearchQueue)}]:{e.ResearchProgress.Raw} rally=({e.RallyPoint?.X.Raw},{e.RallyPoint?.Y.Raw}) strike={e.StrikeUntilTick}");
         return sb.ToString();
     }
 

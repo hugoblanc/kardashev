@@ -42,7 +42,7 @@ public sealed partial class Simulation
 
     private void AnnounceScenario()
     {
-        Events.AddRange(_scenarioEvents);
+        _events.AddRange(_scenarioEvents);
         _scenarioEvents.Clear();
     }
 

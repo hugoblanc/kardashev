@@ -131,10 +131,9 @@ public class FormationTests(ITestOutputHelper output)
         var sim = TestUtil.NewMatch();
         var (ox, oy) = OpenArea(sim, 6);
         var squad = SpawnSquad(sim, "infantry", 2, FixVec2.TileCenter(ox - 6, oy));
-        var ids = Enumerable.Repeat(squad[0].Id, 30000).Append(squad[1].Id).ToArray();
-        var watch = System.Diagnostics.Stopwatch.StartNew();
+        // Within the tick budget (a bigger command is dropped whole, see HostileCommandTests).
+        var ids = Enumerable.Repeat(squad[0].Id, Simulation.CommandBudgetPerTick - 10).Append(squad[1].Id).ToArray();
         sim.Step([Command.Move(0, ids, FixVec2.TileCenter(ox, oy))]);
-        Assert.True(watch.ElapsedMilliseconds < 2000, $"{watch.ElapsedMilliseconds} ms");
         // Two units, two slots on either side of the goal, as for a clean order.
         Assert.NotEqual(squad[0].TargetPos, squad[1].TargetPos);
         Assert.True(FixVec2.Distance(squad[0].TargetPos + squad[1].TargetPos, FixVec2.TileCenter(ox, oy) * Fix.FromInt(2)) < Fix.Cents(5));

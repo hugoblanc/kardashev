@@ -157,12 +157,12 @@ public sealed partial class Simulation
         target.Hp -= dmg;
         attacker.LastAttackTick = Tick;
         attacker.LastAttackTargetId = target.Id;
-        Events.Add(new SimEvent(SimEventType.Attack, attacker.Id, target.Id, Tick));
+        _events.Add(new SimEvent(SimEventType.Attack, attacker.Id, target.Id, Tick));
         if (target.Hp > 0) ReactToAttack(target, attacker);
         if (target.Hp <= 0)
         {
             target.Hp = 0;
-            Events.Add(new SimEvent(SimEventType.EntityDied, target.Id, target.Owner, Tick));
+            _events.Add(new SimEvent(SimEventType.EntityDied, target.Id, target.Owner, Tick));
             if (attacker.Owner >= 0) _players[attacker.Owner].UnitsKilled += target.Kind == EntityKind.Unit ? 1 : 0;
             if (target.Owner >= 0 && target.Kind == EntityKind.Unit) _players[target.Owner].UnitsLost++;
         }
@@ -424,7 +424,7 @@ public sealed partial class Simulation
             site.BuildProgress = total;
             site.IsComplete = true;
             site.Hp = System.Math.Max(site.Hp, bdef.Hp);
-            Events.Add(new SimEvent(SimEventType.BuildingCompleted, site.Id, site.Owner, Tick));
+            _events.Add(new SimEvent(SimEventType.BuildingCompleted, site.Id, site.Owner, Tick));
         }
     }
 
@@ -442,7 +442,7 @@ public sealed partial class Simulation
         var player = _players[u.Owner];
         if (player.Materials < cost)
         {
-            Events.Add(new SimEvent(SimEventType.NotEnoughResources, b.Id, u.Owner, Tick));
+            _events.Add(new SimEvent(SimEventType.NotEnoughResources, b.Id, u.Owner, Tick));
             EndRepair(u, def, b);
             return;
         }

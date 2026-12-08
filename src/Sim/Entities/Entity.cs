@@ -68,7 +68,8 @@ public sealed class Entity
     public int LastAttackTargetId { get; internal set; }
     public FixVec2 Facing { get; internal set; } = new(Fix.One, Fix.Zero);
     /// <summary>Orders to run once the current one is done, oldest first.</summary>
-    public List<QueuedOrder> OrderQueue { get; } = new();
+    public IReadOnlyList<QueuedOrder> OrderQueue => PendingOrders;
+    internal readonly List<QueuedOrder> PendingOrders = new();
     /// <summary>The other end of a patrol.</summary>
     public FixVec2 PatrolFrom { get; internal set; }
 
@@ -78,11 +79,13 @@ public sealed class Entity
     public bool IsComplete { get; internal set; }
     /// <summary>Construction progress in ticks of work, up to BuildTicks.</summary>
     public Fix BuildProgress { get; internal set; }
-    public List<int> ProductionQueue { get; } = new();
+    public IReadOnlyList<int> ProductionQueue => ProductionItems;
+    internal readonly List<int> ProductionItems = new();
     public Fix ProductionProgress { get; internal set; }
     public FixVec2? RallyPoint { get; internal set; }
     /// <summary>Technologies and launches queued in this building (indexes in GameContent.Techs).</summary>
-    public List<int> ResearchQueue { get; } = new();
+    public IReadOnlyList<int> ResearchQueue => ResearchItems;
+    internal readonly List<int> ResearchItems = new();
     public Fix ResearchProgress { get; internal set; }
     /// <summary>On strike until this tick: no production, research, income or energy.</summary>
     public int StrikeUntilTick { get; internal set; } = -1;

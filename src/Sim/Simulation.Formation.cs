@@ -17,7 +17,7 @@ public sealed partial class Simulation
     /// </summary>
     private void ApplyPositional(Command cmd)
     {
-        var units = DistinctOwnUnits(cmd);
+        var units = OwnUnits(cmd);
         var goal = ClampToMap(cmd.TargetPos);
         var slots = units.Count > 1 ? FormationSlots(units, goal, cmd.Queued) : [goal];
         for (int i = 0; i < units.Count; i++)
@@ -25,24 +25,6 @@ public sealed partial class Simulation
             var u = units[i];
             if (!TryQueue(u, cmd.Queued, new QueuedOrder(cmd.Type, 0, slots[i]))) StartPositional(u, cmd.Type, slots[i]);
         }
-    }
-
-    /// <summary>
-    /// Own units of the command, each once and in Id order. A remote player can send the same id
-    /// thousands of times: without this, the slot search would grow with the square of that count.
-    /// </summary>
-    private List<Entity> DistinctOwnUnits(Command cmd)
-    {
-        var ids = (int[])cmd.Units.Clone();
-        System.Array.Sort(ids);
-        var units = new List<Entity>();
-        for (int i = 0; i < ids.Length; i++)
-        {
-            if (i > 0 && ids[i] == ids[i - 1]) continue;
-            var e = Get(ids[i]);
-            if (e != null && e.Kind == EntityKind.Unit && e.Owner == cmd.Player) units.Add(e);
-        }
-        return units;
     }
 
     /// <summary>

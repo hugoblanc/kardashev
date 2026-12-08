@@ -49,14 +49,14 @@ public sealed partial class Simulation
         var cost = PlanetaryCost(cmd.Player, path);
         if (!p.CanAfford(cost))
         {
-            Events.Add(new SimEvent(SimEventType.NotEnoughResources, spaceport.Id, cmd.Player, Tick));
+            _events.Add(new SimEvent(SimEventType.NotEnoughResources, spaceport.Id, cmd.Player, Tick));
             return;
         }
         p.Pay(cost);
         p.PlanetaryPath = path;
         p.PlanetarySpaceportId = spaceport.Id;
         p.PlanetaryTicksDone = 0;
-        Events.Add(new SimEvent(SimEventType.PlanetaryProjectStarted, spaceport.Id, cmd.Player, Tick, (int)path));
+        _events.Add(new SimEvent(SimEventType.PlanetaryProjectStarted, spaceport.Id, cmd.Player, Tick, (int)path));
     }
 
     private void UpdatePlanetary()
@@ -74,7 +74,7 @@ public sealed partial class Simulation
 
     private void CancelPlanetary(PlayerState p)
     {
-        Events.Add(new SimEvent(SimEventType.PlanetaryProjectCancelled, p.PlanetarySpaceportId, p.Index, Tick));
+        _events.Add(new SimEvent(SimEventType.PlanetaryProjectCancelled, p.PlanetarySpaceportId, p.Index, Tick));
         p.PlanetaryPath = PlanetaryPath.None;
         p.PlanetarySpaceportId = 0;
         p.PlanetaryTicksDone = 0;
@@ -82,10 +82,10 @@ public sealed partial class Simulation
 
     private void CompletePlanetary(PlayerState p)
     {
-        Events.Add(new SimEvent(SimEventType.PlanetaryProjectCompleted, p.PlanetarySpaceportId, p.Index, Tick));
+        _events.Add(new SimEvent(SimEventType.PlanetaryProjectCompleted, p.PlanetarySpaceportId, p.Index, Tick));
         IsOver = true;
         WinningTeam = p.Team;
         Victory = VictoryKind.Planetary;
-        Events.Add(new SimEvent(SimEventType.MatchOver, 0, p.Team, Tick));
+        _events.Add(new SimEvent(SimEventType.MatchOver, 0, p.Team, Tick));
     }
 }

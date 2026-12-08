@@ -41,14 +41,14 @@ public sealed partial class Simulation
 
         if (player.PopUsed + unit.Pop > player.PopCap)
         {
-            if (Tick % TicksPerSecond == 0) Events.Add(new SimEvent(SimEventType.PopulationCapped, b.Id, b.Owner, Tick));
+            if (Tick % TicksPerSecond == 0) _events.Add(new SimEvent(SimEventType.PopulationCapped, b.Id, b.Owner, Tick));
             return; // stalls until a house is built
         }
-        b.ProductionQueue.RemoveAt(0);
+        b.ProductionItems.RemoveAt(0);
         b.ProductionProgress = Fix.Zero;
         var spawned = SpawnUnitNear(unit.Index, b.Owner, b, b.RallyPoint);
         player.PopUsed += unit.Pop;
-        Events.Add(new SimEvent(SimEventType.UnitTrained, spawned.Id, b.Owner, Tick));
+        _events.Add(new SimEvent(SimEventType.UnitTrained, spawned.Id, b.Owner, Tick));
 
         if (b.RallyPoint is { } rally)
         {

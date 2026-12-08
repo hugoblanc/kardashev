@@ -22,7 +22,7 @@ public sealed partial class Simulation
         if (DecreeCooldownRemaining(cmd.Player, decree.Index) > 0) return;
         p.DecreeOptions[decree.Index] = option;
         p.DecreeTicks[decree.Index] = Tick;
-        Events.Add(new SimEvent(SimEventType.DecreeChanged, 0, cmd.Player, Tick, decree.Index));
+        _events.Add(new SimEvent(SimEventType.DecreeChanged, 0, cmd.Player, Tick, decree.Index));
     }
 
     private void UpdateCohesion()
@@ -56,7 +56,7 @@ public sealed partial class Simulation
         bool rioting = p.Cohesion < Fix.FromInt(Content.Rules.RiotsBelow);
         if (rioting == p.Rioting) return;
         p.Rioting = rioting;
-        Events.Add(new SimEvent(rioting ? SimEventType.RiotsStarted : SimEventType.RiotsEnded, 0, p.Index, Tick));
+        _events.Add(new SimEvent(rioting ? SimEventType.RiotsStarted : SimEventType.RiotsEnded, 0, p.Index, Tick));
     }
 
     /// <summary>Under the strike threshold, a random building may stop for a while. Odds grow as cohesion falls.</summary>
@@ -68,7 +68,7 @@ public sealed partial class Simulation
         var target = RandomBuilding(p.Index, b => !b.IsOnStrike(Tick));
         if (target == null) return;
         target.StrikeUntilTick = Tick + rules.StrikeTicks;
-        Events.Add(new SimEvent(SimEventType.Strike, target.Id, p.Index, Tick));
+        _events.Add(new SimEvent(SimEventType.Strike, target.Id, p.Index, Tick));
     }
 
     /// <summary>A uniformly random completed building of the player matching the filter, drawn from the simulation RNG.</summary>

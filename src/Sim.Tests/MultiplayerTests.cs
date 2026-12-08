@@ -236,15 +236,15 @@ public class MultiplayerTests
     // Bots and determinism ---------------------------------------------------------------------------
 
     /// <summary>
-    /// Four Skirmish bots, two against two, for twelve minutes: the same run twice gives the same
-    /// state, a replay of the command log too, and nobody ever shoots an ally.
+    /// Four Skirmish bots, two against two, for twelve minutes: a replay of the command log reaches
+    /// the same state, and nobody ever shoots an ally. A second bot run would only check the bots'
+    /// own determinism (SkirmishBotTests does) and made this the slowest test.
     /// </summary>
     [Fact]
     public void Four_bots_in_teams_are_deterministic_and_spare_their_allies()
     {
         var setup = Setup([0, 1, 0, 1], seed: 21);
         var (hash, log, friendlyFire, attacks) = RunBots(setup, Minutes(12));
-        Assert.Equal(hash, RunBots(setup, Minutes(12)).Hash);
         Assert.Equal(0, friendlyFire);
         Assert.True(attacks > 0, "the bots fought");
 
@@ -263,7 +263,8 @@ public class MultiplayerTests
             var sim = Simulation.Create(setup);
             var bots = Enumerable.Range(0, 2).Select(p => BotFactory.CreateBot(BotLevel.Hard, p, BotProfile.Balanced, setup.Seed)).ToList();
             int spaceport = sim.Content.Buildings.IndexOf(sim.Content.Rules.SpaceportKey), seen = 0;
-            for (int t = 0; t < Minutes(16) && !sim.IsOver; t++)
+            // With the victory on, the first spaceport (about minute 12) settles it.
+            for (int t = 0; t < Minutes(16) && !sim.IsOver && !(planetary && seen > 0); t++)
             {
                 sim.Step(bots.SelectMany(b => b.Think(sim)).ToList());
                 if (t % Seconds(10) == 0) seen = System.Math.Max(seen, sim.Entities.Count(e => e.Alive && e.Kind == EntityKind.Building && e.DefIndex == spaceport));

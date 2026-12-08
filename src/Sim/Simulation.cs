@@ -44,7 +44,8 @@ public sealed partial class Simulation
     private int _nextId = 1;
 
     /// <summary>Events of the last tick, for the renderer and sound (never read by the simulation).</summary>
-    public List<SimEvent> Events { get; } = new();
+    public IReadOnlyList<SimEvent> Events => _events;
+    private readonly List<SimEvent> _events = new();
 
     private Simulation(GameContent content, MatchSetup setup, Map map, DetRandom rng)
     {
@@ -133,11 +134,11 @@ public sealed partial class Simulation
     /// </summary>
     public void Step(IReadOnlyList<Command> commands)
     {
-        Events.Clear();
+        _events.Clear();
         AnnounceScenario();
         if (IsOver) { Tick++; return; }
 
-        foreach (var cmd in commands) ApplyCommand(cmd);
+        ApplyCommands(commands);
 
         RecomputeModifiers();
         RecomputePlayerStats();
@@ -325,48 +326,17 @@ public sealed partial class Simulation
             IsOver = true;
             WinningTeam = aliveTeam;
             Victory = aliveTeam >= 0 ? VictoryKind.Conquest : VictoryKind.None;
-            Events.Add(new SimEvent(SimEventType.MatchOver, 0, aliveTeam, Tick));
+            _events.Add(new SimEvent(SimEventType.MatchOver, 0, aliveTeam, Tick));
         }
     }
 
     private void Defeat(int player)
     {
         _players[player].Defeated = true;
-        Events.Add(new SimEvent(SimEventType.PlayerDefeated, 0, player, Tick));
+        _events.Add(new SimEvent(SimEventType.PlayerDefeated, 0, player, Tick));
         foreach (var e in _entities)
             if (e.Owner == player && e.Alive) e.Hp = 0;
         CleanupDead();
-    }
-
-    // Hash ------------------------------------------------------------------------------------------
-
-    /// <summary>Fingerprint of the whole state. Two machines in sync always have the same hash at the same tick.</summary>
-    public ulong ComputeHash()
-    {
-        var h = StateHasher.Create();
-        h.Add(Tick);
-        h.Add(_rng.State);
-        h.Add(_nextId);
-        h.Add(ClimateNanoDeg);
-        foreach (var p in _players)
-        {
-            h.Add(p.Food.Raw); h.Add(p.Materials.Raw); h.Add(p.Credits.Raw);
-            h.Add(p.Cohesion.Raw); h.Add(p.Defeated);
-        }
-        foreach (var e in _entities)
-        {
-            h.Add(e.Id); h.Add((int)e.Kind); h.Add(e.DefIndex); h.Add(e.Owner);
-            h.Add(e.Position.X.Raw); h.Add(e.Position.Y.Raw); h.Add(e.Hp);
-            h.Add((int)e.Order); h.Add(e.TargetId); h.Add(e.CarryAmount.Raw); h.Add(e.Amount);
-            h.Add(e.BuildProgress.Raw); h.Add(e.ProductionProgress.Raw); h.Add(e.ProductionQueue.Count);
-            h.Add(e.OrderQueue.Count);
-            foreach (var q in e.OrderQueue) { h.Add((int)q.Type); h.Add(q.TargetId); h.Add(q.TargetPos.X.Raw); h.Add(q.TargetPos.Y.Raw); }
-            h.Add(e.PatrolFrom.X.Raw); h.Add(e.PatrolFrom.Y.Raw);
-            h.Add(e.WorkSpot.X.Raw); h.Add(e.WorkSpot.Y.Raw); h.Add(e.GatherTargetId); h.Add(e.GatherSourceDef);
-            h.Add(e.GatherSourceIsFarm); h.Add(e.GatherSourcePos.X.Raw); h.Add(e.GatherSourcePos.Y.Raw);
-        }
-        HashSystems(ref h);
-        return h.Value;
     }
 }
 

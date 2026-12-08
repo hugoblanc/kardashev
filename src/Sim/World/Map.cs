@@ -26,7 +26,7 @@ public sealed class Map
 
     public bool InBounds(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;
     public Terrain GetTerrain(int x, int y) => _terrain[y * Width + x];
-    public void SetTerrain(int x, int y, Terrain t) => _terrain[y * Width + x] = t;
+    internal void SetTerrain(int x, int y, Terrain t) => _terrain[y * Width + x] = t;
     public int GetOccupant(int x, int y) => _occupant[y * Width + x];
     internal void SetOccupant(int x, int y, int entityId) => _occupant[y * Width + x] = entityId;
 
