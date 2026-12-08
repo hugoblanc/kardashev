@@ -2,6 +2,7 @@ using System.Linq;
 using Kardashev.Sim;
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
+using Kardashev.Sim.World;
 
 namespace Kardashev.Client.Ui;
 
@@ -18,7 +19,8 @@ public sealed record GuideStep(string Text, string Detail, GuideAction Action, s
 /// Each prerequisite is either met, actionable now, waiting (under way: a construction, a research, the genius
 /// gauge) or blocked by an earlier one. The first actionable step wins, so the player always has something to do;
 /// when everything is under way, the guide says what it is waiting for. Once the project has opened the orbit (age 2),
-/// the guide follows the map shown, and first of all leads back to a lost map.
+/// the guide follows the map shown, and first of all leads back to a lost map. Once the Petal has opened the solar
+/// system (age 3), the system's chain leads on every map: Segments, then the system's buildings, then more Segments.
 /// </summary>
 public static class ProgressionGuide
 {
@@ -31,6 +33,8 @@ public static class ProgressionGuide
         var p = sim.Players[player];
         if (sim.IsOver || p.Defeated) return null;
         if (p.PlanetaryDone) return BeyondProject(sim, player, shown);
+        // Only the sandbox of --theatre solar puts an age 1 player in the system: its chain, not the Earth's.
+        if (sim.Theatres[shown].Def.Key == GameContent.SolarTheatre && p.InTheatre(shown)) return InSystem(sim, player, shown, shown, Simple(0, 0));
         var checklist = SystemsInfo.PlanetaryChecklist(sim, player);
         int done = checklist.Count(r => r.Done), total = checklist.Count;
         GuideStep Step(string text, string detail, GuideAction action = GuideAction.None, string? key = null) => new(text, detail, action, key, done, total);
@@ -172,18 +176,28 @@ public static class ProgressionGuide
         int orbit = sim.TheatreIndex(GameContent.OrbitTheatre);
         if (orbit < 0) return null;
         var p = sim.Players[player];
-        GuideStep Step(string text, string detail, GuideAction action = GuideAction.None, string? key = null, int map = -1) => new(text, detail, action, key, 0, 0, map);
-        if (!p.InTheatre(orbit)) return BackToOrbit(sim, player, Step);
+        int solar = sim.TheatreIndex(GameContent.SolarTheatre);
+        bool system = solar >= 0 && p.InTheatre(solar);
+        var Step = Simple(0, 0);
+        // The orbit first: the Earth and the system both come back through it. From the system, the Shuttle is the short way.
+        if (!p.InTheatre(orbit)) return system ? ShuttleBack(sim, player, solar, Step) : BackToOrbit(sim, player, Step);
         if (!p.InTheatre(Simulation.Ground)) return BackToEarth(sim, player, orbit, Step);
+        if (p.PetalDone && solar >= 0 && !system) return SeedBack(sim, player, orbit, Step);
         if (RunningPetal(sim, player, orbit, Step) is { } running) return running;
+        if (system) return InSystem(sim, player, solar, shown, Step);
         return sim.Theatres[shown].Def.Key switch
         {
             GameContent.OrbitTheatre => InOrbit(sim, player, orbit, Step),
             GameContent.GroundTheatre => OnEarth(sim, player, orbit, Step),
-            // The solar system's chain comes with its content (lot 5b of plan-technique-age3.md).
             _ => null,
         };
     }
+
+    private static MapStep Simple(int done, int total) =>
+        (text, detail, action, key, map) => new(text, detail, action, key, done, total, map);
+
+    /// <summary>The Petal opens the solar system rather than winning: the match has that map (age 3).</summary>
+    private static bool PetalOpensSystem(Simulation sim) => SystemsInfo.HasSolarSystem(sim);
 
     /// <summary>A Petal under way comes before the rest: an enemy's countdown to stop, ours to defend, our site to finish.</summary>
     private static GuideStep? RunningPetal(Simulation sim, int player, int orbit, MapStep step)
@@ -192,10 +206,12 @@ public static class ProgressionGuide
         if (foe != null)
         {
             string name = Texts.PlayerName(sim, foe.Index, player);
-            return step($"Détruisez le Premier Pétale de {name} : {SystemsInfo.Clock(sim.PetalTicksRemaining(foe.Index))}", $"À la fin du décompte, {name} gagne la partie. Son chantier est à L1, en orbite.", GuideAction.ShowMap, null, orbit);
+            string end = PetalOpensSystem(sim) ? $"{name} entre dans le système solaire" : $"{name} gagne la partie";
+            return step($"Détruisez le Premier Pétale de {name} : {SystemsInfo.Clock(sim.PetalTicksRemaining(foe.Index))}", $"À la fin du décompte, {end}. Son chantier est à L1, en orbite.", GuideAction.ShowMap, null, orbit);
         }
         if (sim.Players[player].PetalActive)
-            return step($"Défendez votre Premier Pétale : {SystemsInfo.Clock(sim.PetalTicksRemaining(player))} avant la victoire", "Détruit, il perd tout son décompte. Gardez une flotte à L1.", GuideAction.SelectBuilding, GameContent.PetalKey, orbit);
+            return step($"Défendez votre Premier Pétale : {SystemsInfo.Clock(sim.PetalTicksRemaining(player))} avant {(PetalOpensSystem(sim) ? "l'ouverture du système solaire" : "la victoire")}",
+                "Détruit, il perd tout son décompte. Gardez une flotte à L1.", GuideAction.SelectBuilding, GameContent.PetalKey, orbit);
         if (sim.FindPetal(player) is { IsComplete: false } site)
             return step($"Premier Pétale en construction : {(int)(100 * SimBridge.ToFloat(site.BuildProgress) / sim.Content.Buildings[GameContent.PetalKey].BuildTicks)} %",
                 "Des Cargos en plus le finissent plus vite. Achevé, il lance un décompte que chacun voit.", GuideAction.SelectBuilding, GameContent.PetalKey, orbit);
@@ -210,10 +226,11 @@ public static class ProgressionGuide
         var cost = sim.BuildingCost(player, def);
         string missing = SystemsInfo.Missing(sim.Players[player], cost);
         string countdown = SystemsInfo.Clock(sim.Content.PetalCountdownTicks);
+        string gives = PetalOpensSystem(sim) ? "ouvre le système solaire" : "donne la victoire";
         if (missing.Length > 0 && MissingProducer(sim, player, cost, step) is { } producer) return producer;
         return missing.Length > 0
-            ? step("Réunissez le coût du Premier Pétale", $"Bâti par vos Cargos sur votre emplacement de L1, il donne la victoire après {countdown} de décompte. Coût : {Texts.CostText(cost)} ({missing}).", GuideAction.None, null, orbit)
-            : step("Bâtissez le Premier Pétale à L1", $"Vos Cargos le bâtissent sur votre emplacement de L1 ; achevé, il donne la victoire après {countdown} de décompte. Coût : {Texts.CostText(cost)}.", GuideAction.Build, GameContent.PetalKey, orbit);
+            ? step("Réunissez le coût du Premier Pétale", $"Bâti par vos Cargos sur votre emplacement de L1, il {gives} après {countdown} de décompte. Coût : {Texts.CostText(cost)} ({missing}).", GuideAction.None, null, orbit)
+            : step("Bâtissez le Premier Pétale à L1", $"Vos Cargos le bâtissent sur votre emplacement de L1 ; achevé, il {gives} après {countdown} de décompte. Coût : {Texts.CostText(cost)}.", GuideAction.Build, GameContent.PetalKey, orbit);
     }
 
     /// <summary>
@@ -305,9 +322,106 @@ public static class ProgressionGuide
         if (foe == null) return step("Tenez vos cartes", "Aucun adversaire debout." + hint, toOrbit ? GuideAction.ShowMap : GuideAction.None, null, orbit);
         var maps = sim.Theatres.Where(t => foe.InTheatre(t.Index)).ToList();
         string name = Texts.PlayerName(sim, foe.Index, player);
-        string anchors = string.Join(" et ", maps.Select(t => sim.Content.Buildings.Contains(t.Def.AnchorBuilding) ? sim.Content.Buildings[t.Def.AnchorBuilding].Name : t.Def.Name));
-        return step($"Éliminez {name} sur chacune de ses cartes", $"{name} tient : {string.Join(", ", maps.Select(t => t.Def.Name))}. Détruisez son {anchors}.{hint}",
+        var anchorNames = maps.Select(t => sim.Content.Buildings.Contains(t.Def.AnchorBuilding) ? sim.Content.Buildings[t.Def.AnchorBuilding].Name : t.Def.Name).ToList();
+        string anchors = anchorNames.Count > 1 ? $"{string.Join(", ", anchorNames.Take(anchorNames.Count - 1))} et {anchorNames[^1]}" : string.Concat(anchorNames);
+        return step($"Éliminez {name} sur chacune de ses cartes", $"{name} tient : {string.Join(", ", maps.Select(t => t.Def.Name))}. À détruire : {anchors}.{hint}",
             toOrbit ? GuideAction.ShowMap : GuideAction.None, null, orbit);
+    }
+
+    // The solar system (age 3) ---------------------------------------------------------------------------
+
+    /// <summary>
+    /// The system's buildings after the first Segment, in the order of the design (section 4): the Compute substrate, the
+    /// Stellar yard, the Scoop station. The Yard's key is its model's until lot 6b adds its def; a key the content does
+    /// not have is skipped. The Grand Faisceau comes with its rules in lot 6c, which adds its step.
+    /// </summary>
+    public static readonly (string Key, string Why)[] SystemChain =
+    [
+        (GameContent.ComputeSubstrateKey, "Il change le Flux en Calcul, dans le système même."),
+        (Render.Models.StellarModels.Yard, "Il construit la flotte du système."),
+        (GameContent.ScoopStationKey, "Elle reçoit l'Hélium-3 que les Essaims écopent autour des géantes gazeuses."),
+    ];
+
+    /// <summary>
+    /// The system's chain (plan-technique-age3.md, section 6): a Construction swarm when none is left, a first Segment,
+    /// the idle Swarms put to work, the system's buildings, then a Segment on each of our slots, then the elimination
+    /// reminder. Shown on every map once the system is held; from another map, a click shows the system.
+    /// </summary>
+    private static GuideStep InSystem(Simulation sim, int player, int solar, int shown, MapStep step)
+    {
+        MapStep there = (text, detail, action, key, _) =>
+            step(text, detail, action == GuideAction.None && shown != solar ? GuideAction.ShowMap : action, key, solar);
+        var own = sim.Entities.Where(e => e.Alive && e.Owner == player && e.Theatre == solar).ToList();
+        var swarms = own.Where(e => e.Kind == EntityKind.Unit && sim.UnitDef(e).CanGather).ToList();
+        if (swarms.Count == 0) return SwarmStep(sim, player, there);
+        int segmentDef = sim.Content.Buildings.IndexOf(GameContent.SwarmSegmentKey);
+        int standing = own.Count(e => e.Kind == EntityKind.Building && e.DefIndex == segmentDef && e.IsComplete);
+        int rising = own.Count(e => e.Kind == EntityKind.Building && e.DefIndex == segmentDef && !e.IsComplete);
+        if (standing + rising == 0) return SegmentStep(sim, player, standing, first: true, there);
+
+        int idle = swarms.Count(e => e.Order == OrderKind.Idle && e.OrderQueue.Count == 0);
+        if (idle > 0)
+            return there($"Mettez vos Essaims au travail ({idle} inactif{(idle > 1 ? "s" : "")})",
+                "La ceinture et les planètes rocheuses donnent des matériaux avancés, les géantes gazeuses de l'Hélium-3 : sélectionnez-les, puis clic droit dessus. Ils rapportent à la Forge stellaire.");
+
+        foreach (var (key, why) in SystemChain)
+        {
+            if (!sim.Content.Buildings.Contains(key) || SystemsInfo.OwnBuilding(sim, player, key, complete: false) != null) continue;
+            var def = sim.Content.Buildings[key];
+            if (!sim.MeetsRequirements(player, def)) continue;
+            var cost = sim.BuildingCost(player, def);
+            string missing = SystemsInfo.Missing(sim.Players[player], cost);
+            return there($"Construisez : {def.Name}", $"{why} Coût : {Texts.CostText(cost)}" + (missing.Length > 0 ? $" ({missing})." : "."), GuideAction.Build, key);
+        }
+
+        int slots = sim.Theatres[solar].Sites.Count(s => s.Kind == SiteKind.SwarmSegment && s.Seat == player);
+        if (standing + rising < slots) return SegmentStep(sim, player, standing, first: false, there);
+        return EliminationStep(sim, player, there, solar);
+    }
+
+    /// <summary>No Construction swarm left in the system: the Forge trains one, paid without Flux (design, section 2.2).</summary>
+    private static GuideStep SwarmStep(Simulation sim, int player, MapStep step)
+    {
+        var swarm = sim.Content.Units[GameContent.ConstructionSwarmKey];
+        if (Training(sim, player, swarm.Index) is { } running)
+            return step($"Essaim de construction en formation : {running.Percent} %", "Il récolte et bâtit les Segments.", GuideAction.SelectBuilding, GameContent.StellarForgeKey);
+        string missing = SystemsInfo.Missing(sim.Players[player], swarm.Cost);
+        return step("Formez un Essaim de construction à la Forge stellaire",
+            $"Il bâtit les Segments et récolte la ceinture. Coût : {Texts.CostText(swarm.Cost)}" + (missing.Length > 0 ? $" ({missing})." : "."), GuideAction.SelectBuilding, GameContent.StellarForgeKey);
+    }
+
+    /// <summary>A Segment to put on one of our slots of the ring: the source of the Flux and of the Sun's share.</summary>
+    private static GuideStep SegmentStep(Simulation sim, int player, int standing, bool first, MapStep step)
+    {
+        var def = sim.Content.Buildings[GameContent.SwarmSegmentKey];
+        var cost = sim.BuildingCost(player, def);
+        string missing = SystemsInfo.Missing(sim.Players[player], cost);
+        string text = first ? "Posez un Segment d'essaim sur l'anneau" : $"Posez un autre Segment d'essaim : {standing * SystemsInfo.SunPercentPerSegment} % du Soleil capté";
+        string why = $"Un Essaim de construction le bâtit sur un de vos emplacements de l'anneau de captage : +{def.FluxPerMinute} Flux par minute et {SystemsInfo.SunPercentPerSegment} % du Soleil capté.";
+        return step(text, $"{why} Coût : {Texts.CostText(cost)}" + (missing.Length > 0 ? $" ({missing})." : "."), GuideAction.Build, GameContent.SwarmSegmentKey);
+    }
+
+    /// <summary>The orbit lost, the system held: a Return shuttle from the Forge, five minutes of a lone Forge's Flux.</summary>
+    private static GuideStep ShuttleBack(Simulation sim, int player, int solar, MapStep step)
+    {
+        var shuttle = sim.Content.Units[GameContent.ReturnShuttleKey];
+        if (Training(sim, player, shuttle.Index) is { } running)
+            return step($"Navette de retour en route : {running.Percent} %", "Elle rend un Dock orbital dans votre zone de départ de l'orbite.", GuideAction.SelectBuilding, GameContent.StellarForgeKey, solar);
+        string missing = SystemsInfo.Missing(sim.Players[player], shuttle.Cost);
+        string or = sim.Players[player].InTheatre(Simulation.Ground) ? " Un Module de station, au Pas de tir sur Terre, le fait aussi." : " La Terre se reprend ensuite depuis l'orbite.";
+        return step("Orbite perdue : produisez une Navette de retour à la Forge stellaire",
+            $"Coût : {Texts.CostText(shuttle.Cost)}" + (missing.Length > 0 ? $" ({missing})" : "") + $". Elle rend un Dock orbital achevé.{or}", GuideAction.SelectBuilding, GameContent.StellarForgeKey, solar);
+    }
+
+    /// <summary>The system lost, the orbit held: a Swarm seed from the Dock.</summary>
+    private static GuideStep SeedBack(Simulation sim, int player, int orbit, MapStep step)
+    {
+        var seed = sim.Content.Units[GameContent.SwarmSeedKey];
+        if (Training(sim, player, seed.Index) is { } running)
+            return step($"Graine d'essaim en route : {running.Percent} %", "Elle rend une Forge stellaire, deux Essaims de construction et un stock dans votre secteur du système.", GuideAction.SelectBuilding, GameContent.OrbitalDockKey, orbit);
+        string missing = SystemsInfo.Missing(sim.Players[player], seed.Cost);
+        return step("Système perdu : produisez une Graine d'essaim au Dock orbital",
+            $"Coût : {Texts.CostText(seed.Cost)}" + (missing.Length > 0 ? $" ({missing})" : "") + ". Elle rend une Forge stellaire et deux Essaims de construction dans votre secteur.", GuideAction.SelectBuilding, GameContent.OrbitalDockKey, orbit);
     }
 
     /// <summary>The first building of the player producing this unit, and how far along the unit is.</summary>

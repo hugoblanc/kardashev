@@ -295,6 +295,8 @@ public sealed partial class Hud : Control
             SetTip(_energyBox, hovered, MapTip(tips.Energy, true));
             SetTip(_cohesionBox, hovered, CohesionTip);
             SetTip(_kardashevBox, hovered, KardashevTip);
+            // The live Flux balance (lot 6a) once the match has the system; before, the static text of where it comes from.
+            if (SystemsInfo.HasSolarSystem(_sim)) SetTip(_laterStocks[ResourceKind.Flux].Box, hovered, tips.Flux);
         }
         FadeMessages(delta);
     }
@@ -305,12 +307,13 @@ public sealed partial class Hud : Control
         _food.Text = me.Food.ToIntFloor().ToString();
         _materials.Text = me.Materials.ToIntFloor().ToString();
         _credits.Text = me.Credits.ToIntFloor().ToString();
-        UpdateAge2Stocks(me);
+        UpdateLaterStocks(me);
         var eco = ShownEconomy;
         _pop.Text = $"{eco.PopUsed} / {eco.PopCap}";
         _pop.AddThemeColorOverride("font_color", eco.PopUsed >= eco.PopCap ? UiTheme.Warning : UiTheme.Text);
-        _energy.Text = $"{eco.EnergyProduced} / {eco.EnergyConsumed} MW";
-        _energy.AddThemeColorOverride("font_color", eco.EnergyConsumed > eco.EnergyProduced ? UiTheme.Warning : UiTheme.Text);
+        var grid = EnergyShown;
+        _energy.Text = $"{grid.EnergyProduced} / {grid.EnergyConsumed} MW";
+        _energy.AddThemeColorOverride("font_color", grid.EnergyConsumed > grid.EnergyProduced ? UiTheme.Warning : UiTheme.Text);
         int secs = _sim.Tick / Simulation.TicksPerSecond;
         _clock.Text = $"{secs / 60:00}:{secs % 60:00}";
         _speed.Text = System.Math.Abs(_driver.Speed - 1) > 0.01 ? "x" + _driver.Speed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') : "";
@@ -819,14 +822,14 @@ public sealed partial class Hud : Control
     public void ShowMessage(string text) => ShowMessage(text, 1.5);
 
     /// <summary>An attack on us: remembered for the Home key, pinged on the minimap, announced at most every 20 s.</summary>
-    public void RaiseAlert(Vector3 at)
+    public void RaiseAlert(Vector3 at, string? map = null)
     {
         double now = Time.GetTicksMsec() / 1000.0;
         // A new fight elsewhere pings again; the same fight only refreshes the spot.
         if (_input.LastAlert is not { } last || last.DistanceTo(at) > 12f || now - _lastAlertTime > 5) _minimap.Ping(at);
         _input.LastAlert = at;
         _lastAlertTime = now;
-        ShowMessage("Nous sommes attaqués !  Clic ou Origine : y aller", 20, () => _input.JumpToLastAlert());
+        ShowMessage(map == null ? "Nous sommes attaqués !  Clic ou Origine : y aller" : $"{map} : nous sommes attaqués !  Clic ou Origine : y aller", 20, () => _input.JumpToLastAlert());
     }
 
     private void ShowMessage(string text, double throttleSeconds, Action? onClick = null, Color? color = null)

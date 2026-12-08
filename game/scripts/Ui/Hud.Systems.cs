@@ -75,6 +75,11 @@ public sealed partial class Hud
     {
         var me = _sim.Players[_player];
         var rules = _sim.Content.Rules;
+        // Age 3: the Segments decide the index alone, one of them outweighs every MW of the Earth (plan-technique-age3.md, section 3.4).
+        if (OwnSegments() is var segments and > 0)
+            return "Indice Kardashev (échelle de la civilisation)\n" +
+                   $"Calculé sur la part du Soleil captée : {segments} Segment{(segments > 1 ? "s" : "")} d'essaim, {segments * SystemsInfo.SunPercentPerSegment} %, donnent {SystemsInfo.Kardashev(_sim, _player)}.\n" +
+                   "Un seul Segment capte bien plus que toute l'énergie de la Terre et de l'orbite : leurs MW ne comptent plus.";
         return "Indice Kardashev (échelle de la civilisation)\n" +
                $"Calculé sur les MW produits (formule de Sagan) : {me.EnergyProduced} MW donnent {SystemsInfo.Kardashev(_sim, _player)}.\n" +
                $"{rules.RequiredMegawatts} MW donnent {SystemsInfo.RequiredIndex(_sim)} : requis pour le Projet planétaire, le passage au type I" + (SystemsInfo.ProjectOpensOrbit(_sim) ? " qui ouvre l'orbite.\n" : " qui donne la victoire.\n") +

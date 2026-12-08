@@ -109,7 +109,7 @@ public sealed partial class TheatreTabs : VBoxContainer
         for (int t = 0; t < _tabs.Count; t++)
         {
             var tab = _tabs[t];
-            bool shown = t == _shown(), held = me.InTheatre(t), open = _canShow(t), attacked = UnderAttack(t);
+            bool shown = t == _shown(), held = me.InTheatre(t), open = _canShow(t), attacked = held && UnderAttack(t);
             string state = shown ? "affichée" : attacked ? "attaquée !" : !open ? "verrouillée" : held || _sim.IsSandbox || me.Defeated || _sim.IsOver ? "" : "perdue";
             if (shown && !held && !_sim.IsSandbox && !me.Defeated && !_sim.IsOver) state = "perdue, affichée";
             tab.State.Text = state;
@@ -148,15 +148,11 @@ public sealed partial class TheatreTabs : VBoxContainer
         string anchor = _sim.Content.Buildings.Contains(def.AnchorBuilding) ? _sim.Content.Buildings[def.AnchorBuilding].Name : "ancre";
         string state = held || _sim.IsSandbox
             ? $"Vous la tenez tant que votre {anchor} tient."
-            : $"Perdue : vous n'y avez plus de {anchor}. {ReturnHint(def.Key, HoldsSystem(_sim, _player))}";
+            : $"Perdue : vous n'y avez plus de {anchor}. {ReturnHint(_sim, _player, def.Key)}";
         var eco = _sim.Players[_player].EconomyIn(theatre);
         string figures = held ? $"\nPopulation {eco.PopUsed} / {eco.PopCap}   Énergie {eco.EnergyProduced} / {eco.EnergyConsumed} MW" : "";
         return $"{def.Name}   (clic ou F6 : changer de carte)\n{state}\n{who}{figures}";
     }
-
-    /// <summary>The player holds the solar system, so a Return shuttle from its Forge can take it back to the orbit.</summary>
-    public static bool HoldsSystem(Simulation sim, int player) =>
-        sim.TheatreIndex(GameContent.SolarTheatre) is var solar and >= 0 && sim.Players[player].InTheatre(solar);
 
     /// <summary>How a locked map opens: the Planetary project for the orbit, the First Petal for the solar system.</summary>
     public static string UnlockHint(string theatreKey) => theatreKey == GameContent.SolarTheatre
@@ -164,15 +160,26 @@ public sealed partial class TheatreTabs : VBoxContainer
         : "Achevez le Projet planétaire au Centre spatial pour y entrer avec un Dock orbital et deux Cargos.";
 
     /// <summary>
-    /// How to come back to a lost map (section 3.7 of the age 2 plan, section 2.2 of the age 3 design): the orbit by a
-    /// Station module from the Earth, or by a Return shuttle from the system in a match that has one; the system by a
-    /// Swarm seed from the orbit; the Earth by a Return capsule from the orbit.
+    /// How to come back to a lost map (section 3.7 of the age 2 plan, section 2.2 of the age 3 design), from the maps the
+    /// player still holds: the orbit by a Station module from the Earth or a Return shuttle from the system; the system
+    /// by a Swarm seed from the orbit; the Earth by a Return capsule from the orbit. A player left with the system alone
+    /// takes the orbit back first.
     /// </summary>
-    public static string ReturnHint(string theatreKey, bool withSystem = false) => theatreKey switch
+    public static string ReturnHint(Simulation sim, int player, string theatreKey)
     {
-        GameContent.OrbitTheatre when withSystem => "Pour y revenir : un Module de station, produit au Pas de tir sur Terre, ou une Navette de retour, produite à la Forge stellaire.",
-        GameContent.OrbitTheatre => "Pour y revenir : un Module de station, produit au Pas de tir sur Terre.",
-        GameContent.SolarTheatre => "Pour y revenir : une Graine d'essaim, produite au Dock orbital.",
-        _ => "Pour y revenir : une Capsule de retour, produite au Dock orbital.",
-    };
+        var p = sim.Players[player];
+        bool Holds(string key) => sim.TheatreIndex(key) is var t and >= 0 && p.InTheatre(t);
+        bool earth = p.InTheatre(Simulation.Ground), orbit = Holds(GameContent.OrbitTheatre), system = Holds(GameContent.SolarTheatre);
+        const string module = "un Module de station (Pas de tir, sur Terre)", shuttle = "une Navette de retour (Forge stellaire)";
+        return theatreKey switch
+        {
+            GameContent.OrbitTheatre when earth && system => $"Pour y revenir : {module} ou {shuttle}.",
+            GameContent.OrbitTheatre when system => $"Pour y revenir : {shuttle}.",
+            GameContent.OrbitTheatre => $"Pour y revenir : {module}.",
+            GameContent.SolarTheatre when orbit || !earth => "Pour y revenir : une Graine d'essaim (Dock orbital).",
+            GameContent.SolarTheatre => $"Pour y revenir : {module} pour reprendre l'orbite, puis une Graine d'essaim (Dock orbital).",
+            _ when orbit || !system => "Pour y revenir : une Capsule de retour (Dock orbital).",
+            _ => $"Pour y revenir : {shuttle} pour reprendre l'orbite, puis une Capsule de retour (Dock orbital).",
+        };
+    }
 }

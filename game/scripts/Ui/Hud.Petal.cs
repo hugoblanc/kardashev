@@ -25,7 +25,7 @@ public sealed partial class Hud
     }
 
     /// <summary>The Petal opens the solar system rather than winning: the match has that map.</summary>
-    private bool PetalOpensSystem => _sim.TheatreIndex(GameContent.SolarTheatre) >= 0;
+    private bool PetalOpensSystem => SystemsInfo.HasSolarSystem(_sim);
 
     private bool PetalShown(int player) =>
         _sim.Players[player].PetalActive && !_sim.IsOver && (player == _player || _sim.AreEnemies(_player, player));

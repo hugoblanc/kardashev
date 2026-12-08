@@ -44,6 +44,11 @@ public sealed partial class BriefingScreen : Control
         bool orbit = o.MaxAge >= 2 && (o.PlanetaryVictory || start is { OrbitOpen: true });
         string petal = GuideBook.Content.PetalCountdownTicks / Simulation.TicksPerSecond / 60 + " minutes";
         string project = GuideBook.Content.Rules.PlanetaryTicks / Simulation.TicksPerSecond / 60 + " minutes";
+        if (orbit && o.MaxAge >= 3)
+            return start is { SystemOpen: true }
+                ? "Pour gagner : bâtissez le Grand Faisceau dans le système solaire, ou battez chaque adversaire sur toutes ses cartes."
+                : "Pour gagner : bâtissez le Grand Faisceau dans le système solaire, que votre Premier Pétale vous ouvre, ou battez chaque adversaire sur toutes ses cartes."
+                  + (start is { OrbitOpen: true } ? "" : " Le Projet planétaire vous ouvre l'orbite.");
         if (orbit)
             return $"Pour gagner : faites tenir votre Premier Pétale {petal} sur L1, en orbite, ou battez chaque adversaire sur toutes ses cartes."
                 + (start is { OrbitOpen: true } ? "" : " Le Projet planétaire vous ouvre l'orbite.");

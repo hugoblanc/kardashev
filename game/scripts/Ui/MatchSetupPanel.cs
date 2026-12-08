@@ -270,9 +270,17 @@ public sealed partial class MatchSetupPanel : PanelContainer
             _maxAge.SetItemDisabled(i, true);
             _maxAge.SetItemTooltip(i, "Bientôt : cet âge n'est pas encore jouable.");
         }
-        _maxAge.TooltipText = "Dernier âge de la partie. Âge 1 : le Projet planétaire donne la victoire. Âge 2 : il ouvre l'orbite, une deuxième carte ; on gagne en éliminant chaque adversaire sur toutes ses cartes.";
+        _maxAge.TooltipText = MaxAgeTip(1);
         return _maxAge;
     }
+
+    /// <summary>The victories of the age chosen: each gate opens the next map until the last one, which wins.</summary>
+    public static string MaxAgeTip(int age) => "Dernier âge de la partie.\n" + age switch
+    {
+        1 => "Âge 1 : la partie se joue sur Terre. Le Projet planétaire donne la victoire.\nOn gagne aussi en détruisant le Centre de gouvernement de chaque adversaire.",
+        2 => "Âge 2 : le Projet planétaire ouvre l'orbite, une deuxième carte. Le Premier Pétale, bâti en orbite, donne la victoire.\nOn gagne aussi en éliminant chaque adversaire sur toutes ses cartes.",
+        _ => "Âge 3 : le Projet planétaire ouvre l'orbite, le Premier Pétale ouvre le système solaire, une troisième carte. Le Grand Faisceau, bâti dans le système, donne la victoire.\nOn gagne aussi en éliminant chaque adversaire sur toutes ses cartes.",
+    };
 
     private static Control Row(string label, Control field)
     {
@@ -308,10 +316,13 @@ public sealed partial class MatchSetupPanel : PanelContainer
         _problem.Text = Problem() ?? "";
         _play.Disabled = _problem.Text.Length > 0;
         bool beyond = _maxAge.Selected + 1 > MatchSetup.FirstAge;
+        _maxAge.TooltipText = MaxAgeTip(_maxAge.Selected + 1);
         // Beyond age 1 the Project opens the orbit and an opponent falls only when it has lost every map it holds.
         _planetary.Text = beyond ? "Projet planétaire (ouvre l'orbite)" : "Victoire par le Projet planétaire";
         _planetary.TooltipText = beyond ? "Achever le Projet planétaire au centre spatial ouvre l'orbite : un Dock orbital et deux Cargos." : "Achever le Projet planétaire au centre spatial fait gagner toute l'équipe.";
-        _conquest.TooltipText = beyond ? "Éliminer chaque adversaire sur toutes ses cartes : son Centre de gouvernement sur Terre et son Dock orbital." : "Détruire le Centre de gouvernement de chaque adversaire.";
+        _conquest.TooltipText = !beyond ? "Détruire le Centre de gouvernement de chaque adversaire."
+            : _maxAge.Selected + 1 > 2 ? "Éliminer chaque adversaire sur toutes ses cartes : son Centre de gouvernement sur Terre, son Dock orbital et sa Forge stellaire."
+            : "Éliminer chaque adversaire sur toutes ses cartes : son Centre de gouvernement sur Terre et son Dock orbital.";
     }
 
     /// <summary>Why this setup cannot start (MatchSetup.Validate, worded for the player), or null.</summary>

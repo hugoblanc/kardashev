@@ -38,6 +38,9 @@ public sealed partial class Hud
 
     private string MapName(int theatre) => _sim.Theatres[theatre].Def.Name;
 
+    /// <summary>A message about another map: the map's name leads, so that three maps' alerts read apart at a glance.</summary>
+    private string OnMap(int theatre, string text) => $"{MapName(theatre)} : {text}";
+
     /// <summary>Maps the player entered before (the Earth from the start): a second entry is a return.</summary>
     private readonly Dictionary<int, bool> _everEntered = new() { [Simulation.Ground] = true };
 
@@ -55,20 +58,20 @@ public sealed partial class Hud
     /// <summary>An attack on one of ours: on the map shown, the usual alert; elsewhere, a clickable message naming the map.</summary>
     private void RaiseAlert(Entity target)
     {
-        if (_input.OnShownMap(target)) { RaiseAlert(SimBridge.ToWorld(target.Position)); return; }
+        if (_input.OnShownMap(target)) { RaiseAlert(SimBridge.ToWorld(target.Position), Tabs == null ? null : MapName(target.Theatre)); return; }
         Tabs?.NoteHit(target.Theatre);
         int theatre = target.Theatre;
         // The message repeats at most every 20 s: its click goes to the latest attack on that map.
         _hiddenAlertAt[theatre] = SimBridge.ToWorld(target.Position);
-        ShowMessage($"Nous sommes attaqués sur la carte « {MapName(theatre)} » !  Clic : y aller", 20, () => GoTo(theatre, _hiddenAlertAt[theatre]), UiTheme.Warning);
+        ShowMessage(OnMap(theatre, "nous sommes attaqués !  Clic : y aller"), 20, () => GoTo(theatre, _hiddenAlertAt[theatre]), UiTheme.Warning);
     }
 
     /// <summary>A building of ours is done: on another map, the message says which and leads there.</summary>
     private void BuildingDone(Entity b)
     {
-        string text = $"Construction terminée : {_sim.BuildingDef(b).Name}";
-        if (_input.OnShownMap(b)) ShowMessage(text, 0);
-        else ShowMessage($"{text} ({MapName(b.Theatre)}).  Clic : y aller", 0, () => GoTo(b));
+        string name = _sim.BuildingDef(b).Name;
+        if (_input.OnShownMap(b)) ShowMessage($"Construction terminée : {name}", 0);
+        else ShowMessage(OnMap(b.Theatre, $"construction terminée, {name}.  Clic : y aller"), 0, () => GoTo(b));
     }
 
     /// <summary>Maps opened, lost and regained, ours and the others' (the rules announce every entry).</summary>
@@ -83,7 +86,7 @@ public sealed partial class Hud
                 if (!mine)
                 {
                     // At tick 0 (start "orbite") everyone enters at once: nothing to announce.
-                    if (_sim.AreEnemies(_player, ev.B) && _sim.Tick > 1) ShowMessage($"{Texts.PlayerName(_sim, ev.B, _player)} entre sur la carte « {map} »", 0, null, UiTheme.Warning);
+                    if (_sim.AreEnemies(_player, ev.B) && ev.Tick > 0) ShowMessage($"{Texts.PlayerName(_sim, ev.B, _player)} entre sur la carte « {map} »", 0, null, UiTheme.Warning);
                     break;
                 }
                 var anchor = _sim.Get(ev.A);
@@ -104,7 +107,7 @@ public sealed partial class Hud
             case SimEventType.TheatreLost:
                 string lost = MapName(ev.C);
                 if (mine)
-                    ShowMessage($"Carte « {lost} » perdue : tout ce que vous y aviez est détruit. {TheatreTabs.ReturnHint(_sim.Theatres[ev.C].Def.Key, TheatreTabs.HoldsSystem(_sim, _player))}", 0, null, UiTheme.Warning);
+                    ShowMessage($"Carte « {lost} » perdue : tout ce que vous y aviez est détruit.\n{TheatreTabs.ReturnHint(_sim, _player, _sim.Theatres[ev.C].Def.Key)}", 0, null, UiTheme.Warning);
                 else if (_sim.AreEnemies(_player, ev.B))
                     ShowMessage($"{Texts.PlayerName(_sim, ev.B, _player)} perd la carte « {lost} »", 0, null, UiTheme.Good);
                 break;
@@ -124,7 +127,7 @@ public sealed partial class Hud
             if (!me.InTheatre(t) || eco.EnergyConsumed <= eco.EnergyProduced) continue;
             int theatre = t;
             if (t == _input.Theatre) ShowMessage("Déficit d'énergie : la production ralentit", 30);
-            else ShowMessage($"Déficit d'énergie sur la carte « {MapName(t)} » : la production y ralentit.  Clic : y aller", 30, () => _showMap?.Invoke(theatre, null), UiTheme.Warning);
+            else ShowMessage(OnMap(t, "déficit d'énergie, la production y ralentit.  Clic : y aller"), 30, () => _showMap?.Invoke(theatre, null), UiTheme.Warning);
         }
     }
 
@@ -132,7 +135,7 @@ public sealed partial class Hud
     private void PopulationCapped(Entity? building)
     {
         if (building == null || building.Theatre == Simulation.Ground) ShowMessage("Population maximale : construisez des logements", 6);
-        else ShowMessage($"Population maximale sur la carte « {MapName(building.Theatre)} »", 6);
+        else ShowMessage(OnMap(building.Theatre, "population maximale"), 6);
     }
 
     /// <summary>Hover text of a return to another map: what it brings, where, and why it is refused now.</summary>
@@ -161,6 +164,8 @@ public sealed partial class Hud
     private Func<string> MapTip(Func<string> tip, bool energy) => () =>
     {
         if (Tabs == null) return tip();
+        if (energy && _sim.Theatres[_input.Theatre].Def.Key == GameContent.SolarTheatre)
+            return $"Le système solaire n'a pas de réseau électrique : la case montre celui de la Terre, {EnergyShown.EnergyProduced} / {EnergyShown.EnergyConsumed} MW.\n\n" + tip();
         var eco = ShownEconomy;
         string figures = energy ? $"{eco.EnergyProduced} / {eco.EnergyConsumed} MW" : $"{eco.PopUsed} / {eco.PopCap}";
         string head = $"Carte affichée : {MapName(_input.Theatre)}, {figures}. Chaque carte a sa {(energy ? "production d'énergie" : "population")} ; les stocks sont nationaux.";

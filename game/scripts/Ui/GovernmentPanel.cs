@@ -373,6 +373,10 @@ public sealed partial class GovernmentPanel : PanelContainer
         var p = sim.Players[player];
         if (sim.IsOver && sim.Victory == VictoryKind.Planetary && sim.WinningTeam == p.Team) return "Achevé : le pays est passé au type I.";
         if (sim.IsOver) return "La partie est terminée.";
+        if (p.PetalDone && SystemsInfo.HasSolarSystem(sim))
+            return "Achevé : l'orbite et le système solaire sont ouverts. Gagnez par le Grand Faisceau, ou en éliminant chaque adversaire sur toutes ses cartes.";
+        if (p.PlanetaryDone && SystemsInfo.HasSolarSystem(sim))
+            return "Achevé : l'orbite est ouverte. Le Premier Pétale, à L1, ouvre ensuite le système solaire ; gagnez par le Grand Faisceau, ou en éliminant chaque adversaire sur toutes ses cartes.";
         if (p.PlanetaryDone)
             return $"Achevé : l'orbite est ouverte. Gagnez en tenant {SystemsInfo.Duration(sim.Content.PetalCountdownTicks)} votre Premier Pétale à L1, ou en éliminant chaque adversaire sur toutes ses cartes.";
         if (p.PlanetaryActive)

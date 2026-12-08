@@ -65,6 +65,22 @@ public static class SystemsInfo
     /// <summary>A match beyond age 1: the Planetary project opens the orbit instead of winning (lot 4).</summary>
     public static bool ProjectOpensOrbit(Simulation sim) => sim.Setup.MaxAge > MatchSetup.FirstAge;
 
+    /// <summary>A match of age 3: the First Petal opens the solar system instead of winning (lot 4 of plan-technique-age3.md).</summary>
+    public static bool HasSolarSystem(Simulation sim) => sim.TheatreIndex(GameContent.SolarTheatre) >= 0;
+
+    /// <summary>Each standing Swarm segment captures this share of the Sun (design-age3-stellaire.md, section 3.2).</summary>
+    public const int SunPercentPerSegment = 1;
+
+    /// <summary>Standing Swarm segments of one player: its share of the Sun, never a total of every player (which passes 100 %).</summary>
+    public static int Segments(Simulation sim, int player)
+    {
+        if (!sim.Content.Buildings.Contains(GameContent.SwarmSegmentKey)) return 0;
+        int def = sim.Content.Buildings.IndexOf(GameContent.SwarmSegmentKey), n = 0;
+        foreach (var e in sim.Entities)
+            if (e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.DefIndex == def && e.IsComplete) n++;
+        return n;
+    }
+
     /// <summary>What the Planetary project brings in this match: "la victoire" or "l'ouverture de l'orbite".</summary>
     public static string ProjectGoal(Simulation sim) => ProjectOpensOrbit(sim) ? "l'ouverture de l'orbite" : "la victoire";
 
