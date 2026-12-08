@@ -139,6 +139,11 @@ public sealed class BuildingDef
     public int FarmWorkerSlots { get; init; } = 3;
     /// <summary>Passive credits per second once built.</summary>
     public int CreditsPerSecond { get; init; }
+    /// <summary>
+    /// Flux per minute once built (the Stellar Forge, the Swarm segments), scaled by <see cref="Stat.FluxYield"/>:
+    /// light, not the grid, so it does not follow the map's energy ratio.
+    /// </summary>
+    public int FluxPerMinute { get; init; }
     public int SightTiles { get; init; } = 8;
     public int Damage { get; init; }
     public Fix Range { get; init; } = Fix.Zero;

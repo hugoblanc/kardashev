@@ -48,6 +48,8 @@ public enum Stat : byte
     BuildingOutput,
     /// <summary>Scoped to a building: what each one consumes per minute, its inputs or its fuel.</summary>
     BuildingInput,
+    /// <summary>Flux made by every building of the player that makes it (<see cref="BuildingDef.FluxPerMinute"/>): the Segment upgrades and the Light curtain's shade (age 3).</summary>
+    FluxYield,
 }
 
 /// <summary>

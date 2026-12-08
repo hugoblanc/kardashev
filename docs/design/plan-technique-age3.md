@@ -25,6 +25,13 @@ Version 2 du même jour, après la revue adverse `_sessions/2026-12-07-rts-futur
 - **I13** : le Rideau de lumière baisse le Flux des Segments des autres joueurs au lieu des Fermes (soumis à Hugo, design question 5).
 - **Mineurs** : pas de montée de `ProtocolVersion` (M1) ; raccord par double-clic retiré, caméra par théâtre reconnue comme existante (M2) ; tableau des passages corrigé pour la Masse orbitale (M3) ; indice calculé depuis les Segments seuls (M4) ; part du Soleil affichée par joueur seulement (M5) ; test du lot 1 refait (M6) ; population écrite (M7) ; rayons des planètes rentrés dans la carte (M8) ; Voile sans bonus contre les bâtiments, Segments fragiles (M9) ; vaisseaux de test retirés par 6b (M10) ; `Simulation.Petal.cs` dans la liste du lot 3 (M11) ; M12 et M13 posés à Hugo.
 
+## Décisions d'Hugo du 8 décembre 2026 (lot M)
+
+- Plateau du système validé sur les captures de la maquette (`design-age3-stellaire.md`, question 1), avec deux ajustements appliqués au lot 3 :
+  - en duel, symétrie par demi-tour autour du Soleil (et non miroir nord-sud), pour que les deux emplacements du Grand Faisceau soient de part et d'autre du Soleil et non collés ; le duel est donc l'anneau à deux joueurs, avec un seul générateur ;
+  - 20 emplacements de Segment par joueur (au lieu de 24), pour que tout tienne à 8 joueurs avec le Grand Faisceau et un passage libre entre deux arcs.
+- Pour y tenir, l'anneau de captage va de 16 à 32 cases (cinq rangées) et la Forge est à 42 cases du Soleil (design, section 1.1).
+
 ## En bref
 
 - **On ne réécrit pas le socle des théâtres** : une `Simulation`, une liste d'entités en ordre d'identifiant, `Entity.Theatre`, un `Step`, une empreinte.
@@ -78,7 +85,7 @@ Le reste du socle est déjà générique : `EnteredTheatres` est un masque de bi
 
 - `TheatreDef` : clé `solar`, nom « Système solaire », âge 3, ancre `stellar_forge`, budget du chercheur de chemin à mesurer (l'orbite a demandé 22 000 pour contourner un globe de rayon 20 ; le Soleil a un rayon de 12, les géantes de 6 à 8, sur 240 x 240 cases), `BlockedGoalRings` au-delà du rayon du Soleil, pas de débris dans le MVP.
 - `SolarMapGenerator` (`src/Sim/World/SolarMapGenerator.cs`, nouveau) : sans hasard, entiers et `FixTrig` seulement, comme `OrbitMapGenerator`.
-  `Generate(teams)` rend le duel en miroir pour deux joueurs et l'anneau par rotation au-delà, avec les zones de départ réservées, les emplacements de Segment de chaque siège (`SiteKind.SwarmSegment`, `Seat` renseigné), l'emplacement du Grand Faisceau de chaque joueur (`SiteKind.GreatBeam`, du côté du voisin ennemi), les gisements (ceinture, une planète rocheuse et une géante gazeuse par écart entre voisins) et `Hub` au centre du Soleil.
+  `Generate(teams)` rend un anneau symétrique par rotation de 2 à 8 joueurs, le duel étant le demi-tour exact, case pour case (décision d'Hugo du 8 décembre), avec les zones de départ réservées, les 20 emplacements de Segment de chaque siège (`SiteKind.SwarmSegment`, `Seat` renseigné), l'emplacement du Grand Faisceau de chaque joueur (`SiteKind.GreatBeam`, du côté du voisin ennemi), les gisements (ceinture, une planète rocheuse et une géante gazeuse par écart entre voisins) et `Hub` au centre du Soleil.
 - Coordonnées : 240 cases au plus, loin de la limite de `FixVec2.Distance` (46 340 unités, `rapport-maquette-espace.md`) ; aucune planète ni lune à moins de 8 cases du bord, sur les axes compris (design, section 1.1).
 
 ### 3.2 Ouvrir, tenir, perdre, revenir
@@ -222,8 +229,8 @@ Chaque mécanique ajoutée à `src/Sim` vient avec un test de scénario.
 
 ### Vague 2 : après la fusion du lot 1 et la réponse d'Hugo sur la maquette
 
-**Lot 3. La carte du système dans la simulation** (attend la réponse d'Hugo au lot M).
-- `TheatreDef` `solar`, `SolarMapGenerator` (duel et anneau), Forge stellaire (ancre, 30 Flux par minute), Essaim de construction (Matériaux avancés seuls), Segment d'essaim (emplacements par siège, 60 Flux par minute, `Stat` de rendement du Flux), gisements provisoires (Matériaux avancés, Hélium-3), deux vaisseaux de test aux coûts provisoires, emplacements du Grand Faisceau, `SandboxAddSolar`.
+**Lot 3. La carte du système dans la simulation** (réponse d'Hugo au lot M reçue le 8 décembre : demi-tour en duel, 20 emplacements par joueur).
+- `TheatreDef` `solar`, `SolarMapGenerator` (anneau de 2 à 8 joueurs, duel par demi-tour), Forge stellaire (ancre, 30 Flux par minute), Essaim de construction (Matériaux avancés seuls), Segment d'essaim (emplacements par siège, 60 Flux par minute, `Stat` de rendement du Flux), gisements provisoires (Matériaux avancés, Hélium-3), deux vaisseaux de test aux coûts provisoires, emplacements du Grand Faisceau, `SandboxAddSolar`.
 - Fichiers : `src/Sim/World/SolarMapGenerator.cs`, `src/Sim/Content/GameContent.Age3Solar.cs` (nouveaux), `TheatreDefs.cs`, `src/Sim/World/TheatreLayout.cs` (`SiteKind.SwarmSegment`, `SiteKind.GreatBeam`), `Simulation.Petal.cs` (`SiteAllows`), `Simulation.Buildings.cs` (revenu en Flux), `src/Sim/Content/SystemDefs.cs` (`Stat` de rendement du Flux), `Simulation.Sandbox.cs`, `game/scripts/Ui/CommandGrid.cs` (ajouts localisés).
 - Tests : carte symétrique à 2, 3, 4, 5 et 8 joueurs (mêmes gisements par secteur, même distance au Soleil et aux planètes, une rocheuse et une géante par écart) ; aucune planète ni lune hors du plateau ; un Essaim récolte et dépose à la Forge ; un vaisseau contourne le Soleil sans sortir du budget du chercheur de chemin ; un Segment hors d'un emplacement à soi est refusé ; un Segment produit 60 Flux par minute, la Forge 30 ; 20 Segments et le Grand Faisceau tiennent sur les emplacements de chaque joueur à 8 joueurs, avec un passage libre.
 - Conflits : faibles ; seul lot de simulation de sa vague.
