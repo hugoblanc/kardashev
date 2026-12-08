@@ -17,11 +17,15 @@ public sealed partial class Simulation
         h.Add(IsOver); h.Add(WinningTeam); h.Add((int)Victory);
         h.Add(ClimateNanoDeg); h.Add(ClimateTier);
         foreach (int tick in _tierReachedTick) h.Add(tick);
-        foreach (var p in _players) HashPlayer(ref h, p);
-        h.Add(_entities.Count);
         // An age 1 match (one theatre) keeps the exact hash it had before theatres existed: the age 1
-        // reference matches (ReferenceReplayTests) prove that the multi-map refactor changed nothing.
+        // reference matches (ReferenceReplayTests) prove that the multi-map work changed nothing there.
         bool theatres = _theatres.Count > 1;
+        foreach (var p in _players)
+        {
+            HashPlayer(ref h, p);
+            if (theatres) { h.Add(p.EnteredTheatres); h.Add(p.PlanetaryDone); }
+        }
+        h.Add(_entities.Count);
         foreach (var e in _entities)
         {
             HashEntity(ref h, e);

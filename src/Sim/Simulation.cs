@@ -43,6 +43,8 @@ public sealed partial class Simulation
     private readonly DetRandom _rng;
     private readonly List<Theatre> _theatres = new();
     private int _nextId = 1;
+    /// <summary>Corner tile of each player's first headquarters: where a return capsule lands (section 3.7). From the setup.</summary>
+    private readonly List<(int X, int Y)> _groundStarts = new();
 
     /// <summary>Events of the last tick, for the renderer and sound (never read by the simulation).</summary>
     public IReadOnlyList<SimEvent> Events => _events;
@@ -59,6 +61,8 @@ public sealed partial class Simulation
     /// <summary>Adds a playable map. Theatres are only added while the match is being set up, never during a step.</summary>
     internal Theatre AddTheatre(TheatreDef def, Map map, TheatreLayout? layout = null)
     {
+        // PlayerState.EnteredTheatres holds one bit per theatre.
+        if (_theatres.Count >= MaxTheatres) throw new System.InvalidOperationException($"A match holds at most {MaxTheatres} theatres.");
         int anchor = Content.Buildings.Contains(def.AnchorBuilding) ? Content.Buildings.IndexOf(def.AnchorBuilding) : -1;
         var theatre = new Theatre(_theatres.Count, def, map, anchor, layout?.StartZones, layout?.Sites);
         _theatres.Add(theatre);
@@ -90,10 +94,13 @@ public sealed partial class Simulation
             var (sx, sy) = gen.Starts[p];
             var hqDef = content.Buildings["hq"];
             var hq = sim.SpawnBuilding(hqDef.Index, p, sx - HqOffset(sx, setup.MapSize, hqDef.Size), sy - HqOffset(sy, setup.MapSize, hqDef.Size), complete: true, Ground);
+            sim._groundStarts.Add((hq.TileX, hq.TileY));
             var worker = content.Units["worker"];
             for (int i = 0; i < content.StartingWorkers + sim.ExtraStartingWorkers(ps); i++)
                 sim.SpawnUnitNear(worker.Index, p, hq);
         }
+        // The orbit exists from tick 0 when the match may reach it, empty until a player opens it (section 3.1).
+        if (setup.MaxAge > MatchSetup.FirstAge) sim.AddOrbitTheatre();
         sim.RecomputePlayerStats();
         sim.ApplyScenario(scenario);
         return sim;
@@ -110,11 +117,19 @@ public sealed partial class Simulation
 
     /// <summary>Index of the Earth theatre: the only one of an age 1 match.</summary>
     public const int Ground = 0;
+    /// <summary>Theatres of one match at most: <see cref="PlayerState.EnteredTheatres"/> is a 32-bit mask.</summary>
+    public const int MaxTheatres = 31;
 
     public Theatre TheatreOf(Entity e) => _theatres[e.Theatre];
     public Map MapOf(Entity e) => _theatres[e.Theatre].Map;
 
     public Entity? Get(int id) => id != 0 && _byId.TryGetValue(id, out var e) && e.Alive ? e : null;
+
+    /// <summary>Theatre of an entity still listed this tick, dead or alive; -1 once it is gone.</summary>
+    private int TheatreOfId(int id) => id != 0 && _byId.TryGetValue(id, out var e) ? e.Theatre : -1;
+
+    /// <summary>The single way to raise an event about an entity: its theatre goes with it, for alerts from a hidden map.</summary>
+    private void Emit(SimEventType type, Entity a, int b, int c = 0) => _events.Add(new SimEvent(type, a.Id, b, Tick, c, a.Theatre));
 
     public UnitDef UnitDef(Entity e) => Content.Units[e.DefIndex];
     public BuildingDef BuildingDef(Entity e) => Content.Buildings[e.DefIndex];
@@ -269,13 +284,19 @@ public sealed partial class Simulation
 
     // Per-tick bookkeeping ------------------------------------------------------------------------
 
+    /// <summary>Population, power grid and homes, map by map (plan-technique-age2.md, section 3.6).</summary>
     private void RecomputePlayerStats()
     {
-        var upkeepCenti = new int[_players.Count];
+        int maps = _theatres.Count;
+        var upkeepCenti = new int[_players.Count * maps];
         foreach (var p in _players)
         {
-            p.PopUsed = 0; p.PopCap = 0;
-            ResetEnergy(p);
+            if (p.Economies.Length != maps)
+            {
+                p.Economies = new MapEconomy[maps];
+                for (int t = 0; t < maps; t++) p.Economies[t] = new MapEconomy();
+            }
+            foreach (var grid in p.Economies) grid.Reset();
         }
         foreach (var t in _theatres)
         {
@@ -286,16 +307,17 @@ public sealed partial class Simulation
         {
             if (!e.Alive || e.Owner < 0) continue;
             var p = _players[e.Owner];
+            var grid = p.Economies[e.Theatre];
             if (e.Kind == EntityKind.Unit)
             {
                 var d = UnitDef(e);
-                p.PopUsed += d.Pop;
-                upkeepCenti[e.Owner] += UnitUpkeep(p, d);
+                grid.PopUsed += d.Pop;
+                upkeepCenti[e.Owner * maps + e.Theatre] += UnitUpkeep(p, d);
             }
             else if (e.Kind == EntityKind.Building && e.IsComplete)
             {
                 var d = BuildingDef(e);
-                p.PopCap += BuildingPop(p.Index, d);
+                grid.PopCap += BuildingPop(p.Index, d);
                 AddBuildingEnergy(p, e, d);
                 var theatre = _theatres[e.Theatre];
                 if (e.DefIndex == theatre.AnchorDef) theatre.Homes[e.Owner] ??= e.Position;
@@ -303,9 +325,13 @@ public sealed partial class Simulation
         }
         foreach (var p in _players)
         {
-            p.PopCap = System.Math.Min(p.PopCap, Content.PopulationHardCap);
             p.Home = _theatres[Ground].Homes[p.Index];
-            FinishEnergy(p, upkeepCenti[p.Index]);
+            for (int t = 0; t < maps; t++)
+            {
+                var grid = p.Economies[t];
+                grid.PopCap = System.Math.Min(grid.PopCap, Content.PopulationHardCap);
+                FinishEnergy(p, grid, upkeepCenti[p.Index * maps + t]);
+            }
         }
     }
 
@@ -323,17 +349,28 @@ public sealed partial class Simulation
         if (any) _entities.RemoveAll(e => !e.Alive);
     }
 
+    /// <summary>
+    /// Section 3.8 of plan-technique-age2.md: a player without a living anchor (Centre de gouvernement on the Earth,
+    /// Dock in orbit) on a map it holds is driven out of that map, and loses everything there; a player driven out
+    /// of every map it held is defeated. A player that never reached the orbit only holds the Earth, so losing the
+    /// Earth is losing the match, exactly as in age 1.
+    /// </summary>
     private void CheckVictory()
     {
-        var hqAlive = new bool[_players.Count];
+        var anchored = new int[_players.Count];
         foreach (var e in _entities)
-            if (e.Alive && e.Kind == EntityKind.Building && e.Owner >= 0 && BuildingDef(e).IsHeadquarters)
-                hqAlive[e.Owner] = true;
+            if (e.Alive && e.Kind == EntityKind.Building && e.Owner >= 0 && e.DefIndex == _theatres[e.Theatre].AnchorDef)
+                anchored[e.Owner] |= 1 << e.Theatre;
 
         for (int p = 0; p < _players.Count; p++)
         {
-            if (_players[p].Defeated || hqAlive[p]) continue;
-            Defeat(p);
+            var player = _players[p];
+            if (player.Defeated) continue;
+            int lost = player.EnteredTheatres & ~anchored[p];
+            if (lost == 0) continue;
+            if (lost == player.EnteredTheatres) { Defeat(p); continue; }
+            for (int t = 0; t < _theatres.Count; t++)
+                if ((lost & (1 << t)) != 0) LeaveTheatre(player, t);
         }
 
         int aliveTeam = -1;
@@ -390,9 +427,18 @@ public enum SimEventType : byte
     PlanetaryProjectStarted,
     /// <summary>A = spaceport, B = player. The spaceport was destroyed.</summary>
     PlanetaryProjectCancelled,
-    /// <summary>A = spaceport, B = player. Victory by transcendence.</summary>
+    /// <summary>A = spaceport, B = player. Wins an age 1 match; beyond, opens the orbit (<see cref="TheatreOpened"/> follows).</summary>
     PlanetaryProjectCompleted,
+    /// <summary>A = the player's new anchor (Dock, or Centre de gouvernement site), B = player, C = theatre index. First entry or return; every player is told.</summary>
+    TheatreOpened,
+    /// <summary>B = player, C = theatre index. Its last anchor there fell: everything it had on that map is destroyed.</summary>
+    TheatreLost,
+    /// <summary>A = producing building, B = player, C = unit def index. A return to another map found no room to land: refunded.</summary>
+    DeliveryFailed,
 }
 
-/// <summary>Something that happened during a tick. A = entity id when relevant, B = player or extra data, C = extra data (tech, tier, option).</summary>
-public readonly record struct SimEvent(SimEventType Type, int A, int B, int Tick, int C = 0);
+/// <summary>
+/// Something that happened during a tick. A = entity id when relevant, B = player or extra data, C = extra data (tech, tier, option).
+/// Theatre = map of entity A, read when the event was raised (the entity may be gone since), -1 for a national event.
+/// </summary>
+public readonly record struct SimEvent(SimEventType Type, int A, int B, int Tick, int C = 0, int Theatre = -1);

@@ -32,14 +32,11 @@ public sealed partial class PlayerState
     /// <summary>Position of the headquarters this tick, for the home defense bonus.</summary>
     public FixVec2? Home { get; internal set; }
 
-    public int EnergyFossil { get; internal set; }
-    public int EnergyRenewable { get; internal set; }
-    public int EnergyFusion { get; internal set; }
-
     public PlanetaryPath PlanetaryPath { get; internal set; }
     public int PlanetarySpaceportId { get; internal set; }
     public int PlanetaryTicksDone { get; internal set; }
-    public bool PlanetaryActive => PlanetaryPath != PlanetaryPath.None;
+    /// <summary>The project is counting down. Once done it stays done: in a match beyond age 1 it opened the orbit and never restarts.</summary>
+    public bool PlanetaryActive => PlanetaryPath != PlanetaryPath.None && !PlanetaryDone;
 
     internal int[] TechTicks = [];
     internal int[] DecreeOptions = [];
@@ -78,8 +75,4 @@ public sealed partial class PlayerState
 
     internal Cost Scale(Stat stat, Cost cost) =>
         new(Scale(stat, cost.Food), Scale(stat, cost.Materials), Scale(stat, cost.Credits));
-
-    /// <summary>Share of installed MW that is renewable or fusion, in percent.</summary>
-    public int CleanEnergyPercent =>
-        EnergyProduced <= 0 ? 0 : (EnergyRenewable + EnergyFusion) * 100 / EnergyProduced;
 }

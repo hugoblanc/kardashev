@@ -26,9 +26,10 @@ internal sealed class PlanetaryPlan
     public void Update(BotContext c)
     {
         var p = c.Profile;
-        if (!c.Sim.Setup.PlanetaryVictory)
+        if (!c.Sim.Setup.PlanetaryVictory || c.Me.PlanetaryDone)
         {
-            // Menu option: no Planetary victory in this match, so no spaceport or launches for it.
+            // Menu option: no Planetary victory in this match, so no spaceport or launches for it. Or the project is
+            // done in a match beyond age 1: it opened the orbit and never runs again, so nothing is saved for it.
             c.PlanetaryCommitted = c.PlanetaryPrep = _committed = false;
             return;
         }

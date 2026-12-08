@@ -38,6 +38,12 @@ if (opts.TryGetValue("max-age", out var maxAgeArg))
     }
     Kardashev.Headless.MatchRunner.MaxAge = maxAge;
 }
+if (Kardashev.Sim.Scenarios.ScenarioCatalog.Find(Kardashev.Headless.MatchRunner.Scenario) is { } start && start.MinAge > Kardashev.Headless.MatchRunner.MaxAge)
+{
+    Console.Error.WriteLine($"--scenario {start.Key} demande --max-age {start.MinAge}");
+    Environment.ExitCode = 2;
+    return;
+}
 if (Kardashev.Headless.SaveBench.Handles(opts))
 {
     Environment.ExitCode = Kardashev.Headless.SaveBench.Run(opts);

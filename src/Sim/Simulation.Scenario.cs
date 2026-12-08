@@ -30,14 +30,28 @@ public sealed partial class Simulation
         foreach (var hq in hqs) BuildScenarioBase(scenario, hq);
         RecomputeModifiers();
         RecomputePlayerStats();
+        if (scenario.OrbitOpen)
+        {
+            foreach (var hq in hqs) OpenOrbitAtStart(_players[hq.Owner]);
+            RecomputePlayerStats();
+        }
         if (!scenario.PlanetaryStarted || !Setup.PlanetaryVictory) return;
         foreach (var hq in hqs)
         {
             var p = _players[hq.Owner];
             p.PlanetaryPath = PlanetaryPathFor(p.Index);
             p.PlanetarySpaceportId = FirstOwned(p.Index, Content.Rules.SpaceportKey)?.Id ?? 0;
-            _scenarioEvents.Add(new SimEvent(SimEventType.PlanetaryProjectStarted, p.PlanetarySpaceportId, p.Index, Tick, (int)p.PlanetaryPath));
+            _scenarioEvents.Add(new SimEvent(SimEventType.PlanetaryProjectStarted, p.PlanetarySpaceportId, p.Index, Tick, (int)p.PlanetaryPath, TheatreOfId(p.PlanetarySpaceportId)));
         }
+    }
+
+    /// <summary>The project done "before" tick 0: the orbit opens exactly as at the end of the countdown.</summary>
+    private void OpenOrbitAtStart(PlayerState p)
+    {
+        p.PlanetaryPath = PlanetaryPathFor(p.Index);
+        p.PlanetarySpaceportId = FirstOwned(p.Index, Content.Rules.SpaceportKey)?.Id ?? 0;
+        p.PlanetaryDone = true;
+        OpenOrbit(p, _scenarioEvents);
     }
 
     private void AnnounceScenario()

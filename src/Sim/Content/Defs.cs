@@ -52,8 +52,23 @@ public sealed class UnitDef
     public Fix BuildRate { get; init; } = Fix.One;
     /// <summary>Key of the theatre (map) where this unit exists: only a building of that map trains it.</summary>
     public string Theatre { get; init; } = GameContent.GroundTheatre;
+    /// <summary>
+    /// Not a unit but a return to another map (plan-technique-age2.md, section 3.7): when its production ends,
+    /// what it delivers appears on that map instead. None for every ordinary unit.
+    /// </summary>
+    public Delivery Delivers { get; init; }
 
     public int Index { get; internal set; }
+}
+
+/// <summary>What a production delivers on another map, instead of a unit beside its building.</summary>
+public enum Delivery : byte
+{
+    None,
+    /// <summary>Built on the Earth: a Dock in the player's start zone of the orbit.</summary>
+    StationModule,
+    /// <summary>Built at a Dock: a Centre de gouvernement site and a few workers on the player's Earth start.</summary>
+    ReturnCapsule,
 }
 
 public sealed class BuildingDef

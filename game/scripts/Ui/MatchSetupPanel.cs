@@ -35,7 +35,12 @@ public sealed partial class MatchSetupPanel : PanelContainer
         (MapType.Highlands, "Montagnes et cols", "Une crête entre chaque base voisine, franchie par un col étroit : les combats s'y jouent."),
     ];
     private static readonly (ResourceLevel Level, string Name)[] Stocks = [(ResourceLevel.Low, "Réduites"), (ResourceLevel.Standard, "Standard"), (ResourceLevel.High, "Abondantes")];
-    /// <summary>Index i is age i + 1 (GDD, section 4). Ages above MatchSetup.MaxSupportedAge are shown greyed out.</summary>
+    /// <summary>
+    /// Last age this client can show. The simulation plays age 2 (lot 4) but the client draws one map only:
+    /// lot 5a raises this to MatchSetup.MaxSupportedAge.
+    /// </summary>
+    private const int ClientMaxAge = 1;
+    /// <summary>Index i is age i + 1 (GDD, section 4). Ages above ClientMaxAge are shown greyed out.</summary>
     private static readonly string[] Ages = ["1 - Contemporain", "2 - Planétaire", "3 - Stellaire", "4 - Galactique"];
     private static readonly (double Speed, string Name)[] Speeds = [(0.75, "Lente"), (1.0, "Normale"), (1.5, "Rapide")];
 
@@ -230,6 +235,8 @@ public sealed partial class MatchSetupPanel : PanelContainer
         col.AddChild(Row("Vitesse", _speed));
         _start = Choice(ScenarioCatalog.All.Select(s => s.Name), 0, 0, i => _start.TooltipText = ScenarioCatalog.All[i].Description);
         _start.TooltipText = ScenarioCatalog.All[0].Description;
+        for (int i = 0; i < ScenarioCatalog.All.Count; i++)
+            if (ScenarioCatalog.All[i].MinAge > ClientMaxAge) _start.SetItemDisabled(i, true);
         col.AddChild(Row("Point de départ", _start));
         col.AddChild(Row("Âge maximal", MaxAgeChoice()));
         var conquest = SettingsPanel.Toggle("Victoire par conquête (toujours active)", true, "Détruire le Centre de gouvernement de chaque adversaire.");
@@ -245,8 +252,8 @@ public sealed partial class MatchSetupPanel : PanelContainer
     /// <summary>Only the playable ages can be picked; the next ones are listed, greyed out, as "bientôt".</summary>
     private OptionButton MaxAgeChoice()
     {
-        _maxAge = Choice(Ages.Select((name, i) => i + 1 > MatchSetup.MaxSupportedAge ? $"{name} (bientôt)" : name), 0, 0, null);
-        for (int i = MatchSetup.MaxSupportedAge; i < Ages.Length; i++)
+        _maxAge = Choice(Ages.Select((name, i) => i + 1 > ClientMaxAge ? $"{name} (bientôt)" : name), 0, 0, null);
+        for (int i = ClientMaxAge; i < Ages.Length; i++)
         {
             _maxAge.SetItemDisabled(i, true);
             _maxAge.SetItemTooltip(i, "Bientôt : cet âge n'est pas encore jouable.");
@@ -346,10 +353,10 @@ public sealed partial class MatchSetupPanel : PanelContainer
         _planetary.ButtonPressed = cfg.GetValue("match", "planetary", true).AsBool();
         _fog.ButtonPressed = cfg.GetValue("match", "fog", true).AsBool();
         string scenario = cfg.GetValue("match", "scenario", ScenarioCatalog.Default).AsString();
-        _start.Selected = Math.Max(0, ScenarioCatalog.All.ToList().FindIndex(s => s.Key == scenario));
+        _start.Selected = Math.Max(0, ScenarioCatalog.All.ToList().FindIndex(s => s.Key == scenario && s.MinAge <= ClientMaxAge));
         _start.TooltipText = ScenarioCatalog.All[_start.Selected].Description;
         // An age this build cannot play (a newer build wrote it) falls back to the first one.
         int maxAge = cfg.GetValue("match", "max-age", MatchSetup.FirstAge).AsInt32();
-        _maxAge.Selected = maxAge >= MatchSetup.FirstAge && maxAge <= MatchSetup.MaxSupportedAge ? maxAge - 1 : 0;
+        _maxAge.Selected = maxAge >= MatchSetup.FirstAge && maxAge <= ClientMaxAge ? maxAge - 1 : 0;
     }
 }

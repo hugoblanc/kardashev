@@ -56,8 +56,8 @@ public sealed partial class Simulation
         var victim = RandomBuilding(player, b => b.Theatre == Ground && !BuildingDef(b).IsHeadquarters && BuildingDef(b).Key != Content.Rules.SpaceportKey);
         if (victim == null) return;
         victim.Hp = 0;
-        _events.Add(new SimEvent(SimEventType.Flood, victim.Id, player, Tick));
-        _events.Add(new SimEvent(SimEventType.EntityDied, victim.Id, player, Tick));
+        Emit(SimEventType.Flood, victim, player);
+        Emit(SimEventType.EntityDied, victim, player);
     }
 
     /// <summary>Farm yield penalty of the current climate for this player, in percent.</summary>

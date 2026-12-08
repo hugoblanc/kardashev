@@ -28,6 +28,7 @@ public sealed partial class Simulation
             sim.InitPlayerSystems(ps);
             sim._players.Add(ps);
             sim.SpawnBuilding(hqDef.Index, p, corners[p % 4].X, corners[p % 4].Y, complete: true, Ground);
+            sim._groundStarts.Add(corners[p % 4]);
         }
         sim.RecomputePlayerStats();
         return sim;
@@ -45,7 +46,8 @@ public sealed partial class Simulation
     /// <summary>
     /// Sandbox only: adds an empty test theatre (open grass map, the headquarters as its anchor) and returns
     /// its index. Lets tests and benches check that several maps live side by side with the Earth's own
-    /// buildings and units: it shares the Earth's key, so they may be built and trained there.
+    /// buildings and units: it shares the Earth's key, so they may be built and trained there. Nobody holds it
+    /// (<see cref="PlayerState.EnteredTheatres"/>): losing an anchor there drives no one out.
     /// </summary>
     public int SandboxAddTheatre(int width, int height)
     {
@@ -58,8 +60,8 @@ public sealed partial class Simulation
 
     /// <summary>
     /// Sandbox only: adds the real orbit map (age 2) with its resources, a complete Dock for each player in its
-    /// start zone and <paramref name="cargos"/> Cargos beside it, and returns the orbit's index. It is the way
-    /// to test the orbit until the Planetary project opens it in a match (lot 4). The orbit has two starts.
+    /// start zone and <paramref name="cargos"/> Cargos beside it, and returns the orbit's index. Every player holds
+    /// the orbit from then on, but its Planetary project is not done, so the returns stay refused; the orbit has two starts.
     /// </summary>
     public int SandboxAddOrbit(int cargos = 2)
     {
@@ -72,6 +74,7 @@ public sealed partial class Simulation
         {
             var dock = SpawnStartAnchor(p.Index, orbit);
             for (int i = 0; i < cargos; i++) SpawnUnitNear(cargo, p.Index, dock);
+            p.EnteredTheatres |= 1 << orbit.Index;
         }
         RecomputePlayerStats();
         return orbit.Index;

@@ -94,7 +94,8 @@ public sealed partial class Simulation
     /// <summary>
     /// Own units of the command, each once and in Id order. A remote player can send the same id
     /// thousands of times: each copy would cost a path search on every machine.
-    /// An order acts on one theatre, the one of its first own unit: units on another map are ignored.
+    /// An order acts on one theatre, the one of its first own unit: units on another map are ignored, and so are
+    /// immobile ones (a Constellation takes no order).
     /// </summary>
     private System.Collections.Generic.List<Entity> OwnUnits(Command cmd)
     {
@@ -105,7 +106,8 @@ public sealed partial class Simulation
         {
             if (i > 0 && ids[i] == ids[i - 1]) continue;
             var e = Get(ids[i]);
-            if (e != null && e.Kind == EntityKind.Unit && e.Owner == cmd.Player && (units.Count == 0 || e.Theatre == units[0].Theatre)) units.Add(e);
+            if (e != null && e.Kind == EntityKind.Unit && e.Owner == cmd.Player && UnitDef(e).Speed > Fix.Zero
+                && (units.Count == 0 || e.Theatre == units[0].Theatre)) units.Add(e);
         }
         return units;
     }
@@ -282,11 +284,11 @@ public sealed partial class Simulation
         var unit = Content.Units[cmd.DefIndex];
         var bdef = BuildingDef(b);
         if (System.Array.IndexOf(bdef.Trains, unit.Key) < 0 || unit.Theatre != TheatreOf(b).Def.Key) return;
-        if (b.ProductionQueue.Count >= MaxQueue) return;
+        if (b.ProductionQueue.Count >= MaxQueue || DeliveryBlocker(cmd.Player, unit) != null) return;
         var player = _players[cmd.Player];
         if (!player.CanAfford(unit.Cost))
         {
-            _events.Add(new SimEvent(SimEventType.NotEnoughResources, b.Id, cmd.Player, Tick));
+            Emit(SimEventType.NotEnoughResources, b, cmd.Player);
             return;
         }
         player.Pay(unit.Cost);
@@ -304,7 +306,7 @@ public sealed partial class Simulation
             var e = Get(id);
             if (e == null || e.Owner != cmd.Player || e.Kind == EntityKind.ResourceNode) continue;
             e.Hp = 0;
-            _events.Add(new SimEvent(SimEventType.EntityDied, e.Id, e.Owner, Tick));
+            Emit(SimEventType.EntityDied, e, e.Owner);
             if (e.Kind == EntityKind.Unit) _players[e.Owner].UnitsLost++;
         }
     }

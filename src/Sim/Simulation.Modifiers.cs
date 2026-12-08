@@ -94,12 +94,6 @@ public sealed partial class Simulation
 
     // Energy grid ---------------------------------------------------------------------------------
 
-    private static void ResetEnergy(PlayerState p)
-    {
-        p.EnergyProduced = 0; p.EnergyConsumed = 0;
-        p.EnergyFossil = 0; p.EnergyRenewable = 0; p.EnergyFusion = 0;
-    }
-
     /// <summary>MW balance of one building of this type, with its upgrades (negative = consumption).</summary>
     public int BuildingEnergy(int player, BuildingDef d)
     {
@@ -113,28 +107,29 @@ public sealed partial class Simulation
 
     private void AddBuildingEnergy(PlayerState p, Entity b, BuildingDef d)
     {
+        var grid = p.Economies[b.Theatre];
         int delta = BuildingEnergy(p.Index, d);
-        if (delta < 0) { p.EnergyConsumed -= delta; return; }
+        if (delta < 0) { grid.EnergyConsumed -= delta; return; }
         if (b.IsOnStrike(Tick)) return;
         switch (d.Source)
         {
-            case EnergySource.Fossil: p.EnergyFossil += delta; break;
-            case EnergySource.Renewable: p.EnergyRenewable += delta; break;
-            case EnergySource.Fusion: p.EnergyFusion += delta; break;
-            default: p.EnergyProduced += delta; break;
+            case EnergySource.Fossil: grid.EnergyFossil += delta; break;
+            case EnergySource.Renewable: grid.EnergyRenewable += delta; break;
+            case EnergySource.Fusion: grid.EnergyFusion += delta; break;
+            default: grid.EnergyProduced += delta; break;
         }
     }
 
     private static int UnitUpkeep(PlayerState p, UnitDef d) =>
         d.Armor == ArmorClass.Vehicle ? p.Scale(Stat.VehicleUpkeep, d.EnergyUpkeep * 100) : d.EnergyUpkeep * 100;
 
-    /// <summary>Applies the source modifiers and sums the grid. Unit upkeep is accumulated in hundredths of MW.</summary>
-    private static void FinishEnergy(PlayerState p, int unitUpkeepCenti)
+    /// <summary>Applies the source modifiers and sums one map's grid. Unit upkeep is accumulated in hundredths of MW.</summary>
+    private static void FinishEnergy(PlayerState p, MapEconomy grid, int unitUpkeepCenti)
     {
-        p.EnergyFossil = p.Scale(Stat.FossilOutput, p.EnergyFossil);
-        p.EnergyRenewable = p.Scale(Stat.RenewableOutput, p.EnergyRenewable);
-        p.EnergyFusion = p.Scale(Stat.FusionOutput, p.EnergyFusion);
-        p.EnergyProduced += p.EnergyFossil + p.EnergyRenewable + p.EnergyFusion;
-        p.EnergyConsumed += (unitUpkeepCenti + 99) / 100;
+        grid.EnergyFossil = p.Scale(Stat.FossilOutput, grid.EnergyFossil);
+        grid.EnergyRenewable = p.Scale(Stat.RenewableOutput, grid.EnergyRenewable);
+        grid.EnergyFusion = p.Scale(Stat.FusionOutput, grid.EnergyFusion);
+        grid.EnergyProduced += grid.EnergyFossil + grid.EnergyRenewable + grid.EnergyFusion;
+        grid.EnergyConsumed += (unitUpkeepCenti + 99) / 100;
     }
 }

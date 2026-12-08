@@ -5,13 +5,14 @@ using Kardashev.Sim.Math;
 namespace Kardashev.Sim;
 
 /// <summary>
-/// The Planetary project (passage to Kardashev type I): launched at the Spaceport, it wins the match
-/// after a countdown during which every opponent is warned and can destroy the Spaceport to cancel it.
+/// The Planetary project (passage to Kardashev type I): launched at the Spaceport, it ends after a countdown
+/// during which every opponent is warned and can destroy the Spaceport to cancel it. It wins an age 1 match
+/// and opens the orbit in a match that goes further.
 /// </summary>
 public sealed partial class Simulation
 {
     /// <summary>Kardashev index of a player, from its producing MW (see <see cref="KardashevScale"/>).</summary>
-    public Fix KardashevIndex(int player) => KardashevScale.Index(_players[player].EnergyProduced);
+    public Fix KardashevIndex(int player) => KardashevScale.Index(_players[player].TotalEnergyProduced);
 
     /// <summary>Transition when enough of the grid is clean (cheaper), otherwise Power.</summary>
     public PlanetaryPath PlanetaryPathFor(int player) =>
@@ -23,12 +24,13 @@ public sealed partial class Simulation
         var p = _players[player];
         var rules = Content.Rules;
         if (!Setup.PlanetaryVictory) return "Victoire planétaire désactivée pour cette partie";
+        if (p.PlanetaryDone) return "Projet déjà achevé";
         if (p.PlanetaryActive) return "Projet déjà en cours";
         if (!HasCompletedBuilding(player, rules.SpaceportKey)) return "Centre spatial requis";
         if (!HasTech(player, rules.RequiredTech)) return "Lanceurs réutilisables requis";
         if (!p.GeniusHosted) return "Un génie doit être accueilli";
         if (p.Launches < rules.RequiredLaunches) return $"{rules.RequiredLaunches} lancements de satellites requis";
-        if (p.EnergyProduced < rules.RequiredMegawatts) return $"Indice Kardashev 0,80 requis ({rules.RequiredMegawatts} MW)";
+        if (p.TotalEnergyProduced < rules.RequiredMegawatts) return $"Indice Kardashev 0,80 requis ({rules.RequiredMegawatts} MW)";
         return null;
     }
 
@@ -49,14 +51,14 @@ public sealed partial class Simulation
         var cost = PlanetaryCost(cmd.Player, path);
         if (!p.CanAfford(cost))
         {
-            _events.Add(new SimEvent(SimEventType.NotEnoughResources, spaceport.Id, cmd.Player, Tick));
+            Emit(SimEventType.NotEnoughResources, spaceport, cmd.Player);
             return;
         }
         p.Pay(cost);
         p.PlanetaryPath = path;
         p.PlanetarySpaceportId = spaceport.Id;
         p.PlanetaryTicksDone = 0;
-        _events.Add(new SimEvent(SimEventType.PlanetaryProjectStarted, spaceport.Id, cmd.Player, Tick, (int)path));
+        Emit(SimEventType.PlanetaryProjectStarted, spaceport, cmd.Player, (int)path);
     }
 
     private void UpdatePlanetary()
@@ -74,15 +76,25 @@ public sealed partial class Simulation
 
     private void CancelPlanetary(PlayerState p)
     {
-        _events.Add(new SimEvent(SimEventType.PlanetaryProjectCancelled, p.PlanetarySpaceportId, p.Index, Tick));
+        _events.Add(new SimEvent(SimEventType.PlanetaryProjectCancelled, p.PlanetarySpaceportId, p.Index, Tick, 0, TheatreOfId(p.PlanetarySpaceportId)));
         p.PlanetaryPath = PlanetaryPath.None;
         p.PlanetarySpaceportId = 0;
         p.PlanetaryTicksDone = 0;
     }
 
+    /// <summary>
+    /// With <see cref="MatchSetup.MaxAge"/> 1 the project wins the match; beyond, it opens the orbit to the player
+    /// (plan-technique-age2.md, section 3.8) and stays done.
+    /// </summary>
     private void CompletePlanetary(PlayerState p)
     {
-        _events.Add(new SimEvent(SimEventType.PlanetaryProjectCompleted, p.PlanetarySpaceportId, p.Index, Tick));
+        _events.Add(new SimEvent(SimEventType.PlanetaryProjectCompleted, p.PlanetarySpaceportId, p.Index, Tick, 0, TheatreOfId(p.PlanetarySpaceportId)));
+        if (Setup.MaxAge > MatchSetup.FirstAge)
+        {
+            p.PlanetaryDone = true;
+            OpenOrbit(p, _events);
+            return;
+        }
         IsOver = true;
         WinningTeam = p.Team;
         Victory = VictoryKind.Planetary;

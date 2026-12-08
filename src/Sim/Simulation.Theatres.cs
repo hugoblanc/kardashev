@@ -1,12 +1,14 @@
+using System.Collections.Generic;
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
+using Kardashev.Sim.Math;
 using Kardashev.Sim.World;
 
 namespace Kardashev.Sim;
 
 /// <summary>
-/// Maps beyond the Earth (plan-technique-age2.md, sections 3.1 and 3.8): creating the orbit, placing a
-/// player's anchor in its start zone, and the building rules that depend on the map.
+/// Maps beyond the Earth (plan-technique-age2.md, sections 3.1, 3.7 and 3.8): creating the orbit, opening it to a
+/// player, holding and losing a map, the productions that arrive on another map, and the building rules of each map.
 /// </summary>
 public sealed partial class Simulation
 {
@@ -36,13 +38,160 @@ public sealed partial class Simulation
         return theatre;
     }
 
-    /// <summary>The theatre's anchor building, complete, on the anchor tile of the player's start zone.</summary>
+    /// <summary>The theatre's anchor building, complete, in the player's start zone: on its anchor tile, or the nearest free spot.</summary>
     internal Entity SpawnStartAnchor(int player, Theatre theatre)
     {
         if (theatre.AnchorDef < 0 || player >= theatre.StartZones.Count)
             throw new System.InvalidOperationException($"Theatre {theatre.Def.Key} has no start for player {player}.");
         var zone = theatre.StartZones[player];
-        return SpawnBuilding(theatre.AnchorDef, player, zone.AnchorX, zone.AnchorY, complete: true, theatre.Index);
+        var spot = FindSite(player, theatre.Index, theatre.AnchorDef, zone.AnchorX, zone.AnchorY)
+            ?? throw new System.InvalidOperationException($"No room for the anchor of player {player} on {theatre.Def.Key}.");
+        return SpawnBuilding(theatre.AnchorDef, player, spot.X, spot.Y, complete: true, theatre.Index);
+    }
+
+    // Holding maps (section 3.8) ---------------------------------------------------------------------
+
+    /// <summary>
+    /// The Planetary project is done in a match beyond age 1: the player's Dock appears in its start zone of the
+    /// orbit with a few Cargos and a stock to start with (Materials stand for the Orbital mass until lot 6a).
+    /// </summary>
+    private void OpenOrbit(PlayerState p, List<SimEvent> events)
+    {
+        var orbit = _theatres[TheatreIndex(GameContent.OrbitTheatre)];
+        var dock = SpawnStartAnchor(p.Index, orbit);
+        var cargo = Content.Units.IndexOf(GameContent.CargoKey);
+        for (int i = 0; i < Content.OrbitArrivalCargos; i++) SpawnUnitNear(cargo, p.Index, dock);
+        p.Materials += Fix.FromInt(Content.OrbitArrivalMaterials);
+        EnterTheatre(p, dock, events);
+    }
+
+    private void EnterTheatre(PlayerState p, Entity anchor, List<SimEvent> events)
+    {
+        p.EnteredTheatres |= 1 << anchor.Theatre;
+        events.Add(new SimEvent(SimEventType.TheatreOpened, anchor.Id, p.Index, Tick, anchor.Theatre, anchor.Theatre));
+    }
+
+    /// <summary>The player's last anchor on this map fell: it leaves the map and everything it had there is destroyed.</summary>
+    private void LeaveTheatre(PlayerState p, int theatre)
+    {
+        p.EnteredTheatres &= ~(1 << theatre);
+        _events.Add(new SimEvent(SimEventType.TheatreLost, 0, p.Index, Tick, theatre, theatre));
+        foreach (var e in _entities)
+        {
+            if (e.Owner != p.Index || e.Theatre != theatre || !e.Alive) continue;
+            e.Hp = 0;
+            Emit(SimEventType.EntityDied, e, p.Index);
+            if (e.Kind == EntityKind.Unit) p.UnitsLost++;
+        }
+        CleanupDead();
+    }
+
+    // Productions that arrive on another map (section 3.7) ----------------------------------------------
+
+    /// <summary>Why this return cannot be produced now, or null when it can (null too for an ordinary unit).</summary>
+    public string? DeliveryBlocker(int player, UnitDef unit)
+    {
+        if (unit.Delivers == Delivery.None) return null;
+        var p = _players[player];
+        if (!p.PlanetaryDone) return "Projet planétaire achevé requis";
+        int target = DeliveryTheatre(unit);
+        if (target < 0) return "Carte absente de cette partie";
+        if (p.InTheatre(target)) return unit.Delivers == Delivery.StationModule ? "Vous tenez déjà l'orbite" : "Vous tenez déjà la Terre";
+        if (IsTraining(player, unit.Index)) return "Déjà en production";
+        return null;
+    }
+
+    private int DeliveryTheatre(UnitDef unit) => unit.Delivers switch
+    {
+        Delivery.StationModule => TheatreIndex(GameContent.OrbitTheatre),
+        Delivery.ReturnCapsule => Ground,
+        _ => -1,
+    };
+
+    private bool IsTraining(int player, int unitDef)
+    {
+        foreach (var e in _entities)
+            if (e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.ProductionItems.Contains(unitDef)) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// A Station module becomes a Dock in the player's orbital start zone; a Return capsule becomes a Centre de
+    /// gouvernement site with workers on the player's Earth start. No room to land (or the player already back
+    /// there, which the blocker forbids): the price is given back.
+    /// </summary>
+    private void Deliver(Entity from, PlayerState p, UnitDef unit)
+    {
+        int target = DeliveryTheatre(unit);
+        Entity? anchor = null;
+        if (target >= 0 && !p.InTheatre(target))
+            anchor = unit.Delivers == Delivery.StationModule ? LandModule(p, _theatres[target]) : LandCapsule(p);
+        if (anchor == null)
+        {
+            p.Refund(unit.Cost);
+            Emit(SimEventType.DeliveryFailed, from, p.Index, unit.Index);
+            return;
+        }
+        EnterTheatre(p, anchor, _events);
+    }
+
+    private Entity? LandModule(PlayerState p, Theatre orbit)
+    {
+        var zone = orbit.StartZones[p.Index];
+        var spot = FindSite(p.Index, orbit.Index, orbit.AnchorDef, zone.AnchorX, zone.AnchorY);
+        return spot is { } s ? SpawnBuilding(orbit.AnchorDef, p.Index, s.X, s.Y, complete: true, orbit.Index) : null;
+    }
+
+    private Entity? LandCapsule(PlayerState p)
+    {
+        var earth = _theatres[Ground];
+        var (x, y) = _groundStarts[p.Index];
+        if (FindSite(p.Index, Ground, earth.AnchorDef, x, y) is not { } spot) return null;
+        var site = SpawnBuilding(earth.AnchorDef, p.Index, spot.X, spot.Y, complete: false, Ground);
+        var worker = Content.Units.IndexOf("worker");
+        for (int i = 0; i < Content.CapsuleWorkers; i++) AssignInteraction(SpawnUnitNear(worker, p.Index, site), site);
+        return site;
+    }
+
+    /// <summary>Rings searched around a preferred spot for a landing: a capsule may find its old start built over.</summary>
+    private const int LandingRings = 24;
+
+    /// <summary>
+    /// The nearest spot to (x, y) where the player may raise this building (<see cref="CanBuildAt"/>) with a free
+    /// tile all around it, so that what lands there can walk out; ring by ring, then by y and x. Null when none.
+    /// </summary>
+    private (int X, int Y)? FindSite(int player, int theatre, int buildingDef, int x, int y)
+    {
+        var map = _theatres[theatre].Map;
+        int size = Content.Buildings[buildingDef].Size;
+        for (int ring = 0; ring <= LandingRings; ring++)
+            for (int ty = y - ring; ty <= y + ring; ty++)
+                for (int tx = x - ring; tx <= x + ring; tx++)
+                {
+                    if (System.Math.Max(System.Math.Abs(tx - x), System.Math.Abs(ty - y)) != ring) continue;
+                    if (CanBuildAt(player, theatre, buildingDef, tx, ty) && map.CanPlace(tx - 1, ty - 1, size + 2)) return (tx, ty);
+                }
+        return null;
+    }
+
+    /// <summary>A satellite launched by a player who holds the orbit becomes a Constellation beside its Dock.</summary>
+    private void PlaceConstellation(PlayerState p)
+    {
+        int orbit = TheatreIndex(GameContent.OrbitTheatre);
+        if (orbit < 0 || !p.InTheatre(orbit)) return;
+        var dock = FirstAnchor(p.Index, orbit);
+        if (dock == null) return;
+        var spawned = SpawnUnitNear(Content.Units.IndexOf(GameContent.ConstellationKey), p.Index, dock);
+        Emit(SimEventType.UnitTrained, spawned, p.Index);
+    }
+
+    /// <summary>The player's complete anchor building with the smallest id on this map, or null.</summary>
+    private Entity? FirstAnchor(int player, int theatre)
+    {
+        int def = _theatres[theatre].AnchorDef;
+        foreach (var e in _entities)
+            if (e.Alive && e.Owner == player && e.Theatre == theatre && e.Kind == EntityKind.Building && e.DefIndex == def && e.IsComplete) return e;
+        return null;
     }
 
     /// <summary>

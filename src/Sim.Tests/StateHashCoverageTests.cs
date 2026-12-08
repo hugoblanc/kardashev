@@ -35,6 +35,7 @@ public class StateHashCoverageTests
         ["_gatherers"] = "work spot scratch lookup, refilled before each use",
         ["_events"] = "output of the last step, never read back",
         ["_scenarioEvents"] = "output announced on the first step, never read back",
+        ["_groundStarts"] = "constant, start tiles from the setup",
     };
 
     // "Recomputed every step": from hashed state, after the commands. Commands read the previous step's
@@ -43,10 +44,7 @@ public class StateHashCoverageTests
     {
         ["Index"] = "constant", ["Nation"] = "constant, from the setup", ["Team"] = "constant, from the setup",
         ["NationIndex"] = "constant, from the nation",
-        ["PopUsed"] = "recomputed every step", ["PopCap"] = "recomputed every step",
-        ["EnergyProduced"] = "recomputed every step", ["EnergyConsumed"] = "recomputed every step",
-        ["EnergyFossil"] = "recomputed every step", ["EnergyRenewable"] = "recomputed every step",
-        ["EnergyFusion"] = "recomputed every step", ["Home"] = "recomputed every step",
+        ["Economies"] = "population and grid of each map, recomputed every step", ["Home"] = "recomputed every step",
         ["ModifierTotals"] = "recomputed every step",
         ["BuildingTotals"] = "recomputed every step",
     };
@@ -64,14 +62,19 @@ public class StateHashCoverageTests
         Assert.True(failures.Count == 0, string.Join("\n", failures));
     }
 
-    [Fact]
-    public void Every_player_field_changes_the_hash()
+    // Only hashed in a match with several maps, so that an age 1 match keeps its hashes.
+    private static readonly string[] HashedBeyondAge1 = ["EnteredTheatres", "PlanetaryDone"];
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Every_player_field_changes_the_hash(int maxAge)
     {
         var failures = new List<string>();
         foreach (var f in StateFields(typeof(PlayerState)))
         {
-            if (NotHashedPlayer.ContainsKey(Name(f))) continue;
-            var sim = Simulation.Create(new MatchSetup { Seed = 3 });
+            if (NotHashedPlayer.ContainsKey(Name(f)) || maxAge == 1 && HashedBeyondAge1.Contains(Name(f))) continue;
+            var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = maxAge });
             Check(sim, sim.Players[1], f, failures);
         }
         Assert.True(failures.Count == 0, string.Join("\n", failures));
@@ -109,7 +112,7 @@ public class StateHashCoverageTests
     public void State_is_read_only_outside_the_simulation()
     {
         var leaks = new List<string>();
-        foreach (var t in new[] { typeof(Simulation), typeof(Entity), typeof(PlayerState), typeof(World.Map), typeof(World.Theatre) })
+        foreach (var t in new[] { typeof(Simulation), typeof(Entity), typeof(PlayerState), typeof(MapEconomy), typeof(World.Map), typeof(World.Theatre) })
         {
             foreach (var p in t.GetProperties(BindingFlags.Instance | BindingFlags.Public))
             {
