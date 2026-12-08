@@ -16,14 +16,16 @@ public sealed class TheatreDef
     /// Named here rather than read from IsHeadquarters, which carries other effects an orbital dock must not inherit.
     /// </summary>
     public string AnchorBuilding { get; init; } = "";
-    /// <summary>Size in tiles; 0 for the Earth, whose size comes from <see cref="MatchSetup.MapSize"/>.</summary>
-    public int Width { get; init; }
-    public int Height { get; init; }
     /// <summary>
     /// Most A* nodes one path search may expand. The Earth keeps the 8 000 of age 1; a bigger map whose
     /// obstacles are large (a globe to go around) needs more, or ships stop at the edge of the explored area.
     /// </summary>
     public int PathSearchBudget { get; init; } = 8000;
+    /// <summary>
+    /// How far a path search looks around a blocked goal for a free tile to aim at. It must exceed the radius of
+    /// the largest obstacle: a click inside the globe that finds no free tile searches until the budget runs out.
+    /// </summary>
+    public int BlockedGoalRings { get; init; } = 8;
     public int Index { get; internal set; }
 }
 
@@ -39,14 +41,13 @@ public sealed partial class GameContent
     {
         var r = new Registry<TheatreDef>();
         AddTheatre(r, new TheatreDef { Key = GroundTheatre, Name = "Terre", Age = 1, AnchorBuilding = "hq" });
-        // The search budget covers the whole map. A sweep over 44 000 start and goal pairs expanded at most
-        // 10 742 nodes (a corner to behind the Moon), above the Earth's 8 000: a search that gives up halfway
-        // would leave a fleet stuck on the near side (OrbitTheatreTests).
+        // A sweep over 44 000 start and goal pairs expanded at most 10 742 nodes (a corner to behind the Moon),
+        // above the Earth's 8 000: a search that gives up halfway would leave a fleet stuck on the near side.
+        // The budget is twice that; a goal inside the globe (radius 20) is moved to its edge first (OrbitTheatreTests).
         AddTheatre(r, new TheatreDef
         {
             Key = OrbitTheatre, Name = "Orbite terrestre", Age = 2, AnchorBuilding = OrbitalDockKey,
-            Width = World.OrbitMapGenerator.Width, Height = World.OrbitMapGenerator.Height,
-            PathSearchBudget = World.OrbitMapGenerator.Width * World.OrbitMapGenerator.Height,
+            PathSearchBudget = 22_000, BlockedGoalRings = World.OrbitMapGenerator.EarthRadius + 4,
         });
         return r;
     }

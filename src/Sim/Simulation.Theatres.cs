@@ -11,8 +11,9 @@ namespace Kardashev.Sim;
 public sealed partial class Simulation
 {
     /// <summary>
-    /// Index of the theatre with this content key, -1 when the match does not have it. Test theatres of the
-    /// sandbox play by the Earth's rules and share its key, so this finds the Earth first.
+    /// Index of the theatre with this content key in the match, -1 when the match does not have it. It may differ
+    /// from <see cref="TheatreDef.Index"/> (the content order) when the sandbox adds test theatres, which play by
+    /// the Earth's rules and share its key: this finds the Earth first.
     /// </summary>
     public int TheatreIndex(string key)
     {

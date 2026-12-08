@@ -34,7 +34,7 @@ public sealed class Theatre
         AnchorDef = anchorDef;
         StartZones = startZones ?? [];
         Sites = sites ?? [];
-        Pathfinder = new Pathfinder(map, def.PathSearchBudget);
+        Pathfinder = new Pathfinder(map, def.PathSearchBudget, def.BlockedGoalRings);
     }
 
     /// <summary>True when a building of <paramref name="size"/> at (x, y) would stand in the start zone of another seat than <paramref name="player"/>.</summary>

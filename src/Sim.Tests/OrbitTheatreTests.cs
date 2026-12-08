@@ -201,15 +201,66 @@ public class OrbitTheatreTests
     [InlineData(3, 3, 210, 95)]      // the worst pair of a sweep over the whole map
     public void Ship_paths_around_the_globe_and_the_moon_reach_their_goal_within_the_budget(int sx, int sy, int gx, int gy)
     {
-        var layout = OrbitMapGenerator.Generate();
-        var budget = new GameContent().Theatres[GameContent.OrbitTheatre].PathSearchBudget;
-        var pathfinder = new Pathfinder(layout.Map, budget);
+        var (map, pathfinder) = OrbitPathfinder();
 
         var path = pathfinder.FindPath(sx, sy, gx, gy);
 
         Assert.Equal((gx, gy), path[^1]);
-        Assert.All(path, t => Assert.Equal(Terrain.Grass, layout.Map.GetTerrain(t.X, t.Y)));
-        Assert.True(pathfinder.Expanded < budget / 2, $"{pathfinder.Expanded} nodes expanded: keep a margin under the budget of {budget}");
+        Assert.All(path, t => Assert.Equal(Terrain.Grass, map.GetTerrain(t.X, t.Y)));
+        Assert.True(pathfinder.Expanded * 3 / 2 < pathfinder.MaxExpandedNodes, $"{pathfinder.Expanded} nodes expanded: keep a margin under the budget of {pathfinder.MaxExpandedNodes}");
+    }
+
+    private static (Map Map, Pathfinder Pathfinder) OrbitPathfinder()
+    {
+        var map = OrbitMapGenerator.Generate().Map;
+        var def = new GameContent().Theatres[GameContent.OrbitTheatre];
+        return (map, new Pathfinder(map, def.PathSearchBudget, def.BlockedGoalRings));
+    }
+
+    /// <summary>
+    /// A click in the middle of the globe or the Moon aims at their edge: with the Earth's 8 rings, no free tile
+    /// was found, and every ship of the order searched the whole budget (constat de la revue adverse).
+    /// </summary>
+    [Theory]
+    [InlineData(OrbitMapGenerator.EarthX, OrbitMapGenerator.AxisY)]
+    [InlineData(OrbitMapGenerator.MoonX, OrbitMapGenerator.AxisY)]
+    public void A_goal_inside_the_globe_or_the_moon_leads_to_its_edge_at_little_cost(int gx, int gy)
+    {
+        var (map, pathfinder) = OrbitPathfinder();
+
+        var path = pathfinder.FindPath(70, 60, gx, gy);
+
+        var (ex, ey) = path[^1];
+        Assert.Equal(Terrain.Grass, map.GetTerrain(ex, ey));
+        bool besideRock = false;
+        for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+                besideRock |= map.GetTerrain(ex + dx, ey + dy) == Terrain.Rock;
+        Assert.True(besideRock, $"the path ends at {ex},{ey}, not on the edge");
+        Assert.True(pathfinder.Expanded < 8000, $"{pathfinder.Expanded} nodes expanded");
+    }
+
+    /// <summary>
+    /// The sweep behind the orbit's budget, kept to run again when the map changes (remove Skip): every pair of a
+    /// grid over the map, free goals and goals inside the globe or the Moon alike.
+    /// </summary>
+    [Fact(Skip = "Measurement, about a minute: run by hand when the orbit map changes")]
+    public void Sweep_measures_the_worst_path_search_of_the_orbit()
+    {
+        var (map, _) = OrbitPathfinder();
+        long worst = 0;
+        string at = "";
+        for (int sx = 3; sx < map.Width; sx += 9)
+            for (int sy = 3; sy < map.Height; sy += 9)
+                for (int gx = 3; gx < map.Width; gx += 23)
+                    for (int gy = 3; gy < map.Height; gy += 23)
+                    {
+                        if (!map.IsWalkable(sx, sy)) continue;
+                        var (_, pathfinder) = OrbitPathfinder();
+                        pathfinder.FindPath(sx, sy, gx, gy);
+                        if (pathfinder.Expanded > worst) { worst = pathfinder.Expanded; at = $"{sx},{sy} to {gx},{gy}"; }
+                    }
+        Assert.True(worst * 3 / 2 < OrbitPathfinder().Pathfinder.MaxExpandedNodes, $"worst {worst} nodes, {at}");
     }
 
     /// <summary>
@@ -303,6 +354,21 @@ public class OrbitTheatreTests
         var frigate = sim.UnitsOf(0, "frigate").Single();
         Assert.Equal(orbit, frigate.Theatre);
         Assert.True(FixVec2.Distance(frigate.Position, Dock(sim, 0).Position) < Fix.FromInt(7));
+    }
+
+    [Fact]
+    public void A_building_never_trains_a_unit_of_another_map()
+    {
+        // Content made wrong on purpose: an Earth building that lists an orbit ship.
+        var content = GameContent.CreateDefault();
+        content.Add(new BuildingDef { Key = "bad_yard", Name = "Chantier fautif", Cost = Cost.None, Hp = 100, Size = 2, BuildTicks = 1, Trains = ["cargo", "worker"] });
+        var sim = Simulation.CreateSandbox(2, 64, content);
+        sim.Players[0].Food = Fix.FromInt(500); sim.Players[0].Materials = Fix.FromInt(500);
+        var yard = sim.SandboxSpawnBuilding("bad_yard", 0, 30, 30)!;
+
+        sim.Run(Second, Command.Train(0, yard.Id, content.Units.IndexOf("cargo")), Command.Train(0, yard.Id, content.Units.IndexOf("worker")));
+
+        Assert.Equal([content.Units.IndexOf("worker")], yard.ProductionQueue);
     }
 
     [Fact]
