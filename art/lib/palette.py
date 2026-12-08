@@ -24,6 +24,8 @@ MATERIALS = {
     "olive_dark": ((0.20, 0.22, 0.16), 0.85, 0.0, 0.0),
     "suit": ((0.17, 0.18, 0.21), 0.7, 0.0, 0.0),
     "hair_grey": ((0.78, 0.78, 0.76), 0.8, 0.0, 0.0),
+    # Fond vert du signe de premiers secours (ISO 7010 E003, croix blanche) : la croix rouge est un emblème protégé
+    "first_aid": ((0.0, 0.52, 0.33), 0.7, 0.0, 0.0),
 
     # Matériaux de construction
     "concrete": ((0.80, 0.80, 0.78), 0.85, 0.0, 0.0),

@@ -180,7 +180,7 @@ public sealed class MatchStats
         }
     }
 
-    public static bool IsMilitary(UnitDef u) => !u.CanBuild && u.Damage > 0;
+    public static bool IsMilitary(UnitDef u) => !u.CanBuild && (u.Damage > 0 || u.Heal > 0);
 
     private string Nation(int player) => Ui.Texts.Nation(_sim.Players[player].Nation);
 }

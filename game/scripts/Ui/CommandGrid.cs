@@ -47,6 +47,9 @@ public static class CommandGrid
         ["housing"] = 0, ["farm"] = 1, ["mine"] = 2, ["thermal"] = 3, ["solar"] = 4, ["fusion"] = 5,
         ["business"] = 6, ["barracks"] = 7, ["factory"] = 8, ["spaceport"] = 9, ["hq"] = 10,
         ["worker"] = 0, ["infantry"] = 0, ["tank"] = 0, ["drone"] = 1, ["artillery"] = 2,
+        // Ground units of 8 December 2026: the Base militaire's W and E; the Complexe industriel's row 1 is full
+        // (its upgrades take R T Y), so its two new units open row 2 like the Dock's Torpilleur, never H nor F G (cancel keys).
+        ["sniper"] = 1, ["medic"] = 2, ["recon"] = 6, ["antiair"] = 7,
         // Orbit (lot 3): the build menu shows only the buildings of the map shown, so the Dock takes the first slot of
         // the Cargo's menu, where the eye starts. Returns to a lost map (lot 4): the Module is the Pas de tir's only
         // production (slot 6) and the Capsule the Dock's (slot 8, after the Torpilleur of lot 6b); row 1 ends with the age 2 upgrades (lot 6c).

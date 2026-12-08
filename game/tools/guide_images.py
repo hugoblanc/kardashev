@@ -164,6 +164,7 @@ def main(st, auto, shots, gallery, out):
                       ("station_module", "lex-module"), ("return_capsule", "lex-capsule"), ("constellation", "lex-constellation"),
                       ("genius", "lex-genie"), ("asteroid", "lex-materiaux-avances"), ("regolith", "lex-helium3"),
                       ("infantry", "unit-infantry"), ("tank", "unit-tank"), ("drone", "unit-drone"), ("artillery", "unit-artillery"),
+                      ("sniper", "unit-sniper"), ("recon", "unit-recon"), ("antiair", "unit-antiair"),
                       ("fighter", "unit-fighter"), ("frigate", "unit-frigate"), ("torpedo", "unit-torpedo"), ("defense_platform", "unit-defense_platform")]:
         model(gallery, key, out / f"{name}.png")
     Pic(shots / "orbite-l1.png", (560, 140, 1040, 500)).label(800, 470, "L1", GOLD).save(out / "lex-l1.png")

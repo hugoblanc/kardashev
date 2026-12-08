@@ -342,12 +342,16 @@ public static class GuideVisuals
 
     // Who beats whom -------------------------------------------------------------------------------------------
 
-    public static Control Matchups(GuideArt art, GameContent content)
+    /// <summary>The Earth units over the whole page: seven units, so a legend in two columns under them.</summary>
+    public static Control GroundMatchups(GuideArt art, GameContent content) =>
+        new MatchupGraph(art, content, GameContent.GroundTheatre, "Sur Terre",
+            [("infantry", 0.3f, 0.1f), ("sniper", 0.7f, 0.1f), ("antiair", 0.1f, 0.37f), ("drone", 0.45f, 0.37f),
+             ("tank", 0.85f, 0.37f), ("recon", 0.3f, 0.64f), ("artillery", 0.65f, 0.64f)], null,
+            new Vector2(Size.X, Size.Y), 372, 2);
+
+    public static Control OrbitMatchups(GuideArt art, GameContent content)
     {
-        var row = new HBoxContainer { CustomMinimumSize = Size, Alignment = BoxContainer.AlignmentMode.Center };
-        row.AddThemeConstantOverride("separation", 20);
-        row.AddChild(new MatchupGraph(art, content, GameContent.GroundTheatre, "Sur Terre",
-            [("infantry", 0.5f, 0.15f), ("drone", 0.14f, 0.47f), ("tank", 0.86f, 0.47f), ("artillery", 0.5f, 0.69f)], null));
+        var row = new CenterContainer { CustomMinimumSize = Size };
         row.AddChild(new MatchupGraph(art, content, GameContent.OrbitTheatre, "En orbite",
             [("fighter", 0.5f, 0.15f), ("torpedo", 0.14f, 0.47f), ("frigate", 0.86f, 0.47f)], (GameContent.DefensePlatformKey, 0.5f, 0.69f)));
         return row;
@@ -360,36 +364,36 @@ public static class GuideVisuals
 /// </summary>
 public sealed partial class MatchupGraph : Control
 {
-    private static readonly Vector2 GraphSize = new(570, 480);
     private static readonly Vector2 NodeSize = new(116, 72);
-    private const float LegendTop = 396;
     private readonly Dictionary<string, Control> _nodes = new();
     private readonly List<(string From, string To, Control Tag)> _edges = new();
     private readonly List<(Vector2 From, Vector2 To)> _arrows = new();
 
     public MatchupGraph(GuideArt art, GameContent content, string theatre, string title,
-        IReadOnlyList<(string Key, float X, float Y)> places, (string Key, float X, float Y)? building)
+        IReadOnlyList<(string Key, float X, float Y)> places, (string Key, float X, float Y)? building,
+        Vector2? size = null, float legendTop = 396, int legendColumns = 1)
     {
-        CustomMinimumSize = GraphSize;
+        var graphSize = size ?? new Vector2(570, 480);
+        CustomMinimumSize = graphSize;
         MouseFilter = MouseFilterEnum.Ignore;
         AddChild(UiTheme.Label(title, 18, UiTheme.TextDim, true));
 
-        var legend = new VBoxContainer { Position = new Vector2(0, LegendTop), CustomMinimumSize = new Vector2(GraphSize.X, 0) };
-        legend.AddThemeConstantOverride("separation", 1);
+        var legend = new GridContainer { Columns = legendColumns, Position = new Vector2(0, legendTop), CustomMinimumSize = new Vector2(graphSize.X, 0) };
+        legend.AddThemeConstantOverride("v_separation", 1);
         var units = places.Where(p => content.Units.Contains(p.Key)).Select(p => content.Units[p.Key]).ToList();
         foreach (var (key, x, y) in places.Where(p => content.Units.Contains(p.Key)))
         {
             var def = content.Units[key];
-            AddNode(art, def.Key, $"unit-{def.Key}", def.Name, new Vector2(x, y) * GraphSize);
+            AddNode(art, def.Key, $"unit-{def.Key}", def.Name, new Vector2(x, y) * graphSize);
             var notes = def.Bonuses.Where(b => !units.Any(u => u.Armor == b.Against))
                 .Select(b => $"{(b.Percent > 0 ? "+" : "")}{b.Percent} % contre {Matchups.Targets(content, b.Against, theatre)}").ToList();
-            if (notes.Count > 0) legend.AddChild(Note(def.Name, string.Join(", ", notes)));
+            if (notes.Count > 0) legend.AddChild(Note(def.Name, string.Join(", ", notes), graphSize.X / legendColumns));
         }
         if (building is { } bk && content.Buildings.Contains(bk.Key))
         {
             var b = content.Buildings[bk.Key];
-            AddNode(art, b.Key, $"unit-{b.Key}", b.Name, new Vector2(bk.X, bk.Y) * GraphSize);
-            legend.AddChild(Note(b.Name, $"tire à {SimBridge.ToFloat(b.Range):0} cases, plus loin que tout vaisseau"));
+            AddNode(art, b.Key, $"unit-{b.Key}", b.Name, new Vector2(bk.X, bk.Y) * graphSize);
+            legend.AddChild(Note(b.Name, $"tire à {SimBridge.ToFloat(b.Range):0} cases, plus loin que tout vaisseau", graphSize.X / legendColumns));
         }
         AddChild(legend);
         foreach (var def in units)
@@ -415,7 +419,7 @@ public sealed partial class MatchupGraph : Control
         AddChild(col);
     }
 
-    private static Control Note(string name, string text)
+    private static Control Note(string name, string text, float width)
     {
         var l = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.Off, MouseFilter = MouseFilterEnum.Ignore };
         l.AddThemeFontSizeOverride("normal_font_size", 14);
@@ -423,7 +427,7 @@ public sealed partial class MatchupGraph : Control
         l.AddThemeFontOverride("bold_font", UiTheme.Bold);
         l.AddThemeColorOverride("default_color", UiTheme.TextDim);
         l.Text = $"[b][color=#{UiTheme.Text.ToHtml(false)}]{name}[/color][/b] : {text}";
-        l.CustomMinimumSize = new Vector2(GraphSize.X, 0);
+        l.CustomMinimumSize = new Vector2(width, 0);
         return l;
     }
 
@@ -452,11 +456,14 @@ public sealed partial class MatchupGraph : Control
             var d = Hub(_nodes[to]) - a;
             var start = a + d * Exit(ra, a, d);
             var end = a + d * (1 - Exit(rb, a + d, -d));
-            _arrows.Add((start, end));
-            // The label sits beside its arrow, on the outer side of the triangle, so that the arrow stays visible.
-            var mid = (start + end) / 2;
             var normal = new Vector2(-d.Y, d.X).Normalized();
-            if (normal.Dot(mid - centre) < 0) normal = -normal;
+            // Two units that beat each other (drone and anti-air battery): two parallel arrows, each label on its own side.
+            bool twin = _edges.Any(e => e.From == to && e.To == from);
+            if (twin) { start += normal * 9; end += normal * 9; }
+            _arrows.Add((start, end));
+            // Otherwise the label sits beside its arrow, on the outer side of the graph, so that the arrow stays visible.
+            var mid = (start + end) / 2;
+            if (!twin && normal.Dot(mid - centre) < 0) normal = -normal;
             tag.Position = mid + normal * 26 - tag.GetCombinedMinimumSize() / 2;
             tag.Visible = true;
         }

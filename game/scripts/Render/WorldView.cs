@@ -225,10 +225,10 @@ public sealed partial class WorldView : Node3D
         if (!IsVisibleInTree()) return;
         foreach (var ev in events)
         {
-            if (ev.Type != SimEventType.Attack) continue;
+            if (ev.Type is not (SimEventType.Attack or SimEventType.Healed)) continue;
             if (!_visuals.TryGetValue(ev.A, out var from) || !_visuals.TryGetValue(ev.B, out var to)) continue;
             if (!from.Root.Visible && !to.Root.Visible) continue;
-            SpawnShot(from, to);
+            if (ev.Type == SimEventType.Healed) SpawnHeal(to); else SpawnShot(from, to);
         }
     }
 
@@ -245,6 +245,10 @@ public sealed partial class WorldView : Node3D
             "tank" => (new Color(1f, 0.55f, 0.2f), 0.09f, 0.22f),
             "drone" => (new Color(0.4f, 0.95f, 1f), 0.05f, 0.16f),
             "artillery" => (new Color(1f, 0.45f, 0.15f), 0.12f, 0.3f),
+            // A long, thin white streak: the marksman's shot reads apart from the rifles' yellow.
+            "sniper" => (new Color(1f, 0.97f, 0.85f), 0.03f, 0.3f),
+            "recon" => (new Color(1f, 0.8f, 0.3f), 0.035f, 0.12f),
+            "antiair" => (new Color(1f, 0.65f, 0.3f), 0.06f, 0.14f),
             _ => (new Color(0.5f, 0.85f, 1f), 0.06f, 0.18f),
         };
         if (style.width > 0)
@@ -270,6 +274,18 @@ public sealed partial class WorldView : Node3D
         }
         var flash = Flash(target, style.color, from.Key == "artillery" ? 0.45f : 0.16f);
         AddEffect(flash, style.life * 1.6f, (fx, t) => fx.Node.Scale = Vector3.One * (0.6f + t));
+    }
+
+    /// <summary>A soft green glow rising from the soldier a medic just healed: never mistaken for a shot.</summary>
+    private void SpawnHeal(EntityVisual patient)
+    {
+        var at = patient.Root.Position + new Vector3(0, Mathf.Min(patient.Height * 0.5f, 0.6f), 0);
+        var glow = Flash(at, new Color(0.45f, 1f, 0.55f), 0.12f);
+        AddEffect(glow, 0.6f, (fx, t) =>
+        {
+            fx.Node.Position = at + new Vector3(0, t * 0.5f, 0);
+            fx.Node.Scale = Vector3.One * (1f - 0.7f * t);
+        });
     }
 
     private MeshInstance3D Flash(Vector3 at, Color color, float radius)

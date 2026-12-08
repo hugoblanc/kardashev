@@ -47,6 +47,7 @@ public sealed partial class Main : Node
         "--anim                   ... chaque pose du modèle à quatre instants de son cycle\n" +
         "--perf S [--perf-from T] mesure le temps par image pendant S secondes, à partir de T secondes de jeu (30)\n" +
         "--workercheck DOSSIER    cinq ouvriers envoyés sur un arbre : captures de la forêt et du dépôt\n" +
+        "--unitcheck DOSSIER      deux armées de toutes les unités au sol se battent (bac à sable) : captures, chaque nouvelle unité agit\n" +
         "--guidecheck DOSSIER     guide « Comment jouer » et briefing joués depuis le menu : vérifie et capture chaque page\n" +
         "--guideshots DOSSIER     vues de l'orbite sans HUD pour le guide (avec --theatre orbit --autoplay --fast 12 --reveal)\n" +
         NetUsage +
@@ -85,7 +86,7 @@ public sealed partial class Main : Node
         else if (_args.TryGetValue("gallery", out var gallery)) ShowGallery(gallery);
         else if (WantsNetLobby) ShowMenu();
         else if (_args.TryGetValue("load", out var load)) LoadSave(load == "rapide" || load == "true" ? QuickSave.QuickPath : load);
-        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck") || _args.ContainsKey("teamcheck") || _args.ContainsKey("workercheck") || _args.ContainsKey("guideshots") || _args.ContainsKey("theatre"))
+        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck") || _args.ContainsKey("teamcheck") || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("guideshots") || _args.ContainsKey("theatre"))
             StartMatch(OptionsFromArgs());
         else ShowMenu();
         if (_args.TryGetValue("guidecheck", out var guideDir)) AddChild(new GuideCheck(this, guideDir == "true" ? "guidecheck" : guideDir));
@@ -105,7 +106,7 @@ public sealed partial class Main : Node
         || System.Environment.GetCommandLineArgs().Contains("--resolution");
 
     /// <summary>Runs launched by a script or an agent, not by a player: they stay silent and off the main screen.</summary>
-    private bool IsAutomated => IsTestRun || _args.ContainsKey("workercheck") || _args.ContainsKey("autoplay")
+    private bool IsAutomated => IsTestRun || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("autoplay")
         || _args.ContainsKey("fight") || _args.ContainsKey("sim-seconds") || _args.ContainsKey("frames");
 
     private void ParseArgs()
@@ -286,7 +287,8 @@ public sealed partial class Main : Node
             FoeResignsAt = _args.TryGetValue("foe-resigns-at", out var r) ? double.Parse(r, System.Globalization.CultureInfo.InvariantCulture) : endcheck ? 18 * 60 : -1,
             Rich = _args.ContainsKey("rich") || _args.ContainsKey("selftest"),
             PassiveFoe = _args.ContainsKey("selftest"),
-            Theatre = _args.TryGetValue("theatre", out var theatre) ? theatre : chosen.Theatre,
+            // The unit check needs a sandbox to raise its armies: the one of --theatre test.
+            Theatre = _args.ContainsKey("unitcheck") ? MatchScene.TestTheatre : _args.TryGetValue("theatre", out var theatre) ? theatre : chosen.Theatre,
         });
         Swap(match);
         match.Exit += () => CallDeferred(MethodName.ShowMenu);
@@ -295,6 +297,7 @@ public sealed partial class Main : Node
         if (endcheck) match.AddChild(new EndScreenCheck(match, endDir == "true" ? "endcheck" : endDir!));
         if (teamcheck) match.AddChild(new TeamCheck(match, teamDir == "true" ? "teamcheck" : teamDir!));
         if (_args.TryGetValue("workercheck", out var workerDir)) match.AddChild(new WorkerCheck(match, workerDir == "true" ? "workercheck" : workerDir));
+        if (_args.TryGetValue("unitcheck", out var unitDir)) match.AddChild(new UnitCheck(match, unitDir == "true" ? "unitcheck" : unitDir));
         if (_args.TryGetValue("guideshots", out var guideDir)) match.AddChild(new GuideShots(match, guideDir == "true" ? "guideshots" : guideDir));
         if (_args.TryGetValue("selftest", out var shot)) match.AddChild(new SelfTest(match, shot == "true" ? "selftest.png" : shot));
         return match;

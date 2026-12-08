@@ -33,6 +33,8 @@ internal sealed class SystemsModule
             ChooseDecrees(c, economy);
         }
         if (c.Sim.GeniusCanBeHosted(c.Player)) Buy(c, Command.HostGenius(c.Player), c.Sim.GeniusOf(c.Player)!.HostCost);
+        // Once the gauge is full, the army must not spend the Credits the genius waits for.
+        else if (GeniusWaitsForCredits(c)) c.Reserve(c.Sim.GeniusOf(c.Player)!.HostCost);
         if (c.PlanetaryPrep) AdvancePlanetary(c);
         ResearchBest(c, economy);
     }
@@ -203,6 +205,9 @@ internal sealed class SystemsModule
                 if (c.Sim.Content.Techs[t].IsLaunch) n++;
         return n;
     }
+
+    private static bool GeniusWaitsForCredits(BotContext c) =>
+        c.Sim.GeniusOf(c.Player) != null && !c.Me.GeniusHosted && c.Me.GeniusGauge >= Kardashev.Sim.Math.Fix.FromInt(c.Sim.Content.Rules.GeniusGaugeMax);
 
     /// <summary>Issues a purchase and keeps its cost away from the modules that run after this one.</summary>
     private static void Buy(BotContext c, Command command, Cost cost)

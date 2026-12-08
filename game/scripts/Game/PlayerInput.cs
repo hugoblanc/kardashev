@@ -133,7 +133,7 @@ public sealed partial class PlayerInput : Node
 
     public bool IsIdle(Entity e) => e.Order == OrderKind.Idle && e.OrderQueue.Count == 0;
     public bool IsWorker(Entity e) => e.Kind == EntityKind.Unit && _sim.UnitDef(e).CanGather;
-    public bool IsMilitary(Entity e) => e.Kind == EntityKind.Unit && !_sim.UnitDef(e).CanGather && _sim.UnitDef(e).Damage > 0;
+    public bool IsMilitary(Entity e) => e.Kind == EntityKind.Unit && !_sim.UnitDef(e).CanGather && (_sim.UnitDef(e).Damage > 0 || _sim.UnitDef(e).Heal > 0);
 
     public List<Entity> IdleWorkers() => OwnAlive().Where(e => IsWorker(e) && IsIdle(e)).ToList();
     public List<Entity> IdleMilitary() => OwnAlive().Where(e => IsMilitary(e) && IsIdle(e)).ToList();

@@ -23,7 +23,7 @@ run --autoplay --fast 12 --sim-seconds 420 --screenshot "$WORK/auto/eco.png"
 run --scenario militaire --autoplay --fast 8 --sim-seconds 150 --fight --screenshot "$WORK/auto/fight.png"
 run --theatre orbit --autoplay --fast 12 --reveal --guideshots "$WORK/gs"
 for key in first_petal orbital_dock cargo launch_pad station_module return_capsule constellation genius asteroid regolith \
-           infantry tank drone artillery fighter frigate torpedo defense_platform; do
+           infantry tank drone artillery sniper recon antiair fighter frigate torpedo defense_platform; do
     run --gallery "$key" --screenshot "$WORK/gal/$key.png"
 done
 

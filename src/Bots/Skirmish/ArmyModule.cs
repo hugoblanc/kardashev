@@ -1,4 +1,5 @@
 using Kardashev.Sim.Commands;
+using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 
 namespace Kardashev.Bots.Skirmish;
@@ -6,15 +7,26 @@ namespace Kardashev.Bots.Skirmish;
 /// <summary>
 /// Army production: a target mix by value, pulled toward the counters of what the enemy fields
 /// (refreshed at the level's pace), and each production building trains the most missing type.
+/// Medics are not in the mix: one is trained for every <see cref="SoldiersPerMedic"/> soldiers.
 /// </summary>
 internal sealed class ArmyModule
 {
-    // infantry, tank, drone, artillery
-    private static readonly double[] BaseMix = [0.35, 0.30, 0.25, 0.10];
+    // infantry, tank, drone, artillery, sniper, recon, antiair (CombatModel.Types). The anti-air battery is only a
+    // counter: it is worth nothing against an army without drones.
+    private static readonly double[] BaseMix = [0.32, 0.27, 0.22, 0.09, 0.05, 0.05, 0.0];
+    /// <summary>The first three keep a floor: a bot never drops the core of its army, whatever it sees.</summary>
+    private const int CoreTypes = 3;
+    private const int Artillery = 3, Sniper = 4, Recon = 5;
+    /// <summary>Pull of the counter matrix on the mix: the hand-written pulls it replaces were about this strong.</summary>
+    private const double CounterScale = 0.8;
+    private const int SoldiersPerMedic = 6;
+    private const int FirstMedicMinute = 6;
+
     private double[] _target = (double[])BaseMix.Clone();
     private int _lastRefreshSecond = -1000;
     private const int EarthGuardPop = 30;
 
+    /// <summary>Share of infantry in the army, which sets the bot's food gathering (marksmen and medics cost little food on top).</summary>
     public double InfantryShare => _target[0];
 
     public void Think(BotContext c)
@@ -30,20 +42,21 @@ internal sealed class ArmyModule
     private static double[] TargetMix(BotContext c)
     {
         var mix = (double[])BaseMix.Clone();
-        // Artillery only once there is an army to escort it.
-        if (c.Minute < 8 || c.Army.Count < 8) mix[3] = 0;
+        // Artillery only once there is an army to escort it; raiders once there are workers worth raiding.
+        if (c.Minute < 8 || c.Army.Count < 8) mix[Artillery] = 0;
+        if (c.Minute < 5) mix[Recon] = 0;
         var enemy = CombatModel.Composition(c.Sim, c.EnemyArmy);
         double total = CombatModel.Total(enemy);
         double k = c.Profile.CounterStrength;
         if (total > 200 && k > 0)
-        {
-            double inf = enemy[0] / total, tank = enemy[1] / total, drone = enemy[2] / total, art = enemy[3] / total;
-            mix[0] += k * (drone - 0.5 * tank);
-            mix[1] += k * (inf - 0.5 * drone);
-            mix[2] += k * (tank + art - 0.5 * inf);
-        }
+            for (int i = 0; i < mix.Length; i++)
+            {
+                double pull = 0;
+                for (int j = 0; j < mix.Length; j++) pull += enemy[j] / total * (CombatModel.Ratio(i, j) - 1);
+                mix[i] += k * CounterScale * pull;
+            }
         double sum = 0;
-        for (int i = 0; i < mix.Length; i++) { if (i < 3) mix[i] = System.Math.Max(0.05, mix[i]); sum += mix[i]; }
+        for (int i = 0; i < mix.Length; i++) { mix[i] = System.Math.Max(i < CoreTypes ? 0.05 : 0, mix[i]); sum += mix[i]; }
         for (int i = 0; i < mix.Length; i++) mix[i] /= sum;
         return mix;
     }
@@ -51,12 +64,20 @@ internal sealed class ArmyModule
     private void Produce(BotContext c)
     {
         var have = CombatModel.Composition(c.Sim, c.Army);
-        int armyPop = 0;
-        foreach (var u in c.Army) armyPop += c.Sim.UnitDef(u).Pop;
+        int armyPop = 0, soldiers = 0, medics = 0;
+        foreach (var u in c.Army)
+        {
+            var d = c.Sim.UnitDef(u);
+            armyPop += d.Pop;
+            if (d.Heal > 0) medics++;
+            else if (d.Armor == ArmorClass.Infantry) soldiers++;
+        }
         if (armyPop >= c.Profile.MaxArmyPop) return;
         // No enemy left on the Earth while one holds the orbit: a guard against a Return capsule is enough,
         // and the credits go to the fleet that must end the match up there.
         if (c.EnemyHq == null && OrbitModule.InPlay(c.Sim) && armyPop >= EarthGuardPop) return;
+        int medicsWanted = c.Minute >= FirstMedicMinute ? soldiers / SoldiersPerMedic : 0;
+        medics += Queued(c, GameContent.MedicKey);
         foreach (var b in c.Buildings)
         {
             if (!b.IsComplete || b.ProductionQueue.Count >= c.Profile.UnitQueue) continue;
@@ -68,20 +89,38 @@ internal sealed class ArmyModule
             foreach (var key in def.Trains)
             {
                 // Ways back to a lost map are the orbit module's call, not army production.
-                if (c.Sim.Content.Units[key].Delivers != Kardashev.Sim.Content.Delivery.None) continue;
-                int t = CombatModel.TypeIndex(key);
-                double share = t < 0 ? 0.1 : _target[t];
-                if (share <= 0) continue;
-                double gap = share - (t < 0 ? 0 : have[t] / total);
+                if (c.Sim.Content.Units[key].Delivers != Delivery.None) continue;
+                double gap;
+                if (key == GameContent.MedicKey)
+                {
+                    if (medics >= medicsWanted) continue;
+                    gap = 1; // above any share gap: the soldiers it tends are already there
+                }
+                else
+                {
+                    int t = CombatModel.TypeIndex(key);
+                    double share = t < 0 ? 0.1 : _target[t];
+                    if (share <= 0) continue;
+                    gap = share - (t < 0 ? 0 : have[t] / total);
+                }
                 if (gap > bestGap) { bestGap = gap; pick = key; }
             }
             if (pick == null) continue;
             var unit = c.Sim.Content.Units[pick];
             if (!c.CanAfford(unit.Cost) || !c.PopRoom(unit.Pop + QueuedPop(c))) continue;
             c.Issue(Command.Train(c.Player, b.Id, unit.Index));
+            if (pick == GameContent.MedicKey) medics++;
             int ti = CombatModel.TypeIndex(pick);
             if (ti >= 0) have[ti] += BotContext.Value(unit.Cost);
         }
+    }
+
+    private static int Queued(BotContext c, string key)
+    {
+        int index = c.Sim.Content.Units.IndexOf(key), n = 0;
+        foreach (var b in c.Buildings)
+            foreach (int q in b.ProductionQueue) if (q == index) n++;
+        return n;
     }
 
     private static int QueuedPop(BotContext c)

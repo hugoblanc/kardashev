@@ -443,6 +443,8 @@ public enum SimEventType : byte
     PetalCancelled,
     /// <summary>A = the Petal, B = player. Wins a match whose last age is 2 (MatchOver follows).</summary>
     PetalCompleted,
+    /// <summary>A = the medic, B = the soldier it healed.</summary>
+    Healed,
 }
 
 /// <summary>

@@ -104,12 +104,12 @@ public sealed partial class GameContent
         c.Add(new BuildingDef
         {
             Key = "barracks", Name = "Base militaire", Cost = new(0, 150, 0), Hp = 1200, Size = 3, BuildTicks = Seconds(35),
-            EnergyDelta = -4, Trains = ["infantry"],
+            EnergyDelta = -4, Trains = ["infantry", SniperKey, MedicKey],
         });
         c.Add(new BuildingDef
         {
             Key = "factory", Name = "Complexe industriel", Cost = new(0, 250, 100), Hp = 1400, Size = 4, BuildTicks = Seconds(50),
-            EnergyDelta = -15, Trains = ["tank", "drone", "artillery"], RequiresBuildings = ["barracks"],
+            EnergyDelta = -15, Trains = ["tank", "drone", "artillery", ReconKey, AntiAirKey], RequiresBuildings = ["barracks"],
         });
         c.Add(new BuildingDef
         {
@@ -126,6 +126,8 @@ public sealed partial class GameContent
         AddAge2Orbit(c);
         AddAge2Economy(c);
         AddAge2Techs(c);
+        // Ground units added on 8 December 2026: after everything else, so that no older index moves.
+        AddGroundUnits(c);
         return c;
     }
 }

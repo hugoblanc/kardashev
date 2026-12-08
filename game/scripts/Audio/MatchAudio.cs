@@ -110,6 +110,7 @@ public sealed partial class MatchAudio : Node
             switch (ev.Type)
             {
                 case SimEventType.Attack: OnAttack(audio, ev); break;
+                case SimEventType.Healed: OnHeal(audio, ev); break;
                 case SimEventType.EntityDied: OnDeath(audio, ev.A); break;
                 case SimEventType.BuildingCompleted when mine: audio.Play("build_done"); break;
                 case SimEventType.UnitTrained when mine: audio.Play("unit_ready"); break;
@@ -164,10 +165,15 @@ public sealed partial class MatchAudio : Node
         if (CanHear(to) && ImpactCue(from) is { } impact) audio.PlayAt(impact, to.WorldPosition);
     }
 
+    private void OnHeal(AudioManager audio, SimEvent ev)
+    {
+        if (_world.Visuals.TryGetValue(ev.A, out var medic) && CanHear(medic)) audio.PlayAt("heal", medic.WorldPosition);
+    }
+
     private void OnDeath(AudioManager audio, int id)
     {
         if (!_world.Visuals.TryGetValue(id, out var v) || v.Kind == EntityKind.ResourceNode || !CanHear(v)) return;
-        string cue = v.Kind == EntityKind.Building ? "explosion_building" : v.Key is "worker" or "infantry" ? "death_soft" : "explosion_vehicle";
+        string cue = v.Kind == EntityKind.Building ? "explosion_building" : v.Key is "worker" or "infantry" or "sniper" or "medic" ? "death_soft" : "explosion_vehicle";
         audio.PlayAt(cue, v.WorldPosition);
     }
 
@@ -178,13 +184,16 @@ public sealed partial class MatchAudio : Node
         "tank" => "shot_tank",
         "drone" => "shot_drone",
         "artillery" => "shot_artillery",
+        "sniper" => "shot_sniper",
+        "recon" => "shot_recon",
+        "antiair" => "shot_antiair",
         _ => "shot_turret",
     };
 
     private static string? ImpactCue(EntityVisual shooter) => shooter.Key switch
     {
         "worker" => null,
-        "tank" or "artillery" => "impact_shell",
+        "tank" or "artillery" or "antiair" => "impact_shell",
         _ => "impact_bullet",
     };
 
@@ -222,7 +231,7 @@ public sealed partial class MatchAudio : Node
     /// <summary>The voice of the heaviest unit type in the group: a tank column answers like a tank.</summary>
     private string? AckCue(int[] ids)
     {
-        string[] rank = ["artillery", "tank", "drone", "infantry", "worker"];
+        string[] rank = ["artillery", "tank", "antiair", "recon", "drone", "sniper", "infantry", "medic", "worker"];
         var keys = ids.Select(_sim.Get).Where(e => e is { Kind: EntityKind.Unit }).Select(e => _sim.UnitDef(e!).Key).ToHashSet();
         return rank.FirstOrDefault(keys.Contains) is { } key ? "ack_" + key : null;
     }
