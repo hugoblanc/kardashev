@@ -62,6 +62,8 @@ public sealed class Entity
     internal FixVec2 GatherSourcePos;
     /// <summary>Where the worker stands to gather, build or repair: its own spot around the target, so workers do not stack.</summary>
     public FixVec2 WorkSpot { get; internal set; }
+    /// <summary>Where the worker is heading along the walls of its drop-off, so carriers do not pile on one point.</summary>
+    public FixVec2 DropSpot { get; internal set; }
     internal int AttackCooldown;
     /// <summary>Tick of the last attack, for the renderer (muzzle flash).</summary>
     public int LastAttackTick { get; internal set; } = -1000;

@@ -71,28 +71,34 @@ public sealed partial class Minimap : Control
         foreach (var e in _sim.Entities)
         {
             if (!e.Alive || !_world.Visuals.TryGetValue(e.Id, out var v) || !v.Root.Visible) continue;
-            var p = ToMini(v.Root.Position.X, v.Root.Position.Z);
-            switch (e.Kind)
-            {
-                case EntityKind.ResourceNode:
-                    var c = _sim.NodeDef(e).Kind == Sim.Content.NodeKind.Forest ? new Color(0.12f, 0.3f, 0.14f) : new Color(0.95f, 0.65f, 0.25f);
-                    DrawRect(new Rect2(p - Vector2.One * MiniScale * 0.5f, Vector2.One * MiniScale), c);
-                    break;
-                case EntityKind.Building:
-                    float s = _sim.BuildingDef(e).Size * MiniScale;
-                    var r = new Rect2(p - Vector2.One * s / 2, Vector2.One * s);
-                    DrawRect(r.Grow(1), new Color(0, 0, 0, 0.8f));
-                    DrawRect(r, Palette.TeamColor(e.Owner).Lightened(0.1f));
-                    break;
-                default:
-                    float u = Mathf.Max(2.5f, MiniScale * 1.1f);
-                    DrawRect(new Rect2(p - Vector2.One * u / 2, Vector2.One * u), Palette.TeamColor(e.Owner).Lightened(0.35f));
-                    break;
-            }
+            DrawEntity(v);
         }
+        foreach (var v in _world.Remembered) DrawEntity(v);
         DrawPings();
         DrawCameraFootprint();
         DrawRect(full, new Color(UiTheme.Accent, 0.35f), false, 1f);
+    }
+
+    private void DrawEntity(EntityVisual v)
+    {
+        var p = ToMini(v.Root.Position.X, v.Root.Position.Z);
+        switch (v.Kind)
+        {
+            case EntityKind.ResourceNode:
+                var c = v.Forest ? new Color(0.12f, 0.3f, 0.14f) : new Color(0.95f, 0.65f, 0.25f);
+                DrawRect(new Rect2(p - Vector2.One * MiniScale * 0.5f, Vector2.One * MiniScale), c);
+                break;
+            case EntityKind.Building:
+                float s = v.Footprint * MiniScale;
+                var r = new Rect2(p - Vector2.One * s / 2, Vector2.One * s);
+                DrawRect(r.Grow(1), new Color(0, 0, 0, 0.8f));
+                DrawRect(r, Palette.TeamColor(v.Owner).Lightened(0.1f));
+                break;
+            default:
+                float u = Mathf.Max(2.5f, MiniScale * 1.1f);
+                DrawRect(new Rect2(p - Vector2.One * u / 2, Vector2.One * u), Palette.TeamColor(v.Owner).Lightened(0.35f));
+                break;
+        }
     }
 
     private void DrawPings()

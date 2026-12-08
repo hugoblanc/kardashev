@@ -24,12 +24,18 @@ public sealed partial class WorldView : Node3D
         owner == player ? OwnColor : owner < 0 ? NeutralColor : sim.AreEnemies(player, owner) ? EnemyColor : AllyColor;
 
     public IReadOnlyDictionary<int, EntityVisual> Visuals => _visuals;
+    /// <summary>
+    /// Enemy buildings and resources that died out of sight: drawn as last seen until the player looks again,
+    /// otherwise their disappearance would reveal a destruction the player did not witness.
+    /// </summary>
+    public IReadOnlyCollection<EntityVisual> Remembered => _remembered.Values;
     public FogOfWar Fog { get; private set; } = null!;
 
     private Simulation _sim = null!;
     private MatchDriver _driver = null!;
     private int _player;
     private readonly Dictionary<int, EntityVisual> _visuals = new();
+    private readonly Dictionary<int, EntityVisual> _remembered = new();
     private readonly HashSet<int> _alive = new();
     private readonly List<int> _toRemove = new();
     private readonly HashSet<int> _selected = new();
@@ -112,9 +118,42 @@ public sealed partial class WorldView : Node3D
         foreach (var id in _toRemove)
         {
             var v = _visuals[id];
+            _visuals.Remove(id);
+            if (v.Root.Visible && v.Kind != EntityKind.Unit && !SeenNow(v))
+            {
+                v.SetSelected(false, OwnColor);
+                _remembered[id] = v;
+                continue;
+            }
             if (v.Root.Visible && v.Kind != EntityKind.ResourceNode) SpawnDeath(v);
             v.Root.QueueFree();
-            _visuals.Remove(id);
+        }
+        ForgetRememberedInSight();
+    }
+
+    private bool SeenNow(EntityVisual v) =>
+        v.Owner == _player || (v.Owner >= 0 && !_sim.AreEnemies(_player, v.Owner))
+        || Fog.IsVisible(Mathf.FloorToInt(v.Root.Position.X), Mathf.FloorToInt(v.Root.Position.Z));
+
+    /// <summary>Whether a remembered building or resource covers part of this square of tiles.</summary>
+    public bool RememberedOverlaps(int tileX, int tileY, int size)
+    {
+        foreach (var v in _remembered.Values)
+        {
+            int x0 = Mathf.FloorToInt(v.Root.Position.X - v.Footprint / 2f), y0 = Mathf.FloorToInt(v.Root.Position.Z - v.Footprint / 2f);
+            if (x0 < tileX + size && tileX < x0 + v.Footprint && y0 < tileY + size && tileY < y0 + v.Footprint) return true;
+        }
+        return false;
+    }
+
+    private void ForgetRememberedInSight()
+    {
+        _toRemove.Clear();
+        foreach (var (id, v) in _remembered) if (Fog.Disabled || SeenNow(v)) _toRemove.Add(id);
+        foreach (var id in _toRemove)
+        {
+            _remembered[id].Root.QueueFree();
+            _remembered.Remove(id);
         }
     }
 

@@ -61,6 +61,9 @@ public sealed partial class FogOfWar : Node3D
         return IsVisible(e.Position.TileX, e.Position.TileY);
     }
 
+    /// <summary>Test hook (selftest): the player has seen this enemy building once, as if a scout had passed by.</summary>
+    public void Remember(Entity building) => _seenBuildings.Add(building.Id);
+
     /// <summary>Whether the local player sees this entity's live state right now, not just a memory of it.</summary>
     public bool InSight(Entity e) =>
         Disabled || e.Owner == _player || (e.Owner >= 0 && !_sim.AreEnemies(_player, e.Owner)) || IsVisible(e.Position.TileX, e.Position.TileY);
@@ -68,7 +71,8 @@ public sealed partial class FogOfWar : Node3D
     public override void _Process(double delta)
     {
         if (_sim == null) return;
-        if (_sim.Tick != _lastTick && _sim.Tick % 2 == 0) Recompute();
+        // Every second tick at most, but never skipped: at x2 a frame can keep landing on odd ticks.
+        if (_sim.Tick - _lastTick >= 2) Recompute();
         float k = 1f - Mathf.Exp(-(float)delta * 8f);
         for (int i = 0; i < _shown.Length; i++) _shown[i] += (Target(_state[i]) - _shown[i]) * k;
         Upload();

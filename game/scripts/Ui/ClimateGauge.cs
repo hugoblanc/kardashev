@@ -254,7 +254,7 @@ public sealed partial class ClimateGauge : HBoxContainer
     public static string TierDegrees(ClimateTierDef def) => "+" + Texts.Number(def.ThresholdNanoDeg / 1e9, "0.0") + " °C";
 
     /// <summary>
-    /// The content's description without its "+1.5 °C :" prefix, plus the way to soften farm losses
+    /// The content's description without its "+1,5 °C :" prefix, plus the way to soften farm losses
     /// when this tier makes them worse.
     /// </summary>
     private string TierEffect(int t)
@@ -265,7 +265,6 @@ public sealed partial class ClimateGauge : HBoxContainer
         int colon = text.IndexOf(": ", System.StringComparison.Ordinal);
         if (colon >= 0) text = text[(colon + 2)..];
         if (text.Length > 0) text = char.ToUpperInvariant(text[0]) + text[1..];
-        text = text.Replace("%", " %");
         bool worseFarms = def.FarmPenalty > (t > 0 ? tiers[t - 1].FarmPenalty : 0);
         if (worseFarms && Resilience() is { } tech) text += $" Atténuation : {tech}.";
         return text;

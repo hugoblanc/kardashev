@@ -85,7 +85,7 @@ public class DeterminismTests
              "mutable static state is shared between matches (use readonly, or an instance field)"),
         };
         var allowed = new Regex(@"ToDoubleForDisplay|System\.Math\.(Min|Max|Abs)\(|Raw / \(double\)OneRaw|override int GetHashCode|" +
-                                @"Dictionary<int, Entity> _byId = new|Dictionary<string, int> _byKey = new");
+                                @"Dictionary<int, Entity> _byId = new|Dictionary<string, int> _byKey = new|Dictionary<int, int> _gatherers = new");
         var violations = new List<string>();
         foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "src", "Sim"), "*.cs", SearchOption.AllDirectories))
         {

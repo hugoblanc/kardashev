@@ -175,7 +175,7 @@ public sealed partial class Simulation
         }
         if (target.Kind == EntityKind.ResourceNode && def.CanGather)
         {
-            StartGather(u, target);
+            StartGather(u, PickNode(u, target.DefIndex, target.Position, ClickSpreadTiles, target) ?? target);
             return;
         }
         if (target.Kind == EntityKind.Building && target.Owner == u.Owner)
@@ -197,7 +197,7 @@ public sealed partial class Simulation
                 ResetOrder(u);
                 u.Order = OrderKind.ReturnCargo;
                 u.TargetId = target.Id;
-                RequestPath(u, target.Position, target.Id);
+                PathToDropOff(u, target);
                 return;
             }
             if (damaged)
@@ -239,7 +239,7 @@ public sealed partial class Simulation
     {
         u.TargetId = target.Id;
         u.WorkSpot = PickWorkSpot(u, target);
-        RequestPath(u, u.WorkSpot, 0);
+        PathToWorkSpot(u, target);
     }
 
     private void ApplyBuild(Command cmd)

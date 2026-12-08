@@ -45,7 +45,7 @@ public sealed partial class Simulation
         foreach (var (x, y) in e.Path) { h.Add(x); h.Add(y); }
         h.Add(e.OrderQueue.Count);
         foreach (var q in e.OrderQueue) { h.Add((int)q.Type); h.Add(q.TargetId); h.Add(q.TargetPos); }
-        h.Add((int)e.CarryKind); h.Add(e.CarryAmount); h.Add(e.WorkSpot);
+        h.Add((int)e.CarryKind); h.Add(e.CarryAmount); h.Add(e.WorkSpot); h.Add(e.DropSpot);
         h.Add(e.GatherTargetId); h.Add(e.GatherSourceDef); h.Add(e.GatherSourceIsFarm); h.Add(e.GatherSourcePos);
         h.Add(e.AttackCooldown); h.Add(e.LastAttackTick); h.Add(e.LastAttackTargetId);
         h.Add(e.TileX); h.Add(e.TileY); h.Add(e.IsComplete); h.Add(e.BuildProgress);

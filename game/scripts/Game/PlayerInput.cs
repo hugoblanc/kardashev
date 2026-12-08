@@ -81,7 +81,10 @@ public sealed partial class PlayerInput : Node
 
     public override void _Process(double delta)
     {
-        Selection.RemoveAll(id => _sim.Get(id) is not { } e || !_world.Fog.CanSee(e));
+        // An enemy building out of sight is only a memory: selecting it would show its live state, and losing
+        // the selection when it dies would reveal the destruction.
+        Selection.RemoveAll(id => _sim.Get(id) is not { } e || !_world.Fog.CanSee(e)
+            || (e.Kind == EntityKind.Building && e.Owner != _player && !_world.Fog.InSight(e)));
         _world.SetSelection(Selection);
         UpdateGhost();
         UpdateRallyFlag();
@@ -411,12 +414,19 @@ public sealed partial class PlayerInput : Node
         var def = _sim.Content.Buildings[BuildDef];
         if (_camera.GroundPoint(MousePos) is not { } g) return;
         var (tx, ty) = FootprintAt(g, def.Size);
-        bool valid = _sim.CanPlaceBuilding(BuildDef, tx, ty) && AreaExplored(tx, ty, def.Size);
+        bool valid = CanPlaceHere(tx, ty, def.Size);
         _world.ShowGhost(def.Key, tx, ty, def.Size, valid);
     }
 
     private static (int, int) FootprintAt(Vector3 ground, int size) =>
         (Mathf.RoundToInt(ground.X - size / 2f), Mathf.RoundToInt(ground.Z - size / 2f));
+
+    /// <summary>
+    /// What the player knows: a free and explored spot, not covered by a remembered ruin
+    /// (a green footprint there would reveal that the building is gone).
+    /// </summary>
+    private bool CanPlaceHere(int tx, int ty, int size) =>
+        _sim.CanPlaceBuilding(BuildDef, tx, ty) && AreaExplored(tx, ty, size) && !_world.RememberedOverlaps(tx, ty, size);
 
     private bool AreaExplored(int tx, int ty, int size)
     {
@@ -440,7 +450,7 @@ public sealed partial class PlayerInput : Node
         var def = _sim.Content.Buildings[BuildDef];
         if (_camera.GroundPoint(MousePos) is not { } g) return;
         var (tx, ty) = FootprintAt(g, def.Size);
-        if (!_sim.CanPlaceBuilding(BuildDef, tx, ty) || !AreaExplored(tx, ty, def.Size)) { Message?.Invoke("Emplacement impossible"); return; }
+        if (!CanPlaceHere(tx, ty, def.Size)) { Message?.Invoke("Emplacement impossible"); return; }
         if (!_sim.Players[_player].CanAfford(def.Cost)) { Message?.Invoke("Ressources insuffisantes"); return; }
         var workers = Selection.Where(id => _sim.Get(id) is { Kind: EntityKind.Unit } e && e.Owner == _player && _sim.UnitDef(e).CanBuild).ToArray();
         if (workers.Length == 0) { CancelMode(); return; }
