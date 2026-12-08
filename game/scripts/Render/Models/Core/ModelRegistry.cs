@@ -26,6 +26,7 @@ public static class ModelRegistry
         ForestModel.Spec, OreModel.Spec,
         // Orbite (formes provisoires)
         OrbitModels.Dock, OrbitModels.CargoShip, OrbitModels.Fighter, OrbitModels.Frigate, OrbitModels.Regolith, OrbitModels.Asteroid,
+        OrbitModels.Torpedo, OrbitModels.Platform,
     ];
 
     private static readonly Dictionary<string, ModelSpec> ByKey = All.ToDictionary(s => s.Key);

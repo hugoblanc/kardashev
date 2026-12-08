@@ -49,6 +49,8 @@ public static class CommandGrid
         ["worker"] = 0, ["infantry"] = 0, ["tank"] = 0, ["drone"] = 1, ["artillery"] = 2,
         // Orbit (lot 3): the build menu shows only the buildings of the map shown, so the Dock may share the hq slot.
         ["orbital_dock"] = 10, ["cargo"] = 0, ["fighter"] = 1, ["frigate"] = 2,
+        // War in orbit (lot 6b): the Torpilleur on row 2, since the Dock's upgrades take R T Y; the platform at the barracks slot.
+        ["torpedo"] = 6, ["defense_platform"] = 7,
         // Age 2 on the Earth (lot 6a): a second build page, opened from the last slot (Hud.Age2Stocks.cs).
         ["launch_pad"] = 0, ["nanofactory"] = 1, ["datacity"] = 2, ["captive_star"] = 3,
     };

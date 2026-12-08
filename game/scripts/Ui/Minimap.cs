@@ -6,7 +6,8 @@ using Kardashev.Sim.Entities;
 namespace Kardashev.Client.Ui;
 
 /// <summary>
-/// Whole-map view of the map shown: terrain, fog, entities in team colours, camera footprint, alert pings.
+/// Whole-map view of the map shown: terrain, fog, debris fields and their counter (orbit), entities in team colours,
+/// camera footprint, alert pings.
 /// Left click or drag moves the camera; right click orders the selection there (Shift queues).
 /// </summary>
 public sealed partial class Minimap : Control
@@ -71,6 +72,7 @@ public sealed partial class Minimap : Control
         var full = new Rect2(Vector2.Zero, new Vector2(Map.Width, Map.Height) * MiniScale);
         DrawTextureRect(_terrain, full, false);
         DrawFogShade();
+        DrawDebris();
 
         foreach (var e in _sim.Entities)
         {
@@ -81,6 +83,35 @@ public sealed partial class Minimap : Control
         DrawPings();
         DrawCameraFootprint();
         DrawRect(full, new Color(UiTheme.Accent, 0.35f), false, 1f);
+        DrawDebrisCounter();
+    }
+
+    public static readonly Color DebrisColor = new(1f, 0.55f, 0.25f);
+
+    /// <summary>Debris fields of the map shown, where the player has looked: orange haze, stronger where denser.</summary>
+    private void DrawDebris()
+    {
+        foreach (var d in _sim.Debris)
+        {
+            if (d.Theatre != _views.Current || d.ExpiresTick <= _sim.Tick || !_world.Fog.IsExplored(d.Position.TileX, d.Position.TileY)) continue;
+            var c = ToMini(SimBridge.ToFloat(d.Position.X), SimBridge.ToFloat(d.Position.Y));
+            float r = Mathf.Max(2f, SimBridge.ToFloat(d.RadiusAt(_sim.Tick)) * MiniScale);
+            float density = Mathf.Clamp((float)d.MassAt(_sim.Tick) / _sim.Content.DebrisFieldMaxMass, 0.2f, 1f);
+            DrawCircle(c, r, new Color(DebrisColor, 0.25f + 0.35f * density));
+        }
+    }
+
+    /// <summary>The map's debris counter (0 to 100), on a map that keeps debris: the design's gauge of the orbit's state.</summary>
+    private void DrawDebrisCounter()
+    {
+        if (!_sim.Theatres[_views.Current].Def.LeavesDebris) return;
+        int counter = _sim.DebrisCounter(_views.Current);
+        string text = $"Débris {counter}/{_sim.Content.DebrisCounterMax}";
+        const int size = 13;
+        var at = new Vector2(4, Size.Y - 6);
+        var width = UiTheme.Font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
+        DrawRect(new Rect2(at.X - 2, at.Y - size - 1, width + 4, size + 5), new Color(0, 0, 0, 0.6f));
+        DrawString(UiTheme.Font, at, text, HorizontalAlignment.Left, -1, size, counter > 0 ? DebrisColor : UiTheme.TextDim);
     }
 
     private void DrawEntity(EntityVisual v)

@@ -36,6 +36,8 @@ public sealed partial class WorldView : Node3D
     /// <summary>Drawn as a space board (<see cref="SpaceBoard"/>) rather than terrain.</summary>
     public bool Space { get; private set; }
     public Kardashev.Sim.World.Map Map => _sim.Theatres[Theatre].Map;
+    /// <summary>Debris fields of this map, on a map that keeps them (the orbit); null on the Earth.</summary>
+    public DebrisView? Debris { get; private set; }
 
     private Simulation _sim = null!;
     private MatchDriver _driver = null!;
@@ -75,6 +77,12 @@ public sealed partial class WorldView : Node3D
         Fog.Init(sim, player, theatre);
         AddChild(space ? SpaceBoard.Build(Map, sim.Theatres[theatre].Sites) : TerrainBuilder.Build(Map, Fog));
         AddChild(Fog);
+        if (sim.Theatres[theatre].Def.LeavesDebris)
+        {
+            Debris = new DebrisView();
+            Debris.Init(sim, Fog, theatre);
+            AddChild(Debris);
+        }
 
         _rallyFlag = new MeshInstance3D { Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         var flag = new Node3D();
