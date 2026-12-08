@@ -42,35 +42,35 @@ public sealed partial class GameContent
         c.Add(new TechDef
         {
             Key = "solar_learning", Name = "Courbe d'apprentissage solaire", Tag = EthicsTag.Virtuous,
-            Description = "Parcs solaires 30% moins chers et 20% plus productifs.",
+            Description = "Parcs solaires 30 % moins chers et 20 % plus productifs.",
             Cost = new(0, 150, 150), ResearchTicks = Seconds(45), Building = "hq",
             Modifiers = [new(Stat.RenewableCost, -30), new(Stat.RenewableOutput, 20)],
         });
         c.Add(new TechDef
         {
             Key = "fracking", Name = "Fracturation hydraulique", Tag = EthicsTag.Predatory,
-            Description = "Centrales thermiques +25% de MW, émissions +20%, Cohésion -5.",
+            Description = "Centrales thermiques +25 % de MW, émissions +20 %, Cohésion -5.",
             Cost = new(0, 0, 150), ResearchTicks = Seconds(30), Building = "hq",
             Modifiers = [new(Stat.FossilOutput, 25), new(Stat.Emissions, 20), new(Stat.CohesionTarget, -5)],
         });
         c.Add(new TechDef
         {
             Key = "agroecology", Name = "Agroécologie", Tag = EthicsTag.Virtuous,
-            Description = "Fermes +15%, Cohésion +5, pertes agricoles dues au climat divisées par deux.",
+            Description = "Fermes +15 %, Cohésion +5, pertes agricoles dues au climat divisées par deux.",
             Cost = new(100, 0, 100), ResearchTicks = Seconds(40), Building = "hq",
             Modifiers = [new(Stat.FarmYield, 15), new(Stat.CohesionTarget, 5), new(Stat.ClimateFarmResilience, 50)],
         });
         c.Add(new TechDef
         {
             Key = "fertilizers", Name = "Engrais de synthèse avancés", Tag = EthicsTag.Predatory,
-            Description = "Fermes +30%, mais les sols s'épuisent : -3% par minute (jusqu'à -60%).",
+            Description = "Fermes +30 %, mais les sols s'épuisent : -3 % par minute (jusqu'à -60 %).",
             Cost = new(0, 0, 150), ResearchTicks = Seconds(30), Building = "hq",
             Modifiers = [new(Stat.FarmYield, 30, PerMinute: -3, Cap: -60)],
         });
         c.Add(new TechDef
         {
             Key = "reusable_launchers", Name = "Lanceurs réutilisables",
-            Description = "Lancements 40% moins chers. Requis pour le Projet planétaire.",
+            Description = "Lancements 40 % moins chers. Requis pour le Projet planétaire.",
             Cost = new(0, 300, 300), ResearchTicks = Seconds(60), Building = "spaceport",
             Modifiers = [new(Stat.LaunchCost, -40)],
         });
@@ -105,12 +105,12 @@ public sealed partial class GameContent
                 statusQuo,
                 new DecreeOption
                 {
-                    Name = "Impôt progressif", Tag = EthicsTag.Virtuous, Description = "+1.5 Crédit/s, Cohésion +10.",
+                    Name = "Impôt progressif", Tag = EthicsTag.Virtuous, Description = "+1,5 Crédit/s, Cohésion +10.",
                     Modifiers = [new(Stat.CreditsCentiPerSecond, 150), new(Stat.CohesionTarget, 10)],
                 },
                 new DecreeOption
                 {
-                    Name = "Paradis fiscal", Tag = EthicsTag.Predatory, Description = "+2.5 Crédits/s, Centres d'affaires +25%, Cohésion -15.",
+                    Name = "Paradis fiscal", Tag = EthicsTag.Predatory, Description = "+2,5 Crédits/s, Centres d'affaires +25 %, Cohésion -15.",
                     Modifiers = [new(Stat.CreditsCentiPerSecond, 250), new(Stat.BusinessIncome, 25), new(Stat.CohesionTarget, -15)],
                 },
             ],
@@ -123,12 +123,12 @@ public sealed partial class GameContent
                 statusQuo,
                 new DecreeOption
                 {
-                    Name = "Semaine de 4 jours", Tag = EthicsTag.Virtuous, Description = "Collecte -5%, Cohésion +15.",
+                    Name = "Semaine de 4 jours", Tag = EthicsTag.Virtuous, Description = "Collecte -5 %, Cohésion +15.",
                     Modifiers = [new(Stat.GatherRate, -5), new(Stat.CohesionTarget, 15)],
                 },
                 new DecreeOption
                 {
-                    Name = "Dérégulation", Tag = EthicsTag.Predatory, Description = "Collecte +15%, Cohésion -10 puis -1 par minute.",
+                    Name = "Dérégulation", Tag = EthicsTag.Predatory, Description = "Collecte +15 %, Cohésion -10 puis -1 par minute.",
                     Modifiers = [new(Stat.GatherRate, 15), new(Stat.CohesionTarget, -10, PerMinute: -1, Cap: -30)],
                 },
             ],
@@ -139,18 +139,18 @@ public sealed partial class GameContent
     {
         c.ClimateTiers.Add(new ClimateTierDef
         {
-            Name = "Canicules", Description = "+1.5 °C : Fermes -10% pour tous.",
+            Name = "Canicules", Description = "+1,5 °C : Fermes -10 % pour tous.",
             ThresholdNanoDeg = 1_500_000_000, FarmPenalty = 10,
         });
         c.ClimateTiers.Add(new ClimateTierDef
         {
-            Name = "Inondations", Description = "+2.0 °C : toutes les 3 minutes, un bâtiment de chaque pays est détruit. Cohésion -5 pour tous.",
+            Name = "Inondations", Description = "+2,0 °C : toutes les 3 minutes, un bâtiment de chaque pays est détruit. Cohésion -5 pour tous.",
             ThresholdNanoDeg = 2_000_000_000, FarmPenalty = 10, FloodIntervalTicks = Seconds(180),
             Modifiers = [new(Stat.CohesionTarget, -5)],
         });
         c.ClimateTiers.Add(new ClimateTierDef
         {
-            Name = "Sécheresses", Description = "+2.5 °C : Fermes -25% pour tous. Cohésion -5 de plus.",
+            Name = "Sécheresses", Description = "+2,5 °C : Fermes -25 % pour tous. Cohésion -5 de plus.",
             ThresholdNanoDeg = 2_500_000_000, FarmPenalty = 25,
             Modifiers = [new(Stat.CohesionTarget, -5)],
         });
@@ -162,7 +162,7 @@ public sealed partial class GameContent
         {
             Key = "usa_genius", Name = RealWorldNames.UsaGeniusName, Title = RealWorldNames.UsaGeniusTitle,
             Inspiration = RealWorldNames.UsaGeniusInspiration,
-            Description = $"Lancements -25%, Centres d'affaires +25%. Après 3 lancements, la {RealWorldNames.ConstellationName} donne +3 Crédits/s et Projet planétaire -20%. Ego : Cohésion -5.",
+            Description = $"Lancements -25 %, Centres d'affaires +25 %. Après 3 lancements, la {RealWorldNames.ConstellationName} donne +3 Crédits/s et Projet planétaire -20 %. Ego : Cohésion -5.",
             HostCost = new(0, 0, 300), Accelerator = GeniusCondition.HasSpaceport,
             Modifiers = [new(Stat.LaunchCost, -25), new(Stat.BusinessIncome, 25), new(Stat.CohesionTarget, -5)],
             SignatureLaunches = 3,
@@ -172,7 +172,7 @@ public sealed partial class GameContent
         {
             Key = "china_genius", Name = RealWorldNames.ChinaGeniusName, Title = RealWorldNames.ChinaGeniusTitle,
             Inspiration = RealWorldNames.ChinaGeniusInspiration,
-            Description = "Batteries de réseau : Parcs solaires +25% de MW et -15% de coût, véhicules -30% de consommation.",
+            Description = "Batteries de réseau : Parcs solaires +25 % de MW et -15 % de coût, véhicules -30 % de consommation.",
             HostCost = new(0, 0, 250), Accelerator = GeniusCondition.ThreeRenewableParks,
             Modifiers = [new(Stat.RenewableOutput, 25), new(Stat.RenewableCost, -15), new(Stat.VehicleUpkeep, -30)],
         });
@@ -183,13 +183,13 @@ public sealed partial class GameContent
         c.Add(new NationDef
         {
             Key = "usa", Name = RealWorldNames.UsaName, Genius = "usa_genius",
-            Description = "Innovation privée : recherche +10%.",
+            Description = "Innovation privée : recherche +10 %.",
             Modifiers = [new(Stat.ResearchSpeed, 10)],
         });
         c.Add(new NationDef
         {
             Key = "china", Name = RealWorldNames.ChinaName, Genius = "china_genius",
-            Description = "Planification : construction +15% plus rapide, un Ouvrier de plus au départ.",
+            Description = "Planification : construction +15 % plus rapide, un Ouvrier de plus au départ.",
             Modifiers = [new(Stat.BuildSpeed, 15)], ExtraStartingWorkers = 0,
         });
     }

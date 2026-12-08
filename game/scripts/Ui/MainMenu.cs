@@ -28,6 +28,7 @@ public sealed partial class MainMenu : Control
     private Button _resume = null!;
 
     private Control _home = null!;
+    private Orbits _orbits = null!;
     private MatchSetupPanel _setup = null!;
     private SettingsPanel _settings = null!;
 
@@ -39,7 +40,7 @@ public sealed partial class MainMenu : Control
         var bg = new TextureRect { Texture = Background(), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale };
         bg.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(bg);
-        AddChild(new Orbits());
+        AddChild(_orbits = new Orbits());
 
         var center = new CenterContainer();
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -70,6 +71,8 @@ public sealed partial class MainMenu : Control
         _home.Visible = page == Page.Home;
         _setup.Visible = page == Page.Setup;
         _settings.Visible = page == Page.Settings;
+        // Behind the translucent panels, the moving planets read as specks of dust: only the rings stay.
+        _orbits.Planets = page == Page.Home;
     }
 
     private Control Home()
@@ -130,6 +133,7 @@ public sealed partial class MainMenu : Control
     private sealed partial class Orbits : Control
     {
         private float _t;
+        public bool Planets { get; set; } = true;
 
         public override void _Ready()
         {
@@ -151,10 +155,11 @@ public sealed partial class MainMenu : Control
                 float r = 180 + i * 120;
                 var col = new Color(UiTheme.Accent, 0.07f - i * 0.012f);
                 DrawArc(c, r, 0, Mathf.Tau, 128, col, 1.5f, true);
+                if (!Planets) continue;
                 float a = _t * (0.12f / (i + 1)) + i * 1.7f;
                 DrawCircle(c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r, 3.5f - i * 0.5f, new Color(UiTheme.Accent, 0.5f));
             }
-            DrawCircle(c, 6, new Color(1f, 0.72f, 0.31f, 0.8f));
+            // No star at the centre: it fell between the title and its subtitle, on the text.
         }
     }
 }

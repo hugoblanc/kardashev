@@ -71,7 +71,24 @@ public sealed partial class SettingsPanel : PanelContainer
         foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
             box.AddThemeStyleboxOverride(state, new StyleBoxEmpty());
         box.AddThemeColorOverride("font_hover_color", Colors.White);
+        // Godot's unchecked box is dark grey on our dark panels: invisible until ticked.
+        box.AddThemeIconOverride("unchecked", UncheckedIcon());
         return box;
+    }
+
+    // One per box, not a static: a static texture outlives the engine and leaks at exit.
+    private static Texture2D UncheckedIcon()
+    {
+        const int size = 16;
+        var img = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
+        img.Fill(new Color(0.08f, 0.11f, 0.15f));
+        var edge = new Color(UiTheme.TextDim, 0.9f);
+        for (int i = 0; i < size; i++)
+        {
+            img.SetPixel(i, 0, edge); img.SetPixel(i, size - 1, edge);
+            img.SetPixel(0, i, edge); img.SetPixel(size - 1, i, edge);
+        }
+        return ImageTexture.CreateFromImage(img);
     }
 
     /// <summary>The sound code owns the volumes (applied and saved at once in user://audio.cfg).</summary>

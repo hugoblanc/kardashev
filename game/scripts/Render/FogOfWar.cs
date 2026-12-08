@@ -61,6 +61,9 @@ public sealed partial class FogOfWar : Node3D
         return IsVisible(e.Position.TileX, e.Position.TileY);
     }
 
+    /// <summary>Test hook (selftest): the player has seen this enemy building once, as if a scout had passed by.</summary>
+    public void Remember(Entity building) => _seenBuildings.Add(building.Id);
+
     /// <summary>Whether the local player sees this entity's live state right now, not just a memory of it.</summary>
     public bool InSight(Entity e) =>
         Disabled || e.Owner == _player || (e.Owner >= 0 && !_sim.AreEnemies(_player, e.Owner)) || IsVisible(e.Position.TileX, e.Position.TileY);
