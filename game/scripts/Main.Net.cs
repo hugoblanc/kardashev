@@ -1,0 +1,105 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Godot;
+using Kardashev.Bots;
+using Kardashev.Client.Game;
+using Kardashev.Client.Network;
+using Kardashev.Net.Discovery;
+using Kardashev.Net.Lobby;
+
+namespace Kardashev.Client;
+
+/// <summary>Network matches: --host, --join, --nettest, and swapping the match when a guest reconnects.</summary>
+public sealed partial class Main
+{
+    public const string NetUsage =
+        "--host [PORT]            héberge une partie réseau (port 47800 par défaut) et la lance dès que --guests invités sont là (1)\n" +
+        "                         réglages : --seed, --map, --size, --nation, --max-age, --scenario, --net-bots N, --level, --coop\n" +
+        "--join ADRESSE[:PORT]    rejoint la partie réseau de cette adresse\n" +
+        "--name NOM               nom montré aux autres joueurs (sinon celui du menu)\n" +
+        "--nettest DOSSIER        avec --host ou --join : une IA joue chaque joueur, la partie s'arrête à --nettest-seconds (120)\n" +
+        "                         secondes de jeu, les deux machines comparent leur état final et écrivent leur verdict\n" +
+        "--nettest-drop-at S      (invité) coupe la connexion à S secondes de jeu puis se reconnecte tout seul\n";
+
+    private bool WantsNetLobby => _args.ContainsKey("host") || _args.ContainsKey("join");
+    private NetTestCheck? _netTest;
+
+    /// <summary>--join, once: after the first match, the menu must not reconnect by itself.</summary>
+    private string? TakeJoinArg()
+    {
+        if (!_args.Remove("join", out var address)) return null;
+        return address == "true" ? "127.0.0.1" : address;
+    }
+
+    private (NetHostSettings, int, int)? AutoHostArgs()
+    {
+        if (!_args.Remove("host", out var port)) return null;
+        var options = OptionsFromArgs();
+        var settings = new NetHostSettings
+        {
+            Together = _args.ContainsKey("coop"),
+            Bots = int.TryParse(_args.GetValueOrDefault("net-bots", "0"), out int bots) ? Math.Clamp(bots, 0, 3) : 0,
+            BotLevel = ParseLevel(_args.GetValueOrDefault("level", "easy")),
+            HostNation = options.Seats[0].Nation,
+            Seed = options.Seed,
+            MapSize = _args.ContainsKey("size") ? options.MapSize : Kardashev.Sim.MapSizes.Small,
+            MapType = options.MapType,
+            MaxAge = WithScenarioArg(options).MaxAge,
+            Scenario = WithScenarioArg(options).Scenario,
+            TickLimit = _args.ContainsKey("nettest") ? NetTestSeconds * Kardashev.Sim.Simulation.TicksPerSecond : 0,
+        };
+        int guests = int.TryParse(_args.GetValueOrDefault("guests", "1"), out int g) ? Math.Clamp(g, 1, NetHostSettings.MaxGuests) : 1;
+        int listen = int.TryParse(port, NumberStyles.None, CultureInfo.InvariantCulture, out int p) && p is > 0 and < 65536 ? p : LanDiscovery.DefaultGamePort;
+        return (settings, guests, listen);
+    }
+
+    private int NetTestSeconds => int.TryParse(_args.GetValueOrDefault("nettest-seconds", "120"), out int s) ? Math.Max(10, s) : 120;
+
+    /// <summary>A network match from the menu (or --host / --join): the lobby is done, the match starts now.</summary>
+    private void StartNetMatch(NetLaunch launch, IReadOnlyList<BotLevel?> levels)
+    {
+        double speed = _args.TryGetValue("fast", out var fast) ? (fast == "true" ? 4 : double.Parse(fast, CultureInfo.InvariantCulture)) : 1.0;
+        bool autoplay = _args.ContainsKey("nettest") || _args.ContainsKey("autoplay");
+        var match = new MatchScene { Name = "Match" };
+        MatchOptions options;
+        try
+        {
+            options = launch.ToOptions(levels, speed) with
+            {
+                Autoplay = autoplay,
+                Director = autoplay,
+                RevealMap = _args.ContainsKey("reveal"),
+            };
+            match.Setup(options);
+        }
+        catch (Exception e) when (e is System.IO.IOException or ArgumentException or InvalidOperationException)
+        {
+            // A match this machine cannot play (history that does not rebuild the host's state, seat without a
+            // player): back to the menu with the reason, the connection closed.
+            match.Free();
+            launch.Lobby.Transport.Dispose();
+            GD.PushError($"partie réseau impossible : {e}");
+            ShowMenu();
+            if (_current is Ui.MainMenu menu) menu.ResumeFailed("Partie réseau impossible : " + e.Message);
+            return;
+        }
+        GD.Print($"partie réseau : siège {launch.Lobby.LocalSeat}, joueur {options.LocalPlayer}, tick {match.Sim.Tick}" +
+                 (launch.Lobby.Resume != null ? $" (historique rejoué en {match.RestoreTime.TotalMilliseconds:0} ms)" : ""));
+        Swap(match);
+        match.Exit += () => CallDeferred(MethodName.ShowMenu);
+        match.LoadRequested += LoadQuickSaveLater;
+        match.Net!.Rejoined += result => Callable.From(() => StartNetMatch(launch with { Lobby = result }, levels)).CallDeferred();
+        if (launch.Lobby.Resume != null)
+        {
+            int seconds = match.Sim.Tick / Kardashev.Sim.Simulation.TicksPerSecond;
+            match.Hud.ShowMessage($"Partie reprise à {seconds / 60}:{seconds % 60:00}");
+        }
+        if (_args.TryGetValue("nettest", out var dir) && _netTest == null)
+        {
+            _netTest = new NetTestCheck(this, dir == "true" ? "nettest" : dir,
+                _args.TryGetValue("nettest-drop-at", out var drop) ? double.Parse(drop, CultureInfo.InvariantCulture) : -1) { Name = "NetTest" };
+            AddChild(_netTest);
+        }
+    }
+}

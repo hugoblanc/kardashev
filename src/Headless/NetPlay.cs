@@ -72,7 +72,7 @@ public static class NetPlay
         string host = address[..colon].Trim('[', ']');
         int port = int.Parse(address[(colon + 1)..]);
         var transport = TcpClientTransport.Connect(host, port, TimeSpan.FromSeconds(10));
-        var lobby = new ClientLobby(transport, content, opts.GetValueOrDefault("name", Environment.MachineName));
+        var lobby = new ClientLobby(transport, content, opts.GetValueOrDefault("name", "headless"));
         WaitFor(() => { lobby.Poll(); return lobby.State is not (ClientLobbyState.Connecting or ClientLobbyState.WaitingForStart); }, LobbyTimeout);
         if (lobby.Result != null) return lobby.Result;
         Console.WriteLine($"[client] refusé : {lobby.RejectReason ?? lobby.State.ToString()}");
@@ -107,7 +107,7 @@ public static class NetPlay
             }
             else if (!session.TryAdvance(sim)) Thread.Sleep(1);
 
-            if (session.HostLost) { Console.WriteLine($"{me} connexion à l'hôte perdue au tick {sim.Tick}"); return 3; }
+            if (session.HostLost) { Console.WriteLine($"{me} connexion à l'hôte perdue au tick {sim.Tick}{(session.DisconnectReason is { } why ? " : " + why : "")}"); return 3; }
             if (sim.Tick != before) lastProgress.Restart();
             else if (lastProgress.Elapsed > StallTimeout) { Console.WriteLine($"{me} bloqué au tick {sim.Tick}, en attente de [{string.Join(",", session.WaitingForSeats)}]"); return 4; }
             if (sim.Tick != before && sim.Tick % (60 * Simulation.TicksPerSecond) == 0)

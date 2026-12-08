@@ -27,10 +27,14 @@ internal sealed class HashChecker
 
     public DesyncReport? Desync { get; private set; }
 
+    /// <summary>The latest local hash, for a resume snapshot. Tick -1 when none yet.</summary>
+    public (int Tick, ulong Hash) LastLocal { get; private set; } = (-1, 0);
+
     /// <returns>False when this tick was already recorded.</returns>
     public bool AddLocal(int tick, ulong hash)
     {
         if (!_local.TryAdd(tick, hash)) return false;
+        if (tick > LastLocal.Tick) LastLocal = (tick, hash);
         if (_waiting.Remove(tick, out var remotes))
             foreach (var (seat, h) in remotes) Compare(seat, tick, h);
         return true;

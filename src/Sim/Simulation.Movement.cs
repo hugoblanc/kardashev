@@ -119,6 +119,7 @@ public sealed partial class Simulation
     /// <summary>
     /// Bucket grid of units per tile, one per theatre, rebuilt every tick, for O(n) neighbour queries.
     /// The chains run through one shared array indexed like the entity list: a unit is in its theatre's chain only.
+    /// Only valid until the entity list changes (a spawn, CleanupDead): build it right before reading it, as SeparateUnits does.
     /// </summary>
     private void BuildSpatialIndex()
     {

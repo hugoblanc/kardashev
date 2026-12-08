@@ -64,7 +64,7 @@ public sealed class MatchDriver
     public int Advance(double delta)
     {
         if (Paused) return 0;
-        _accumulator += delta * Speed;
+        _accumulator += delta * Speed + System.Math.Min(Channel.CatchUpTicks, 4) * TickSeconds;
         int ran = 0;
         while (_accumulator >= TickSeconds && ran < MaxTicksPerFrame && !Sim.IsOver)
         {
@@ -90,6 +90,7 @@ public sealed class MatchDriver
         NoteResigns(_tickCommands);
         TickExecuted?.Invoke(Sim.Tick, _tickCommands);
         Sim.Step(_tickCommands);
+        Channel.TickDone(Sim);
         PendingEvents.AddRange(Sim.Events);
         return true;
     }

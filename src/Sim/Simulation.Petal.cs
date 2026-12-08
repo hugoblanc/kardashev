@@ -105,7 +105,8 @@ public sealed partial class Simulation
 
     private void CancelPetal(PlayerState p)
     {
-        _events.Add(new SimEvent(SimEventType.PetalCancelled, p.PetalId, p.Index, Tick, 0, TheatreOfId(p.PetalId)));
+        // Not TheatreOfId: a Petal lost with the whole orbit was cleaned up the tick before, and a Petal is always in orbit.
+        _events.Add(new SimEvent(SimEventType.PetalCancelled, p.PetalId, p.Index, Tick, 0, TheatreIndex(GameContent.OrbitTheatre)));
         p.PetalId = 0;
         p.PetalTicksDone = 0;
     }

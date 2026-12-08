@@ -174,7 +174,6 @@ public sealed partial class Simulation
         RecomputePlayerStats();
         AddFlatIncome();
         UpdateBuildings();
-        BuildSpatialIndex();
         for (int i = 0; i < _entities.Count; i++)
         {
             var e = _entities[i];

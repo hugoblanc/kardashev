@@ -27,6 +27,13 @@ public static class MessageLimits
     public const int MaxMessageBytes = 128 * 1024;
     public const int MaxNameLength = 32;
     public const int MaxReasonLength = 300;
+    /// <summary>Lobby text the host shows its guests (players, map, rules).</summary>
+    public const int MaxInfoLength = 1000;
+    /// <summary>
+    /// A state dump sent after a desync (33 KB measured for a long 1v1). Sent in one go, so it must fit the 4 MB the host
+    /// queues from a guest, or the host would cut the guest instead of receiving it.
+    /// </summary>
+    public const int MaxDumpBytes = 3 * 1024 * 1024;
 
     private static readonly Fix MaxCoordinateFix = Fix.FromInt(MaxCoordinate);
 

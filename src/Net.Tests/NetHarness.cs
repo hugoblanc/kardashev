@@ -1,5 +1,6 @@
 using Kardashev.Bots;
 using Kardashev.Net.Lobby;
+using Kardashev.Net.Replays;
 using Kardashev.Net.Lockstep;
 using Kardashev.Net.Transport;
 using Kardashev.Sim;
@@ -49,6 +50,31 @@ public static class NetHarness
         }).ToList();
     }
 
+    /// <summary>
+    /// A dropped client comes back: new connection, rejoin with its token, history replayed into a fresh simulation
+    /// (its bots thinking along), then a new session. <paramref name="others"/> keep polling meanwhile.
+    /// </summary>
+    public static Peer Rejoin(InMemoryNetwork net, IReadOnlyList<Peer> others, int seat, ulong token, LockstepConfig? config = null,
+                              GameContent? content = null, Func<int, IBot>? bot = null)
+    {
+        content ??= GameContent.CreateDefault();
+        var transport = net.Connect();
+        var lobby = ClientLobby.Rejoin(transport, content, seat, token);
+        Pump(net, () => { lobby.Poll(); return lobby.State is not (ClientLobbyState.Connecting or ClientLobbyState.WaitingForStart); }, others);
+        if (lobby.Result is not { Resume: { } resume } result) throw new InvalidOperationException($"Rejoin refused: {lobby.State} {lobby.RejectReason}");
+        return Resume(net, result, content, config, bot);
+    }
+
+    /// <summary>A session for a lobby result that carries a resume: the state is rebuilt from the history first.</summary>
+    public static Peer Resume(InMemoryNetwork net, LobbyResult result, GameContent content, LockstepConfig? config = null, Func<int, IBot>? bot = null)
+    {
+        var sim = Simulation.Create(result.Match.Setup, content);
+        var bots = result.Match.PlayersOf(result.LocalSeat).Select(p => bot?.Invoke(p) ?? new BasicBot(p)).ToList();
+        result.Resume!.Rebuild(sim, bots);
+        var cfg = (config ?? new LockstepConfig()) with { ClockMs = () => net.NowMs };
+        return new Peer(sim, LockstepSession.FromLobby(result, bots, cfg), result.Transport);
+    }
+
     /// <summary>Plays in virtual real time until every peer reached <paramref name="tick"/>. Returns the virtual milliseconds spent.</summary>
     public static long RunUntil(InMemoryNetwork net, IReadOnlyList<Peer> peers, int tick, long maxMs = 60L * 60 * 1000)
     {
@@ -67,12 +93,16 @@ public static class NetHarness
     }
 
     /// <summary>Keeps polling (relays, hashes) until the condition holds.</summary>
-    public static void Pump(InMemoryNetwork net, Func<bool> done, IReadOnlyList<Peer>? peers = null, long maxMs = 10_000)
+    public static void Pump(InMemoryNetwork net, Func<bool> done, IReadOnlyList<Peer>? peers = null, long maxMs = 10_000, bool throwOnTimeout = true)
     {
         long start = net.NowMs;
         while (!done())
         {
-            if (net.NowMs - start > maxMs) throw new TimeoutException("Condition not reached.");
+            if (net.NowMs - start > maxMs)
+            {
+                if (throwOnTimeout) throw new TimeoutException("Condition not reached.");
+                return;
+            }
             net.Advance(FrameMs);
             foreach (var p in peers ?? []) p.Session.Poll();
         }
