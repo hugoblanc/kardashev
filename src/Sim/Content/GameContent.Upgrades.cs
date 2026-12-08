@@ -49,12 +49,12 @@ public sealed partial class GameContent
             "Matériaux récoltés +15 % (forêts et gisements), mais chaque Mine consomme 2 MW de plus.",
             new(0, 100, 50), 30, [new(Stat.MaterialsGather, 15), new(Stat.BuildingEnergy, -2, Building: "mine")]);
         Upgrade(c, "mine", "mine_safety", "Normes de sûreté indépendantes", EthicsTag.Virtuous,
-            "Un organisme indépendant certifie les installations : Matériaux +10 %, Cohésion +3.",
+            "Un organisme indépendant certifie les installations : Matériaux récoltés +10 % (forêts et gisements), Cohésion +3.",
             new(0, 50, 100), 30, [new(Stat.MaterialsGather, 10), new(Stat.CohesionTarget, 3)],
             excludes: "mine_tailings");
         Upgrade(c, "mine", "mine_tailings", "Barrage de résidus économique", EthicsTag.Predatory,
-            "Le certificat de stabilité est une formalité : Matériaux +20 %, Cohésion -5.",
-            new(0, 50, 0), 20, [new(Stat.MaterialsGather, 20), new(Stat.CohesionTarget, -5)]);
+            "Le certificat de stabilité est une formalité : Matériaux récoltés +20 % (forêts et gisements), Cohésion -5.",
+            new(0, 75, 50), 25, [new(Stat.MaterialsGather, 20), new(Stat.CohesionTarget, -5)]);
     }
 
     private static void AddThermalUpgrades(GameContent c)
@@ -117,7 +117,7 @@ public sealed partial class GameContent
     {
         Upgrade(c, "housing", "housing_raise", "Surélévation", EthicsTag.Neutral,
             "Quartiers résidentiels +5 de population.",
-            new(0, 100, 50), 30, [new(Stat.BuildingPop, 5, Building: "housing")]);
+            new(0, 150, 100), 40, [new(Stat.BuildingPop, 5, Building: "housing")]);
         Upgrade(c, "housing", "housing_insulation", "Rénovation thermique", EthicsTag.Virtuous,
             "Quartiers résidentiels : 1 MW consommé au lieu de 2, Cohésion +4.",
             new(0, 100, 75), 35, [new(Stat.BuildingEnergy, 1, Building: "housing"), new(Stat.CohesionTarget, 4)],

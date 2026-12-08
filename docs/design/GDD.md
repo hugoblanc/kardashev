@@ -47,10 +47,16 @@ Recherchées au Centre de gouvernement, qui sert d'Université dans le MVP, sauf
 | Courbe d'apprentissage solaire | 150 Mat + 150 Cr | 45 s | Parcs solaires -30% de coût, +20% de MW | Vertueux |
 | Fracturation hydraulique | 150 Cr | 30 s | Thermique +25% de MW, émissions +20%, Cohésion -5 | Prédateur |
 | Agroécologie | 100 Nou + 100 Cr | 40 s | Fermes +15%, Cohésion +5, pertes agricoles climatiques divisées par deux | Vertueux |
-| Engrais de synthèse avancés | 150 Cr | 30 s | Fermes +30%, puis -3% par minute (jusqu'à -60%) : épuisement des sols | Prédateur |
+| Engrais de synthèse avancés | 150 Cr | 30 s | Fermes +30%, puis 3 points de moins par minute : nul au bout de 10 min, -30% au bout de 20 (épuisement des sols) | Prédateur |
 | Lanceurs réutilisables | 300 Mat + 300 Cr | 60 s, Centre spatial | Lancements -40%, requis pour le Projet planétaire | Neutre |
 | Fusion compacte | 500 Mat + 500 Cr | 90 s | Débloque la Centrale à fusion | Neutre |
 | Lancement de satellite (répétable) | 250 Mat + 250 Cr | 30 s, Centre spatial | Compte pour les 3 lancements requis | - |
+
+### Améliorations de bâtiments (27, façon Age of Empires)
+
+Chaque bâtiment sauf le Centre de gouvernement et le Centre spatial propose trois améliorations, achetées sur le bâtiment et valables pour tous ceux du joueur : une neutre, et un choix exclusif entre une vertueuse (Cohésion +2 à +5) et une prédatrice (plus forte, en général moins chère, Cohésion -3 à -6).
+La liste, les coûts et les effets sont dans `src/Sim/Content/GameContent.Upgrades.cs` ; le détail et les cas réels qui les inspirent dans `rapport-ameliorations.md`.
+Les malus de Cohésion des améliorations prédatrices s'additionnent : toutes ensemble, elles coûtent environ 45 points, de quoi passer d'un départ à 60 aux grèves.
 
 ### Décrets (Centre de gouvernement, 60 s entre deux changements d'un même décret)
 
@@ -62,7 +68,7 @@ Recherchées au Centre de gouvernement, qui sert d'Université dans le MVP, sauf
 ### Cohésion
 
 - Chaque choix fixe une cible (60 + décrets + technologies + génie + climat) ; la Cohésion rejoint la cible à 5 points par minute : le gain d'un décret prédateur est immédiat, la facture sociale arrive quelques minutes plus tard.
-- Au-dessus de 70 : production, recherche et collecte +10%, et les unités qui se battent à moins de 24 cases de leur Centre de gouvernement font 35% de dégâts en plus et en subissent 35% de moins.
+- Au-dessus de 70 : production, recherche et collecte +10%, et les unités qui se battent à moins de 24 cases de leur Centre de gouvernement font 25% de dégâts en plus et en subissent 25% de moins (35% jusqu'au 8 décembre, voir `critique-gameplay-age1.md`).
 - Sous 40 : production, recherche et collecte -10%.
 - Sous 30 : grèves (toutes les 10 s, chance de 6% par point manquant qu'un bâtiment au hasard s'arrête 30 s : plus d'énergie, de revenus, de production ni de dépôt), et fuite des cerveaux (la jauge de génie s'arrête).
 - Sous 15 : émeutes, plus aucune unité produite.
@@ -105,8 +111,6 @@ Université séparée, 8 autres technologies, Ingénieur, Escouade antichar, Uni
 
 ## 4. Feuille de route par âge
 
-| Âge | Kardashev | Nouveauté de jeu | Condition de passage | Détail |
-| --- | --- | --- | --- | --- |
 | Âge | Carte ajoutée (plateau vu du dessus) | Kardashev | Nouveauté de jeu | Condition de passage | Détail |
 | --- | --- | --- | --- | --- | --- |
 | 1 Contemporain | La Terre : une région au sol, 96 x 96 cases | 0.7 à 0.8 | Le MVP ci-dessus | Projet planétaire | `design-age1-contemporain.md` |

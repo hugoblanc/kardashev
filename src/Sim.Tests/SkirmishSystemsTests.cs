@@ -96,6 +96,33 @@ public class SkirmishSystemsTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>
+    /// The predator used to start several predatory upgrades at once, each judged on the same
+    /// cohesion target, and sank into strikes with its genius blocked for good (brain drain).
+    /// </summary>
+    [Fact]
+    public void Predator_bot_keeps_its_cohesion_above_strikes_and_hosts_its_genius()
+    {
+        var sim = Simulation.Create(new MatchSetup { Seed = 2 });
+        var bots = new IBot[] { new SkirmishBot(0, BotDifficulty.Normal, 2, BotProfile.Predator), new SkirmishBot(1, BotDifficulty.Normal, 2, BotProfile.Virtuous) };
+        var commands = new List<Command>();
+        var lowest = Math.Fix.FromInt(100);
+        int predatory = 0;
+        while (!sim.IsOver && sim.Tick < 20 * 60 * Simulation.TicksPerSecond)
+        {
+            commands.Clear();
+            foreach (var bot in bots) commands.AddRange(bot.Think(sim));
+            sim.Step(commands);
+            lowest = Math.Fix.Min(lowest, sim.Players[0].Cohesion);
+        }
+        foreach (var tech in sim.Content.Techs.All)
+            if (sim.Players[0].HasTech(tech.Index) && tech.Tag == EthicsTag.Predatory) predatory++;
+        output.WriteLine($"lowest cohesion {lowest}, {predatory} predatory technologies, genius {sim.Players[0].GeniusHosted}");
+        Assert.True(lowest >= Math.Fix.FromInt(sim.Content.Rules.StrikesBelow), $"cohesion fell to {lowest}");
+        Assert.True(predatory >= 3, $"the predator only took {predatory} predatory technologies");
+        Assert.True(sim.Players[0].GeniusHosted, "the predator never hosted its genius");
+    }
+
     [Fact]
     public void A_technology_added_to_the_content_is_researched_without_bot_changes()
     {

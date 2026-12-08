@@ -50,8 +50,10 @@ public sealed partial class Simulation
             _events.Add(new SimEvent(SimEventType.NotEnoughResources, b.Id, cmd.Player, Tick));
             return;
         }
-        _players[cmd.Player].Pay(TechCost(cmd.Player, tech));
+        var cost = TechCost(cmd.Player, tech);
+        _players[cmd.Player].Pay(cost);
         b.ResearchItems.Add(tech.Index);
+        b.ResearchPaidItems.Add(cost);
     }
 
     private void ApplyCancelResearch(Command cmd)
@@ -60,10 +62,11 @@ public sealed partial class Simulation
         if (b == null || b.ResearchQueue.Count == 0) return;
         int slot = cmd.TargetId > 0 ? cmd.TargetId - 1 : b.ResearchQueue.Count - 1;
         if (slot >= b.ResearchQueue.Count) return;
-        int cancelled = b.ResearchQueue[slot];
+        var paid = b.ResearchPaid[slot];
         b.ResearchItems.RemoveAt(slot);
+        b.ResearchPaidItems.RemoveAt(slot);
         if (slot == 0) b.ResearchProgress = Fix.Zero;
-        _players[cmd.Player].Refund(TechCost(cmd.Player, Content.Techs[cancelled]));
+        _players[cmd.Player].Refund(paid);
     }
 
     /// <summary>Research runs at the grid ratio: an energy deficit slows it like everything else.</summary>
@@ -74,6 +77,7 @@ public sealed partial class Simulation
         if (b.ResearchProgress < Fix.FromInt(tech.ResearchTicks)) return;
 
         b.ResearchItems.RemoveAt(0);
+        b.ResearchPaidItems.RemoveAt(0);
         b.ResearchProgress = Fix.Zero;
         if (tech.IsLaunch)
         {

@@ -10,7 +10,7 @@ namespace Kardashev.Headless;
 ///   --bench [--budget B]                              combat bench at equal cost, counters, siege times
 ///   --fight "tank 3-10 infantry 21"                   one fight per count of the first unit (add "noswap" or "swap" for one side only)
 ///   --perf [--seed N --minutes M]                     tick cost: 4 Hard bots free for all, then a 4 x 120 population brawl
-///   --nations usa,usa                                 nation per seat (default usa,china,india,eu; nations have different bonuses)
+///   --nations usa,usa                                 nation per seat (default usa,china repeated; nations have different bonuses)
 /// </summary>
 internal static class SkirmishTools
 {
@@ -24,7 +24,7 @@ internal static class SkirmishTools
         int size = int.Parse(opts.GetValueOrDefault("size", "96"));
         int games = int.Parse(opts.GetValueOrDefault("games", "1"));
         var bots = opts.GetValueOrDefault("bots", "normal,normal").Split(',');
-        if (opts.TryGetValue("nations", out var nations)) MatchRunner.Nations = nations.Split(',');
+        if (opts.TryGetValue("nations", out var nations)) MatchRunner.Nations = MatchRunner.ParseNations(nations);
 
         if (opts.TryGetValue("fight", out var fightSpec)) { BenchMode.Sweep(fightSpec); return; }
         if (opts.ContainsKey("bench")) { BenchMode.Run(int.Parse(opts.GetValueOrDefault("budget", "1500"))); return; }

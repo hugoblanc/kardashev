@@ -153,8 +153,11 @@ public sealed class SystemRules
     public int CohesionPointsPerMinute { get; init; } = 5;
     public int CohesionBonusAbove { get; init; } = 70;
     public int CohesionBonusPercent { get; init; } = 10;
-    /// <summary>High cohesion also gives this defense bonus to units fighting near their headquarters.</summary>
-    public int CohesionDefensePercent { get; init; } = 35;
+    /// <summary>
+    /// High cohesion also gives this defense bonus to units fighting near their headquarters. At 35 the
+    /// force at home doubled and the predator beat the menu's Balanced bot 5 times in 39 (critique-gameplay-age1.md).
+    /// </summary>
+    public int CohesionDefensePercent { get; init; } = 25;
     public int HomeRadiusTiles { get; init; } = 24;
     /// <summary>Under this cohesion, production, research and gathering slow down by CohesionMalusPercent.</summary>
     public int CohesionMalusBelow { get; init; } = 40;

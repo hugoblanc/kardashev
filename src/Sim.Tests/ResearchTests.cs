@@ -87,6 +87,25 @@ public class ResearchTests
     }
 
     [Fact]
+    public void A_cancelled_research_refunds_the_price_paid_not_the_price_of_the_moment()
+    {
+        var sim = TestUtil.NewMatch();
+        var spaceport = sim.Place(0, "spaceport");
+        sim.Give(0, 0, 1000, 1000);
+        int launch = sim.TechIndex("launch");
+        int before = sim.Players[0].Materials.ToIntFloor();
+        sim.Run(1, Command.Research(0, spaceport.Id, launch), Command.Research(0, spaceport.Id, launch));
+        Assert.Equal(before - 2 * 250, sim.Players[0].Materials.ToIntFloor());
+
+        // Launches get 40% cheaper while the second one waits in the queue.
+        sim.GrantTech(0, "reusable_launchers");
+        sim.Run(1);
+        Assert.Equal(150, sim.TechCost(0, sim.Content.Techs[launch]).Materials);
+        sim.Run(1, Command.CancelResearch(0, spaceport.Id));
+        Assert.Equal(before - 250, sim.Players[0].Materials.ToIntFloor());
+    }
+
+    [Fact]
     public void Launches_are_repeatable_and_counted()
     {
         var sim = TestUtil.NewMatch();
