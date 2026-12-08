@@ -56,8 +56,12 @@ public sealed partial class SettingsPanel : PanelContainer
         col.AddChild(new Control { CustomMinimumSize = new Vector2(0, 6) });
         var back = new Button { Text = "Retour", CustomMinimumSize = new Vector2(0, 44) };
         back.Pressed += () => { GameSettings.Save(); Back?.Invoke(); };
+
         col.AddChild(back);
     }
+
+    // Also on quit from this page: "Retour" is not the only way out.
+    public override void _ExitTree() => GameSettings.Save();
 
     /// <summary>A plain check box: the theme's button panel made it look like a wide button.</summary>
     internal static CheckBox Toggle(string text, bool on, string tip)

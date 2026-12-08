@@ -6,7 +6,7 @@ namespace Kardashev.Headless;
 
 /// <summary>
 /// Matches of 2 to 8 bots, alone or in teams, on any map size and type, and a check of the starts' fairness.
-///   --teams 2v2|3v3|1v1v1v1|ffa [--players N]   teams by size ("ffa" with --players N: everyone alone; default 2v2)
+///   --teams 2v2|3v3|1v1v1v1|ffa [--players N]   teams by size ("ffa" with --players N: everyone alone; default ffa, 4 players)
 ///   --map continent|lakes|highlands              map type (default continent)
 ///   --size small|medium|large|huge|N              map size (default: the smallest one that fits the players)
 ///   --bots normal | easy,hard,...                 one level for every seat, or one per seat
@@ -79,19 +79,19 @@ internal static class TeamsMode
     private static IEnumerable<int> Seats(List<int> teams, int team) => teams.Select((t, p) => (t, p)).Where(x => x.t == team).Select(x => x.p);
 
     /// <summary>
-    /// Per player: resources within 22 tiles of the headquarters (the start kit), walking distance to
+    /// Per player: resources within 20 tiles of the headquarters (the start kit), walking distance to
     /// the map centre and to the nearest enemy headquarters. Equal columns mean fair starts.
     /// </summary>
     private static void PrintFairness(Simulation sim)
     {
-        Console.WriteLine($"-- graine {sim.Setup.Seed} : départs (minerai, forêt à 22 cases ; marche vers le centre, vers l'ennemi le plus proche)");
+        Console.WriteLine($"-- graine {sim.Setup.Seed} : départs (minerai, forêt à 20 cases ; marche vers le centre, vers l'ennemi le plus proche)");
         foreach (var p in sim.Players)
         {
             var hq = sim.Entities.First(e => e.Owner == p.Index && e.Kind == EntityKind.Building);
             int ore = 0, forest = 0;
             foreach (var e in sim.Entities)
             {
-                if (e.Kind != EntityKind.ResourceNode || FixDist2(e, hq) > 22 * 22) continue;
+                if (e.Kind != EntityKind.ResourceNode || FixDist2(e, hq) > 20 * 20) continue;
                 if (sim.NodeDef(e).Key == "ore") ore++; else forest++;
             }
             var dist = Walk(sim, hq);

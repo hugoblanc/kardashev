@@ -105,6 +105,10 @@ public class MultiplayerTests
         Assert.Throws<System.ArgumentException>(() => Simulation.Create(Setup(Ffa(9), size: MapSizes.Huge)));
         Assert.Throws<System.ArgumentException>(() => Simulation.Create(Setup([1, 1, 1])));
         Assert.Throws<System.ArgumentException>(() => Simulation.Create(Setup(Ffa(8), size: MapSizes.Small)));
+        // -1 is the "no team yet" value of the victory check: such a match ended at the first tick.
+        Assert.Throws<System.ArgumentException>(() => Simulation.Create(Setup([-1, 0])));
+        Assert.Throws<System.ArgumentException>(() => Simulation.Create(Setup([0, 8])));
+        Assert.Throws<System.ArgumentException>(() => Simulation.Create(Setup([0, 1], size: 30000)));
     }
 
     [Fact]
@@ -252,13 +256,13 @@ public class MultiplayerTests
 
     private static long Dist2((int X, int Y) a, (int X, int Y) b) => (long)(a.X - b.X) * (a.X - b.X) + (long)(a.Y - b.Y) * (a.Y - b.Y);
 
-    /// <summary>Ore and forest within 22 tiles of the headquarters: the start kit.</summary>
+    /// <summary>Ore and forest within 20 tiles of the headquarters: the start kit (at 22, a contested field sometimes counts).</summary>
     private static (int Ore, int Forest) KitCount(Simulation sim, Entity hq)
     {
         int ore = 0, forest = 0;
         foreach (var e in sim.Entities)
         {
-            if (e.Kind != EntityKind.ResourceNode || FixVec2.Distance(e.Position, hq.Position) > Fix.FromInt(22)) continue;
+            if (e.Kind != EntityKind.ResourceNode || FixVec2.Distance(e.Position, hq.Position) > Fix.FromInt(20)) continue;
             if (sim.NodeDef(e).Key == "ore") ore++; else forest++;
         }
         return (ore, forest);

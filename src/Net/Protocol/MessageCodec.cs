@@ -100,11 +100,14 @@ public static class MessageCodec
         int count = r.ReadByte();
         var players = new List<PlayerSetup>(count);
         for (int i = 0; i < count; i++) players.Add(new PlayerSetup(ReadText(r), r.ReadInt32()));
-        return new MatchSetup
+        var setup = new MatchSetup
         {
             Seed = seed, MapSize = size, MapType = (MapType)type, StartingResources = (ResourceLevel)resources,
             PlanetaryVictory = planetary, Players = players,
         };
+        try { setup.Validate(); }
+        catch (ArgumentException e) { throw new InvalidDataException(e.Message); }
+        return setup;
     }
 
     private static void WriteMatch(BinaryWriter w, NetMatch match)

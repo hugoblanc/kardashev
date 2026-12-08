@@ -173,7 +173,7 @@ internal static class MapGenerator
         var centre = Fix.Ratio(size - 1, 2);
         PaintBlob(map, rng, size / 2, size / 2, size / 14, Terrain.Rock, starts);
         int inner = size / 7, outer = size;
-        // Pass centred between the massif and the ring of bases, five tiles wide.
+        // Pass centred between the massif and the ring of bases, seven tiles long.
         int passAt = size * 2 / 7, passHalf = 3;
         for (int k = 0; k < n; k++)
         {
@@ -223,7 +223,8 @@ internal static class MapGenerator
         }
         if (!carved) return;
         Carve(map, starts[0], corridor);
-        nodes.RemoveAll(n => corridor[n.Y * map.Width + n.X]);
+        // Start kits stay whole: inside ClearRadius the land is already open, only trees could block.
+        nodes.RemoveAll(n => corridor[n.Y * map.Width + n.X] && !NearAnyStart(starts, n.X, n.Y, ClearRadius));
     }
 
     private static void Carve(Map map, (int X, int Y) from, bool[] corridor)

@@ -39,8 +39,10 @@ public sealed record MatchSetup
     {
         if (Players.Count < MinPlayers || Players.Count > MaxPlayers)
             throw new ArgumentException($"{Players.Count} players: a match takes {MinPlayers} to {MaxPlayers}.");
-        if (MapSize < MapSizes.MinFor(Players.Count))
-            throw new ArgumentException($"Map size {MapSize} is too small for {Players.Count} players (at least {MapSizes.MinFor(Players.Count)}).");
+        if (MapSize < MapSizes.MinFor(Players.Count) || MapSize > MapSizes.Huge)
+            throw new ArgumentException($"Map size {MapSize} out of range for {Players.Count} players ({MapSizes.MinFor(Players.Count)} to {MapSizes.Huge}).");
+        foreach (var p in Players)
+            if (p.Team < 0 || p.Team >= MaxPlayers) throw new ArgumentException($"Team {p.Team} out of range (0 to {MaxPlayers - 1}).");
         int firstTeam = Players[0].Team;
         bool twoTeams = false;
         foreach (var p in Players) if (p.Team != firstTeam) twoTeams = true;

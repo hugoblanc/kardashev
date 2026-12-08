@@ -19,6 +19,8 @@ public sealed partial class MatchSetupPanel : PanelContainer
 
     /// <summary>Seats shown instead of the last match's (command line, for screenshots).</summary>
     public IReadOnlyList<SeatOptions>? InitialSeats { get; init; }
+    /// <summary>Reads and writes user://last_match.cfg (off in test runs).</summary>
+    public bool RememberLast { get; init; } = true;
 
     private const string SavePath = "user://last_match.cfg";
     private static readonly (string Key, string Name)[] Nations = [("usa", "États-Unis"), ("china", "Chine")];
@@ -80,7 +82,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         _play.Pressed += Launch;
         buttons.AddChild(_play);
 
-        LoadLast();
+        if (RememberLast) LoadLast(); else ResetSeats();
         if (InitialSeats != null) { _seats.Clear(); _seats.AddRange(InitialSeats); }
         RebuildSeats();
     }
@@ -168,7 +170,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
         row.AddChild(new ColorRect { Color = Render.Palette.TeamColor(p), CustomMinimumSize = new Vector2(14, 14), SizeFlagsVertical = SizeFlags.ShrinkCenter });
-        row.AddChild(UiTheme.Label(seat.Bot == null ? "Vous" : $"IA {p}", 15, seat.Bot == null ? UiTheme.Accent : UiTheme.Text, seat.Bot == null));
+        row.AddChild(UiTheme.Label(seat.Bot == null ? "Vous" : $"IA {p + 1}", 15, seat.Bot == null ? UiTheme.Accent : UiTheme.Text, seat.Bot == null));
         row.GetChild<Control>(1).CustomMinimumSize = new Vector2(110, 0);
 
         row.AddChild(Choice(Nations.Select(n => n.Name), Array.FindIndex(Nations, n => n.Key == seat.Nation), 150,
@@ -204,6 +206,11 @@ public sealed partial class MatchSetupPanel : PanelContainer
         var seedRow = new HBoxContainer();
         seedRow.AddThemeConstantOverride("separation", 8);
         _seed = new LineEdit { Text = "1", SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 34), TooltipText = "La même graine donne la même carte." };
+        _seed.TextChanged += t =>
+        {
+            var digits = new string(t.Where(char.IsAsciiDigit).Take(18).ToArray());
+            if (digits != t) { _seed.Text = digits; _seed.CaretColumn = digits.Length; }
+        };
         seedRow.AddChild(_seed);
         var random = new Button { Text = "Aléatoire", CustomMinimumSize = new Vector2(100, 34) };
         random.Pressed += () => _seed.Text = (GD.Randi() % 100000).ToString();
@@ -268,8 +275,16 @@ public sealed partial class MatchSetupPanel : PanelContainer
 
     // Last match ------------------------------------------------------------------------------------
 
-    private static void SaveLast(MatchOptions o)
+    private void ResetSeats()
     {
+        _seats.Clear();
+        _seats.Add(new SeatOptions("usa", 0, null));
+        _seats.Add(new SeatOptions("china", 1, BotLevel.Easy));
+    }
+
+    private void SaveLast(MatchOptions o)
+    {
+        if (!RememberLast) return;
         var cfg = new ConfigFile();
         cfg.SetValue("match", "seats", string.Join(";", o.Seats.Select(s => $"{s.Nation}:{s.Team}:{(s.Bot?.ToString() ?? "human")}")));
         cfg.SetValue("match", "seed", o.Seed.ToString());
@@ -296,12 +311,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
             if ((_seats.Count == 0) != (bot == null)) continue;
             _seats.Add(new SeatOptions(f[0], team, bot));
         }
-        if (_seats.Count < MatchSetup.MinPlayers || _seats.Count > MatchSetup.MaxPlayers)
-        {
-            _seats.Clear();
-            _seats.Add(new SeatOptions("usa", 0, null));
-            _seats.Add(new SeatOptions("china", 1, BotLevel.Easy));
-        }
+        if (_seats.Count < MatchSetup.MinPlayers || _seats.Count > MatchSetup.MaxPlayers) ResetSeats();
         if (!found) return;
         _seed.Text = cfg.GetValue("match", "seed", "1").AsString();
         _size.Selected = Math.Max(0, Array.FindIndex(Sizes, s => s.Size == cfg.GetValue("match", "size", MapSizes.Small).AsInt32()));

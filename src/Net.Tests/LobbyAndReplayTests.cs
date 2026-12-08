@@ -131,5 +131,11 @@ public class LobbyAndReplayTests
         var back = MessageCodec.ReadSetup(new BinaryReader(stream));
         Assert.Equal(setup with { Players = [] }, back with { Players = [] });
         Assert.Equal(setup.Players, back.Players);
+
+        // A setup no match could be played from is refused at the wire.
+        stream.SetLength(0);
+        MessageCodec.WriteSetup(new BinaryWriter(stream), setup with { Players = [new("usa", -1), new("china", 0)] });
+        stream.Position = 0;
+        Assert.Throws<InvalidDataException>(() => MessageCodec.ReadSetup(new BinaryReader(stream)));
     }
 }

@@ -36,8 +36,8 @@ internal sealed class BotContext
     /// <summary>Headquarters of the enemy the bot attacks: the nearest one (see <see cref="Refresh"/>).</summary>
     public Entity? EnemyHq;
     /// <summary>
-    /// Army of the player owning <see cref="EnemyHq"/>: what an attack on it meets. With several
-    /// enemies, <see cref="EnemyArmy"/> sums them all and would make every attack look hopeless.
+    /// Army of the team owning <see cref="EnemyHq"/>: what an attack on it meets. In a free-for-all,
+    /// <see cref="EnemyArmy"/> sums every enemy and would make every attack look hopeless.
     /// </summary>
     public readonly List<Entity> TargetArmy = new();
     /// <summary>Resources promised to the next building, so unit production does not starve it.</summary>
@@ -77,7 +77,7 @@ internal sealed class BotContext
         }
         EnemyHq = PickTarget(sim, player, Hq?.Position ?? FixVec2.Zero);
         if (EnemyHq != null)
-            foreach (var e in EnemyArmy) if (e.Owner == EnemyHq.Owner) TargetArmy.Add(e);
+            foreach (var e in EnemyArmy) if (sim.Players[e.Owner].Team == sim.Players[EnemyHq.Owner].Team) TargetArmy.Add(e);
     }
 
     /// <summary>

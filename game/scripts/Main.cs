@@ -55,9 +55,13 @@ public sealed partial class Main : Node
         GetWindow().Title = "Kardashev";
         GetWindow().MinSize = new Vector2I(1280, 720);
         if (_args.ContainsKey("help")) GD.Print(Usage);
-        Settings.GameSettings.Load();
+        // Test runs keep the defaults: a player's settings must not change captures or the self-test.
+        if (!IsTestRun)
+        {
+            Settings.GameSettings.Load();
+            Settings.GameSettings.ApplyDisplay(GetWindow());
+        }
         Settings.GameSettings.Apply();
-        if (!IsTestRun) Settings.GameSettings.ApplyDisplay(GetWindow());
         _screenshot = _args.GetValueOrDefault("screenshot");
         if (_args.TryGetValue("frames", out var f)) _shotFrames = int.Parse(f);
         if (_args.TryGetValue("sim-seconds", out var s)) _shotSimSeconds = double.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
@@ -71,7 +75,9 @@ public sealed partial class Main : Node
 
     /// <summary>Automated runs keep the window size they were given instead of the player's display settings.</summary>
     private bool IsTestRun => _args.ContainsKey("screenshot") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck")
-        || _args.ContainsKey("teamcheck") || _args.ContainsKey("gallery") || _args.ContainsKey("resolution");
+        || _args.ContainsKey("teamcheck") || _args.ContainsKey("gallery")
+        // Godot consumes --resolution itself: it is not in OS.GetCmdlineArgs.
+        || System.Environment.GetCommandLineArgs().Contains("--resolution");
 
     private void ParseArgs()
     {
@@ -91,7 +97,7 @@ public sealed partial class Main : Node
     {
         Swap(null);
         var page = _args.GetValueOrDefault("menu", "home") switch { "setup" => MainMenu.Page.Setup, "settings" => MainMenu.Page.Settings, _ => MainMenu.Page.Home };
-        var menu = new MainMenu { Name = "Menu", FirstPage = page, ApplyDisplay = !IsTestRun,
+        var menu = new MainMenu { Name = "Menu", FirstPage = page, ApplyDisplay = !IsTestRun, RememberLast = !IsTestRun,
             InitialSeats = _args.ContainsKey("teams") || _args.ContainsKey("players") ? OptionsFromArgs().Seats : null };
         menu.StartMatch += StartMatch;
         AddChild(menu);
@@ -155,6 +161,13 @@ public sealed partial class Main : Node
             .Select(p => System.Enum.TryParse<Kardashev.Bots.BotProfile>(p, true, out var v) ? v : Kardashev.Bots.BotProfile.Balanced).ToArray();
         if (profiles.Length < 2) profiles = [profiles[0], Kardashev.Bots.BotProfile.Balanced];
         var match = new MatchScene { Name = "Match" };
+        try { chosen.ToSetup().Validate(); }
+        catch (System.ArgumentException e)
+        {
+            GD.PushError($"Partie impossible : {e.Message}");
+            ShowMenu();
+            return;
+        }
         match.Setup(chosen with
         {
             Speed = speed,

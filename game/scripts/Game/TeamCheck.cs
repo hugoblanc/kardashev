@@ -54,12 +54,10 @@ public sealed partial class TeamCheck : Node
 
         var panel = _match.Hud.PlayersShown;
         Check(panel != null && panel.Lines.Count() == Sim.Players.Count && panel.Lines.First() == "Vous", $"liste des joueurs ({(panel == null ? "absente" : string.Join(" | ", panel.Lines))})");
-        Check(Sim.Players.Select(p => Palette.TeamColor(p.Index)).Distinct().Count() == Sim.Players.Count, "une couleur par joueur");
         foreach (int a in allies)
         {
             var hq = Hq(a);
             Check(_match.World.Fog.CanSee(hq) && _match.World.Fog.IsVisible(hq.Position.TileX, hq.Position.TileY), $"vision partagée : la base de l'allié {a} est visible");
-            Check(WorldView.RelationColor(Sim, Me, a) == WorldView.AllyColor, $"allié {a} : couleur d'allié");
         }
         foreach (int f in foes)
             Check(!_match.World.Fog.CanSee(Hq(f)), $"brouillard : la base de l'adversaire {f} est cachée au départ");

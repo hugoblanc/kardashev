@@ -7,7 +7,7 @@ namespace Kardashev.Client.Settings;
 /// Player preferences of this machine (sound, camera, display), saved in user://settings.cfg.
 /// Client only: nothing here reaches the simulation, so two players may have different settings.
 /// Audio volumes go to the buses named <see cref="MasterBus"/>, <see cref="MusicBus"/> and
-/// <see cref="EffectsBus"/> when they exist; sound code can also listen to <see cref="Changed"/>.
+/// <see cref="EffectsBus"/> when they exist (only Master today: the sound code should name its buses so).
 /// </summary>
 public static class GameSettings
 {
@@ -36,6 +36,7 @@ public static class GameSettings
 
     public static void Load()
     {
+        Persist = true;
         var cfg = new ConfigFile();
         if (cfg.Load(Path) != Error.Ok) return;
         MasterVolume = Percent(cfg.GetValue("audio", "master", MasterVolume).AsInt32());
@@ -47,8 +48,12 @@ public static class GameSettings
         if (size.X >= 1280 && size.Y >= 720) WindowSize = size;
     }
 
+    /// <summary>True once the player's file was loaded. Test runs never load it, so they never overwrite it.</summary>
+    public static bool Persist { get; private set; }
+
     public static void Save()
     {
+        if (!Persist) return;
         var cfg = new ConfigFile();
         cfg.SetValue("audio", "master", MasterVolume);
         cfg.SetValue("audio", "music", MusicVolume);
