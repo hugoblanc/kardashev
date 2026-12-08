@@ -83,6 +83,38 @@ public class DebrisTests
     }
 
     [Fact]
+    public void A_destroyed_orbital_building_leaves_the_heaviest_field()
+    {
+        var (sim, orbit) = Orbit();
+        var platform = sim.SandboxSpawnBuilding(GameContent.DefensePlatformKey, 1, 118, 40, orbit)!;
+        platform.Hp = 1;
+        var torpedo = sim.SandboxSpawnUnit(GameContent.TorpedoKey, 0, At(124, 41), orbit);
+        sim.Run(5 * Second, Command.Interact(0, [torpedo.Id], platform.Id));
+        Assert.False(platform.Alive);
+        var field = Assert.Single(sim.Debris);
+        Assert.Equal(20, field.Mass);
+        Assert.Equal(platform.Position, field.Position);
+    }
+
+    [Fact]
+    public void Shielded_and_immobile_units_are_spared_by_debris()
+    {
+        var (sim, orbit) = Orbit();
+        ShootDownFrigate(sim, orbit, 120, 40);
+        sim.Run(2 * Second);
+        var field = Assert.Single(sim.Debris);
+        var shielded = sim.SandboxSpawnUnit(GameContent.FrigateKey, 0, field.Position, orbit);
+        shielded.ShieldUntilTick = sim.Tick + 60 * Second;
+        // A Constellation cannot move out of a field laid beside it: it is spared, like a building.
+        var constellation = sim.SandboxSpawnUnit(GameContent.ConstellationKey, 0, field.Position, orbit);
+        var exposed = sim.SandboxSpawnUnit(GameContent.FrigateKey, 0, field.Position, orbit);
+        sim.Run(10 * Second);
+        Assert.Equal(sim.UnitDef(shielded).Hp, shielded.Hp);
+        Assert.Equal(sim.UnitDef(constellation).Hp, constellation.Hp);
+        Assert.True(exposed.Hp < sim.UnitDef(exposed).Hp);
+    }
+
+    [Fact]
     public void Losses_in_the_low_orbit_leave_denser_fields_that_last_longer()
     {
         var (sim, orbit) = Orbit();

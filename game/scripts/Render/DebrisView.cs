@@ -7,7 +7,8 @@ namespace Kardashev.Client.Render;
 /// <summary>
 /// The debris fields of one map (Simulation.Debris): a cloud of tumbling metal shards over a faint warning disc the
 /// size of the field, which shrinks and fades as the field thins out. Provisional look until the lot 9 models.
-/// Fields are neutral and stay on the map like a ruin once explored: they are drawn wherever the player has looked.
+/// A field is drawn once the player has seen it in sight, then kept like a ruin: a field laid by a battle out of
+/// sight stays hidden, so it never reveals a fight the player did not witness.
 /// </summary>
 public sealed partial class DebrisView : Node3D
 {
@@ -19,6 +20,7 @@ public sealed partial class DebrisView : Node3D
     private int _theatre;
     private readonly Dictionary<int, Field> _fields = new();
     private readonly HashSet<int> _alive = new();
+    private readonly HashSet<int> _seen = new();
     private readonly List<int> _gone = new();
     private float _time;
 
@@ -43,6 +45,9 @@ public sealed partial class DebrisView : Node3D
         _theatre = theatre;
         Name = "Debris";
     }
+
+    /// <summary>Whether the player has seen this field in sight (the minimap draws only those).</summary>
+    public bool Seen(int id) => _seen.Contains(id);
 
     /// <summary>Fields drawn now (selftest).</summary>
     public int Shown
@@ -73,6 +78,7 @@ public sealed partial class DebrisView : Node3D
         {
             _fields[id].Root.QueueFree();
             _fields.Remove(id);
+            _seen.Remove(id);
         }
     }
 
@@ -80,7 +86,8 @@ public sealed partial class DebrisView : Node3D
     {
         var at = SimBridge.ToWorld(d.Position);
         f.Root.Position = at;
-        f.Root.Visible = _fog.IsExplored(d.Position.TileX, d.Position.TileY);
+        if (_fog.IsVisible(d.Position.TileX, d.Position.TileY)) _seen.Add(d.Id);
+        f.Root.Visible = _seen.Contains(d.Id);
         if (!f.Root.Visible) return;
         float radius = SimBridge.ToFloat(d.RadiusAt(_sim.Tick));
         float density = Mathf.Clamp((float)d.MassAt(_sim.Tick) / _sim.Content.DebrisFieldMaxMass, 0.1f, 1f);

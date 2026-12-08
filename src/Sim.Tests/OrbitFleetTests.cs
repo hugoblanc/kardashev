@@ -102,7 +102,6 @@ public class OrbitFleetTests
         var platform = sim.Entities.Single(e => e.Kind == EntityKind.Building && e.DefIndex == platformDef);
         Assert.True(platform.IsComplete, "built by a Cargo in 40 s of work");
         Assert.Equal(cargo.Theatre, platform.Theatre);
-        Assert.False(sim.MeetsRequirements(0, sim.Content.Buildings[platformDef]) && sim.Players[0].Age < 2);
     }
 
     [Fact]

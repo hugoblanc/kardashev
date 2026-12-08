@@ -94,7 +94,8 @@ public sealed partial class Simulation
     /// <summary>
     /// Once a second, every unit inside a field loses 1 hit point, plus one per <see cref="GameContent.DebrisMassPerDamage"/>
     /// of debris left there (the densest field only when several overlap). Buildings are spared: debris must not bring
-    /// down a Dock, the anchor of the map, on its own.
+    /// down a Dock, the anchor of the map, on its own. So are units that cannot move (the Constellations in low orbit):
+    /// they could never leave a field laid beside them by someone else's battle.
     /// </summary>
     private void UpdateDebris()
     {
@@ -104,7 +105,7 @@ public sealed partial class Simulation
         for (int i = 0; i < _entities.Count; i++)
         {
             var u = _entities[i];
-            if (!u.Alive || u.Kind != EntityKind.Unit || IsShielded(u)) continue;
+            if (!u.Alive || u.Kind != EntityKind.Unit || IsShielded(u) || UnitDef(u).Speed == Fix.Zero) continue;
             int damage = DebrisDamageAt(u.Theatre, u.Position);
             if (damage > 0) HitByDebris(u, damage);
         }

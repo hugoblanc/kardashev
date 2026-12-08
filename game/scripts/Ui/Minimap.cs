@@ -88,12 +88,12 @@ public sealed partial class Minimap : Control
 
     public static readonly Color DebrisColor = new(1f, 0.55f, 0.25f);
 
-    /// <summary>Debris fields of the map shown, where the player has looked: orange haze, stronger where denser.</summary>
+    /// <summary>Debris fields of the map shown that the player has seen: orange haze, stronger where denser.</summary>
     private void DrawDebris()
     {
         foreach (var d in _sim.Debris)
         {
-            if (d.Theatre != _views.Current || d.ExpiresTick <= _sim.Tick || !_world.Fog.IsExplored(d.Position.TileX, d.Position.TileY)) continue;
+            if (d.Theatre != _views.Current || d.ExpiresTick <= _sim.Tick || _world.Debris?.Seen(d.Id) != true) continue;
             var c = ToMini(SimBridge.ToFloat(d.Position.X), SimBridge.ToFloat(d.Position.Y));
             float r = Mathf.Max(2f, SimBridge.ToFloat(d.RadiusAt(_sim.Tick)) * MiniScale);
             float density = Mathf.Clamp((float)d.MassAt(_sim.Tick) / _sim.Content.DebrisFieldMaxMass, 0.2f, 1f);

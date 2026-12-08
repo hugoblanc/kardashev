@@ -21,7 +21,8 @@ Rapport du 8 décembre 2026, branche de l'agent, sur `main` au commit `a88a9c6` 
 | Frégate laser | 120 Masse, 120 Mat. av. | 320 | 20 toutes les 1,25 s | 6 | 3 cases/s | +50 % contre Chasseur |
 | Torpilleur cinétique | 100 Masse, 80 Mat. av., 20 Calcul | 200 | 45 toutes les 2,5 s | 8 | 2,2 cases/s | +75 % contre Frégate et bâtiments, -50 % contre Chasseur |
 
-Les coûts sont ceux du design.
+Les coûts sont ceux du design ; les bonus s'en écartent volontairement.
+Le design dit x1,5 partout : à x1,5, un Chasseur contre un Torpilleur à coût égal se jouait à quelques PV près, d'où +100 % pour le Chasseur, +75 % pour le Torpilleur et son malus de -50 % contre le Chasseur.
 `ArmorClass` gagne `Fighter` et `Torpedo` en fin d'énumération ; la Frégate garde `Ship`.
 Sans classe propre, un bonus contre « vaisseau » aurait touché les trois vaisseaux à la fois.
 Le malus du Torpilleur contre le Chasseur passe par un bonus négatif, que `DealDamage` accepte déjà.
@@ -51,10 +52,12 @@ Son identifiant vient du compteur des entités, pour que le client distingue deu
 - Une perte à l'intérieur d'un champ existant s'y ajoute (30 au plus par champ) et le prolonge, au lieu d'empiler des champs.
 - Chaque seconde, une unité dans un champ perd 1 PV plus 1 par 5 de masse restante (2 par seconde dans un champ frais de Frégate, 7 dans un champ plein) ; si plusieurs champs se recouvrent, seul le plus dense compte.
 - Les bâtiments ne sont pas touchés : des débris ne doivent pas abattre seuls un Dock, l'ancre de la carte.
+- Les unités immobiles non plus : une Constellation, fixe dans l'orbite basse, ne pourrait jamais sortir d'un champ laissé par la bataille d'un autre (constat de la revue).
 - Les unités sous bouclier d'arrivée ne sont pas touchées non plus.
 - Une unité tuée par les débris n'en laisse pas : un champ n'en engendre jamais un autre.
 
-Pas de champ non plus pour ce qui disparaît sans combat : suppression par le joueur, carte perdue avec son ancre, élimination.
+Pas de champ non plus pour ce qui disparaît sans combat : suppression par le joueur, carte perdue avec son ancre, élimination ; c'est un choix, pour qu'un joueur ne pollue pas l'orbite en détruisant ses propres vaisseaux et qu'une carte perdue ne se couvre pas d'un coup de débris.
+Un bâtiment abattu en chantier laisse autant de débris qu'un bâtiment achevé : simple, et rare.
 
 ### Le compteur
 
@@ -84,9 +87,10 @@ Le « +10 % Calcul » de la Constellation n'est pas fait.
 
 ## Le client
 
-- `game/scripts/Render/DebrisView.cs` (nouveau) : sur une carte à débris, un nuage d'éclats de métal qui tournoient au-dessus d'un disque orangé léger bordé d'un anneau, qui rétrécit et pâlit avec le champ ; dessiné là où le joueur a déjà regardé, comme une ruine.
+- `game/scripts/Render/DebrisView.cs` (nouveau) : sur une carte à débris, un nuage d'éclats de métal qui tournoient au-dessus d'un disque orangé léger bordé d'un anneau, qui rétrécit et pâlit avec le champ ; dessiné une fois vu en vue directe, puis gardé comme une ruine, pour ne jamais trahir un combat hors de vue.
 - `WorldView` crée cette vue pour les cartes `LeavesDebris` et l'expose (`WorldView.Debris`).
-- `Minimap` : les champs en halo orangé, et le compteur « Débris N/100 » en bas à gauche, sur l'orbite seulement.
+- `Minimap` : les champs déjà vus en halo orangé, et le compteur « Débris N/100 » en bas à gauche, sur l'orbite seulement.
+  Le design le met sur l'onglet de la carte ; l'onglet est au lot 5b, la minicarte était dans ce lot.
 - `FogOfWar` : les secteurs des Constellations sur la Terre.
 - `EntityVisual` : un bâtiment qui tire (la Plateforme) tourne sa tourelle vers sa cible et allume sa bouche.
 - Modèles provisoires en formes simples (le lot 9 attend Hugo) : `ShipShape.Torpedo` (coque longue, deux tubes) et `PlatformModel` (plateau hexagonal, tourelle laser).
@@ -106,6 +110,8 @@ Le « +10 % Calcul » de la Constellation n'est pas fait.
 
 `src/Sim.Tests/DebrisTests.cs` :
 
+- une Plateforme abattue laisse un champ de 20, le plus lourd ;
+- les unités sous bouclier d'arrivée et les Constellations immobiles ne sont pas touchées ;
 - une Frégate abattue laisse un champ de 8 là où elle meurt, qui s'amincit et disparaît en 2 minutes ;
 - le champ use les unités dedans (15 à 20 PV en 10 s), pas celles d'à côté ni les bâtiments, et une unité qu'il tue ne laisse pas de champ ;
 - l'orbite basse donne des champs plus lourds et plus longs ;
@@ -113,6 +119,19 @@ Le « +10 % Calcul » de la Constellation n'est pas fait.
 - seize Frégates abattues arrêtent le compteur à 100 ;
 - rien ne laisse de débris sur la Terre ;
 - une bataille avec débris rejouée deux fois donne la même empreinte.
+
+## La revue adverse
+
+Rapport : `_sessions/2026-12-07-rts-futuriste-mvp/revue-lot6b.md`.
+Aucun constat bloquant ; cinq importants.
+
+- Constellations tuées par des débris qu'elles ne peuvent fuir : corrigé (unités immobiles épargnées, testé).
+- Débris visibles à travers le brouillard dès que la case était explorée : corrigé (dessinés une fois vus en vue directe).
+- Bonus du triangle différents du design : gardés, justifiés ci-dessus.
+- Seuil de 60 non branché : reporté, voir plus bas.
+- Débris d'un bâtiment et bouclier non testés : tests ajoutés.
+- Mineurs corrigés : une assertion toujours vraie retirée, les écarts au plan notés ici (liste à part au lieu de `EntityKind.Hazard`, compteur sur la minicarte), le choix des pertes sans combat écrit.
+- Mineurs écartés : petites allocations du client (une liste par seconde, une chaîne par image) et de `RemoveAll`, sans effet mesurable ; la visée de tourelle calculée pour tout bâtiment qui tire, sans effet visible.
 
 ## Ce qui reste
 
