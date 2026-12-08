@@ -44,7 +44,7 @@ internal sealed class EconomyModule
         var worker = c.Sim.Content.Units["worker"];
         int total = c.Workers.Count + c.Queued("worker");
         if (total >= c.Profile.MaxWorkers || hq.ProductionQueue.Count >= c.Profile.WorkerQueue) return;
-        if (!c.PopRoom(worker.Pop + hq.ProductionQueue.Count) || !c.CanAfford(worker.Cost)) return;
+        if (!c.PopRoom(worker.Pop + hq.ProductionQueue.Count) || !c.CanAfford(c.Price(worker))) return;
         c.Issue(Command.Train(c.Player, hq.Id, worker.Index));
     }
 

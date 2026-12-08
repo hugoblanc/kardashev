@@ -150,7 +150,7 @@ public sealed partial class Hud
         var sb = new System.Text.StringBuilder();
         sb.Append(u.Name).Append("   (touche ").Append(CommandGrid.Label(slot)).Append(")\n");
         if (Texts.Blurb.TryGetValue(u.Key, out var blurb)) sb.Append(blurb).Append('\n');
-        sb.Append("Coût : ").Append(Texts.CostText(u.Cost)).Append("   Durée : ").Append(SystemsInfo.Seconds(u.TrainTicks)).Append('\n');
+        sb.Append("Coût : ").Append(Texts.CostText(_sim.UnitCost(_player, u))).Append("   Durée : ").Append(SystemsInfo.Seconds(u.TrainTicks)).Append('\n');
         sb.Append(arrival).Append('\n');
         sb.Append("Une seule à la fois ; remboursé s'il n'y a plus de place à l'arrivée.");
         if (_sim.DeliveryBlocker(_player, u) is { } why) sb.Append("\nImpossible : ").Append(why);

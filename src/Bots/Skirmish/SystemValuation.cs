@@ -175,6 +175,9 @@ internal static class SystemValuation
             // MW, then population (a house slot is worth about 1 per minute).
             Stat.BuildingEnergy => pct * (c.CountBuildings(building ?? "") + 1) * energy.MwValue,
             Stat.BuildingPop => pct * (c.CountBuildings(building ?? "") + 1),
+            // Lot 6p: a lower price helps, and the slower Helium-3 depletion lasts for every player, not only this one.
+            Stat.UnitCost or Stat.BuildingCost => -k * e.Gather * 0.2,
+            Stat.Helium3Depletion => 0,
             // A stat added after this bot was written: assume a positive number helps a little.
             _ => k * e.Gather * 0.2,
         };

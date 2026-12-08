@@ -191,6 +191,9 @@ internal sealed class BotContext
         _ => throw Cost.UnknownKind(kind),
     };
 
+    /// <summary>What this player really pays for the unit, the number the simulation takes (its discounts included).</summary>
+    public Cost Price(UnitDef unit) => Sim.UnitCost(Player, unit);
+
     /// <summary>Keeps resources away from the modules that run next (a purchase issued, or a goal saved for).</summary>
     public void Reserve(Cost cost) => Reserved = Sum(Reserved, cost);
 

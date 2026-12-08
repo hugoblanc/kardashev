@@ -47,6 +47,8 @@ public class StateHashCoverageTests
         ["Economies"] = "population and grid of each map, recomputed every step", ["Home"] = "recomputed every step",
         ["ModifierTotals"] = "recomputed every step",
         ["BuildingTotals"] = "recomputed every step",
+        ["UnitTotals"] = "recomputed every step",
+        ["BuildingDamageTotals"] = "recomputed every step",
     };
 
     [Fact]

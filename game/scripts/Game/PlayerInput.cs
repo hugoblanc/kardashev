@@ -509,7 +509,7 @@ public sealed partial class PlayerInput : Node
         if (_camera.GroundPoint(MousePos) is not { } g) return;
         var (tx, ty) = FootprintAt(g, def.Size);
         if (!CanPlaceHere(tx, ty, def.Size)) { Message?.Invoke("Emplacement impossible"); return; }
-        if (!_sim.Players[_player].CanAfford(def.Cost)) { Message?.Invoke("Ressources insuffisantes"); return; }
+        if (!_sim.Players[_player].CanAfford(_sim.BuildingCost(_player, def))) { Message?.Invoke("Ressources insuffisantes"); return; }
         var workers = BuilderIds();
         if (workers.Length == 0) { CancelMode(); return; }
         var cmd = Command.Build(_player, workers, BuildDef, tx, ty);

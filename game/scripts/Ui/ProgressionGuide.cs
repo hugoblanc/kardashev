@@ -265,7 +265,7 @@ public static class ProgressionGuide
         if (Training(sim, player, module.Index) is { } running)
             return step($"Module de station en route : {running.Percent} %", "Il rend un Dock orbital dans votre zone de départ de l'orbite.", GuideAction.SelectBuilding, pad, Simulation.Ground);
         if (SystemsInfo.OwnBuilding(sim, player, pad, complete: true) != null)
-            return step("Orbite perdue : lancez un Module de station au Pas de tir", $"Coût : {Texts.CostText(module.Cost)}. Il rend un Dock orbital achevé.", GuideAction.SelectBuilding, pad, Simulation.Ground);
+            return step("Orbite perdue : lancez un Module de station au Pas de tir", $"Coût : {Texts.CostText(sim.UnitCost(player, module))}. Il rend un Dock orbital achevé.", GuideAction.SelectBuilding, pad, Simulation.Ground);
         if (SystemsInfo.OwnBuilding(sim, player, pad, complete: false) is { } site)
             return step($"Pas de tir en construction : {(int)(100 * SimBridge.ToFloat(site.BuildProgress) / sim.Content.Buildings[pad].BuildTicks)} %", "Ensuite : un Module de station pour revenir en orbite.", GuideAction.SelectBuilding, pad, Simulation.Ground);
         // Back from a Capsule, the headquarters is a bare site and the chain to the Pas de tir starts from the Base militaire.
@@ -295,7 +295,7 @@ public static class ProgressionGuide
         var capsule = sim.Content.Units["return_capsule"];
         if (Training(sim, player, capsule.Index) is { } running)
             return step($"Capsule de retour en route : {running.Percent} %", "Elle pose un chantier de Centre de gouvernement et trois ouvriers sur Terre.", GuideAction.SelectBuilding, GameContent.OrbitalDockKey, orbit);
-        return step("Terre perdue : lancez une Capsule de retour au Dock", $"Coût : {Texts.CostText(capsule.Cost)}. Un chantier de Centre de gouvernement et trois ouvriers près de votre ancien départ.", GuideAction.SelectBuilding, GameContent.OrbitalDockKey, orbit);
+        return step("Terre perdue : lancez une Capsule de retour au Dock", $"Coût : {Texts.CostText(sim.UnitCost(player, capsule))}. Un chantier de Centre de gouvernement et trois ouvriers près de votre ancien départ.", GuideAction.SelectBuilding, GameContent.OrbitalDockKey, orbit);
     }
 
     private static GuideStep InOrbit(Simulation sim, int player, int orbit, MapStep step)
@@ -385,9 +385,9 @@ public static class ProgressionGuide
         var swarm = sim.Content.Units[GameContent.ConstructionSwarmKey];
         if (Training(sim, player, swarm.Index) is { } running)
             return step($"Essaim de construction en formation : {running.Percent} %", "Il récolte et bâtit les Segments.", GuideAction.SelectBuilding, GameContent.StellarForgeKey);
-        string missing = SystemsInfo.Missing(sim.Players[player], swarm.Cost);
+        string missing = SystemsInfo.Missing(sim.Players[player], sim.UnitCost(player, swarm));
         return step("Formez un Essaim de construction à la Forge stellaire",
-            $"Il bâtit les Segments et récolte la ceinture. Coût : {Texts.CostText(swarm.Cost)}" + (missing.Length > 0 ? $" ({missing})." : "."), GuideAction.SelectBuilding, GameContent.StellarForgeKey);
+            $"Il bâtit les Segments et récolte la ceinture. Coût : {Texts.CostText(sim.UnitCost(player, swarm))}" + (missing.Length > 0 ? $" ({missing})." : "."), GuideAction.SelectBuilding, GameContent.StellarForgeKey);
     }
 
     /// <summary>A Segment to put on one of our slots of the ring: the source of the Flux and of the Sun's share.</summary>
@@ -407,10 +407,10 @@ public static class ProgressionGuide
         var shuttle = sim.Content.Units[GameContent.ReturnShuttleKey];
         if (Training(sim, player, shuttle.Index) is { } running)
             return step($"Navette de retour en route : {running.Percent} %", "Elle rend un Dock orbital dans votre zone de départ de l'orbite.", GuideAction.SelectBuilding, GameContent.StellarForgeKey, solar);
-        string missing = SystemsInfo.Missing(sim.Players[player], shuttle.Cost);
+        string missing = SystemsInfo.Missing(sim.Players[player], sim.UnitCost(player, shuttle));
         string or = sim.Players[player].InTheatre(Simulation.Ground) ? " Un Module de station, au Pas de tir sur Terre, le fait aussi." : " La Terre se reprend ensuite depuis l'orbite.";
         return step("Orbite perdue : produisez une Navette de retour à la Forge stellaire",
-            $"Coût : {Texts.CostText(shuttle.Cost)}" + (missing.Length > 0 ? $" ({missing})" : "") + $". Elle rend un Dock orbital achevé.{or}", GuideAction.SelectBuilding, GameContent.StellarForgeKey, solar);
+            $"Coût : {Texts.CostText(sim.UnitCost(player, shuttle))}" + (missing.Length > 0 ? $" ({missing})" : "") + $". Elle rend un Dock orbital achevé.{or}", GuideAction.SelectBuilding, GameContent.StellarForgeKey, solar);
     }
 
     /// <summary>The system lost, the orbit held: a Swarm seed from the Dock.</summary>
@@ -419,9 +419,9 @@ public static class ProgressionGuide
         var seed = sim.Content.Units[GameContent.SwarmSeedKey];
         if (Training(sim, player, seed.Index) is { } running)
             return step($"Graine d'essaim en route : {running.Percent} %", "Elle rend une Forge stellaire, deux Essaims de construction et un stock dans votre secteur du système.", GuideAction.SelectBuilding, GameContent.OrbitalDockKey, orbit);
-        string missing = SystemsInfo.Missing(sim.Players[player], seed.Cost);
+        string missing = SystemsInfo.Missing(sim.Players[player], sim.UnitCost(player, seed));
         return step("Système perdu : produisez une Graine d'essaim au Dock orbital",
-            $"Coût : {Texts.CostText(seed.Cost)}" + (missing.Length > 0 ? $" ({missing})" : "") + ". Elle rend une Forge stellaire et deux Essaims de construction dans votre secteur.", GuideAction.SelectBuilding, GameContent.OrbitalDockKey, orbit);
+            $"Coût : {Texts.CostText(sim.UnitCost(player, seed))}" + (missing.Length > 0 ? $" ({missing})" : "") + ". Elle rend une Forge stellaire et deux Essaims de construction dans votre secteur.", GuideAction.SelectBuilding, GameContent.OrbitalDockKey, orbit);
     }
 
     /// <summary>The first building of the player producing this unit, and how far along the unit is.</summary>

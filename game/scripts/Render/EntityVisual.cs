@@ -136,7 +136,7 @@ public sealed class EntityVisual
 
     private static int MaxHp(Simulation sim, Entity e) => e.Kind switch
     {
-        EntityKind.Unit => sim.UnitDef(e).Hp,
+        EntityKind.Unit => sim.MaxHp(e),
         EntityKind.Building => sim.BuildingDef(e).Hp,
         _ => 1,
     };

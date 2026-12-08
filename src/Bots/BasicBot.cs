@@ -145,7 +145,7 @@ public sealed partial class BasicBot : IBot
             string unit = def.Trains[(sim.Tick / ThinkInterval + b.Id) % def.Trains.Length];
             var udef = sim.Content.Units[unit];
             if (udef.Delivers != Delivery.None) continue;
-            if (me.CanAfford(udef.Cost) && me.PopUsed + udef.Pop <= me.PopCap)
+            if (me.CanAfford(sim.UnitCost(Player, udef)) && me.PopUsed + udef.Pop <= me.PopCap)
                 _out.Add(Command.Train(Player, b.Id, udef.Index));
         }
     }

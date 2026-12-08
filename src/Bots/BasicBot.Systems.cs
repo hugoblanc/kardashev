@@ -166,8 +166,8 @@ public sealed partial class BasicBot
         var genius = sim.GeniusOf(Player);
         if (genius != null && !me.GeniusHosted && me.GeniusGauge >= Fix.FromInt(sim.Content.Rules.GeniusGaugeMax)) return genius.HostCost;
         if (!Has("barracks")) return null;
-        if (!Has("factory")) return sim.Content.Buildings["factory"].Cost;
-        if (!Has(spaceport)) return sim.Content.Buildings[spaceport].Cost;
+        if (!Has("factory")) return sim.BuildingCost(Player, sim.Content.Buildings["factory"]);
+        if (!Has(spaceport)) return sim.BuildingCost(Player, sim.Content.Buildings[spaceport]);
         if (!sim.HasTech(Player, sim.Content.Rules.RequiredTech)) return sim.Content.Techs[sim.Content.Rules.RequiredTech].Cost;
         if (me.Launches < sim.Content.Rules.RequiredLaunches) return sim.TechCost(Player, sim.Content.Techs["launch"]);
         if (Profile == BotProfile.Virtuous && !sim.HasTech(Player, "fusion")) return sim.Content.Techs["fusion"].Cost;

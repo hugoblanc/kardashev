@@ -138,7 +138,7 @@ internal sealed partial class OrbitModule
         foreach (var dock in _docks)
             if (dock.IsComplete && dock.ProductionQueue.Count == 0) { TrainOrSave(c, dock, capsule); return; }
         // Every Dock busy: keep the price aside until one is free.
-        c.Reserve(capsule.Cost);
+        c.Reserve(c.Price(capsule));
     }
 
     /// <summary>
@@ -197,8 +197,8 @@ internal sealed partial class OrbitModule
     /// <summary>Trains it when affordable, otherwise keeps its price away from every later purchase.</summary>
     private static void TrainOrSave(BotContext c, Entity building, UnitDef unit)
     {
-        if (Affordable(c, unit.Cost)) c.Issue(Command.Train(c.Player, building.Id, unit.Index));
-        c.Reserve(unit.Cost);
+        if (Affordable(c, c.Price(unit))) c.Issue(Command.Train(c.Player, building.Id, unit.Index));
+        c.Reserve(c.Price(unit));
     }
 
     /// <summary>Every stock the price needs (the orbit's own resources included), on top of what other modules reserved.</summary>
@@ -215,7 +215,7 @@ internal sealed partial class OrbitModule
         bool outgunned = Strength(c, _enemyFleet, _fleet) > Strength(c, _fleet, _enemyFleet) && _cargos.Count > 0;
         if (!outgunned && _cargos.Count + queued < p.Cargos && HasOre() && PopRoom(c, cargo.Pop))
             foreach (var d in _docks)
-                if (d.IsComplete && d.ProductionQueue.Count == 0 && Affordable(c, cargo.Cost))
+                if (d.IsComplete && d.ProductionQueue.Count == 0 && Affordable(c, c.Price(cargo)))
                 {
                     c.Issue(Command.Train(c.Player, d.Id, cargo.Index));
                     break;
@@ -255,14 +255,14 @@ internal sealed partial class OrbitModule
     private bool WantsHelium(BotContext c)
     {
         var capsule = DeliveryUnit(c, Delivery.ReturnCapsule);
-        if (capsule == null || c.Me.Helium3 >= Fix.FromInt(capsule.Cost.Helium3)) return false;
+        if (capsule == null || c.Me.Helium3 >= Fix.FromInt(c.Price(capsule).Helium3)) return false;
         foreach (var n in _nodes)
             if (c.Sim.NodeDef(n).Gives == ResourceKind.Helium3 && _gatherers.GetValueOrDefault(n.Id) > 0) return false;
         return true;
     }
 
     private static bool HeliumDone(BotContext c) =>
-        DeliveryUnit(c, Delivery.ReturnCapsule) is not { } capsule || c.Me.Helium3 >= Fix.FromInt(capsule.Cost.Helium3);
+        DeliveryUnit(c, Delivery.ReturnCapsule) is not { } capsule || c.Me.Helium3 >= Fix.FromInt(c.Price(capsule).Helium3);
 
     /// <summary>Node of that kind (any when null) with the shortest round trip to a Dock, not full, away from enemy ships and Docks.</summary>
     private Entity? PickNode(BotContext c, FixVec2 from, ResourceKind? kind)
