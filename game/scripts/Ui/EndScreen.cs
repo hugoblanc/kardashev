@@ -156,7 +156,7 @@ public sealed partial class EndScreen : Control
 
     /// <summary>Nation, numbered when two players share it; "(vous)" for the local player unless <paramref name="mark"/> is false.</summary>
     private string SeatName(int player, bool mark = true) =>
-        player == _player ? Texts.Nation(_sim.Players[player].Nation) + (mark ? " (vous)" : "") : Texts.PlayerName(_sim, player, -1);
+        Texts.SeatName(_sim, player, _player) + (player == _player && mark ? " (vous)" : "");
 
     private Control TabBar()
     {

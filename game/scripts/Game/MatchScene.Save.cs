@@ -60,6 +60,7 @@ public static class SaveOptions
         ["autoplay"] = o.Autoplay.ToString(),
         ["passive-foe"] = o.PassiveFoe.ToString(),
         ["rich"] = o.Rich.ToString(),
+        ["reveal"] = o.RevealMap.ToString(),
     };
 
     public static MatchOptions ToOptions(SaveGame save)
@@ -69,7 +70,7 @@ public static class SaveOptions
         var levels = o.GetValueOrDefault("levels", "").Split(',');
         var seats = setup.Players.Select((p, i) => new SeatOptions(p.Nation, p.Team,
             i == MatchScene.LocalPlayer ? null
-            : Enum.TryParse<BotLevel>(i < levels.Length ? levels[i] : "", out var level) ? level : BotLevel.Easy)).ToList();
+            : i < levels.Length && Enum.GetNames<BotLevel>().Contains(levels[i]) ? Enum.Parse<BotLevel>(levels[i]) : BotLevel.Easy)).ToList();
         return new MatchOptions
         {
             Seed = setup.Seed,
@@ -86,6 +87,7 @@ public static class SaveOptions
             Director = o.GetValueOrDefault("autoplay") == bool.TrueString,
             PassiveFoe = o.GetValueOrDefault("passive-foe") == bool.TrueString,
             Rich = o.GetValueOrDefault("rich") == bool.TrueString,
+            RevealMap = o.GetValueOrDefault("reveal") == bool.TrueString,
         };
     }
 }

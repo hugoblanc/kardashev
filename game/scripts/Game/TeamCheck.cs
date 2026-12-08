@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
+using Kardashev.Bots;
 using Kardashev.Client.Render;
 using Kardashev.Sim.Commands;
 using Kardashev.Sim.Entities;
@@ -78,6 +79,7 @@ public sealed partial class TeamCheck : Node
         await Frames(30);
         await Shot("equipes-7min.png");
         Check(!Sim.IsOver, "la partie continue à 7 minutes");
+        CheckSave();
 
         // Opponents resign one by one: the match goes on until the last one is out.
         for (int i = 0; i < foes.Count; i++)
@@ -111,6 +113,26 @@ public sealed partial class TeamCheck : Node
 
         GD.Print(_failures.Count == 0 ? "TEAMCHECK OK" : "TEAMCHECK ÉCHEC : " + string.Join(" ; ", _failures));
         GetTree().Quit(_failures.Count == 0 ? 0 : 1);
+    }
+
+    /// <summary>A save of this match brings back its seats, teams, AI levels and map options (written in the capture folder).</summary>
+    private void CheckSave()
+    {
+        string path = System.IO.Path.Combine(_dir, "equipes.kdsave");
+        _match.CreateSave().Save(path);
+        var save = Kardashev.Net.Replays.SaveGame.Load(path);
+        var restored = save.Restore(Sim.Content);
+        var options = SaveOptions.ToOptions(save);
+        var o = _match.Options;
+        Check(restored.ComputeHash() == Sim.ComputeHash() && options.Seats.SequenceEqual(o.Seats) && options.MapType == o.MapType
+              && options.MapSize == o.MapSize && options.StartingResources == o.StartingResources && options.PlanetaryVictory == o.PlanetaryVictory
+              && options.Scenario == o.Scenario && options.Speed == o.Speed && options.RevealMap == o.RevealMap,
+              $"sauvegarde : {options.Seats.Count} sièges, équipes, niveaux, carte et règles conservés, même empreinte");
+        // Every bot has the same level here: a mixed table checks that each level returns to its own seat.
+        BotLevel[] levels = [BotLevel.Easy, BotLevel.Normal, BotLevel.Hard];
+        var mixed = o with { Seats = o.Seats.Select((s, i) => s.Bot == null ? s : s with { Bot = levels[i % levels.Length] }).ToList() };
+        var back = SaveOptions.ToOptions(new Kardashev.Net.Replays.SaveGame { Replay = save.Replay, Options = SaveOptions.From(mixed) });
+        Check(back.Seats.SequenceEqual(mixed.Seats), "sauvegarde : niveau de chaque IA rendu à son siège");
     }
 
     private Entity Hq(int player) =>

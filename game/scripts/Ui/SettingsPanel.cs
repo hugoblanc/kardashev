@@ -1,10 +1,11 @@
 using System;
 using Godot;
+using Kardashev.Client.Audio;
 using Kardashev.Client.Settings;
 
 namespace Kardashev.Client.Ui;
 
-/// <summary>"Réglages" screen: volumes, camera speed, display. Every change applies at once and is saved on "Retour".</summary>
+/// <summary>"Réglages" screen: volumes, camera speed, display. Every change applies at once; volumes are saved at once, the rest on "Retour".</summary>
 public sealed partial class SettingsPanel : PanelContainer
 {
     public event Action? Back;
@@ -26,9 +27,9 @@ public sealed partial class SettingsPanel : PanelContainer
         col.AddChild(UiTheme.Label("Réglages", 22, UiTheme.Text, true));
 
         col.AddChild(UiTheme.Label("Son", 15, UiTheme.TextDim, true));
-        col.AddChild(Slider("Volume général", GameSettings.MasterVolume, 0, 100, "%", v => GameSettings.MasterVolume = v));
-        col.AddChild(Slider("Musique", GameSettings.MusicVolume, 0, 100, "%", v => GameSettings.MusicVolume = v));
-        col.AddChild(Slider("Effets", GameSettings.EffectsVolume, 0, 100, "%", v => GameSettings.EffectsVolume = v));
+        col.AddChild(Volume("Volume général", AudioBus.Master));
+        col.AddChild(Volume("Musique", AudioBus.Music));
+        col.AddChild(Volume("Effets", AudioBus.Effects));
 
         col.AddChild(UiTheme.Label("Caméra", 15, UiTheme.TextDim, true));
         col.AddChild(Slider("Défilement", GameSettings.CameraSpeed, 50, 200, "%", v => GameSettings.CameraSpeed = v));
@@ -73,6 +74,10 @@ public sealed partial class SettingsPanel : PanelContainer
         return box;
     }
 
+    /// <summary>The sound code owns the volumes (applied and saved at once in user://audio.cfg).</summary>
+    private static Control Volume(string label, AudioBus bus) =>
+        Slider(label, Mathf.RoundToInt(AudioSettings.GetVolume(bus) * 100), 0, 100, "%", v => AudioSettings.SetVolume(bus, v / 100f));
+
     private static Control Slider(string label, int value, int min, int max, string unit, Action<int> set)
     {
         var slider = new HSlider { MinValue = min, MaxValue = max, Step = 5, Value = value, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
@@ -83,7 +88,6 @@ public sealed partial class SettingsPanel : PanelContainer
         {
             set((int)v);
             shown.Text = $"{(int)v} {unit}";
-            GameSettings.Apply();
         };
         var row = Row(label, slider);
         row.AddChild(shown);

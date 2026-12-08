@@ -33,7 +33,8 @@ public sealed partial class Main
         try
         {
             var save = SaveGame.Load(path);
-            match.Setup(SaveOptions.ToOptions(save) with { RevealMap = _args.ContainsKey("reveal") }, save);
+            var options = SaveOptions.ToOptions(save);
+            match.Setup(options with { RevealMap = options.RevealMap || _args.ContainsKey("reveal") }, save);
         }
         catch (Exception ex)
         {
@@ -47,6 +48,7 @@ public sealed partial class Main
                 _ => "sauvegarde illisible",
             };
             if (_match != null) _match.Hud.ShowMessage("Reprise impossible : " + reason);
+            else if (_current is Ui.MainMenu menu) menu.ResumeFailed("Reprise impossible : " + reason);
             else if (_current == null) ShowMenu();
             return;
         }

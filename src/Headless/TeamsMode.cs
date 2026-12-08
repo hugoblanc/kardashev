@@ -41,13 +41,20 @@ internal static class TeamsMode
         if (opts.ContainsKey("fairness")) return;
 
         var results = new MatchResult[games];
-        Parallel.For(0, games, g => results[g] = MatchRunner.Run(SetupFor(seed + (ulong)g), minutes, bots, games == 1 ? MatchRunner.PrintStatus : null));
+        var launched = new string[games];
+        Parallel.For(0, games, g => results[g] = MatchRunner.Run(SetupFor(seed + (ulong)g), minutes, bots, (sim, b) =>
+        {
+            if (games == 1) MatchRunner.PrintStatus(sim, b);
+            launched[g] = string.Join(" ", sim.Players.Where(p => p.PlanetaryPath != PlanetaryPath.None).Select(p => $"p{p.Index}"));
+        }));
         var wins = new SortedDictionary<int, int>();
         int draws = 0;
-        foreach (var r in results)
+        for (int g = 0; g < games; g++)
         {
+            var r = results[g];
             string winner = r.WinningTeam < 0 ? "aucune" : $"équipe {r.WinningTeam} ({string.Join(", ", Seats(teams, r.WinningTeam).Select(p => $"p{p} {bots[p]}"))})";
-            Console.WriteLine($"graine {r.Seed}: gagnante {winner} en {MatchRunner.Clock(r.Ticks / Simulation.TicksPerSecond)}, " +
+            Console.WriteLine($"graine {r.Seed}: gagnante {winner} en {MatchRunner.Clock(r.Ticks / Simulation.TicksPerSecond)} ({r.Victory}), " +
+                              $"projet planétaire lancé : {(launched[g] is { Length: > 0 } l ? l : "personne")}, " +
                               $"tués {string.Join("/", r.Players.Select(p => p.UnitsKilled))}, hash={r.Hash:x16}");
             if (r.WinningTeam < 0) draws++; else wins[r.WinningTeam] = wins.GetValueOrDefault(r.WinningTeam) + 1;
         }

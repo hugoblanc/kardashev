@@ -31,6 +31,9 @@ public static class AudioSettings
     private static readonly float[] Volumes = [DefaultVolume(AudioBus.Master), DefaultVolume(AudioBus.Music), DefaultVolume(AudioBus.Effects)];
     private static bool _ready;
 
+    /// <summary>False in automated runs (set by Main before any sound): default volumes, user://audio.cfg neither read nor written.</summary>
+    public static bool Persist { get; set; } = true;
+
     public static string BusName(AudioBus bus) => bus switch
     {
         AudioBus.Master => "Master",
@@ -57,7 +60,7 @@ public static class AudioSettings
         for (int e = 0; e < AudioServer.GetBusEffectCount(master); e++) hasLimiter |= AudioServer.GetBusEffect(master, e) is AudioEffectHardLimiter;
         if (!hasLimiter) AudioServer.AddBusEffect(master, new AudioEffectHardLimiter { CeilingDb = -0.5f });
         var cfg = new ConfigFile();
-        bool loaded = cfg.Load(FilePath) == Error.Ok;
+        bool loaded = Persist && cfg.Load(FilePath) == Error.Ok;
         foreach (AudioBus bus in Enum.GetValues<AudioBus>())
         {
             float v = loaded ? (float)cfg.GetValue(Section, BusName(bus), DefaultVolume(bus)).AsDouble() : DefaultVolume(bus);
@@ -96,6 +99,7 @@ public static class AudioSettings
 
     private static void Save()
     {
+        if (!Persist) return;
         var cfg = new ConfigFile();
         foreach (AudioBus bus in Enum.GetValues<AudioBus>()) cfg.SetValue(Section, BusName(bus), Volumes[(int)bus]);
         var err = cfg.Save(FilePath);

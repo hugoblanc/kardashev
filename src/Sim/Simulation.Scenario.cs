@@ -30,7 +30,7 @@ public sealed partial class Simulation
         foreach (var hq in hqs) BuildScenarioBase(scenario, hq);
         RecomputeModifiers();
         RecomputePlayerStats();
-        if (!scenario.PlanetaryStarted) return;
+        if (!scenario.PlanetaryStarted || !Setup.PlanetaryVictory) return;
         foreach (var hq in hqs)
         {
             var p = _players[hq.Owner];
@@ -71,10 +71,12 @@ public sealed partial class Simulation
         }
         if (s.Stock is { } stock)
         {
+            // The menu's resource level scales the scenario stock too; a richer content stock (tests) still wins.
             var start = Content.StartingResources;
-            p.Food = Fix.FromInt(System.Math.Max(stock.Food, start.Food));
-            p.Materials = Fix.FromInt(System.Math.Max(stock.Materials, start.Materials));
-            p.Credits = Fix.FromInt(System.Math.Max(stock.Credits, start.Credits));
+            int percent = Setup.StartingResourcesPercent;
+            p.Food = Fix.FromInt(System.Math.Max(stock.Food, start.Food) * percent / 100);
+            p.Materials = Fix.FromInt(System.Math.Max(stock.Materials, start.Materials) * percent / 100);
+            p.Credits = Fix.FromInt(System.Math.Max(stock.Credits, start.Credits) * percent / 100);
         }
 
         var workerDef = Content.Units["worker"].Index;

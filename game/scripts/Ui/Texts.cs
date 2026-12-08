@@ -28,6 +28,10 @@ public static class Texts
         return same > 1 ? $"{Nation(nation)} {player + 1}" : Nation(nation);
     }
 
+    /// <summary>Name on the end screen: the local player keeps the bare nation name, the others are numbered when nations repeat.</summary>
+    public static string SeatName(Kardashev.Sim.Simulation sim, int player, int local) =>
+        player == local ? Nation(sim.Players[player].Nation) : PlayerName(sim, player, -1);
+
     public static readonly Dictionary<string, string> Blurb = new()
     {
         ["hq"] = "Siège du pouvoir. Forme les ouvriers, reçoit nourriture et matériaux. Le perdre, c'est perdre la partie.",

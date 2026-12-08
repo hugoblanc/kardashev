@@ -26,6 +26,12 @@ internal sealed class PlanetaryPlan
     public void Update(BotContext c)
     {
         var p = c.Profile;
+        if (!c.Sim.Setup.PlanetaryVictory)
+        {
+            // Menu option: no Planetary victory in this match, so no spaceport or launches for it.
+            c.PlanetaryCommitted = c.PlanetaryPrep = _committed = false;
+            return;
+        }
         bool hasGenius = c.Sim.GeniusOf(c.Player) != null;
         if (c.Me.PlanetaryActive) _committed = true;
         else if (c.Second - _lastReview >= ReviewSeconds)
@@ -54,11 +60,11 @@ internal sealed class PlanetaryPlan
         else if (EtaPlanetary > 2 * EtaConquest + 5 || ArmyRatio(c) < 0.6) _committed = false;
     }
 
-    /// <summary>Our army strength over the enemy's, headquarters left out (1 = even).</summary>
+    /// <summary>Our army strength over the targeted team's, headquarters left out (1 = even).</summary>
     private static double ArmyRatio(BotContext c)
     {
         var mine = CombatModel.Composition(c.Sim, c.Army);
-        var theirs = CombatModel.Composition(c.Sim, c.EnemyArmy);
+        var theirs = CombatModel.Composition(c.Sim, c.TargetArmy);
         return (CombatModel.Strength(mine, theirs) + 100) / (CombatModel.Strength(theirs, mine) + 100);
     }
 
@@ -118,10 +124,33 @@ internal sealed class PlanetaryPlan
     public static double ConquestMinutes(BotContext c)
     {
         if (c.EnemyHq == null) return 0;
+        // Only the team we attack: in a free-for-all the sum of every enemy made conquest look endless.
         var mine = CombatModel.Composition(c.Sim, c.Army);
-        var theirs = CombatModel.Composition(c.Sim, c.EnemyArmy);
+        var theirs = CombatModel.Composition(c.Sim, c.TargetArmy);
         double ratio = CombatModel.Strength(mine, theirs) / System.Math.Max(1, CombatModel.Strength(theirs, mine) + HqDefenseValue);
-        double economy = (c.Workers.Count + 1.0) / (c.EnemyWorkers.Count + 1.0);
+        int targetTeam = c.Sim.Players[c.EnemyHq.Owner].Team, targetWorkers = 0;
+        foreach (var w in c.EnemyWorkers) if (c.Sim.Players[w.Owner].Team == targetTeam) targetWorkers++;
+        double economy = (c.Workers.Count + 1.0) / (targetWorkers + 1.0);
+        return OneConquestMinutes(ratio, economy) * EnemyTeamsAlive(c);
+    }
+
+    /// <summary>Conquest means beating every enemy team, one after the other.</summary>
+    private static int EnemyTeamsAlive(BotContext c)
+    {
+        int teams = 0;
+        var players = c.Sim.Players;
+        for (int i = 0; i < players.Count; i++)
+        {
+            if (players[i].Defeated || !c.Sim.AreEnemies(c.Player, i)) continue;
+            bool counted = false;
+            for (int j = 0; j < i; j++) counted |= !players[j].Defeated && players[j].Team == players[i].Team;
+            if (!counted) teams++;
+        }
+        return System.Math.Max(1, teams);
+    }
+
+    private static double OneConquestMinutes(double ratio, double economy)
+    {
         if (ratio >= 1.5) return 4;
         if (ratio >= 1) return 8;
         if (economy >= 1.15) return 14;

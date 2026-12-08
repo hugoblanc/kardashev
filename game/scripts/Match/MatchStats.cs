@@ -116,7 +116,7 @@ public sealed class MatchStats
                 if (ev.B >= 0)
                 {
                     var winners = _sim.Players.Where(p => p.Team == ev.B).ToList();
-                    _moments.Add(new(s, MomentKind.End, winners[0].Index, $"Victoire : {string.Join(" et ", winners.Select(p => Ui.Texts.PlayerName(_sim, p.Index, -1)))}"));
+                    _moments.Add(new(s, MomentKind.End, winners[0].Index, $"Victoire : {string.Join(" et ", winners.Select(p => Ui.Texts.SeatName(_sim, p.Index, Game.MatchScene.LocalPlayer)))}"));
                 }
                 break;
         }

@@ -64,7 +64,7 @@ public sealed partial class Main : Node
             Settings.GameSettings.Load();
             Settings.GameSettings.ApplyDisplay(GetWindow());
         }
-        Settings.GameSettings.Apply();
+        Audio.AudioSettings.Persist = !IsTestRun;
         AddChild(new Audio.AudioManager { Name = "Audio" });
         _screenshot = _args.GetValueOrDefault("screenshot");
         if (_args.TryGetValue("frames", out var f)) _shotFrames = int.Parse(f);
@@ -104,8 +104,10 @@ public sealed partial class Main : Node
         Swap(null);
         var page = _args.GetValueOrDefault("menu", "home") switch { "setup" => MainMenu.Page.Setup, "settings" => MainMenu.Page.Settings, _ => MainMenu.Page.Home };
         var menu = new MainMenu { Name = "Menu", FirstPage = page, ApplyDisplay = !IsTestRun, RememberLast = !IsTestRun,
-            InitialSeats = _args.ContainsKey("teams") || _args.ContainsKey("players") ? OptionsFromArgs().Seats : null };
+            InitialSeats = _args.ContainsKey("teams") || _args.ContainsKey("players") ? OptionsFromArgs().Seats : null,
+            CanResume = !IsTestRun && System.IO.File.Exists(QuickSave.QuickPath) };
         menu.StartMatch += StartMatch;
+        menu.Resume += () => LoadSave(QuickSave.QuickPath);
         AddChild(menu);
         _current = menu;
         Audio.AudioManager.Instance?.Music.PlayMenu();

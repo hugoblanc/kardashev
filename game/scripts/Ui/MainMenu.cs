@@ -4,12 +4,14 @@ using Kardashev.Client.Game;
 
 namespace Kardashev.Client.Ui;
 
-/// <summary>Title screen: new match (seats, map, rules), settings, quit.</summary>
+/// <summary>Title screen: new match (seats, map, rules), resume the quick save, settings, quit.</summary>
 public sealed partial class MainMenu : Control
 {
     public enum Page { Home, Setup, Settings }
 
     public event Action<MatchOptions>? StartMatch;
+    /// <summary>"Reprendre": load the quick save (F5 in a match).</summary>
+    public event Action? Resume;
 
     /// <summary>Page shown first (the command line opens the others directly for screenshots).</summary>
     public Page FirstPage { get; init; } = Page.Home;
@@ -19,6 +21,11 @@ public sealed partial class MainMenu : Control
     public bool RememberLast { get; init; } = true;
     /// <summary>Seats to show on the setup page instead of the last match's (command line).</summary>
     public System.Collections.Generic.IReadOnlyList<SeatOptions>? InitialSeats { get; init; }
+    /// <summary>A quick save exists: "Reprendre" is enabled.</summary>
+    public bool CanResume { get; init; }
+
+    private Label _homeMessage = null!;
+    private Button _resume = null!;
 
     private Control _home = null!;
     private MatchSetupPanel _setup = null!;
@@ -85,13 +92,29 @@ public sealed partial class MainMenu : Control
         play.AddThemeStyleboxOverride("hover", UiTheme.ButtonBox(new Color(0.1f, 0.45f, 0.62f), Colors.White));
         play.Pressed += () => Show(Page.Setup);
         col.AddChild(play);
+        var resume = _resume = new Button { Text = "Reprendre", CustomMinimumSize = new Vector2(0, 44), Disabled = !CanResume,
+            TooltipText = CanResume ? "Reprendre la dernière sauvegarde rapide (F5 en partie)" : "Aucune sauvegarde rapide : F5 en partie pour sauvegarder" };
+        resume.Pressed += () => Resume?.Invoke();
+        col.AddChild(resume);
         var settings = new Button { Text = "Réglages", CustomMinimumSize = new Vector2(0, 44) };
         settings.Pressed += () => Show(Page.Settings);
         col.AddChild(settings);
         var quit = new Button { Text = "Quitter", CustomMinimumSize = new Vector2(0, 44) };
         quit.Pressed += () => GetTree().Quit();
         col.AddChild(quit);
+        _homeMessage = UiTheme.Label("", 14, UiTheme.Warning);
+        _homeMessage.HorizontalAlignment = HorizontalAlignment.Center;
+        _homeMessage.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        col.AddChild(_homeMessage);
         return col;
+    }
+
+    /// <summary>The quick save cannot be resumed: says why, and greys "Reprendre" until a new save.</summary>
+    public void ResumeFailed(string text)
+    {
+        Show(Page.Home);
+        _homeMessage.Text = text;
+        _resume.Disabled = true;
     }
 
     private static Texture2D Background()

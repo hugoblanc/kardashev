@@ -118,6 +118,40 @@ public class MultiplayerTests
         int standard = Food(ResourceLevel.Standard);
         Assert.Equal(standard / 2, Food(ResourceLevel.Low));
         Assert.Equal(standard * 3, Food(ResourceLevel.High));
+
+        int ScenarioFood(ResourceLevel level) => Simulation.Create(Setup([0, 1]) with { StartingResources = level, Scenario = "eco" }).Players[1].Food.ToIntFloor();
+        int eco = ScenarioFood(ResourceLevel.Standard);
+        Assert.Equal(eco / 2, ScenarioFood(ResourceLevel.Low));
+        Assert.Equal(eco * 3, ScenarioFood(ResourceLevel.High));
+    }
+
+    [Theory]
+    [InlineData(3, MapType.Continent)]
+    [InlineData(4, MapType.Lakes)]
+    [InlineData(5, MapType.Highlands)]
+    [InlineData(8, MapType.Lakes)]
+    [InlineData(8, MapType.Highlands)]
+    public void Starting_points_build_every_base_on_any_table(int players, MapType type)
+    {
+        foreach (ulong seed in new ulong[] { 1, 2, 3 })
+        {
+            var sim = Simulation.Create(Setup(Ffa(players), type, seed: seed) with { Scenario = "fin-age1" });
+            int Buildings(int p) => sim.Entities.Count(e => e.Alive && e.Owner == p && e.Kind == EntityKind.Building && e.IsComplete);
+            int Army(int p) => sim.Entities.Count(e => e.Alive && e.Owner == p && e.Kind == EntityKind.Unit);
+            for (int p = 1; p < players; p++)
+            {
+                Assert.Equal(Buildings(0), Buildings(p));
+                Assert.Equal(Army(0), Army(p));
+                Assert.NotEqual(PlanetaryPath.None, sim.Players[p].PlanetaryPath);
+            }
+        }
+    }
+
+    [Fact]
+    public void A_starting_point_does_not_start_a_disabled_planetary_project()
+    {
+        var sim = Simulation.Create(Setup([0, 1]) with { Scenario = "fin-age1", PlanetaryVictory = false });
+        Assert.All(sim.Players, p => Assert.Equal(PlanetaryPath.None, p.PlanetaryPath));
     }
 
     // Alliances and victory -------------------------------------------------------------------------
@@ -217,6 +251,27 @@ public class MultiplayerTests
         var replay = Simulation.Create(setup);
         foreach (var frame in log) replay.Step(Command.Deserialize(Command.Serialize(frame)));
         Assert.Equal(hash, replay.ComputeHash());
+    }
+
+    /// <summary>With the Planetary victory off, the bots spend nothing on it: no spaceport, no launch.</summary>
+    [Fact]
+    public void Bots_skip_a_disabled_planetary_victory()
+    {
+        int Spaceports(bool planetary)
+        {
+            var setup = Setup([0, 1], seed: 4) with { PlanetaryVictory = planetary, Scenario = "militaire" };
+            var sim = Simulation.Create(setup);
+            var bots = Enumerable.Range(0, 2).Select(p => BotFactory.CreateBot(BotLevel.Hard, p, BotProfile.Balanced, setup.Seed)).ToList();
+            int spaceport = sim.Content.Buildings.IndexOf(sim.Content.Rules.SpaceportKey), seen = 0;
+            for (int t = 0; t < Minutes(16) && !sim.IsOver; t++)
+            {
+                sim.Step(bots.SelectMany(b => b.Think(sim)).ToList());
+                if (t % Seconds(10) == 0) seen = System.Math.Max(seen, sim.Entities.Count(e => e.Alive && e.Kind == EntityKind.Building && e.DefIndex == spaceport));
+            }
+            return seen;
+        }
+        Assert.True(Spaceports(planetary: true) > 0, "the bots build a spaceport when the Planetary victory is on");
+        Assert.Equal(0, Spaceports(planetary: false));
     }
 
     private static (ulong Hash, List<List<Command>> Log, int FriendlyFire, int Attacks) RunBots(MatchSetup setup, int ticks)

@@ -5,6 +5,7 @@ using Godot;
 using Kardashev.Bots;
 using Kardashev.Client.Game;
 using Kardashev.Sim;
+using Kardashev.Sim.Scenarios;
 
 namespace Kardashev.Client.Ui;
 
@@ -39,7 +40,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
     private readonly List<SeatOptions> _seats = new();
     private VBoxContainer _seatRows = null!;
     private Button _addAi = null!;
-    private OptionButton _size = null!, _type = null!, _stock = null!, _speed = null!;
+    private OptionButton _size = null!, _type = null!, _stock = null!, _speed = null!, _start = null!;
     private LineEdit _seed = null!;
     private CheckBox _planetary = null!, _fog = null!;
     private Label _problem = null!;
@@ -98,6 +99,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         PlanetaryVictory = _planetary.ButtonPressed,
         RevealMap = !_fog.ButtonPressed,
         Speed = Speeds[_speed.Selected].Speed,
+        Scenario = ScenarioCatalog.All[_start.Selected].Key,
     };
 
     // Players -----------------------------------------------------------------------------------
@@ -223,6 +225,9 @@ public sealed partial class MatchSetupPanel : PanelContainer
         col.AddChild(Row("Ressources", _stock));
         _speed = Choice(Speeds.Select(s => s.Name), 1, 0, null);
         col.AddChild(Row("Vitesse", _speed));
+        _start = Choice(ScenarioCatalog.All.Select(s => s.Name), 0, 0, i => _start.TooltipText = ScenarioCatalog.All[i].Description);
+        _start.TooltipText = ScenarioCatalog.All[0].Description;
+        col.AddChild(Row("Point de départ", _start));
         var conquest = SettingsPanel.Toggle("Victoire par conquête (toujours active)", true, "Détruire le Centre de gouvernement de chaque adversaire.");
         conquest.Disabled = true;
         col.AddChild(conquest);
@@ -238,7 +243,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 10);
         var l = UiTheme.Label(label, 14, UiTheme.Text);
-        l.CustomMinimumSize = new Vector2(96, 0);
+        l.CustomMinimumSize = new Vector2(118, 0);
         row.AddChild(l);
         field.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.AddChild(field);
@@ -294,6 +299,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         cfg.SetValue("match", "speed", o.Speed);
         cfg.SetValue("match", "planetary", o.PlanetaryVictory);
         cfg.SetValue("match", "fog", !o.RevealMap);
+        cfg.SetValue("match", "scenario", o.Scenario);
         cfg.Save(SavePath);
     }
 
@@ -321,5 +327,8 @@ public sealed partial class MatchSetupPanel : PanelContainer
         _speed.Selected = Math.Max(0, Array.FindIndex(Speeds, s => Math.Abs(s.Speed - cfg.GetValue("match", "speed", 1.0).AsDouble()) < 0.01));
         _planetary.ButtonPressed = cfg.GetValue("match", "planetary", true).AsBool();
         _fog.ButtonPressed = cfg.GetValue("match", "fog", true).AsBool();
+        string scenario = cfg.GetValue("match", "scenario", ScenarioCatalog.Default).AsString();
+        _start.Selected = Math.Max(0, ScenarioCatalog.All.ToList().FindIndex(s => s.Key == scenario));
+        _start.TooltipText = ScenarioCatalog.All[_start.Selected].Description;
     }
 }
