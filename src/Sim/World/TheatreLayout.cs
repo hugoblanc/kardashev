@@ -23,6 +23,10 @@ public enum SiteKind : byte
     LagrangeCentre,
     /// <summary>One per player at L1, on its side of the axis: the First Petal yard (lot 6c).</summary>
     LagrangePetal,
+    /// <summary>A slot of the solar system's capture ring, marked for one seat: the only places for its Swarm segments (age 3).</summary>
+    SwarmSegment,
+    /// <summary>One per seat on the capture ring, at the edge of its arc facing an enemy: the Great Beam yard (age 3).</summary>
+    GreatBeam,
 }
 
 /// <summary>A marked building slot of a map. <see cref="Seat"/> is the player it is meant for, -1 when open to all.</summary>

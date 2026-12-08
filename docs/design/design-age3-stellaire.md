@@ -23,6 +23,8 @@ On entoure le Soleil d'un essaim de capteurs, on se dispute la ceinture d'astér
 
 Version 2 du même jour, après la revue adverse `_sessions/2026-12-07-rts-futuriste-mvp/revue-plan-age3.md` : la liste des changements est en tête de `plan-technique-age3.md`.
 
+Version 3 du même jour : plateau validé par Hugo sur les captures de la maquette, avec deux ajustements (duel symétrique par demi-tour, 20 emplacements de Segment par joueur) ; les rayons de la section 1.1 sont ceux de la carte du lot 3 (`src/Sim/World/SolarMapGenerator.cs`).
+
 ## 1. La carte du système solaire
 
 ### 1.1 Le plateau
@@ -33,20 +35,22 @@ Rien ne tourne : les planètes sont des obstacles et des gisements fixes, les or
 | Zone | Où (rayon depuis le Soleil, en cases) | Rôle |
 | --- | --- | --- |
 | Soleil | Centre, rayon 12, infranchissable | Le moteur de l'âge, décor central |
-| Anneau de captage | 16 à 30 | Seule zone où l'on peut poser des Segments d'essaim, sur des emplacements de 2 x 2 cases marqués au nom de chaque joueur : 24 par joueur, en nombre égal pour tous, dans son arc de l'anneau |
-| Secteur de départ | Autour de 36, dans le prolongement de son arc de l'anneau | La Forge stellaire du joueur (ancre de la carte) et la place pour bâtir |
-| Planète rocheuse contestée | 50 à 62, une dans chaque écart entre deux secteurs voisins | Gisements riches de Matériaux avancés ; la première dispute de la carte |
-| Ceinture d'astéroïdes | Anneau 70 à 80 | Nombreux petits gisements de Matériaux avancés, répartis à égalité entre les secteurs |
-| Géante gazeuse et ses lunes | Centre à 95, rayon 6 à 8, lunes à 10 cases au plus de son centre ; une dans chaque écart entre deux secteurs voisins | Gisements d'Hélium-3 (écopage), loin et exposés : la dispute de milieu de partie ; rien au-delà de 105 cases du centre, à au moins 15 cases du bord du plateau |
-| Emplacement du Grand Faisceau | Sur l'anneau de captage, un par joueur (4 x 4 cases), au bord de son arc tourné vers le voisin ennemi | Là où se bâtit la merveille (section 6), à portée d'un ennemi, pas d'un allié |
+| Anneau de captage | 16 à 32 | Seule zone où l'on peut poser des Segments d'essaim, sur des emplacements de 2 x 2 cases marqués au nom de chaque joueur : 20 par joueur (décision d'Hugo du 8 décembre 2026), en nombre égal pour tous, sur cinq rangées au milieu de son arc ; à 8 joueurs, ils tiennent avec le Grand Faisceau et un passage libre entre deux arcs |
+| Secteur de départ | Autour de 42, dans le prolongement de son arc de l'anneau | La Forge stellaire du joueur (ancre de la carte) et la place pour bâtir |
+| Planète rocheuse contestée | 56 (rayon 3), une dans chaque écart entre deux secteurs voisins | Gisements riches de Matériaux avancés ; la première dispute de la carte |
+| Ceinture d'astéroïdes | Anneau 70 à 80, gisements à 75 | Nombreux petits gisements de Matériaux avancés, répartis à égalité entre les secteurs : trois groupes de trois devant chaque secteur |
+| Géante gazeuse et ses lunes | Centre à 95, rayon 7, deux lunes à 10 cases de son centre, une du côté de chaque voisin ; une dans chaque écart entre deux secteurs voisins | Gisements d'Hélium-3 (écopage), loin et exposés : la dispute de milieu de partie ; rien au-delà de 105 cases du centre, à au moins 15 cases du bord du plateau |
+| Emplacement du Grand Faisceau | Sur l'anneau de captage (rayon 29), un par joueur (4 x 4 cases), au bord de son arc tourné vers le voisin ennemi ; un joueur entouré de deux alliés (au milieu de son équipe en 3v3 ou 4v4) n'a pas de voisin ennemi : son emplacement est au bord tourné vers le voisin suivant, à confirmer par Hugo avec la question 3 | Là où se bâtit la merveille (section 6), à portée d'un ennemi, pas d'un allié |
 | Terre | Sur l'orbite terrestre (rayon 44), décor | Ni obstacle ni gisement ; on change de carte par F6 et les onglets, comme à l'âge 2 (le raccord par double-clic de la maquette n'est pas dans le MVP) |
 
 ### 1.2 Symétrie et nombre de joueurs
 
-- **Duel** : la carte est symétrique par miroir le long d'un axe qui passe par le Soleil, un joueur au nord, l'autre au sud.
-  Les deux écarts sont sur l'axe, à l'est et à l'ouest, et chacun porte une planète rocheuse et une géante gazeuse (Mars et Jupiter à l'est, Vénus et Saturne à l'ouest).
+- **Duel** : la carte est symétrique par demi-tour autour du Soleil, case pour case, un joueur au nord, l'autre au sud (décision d'Hugo du 8 décembre 2026, au lieu du miroir de la maquette).
+  Les deux écarts sont à l'est et à l'ouest, et chacun porte une planète rocheuse et une géante gazeuse (Mars et Jupiter à l'est, Vénus et Saturne à l'ouest).
+  Chaque Grand Faisceau est au bord de l'arc qui suit dans le sens horaire : celui du nord à l'est, celui du sud à l'ouest, de part et d'autre du Soleil et non collés comme dans la maquette.
+  Le duel est l'anneau à deux joueurs : un seul générateur de 2 à 8.
 - **De 3 à 8 joueurs** : un anneau symétrique par rotation, comme l'orbite de l'âge 2 (`OrbitMapGenerator.GenerateRing`).
-  Chaque joueur a son arc de l'anneau de captage et son secteur ; chaque écart entre deux secteurs voisins porte une planète rocheuse (rayon 50 à 62) et une géante gazeuse (rayon 95), nommées dans l'ordre (Mercure, Mars, Cérès, Vénus pour les rocheuses ; Jupiter, Saturne, Uranus, Neptune pour les géantes).
+  Chaque joueur a son arc de l'anneau de captage et son secteur ; chaque écart entre deux secteurs voisins porte une planète rocheuse (à 56 cases du Soleil) et une géante gazeuse (rayon 95), nommées dans l'ordre (Mercure, Mars, Cérès, Vénus pour les rocheuses ; Jupiter, Saturne, Uranus, Neptune pour les géantes).
   Une alternance d'un seul type par écart casserait la symétrie avec un nombre impair de joueurs : à 3, un joueur aurait deux rocheuses et aucun Hélium-3 proche.
   Les alliés sont dans des secteurs voisins, comme sur Terre et en orbite ; en 2v2, l'écart entre deux alliés n'est donc pas disputé, seuls les écarts face aux ennemis le sont.
 - La Terre ne donne rien et ne bloque rien : elle est un repère et une porte, pas une position, et ne casse donc pas la symétrie.
@@ -242,6 +246,7 @@ Une partie complète depuis l'âge 1 dépasse donc une heure (âge 1 vers 25 à 
 1. **Le plateau du système sur captures** : départ sur l'anneau de captage plutôt que sur une planète, une planète rocheuse et une géante gazeuse dans chaque écart entre voisins, Terre en simple repère (section 1).
    En 2v2, l'écart entre deux alliés n'est pas disputé.
    Ce choix bloque la carte de la simulation (lot 3), son rendu (lot 5a) et les modèles ; seule la généralisation du socle et les bots de l'âge 2 avancent sans lui.
+   **Tranché par Hugo le 8 décembre 2026** : plateau validé, avec le duel symétrique par demi-tour (les deux Grands Faisceaux de part et d'autre du Soleil) et 20 emplacements de Segment par joueur au lieu de 24, pour que tout tienne à 8 joueurs avec le Grand Faisceau et un passage libre.
 2. **Un seul stock nouveau, le Flux**, en reprenant Matériaux avancés, Hélium-3 et Calcul (section 3).
 3. **Le décompte du Grand Faisceau** : il ne court que si le joueur tient toutes les cartes où il est entré, l'emplacement est tourné vers le voisin ennemi, l'alerte dès le chantier est gardée (section 6.2) ; à trancher avec la décision 52 de l'âge 2.
 4. **Génies** : effet d'âge 3 sur les génies existants pour le MVP, ou un second génie par nation dès maintenant (section 8).

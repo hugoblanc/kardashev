@@ -2,7 +2,7 @@ namespace Kardashev.Sim.Content;
 
 /// <summary>
 /// A playable map of a match (docs/design/plan-technique-age2.md, section 3.1): the Earth at age 1, the
-/// orbit at age 2. Every theatre of a match lives in the same simulation, at the same tick. A match holds every
+/// orbit at age 2, the solar system at age 3. Every theatre of a match lives in the same simulation, at the same tick. A match holds every
 /// theatre whose <see cref="Age"/> is at most its <see cref="MatchSetup.MaxAge"/> (Simulation.Create).
 /// </summary>
 public sealed class TheatreDef
@@ -41,13 +41,14 @@ public sealed class TheatreDef
     public int Index { get; internal set; }
 }
 
-/// <summary>Generator of a theatre's map: the Earth from the setup, the orbit and its rings without randomness.</summary>
-public enum TheatreGenerator : byte { Ground, Orbit }
+/// <summary>Generator of a theatre's map: the Earth from the setup, the orbit and the solar system without randomness.</summary>
+public enum TheatreGenerator : byte { Ground, Orbit, Solar }
 
 public sealed partial class GameContent
 {
     public const string GroundTheatre = "ground";
     public const string OrbitTheatre = "orbit";
+    public const string SolarTheatre = "solar";
 
     /// <summary>Theatres in index order. Index 0 is always the Earth, whose size comes from <see cref="MatchSetup.MapSize"/>.</summary>
     public Registry<TheatreDef> Theatres { get; } = DefaultTheatres();
@@ -70,6 +71,16 @@ public sealed partial class GameContent
             // The low orbit, where the Docks stand, out to halfway to the medium orbit (design-age2-planetaire.md, section 3).
             LeavesDebris = true,
             DenseDebrisRadius = (World.OrbitMapGenerator.LowOrbitRadius + World.OrbitMapGenerator.MediumOrbitRadius) / 2,
+        });
+        // The solar system (plan-technique-age3.md, lot 3). A sweep of the map at 2, 3, 4 and 8 players expands at most
+        // 13 100 nodes, corner to corner around the Sun (SolarMapTests); the orbit's 22 000 keeps a third in hand.
+        AddTheatre(r, new TheatreDef
+        {
+            Key = SolarTheatre, Name = "Système solaire", Age = 3, AnchorBuilding = StellarForgeKey,
+            Generator = TheatreGenerator.Solar,
+            // Two Essaims and the stock of design-age3-stellaire.md, section 2.1: the opening itself is lot 4.
+            ArrivalUnit = ConstructionSwarmKey, ArrivalUnitCount = 2, ArrivalStock = new(0, 0, 0, AdvancedMaterials: 200, Flux: 300),
+            PathSearchBudget = 22_000, BlockedGoalRings = World.SolarMapGenerator.SunRadius + 4,
         });
         return r;
     }

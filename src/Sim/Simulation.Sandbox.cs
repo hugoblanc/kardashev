@@ -78,6 +78,35 @@ public sealed partial class Simulation
         return orbit.Index;
     }
 
+    /// <summary>
+    /// Sandbox only: adds the real solar system map (age 3) with its deposits, a complete Stellar Forge for each player
+    /// in its start zone and <paramref name="swarms"/> Construction swarms beside it, and returns the map's index. Every
+    /// player holds the system from then on; its age stays what it was (<see cref="SandboxCompletePetal"/> opens age 3).
+    /// Until lot 4 lets a match reach age 3, this is the only way into the system (plan-technique-age3.md, lot 3).
+    /// </summary>
+    public int SandboxAddSolar(int swarms = 2)
+    {
+        RequireSandbox();
+        var solar = AddTheatreFor(Content.Theatres[GameContent.SolarTheatre]);
+        var swarm = Content.Units.IndexOf(GameContent.ConstructionSwarmKey);
+        foreach (var p in _players)
+        {
+            var forge = SpawnStartAnchor(p.Index, solar);
+            for (int i = 0; i < swarms; i++) SpawnUnitNear(swarm, p.Index, forge);
+            p.EnteredTheatres |= 1 << solar.Index;
+        }
+        RecomputePlayerStats();
+        return solar.Index;
+    }
+
+    /// <summary>Sandbox only: the player's Planetary project and First Petal count as done, so age 3 is open to it.</summary>
+    public void SandboxCompletePetal(int player)
+    {
+        RequireSandbox();
+        _players[player].PlanetaryDone = true;
+        _players[player].PetalDone = true;
+    }
+
     /// <summary>Sandbox only: adds these stocks to a player, outside the rules (client self-test of lot 6c).</summary>
     public void SandboxGive(int player, Cost stock)
     {

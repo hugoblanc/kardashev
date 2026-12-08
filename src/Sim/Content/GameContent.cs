@@ -130,6 +130,8 @@ public sealed partial class GameContent
         // Ground units added on 8 December 2026: after everything else, so that no older index moves.
         AddGroundUnits(c);
         AddRecycling(c);
+        // Age 3 (plan-technique-age3.md, lot 3): last again, so that no index of ages 1 and 2 moves.
+        AddAge3Solar(c);
         return c;
     }
 }

@@ -64,6 +64,9 @@ public static class CommandGrid
         ["launch_pad"] = 0, ["nanofactory"] = 1, ["datacity"] = 2, ["captive_star"] = 3,
         // The First Petal (lot 6c), on the Cargo's grid: E, never H (select the Centre de gouvernement) nor a camera pan key.
         ["first_petal"] = 2,
+        // The solar system (age 3, lot 3): the Forge first in the Essaim's build menu, the Segment beside it; the Forge
+        // trains the Essaim first, then the two test ships that lot 6b replaces.
+        ["stellar_forge"] = 0, ["swarm_segment"] = 1, ["construction_swarm"] = 0, ["test_corvette"] = 1, ["test_frigate"] = 2,
     };
 
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>
