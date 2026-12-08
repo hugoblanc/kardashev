@@ -43,6 +43,53 @@ public class TcpTransportTests
     }
 
     [Fact]
+    public void A_client_whose_connection_breaks_reconnects_over_tcp_and_stays_in_sync()
+    {
+        var content = GameContent.CreateDefault();
+        var config = new LockstepConfig { AdaptiveDelay = false, InputDelay = 2, HoldAbsentSeats = true };
+        using var hostTransport = TcpHostTransport.Listen(0);
+        var clientTransport = TcpClientTransport.Connect("127.0.0.1", hostTransport.Port, TimeSpan.FromSeconds(5));
+        var lobby = new HostLobby(hostTransport, content);
+        var client = new ClientLobby(clientTransport, content, "tcp");
+        Wait(() => { lobby.Poll(); client.Poll(); return lobby.Guests.Count == 1; });
+        var hostResult = lobby.Start(NetHarness.Match(seats: 2, players: 2));
+        Wait(() => { client.Poll(); return client.State == ClientLobbyState.Started; });
+        var host = (Sim: Simulation.Create(hostResult.Match.Setup, content), Session: LockstepSession.FromLobby(hostResult, [new BasicBot(0)], config));
+        var guest = (Sim: Simulation.Create(hostResult.Match.Setup, content), Session: LockstepSession.FromLobby(client.Result!, [new BasicBot(1)], config));
+        Wait(() =>
+        {
+            while (host.Sim.Tick < 300 && host.Session.TryAdvance(host.Sim)) { }
+            while (guest.Sim.Tick < 300 && guest.Session.TryAdvance(guest.Sim)) { }
+            return host.Sim.Tick == 300 && guest.Sim.Tick == 300;
+        });
+
+        // The cable is pulled on the client's side: its socket closes, the host holds the seat.
+        ulong token = guest.Session.TokenOf(1)!.Value;
+        clientTransport.Dispose();
+        Wait(() => { host.Session.TryAdvance(host.Sim); return host.Session.AbsentSeats.ContainsKey(1); });
+
+        using var again = TcpClientTransport.Connect("127.0.0.1", hostTransport.Port, TimeSpan.FromSeconds(5));
+        var rejoin = ClientLobby.Rejoin(again, content, 1, token);
+        Wait(() => { host.Session.Poll(); rejoin.Poll(); return rejoin.State == ClientLobbyState.Started; });
+        var sim = Simulation.Create(hostResult.Match.Setup, content);
+        var bots = new List<IBot> { new BasicBot(1) };
+        rejoin.Result!.Resume!.Rebuild(sim, bots);
+        var back = (Sim: sim, Session: LockstepSession.FromLobby(rejoin.Result, bots, config));
+        const int end = 700;
+        Wait(() =>
+        {
+            foreach (var p in new[] { host, back })
+                while (p.Sim.Tick < end && p.Session.TryAdvance(p.Sim)) { }
+            host.Session.Poll();
+            back.Session.Poll();
+            return host.Sim.Tick == end && back.Sim.Tick == end && host.Session.IsHashConfirmed(end) && back.Session.IsHashConfirmed(end);
+        });
+
+        Assert.Equal(host.Sim.ComputeHash(), back.Sim.ComputeHash());
+        Assert.Null(host.Session.Desync);
+    }
+
+    [Fact]
     public void Connecting_to_a_closed_port_fails_fast()
     {
         int port;

@@ -1,14 +1,39 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
+using Kardashev.Net.Lockstep;
 using Kardashev.Net.Protocol;
 using Kardashev.Net.Transport;
 using Kardashev.Sim.Content;
 
 namespace Kardashev.Net.Lobby;
 
+/// <summary>What a client must match to play with this host: checked at hello and again at every reconnection.</summary>
+public sealed record SessionIdentity(int ProtocolVersion, string ContentFingerprint, string SimBuild)
+{
+    /// <summary>The refusal for a peer announcing these values, in French for the player, or null when they match.</summary>
+    public string? Mismatch(int protocolVersion, string fingerprint, string simBuild) =>
+        protocolVersion != ProtocolVersion ? $"Version du protocole différente (hôte {ProtocolVersion}, vous {protocolVersion}). Les deux joueurs doivent avoir la même version du jeu."
+        : simBuild != SimBuild ? $"Version du jeu différente (hôte {SimBuild}, vous {MessageLimits.TrimText(simBuild, 64)}). Les deux joueurs doivent avoir la même version du jeu."
+        : fingerprint != ContentFingerprint ? $"Contenu du jeu différent (hôte {Short(ContentFingerprint)}, vous {Short(fingerprint)}). Les deux joueurs doivent avoir la même version du jeu."
+        : null;
+
+    private static string Short(string s) => s.Length > 12 ? s[..12] : s;
+}
+
 /// <summary>What a lobby hands to <see cref="Lockstep.LockstepSession.FromLobby"/>.</summary>
-public sealed record LobbyResult(NetMatch Match, int LocalSeat, ITransport Transport, IReadOnlyDictionary<int, int> SeatByPeer);
+public sealed record LobbyResult(NetMatch Match, int LocalSeat, ITransport Transport, IReadOnlyDictionary<int, int> SeatByPeer)
+{
+    /// <summary>Secret of each seat for reconnections. The host holds every seat's; a client only its own.</summary>
+    public IReadOnlyDictionary<int, ulong> Tokens { get; init; } = new Dictionary<int, ulong>();
+    /// <summary>The match starts at <see cref="ResumeData.Tick"/> instead of 0: rebuild the state from its history first.</summary>
+    public ResumeData? Resume { get; init; }
+    /// <summary>Host only: what a reconnecting client must match.</summary>
+    public SessionIdentity? Identity { get; init; }
+    /// <summary>Player names by seat, as the host knows them (the host's own name is not included).</summary>
+    public IReadOnlyDictionary<int, string> Names { get; init; } = new Dictionary<int, string>();
+}
 
 /// <summary>A client accepted by the host, seated in order of arrival.</summary>
 public sealed record LobbyGuest(int Peer, int Seat, string Name);
@@ -20,22 +45,19 @@ public sealed record LobbyGuest(int Peer, int Seat, string Name);
 public sealed class HostLobby
 {
     private readonly ITransport _transport;
-    private readonly string _fingerprint;
-    private readonly int _protocolVersion;
-    private readonly string _simBuild;
+    private readonly SessionIdentity _identity;
     private readonly int _maxGuests;
     private readonly List<LobbyGuest> _guests = new();
     private readonly HashSet<int> _connected = new();
     private bool _started;
+    private string? _info;
 
     public HostLobby(ITransport transport, GameContent content, int maxGuests = 15,
                      int protocolVersion = MessageCodec.ProtocolVersion, string? simBuild = null)
     {
         _transport = transport;
-        _fingerprint = ContentFingerprint.Compute(content);
+        _identity = new SessionIdentity(protocolVersion, ContentFingerprint.Compute(content), simBuild ?? SimBuild.Current);
         _maxGuests = maxGuests;
-        _protocolVersion = protocolVersion;
-        _simBuild = simBuild ?? SimBuild.Current;
     }
 
     public IReadOnlyList<LobbyGuest> Guests => _guests;
@@ -51,39 +73,75 @@ public sealed class HostLobby
                 case TransportEventKind.Connected: _connected.Add(e.Peer); break;
                 case TransportEventKind.Disconnected: OnLeft(e.Peer); break;
                 case TransportEventKind.Data when e.Data.Length > MessageLimits.MaxMessageBytes: Refuse(e.Peer, $"pair {e.Peer}", MessageLimits.TooLarge(e.Data.Length)); break;
-                case TransportEventKind.Data when MessageCodec.TryDecode(e.Data) is HelloMessage hello: OnHello(e.Peer, hello); break;
+                case TransportEventKind.Data:
+                    switch (MessageCodec.TryDecode(e.Data))
+                    {
+                        case HelloMessage hello: OnHello(e.Peer, hello); break;
+                        case RejoinMessage: Refuse(e.Peer, $"pair {e.Peer}", "Aucune partie en cours à rejoindre : l'hôte est encore dans le salon."); break;
+                    }
+                    break;
             }
         }
+    }
+
+    /// <summary>Text shown to every guest while they wait (players, map, rules). Sent now and to each newcomer.</summary>
+    public void SetInfo(string text)
+    {
+        _info = MessageLimits.TrimText(text, MessageLimits.MaxInfoLength);
+        foreach (var g in _guests) _transport.Send(g.Peer, MessageCodec.Encode(new LobbyInfoMessage(_info)));
     }
 
     /// <summary>
     /// Sends the match to every guest. The match must have one seat per guest plus the host.
     /// The host starts its session right after; each client starts on receipt.
+    /// With <paramref name="resume"/>, the match goes on from a saved tick: every guest gets the history first.
     /// </summary>
-    public LobbyResult Start(NetMatch match)
+    public LobbyResult Start(NetMatch match, ResumeData? resume = null)
     {
         match.Validate();
         if (match.SeatCount != _guests.Count + 1)
             throw new InvalidOperationException($"Match has {match.SeatCount} seats but {_guests.Count} guests are seated.");
         _started = true;
-        foreach (var g in _guests) _transport.Send(g.Peer, MessageCodec.Encode(new StartMessage(g.Seat, match)));
+        var tokens = new Dictionary<int, ulong>();
+        for (int seat = 1; seat < match.SeatCount; seat++) tokens[seat] = NewToken();
+        byte[]? history = resume?.Encode();
+        if (history != null && history.Length > ResumeData.MaxBytes) throw new InvalidOperationException("History too large to send.");
+        foreach (var g in _guests)
+        {
+            if (history == null)
+            {
+                _transport.Send(g.Peer, MessageCodec.Encode(new StartMessage(g.Seat, match, tokens[g.Seat])));
+                continue;
+            }
+            _transport.Send(g.Peer, MessageCodec.Encode(new ResumeMessage(g.Seat, match, tokens[g.Seat], history.Length)));
+            foreach (var chunk in Chunks.Encode(history)) _transport.Send(g.Peer, chunk);
+        }
         // Connected but never said hello: the session would not know them, close them now.
         foreach (int peer in _connected.Where(p => _guests.All(g => g.Peer != p)).ToList()) _transport.Disconnect(peer);
-        return new LobbyResult(match, 0, _transport, _guests.ToDictionary(g => g.Peer, g => g.Seat));
+        return new LobbyResult(match, 0, _transport, _guests.ToDictionary(g => g.Peer, g => g.Seat))
+        {
+            Tokens = tokens, Resume = resume, Identity = _identity,
+            Names = _guests.ToDictionary(g => g.Seat, g => g.Name),
+        };
+    }
+
+    /// <summary>A random seat secret. Never 0, which a forged message would try first.</summary>
+    internal static ulong NewToken()
+    {
+        ulong token;
+        do token = BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(8)); while (token == 0);
+        return token;
     }
 
     private void OnHello(int peer, HelloMessage hello)
     {
         if (!_connected.Contains(peer) || _guests.Any(g => g.Peer == peer)) return;
-        string? reason =
-            hello.ProtocolVersion != _protocolVersion ? $"Version du protocole différente (hôte {_protocolVersion}, vous {hello.ProtocolVersion}). Mettez le jeu à jour."
-            : hello.SimBuild != _simBuild ? $"Version du jeu différente (hôte {_simBuild}, vous {hello.SimBuild}). Les deux joueurs doivent avoir la même version du jeu."
-            : hello.ContentFingerprint != _fingerprint ? $"Contenu du jeu différent (hôte {_fingerprint[..12]}, vous {Short(hello.ContentFingerprint)}). Les deux joueurs doivent avoir la même version du jeu."
-            : _guests.Count >= _maxGuests ? "La partie est complète."
-            : null;
+        string? reason = _identity.Mismatch(hello.ProtocolVersion, hello.ContentFingerprint, hello.SimBuild)
+            ?? (_guests.Count >= _maxGuests ? "La partie est complète." : null);
         string name = MessageLimits.TrimText(hello.Name, MessageLimits.MaxNameLength);
-        if (reason != null) Refuse(peer, name, reason);
-        else _guests.Add(new LobbyGuest(peer, NextFreeSeat(), name));
+        if (reason != null) { Refuse(peer, name, reason); return; }
+        _guests.Add(new LobbyGuest(peer, NextFreeSeat(), name));
+        if (_info != null) _transport.Send(peer, MessageCodec.Encode(new LobbyInfoMessage(_info)));
     }
 
     private void Refuse(int peer, string name, string reason)
@@ -96,7 +154,9 @@ public sealed class HostLobby
     private void OnLeft(int peer)
     {
         _connected.Remove(peer);
-        _guests.RemoveAll(g => g.Peer == peer);
+        // Seats stay 1..n in order of arrival, so a match built from the guest count always fits.
+        if (_guests.RemoveAll(g => g.Peer == peer) > 0)
+            for (int i = 0; i < _guests.Count; i++) _guests[i] = _guests[i] with { Seat = i + 1 };
     }
 
     private int NextFreeSeat()
@@ -105,6 +165,4 @@ public sealed class HostLobby
         while (_guests.Any(g => g.Seat == seat)) seat++;
         return seat;
     }
-
-    private static string Short(string s) => s.Length > 12 ? s[..12] : s;
 }

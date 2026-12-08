@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Kardashev.Net.Lobby;
 using Kardashev.Net.Protocol;
 using Kardashev.Net.Transport;
 using Kardashev.Sim.Commands;
@@ -17,6 +18,7 @@ public sealed partial class LockstepSession
     private readonly Dictionary<int, long> _lastHeardMs = new();
     private readonly Queue<long> _pingsSent = new();
     private long _lastPingMs = long.MinValue;
+    private bool _refused;
 
     /// <summary>Processes everything the transport received. Called by TryAdvance; call it while paused to keep relaying.</summary>
     public void Poll()
@@ -28,7 +30,7 @@ public sealed partial class LockstepSession
             switch (e.Kind)
             {
                 case TransportEventKind.Connected: OnLateConnection(e.Peer); break;
-                case TransportEventKind.Disconnected: OnPeerLost(e.Peer); break;
+                case TransportEventKind.Disconnected: OnPeerLost(e.Peer, cut: false); break;
                 case TransportEventKind.Data: OnData(e.Peer, e.Data); break;
             }
         }
@@ -36,9 +38,13 @@ public sealed partial class LockstepSession
         RaiseDesyncIfAny();
     }
 
+    /// <summary>Client: the host is gone but may come back (a drop, not a refusal): worth reconnecting with <see cref="ClientLobby.Rejoin"/>.</summary>
+    public bool CanRejoin => !IsHost && HostLost && !_refused;
+
     private void OnData(int peer, byte[] raw)
     {
         if (!IsHost && HostLost) return;
+        if (_newPeers.ContainsKey(peer)) { OnNewPeerData(peer, raw); return; }
         if (_seatByPeer.ContainsKey(peer)) _lastHeardMs[peer] = _clock();
         // Checked before decoding anything: nothing bigger is ever worth reading.
         if (raw.Length > MessageLimits.MaxMessageBytes)
@@ -59,6 +65,7 @@ public sealed partial class LockstepSession
                 break;
             case RejectMessage m when !IsHost && peer == Peers.Host:
                 DisconnectReason = MessageLimits.TrimText(m.Reason, MessageLimits.MaxReasonLength);
+                _refused = true;
                 break;
             case SeatLeftMessage m when !IsHost && m.Seat < _match.SeatCount:
                 _inputs.MarkLeft(m.Seat, m.FromTick);
@@ -70,8 +77,11 @@ public sealed partial class LockstepSession
             case PongMessage m when _pingsSent.Contains(m.SentMs):
                 _delay.AddRoundTrip(_clock() - m.SentMs);
                 break;
-            case HelloMessage when IsHost:
-                OnLateConnection(peer);
+            case DumpMessage m when Accepts(peer, m.Seat):
+                OnDumpHeader(peer, m);
+                break;
+            case ChunkMessage m when _seatByPeer.ContainsKey(peer):
+                OnDumpChunk(peer, m.Data);
                 break;
         }
     }
@@ -114,8 +124,8 @@ public sealed partial class LockstepSession
         else DisconnectReason = $"Déconnecté de l'hôte : {reason}";
         _transport!.Send(peer, MessageCodec.Encode(new RejectMessage(reason)));
         _transport.Disconnect(peer);
-        if (IsHost) OnPeerLost(peer);
-        else HostLost = true;
+        if (IsHost) OnPeerLost(peer, cut: true);
+        else { HostLost = true; _refused = true; }
     }
 
     private void Relay(int fromPeer, byte[] raw)
@@ -131,27 +141,20 @@ public sealed partial class LockstepSession
         foreach (int peer in _seatByPeer.Keys) _transport.Send(peer, raw);
     }
 
-    private void OnLateConnection(int peer)
+    private void OnPeerLost(int peer, bool cut)
     {
-        if (!IsHost || _seatByPeer.ContainsKey(peer)) return;
-        _transport!.Send(peer, MessageCodec.Encode(new RejectMessage("La partie a déjà commencé.")));
-        _transport.Disconnect(peer);
-    }
-
-    private void OnPeerLost(int peer)
-    {
+        _incomingDumps.Remove(peer);
         if (!IsHost)
         {
             _seatByPeer.Remove(peer);
             HostLost = true;
             return;
         }
+        _newPeers.Remove(peer);
         if (!_seatByPeer.Remove(peer, out int seat)) return;
         _lastHeardMs.Remove(peer);
-        // Every machine got this seat's inputs through us, so we know exactly where its stream ends.
-        int from = _inputs.NextMissing(seat);
-        _inputs.MarkLeft(seat, from);
-        Broadcast(MessageCodec.Encode(new SeatLeftMessage(seat, from)));
+        if (_config.HoldAbsentSeats && !cut) _absentSince[seat] = _clock();
+        else DropSeat(seat);
     }
 
     private void DropSilentPeers()
@@ -162,7 +165,13 @@ public sealed partial class LockstepSession
             if (!_lastHeardMs.TryGetValue(peer, out long heard)) _lastHeardMs[peer] = heard = now;
             if (now - heard <= _config.PeerTimeoutMs) continue;
             _transport!.Disconnect(peer);
-            OnPeerLost(peer);
+            OnPeerLost(peer, cut: false);
+        }
+        foreach (var (peer, since) in _newPeers.ToList())
+        {
+            if (now - since <= _config.NewPeerTimeoutMs) continue;
+            _newPeers.Remove(peer);
+            _transport!.Disconnect(peer);
         }
     }
 

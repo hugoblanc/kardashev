@@ -93,7 +93,7 @@ public sealed class TcpClientTransport : ITransport
 
     private TcpClientTransport(TcpClient client)
     {
-        _connection = new FramedConnection(client, Peers.Host, _events);
+        _connection = new FramedConnection(client, Peers.Host, _events, FramedConnection.MaxQueuedBytesFromHost);
         _events.Enqueue(new TransportEvent(TransportEventKind.Connected, Peers.Host, []));
         _connection.Start();
     }

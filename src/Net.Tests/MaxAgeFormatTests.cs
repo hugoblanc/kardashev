@@ -58,7 +58,7 @@ public class MaxAgeFormatTests
 
         var match = NetHarness.Match(seats: 2, players: 2);
         match = match with { Setup = match.Setup with { MaxAge = MatchSetup.MaxSupportedAge } };
-        var decoded = (StartMessage)MessageCodec.TryDecode(MessageCodec.Encode(new StartMessage(1, match)))!;
+        var decoded = (StartMessage)MessageCodec.TryDecode(MessageCodec.Encode(new StartMessage(1, match, 42)))!;
         Assert.Equal(MatchSetup.MaxSupportedAge, decoded.Match.Setup.MaxAge);
     }
 
@@ -75,7 +75,7 @@ public class MaxAgeFormatTests
         // HostLobby.Start validates its match: a forged message stands for a newer or hostile host.
         var match = NetHarness.Match(seats: 2, players: 2);
         match = match with { Setup = match.Setup with { MaxAge = UnplayableAge } };
-        hostTransport.Send(host.Guests[0].Peer, MessageCodec.Encode(new StartMessage(1, match)));
+        hostTransport.Send(host.Guests[0].Peer, MessageCodec.Encode(new StartMessage(1, match, 42)));
         NetHarness.Pump(net, () => { client.Poll(); return client.State != ClientLobbyState.WaitingForStart; });
 
         Assert.Equal(ClientLobbyState.Rejected, client.State);

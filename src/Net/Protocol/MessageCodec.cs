@@ -10,7 +10,11 @@ namespace Kardashev.Net.Protocol;
 public static class MessageCodec
 {
     /// <summary>Bump on any change of the encoding or of the lockstep rules.</summary>
-    public const int ProtocolVersion = 6;
+    /// <remarks>7: seat tokens in Start, reconnection (Rejoin, Resume, Chunk), lobby text, state dumps after a desync.</remarks>
+    public const int ProtocolVersion = 7;
+
+    /// <summary>Largest piece of a chunked payload: well under <see cref="MessageLimits.MaxMessageBytes"/>.</summary>
+    public const int ChunkBytes = 64 * 1024;
 
     private const int MaxBlobBytes = 16 * 1024 * 1024;
 
@@ -22,12 +26,17 @@ public static class MessageCodec
         {
             case HelloMessage m: w.Write((byte)MessageType.Hello); w.Write(m.ProtocolVersion); w.Write(m.ContentFingerprint); w.Write(m.SimBuild); w.Write(m.Name); break;
             case RejectMessage m: w.Write((byte)MessageType.Reject); w.Write(m.Reason); break;
-            case StartMessage m: w.Write((byte)MessageType.Start); w.Write((byte)m.Seat); WriteMatch(w, m.Match); break;
+            case StartMessage m: w.Write((byte)MessageType.Start); w.Write((byte)m.Seat); WriteMatch(w, m.Match); w.Write(m.Token); break;
             case InputMessage m: w.Write((byte)MessageType.Input); w.Write((byte)m.Seat); w.Write(m.Tick); w.Write(m.Commands.Length); w.Write(m.Commands); break;
             case HashMessage m: w.Write((byte)MessageType.Hash); w.Write((byte)m.Seat); w.Write(m.Tick); w.Write(m.Hash); break;
             case SeatLeftMessage m: w.Write((byte)MessageType.SeatLeft); w.Write((byte)m.Seat); w.Write(m.FromTick); break;
             case PingMessage m: w.Write((byte)MessageType.Ping); w.Write(m.SentMs); break;
             case PongMessage m: w.Write((byte)MessageType.Pong); w.Write(m.SentMs); break;
+            case RejoinMessage m: w.Write((byte)MessageType.Rejoin); w.Write(m.ProtocolVersion); w.Write(m.ContentFingerprint); w.Write(m.SimBuild); w.Write((byte)m.Seat); w.Write(m.Token); break;
+            case ResumeMessage m: w.Write((byte)MessageType.Resume); w.Write((byte)m.Seat); WriteMatch(w, m.Match); w.Write(m.Token); w.Write(m.HistoryBytes); break;
+            case ChunkMessage m: w.Write((byte)MessageType.Chunk); w.Write(m.Data.Length); w.Write(m.Data); break;
+            case LobbyInfoMessage m: w.Write((byte)MessageType.LobbyInfo); w.Write(m.Text); break;
+            case DumpMessage m: w.Write((byte)MessageType.Dump); w.Write((byte)m.Seat); w.Write(m.Tick); w.Write(m.TotalBytes); break;
             default: throw new ArgumentException($"Unknown message {message.GetType().Name}");
         }
         w.Flush();
@@ -49,12 +58,17 @@ public static class MessageCodec
         {
             MessageType.Hello => new HelloMessage(r.ReadInt32(), ReadText(r), ReadText(r), ReadText(r)),
             MessageType.Reject => new RejectMessage(ReadText(r)),
-            MessageType.Start => new StartMessage(r.ReadByte(), ReadMatch(r)),
+            MessageType.Start => new StartMessage(r.ReadByte(), ReadMatch(r), r.ReadUInt64()),
             MessageType.Input => new InputMessage(r.ReadByte(), r.ReadInt32(), ReadBlob(r)),
             MessageType.Hash => new HashMessage(r.ReadByte(), r.ReadInt32(), r.ReadUInt64()),
             MessageType.SeatLeft => new SeatLeftMessage(r.ReadByte(), r.ReadInt32()),
             MessageType.Ping => new PingMessage(r.ReadInt64()),
             MessageType.Pong => new PongMessage(r.ReadInt64()),
+            MessageType.Rejoin => new RejoinMessage(r.ReadInt32(), ReadText(r), ReadText(r), r.ReadByte(), r.ReadUInt64()),
+            MessageType.Resume => new ResumeMessage(r.ReadByte(), ReadMatch(r), r.ReadUInt64(), r.ReadInt32()),
+            MessageType.Chunk => new ChunkMessage(ReadBlob(r)),
+            MessageType.LobbyInfo => new LobbyInfoMessage(ReadText(r)),
+            MessageType.Dump => new DumpMessage(r.ReadByte(), r.ReadInt32(), r.ReadInt32()),
             _ => null,
         };
     }

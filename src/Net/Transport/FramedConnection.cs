@@ -20,6 +20,8 @@ internal sealed class FramedConnection
     // Received but not yet polled: a peer sending faster than the game reads is cut, not buffered forever.
     // Honest traffic stays under 200 KB/s: 4 MB is many seconds of a stalled game loop.
     internal const long MaxQueuedBytes = 4L * 1024 * 1024;
+    // A client only hears the host, which may send a whole match history at once on a reconnection.
+    internal const long MaxQueuedBytesFromHost = 96L * 1024 * 1024;
     // A peer that stops reading must not freeze the game thread on a full send buffer.
     private const int SendTimeoutMs = 5000;
     // After we close our side, how long the peer gets to close its own before we cut.
@@ -34,9 +36,11 @@ internal sealed class FramedConnection
     private readonly Thread _reader;
     private int _disconnected;
     private long _queuedBytes;
+    private readonly long _maxQueued;
 
-    public FramedConnection(TcpClient client, int peer, ConcurrentQueue<TransportEvent> events)
+    public FramedConnection(TcpClient client, int peer, ConcurrentQueue<TransportEvent> events, long maxQueued = MaxQueuedBytes)
     {
+        _maxQueued = maxQueued;
         _client = client;
         _client.NoDelay = true;
         _socket = client.Client;
@@ -105,7 +109,7 @@ internal sealed class FramedConnection
                 var data = new byte[length];
                 _stream.ReadExactly(data);
                 // Nothing a cut peer sends is worth keeping; it would also escape the queued bytes count.
-                if (Volatile.Read(ref _disconnected) != 0 || Interlocked.Add(ref _queuedBytes, length) > MaxQueuedBytes) break;
+                if (Volatile.Read(ref _disconnected) != 0 || Interlocked.Add(ref _queuedBytes, length) > _maxQueued) break;
                 _events.Enqueue(new TransportEvent(TransportEventKind.Data, _peer, data));
             }
         }
