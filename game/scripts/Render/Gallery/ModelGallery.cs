@@ -12,8 +12,10 @@ namespace Kardashev.Client.Render.Gallery;
 /// <item>key: game view at the real camera distance and pixel scale, the same in silhouette, a 3/4 close-up
 /// (blue and red side by side), then one cell per pose. With --anim, each pose at four instants of its cycle.</item>
 /// <item>all: every registered model in 3/4 close-up with its triangle count.</item>
-/// <item>lineup: every model side by side from the game camera, to compare sizes.</item>
+/// <item>lineup: every model side by side from the game camera, to compare sizes; rows wrap and the camera backs
+/// off only as far as needed to show them all.</item>
 /// </list>
+/// Models of the solar system (<see cref="StellarModels"/>) are shown over space under the space boards' light, as in a match.
 /// With --screenshot the clock is fixed (1/60 s per frame), so two runs give the same picture.
 /// </summary>
 public sealed partial class ModelGallery : Control
@@ -25,6 +27,7 @@ public sealed partial class ModelGallery : Control
     private readonly bool _anim;
     private readonly bool _fixedClock;
     private readonly List<Cell> _cells = new();
+    private Godot.Environment? _spaceEnvironment;
 
     private sealed class Cell
     {
@@ -73,6 +76,7 @@ public sealed partial class ModelGallery : Control
     private void BuildSheet(ModelSpec spec, Vector2 size)
     {
         var poses = PosesOf(spec);
+        bool space = StellarModels.Contains(spec.Key);
         float top = 34;
         Title($"{spec.Key}  -  {spec.Kind}  -  {Triangles(spec)} triangles  -  hauteur {spec.Height:0.00}  -  emprise {spec.Footprint}x{spec.Footprint}", new Vector2(12, 6));
         if (_anim)
@@ -83,21 +87,21 @@ public sealed partial class ModelGallery : Control
                 for (int i = 0; i < 4; i++)
                 {
                     var pose = poses[r];
-                    var cell = NewCell(new Rect2(i * w, top + r * h, w, h), $"{pose.Label}  t = {i}/4");
+                    var cell = NewCell(new Rect2(i * w, top + r * h, w, h), $"{pose.Label}  t = {i}/4", space: space);
                     AddPair(cell, spec, pose.State, pose.Period * i / 4f, single: true);
                     CloseUp(cell, spec, single: true);
                 }
             return;
         }
         float topH = (size.Y - top) * 0.5f, cw = size.X / 3;
-        var game = NewCell(new Rect2(0, top, cw, topH), "Vue de jeu, distance et taille réelles");
+        var game = NewCell(new Rect2(0, top, cw, topH), "Vue de jeu, distance et taille réelles", space: space);
         AddPair(game, spec, ModelState.Default, 0f, single: false, gameYaw: true);
         GameCamera(game, spec, topH);
         var shadow = NewCell(new Rect2(cw, top, cw, topH), "Silhouette à la distance de jeu", silhouette: true);
         AddPair(shadow, spec, ModelState.Default, 0f, single: false, gameYaw: true);
         GameCamera(shadow, spec, topH);
         Silhouette(shadow.Viewport);
-        var close = NewCell(new Rect2(2 * cw, top, cw, topH), "Gros plan 3/4, bleu et rouge");
+        var close = NewCell(new Rect2(2 * cw, top, cw, topH), "Gros plan 3/4, bleu et rouge", space: space);
         AddPair(close, spec, ModelState.Default, 0f, single: false);
         CloseUp(close, spec, single: false);
 
@@ -105,7 +109,7 @@ public sealed partial class ModelGallery : Control
         float bw = size.X / cols, bh = (size.Y - top - topH) / rowsB;
         for (int i = 0; i < n; i++)
         {
-            var cell = NewCell(new Rect2(i % cols * bw, top + topH + i / cols * bh, bw, bh), poses[i].Label);
+            var cell = NewCell(new Rect2(i % cols * bw, top + topH + i / cols * bh, bw, bh), poses[i].Label, space: space);
             AddPair(cell, spec, poses[i].State, poses[i].Period * 0.3f, single: true);
             CloseUp(cell, spec, single: true);
         }
@@ -114,12 +118,13 @@ public sealed partial class ModelGallery : Control
     private void BuildAll(Vector2 size)
     {
         var specs = ModelRegistry.All;
-        int cols = 6, rows = (specs.Count + cols - 1) / cols;
+        // Cells about as wide as they are high, whatever the number of models.
+        int cols = Mathf.Max(6, Mathf.CeilToInt(Mathf.Sqrt(specs.Count * size.X / size.Y))), rows = (specs.Count + cols - 1) / cols;
         float w = size.X / cols, h = size.Y / rows;
         for (int i = 0; i < specs.Count; i++)
         {
             var spec = specs[i];
-            var cell = NewCell(new Rect2(i % cols * w, i / cols * h, w, h), $"{spec.Key}  {Triangles(spec)} tri");
+            var cell = NewCell(new Rect2(i % cols * w, i / cols * h, w, h), $"{spec.Key}  {Triangles(spec)} tri", space: StellarModels.Contains(spec.Key));
             AddPair(cell, spec, ModelState.Default, 0f, single: false);
             CloseUp(cell, spec, single: false);
         }
@@ -127,40 +132,52 @@ public sealed partial class ModelGallery : Control
 
     private void BuildLineup(Vector2 size)
     {
-        var cell = NewCell(new Rect2(0, 0, size.X, size.Y), "Toutes les tailles, caméra de jeu (distance 24), une case = un carreau");
-        // Buildings in rows about 26 tiles wide, then units and resources in front: all fits at the real distance.
-        const float rowWidth = 26f, left = -13f;
-        float x = left, z = -7f;
+        var cell = NewCell(new Rect2(0, 0, size.X, size.Y), "");
+        // Buildings in rows about 34 tiles wide, then units in rows of the same width (blue, red behind): every model
+        // keeps its real size, and the camera of the game backs off only as far as needed to see them all.
+        const float rowWidth = 34f, left = -17f, unitStep = 3.5f;
+        float x = left, z = -7f, rowDepth = 0f;
         foreach (var spec in ModelRegistry.All.Where(s => s.Kind == ModelKind.Building))
         {
-            if (x + spec.Footprint > left + rowWidth) { x = left; z += 5f; }
-            Place(cell, spec, 0, new Vector3(x + Mathf.Floor(spec.Footprint / 2f), 0, z), 0f, ModelState.Default);
+            if (x + spec.Footprint > left + rowWidth) { x = left; z += rowDepth + 1f; rowDepth = 0f; }
+            Place(cell, spec, 0, new Vector3(x + Mathf.Floor(spec.Footprint / 2f), 0, z + Mathf.Floor(spec.Footprint / 2f)), 0f, ModelState.Default);
             x += spec.Footprint + 1;
+            rowDepth = Mathf.Max(rowDepth, spec.Footprint);
         }
+        z += rowDepth + 1.5f;
         float ux = left + 1.5f;
         foreach (var spec in ModelRegistry.All.Where(s => s.Kind != ModelKind.Building))
         {
-            Place(cell, spec, 0, new Vector3(ux, 0, z + 4f), -0.6f, ModelState.Default);
-            Place(cell, spec, 1, new Vector3(ux, 0, z + 5.5f), -0.6f, ModelState.Default);
-            ux += 3.5f;
+            if (ux > left + rowWidth) { ux = left + 1.5f; z += 3.5f; }
+            Place(cell, spec, 0, new Vector3(ux, 0, z), -0.6f, ModelState.Default);
+            Place(cell, spec, 1, new Vector3(ux, 0, z + 1.5f), -0.6f, ModelState.Default);
+            ux += unitStep;
         }
+        // Seen from the game camera at distance d (pitch 55°, field 40°), the ground spans from 0.6 d beyond the point
+        // aimed at to 0.35 d before it: aim so the last row sits at the bottom edge, and back off until the first fits.
+        const float top = -11f, far = 0.596f, near = 0.354f;
+        float bottom = z + 3f;
+        float distance = Mathf.Max(GameDistance, (bottom - top) / (far + near) * 1.04f);
+        float aim = bottom - near * distance;
         var cam = new Camera3D { Fov = GameFov, Current = true };
         cell.Viewport.AddChild(cam);
         float pitch = Mathf.DegToRad(GamePitch);
-        cam.Position = new Vector3(0, Mathf.Sin(pitch) * GameDistance, (z - 4f) / 2f + Mathf.Cos(pitch) * GameDistance);
+        cam.Position = new Vector3(0, Mathf.Sin(pitch) * distance, aim + Mathf.Cos(pitch) * distance);
         cam.RotationDegrees = new Vector3(-GamePitch, 0, 0);
+        Title($"Toutes les tailles, caméra de jeu (distance {distance:0}), une case = un carreau", new Vector2(12, 6));
     }
 
     // Cells ----------------------------------------------------------------------------------------
 
-    private Cell NewCell(Rect2 rect, string label, bool silhouette = false)
+    private Cell NewCell(Rect2 rect, string label, bool silhouette = false, bool space = false)
     {
         var container = new SubViewportContainer { Position = rect.Position + Vector2.One * 2, Size = rect.Size - Vector2.One * 4, Stretch = true };
         AddChild(container);
         var vp = new SubViewport { OwnWorld3D = true, Msaa3D = Viewport.Msaa.Msaa4X, Size = (Vector2I)container.Size };
         container.AddChild(vp);
         SceneLighting.AddTo(vp);
-        vp.AddChild(Ground(silhouette));
+        if (space && !silhouette) vp.GetChildren().OfType<WorldEnvironment>().First().Environment = _spaceEnvironment ??= SpaceBoard.Environment();
+        vp.AddChild(Ground(silhouette, space));
         var text = new Label { Text = label, Position = rect.Position + new Vector2(10, 6) };
         text.AddThemeColorOverride("font_color", new Color(1, 1, 1, 0.92f));
         text.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.8f));
@@ -231,7 +248,7 @@ public sealed partial class ModelGallery : Control
 
     private static Aabb? Bounds(Node node, Aabb? acc)
     {
-        if (node is Node3D { Visible: false }) return acc;
+        if (node is Node3D { Visible: false } || node.IsInGroup(StellarModels.NoFraming)) return acc;
         if (node is MeshInstance3D { Mesh: { } mesh } mi)
         {
             var world = mi.GlobalTransform * mesh.GetAabb();
@@ -261,12 +278,29 @@ public sealed partial class ModelGallery : Control
         foreach (var c in node.GetChildren()) Silhouette(c);
     }
 
-    private static MeshInstance3D Ground(bool plain)
+    /// <summary>
+    /// The 1-tile grid on grass, plain white for silhouettes, or for space the near-black of the space boards with the
+    /// same faint grid (a stronger line every ten tiles, as on the boards) and no shadow, as in a match.
+    /// </summary>
+    private static MeshInstance3D Ground(bool plain, bool space)
     {
         var shader = new Shader
         {
             Code = plain
                 ? "shader_type spatial; render_mode unshaded; void fragment() { ALBEDO = vec3(0.86, 0.87, 0.85); }"
+                : space
+                ? """
+                  shader_type spatial;
+                  render_mode unshaded, cull_disabled, shadows_disabled;
+                  varying vec3 world;
+                  void vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+                  void fragment() {
+                      vec2 g = abs(fract(world.xz) - 0.5);
+                      vec2 g10 = abs(fract(world.xz / 10.0) - 0.5);
+                      float line = step(0.485, max(g.x, g.y)) * 0.35 + step(0.4985, max(g10.x, g10.y));
+                      ALBEDO = mix(vec3(0.018, 0.024, 0.045), vec3(0.16, 0.24, 0.38), min(line, 1.0));
+                  }
+                  """
                 : """
                   shader_type spatial;
                   render_mode cull_disabled;

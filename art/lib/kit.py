@@ -293,6 +293,16 @@ class Kit:
         self.parts.append((obj, bone, group))
         return obj
 
+    def scale(self, factor, about=(0, 0, 0)):
+        """Agrandit toutes les pièces déjà posées et leurs pivots autour du point about (une unité volante grossit
+        autour de sa hauteur de vol, sans monter ni descendre). Modèles sans squelette seulement."""
+        assert self.armature is None, "Kit.scale : modèle sans squelette seulement"
+        m = Matrix.Translation(Vector(about)) @ Matrix.Scale(factor, 4) @ Matrix.Translation(-Vector(about))
+        for obj, _, _ in self.parts:
+            obj.data.transform(m)
+        for group, p in self.pivots.items():
+            self.pivots[group] = m @ p
+
     def pivot(self, group, point):
         """Origine d'un groupe (centre d'une roue, axe d'une pale) : Godot le fait tourner autour de ce point."""
         self.pivots[group] = Vector(point)

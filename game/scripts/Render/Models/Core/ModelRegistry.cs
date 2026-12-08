@@ -32,6 +32,10 @@ public static class ModelRegistry
         OrbitModels.Torpedo, OrbitModels.Platform,
         // Premier Pétale (forme provisoire, lot 6c)
         PetalModel.Spec,
+        // Système solaire, âge 3 (lot 9)
+        StellarForgeModel.Spec, SwarmSegmentModel.Spec, StellarYardModel.Spec, ScoopStationModel.Spec, ComputeSubstrateModel.Spec,
+        BeamLanceModel.Spec, GreatBeamModel.Spec,
+        ConstructionSwarmModel.Spec, CorvetteModel.Spec, DroneSwarmModel.Spec, StellarFrigateModel.Spec, SolarSailModel.Spec, TugModel.Spec,
     ];
 
     private static readonly Dictionary<string, ModelSpec> ByKey = All.ToDictionary(s => s.Key);
