@@ -78,17 +78,37 @@ Parties de bots depuis le départ orbite, âge maximal 2, 4 parties de 60 minute
 | Affrontement | Avant le lot | Après le lot |
 | --- | --- | --- |
 | Facile contre Facile | 3 nulles sur 3 (45 min) | 4 victoires par le Pétale sur 4, en 23 min |
-| Normal contre Normal | non mesuré | 2 par le Pétale (28 min), 2 par conquête (54 et 59 min) |
-| Difficile contre Difficile | 4 nulles sur 4 | 3 conquêtes (32 à 35 min), 1 nulle |
-| Facile contre Difficile | non mesuré | 4 conquêtes par Difficile (23 à 35 min) |
+| Normal contre Normal | non mesuré | 2 par le Pétale (28 min), 2 par conquête (30 et 42 min) |
+| Difficile contre Difficile | 4 nulles sur 4 | 3 conquêtes (27 à 46 min), 1 nulle |
+| Facile contre Difficile | non mesuré | 4 conquêtes par Difficile (23 à 35 min, avant la fusion du lot 6b) |
+
+Mesures faites après la fusion des lots 5b et 6b dans la branche.
 
 Sur 6 parties Facile contre Facile mesurées avant la fusion de `main`, les 6 se terminent par le Pétale en 23 à 28 minutes.
 Le siège 1 gagne toutes les parties Normal et Difficile : à vérifier par l'agent des bots, la carte et les emplacements étant symétriques.
 
-Tests : `dotnet test Kardashev.slnx` donne 63 sur 63 en réseau et 318 réussis sur 323 en simulation, dont 2 ignorés et 3 échecs.
+Tests : `dotnet test Kardashev.slnx` donne 63 sur 63 en réseau et 336 réussis sur 341 en simulation, dont 2 ignorés et 3 échecs.
 Les 3 échecs sont les `SkirmishBotTests` d'orbite déjà rouges dans `main`, confiés à l'agent des bots ; ils étaient 5 avant le lot.
-Nouveaux tests : `PetalTests` (7) et `Age2TechsTests` (13).
-Self-test du client : 209 sur 209 en 1600x900 et en 1280x720 ; `--theatre orbit-test` : 31 sur 31, dont 6 contrôles du Pétale et deux captures (`-petale-chantier`, `-petale-adverse`).
+Nouveaux tests : `PetalTests` (8) et `Age2TechsTests` (13).
+Self-test du client : 215 sur 215 en 1600x900 et en 1280x720 ; `--theatre orbit-test` : 31 sur 31, dont 6 contrôles du Pétale et deux captures (`-petale-chantier`, `-petale-adverse`).
+
+## Revue adverse
+
+Le rapport est dans `_sessions/2026-12-07-rts-futuriste-mvp/revue-lot6c.md` : aucun constat bloquant, trois importants.
+
+Corrigés :
+- le brouillard montrait quatre cases autour d'un Pétale ennemi, donc la flotte qui le garde : il ne montre plus que le Pétale ;
+- la branche était en retard sur `main` (lot 6b) : fusionnée, tests et self-tests repassés ;
+- une grève qui met le décompte en pause a son test ;
+- `UpdatePetals` ne parcourt plus toutes les entités à chaque tick tant que l'emplacement est vide ;
+- le Pétale adverse sonne l'alerte du Projet planétaire ;
+- le texte du Calcul réversible dit « -100 % d'émissions » au lieu de « sans émission », puisque le pourcentage s'ajoute aux modificateurs nationaux ;
+- un commentaire faux dans `PetalModule`, et une ligne dans `plan-technique-age2.md` sur les écarts au design.
+
+Écartés ou laissés à d'autres :
+- les améliorations d'âge 2 vues comme gratuites par les bots : corrigé par l'agent des bots dans le lot 7c (évaluation sur les sept stocks), d'où l'interdiction provisoire dans `Age2EconomyBotTests` seulement ;
+- l'infobulle de l'Étoile captive qui ignore son bonus de MW, l'égalité de deux décomptes au même tick et l'écran de fin d'une victoire par le Pétale dans le client : non testés, notés plus bas ;
+- les « 4 minutes » écrites en dur dans le texte du bâtiment : les textes du client sont statiques, à revoir si la durée change.
 
 ## Décisions prises dans ce lot
 
@@ -104,4 +124,6 @@ Self-test du client : 209 sur 209 en 1600x900 et en 1280x720 ; `--theatre orbit-
 - Le guide « Prochaine étape » ne parle pas encore du Pétale une fois l'orbite ouverte.
 - Le modèle définitif du Pétale attend le go d'Hugo (lot 9).
 - Le carré central de L1 se dessine presque opaque sur le plateau spatial (`SpaceBoard.Site`, lot 3), alors qu'il est voulu discret.
-- L'équilibrage du prix et du décompte sera à reprendre avec les bots du lot 7c.
+- L'équilibrage du prix et du décompte sera à reprendre avec les bots du lot 7c ; dans les mesures, aucun bot n'a encore détruit un Pétale adverse.
+- L'infobulle de l'Étoile captive n'affiche pas ses MW améliorés (`Simulation.BuildingEnergy` ignore `BuildingOutput`).
+- Aucun contrôle du client ne joue une partie jusqu'à une victoire par le Pétale (écran de fin, frise).
