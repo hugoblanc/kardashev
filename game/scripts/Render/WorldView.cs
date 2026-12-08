@@ -139,6 +139,7 @@ public sealed partial class WorldView : Node3D
         foreach (var e in _sim.Entities)
         {
             if (!e.Alive || e.Kind != EntityKind.Unit || e.Order != OrderKind.Gather) continue;
+            if (!Fog.CanSee(e)) continue;  // a fading tree must not give away a worker hidden in the fog
             if (_sim.Get(e.TargetId) is not { Kind: EntityKind.ResourceNode } node) continue;
             var d = e.Position - node.Position;
             if (d.Y < Kardashev.Sim.Math.Fix.Zero && d.LengthSquared() < Kardashev.Sim.Math.Fix.FromInt(4)) _screens.Add(node.Id);

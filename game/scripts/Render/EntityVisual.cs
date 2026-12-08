@@ -109,7 +109,7 @@ public sealed class EntityVisual
         return m;
     }
 
-    public void Update(Simulation sim, MatchDriver driver, Entity e, float dt, float time, bool screening = false)
+    public void Update(Simulation sim, MatchDriver driver, Entity e, float dt, float time, bool screening)
     {
         var s = ModelState.Default;
         s.Time = time;
@@ -123,7 +123,11 @@ public sealed class EntityVisual
             default: s.Progress = Mathf.Clamp((float)e.Amount / sim.NodeDef(e).Amount, 0f, 1f); break;
         }
         _model.Update(s);
+        _last = s;
     }
+
+    /// <summary>The last state shown, so the remains keep their pose, construction stage and upgrades.</summary>
+    private ModelState _last = ModelState.Default;
 
     private static int MaxHp(Simulation sim, Entity e) => e.Kind switch
     {
@@ -217,7 +221,7 @@ public sealed class EntityVisual
     {
         _ring.Visible = false;
         if (_scaffold != null) _scaffold.Visible = false;
-        _model.Update(ModelState.Default with { Health = 0.05f, Dt = 0f });
+        _model.Update(_last with { Health = 0.05f, Dt = 0f, Speed = 0f });
     }
 
     /// <summary>Point where shots leave and hit.</summary>

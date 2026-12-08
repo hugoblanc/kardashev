@@ -79,6 +79,19 @@ Les 40 appels de dessin de plus viennent des groupes d'améliorations visibles e
 
 - Les 3 nœuds `Node3D` signalés comme fuités à la sortie de Godot existent déjà sur `main` (vérifié sur la base de fusion) : ce n'est pas cette branche.
 
+## Revue adverse
+
+Un sous-agent a relu la branche (rapport dans le dossier de session, `revue-animations.md`) : rien de bloquant.
+Corrigé :
+
+- la dépouille repart du dernier état affiché, et non d'un état par défaut : un chantier détruit ne grandit plus d'un coup, une tourelle garde son angle, les améliorations restent ;
+- l'estompage d'un arbre ignore les ouvriers dans le brouillard, sinon il trahirait un ennemi caché ;
+- le complexe industriel montre ses améliorations même en grève ;
+- `--perf` lit ses arguments une seule fois.
+
+Écarté : quelques factorisations de style (motif « dernier enfant » après `ModelKit.Smoke`, double recherche de spec), sans effet sur le comportement.
+Signalé mais antérieur à la branche : un bâtiment ennemi détruit hors de vue joue quand même sa destruction, puisque son dernier état vu reste affiché.
+
 ## Ce qui reste
 
 - Les dépouilles ne sont vues qu'en planche et par fragments en partie : les matchs automatiques montrent peu de morts groupées à l'écran au bon moment.

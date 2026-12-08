@@ -52,10 +52,11 @@ public sealed class FactoryModel : GlbModel
     public override void Animate(in ModelState s)
     {
         ModelKit.Grow(Root, s);
+        var marks = ShowUpgrades(s);
         bool running = s.Complete && !s.OnStrike;
         bool producing = running && s.Producing;
         foreach (var p in _smoke) p.Emitting = running;
-        _exhaust.Emitting = running && ShowUpgrades(s).HasFlag(UpgradeMarks.Predatory);
+        _exhaust.Emitting = running && marks.HasFlag(UpgradeMarks.Predatory);
 
         _open = Mathf.MoveToward(_open, producing ? 1f : 0f, s.Dt * 1.2f);
         if (_door != null) _door.Scale = new Vector3(1f, 1f - 0.88f * Mathf.SmoothStep(0f, 1f, _open), 1f);
