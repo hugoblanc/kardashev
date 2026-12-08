@@ -27,7 +27,7 @@ public class ArrivalShieldTests
     {
         var pad = sim.Place(0, GameContent.LaunchPadKey);
         var module = sim.Content.Units["station_module"];
-        sim.Give(0, 0, 5000, 5000);
+        sim.Give(0, Each(5000));
         sim.RunCollect(2, Command.Delete(0, [Dock(sim, 0).Id]));
         sim.RunCollect(module.TrainTicks + Seconds(2), Command.Train(0, pad.Id, module.Index));
         return Dock(sim, 0);
@@ -36,7 +36,7 @@ public class ArrivalShieldTests
     private static Entity CapsuleSite(Simulation sim)
     {
         var capsule = sim.Content.Units["return_capsule"];
-        sim.Give(0, 0, 5000, 5000);
+        sim.Give(0, Each(5000));
         sim.RunCollect(2, Command.Delete(0, [sim.Hq(0).Id]));
         sim.RunCollect(capsule.TrainTicks + Seconds(2), Command.Train(0, Dock(sim, 0).Id, capsule.Index));
         return sim.Entities.Single(e => e.Alive && e.Owner == 0 && e.Theatre == Simulation.Ground && e.Kind == EntityKind.Building);
@@ -130,7 +130,7 @@ public class ArrivalShieldTests
         var sim = Orbit();
         int orbit = sim.TheatreIndex(GameContent.OrbitTheatre);
         var frigate = sim.Content.Units["frigate"];
-        sim.Give(1, 0, 5000, 5000);
+        sim.Give(1, Each(5000));
         sim.RunCollect(frigate.TrainTicks + Seconds(1), Command.Train(1, Dock(sim, 1).Id, frigate.Index));
         var ship = sim.Entities.Single(e => e.Alive && e.Owner == 1 && e.Theatre == orbit && e.DefIndex == frigate.Index && e.Kind == EntityKind.Unit);
         var dock = ModuleDock(sim);
