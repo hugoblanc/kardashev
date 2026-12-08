@@ -79,10 +79,8 @@ public static class SystemsInfo
     public static string Missing(PlayerState p, Cost cost)
     {
         var parts = new List<string>();
-        int food = cost.Food - p.Food.ToIntFloor(), mat = cost.Materials - p.Materials.ToIntFloor(), cr = cost.Credits - p.Credits.ToIntFloor();
-        if (food > 0) parts.Add($"{Texts.Count(food)} nourriture");
-        if (mat > 0) parts.Add($"{Texts.Count(mat)} matériaux");
-        if (cr > 0) parts.Add($"{Texts.Count(cr)} crédits");
+        foreach (var k in Cost.Kinds)
+            if (cost[k] - p.Get(k).ToIntFloor() is > 0 and var lacking) parts.Add($"{Texts.Count(lacking)} {StockStyle.Lower(k)}");
         return parts.Count == 0 ? "" : "il manque " + string.Join(", ", parts);
     }
 

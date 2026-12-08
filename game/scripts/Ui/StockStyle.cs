@@ -1,0 +1,53 @@
+using System.Linq;
+using Godot;
+using Kardashev.Sim.Content;
+
+namespace Kardashev.Client.Ui;
+
+/// <summary>Name and colour of each stock, the same in the top bar, the cost lines and the tooltips.</summary>
+public static class StockStyle
+{
+    public static readonly Color Compute = new(0.45f, 0.85f, 0.95f);
+    public static readonly Color AdvancedMaterials = new(0.75f, 0.70f, 0.95f);
+    public static readonly Color OrbitalMass = new(0.55f, 0.70f, 1.00f);
+    public static readonly Color Helium3 = new(0.95f, 0.55f, 0.80f);
+
+    /// <summary>Label of the top bar: "Nourriture", "Hélium-3".</summary>
+    public static string Title(ResourceKind k) => k switch
+    {
+        ResourceKind.Food => "Nourriture",
+        ResourceKind.Materials => "Matériaux",
+        ResourceKind.Credits => "Crédits",
+        ResourceKind.Compute => "Calcul",
+        ResourceKind.AdvancedMaterials => "Mat. avancés",
+        ResourceKind.OrbitalMass => "Masse orbitale",
+        _ => "Hélium-3",
+    };
+
+    /// <summary>Name inside a sentence or a cost: "250 matériaux avancés".</summary>
+    public static string Lower(ResourceKind k) => k switch
+    {
+        ResourceKind.Food => "nourriture",
+        ResourceKind.Materials => "matériaux",
+        ResourceKind.Credits => "crédits",
+        ResourceKind.Compute => "calcul",
+        ResourceKind.AdvancedMaterials => "matériaux avancés",
+        ResourceKind.OrbitalMass => "masse orbitale",
+        _ => "hélium-3",
+    };
+
+    public static Color Color(ResourceKind k) => k switch
+    {
+        ResourceKind.Food => UiTheme.Food,
+        ResourceKind.Materials => UiTheme.Materials,
+        ResourceKind.Credits => UiTheme.Credits,
+        ResourceKind.Compute => Compute,
+        ResourceKind.AdvancedMaterials => AdvancedMaterials,
+        ResourceKind.OrbitalMass => OrbitalMass,
+        _ => Helium3,
+    };
+
+    /// <summary>"120 matériaux et 60 calcul" for a flow, "" when none.</summary>
+    public static string Flow(Cost c) =>
+        string.Join(" et ", Cost.Kinds.Where(k => c[k] > 0).Select(k => $"{Texts.Count(c[k])} {Lower(k)}"));
+}

@@ -395,7 +395,7 @@ public sealed partial class Hud
         var sb = new StringBuilder();
         sb.Append("Projet planétaire   (touche ").Append(CommandGrid.Label(slot)).Append(")\n");
         sb.Append(SystemsInfo.ProjectOpensOrbit(_sim)
-            ? $"Le pays passe au type I de Kardashev au bout de {SystemsInfo.Duration(_sim.Content.Rules.PlanetaryTicks)} : l'orbite s'ouvre, avec un Dock orbital, deux Cargos et {_sim.Content.OrbitArrivalMaterials} matériaux.\n"
+            ? $"Le pays passe au type I de Kardashev au bout de {SystemsInfo.Duration(_sim.Content.Rules.PlanetaryTicks)} : l'orbite s'ouvre, avec un Dock orbital, {_sim.Content.OrbitArrivalCargos} Cargos et un stock de départ ({Texts.CostText(_sim.Content.OrbitArrivalStock)}).\n"
             : $"Victoire : le pays passe au type I de Kardashev au bout de {SystemsInfo.Duration(_sim.Content.Rules.PlanetaryTicks)}.\n");
         foreach (var item in SystemsInfo.PlanetaryChecklist(_sim, _player))
             sb.Append(item.Done ? "  ✓ " : "  ✗ ").Append(item.Label).Append(item.Done || item.Progress.Length == 0 ? "" : $"   ({item.Progress})").Append('\n');

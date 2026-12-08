@@ -111,6 +111,7 @@ public sealed partial class Simulation
         int delta = BuildingEnergy(p.Index, d);
         if (delta < 0) { grid.EnergyConsumed -= delta; return; }
         if (b.IsOnStrike(Tick)) return;
+        delta = FuelledEnergy(p, d, delta);
         switch (d.Source)
         {
             case EnergySource.Fossil: grid.EnergyFossil += delta; break;

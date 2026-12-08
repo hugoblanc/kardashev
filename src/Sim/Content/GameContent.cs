@@ -124,6 +124,7 @@ public sealed partial class GameContent
         AddAge1Systems(c);
         // Last, so that every age 1 definition keeps its index.
         AddAge2Orbit(c);
+        AddAge2Economy(c);
         return c;
     }
 }

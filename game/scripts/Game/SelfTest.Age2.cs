@@ -139,9 +139,12 @@ public sealed partial class SelfTest
               $"orbite perdue : son onglet reste ouvert, le guide mène au retour ({Hud.GuideShown?.Text})");
         In.Select(Own(e => e.Theatre == earth && e.Kind == EntityKind.Unit).Select(e => e.Id));
         await Frames(3);
+        Key(CommandGrid.PhysicalKeys[CommandGrid.Slots - 1]);
+        await Frames(3);
         var pad = Slot(CommandGrid.SlotOf[GameContent.LaunchPadKey]);
-        Check(pad != null && pad.CurrentTooltip.StartsWith(Sim.Content.Buildings[GameContent.LaunchPadKey].Name), $"ouvrier : le Pas de tir est dans la grille, touche {CommandGrid.Label(CommandGrid.SlotOf[GameContent.LaunchPadKey])}");
+        Check(pad != null && pad.CurrentTooltip.StartsWith(Sim.Content.Buildings[GameContent.LaunchPadKey].Name), "ouvrier : le Pas de tir est sur la page des bâtiments de l'âge 2");
         Save(Shot("age2-orbite-perdue"));
+        Key(CommandGrid.PhysicalKeys[CommandGrid.Slots - 1]);
 
         // The end of an age 2 match: the opponent loses its Dock, then its Earth.
         var foeDock = Sim.Entities.First(e => e.Alive && e.Owner == foe && e.Theatre == orbit && e.Kind == EntityKind.Building);

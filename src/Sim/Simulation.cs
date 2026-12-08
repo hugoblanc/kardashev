@@ -148,6 +148,7 @@ public sealed partial class Simulation
 
     public bool MeetsRequirements(int player, BuildingDef def)
     {
+        if (def.Age > _players[player].Age) return false;
         foreach (var req in def.RequiresBuildings)
             if (!HasCompletedBuilding(player, req)) return false;
         return def.RequiresTech == null || HasTech(player, def.RequiresTech);

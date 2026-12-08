@@ -73,6 +73,5 @@ public sealed partial class PlayerState
     internal Fix Scale(Stat stat, Fix value) => value * Percent(stat) / 100;
     internal int Scale(Stat stat, int value) => value * Percent(stat) / 100;
 
-    internal Cost Scale(Stat stat, Cost cost) =>
-        new(Scale(stat, cost.Food), Scale(stat, cost.Materials), Scale(stat, cost.Credits));
+    internal Cost Scale(Stat stat, Cost cost) => cost.Percent(Percent(stat));
 }

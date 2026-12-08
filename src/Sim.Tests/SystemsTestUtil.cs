@@ -32,6 +32,12 @@ internal static class SystemsTestUtil
         p.Credits += Fix.FromInt(credits);
     }
 
+    /// <summary>Adds <paramref name="stock"/> to the player's stocks, age 2 ones included.</summary>
+    public static void Give(this Simulation sim, int player, Content.Cost stock) => sim.Players[player].Refund(stock);
+
+    /// <summary>The same amount of every stock, age 2 ones included.</summary>
+    public static Content.Cost Each(int amount) => new(amount, amount, amount, amount, amount, amount, amount);
+
     public static void GrantTech(this Simulation sim, int player, string key) =>
         sim.Players[player].TechTicks[sim.Content.Techs.IndexOf(key)] = sim.Tick;
 

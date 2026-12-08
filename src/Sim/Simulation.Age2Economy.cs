@@ -1,0 +1,69 @@
+using Kardashev.Sim.Content;
+using Kardashev.Sim.Entities;
+using Kardashev.Sim.Math;
+
+namespace Kardashev.Sim;
+
+/// <summary>
+/// The age 2 economy (design-age2-planetaire.md, section 1; plan-technique-age2.md, lot 6a): buildings that turn
+/// stocks into other stocks (Nanofabrique, Pas de tir, Datacité), plants that burn a fuel (Étoile captive and its
+/// helium-3), and the Thermal load, the waste heat of the ground grid that warms the shared Climate.
+/// </summary>
+public sealed partial class Simulation
+{
+    private const int TicksPerMinute = 60 * TicksPerSecond;
+
+    /// <summary>
+    /// One tick of a converter or a fuelled plant. A converter works at the pace of its map's grid; a plant burns
+    /// at full pace, since it is what feeds the grid. Without every input in stock, nothing is used nor made.
+    /// </summary>
+    private void RunConversion(Entity b, BuildingDef def, PlayerState p)
+    {
+        var pace = def.EnergyDelta > 0 ? Fix.One : p.EconomyIn(b.Theatre).EnergyRatio;
+        if (!HasInputs(p, def, pace)) return;
+        foreach (var kind in Cost.Kinds)
+        {
+            if (def.ConsumesPerMinute[kind] != 0) p.AddResource(kind, -PerTick(def.ConsumesPerMinute[kind], pace));
+            if (def.ProducesPerMinute[kind] != 0) p.AddResource(kind, PerTick(def.ProducesPerMinute[kind], pace));
+        }
+    }
+
+    private static bool HasInputs(PlayerState p, BuildingDef def, Fix pace)
+    {
+        foreach (var kind in Cost.Kinds)
+            if (def.ConsumesPerMinute[kind] != 0 && p.Get(kind) < PerTick(def.ConsumesPerMinute[kind], pace)) return false;
+        return true;
+    }
+
+    private static Fix PerTick(int perMinute, Fix pace) => Fix.Ratio(perMinute, TicksPerMinute) * pace;
+
+    private static bool IsConverter(BuildingDef def) => def.ConsumesPerMinute != Cost.None || def.ProducesPerMinute != Cost.None;
+
+    /// <summary>MW of a plant this tick: without its fuel in stock, only <see cref="BuildingDef.UnfueledEnergyPercent"/> of it.</summary>
+    private static int FuelledEnergy(PlayerState p, BuildingDef def, int mw) =>
+        def.ConsumesPerMinute == Cost.None || HasInputs(p, def, Fix.One) ? mw : mw * def.UnfueledEnergyPercent / 100;
+
+    /// <summary>
+    /// Waste heat of the player's ground grid, in thousandths of a degree per minute: each full 100 MW produced on the
+    /// Earth adds <see cref="GameContent.ThermalLoadMilliDegPer100Mw"/>. Only from age 2, when power stops being
+    /// scarce; what is produced in orbit does not heat the Earth.
+    /// </summary>
+    public int ThermalLoad(int player)
+    {
+        var p = _players[player];
+        if (p.Age < 2 || p.Defeated) return 0;
+        return p.EconomyIn(Ground).EnergyProduced / 100 * Content.ThermalLoadMilliDegPer100Mw;
+    }
+
+    private void AddThermalLoad()
+    {
+        foreach (var p in _players)
+        {
+            int milli = ThermalLoad(p.Index);
+            if (milli <= 0) continue;
+            long nano = (long)milli * 1_000_000 / TicksPerMinute;
+            ClimateNanoDeg += nano;
+            p.EmittedNanoDeg += nano;
+        }
+    }
+}

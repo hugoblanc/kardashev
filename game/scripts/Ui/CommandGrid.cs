@@ -48,11 +48,11 @@ public static class CommandGrid
         ["business"] = 6, ["barracks"] = 7, ["factory"] = 8, ["spaceport"] = 9, ["hq"] = 10,
         ["worker"] = 0, ["infantry"] = 0, ["tank"] = 0, ["drone"] = 1, ["artillery"] = 2,
         // Orbit (lot 3): the build menu shows only the buildings of the map shown, so the Dock takes the first slot of
-        // the Cargo's menu, where the eye starts. The returns to a lost map (lot 4): the Pas de tir, shown once the
-        // Project is done, takes the last free slot of the worker (H at slot 11 selects the headquarters), the Module
-        // is its only production, the Capsule follows the Dock's three ships.
-        ["orbital_dock"] = 0, ["cargo"] = 0, ["fighter"] = 1, ["frigate"] = 2,
-        ["launch_pad"] = 17, ["station_module"] = 0, ["return_capsule"] = 3,
+        // the Cargo's menu, where the eye starts. Returns to a lost map (lot 4): the Module is the Pas de tir's only
+        // production, the Capsule follows the Dock's three ships.
+        ["orbital_dock"] = 0, ["cargo"] = 0, ["fighter"] = 1, ["frigate"] = 2, ["station_module"] = 0, ["return_capsule"] = 3,
+        // Age 2 on the Earth (lot 6a): a second build page, opened from the last slot (Hud.Age2Stocks.cs).
+        ["launch_pad"] = 0, ["nanofactory"] = 1, ["datacity"] = 2, ["captive_star"] = 3,
     };
 
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>

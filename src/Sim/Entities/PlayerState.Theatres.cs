@@ -49,6 +49,9 @@ public sealed partial class PlayerState
     /// <summary>The Planetary project was completed: in a match beyond age 1 it opened the orbit and is never run again.</summary>
     public bool PlanetaryDone { get; internal set; }
 
+    /// <summary>The player's age: 2 once its Planetary project is done, which unlocks the age 2 buildings for good.</summary>
+    public int Age => PlanetaryDone ? 2 : 1;
+
     public bool InTheatre(int theatre) => (EnteredTheatres & (1 << theatre)) != 0;
 
     /// <summary>Population and grid of one map; an empty one for a theatre the simulation has not sized yet.</summary>
