@@ -1,0 +1,60 @@
+using Kardashev.Sim.Core;
+using Kardashev.Sim.Entities;
+
+namespace Kardashev.Sim;
+
+/// <summary>
+/// The state fingerprint compared between machines. Every field of the state goes in, except what is
+/// recomputed from the rest at each step: StateHashCoverageTests fails on a field added and forgotten.
+/// </summary>
+public sealed partial class Simulation
+{
+    /// <summary>Fingerprint of the whole state. Two machines in sync always have the same hash at the same tick.</summary>
+    public ulong ComputeHash()
+    {
+        var h = StateHasher.Create();
+        h.Add(Tick); h.Add(_rng.State); h.Add(_nextId);
+        h.Add(IsOver); h.Add(WinningTeam); h.Add((int)Victory);
+        h.Add(ClimateNanoDeg); h.Add(ClimateTier);
+        foreach (int tick in _tierReachedTick) h.Add(tick);
+        foreach (var p in _players) HashPlayer(ref h, p);
+        h.Add(_entities.Count);
+        foreach (var e in _entities) HashEntity(ref h, e);
+        return h.Value;
+    }
+
+    private static void HashPlayer(ref StateHasher h, PlayerState p)
+    {
+        h.Add(p.Food); h.Add(p.Materials); h.Add(p.Credits);
+        h.Add(p.Cohesion); h.Add(p.CohesionTarget); h.Add(p.Rioting); h.Add(p.Defeated);
+        h.Add(p.TotalGathered); h.Add(p.UnitsLost); h.Add(p.UnitsKilled);
+        h.Add(p.GeniusGauge); h.Add(p.GeniusHosted); h.Add(p.GeniusHostedTick); h.Add(p.GeniusReadyAnnounced);
+        h.Add(p.Launches); h.Add(p.EmittedNanoDeg);
+        h.Add((int)p.PlanetaryPath); h.Add(p.PlanetarySpaceportId); h.Add(p.PlanetaryTicksDone);
+        foreach (int t in p.TechTicks) h.Add(t);
+        foreach (int o in p.DecreeOptions) h.Add(o);
+        foreach (int t in p.DecreeTicks) h.Add(t);
+    }
+
+    private static void HashEntity(ref StateHasher h, Entity e)
+    {
+        h.Add(e.Id); h.Add((int)e.Kind); h.Add(e.DefIndex); h.Add(e.Owner);
+        h.Add(e.Position); h.Add(e.Hp); h.Add(e.Facing);
+        h.Add((int)e.Order); h.Add(e.TargetId); h.Add(e.TargetPos); h.Add(e.PatrolFrom);
+        h.Add(e.Path.Count); h.Add(e.PathIndex); h.Add(e.RepathCooldown);
+        foreach (var (x, y) in e.Path) { h.Add(x); h.Add(y); }
+        h.Add(e.OrderQueue.Count);
+        foreach (var q in e.OrderQueue) { h.Add((int)q.Type); h.Add(q.TargetId); h.Add(q.TargetPos); }
+        h.Add((int)e.CarryKind); h.Add(e.CarryAmount); h.Add(e.WorkSpot); h.Add(e.DropSpot);
+        h.Add(e.GatherTargetId); h.Add(e.GatherSourceDef); h.Add(e.GatherSourceIsFarm); h.Add(e.GatherSourcePos);
+        h.Add(e.AttackCooldown); h.Add(e.LastAttackTick); h.Add(e.LastAttackTargetId);
+        h.Add(e.TileX); h.Add(e.TileY); h.Add(e.IsComplete); h.Add(e.BuildProgress);
+        h.Add(e.ProductionQueue.Count);
+        foreach (int u in e.ProductionQueue) h.Add(u);
+        h.Add(e.ProductionProgress);
+        h.Add(e.RallyPoint.HasValue); h.Add(e.RallyPoint.GetValueOrDefault());
+        h.Add(e.ResearchQueue.Count);
+        foreach (int t in e.ResearchQueue) h.Add(t);
+        h.Add(e.ResearchProgress); h.Add(e.StrikeUntilTick); h.Add(e.Amount);
+    }
+}

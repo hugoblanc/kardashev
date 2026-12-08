@@ -16,7 +16,8 @@ public sealed record ReplayFrame(int Tick, byte[] Commands);
 public sealed class Replay
 {
     private const uint Magic = 0x5052444B; // "KDRP"
-    private const int FormatVersion = 4;
+    // 5: the state hash covers every field, so older checkpoints cannot match.
+    private const int FormatVersion = 5;
     private const int MaxTicks = 24 * 3600 * Simulation.TicksPerSecond;
 
     public required string ContentFingerprint { get; init; }

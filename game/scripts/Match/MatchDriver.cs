@@ -27,7 +27,7 @@ public sealed class MatchDriver
     public bool IsSolo => Channel is LocalCommandChannel;
     /// <summary>Fraction of the next tick already elapsed, 0..1, for render interpolation.</summary>
     public float Alpha => (float)(_accumulator / TickSeconds);
-    /// <summary>Events of every tick run since the last <see cref="TakeEvents"/>.</summary>
+    /// <summary>Events of every tick run since MatchScene last handled and cleared them.</summary>
     public List<SimEvent> PendingEvents { get; } = new();
     /// <summary>Players whose Resign command has run (local or remote), for the end screen.</summary>
     public HashSet<int> Resigned { get; } = new();

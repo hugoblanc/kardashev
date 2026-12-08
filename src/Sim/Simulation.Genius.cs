@@ -48,7 +48,7 @@ public sealed partial class Simulation
             p.GeniusGauge = Fix.Min(max, p.GeniusGauge + Fix.Ratio(points, Content.Rules.GeniusTicksPerPoint));
             if (!GaugeFull(p) || p.GeniusReadyAnnounced) continue;
             p.GeniusReadyAnnounced = true;
-            Events.Add(new SimEvent(SimEventType.GeniusReady, 0, p.Index, Tick));
+            _events.Add(new SimEvent(SimEventType.GeniusReady, 0, p.Index, Tick));
         }
     }
 
@@ -60,7 +60,7 @@ public sealed partial class Simulation
         p.Pay(genius.HostCost);
         p.GeniusHosted = true;
         p.GeniusHostedTick = Tick;
-        Events.Add(new SimEvent(SimEventType.GeniusArrived, 0, player, Tick, genius.Index));
+        _events.Add(new SimEvent(SimEventType.GeniusArrived, 0, player, Tick, genius.Index));
     }
 
     private int CountCompleted(int player, System.Func<Entity, bool> filter)

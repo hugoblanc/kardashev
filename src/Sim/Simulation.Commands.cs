@@ -12,6 +12,30 @@ public sealed partial class Simulation
     public const int MaxOrderQueue = 24;
 
     /// <summary>
+    /// What one player's commands may cost in one tick: one per command plus one per unit named.
+    /// Hard bots peak near 146 and a human ordering a whole army (population 120) at 121: about twice
+    /// that. Beyond, a hostile peer flooding orders (each one a path search on every machine) is cut
+    /// here, the same way everywhere.
+    /// </summary>
+    public const int CommandBudgetPerTick = 300;
+    private int[] _commandBudget = [];
+
+    private void ApplyCommands(System.Collections.Generic.IReadOnlyList<Command> commands)
+    {
+        if (_commandBudget.Length != _players.Count) _commandBudget = new int[_players.Count];
+        System.Array.Fill(_commandBudget, CommandBudgetPerTick);
+        foreach (var cmd in commands)
+        {
+            if (cmd.Type != CommandType.Resign && cmd.Player >= 0 && cmd.Player < _players.Count)
+            {
+                _commandBudget[cmd.Player] -= 1 + cmd.Units.Length;
+                if (_commandBudget[cmd.Player] < 0) continue;
+            }
+            ApplyCommand(cmd);
+        }
+    }
+
+    /// <summary>
     /// Applies one command. Invalid commands (foreign units, unaffordable, blocked tile) are ignored:
     /// a remote player can send anything, the simulation is the referee.
     /// </summary>
@@ -44,12 +68,12 @@ public sealed partial class Simulation
                 int slot = cmd.TargetId > 0 ? cmd.TargetId - 1 : b.ProductionQueue.Count - 1;
                 if (slot >= b.ProductionQueue.Count) return;
                 int cancelled = b.ProductionQueue[slot];
-                b.ProductionQueue.RemoveAt(slot);
+                b.ProductionItems.RemoveAt(slot);
                 if (slot == 0) b.ProductionProgress = Fix.Zero;
                 _players[cmd.Player].Refund(Content.Units[cancelled].Cost);
                 break;
             case CommandType.Stop:
-                foreach (var u in OwnUnits(cmd)) { u.OrderQueue.Clear(); ResetOrder(u); }
+                foreach (var u in OwnUnits(cmd)) { u.PendingOrders.Clear(); ResetOrder(u); }
                 break;
             case CommandType.SetRally:
                 var rb = OwnBuilding(cmd);
@@ -67,13 +91,22 @@ public sealed partial class Simulation
         }
     }
 
-    private System.Collections.Generic.IEnumerable<Entity> OwnUnits(Command cmd)
+    /// <summary>
+    /// Own units of the command, each once and in Id order. A remote player can send the same id
+    /// thousands of times: each copy would cost a path search on every machine.
+    /// </summary>
+    private System.Collections.Generic.List<Entity> OwnUnits(Command cmd)
     {
-        foreach (int id in cmd.Units)
+        var ids = (int[])cmd.Units.Clone();
+        System.Array.Sort(ids);
+        var units = new System.Collections.Generic.List<Entity>();
+        for (int i = 0; i < ids.Length; i++)
         {
-            var e = Get(id);
-            if (e != null && e.Kind == EntityKind.Unit && e.Owner == cmd.Player) yield return e;
+            if (i > 0 && ids[i] == ids[i - 1]) continue;
+            var e = Get(ids[i]);
+            if (e != null && e.Kind == EntityKind.Unit && e.Owner == cmd.Player) units.Add(e);
         }
+        return units;
     }
 
     private Entity? OwnBuilding(Command cmd)
@@ -93,10 +126,10 @@ public sealed partial class Simulation
     /// </summary>
     private bool TryQueue(Entity u, bool queued, QueuedOrder order)
     {
-        if (!queued) { u.OrderQueue.Clear(); return false; }
+        if (!queued) { u.PendingOrders.Clear(); return false; }
         bool endless = u.Order is OrderKind.Idle or OrderKind.Gather or OrderKind.ReturnCargo or OrderKind.Patrol;
         if (endless && u.OrderQueue.Count == 0) return false;
-        if (u.OrderQueue.Count < MaxOrderQueue) u.OrderQueue.Add(order);
+        if (u.OrderQueue.Count < MaxOrderQueue) u.PendingOrders.Add(order);
         return true;
     }
 
@@ -118,14 +151,14 @@ public sealed partial class Simulation
         while (u.Order == OrderKind.Idle && u.OrderQueue.Count > 0)
         {
             var next = u.OrderQueue[0];
-            u.OrderQueue.RemoveAt(0);
+            u.PendingOrders.RemoveAt(0);
             if (next.Type == CommandType.Interact)
             {
                 if (Get(next.TargetId) is { } target) AssignInteraction(u, target);
             }
             else StartPositional(u, next.Type, next.TargetPos);
         }
-        if (u.Order is OrderKind.Gather or OrderKind.Patrol) u.OrderQueue.Clear();
+        if (u.Order is OrderKind.Gather or OrderKind.Patrol) u.PendingOrders.Clear();
     }
 
     /// <summary>Right-click semantics: enemy = attack, resource or own farm = gather, own unfinished building = build.</summary>
@@ -143,7 +176,7 @@ public sealed partial class Simulation
         }
         if (target.Kind == EntityKind.ResourceNode && def.CanGather)
         {
-            StartGather(u, target);
+            StartGather(u, PickNode(u, target.DefIndex, target.Position, ClickSpreadTiles, target) ?? target);
             return;
         }
         if (target.Kind == EntityKind.Building && target.Owner == u.Owner)
@@ -165,7 +198,7 @@ public sealed partial class Simulation
                 ResetOrder(u);
                 u.Order = OrderKind.ReturnCargo;
                 u.TargetId = target.Id;
-                RequestPath(u, target.Position, target.Id);
+                PathToDropOff(u, target);
                 return;
             }
             if (damaged)
@@ -207,7 +240,7 @@ public sealed partial class Simulation
     {
         u.TargetId = target.Id;
         u.WorkSpot = PickWorkSpot(u, target);
-        RequestPath(u, u.WorkSpot, 0);
+        PathToWorkSpot(u, target);
     }
 
     private void ApplyBuild(Command cmd)
@@ -218,7 +251,7 @@ public sealed partial class Simulation
         var cost = BuildingCost(cmd.Player, def);
         if (!MeetsRequirements(cmd.Player, def) || !player.CanAfford(cost))
         {
-            Events.Add(new SimEvent(SimEventType.NotEnoughResources, 0, cmd.Player, Tick));
+            _events.Add(new SimEvent(SimEventType.NotEnoughResources, 0, cmd.Player, Tick));
             return;
         }
         if (!Map.CanPlace(cmd.TileX, cmd.TileY, def.Size)) return;
@@ -249,11 +282,11 @@ public sealed partial class Simulation
         var player = _players[cmd.Player];
         if (!player.CanAfford(unit.Cost))
         {
-            Events.Add(new SimEvent(SimEventType.NotEnoughResources, b.Id, cmd.Player, Tick));
+            _events.Add(new SimEvent(SimEventType.NotEnoughResources, b.Id, cmd.Player, Tick));
             return;
         }
         player.Pay(unit.Cost);
-        b.ProductionQueue.Add(unit.Index);
+        b.ProductionItems.Add(unit.Index);
     }
 
     /// <summary>
@@ -267,7 +300,7 @@ public sealed partial class Simulation
             var e = Get(id);
             if (e == null || e.Owner != cmd.Player || e.Kind == EntityKind.ResourceNode) continue;
             e.Hp = 0;
-            Events.Add(new SimEvent(SimEventType.EntityDied, e.Id, e.Owner, Tick));
+            _events.Add(new SimEvent(SimEventType.EntityDied, e.Id, e.Owner, Tick));
             if (e.Kind == EntityKind.Unit) _players[e.Owner].UnitsLost++;
         }
     }

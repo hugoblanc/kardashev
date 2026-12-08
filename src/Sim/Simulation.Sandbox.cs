@@ -61,12 +61,4 @@ public sealed partial class Simulation
         var def = Content.Buildings[key];
         return Map.CanPlace(tileX, tileY, def.Size) ? SpawnBuilding(def.Index, owner, tileX, tileY, complete: true) : null;
     }
-
-    /// <summary>Sandbox only: sets a player's stock, for economy scenarios.</summary>
-    public void SandboxSetResources(int player, int food, int materials, int credits)
-    {
-        RequireSandbox();
-        var p = _players[player];
-        p.Food = Fix.FromInt(food); p.Materials = Fix.FromInt(materials); p.Credits = Fix.FromInt(credits);
-    }
 }

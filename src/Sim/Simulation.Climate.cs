@@ -33,7 +33,7 @@ public sealed partial class Simulation
         while (ClimateTier < Content.ClimateTiers.Count && ClimateNanoDeg >= Content.ClimateTiers[ClimateTier].ThresholdNanoDeg)
         {
             _tierReachedTick.Add(Tick);
-            Events.Add(new SimEvent(SimEventType.ClimateTierCrossed, 0, -1, Tick, ClimateTier));
+            _events.Add(new SimEvent(SimEventType.ClimateTierCrossed, 0, -1, Tick, ClimateTier));
             ClimateTier++;
         }
     }
@@ -56,8 +56,8 @@ public sealed partial class Simulation
         var victim = RandomBuilding(player, b => !BuildingDef(b).IsHeadquarters && BuildingDef(b).Key != Content.Rules.SpaceportKey);
         if (victim == null) return;
         victim.Hp = 0;
-        Events.Add(new SimEvent(SimEventType.Flood, victim.Id, player, Tick));
-        Events.Add(new SimEvent(SimEventType.EntityDied, victim.Id, player, Tick));
+        _events.Add(new SimEvent(SimEventType.Flood, victim.Id, player, Tick));
+        _events.Add(new SimEvent(SimEventType.EntityDied, victim.Id, player, Tick));
     }
 
     /// <summary>Farm yield penalty of the current climate for this player, in percent.</summary>

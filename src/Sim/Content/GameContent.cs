@@ -118,8 +118,8 @@ public sealed partial class GameContent
         });
 
         // Resource nodes ----------------------------------------------------------------
-        c.Add(new ResourceNodeDef { Key = "forest", Name = "Forêt", Kind = NodeKind.Forest, Gives = ResourceKind.Materials, Amount = 150 });
-        c.Add(new ResourceNodeDef { Key = "ore", Name = "Gisement de métaux", Kind = NodeKind.Ore, Gives = ResourceKind.Materials, Amount = 600 });
+        c.Add(new ResourceNodeDef { Key = "forest", Name = "Forêt", Kind = NodeKind.Forest, Gives = ResourceKind.Materials, Amount = 150, MaxGatherers = 2 });
+        c.Add(new ResourceNodeDef { Key = "ore", Name = "Gisement de métaux", Kind = NodeKind.Ore, Gives = ResourceKind.Materials, Amount = 600, MaxGatherers = 3 });
 
         AddAge1Systems(c);
         return c;

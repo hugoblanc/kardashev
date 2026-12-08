@@ -1,3 +1,4 @@
+using System.Linq;
 using Kardashev.Sim.Commands;
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;

@@ -1,3 +1,5 @@
+using Kardashev.Sim.Math;
+
 namespace Kardashev.Sim.Core;
 
 /// <summary>FNV-1a 64 bits. Used to compare simulation state between machines and runs.</summary>
@@ -19,6 +21,8 @@ public struct StateHasher
     public void Add(int value) => Add((long)value);
     public void Add(bool value) => Add(value ? 1L : 0L);
     public void Add(ulong value) => Add(unchecked((long)value));
+    public void Add(Fix value) => Add(value.Raw);
+    public void Add(FixVec2 value) { Add(value.X.Raw); Add(value.Y.Raw); }
 
     public readonly ulong Value => _hash;
 }

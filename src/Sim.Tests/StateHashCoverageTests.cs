@@ -1,0 +1,194 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Kardashev.Sim.Entities;
+using Kardashev.Sim.Math;
+
+namespace Kardashev.Sim.Tests;
+
+/// <summary>
+/// Lockstep peers compare <see cref="Simulation.ComputeHash"/> to detect a desync: a state field left
+/// out of it lets two machines drift apart unnoticed. Each field is changed alone and must change the
+/// hash, unless it is listed below with the reason it does not need to.
+/// </summary>
+public class StateHashCoverageTests
+{
+    private static readonly Dictionary<string, string> NotHashedSimulation = new()
+    {
+        ["Content"] = "constant, checked by the content fingerprint",
+        ["Setup"] = "constant, sent with the match",
+        ["Scenario"] = "constant, comes from the setup",
+        ["IsSandbox"] = "constant, benches and tests only",
+        ["Map"] = "terrain comes from the setup, occupancy from the entities",
+        ["_players"] = "covered field by field below",
+        ["_entities"] = "covered field by field below",
+        ["_byId"] = "lookup index of _entities",
+        ["_pathfinder"] = "scratch buffers of the path search",
+        ["_cellHead"] = "spatial index rebuilt every step",
+        ["_cellNext"] = "spatial index rebuilt every step",
+        ["_cellUnits"] = "spatial index rebuilt every step",
+        ["_pushX"] = "separation scratch buffer",
+        ["_pushY"] = "separation scratch buffer",
+        ["_commandBudget"] = "reset at the start of every step",
+        ["_spots"] = "work spot scratch buffer, refilled before each use",
+        ["_held"] = "work spot scratch buffer, refilled before each use",
+        ["_gatherers"] = "work spot scratch lookup, refilled before each use",
+        ["_events"] = "output of the last step, never read back",
+        ["_scenarioEvents"] = "output announced on the first step, never read back",
+    };
+
+    // "Recomputed every step": from hashed state, after the commands. Commands read the previous step's
+    // value, itself derived from hashed state, so a divergence there still shows, one tick later.
+    private static readonly Dictionary<string, string> NotHashedPlayer = new()
+    {
+        ["Index"] = "constant", ["Nation"] = "constant, from the setup", ["Team"] = "constant, from the setup",
+        ["NationIndex"] = "constant, from the nation",
+        ["PopUsed"] = "recomputed every step", ["PopCap"] = "recomputed every step",
+        ["EnergyProduced"] = "recomputed every step", ["EnergyConsumed"] = "recomputed every step",
+        ["EnergyFossil"] = "recomputed every step", ["EnergyRenewable"] = "recomputed every step",
+        ["EnergyFusion"] = "recomputed every step", ["Home"] = "recomputed every step",
+        ["ModifierTotals"] = "recomputed every step",
+        ["BuildingTotals"] = "recomputed every step",
+    };
+
+    [Fact]
+    public void Every_simulation_field_changes_the_hash()
+    {
+        var failures = new List<string>();
+        foreach (var f in StateFields(typeof(Simulation)))
+        {
+            if (NotHashedSimulation.ContainsKey(Name(f))) continue;
+            var sim = Simulation.Create(new MatchSetup { Seed = 3 });
+            Check(sim, sim, f, failures);
+        }
+        Assert.True(failures.Count == 0, string.Join("\n", failures));
+    }
+
+    [Fact]
+    public void Every_player_field_changes_the_hash()
+    {
+        var failures = new List<string>();
+        foreach (var f in StateFields(typeof(PlayerState)))
+        {
+            if (NotHashedPlayer.ContainsKey(Name(f))) continue;
+            var sim = Simulation.Create(new MatchSetup { Seed = 3 });
+            Check(sim, sim.Players[1], f, failures);
+        }
+        Assert.True(failures.Count == 0, string.Join("\n", failures));
+    }
+
+    [Fact]
+    public void Every_entity_field_changes_the_hash()
+    {
+        var failures = new List<string>();
+        foreach (var f in StateFields(typeof(Entity)))
+        {
+            var sim = Simulation.Create(new MatchSetup { Seed = 3 });
+            var worker = sim.Entities.Last(e => e.Kind == EntityKind.Unit);
+            Check(sim, worker, f, failures);
+        }
+        Assert.True(failures.Count == 0, string.Join("\n", failures));
+    }
+
+    [Fact]
+    public void Exemptions_name_existing_fields()
+    {
+        var sim = StateFields(typeof(Simulation)).Select(Name).ToHashSet();
+        var player = StateFields(typeof(PlayerState)).Select(Name).ToHashSet();
+        Assert.All(NotHashedSimulation.Keys, k => Assert.Contains(k, sim));
+        Assert.All(NotHashedPlayer.Keys, k => Assert.Contains(k, player));
+    }
+
+    /// <summary>
+    /// Only Step may change the state: a client or a bot that wrote into it would desync its machine.
+    /// The tests assembly sees internals, so it can still set up situations.
+    /// </summary>
+    [Fact]
+    public void State_is_read_only_outside_the_simulation()
+    {
+        var leaks = new List<string>();
+        foreach (var t in new[] { typeof(Simulation), typeof(Entity), typeof(PlayerState), typeof(World.Map) })
+        {
+            foreach (var p in t.GetProperties(BindingFlags.Instance | BindingFlags.Public))
+            {
+                if (p.SetMethod is { IsPublic: true }) leaks.Add($"{t.Name}.{p.Name} has a public setter");
+                if (IsMutableCollection(p.PropertyType)) leaks.Add($"{t.Name}.{p.Name} is a mutable {p.PropertyType.Name}");
+            }
+            foreach (var f in t.GetFields(BindingFlags.Instance | BindingFlags.Public)) leaks.Add($"{t.Name}.{f.Name} is a public field");
+            foreach (var m in t.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly))
+                if (m.Name.StartsWith("Set") && !m.IsSpecialName) leaks.Add($"{t.Name}.{m.Name} is public");
+        }
+        Assert.True(leaks.Count == 0, string.Join("\n", leaks));
+    }
+
+    private static bool IsMutableCollection(Type t) =>
+        t.IsArray || t.IsGenericType && t.GetGenericTypeDefinition() is var g && (g == typeof(List<>) || g == typeof(Dictionary<,>) || g == typeof(HashSet<>));
+
+    private static void Check(Simulation sim, object owner, FieldInfo f, List<string> failures)
+    {
+        try
+        {
+            Fill(owner, f);
+            ulong before = sim.ComputeHash();
+            Change(owner, f);
+            if (sim.ComputeHash() == before) failures.Add($"{owner.GetType().Name}.{Name(f)} is not in ComputeHash (or list it as not hashed, with the reason)");
+        }
+        catch (NotSupportedException e) { failures.Add($"{owner.GetType().Name}.{Name(f)}: {e.Message}"); }
+    }
+
+    /// <summary>An empty list gets one element, so that changing it proves the content is hashed, not only the count.</summary>
+    private static void Fill(object owner, FieldInfo f)
+    {
+        if (f.GetValue(owner) is IList { Count: 0 } list && f.FieldType.IsGenericType)
+            list.Add(Activator.CreateInstance(f.FieldType.GetGenericArguments()[0]));
+    }
+
+    /// <summary>Instance fields, auto-property backing fields included.</summary>
+    private static IEnumerable<FieldInfo> StateFields(Type t) =>
+        t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+    private static string Name(FieldInfo f) =>
+        f.Name.StartsWith('<') ? f.Name[1..f.Name.IndexOf('>')] : f.Name;
+
+    /// <summary>Changes one field; for a collection, its first element.</summary>
+    private static void Change(object owner, FieldInfo f)
+    {
+        object? value = f.GetValue(owner);
+        switch (value)
+        {
+            case Core.DetRandom rng:
+                rng.NextULong();
+                break;
+            case IList list when f.FieldType.IsGenericType:
+                list[0] = Different(list[0]!);
+                break;
+            case Array array:
+                if (array.Length == 0) throw new NotSupportedException("empty array, nothing to change");
+                array.SetValue(Different(array.GetValue(0)!), 0);
+                break;
+            default:
+                f.SetValue(owner, value == null ? NonNull(f.FieldType) : Different(value));
+                break;
+        }
+    }
+
+    private static object NonNull(Type nullable) =>
+        nullable == typeof(FixVec2?) ? new FixVec2(Fix.FromInt(3), Fix.FromInt(4))
+        : throw new NotSupportedException($"no non-null value for {nullable.Name}: extend Change");
+
+    private static object Different(object v) => v switch
+    {
+        int i => i + 1,
+        long l => l + 1,
+        ulong u => u + 1,
+        bool b => !b,
+        Fix x => Fix.FromRaw(x.Raw + 1),
+        FixVec2 p => new FixVec2(p.X, Fix.FromRaw(p.Y.Raw + 1)),
+        ValueTuple<int, int> t => (t.Item1, t.Item2 + 1),
+        QueuedOrder q => q with { TargetPos = new FixVec2(q.TargetPos.X, Fix.FromRaw(q.TargetPos.Y.Raw + 1)) },
+        Enum e => Enum.ToObject(e.GetType(), Convert.ToInt64(e) + 1),
+        _ => throw new NotSupportedException($"no change for type {v.GetType().Name}: extend Different"),
+    };
+}

@@ -99,6 +99,8 @@ public sealed class ResourceNodeDef
     public required NodeKind Kind { get; init; }
     public required ResourceKind Gives { get; init; }
     public required int Amount { get; init; }
+    /// <summary>Workers on one node at most (0: as many as fit around it). Beyond, a group spreads to nearby nodes.</summary>
+    public int MaxGatherers { get; init; }
 
     public int Index { get; internal set; }
 }
