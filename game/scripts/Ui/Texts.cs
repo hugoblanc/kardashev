@@ -79,12 +79,16 @@ public static class Texts
 
     public static string Signed(double v) => System.Math.Abs(v) < 0.05 ? "0" : (v > 0 ? "+" : "-") + Number(System.Math.Abs(v));
 
+    /// <summary>A whole amount with French thousands: 2 500 (non-breaking space, never split across lines).</summary>
+    public static string Count(double v) =>
+        System.Math.Round(v).ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", "\u00A0");
+
     public static string CostText(Cost c)
     {
         var parts = new List<string>();
-        if (c.Food > 0) parts.Add($"{c.Food} nourriture");
-        if (c.Materials > 0) parts.Add($"{c.Materials} matériaux");
-        if (c.Credits > 0) parts.Add($"{c.Credits} crédits");
+        if (c.Food > 0) parts.Add($"{Count(c.Food)} nourriture");
+        if (c.Materials > 0) parts.Add($"{Count(c.Materials)} matériaux");
+        if (c.Credits > 0) parts.Add($"{Count(c.Credits)} crédits");
         return parts.Count == 0 ? "Gratuit" : string.Join(", ", parts);
     }
 }

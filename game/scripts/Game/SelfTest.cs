@@ -88,6 +88,7 @@ public sealed partial class SelfTest : Node
 
         await QuickSaveRoundTrip();
         await SwitchToScenario("spatial");
+        await RememberedRuins();
         await PlanetaryRace();
         await AudioChecks();
         string report = $"AUTOTEST {_checks - _failures.Count}/{_checks} OK" + (_failures.Count > 0 ? "\nÉCHECS :\n - " + string.Join("\n - ", _failures) : "");

@@ -22,6 +22,9 @@ public sealed class EntityVisual
     /// <summary>Selection ring and footprint radius, in metres.</summary>
     public float Radius { get; }
     public bool Flying { get; }
+    /// <summary>Building side in tiles (1 otherwise): the minimap draws remembered buildings without their entity.</summary>
+    public int Footprint { get; } = 1;
+    public bool Forest { get; }
     public Vector3 WorldPosition => Root.Position;
     /// <summary>The model alone, without the selection ring and the scaffold (precise picking).</summary>
     public Node3D ModelRoot => _model.Root;
@@ -55,10 +58,12 @@ public sealed class EntityVisual
                 var bd = sim.BuildingDef(e);
                 Key = bd.Key;
                 Radius = bd.Size * 0.72f;
+                Footprint = bd.Size;
                 _model = ModelRegistry.Create(Key, ModelKind.Building, Owner, e.Id);
                 break;
             default:
                 Key = sim.NodeDef(e).Key;
+                Forest = sim.NodeDef(e).Kind == NodeKind.Forest;
                 Radius = 0.45f;
                 _model = ModelRegistry.Create(Key, ModelKind.Node, Owner, e.Id);
                 break;

@@ -56,6 +56,8 @@ public sealed partial class Main
         Swap(match);
         match.Exit += () => CallDeferred(MethodName.ShowMenu);
         match.LoadRequested += LoadQuickSaveLater;
+        int seconds = match.Sim.Tick / Sim.Simulation.TicksPerSecond;
+        match.Hud.ShowMessage($"Partie reprise à {seconds / 60}:{seconds % 60:00}");
     }
 
     /// <summary>Test hook (selftest): a new match with other options, the current one is freed.</summary>

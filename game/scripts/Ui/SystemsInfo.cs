@@ -74,9 +74,9 @@ public static class SystemsInfo
     {
         var parts = new List<string>();
         int food = cost.Food - p.Food.ToIntFloor(), mat = cost.Materials - p.Materials.ToIntFloor(), cr = cost.Credits - p.Credits.ToIntFloor();
-        if (food > 0) parts.Add($"{food} nourriture");
-        if (mat > 0) parts.Add($"{mat} matériaux");
-        if (cr > 0) parts.Add($"{cr} crédits");
+        if (food > 0) parts.Add($"{Texts.Count(food)} nourriture");
+        if (mat > 0) parts.Add($"{Texts.Count(mat)} matériaux");
+        if (cr > 0) parts.Add($"{Texts.Count(cr)} crédits");
         return parts.Count == 0 ? "" : "il manque " + string.Join(", ", parts);
     }
 
