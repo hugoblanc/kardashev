@@ -39,8 +39,10 @@ public sealed partial class Simulation
             var (tx, ty) = u.Path[u.PathIndex];
             if (!Map.IsWalkable(tx, ty) && (Map.GetOccupant(tx, ty) == 0 || Map.GetOccupant(tx, ty) != u.TargetId))
             {
-                // Something was built on the path: recompute.
-                if (u.RepathCooldown == 0) { RequestPath(u, finalPos, u.TargetId); u.RepathCooldown = 10; }
+                // Something was built on the path: recompute. The target's footprint is crossed only when the
+                // goal lies inside it, never on the way to a work spot beside it (a lumberjack would cut through his tree).
+                int ignore = Map.InBounds(finalPos.TileX, finalPos.TileY) && Map.GetOccupant(finalPos.TileX, finalPos.TileY) == u.TargetId ? u.TargetId : 0;
+                if (u.RepathCooldown == 0) { RequestPath(u, finalPos, ignore); u.RepathCooldown = 10; }
                 return false;
             }
             waypoint = FixVec2.TileCenter(tx, ty);
@@ -58,7 +60,7 @@ public sealed partial class Simulation
                 return true;
             return false;
         }
-        if (!last && dist <= WaypointSlack + def.Radius)
+        if (!last && dist <= WaypointSlack + def.Radius && CanCutCorner(u, def, finalPos))
         {
             // Close enough to an intermediate waypoint: in a crowd, neighbours push a unit around
             // the exact tile centre and it would never reach it, jamming the whole column.
@@ -71,6 +73,32 @@ public sealed partial class Simulation
         u.Position += step;
         u.Facing = step.Normalized();
         return last && dist <= ArrivalEpsilon;
+    }
+
+    private static readonly Fix CornerCheckStep = Fix.Cents(20);
+
+    /// <summary>
+    /// Heading for the next waypoint early must not brush a tree or a wall: the body has to stay clear of
+    /// blocked tiles along the whole straight line, or the unit keeps going to the centre of its current tile.
+    /// </summary>
+    private bool CanCutCorner(Entity u, UnitDef def, FixVec2 finalPos)
+    {
+        if (def.Flying) return true;
+        var next = u.PathIndex + 1 < u.Path.Count ? FixVec2.TileCenter(u.Path[u.PathIndex + 1].X, u.Path[u.PathIndex + 1].Y) : finalPos;
+        return SegmentClear(u.Position, next, def.Radius);
+    }
+
+    /// <summary>True when a body of this radius can slide in a straight line from a to b without touching a blocked tile.</summary>
+    private bool SegmentClear(FixVec2 a, FixVec2 b, Fix radius)
+    {
+        var to = b - a;
+        int samples = (to.Length() / CornerCheckStep).ToIntFloor() + 1;
+        for (int i = 1; i <= samples; i++)
+        {
+            var p = a + to * Fix.Ratio(i, samples);
+            if (!ClearOfBlocked(p, p.TileX, p.TileY, radius)) return false;
+        }
+        return true;
     }
 
     // Separation ----------------------------------------------------------------------------------

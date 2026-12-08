@@ -83,6 +83,7 @@ $GODOT --path game --resolution 1280x720 --selftest /tmp/a.png        # idem dan
 $GODOT --path game --teamcheck /tmp/equipes                          # partie à 4 (2v2 ; --teams 4v4, --players 4, --map lakes) : alliés, liste des joueurs, fin
 $GODOT --path game --menu setup --teams 3v3 --screenshot /tmp/m.png   # page du menu (home, setup, settings) pour une capture
 $GODOT --path game --endcheck /tmp/fin                                # joue une partie jusqu'au bout, vérifie et capture l'écran de fin
+$GODOT --path game --workercheck /tmp/ouvriers                        # 5 ouvriers envoyés sur un arbre : répartition vérifiée, captures forêt et dépôt
 $GODOT --path game --autoplay --fast 12 --sim-seconds 180 --screenshot /tmp/3min.png
 game/tools/captures.sh /tmp/captures                                  # toute la série de captures de contrôle
 $GODOT --path game --gallery worker --screenshot /tmp/worker.png      # planche d'un modèle 3D (aussi : all, lineup, --anim)
