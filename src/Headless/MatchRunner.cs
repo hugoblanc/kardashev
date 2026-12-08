@@ -220,12 +220,13 @@ internal static class MatchRunner
             Console.WriteLine($"   p{p.Index} {p.Nation,-6} F={p.Food.ToIntFloor(),5} M={p.Materials.ToIntFloor(),5} C={p.Credits.ToIntFloor(),5} " +
                               $"pop={p.PopUsed}/{p.PopCap} MW={p.EnergyProduced}/{p.EnergyConsumed} workers={workers} army={army} bld={blds} " +
                               $"kills={p.UnitsKilled} lost={p.UnitsLost}{phase}{(p.Defeated ? " DEFEATED" : "")}");
+            if (p.Age >= 2) PrintAge2(sim, p);
             if (p.PlanetaryDone)
             {
                 var petal = sim.FindPetal(p.Index);
                 string status = p.PetalActive ? $"décompte {Clock(sim.PetalTicksRemaining(p.Index) / Simulation.TicksPerSecond)}"
                     : petal != null ? $"chantier {petal.BuildProgress.ToIntFloor() * 100 / sim.BuildingDef(petal).BuildTicks}%" : sim.PetalBlocker(p.Index) ?? "prêt";
-                Console.WriteLine($"      âge 2 calcul={p.Compute.ToIntFloor()} matav={p.AdvancedMaterials.ToIntFloor()} masse={p.OrbitalMass.ToIntFloor()} he3={p.Helium3.ToIntFloor()} pétale {status}");
+                Console.WriteLine($"      pétale {status}");
             }
             if (bots[p.Index] is not SkirmishBot bot) continue;
             string decrees = string.Join(",", sim.Content.Decrees.All.Select(d => p.DecreeOption(d.Index)));
@@ -234,6 +235,21 @@ internal static class MatchRunner
                               $"lancements {p.Launches} projet {(p.PlanetaryActive ? sim.PlanetaryProgressPercent(p.Index) + "%" : sim.PlanetaryBlocker(p.Index) ?? "prêt")} " +
                               $"plan {bot.PlanetaryStatus} technos {techs}");
         }
+    }
+
+    /// <summary>The age 2 stocks and what turns them: converters on the Earth, Cargos, ships and Docks in orbit.</summary>
+    private static void PrintAge2(Simulation sim, PlayerState p)
+    {
+        var counts = new SortedDictionary<string, int>();
+        foreach (var e in sim.Entities)
+        {
+            if (!e.Alive || e.Owner != p.Index || e.Kind == EntityKind.ResourceNode) continue;
+            string key = e.Kind == EntityKind.Building ? sim.BuildingDef(e).Key : sim.UnitDef(e).Key;
+            bool age2 = e.Theatre != Simulation.Ground || e.Kind == EntityKind.Building && sim.BuildingDef(e).Age > 1;
+            if (age2) counts[key] = counts.GetValueOrDefault(key) + 1;
+        }
+        Console.WriteLine($"      âge 2 : mat.av {p.AdvancedMaterials.ToIntFloor()} masse {p.OrbitalMass.ToIntFloor()} he3 {p.Helium3.ToIntFloor()} " +
+                          $"calcul {p.Compute.ToIntFloor()} | {string.Join(" ", counts.Select(k => $"{k.Key}={k.Value}"))}");
     }
 
     public static string Clock(int seconds) => seconds < 0 ? "  -  " : $"{seconds / 60,2}m{seconds % 60:00}";

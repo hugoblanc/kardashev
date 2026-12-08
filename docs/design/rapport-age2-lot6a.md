@@ -21,7 +21,7 @@ Une centrale qui brûle un combustible tourne à plein régime, quel que soit le
 
 | Bâtiment | Coût | Énergie | Flux par minute à plein régime |
 | --- | --- | --- | --- |
-| Nanofabrique | 400 Matériaux, 200 Crédits | -20 MW | 240 Matériaux en 120 Matériaux avancés |
+| Nanofabrique | 400 Matériaux, 200 Crédits | -20 MW | 240 Crédits en 120 Matériaux avancés (240 Matériaux avant le lot 7c : les Matériaux de la carte s'épuisaient, voir `rapport-age2-lot7c.md`) |
 | Pas de tir | 300 Crédits, 300 Mat. avancés | -20 MW | 60 Mat. avancés en 60 Masse orbitale |
 | Datacité | 200 Crédits, 300 Mat. avancés | -60 MW | 60 Calcul ; émet 3 millièmes de degré par minute |
 | Étoile captive | 300 Crédits, 600 Mat. avancés | +400 MW | brûle 6 Hélium-3 ; sans lui, 200 MW seulement |

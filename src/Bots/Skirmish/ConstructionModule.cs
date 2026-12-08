@@ -43,6 +43,7 @@ internal sealed class ConstructionModule
         if (NeedsPower(c) && EnergyPlanner.PowerPlant(c) is { } plant) return plant;
         if (eco.DesiredFoodWorkers > eco.FarmSlots && !Building(c, "farm")) return "farm";
         if (p.BuildMines && eco.BestNode != null && eco.BestNodeDropOffTiles > 7 && !Building(c, "mine") && workers >= 8) return "mine";
+        if (OrbitModule.EarthWish(c.Sim, c.Player, p.Orbit) is { } age2 && !Building(c, age2)) return age2;
 
         int barracks = c.CountBuildings("barracks"), factories = c.CountBuildings("factory"), business = c.CountBuildings("business");
         if (barracks == 0 && workers >= 8) return "barracks";

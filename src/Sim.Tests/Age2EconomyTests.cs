@@ -70,25 +70,30 @@ public class Age2EconomyTests
 
     // Converters ----------------------------------------------------------------------------------------
 
+    /// <summary>Credits, not Materials: the map's Materials run dry in age 2, the Credits of the economy never do.</summary>
     [Fact]
-    public void A_nanofactory_turns_materials_into_advanced_materials()
+    public void A_nanofactory_turns_credits_into_advanced_materials()
     {
         var sim = Sandbox();
+        var twin = Sandbox();
         var p = sim.Players[0];
         sim.Place(0, GameContent.NanofactoryKey);
-        sim.Give(0, 0, 1000, 0);
+        sim.Give(0, 0, 1000, 1000);
+        twin.Give(0, 0, 1000, 1000);
         var materials = p.Materials;
         sim.Run(TicksPerMinute);
+        twin.Run(TicksPerMinute);
         Assert.Equal(Fix.One, p.EconomyIn(Simulation.Ground).EnergyRatio); // the HQ's 20 MW feed its 20 MW
         Near(120, p.AdvancedMaterials);
-        Near(240, materials - p.Materials);
+        // Against a twin without it, on the same income: the 240 Credits it took, and not one Material.
+        Near(240, twin.Players[0].Credits - p.Credits);
+        Assert.Equal(materials, p.Materials);
 
-        // Out of Materials, it stands still and takes nothing.
-        p.Materials = Fix.Zero;
+        // Out of Credits, it runs only as far as the trickle of the Centre de gouvernement pays.
+        p.Credits = Fix.Zero;
         var advanced = p.AdvancedMaterials;
         sim.Run(Seconds(10));
-        Assert.Equal(advanced, p.AdvancedMaterials);
-        Assert.Equal(Fix.Zero, p.Materials);
+        Assert.True(p.AdvancedMaterials - advanced < Fix.FromInt(10), $"{p.AdvancedMaterials - advanced}");
     }
 
     [Fact]
@@ -116,7 +121,7 @@ public class Age2EconomyTests
         sim.Place(0, GameContent.CaptiveStarKey); // unfuelled, its 200 MW power both
         sim.Place(0, GameContent.NanofactoryKey);
         sim.Place(0, GameContent.LaunchPadKey);
-        sim.Give(0, 0, 5000, 0);
+        sim.Give(0, 0, 0, 5000);
         sim.Run(5 * TicksPerMinute);
         Assert.Equal(Fix.One, p.EconomyIn(Simulation.Ground).EnergyRatio);
         // 120 made, 60 launched each minute: the player can save for a Datacité or an Étoile captive.

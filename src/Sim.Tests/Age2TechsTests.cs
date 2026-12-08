@@ -91,11 +91,11 @@ public class Age2TechsTests
         sim.Place(0, GameContent.NanofactoryKey);
         sim.GrantTech(0, "nano_assembly");
         sim.GrantTech(0, "nano_circular");
-        sim.Give(0, 0, 1000, 0);
-        var materials = p.Materials;
+        sim.Give(0, 0, 0, 1000);
+        var credits = p.Credits;
         sim.Run(TicksPerMinute);
         Near(144, p.AdvancedMaterials);           // 120 + 20 %
-        Near(168, materials - p.Materials);       // 240 - 30 %
+        Near(168 - 60, credits - p.Credits);      // 240 Credits - 30 % (lot 7c), less the 60 of the Centre de gouvernement
     }
 
     [Fact]

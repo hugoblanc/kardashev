@@ -234,6 +234,9 @@ internal sealed class TacticsModule
         if (c.EnemyHq == null || c.Minute < p.FirstAttackMinute || _fighters.Count == 0 || c.Me.PlanetaryActive) return false;
         if (p.WaveIntervalSeconds > 0 && _lastLaunch >= 0 && c.Second - _lastLaunch < p.WaveIntervalSeconds) return false;
         if (c.Me.PopUsed >= c.Sim.Content.PopulationHardCap - 6) return true;
+        // Once at age 2, an enemy without an army on the Earth (a capsule's lone Centre de gouvernement, or a base whose
+        // army fell) is attacked with whatever is home: the Materials for the usual threshold may be gone from the map.
+        if (OrbitModule.InPlay(c.Sim) && c.Me.PlanetaryDone && c.TargetArmy.Count == 0) return true;
         int threshold = p.AttackValueBase + p.AttackValuePerMinute * c.Minute;
         if (armyValue < threshold) return false;
         // A big enough army goes anyway: two cautious bots must not wait for each other forever.
