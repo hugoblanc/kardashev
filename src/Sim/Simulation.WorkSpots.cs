@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 using Kardashev.Sim.Math;
+using Kardashev.Sim.World;
 
 namespace Kardashev.Sim;
 
@@ -54,7 +55,7 @@ public sealed partial class Simulation
         CollectSpots(target, UnitDef(u).Radius);
         var best = target.Position;
         Fix bestScore = Fix.MaxValue, bestHome = Fix.MaxValue;
-        var home = HomeOf(u.Owner, target.Position);
+        var home = HomeOf(u.Owner, target.Theatre, target.Position);
         bool tree = target.Kind == EntityKind.ResourceNode && NodeDef(target).Kind == NodeKind.Forest;
         foreach (var spot in _spots)
         {
@@ -67,8 +68,8 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// The spots of every worker at work, and of those away dropping their cargo (they come back to it).
-    /// Also counts, per node, how many workers gather from it.
+    /// The spots of every worker at work on the same theatre as <paramref name="except"/>, and of those away
+    /// dropping their cargo (they come back to it). Also counts, per node, how many workers gather from it.
     /// </summary>
     private void CollectHeldSpots(Entity except)
     {
@@ -76,7 +77,7 @@ public sealed partial class Simulation
         _gatherers.Clear();
         foreach (var e in _entities)
         {
-            if (e == except || !e.Alive || e.Kind != EntityKind.Unit) continue;
+            if (e == except || !e.Alive || e.Kind != EntityKind.Unit || e.Theatre != except.Theatre) continue;
             bool working = e.Order is OrderKind.Gather or OrderKind.Build or OrderKind.Repair && e.TargetId != 0;
             bool coming = e.Order == OrderKind.ReturnCargo && e.GatherTargetId != 0;
             if (working || coming) _held.Add(e.WorkSpot);
@@ -103,6 +104,7 @@ public sealed partial class Simulation
     private void CollectSpots(Entity target, Fix radius)
     {
         _spots.Clear();
+        var map = MapOf(target);
         int size = target.Kind == EntityKind.Building ? BuildingDef(target).Size : 1;
         var min = new FixVec2(Fix.FromInt(target.TileX), Fix.FromInt(target.TileY));
         var max = new FixVec2(Fix.FromInt(target.TileX + size), Fix.FromInt(target.TileY + size));
@@ -110,7 +112,7 @@ public sealed partial class Simulation
             for (int x = target.TileX - 1; x <= target.TileX + size; x++)
             {
                 bool onRing = x == target.TileX - 1 || x == target.TileX + size || y == target.TileY - 1 || y == target.TileY + size;
-                if (onRing && Enterable(x, y) && SpotInTile(x, y, min, max, radius) is { } spot) _spots.Add(spot);
+                if (onRing && Enterable(map, x, y) && SpotInTile(map, x, y, min, max, radius) is { } spot) _spots.Add(spot);
             }
     }
 
@@ -119,33 +121,33 @@ public sealed partial class Simulation
     /// between trees, open only diagonally) cannot be reached. Larger enclosed clearings pass this test;
     /// <see cref="PathToWorkSpot"/> catches them.
     /// </summary>
-    private bool Enterable(int x, int y) =>
-        Map.IsWalkable(x, y) && (Map.IsWalkable(x - 1, y) || Map.IsWalkable(x + 1, y) || Map.IsWalkable(x, y - 1) || Map.IsWalkable(x, y + 1));
+    private static bool Enterable(Map map, int x, int y) =>
+        map.IsWalkable(x, y) && (map.IsWalkable(x - 1, y) || map.IsWalkable(x + 1, y) || map.IsWalkable(x, y - 1) || map.IsWalkable(x, y + 1));
 
-    private FixVec2? SpotInTile(int x, int y, FixVec2 min, FixVec2 max, Fix radius)
+    private static FixVec2? SpotInTile(Map map, int x, int y, FixVec2 min, FixVec2 max, Fix radius)
     {
         var center = FixVec2.TileCenter(x, y);
         var edge = Clamp(center, min, max);
         var ideal = edge + (center - edge).Normalized() * (radius + WorkSpotStandOff);
         // Stay off the sides of the tile that border a blocked one (the target is one of them).
         var m = Fix.Min(radius + WorkSpotStandOff, Fix.Half);
-        var lo = new FixVec2(Fix.FromInt(x) + (Map.IsWalkable(x - 1, y) ? Fix.Zero : m), Fix.FromInt(y) + (Map.IsWalkable(x, y - 1) ? Fix.Zero : m));
-        var hi = new FixVec2(Fix.FromInt(x + 1) - (Map.IsWalkable(x + 1, y) ? Fix.Zero : m), Fix.FromInt(y + 1) - (Map.IsWalkable(x, y + 1) ? Fix.Zero : m));
+        var lo = new FixVec2(Fix.FromInt(x) + (map.IsWalkable(x - 1, y) ? Fix.Zero : m), Fix.FromInt(y) + (map.IsWalkable(x, y - 1) ? Fix.Zero : m));
+        var hi = new FixVec2(Fix.FromInt(x + 1) - (map.IsWalkable(x + 1, y) ? Fix.Zero : m), Fix.FromInt(y + 1) - (map.IsWalkable(x, y + 1) ? Fix.Zero : m));
         var spot = Clamp(ideal, lo, hi);
-        if (!ClearOfBlocked(spot, x, y, radius + NeighbourClearance)) spot = center;
-        if (!ClearOfBlocked(spot, x, y, radius + NeighbourClearance)) return null;
+        if (!ClearOfBlocked(map, spot, x, y, radius + NeighbourClearance)) spot = center;
+        if (!ClearOfBlocked(map, spot, x, y, radius + NeighbourClearance)) return null;
         var reach = radius + InteractSlack - ArrivalEpsilon;
         return FixVec2.DistanceSquared(spot, Clamp(spot, min, max)) <= reach * reach ? spot : null;
     }
 
     /// <summary>True when a body of this radius at <paramref name="p"/>, in tile (x, y), touches none of the blocked tiles around.</summary>
-    private bool ClearOfBlocked(FixVec2 p, int x, int y, Fix radius)
+    private static bool ClearOfBlocked(Map map, FixVec2 p, int x, int y, Fix radius)
     {
         var r2 = radius * radius;
         for (int ny = y - 1; ny <= y + 1; ny++)
             for (int nx = x - 1; nx <= x + 1; nx++)
             {
-                if ((nx == x && ny == y) || Map.IsWalkable(nx, ny)) continue;
+                if ((nx == x && ny == y) || map.IsWalkable(nx, ny)) continue;
                 var nearest = Clamp(p, FixVec2.FromInts(nx, ny), FixVec2.FromInts(nx + 1, ny + 1));
                 if (FixVec2.DistanceSquared(p, nearest) < r2) return false;
             }
@@ -163,9 +165,10 @@ public sealed partial class Simulation
     private bool AtWork(Entity u, UnitDef def, Entity target)
     {
         if (!InRange(u, def.Radius, target, InteractSlack)) return false;
-        if (!Map.IsWalkable(u.WorkSpot.TileX, u.WorkSpot.TileY)) return true;
+        var map = MapOf(u);
+        if (!map.IsWalkable(u.WorkSpot.TileX, u.WorkSpot.TileY)) return true;
         return FixVec2.DistanceSquared(u.Position, u.WorkSpot) <= SpotArrival * SpotArrival
-               && ClearOfBlocked(u.Position, u.Position.TileX, u.Position.TileY, def.Radius);
+               && ClearOfBlocked(map, u.Position, u.Position.TileX, u.Position.TileY, def.Radius);
     }
 
     private void WalkToWork(Entity u, UnitDef def, Entity target)
@@ -178,8 +181,9 @@ public sealed partial class Simulation
         // A spot in a pocket only reachable diagonally between two trees: the path stops short of it, and
         // walking on in a straight line would cut through them. This is as close as it gets.
         // A worker already brushing a tree (pushed there) is not in a pocket: it just walks out to its spot.
-        bool pocket = u.PathIndex >= u.Path.Count && ClearOfBlocked(u.Position, u.Position.TileX, u.Position.TileY, def.Radius)
-                      && !SegmentClear(u.Position, u.WorkSpot, def.Radius);
+        var map = MapOf(u);
+        bool pocket = u.PathIndex >= u.Path.Count && ClearOfBlocked(map, u.Position, u.Position.TileX, u.Position.TileY, def.Radius)
+                      && !SegmentClear(map, u.Position, u.WorkSpot, def.Radius);
         if (!pocket && !FollowPath(u, def, u.WorkSpot)) return;
         // Arrived as close as the ground allows: work from here if in reach.
         if (InRange(u, def.Radius, target, InteractSlack)) { u.WorkSpot = u.Position; return; }
@@ -235,13 +239,13 @@ public sealed partial class Simulation
         var radius = UnitDef(u).Radius;
         bool preferredLeft = preferred != null && preferred.Alive && preferred.Amount > 0;
         if (preferredLeft && HasRoom(preferred!, radius)) return preferred;
-        var home = HomeOf(u.Owner, around);
+        var home = HomeOf(u.Owner, u.Theatre, around);
         var limit = Fix.FromInt(radiusTiles * radiusTiles);
         Entity? best = null, shared = null, walledIn = null;
         Fix bestDist = limit, bestHome = Fix.MaxValue, sharedDist = limit, sharedHome = Fix.MaxValue, walledDist = limit, walledHome = Fix.MaxValue;
         foreach (var e in _entities)
         {
-            if (!e.Alive || e.Kind != EntityKind.ResourceNode || e.DefIndex != nodeDef || e.Amount <= 0) continue;
+            if (!e.Alive || e.Kind != EntityKind.ResourceNode || e.Theatre != u.Theatre || e.DefIndex != nodeDef || e.Amount <= 0) continue;
             var d = FixVec2.DistanceSquared(around, e.Position);
             var h = FixVec2.DistanceSquared(home, e.Position);
             // The fallbacks are never farther than the nearest node with room: one test prunes all three.
@@ -282,7 +286,7 @@ public sealed partial class Simulation
         CollectSpots(drop, UnitDef(u).Radius);
         var best = drop.Position;
         Fix bestScore = Fix.MaxValue, bestHome = Fix.MaxValue;
-        var home = HomeOf(u.Owner, drop.Position);
+        var home = HomeOf(u.Owner, drop.Theatre, drop.Position);
         foreach (var spot in _spots)
         {
             var score = FixVec2.Distance(u.Position, spot) + DropSpotPenalty * CarriersHeadingTo(u, drop, spot);

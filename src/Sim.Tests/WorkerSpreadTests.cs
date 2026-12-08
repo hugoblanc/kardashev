@@ -24,7 +24,7 @@ public class WorkerSpreadTests(ITestOutputHelper output)
     private static List<Entity> Spawn(Simulation sim, int count, FixVec2 at)
     {
         int worker = sim.Content.Units.IndexOf("worker");
-        return Enumerable.Range(0, count).Select(_ => sim.SpawnUnit(worker, 0, at)).ToList();
+        return Enumerable.Range(0, count).Select(_ => sim.SpawnUnit(worker, 0, at, Simulation.Ground)).ToList();
     }
 
     /// <summary>How deep a worker's body goes into the nearest resource node (0 when clear).</summary>
@@ -69,9 +69,9 @@ public class WorkerSpreadTests(ITestOutputHelper output)
         var sim = TestUtil.NewMatch();
         var (x, y) = FormationTests.OpenArea(sim, 6);
         int forest = sim.Content.Nodes.IndexOf("forest");
-        var clicked = sim.SpawnNode(forest, x, y);
-        var near = sim.SpawnNode(forest, x + 3, y);
-        var far = sim.SpawnNode(forest, x - 5, y);
+        var clicked = sim.SpawnNode(forest, x, y, Simulation.Ground);
+        var near = sim.SpawnNode(forest, x + 3, y, Simulation.Ground);
+        var far = sim.SpawnNode(forest, x - 5, y, Simulation.Ground);
         var workers = Spawn(sim, 5, FixVec2.TileCenter(x, y + 4));
         sim.Step([Command.Interact(0, workers.Select(w => w.Id).ToArray(), clicked.Id)]);
         var targets = workers.Select(w => w.TargetId).ToList();
@@ -216,8 +216,8 @@ public class WorkerSpreadTests(ITestOutputHelper output)
         var sim = TestUtil.NewMatch();
         var (x, y) = FormationTests.OpenArea(sim, 4);
         int forest = sim.Content.Nodes.IndexOf("forest");
-        sim.SpawnNode(forest, x, y + 1);
-        var tree = sim.SpawnNode(forest, x + 1, y);
+        sim.SpawnNode(forest, x, y + 1, Simulation.Ground);
+        var tree = sim.SpawnNode(forest, x + 1, y, Simulation.Ground);
         var w = Spawn(sim, 1, new FixVec2(Fix.FromInt(x) + Fix.Cents(70), Fix.FromInt(y + 1) - Fix.Cents(5)))[0];
         sim.Step([Command.Interact(0, [w.Id], tree.Id)]);
         for (int t = 0; t < 5 * 20; t++) sim.Step([]);
@@ -232,8 +232,8 @@ public class WorkerSpreadTests(ITestOutputHelper output)
         var sim = TestUtil.NewMatch();
         var (x, y) = FormationTests.OpenArea(sim, 4);
         int forest = sim.Content.Nodes.IndexOf("forest");
-        sim.SpawnNode(forest, x, y);
-        sim.SpawnNode(forest, x, y - 1);
+        sim.SpawnNode(forest, x, y, Simulation.Ground);
+        sim.SpawnNode(forest, x, y - 1, Simulation.Ground);
         var w = Spawn(sim, 1, FixVec2.TileCenter(x - 1, y - 1))[0];
         sim.Step([Command.Move(0, [w.Id], FixVec2.TileCenter(x + 1, y + 1))]);
         var deepest = Fix.Zero;
@@ -255,17 +255,17 @@ public class WorkerSpreadTests(ITestOutputHelper output)
         var sim = TestUtil.NewMatch();
         var (x, y) = FormationTests.OpenArea(sim, 8);
         int forest = sim.Content.Nodes.IndexOf("forest");
-        var mine = sim.SpawnBuilding(sim.Content.Buildings.IndexOf("mine"), 0, x, y, true);
-        for (int i = -1; i <= 2; i++) sim.SpawnNode(forest, x + i, y - 1);
-        sim.SpawnNode(forest, x + 2, y + 2);
-        var w = sim.SpawnUnit(sim.Content.Units.IndexOf("worker"), 0, FixVec2.TileCenter(x + 3, y));
+        var mine = sim.SpawnBuilding(sim.Content.Buildings.IndexOf("mine"), 0, x, y, true, Simulation.Ground);
+        for (int i = -1; i <= 2; i++) sim.SpawnNode(forest, x + i, y - 1, Simulation.Ground);
+        sim.SpawnNode(forest, x + 2, y + 2, Simulation.Ground);
+        var w = sim.SpawnUnit(sim.Content.Units.IndexOf("worker"), 0, FixVec2.TileCenter(x + 3, y), Simulation.Ground);
         w.CarryKind = ResourceKind.Materials;
         w.CarryAmount = Fix.FromInt(10);
         sim.Step([Command.Interact(0, [w.Id], mine.Id)]);
         output.WriteLine($"order {w.Order} drop {w.DropSpot} path {w.Path.Count} {string.Join(";", w.Path)}");
         sim.Step([]);
         // Someone starts a house right against the mine, on the carrier's drop spot.
-        sim.SpawnBuilding(sim.Content.Buildings.IndexOf("housing"), 0, x + 2, y, false);
+        sim.SpawnBuilding(sim.Content.Buildings.IndexOf("housing"), 0, x + 2, y, false, Simulation.Ground);
         // The state found in the bot match: the reroute led to the free tile next to the house, out of reach.
         w.Path.Clear(); w.Path.Add((x + 3, y - 1)); w.PathIndex = 0; w.Position = FixVec2.TileCenter(x + 4, y - 1);
         for (int t = 0; t < 30 * 20; t++) sim.Step([]);
@@ -285,10 +285,10 @@ public class WorkerSpreadTests(ITestOutputHelper output)
             for (int dx = -3; dx <= 3; dx++)
             {
                 if (dy == 0 && (dx == 0 || dx == 1)) continue; // the clearing
-                var n = sim.SpawnNode(forest, x + dx, y + dy);
+                var n = sim.SpawnNode(forest, x + dx, y + dy, Simulation.Ground);
                 if (dx == -1 && dy == 0) target = n;
             }
-        var w = sim.SpawnUnit(sim.Content.Units.IndexOf("worker"), 0, FixVec2.TileCenter(x - 6, y));
+        var w = sim.SpawnUnit(sim.Content.Units.IndexOf("worker"), 0, FixVec2.TileCenter(x - 6, y), Simulation.Ground);
         sim.Step([Command.Interact(0, [w.Id], target!.Id)]);
         output.WriteLine($"target {target.Id} at {target.Position}, worker target {w.TargetId} spot {w.WorkSpot}");
         var (s0, e0) = sim.PathStats;
@@ -306,17 +306,17 @@ public class WorkerSpreadTests(ITestOutputHelper output)
         var sim = TestUtil.NewMatch();
         var (x, y) = FormationTests.OpenArea(sim, 8);
         int forest = sim.Content.Nodes.IndexOf("forest");
-        var tree = sim.SpawnNode(forest, x, y);
-        foreach (var (dx, dy) in new[] { (-1, 0), (1, 0), (-1, -1), (1, -1), (-1, 1), (1, 1) }) sim.SpawnNode(forest, x + dx, y + dy);
+        var tree = sim.SpawnNode(forest, x, y, Simulation.Ground);
+        foreach (var (dx, dy) in new[] { (-1, 0), (1, 0), (-1, -1), (1, -1), (-1, 1), (1, 1) }) sim.SpawnNode(forest, x + dx, y + dy, Simulation.Ground);
         int worker = sim.Content.Units.IndexOf("worker");
-        var first = sim.SpawnUnit(worker, 0, FixVec2.TileCenter(x, y - 3));
+        var first = sim.SpawnUnit(worker, 0, FixVec2.TileCenter(x, y - 3), Simulation.Ground);
         sim.Step([Command.Interact(0, [first.Id], tree.Id)]);
         for (int t = 0; t < 3 * 20; t++) sim.Step([]);
-        var w = sim.SpawnUnit(worker, 0, FixVec2.TileCenter(x - 4, y - 3));
+        var w = sim.SpawnUnit(worker, 0, FixVec2.TileCenter(x - 4, y - 3), Simulation.Ground);
         sim.Step([Command.Interact(0, [w.Id], tree.Id)]);
         output.WriteLine($"first spot {first.WorkSpot} target {first.TargetId}; second spot {w.WorkSpot} target {w.TargetId} path {string.Join(";", w.Path)}");
         var next = w.Path[System.Math.Min(2, w.Path.Count - 1)];
-        sim.SpawnBuilding(sim.Content.Buildings.IndexOf("housing"), 0, next.X, next.Y, false);
+        sim.SpawnBuilding(sim.Content.Buildings.IndexOf("housing"), 0, next.X, next.Y, false, Simulation.Ground);
         for (int t = 0; t < 20; t++) sim.Step([]);
         output.WriteLine($"housing at {next}, rerouted path {string.Join(";", w.Path)}");
         for (int t = 0; t < 30 * 20; t++) sim.Step([]);

@@ -426,7 +426,7 @@ public sealed partial class PlayerInput : Node
     /// (a green footprint there would reveal that the building is gone).
     /// </summary>
     private bool CanPlaceHere(int tx, int ty, int size) =>
-        _sim.CanPlaceBuilding(BuildDef, tx, ty) && AreaExplored(tx, ty, size) && !_world.RememberedOverlaps(tx, ty, size);
+        _sim.CanPlaceBuilding(Kardashev.Sim.Simulation.Ground, BuildDef, tx, ty) && AreaExplored(tx, ty, size) && !_world.RememberedOverlaps(tx, ty, size);
 
     private bool AreaExplored(int tx, int ty, int size)
     {

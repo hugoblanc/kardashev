@@ -472,7 +472,7 @@ public sealed partial class SelfTest : Node
         Check(System.Math.Abs(_match.Driver.Speed - 1) < 1e-6, "- : ralentit");
 
         var home = SimBridge.ToWorld(hq.Position);
-        var far = home + (new Vector3(Sim.Map.Width / 2f, 0, Sim.Map.Height / 2f) - home) * 0.5f;
+        var far = home + (new Vector3(Sim.Theatres[Kardashev.Sim.Simulation.Ground].Map.Width / 2f, 0, Sim.Theatres[Kardashev.Sim.Simulation.Ground].Map.Height / 2f) - home) * 0.5f;
         Hud.RaiseAlert(far);
         await Frames(2);
         Check(Hud.MinimapControl.ActivePings > 0, "alerte : signal sur la minicarte");
@@ -486,7 +486,7 @@ public sealed partial class SelfTest : Node
         await Frames(2);
         w = Sim.Get(In.Selection.FirstOrDefault()) ?? w;
         var mini = Hud.MinimapControl;
-        float scale = Mathf.Min(mini.Size.X / Sim.Map.Width, mini.Size.Y / Sim.Map.Height);
+        float scale = Mathf.Min(mini.Size.X / Sim.Theatres[Kardashev.Sim.Simulation.Ground].Map.Width, mini.Size.Y / Sim.Theatres[Kardashev.Sim.Simulation.Ground].Map.Height);
         var dest = new Vector2(hq.TileX - 3, hq.TileY + 9);
         RightClick(mini.GetGlobalRect().Position + dest * scale);
         await Ticks(2);
@@ -596,7 +596,7 @@ public sealed partial class SelfTest : Node
                 for (int dx = 0; dx <= r; dx++)
                 {
                     int x = hq.TileX + dx, y = hq.TileY + dy + 2;
-                    if (Sim.Map.CanPlace(x - 1, y - 1, size + 2) && _match.World.Fog.IsExplored(x, y) && _match.World.Fog.IsExplored(x + size, y + size)
+                    if (Sim.Theatres[Kardashev.Sim.Simulation.Ground].Map.CanPlace(x - 1, y - 1, size + 2) && _match.World.Fog.IsExplored(x, y) && _match.World.Fog.IsExplored(x + size, y + size)
                         && Ground(x + 1, y + 1).Y < hudTop)
                         return (x, y);
                 }
@@ -684,7 +684,7 @@ public sealed partial class SelfTest : Node
                     if (System.Math.Max(System.Math.Abs(dx), System.Math.Abs(dy)) != r) continue;
                     int x = hq.TileX + dx, y = hq.TileY + dy;
                     if (taken != null && taken.Any(t => System.Math.Abs(t.X - x) <= size + 1 && System.Math.Abs(t.Y - y) <= size + 1)) continue;
-                    if (Sim.Map.CanPlace(x - 1, y - 1, size + 2) && (!explored || _match.World.Fog.IsExplored(x, y) && _match.World.Fog.IsExplored(x + size - 1, y + size - 1)))
+                    if (Sim.Theatres[Kardashev.Sim.Simulation.Ground].Map.CanPlace(x - 1, y - 1, size + 2) && (!explored || _match.World.Fog.IsExplored(x, y) && _match.World.Fog.IsExplored(x + size - 1, y + size - 1)))
                         return (x, y);
                 }
         return (hq.TileX + 8, hq.TileY + 8);
@@ -911,7 +911,7 @@ public sealed partial class SelfTest : Node
         await Frames(3);
         var selected = In.Selection.ToList();
         var mini = Hud.MinimapControl;
-        float scale = Mathf.Min(mini.Size.X / Sim.Map.Width, mini.Size.Y / Sim.Map.Height);
+        float scale = Mathf.Min(mini.Size.X / Sim.Theatres[Kardashev.Sim.Simulation.Ground].Map.Width, mini.Size.Y / Sim.Theatres[Kardashev.Sim.Simulation.Ground].Map.Height);
         var origin = mini.GetGlobalRect().Position;
         var a = origin + new Vector2(hq.TileX + 10, hq.TileY + 6) * scale;
         var b = origin + new Vector2(hq.TileX + 22, hq.TileY + 14) * scale;

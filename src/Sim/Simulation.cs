@@ -22,7 +22,8 @@ public sealed partial class Simulation
     public const long StartClimateNanoDeg = 1_300_000_000;
 
     public GameContent Content { get; }
-    public Map Map { get; }
+    /// <summary>Playable maps of the match, in content order. Theatre 0 is always the Earth.</summary>
+    public IReadOnlyList<Theatre> Theatres => _theatres;
     public MatchSetup Setup { get; }
     public int Tick { get; private set; }
     public IReadOnlyList<PlayerState> Players => _players;
@@ -40,7 +41,7 @@ public sealed partial class Simulation
     // Lookup only. Never iterate this dictionary: its order is not part of the contract.
     private readonly Dictionary<int, Entity> _byId = new();
     private readonly DetRandom _rng;
-    private readonly Pathfinder _pathfinder;
+    private readonly List<Theatre> _theatres = new();
     private int _nextId = 1;
 
     /// <summary>Events of the last tick, for the renderer and sound (never read by the simulation).</summary>
@@ -51,9 +52,17 @@ public sealed partial class Simulation
     {
         Content = content;
         Setup = setup;
-        Map = map;
         _rng = rng;
-        _pathfinder = new Pathfinder(map);
+        AddTheatre(content.Theatres[0], map);
+    }
+
+    /// <summary>Adds a playable map. Theatres are only added while the match is being set up, never during a step.</summary>
+    internal Theatre AddTheatre(TheatreDef def, Map map)
+    {
+        int anchor = Content.Buildings.Contains(def.AnchorBuilding) ? Content.Buildings.IndexOf(def.AnchorBuilding) : -1;
+        var theatre = new Theatre(_theatres.Count, def, map, anchor);
+        _theatres.Add(theatre);
+        return theatre;
     }
 
     public static Simulation Create(MatchSetup setup, GameContent? content = null)
@@ -66,7 +75,7 @@ public sealed partial class Simulation
         var sim = new Simulation(content, setup, gen.Map, rng);
 
         foreach (var node in gen.Nodes)
-            sim.SpawnNode(content.Nodes.IndexOf(node.NodeKey), node.X, node.Y);
+            sim.SpawnNode(content.Nodes.IndexOf(node.NodeKey), node.X, node.Y, Ground);
 
         for (int p = 0; p < setup.Players.Count; p++)
         {
@@ -80,7 +89,7 @@ public sealed partial class Simulation
 
             var (sx, sy) = gen.Starts[p];
             var hqDef = content.Buildings["hq"];
-            var hq = sim.SpawnBuilding(hqDef.Index, p, sx - HqOffset(sx, setup.MapSize, hqDef.Size), sy - HqOffset(sy, setup.MapSize, hqDef.Size), complete: true);
+            var hq = sim.SpawnBuilding(hqDef.Index, p, sx - HqOffset(sx, setup.MapSize, hqDef.Size), sy - HqOffset(sy, setup.MapSize, hqDef.Size), complete: true, Ground);
             var worker = content.Units["worker"];
             for (int i = 0; i < content.StartingWorkers + sim.ExtraStartingWorkers(ps); i++)
                 sim.SpawnUnitNear(worker.Index, p, hq);
@@ -98,6 +107,12 @@ public sealed partial class Simulation
         start < mapSize / 2 ? hqSize / 2 : hqSize - 1 - hqSize / 2;
 
     // Queries -------------------------------------------------------------------------------
+
+    /// <summary>Index of the Earth theatre: the only one of an age 1 match.</summary>
+    public const int Ground = 0;
+
+    public Theatre TheatreOf(Entity e) => _theatres[e.Theatre];
+    public Map MapOf(Entity e) => _theatres[e.Theatre].Map;
 
     public Entity? Get(int id) => id != 0 && _byId.TryGetValue(id, out var e) && e.Alive ? e : null;
 
@@ -123,8 +138,8 @@ public sealed partial class Simulation
         return def.RequiresTech == null || HasTech(player, def.RequiresTech);
     }
 
-    public bool CanPlaceBuilding(int buildingDef, int tileX, int tileY) =>
-        Map.CanPlace(tileX, tileY, Content.Buildings[buildingDef].Size);
+    public bool CanPlaceBuilding(int theatre, int buildingDef, int tileX, int tileY) =>
+        _theatres[theatre].Map.CanPlace(tileX, tileY, Content.Buildings[buildingDef].Size);
 
     // Step ------------------------------------------------------------------------------------
 
@@ -168,54 +183,55 @@ public sealed partial class Simulation
         return e;
     }
 
-    internal Entity SpawnNode(int nodeDef, int x, int y)
+    internal Entity SpawnNode(int nodeDef, int x, int y, int theatre)
     {
         var def = Content.Nodes[nodeDef];
         var e = AddEntity(new Entity
         {
-            Kind = EntityKind.ResourceNode, DefIndex = nodeDef, Owner = -1,
+            Kind = EntityKind.ResourceNode, DefIndex = nodeDef, Owner = -1, Theatre = theatre,
             Position = FixVec2.TileCenter(x, y), TileX = x, TileY = y, Hp = 1, Amount = def.Amount, IsComplete = true,
         });
-        Map.Occupy(x, y, 1, e.Id);
+        _theatres[theatre].Map.Occupy(x, y, 1, e.Id);
         return e;
     }
 
-    internal Entity SpawnBuilding(int buildingDef, int owner, int tileX, int tileY, bool complete)
+    internal Entity SpawnBuilding(int buildingDef, int owner, int tileX, int tileY, bool complete, int theatre)
     {
         var def = Content.Buildings[buildingDef];
         var half = Fix.Ratio(def.Size, 2);
         var e = AddEntity(new Entity
         {
-            Kind = EntityKind.Building, DefIndex = buildingDef, Owner = owner,
+            Kind = EntityKind.Building, DefIndex = buildingDef, Owner = owner, Theatre = theatre,
             Position = new FixVec2(Fix.FromInt(tileX) + half, Fix.FromInt(tileY) + half),
             TileX = tileX, TileY = tileY,
             IsComplete = complete,
             Hp = complete ? def.Hp : System.Math.Max(1, def.Hp / 10),
             BuildProgress = complete ? Fix.FromInt(def.BuildTicks) : Fix.Zero,
         });
-        Map.Occupy(tileX, tileY, def.Size, e.Id);
+        _theatres[theatre].Map.Occupy(tileX, tileY, def.Size, e.Id);
         return e;
     }
 
-    internal Entity SpawnUnit(int unitDef, int owner, FixVec2 pos)
+    internal Entity SpawnUnit(int unitDef, int owner, FixVec2 pos, int theatre)
     {
         var def = Content.Units[unitDef];
         return AddEntity(new Entity
         {
-            Kind = EntityKind.Unit, DefIndex = unitDef, Owner = owner, Position = pos, Hp = def.Hp,
+            Kind = EntityKind.Unit, DefIndex = unitDef, Owner = owner, Position = pos, Hp = def.Hp, Theatre = theatre,
         });
     }
 
-    /// <summary>Spawns a unit on the first free tile around a building, scanning rings outward.</summary>
+    /// <summary>Spawns a unit on the first free tile around a building, on the building's theatre, scanning rings outward.</summary>
     internal Entity SpawnUnitNear(int unitDef, int owner, Entity building, FixVec2? toward = null)
     {
         var tile = FindFreeTileAround(building, toward);
-        return SpawnUnit(unitDef, owner, FixVec2.TileCenter(tile.X, tile.Y));
+        return SpawnUnit(unitDef, owner, FixVec2.TileCenter(tile.X, tile.Y), building.Theatre);
     }
 
     private (int X, int Y) FindFreeTileAround(Entity building, FixVec2? toward)
     {
         int size = BuildingDef(building).Size;
+        var map = MapOf(building);
         (int, int) best = (building.TileX, building.TileY + size);
         Fix bestScore = Fix.MaxValue;
         for (int ring = 1; ring <= 6; ring++)
@@ -226,16 +242,16 @@ public sealed partial class Simulation
                 {
                     bool onRing = x == building.TileX - ring || x == building.TileX + size + ring - 1
                                || y == building.TileY - ring || y == building.TileY + size + ring - 1;
-                    if (!onRing || !Map.IsWalkable(x, y)) continue;
+                    if (!onRing || !map.IsWalkable(x, y)) continue;
                     var center = FixVec2.TileCenter(x, y);
                     // Without a rally point, units appear on the side facing the map centre (same for every corner).
-                    var goal = toward ?? new FixVec2(Fix.FromInt(Map.Width / 2), Fix.FromInt(Map.Height / 2));
+                    var goal = toward ?? new FixVec2(Fix.FromInt(map.Width / 2), Fix.FromInt(map.Height / 2));
                     // Linear distance, so the crowding penalty below stays comparable at any range:
                     // with a squared distance, neighbouring tiles differ by far more than the penalty
                     // and every unit (the whole start kit included) appeared on the same tile.
                     var score = FixVec2.Distance(center, goal);
                     // Spread spawns: each unit already standing there counts as two tiles farther.
-                    score += Fix.FromInt(UnitsOnTile(x, y) * 2);
+                    score += Fix.FromInt(UnitsOnTile(building.Theatre, x, y) * 2);
                     if (score < bestScore) { bestScore = score; best = (x, y); found = true; }
                 }
             if (found) return best;
@@ -243,11 +259,11 @@ public sealed partial class Simulation
         return best;
     }
 
-    private int UnitsOnTile(int x, int y)
+    private int UnitsOnTile(int theatre, int x, int y)
     {
         int n = 0;
         foreach (var e in _entities)
-            if (e.Alive && e.Kind == EntityKind.Unit && e.Position.TileX == x && e.Position.TileY == y) n++;
+            if (e.Alive && e.Kind == EntityKind.Unit && e.Theatre == theatre && e.Position.TileX == x && e.Position.TileY == y) n++;
         return n;
     }
 
@@ -258,8 +274,13 @@ public sealed partial class Simulation
         var upkeepCenti = new int[_players.Count];
         foreach (var p in _players)
         {
-            p.PopUsed = 0; p.PopCap = 0; p.Home = null;
+            p.PopUsed = 0; p.PopCap = 0;
             ResetEnergy(p);
+        }
+        foreach (var t in _theatres)
+        {
+            if (t.Homes.Length != _players.Count) t.Homes = new FixVec2?[_players.Count];
+            else System.Array.Clear(t.Homes);
         }
         foreach (var e in _entities)
         {
@@ -276,12 +297,14 @@ public sealed partial class Simulation
                 var d = BuildingDef(e);
                 p.PopCap += BuildingPop(p.Index, d);
                 AddBuildingEnergy(p, e, d);
-                if (d.IsHeadquarters) p.Home ??= e.Position;
+                var theatre = _theatres[e.Theatre];
+                if (e.DefIndex == theatre.AnchorDef) theatre.Homes[e.Owner] ??= e.Position;
             }
         }
         foreach (var p in _players)
         {
             p.PopCap = System.Math.Min(p.PopCap, Content.PopulationHardCap);
+            p.Home = _theatres[Ground].Homes[p.Index];
             FinishEnergy(p, upkeepCenti[p.Index]);
         }
     }
@@ -293,8 +316,8 @@ public sealed partial class Simulation
         {
             if (e.Alive) continue;
             any = true;
-            if (e.Kind == EntityKind.Building) Map.Free(e.TileX, e.TileY, BuildingDef(e).Size, e.Id);
-            else if (e.Kind == EntityKind.ResourceNode) Map.Free(e.TileX, e.TileY, 1, e.Id);
+            if (e.Kind == EntityKind.Building) MapOf(e).Free(e.TileX, e.TileY, BuildingDef(e).Size, e.Id);
+            else if (e.Kind == EntityKind.ResourceNode) MapOf(e).Free(e.TileX, e.TileY, 1, e.Id);
             _byId.Remove(e.Id);
         }
         if (any) _entities.RemoveAll(e => !e.Alive);

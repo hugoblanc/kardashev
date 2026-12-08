@@ -24,7 +24,7 @@ public class FairnessTests
         Assert.Equal(NearestOre(0), NearestOre(1));
         // The two HQ footprints are point mirrors of each other through the map centre.
         var a = sim.Hq(0); var b = sim.Hq(1);
-        Assert.Equal(sim.Map.Width, (a.Position + b.Position).X.ToIntFloor());
+        Assert.Equal(sim.Theatres[Simulation.Ground].Map.Width, (a.Position + b.Position).X.ToIntFloor());
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public class FairnessTests
     {
         var sim = TestUtil.NewMatch(seed: 11);
         int worker = sim.Content.Units.IndexOf("worker");
-        var mirror = FixVec2.FromInts(sim.Map.Width, sim.Map.Height);
+        var mirror = FixVec2.FromInts(sim.Theatres[Simulation.Ground].Map.Width, sim.Theatres[Simulation.Ground].Map.Height);
         var ore0 = sim.NearestNode(sim.Hq(0), "ore");
         var ore1 = sim.NearestNode(sim.Hq(1), "ore");
         Assert.Equal(mirror, ore0.Position + ore1.Position);
@@ -42,8 +42,8 @@ public class FairnessTests
         foreach (var d in new[] { 3, 4 })
         {
             var offset = new FixVec2(Fix.FromInt(-d), Fix.FromInt(d));
-            var a = sim.SpawnUnit(worker, 0, ore0.Position + offset);
-            var b = sim.SpawnUnit(worker, 1, mirror - a.Position);
+            var a = sim.SpawnUnit(worker, 0, ore0.Position + offset, Simulation.Ground);
+            var b = sim.SpawnUnit(worker, 1, mirror - a.Position, Simulation.Ground);
             sim.Step([Command.Interact(0, [a.Id], ore0.Id), Command.Interact(1, [b.Id], ore1.Id)]);
             units.Add((a, b));
         }
@@ -70,7 +70,7 @@ public class FairnessTests
         foreach (int p in new[] { 0, 1 })
         {
             var hq = sim.Hq(p);
-            var centre = FixVec2.FromInts(sim.Map.Width / 2, sim.Map.Height / 2);
+            var centre = FixVec2.FromInts(sim.Theatres[Simulation.Ground].Map.Width / 2, sim.Theatres[Simulation.Ground].Map.Height / 2);
             var worker = sim.UnitsOf(p, "worker")[0];
             Assert.True(FixVec2.DistanceSquared(worker.Position, centre) < FixVec2.DistanceSquared(hq.Position, centre));
         }

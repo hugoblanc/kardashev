@@ -22,7 +22,7 @@ public static class StateDump
                      $"genius={p.GeniusGauge.Raw}:{p.GeniusHosted}@{p.GeniusHostedTick} launches={p.Launches} emitted={p.EmittedNanoDeg} " +
                      $"planetary={p.PlanetaryPath}:{p.PlanetarySpaceportId}:{p.PlanetaryTicksDone} gathered={p.TotalGathered.Raw} lost={p.UnitsLost} killed={p.UnitsKilled}");
         foreach (var e in sim.Entities)
-            Line(sb, $"entity #{e.Id} {e.Kind}[{e.DefIndex}] p{e.Owner} pos=({e.Position.X.Raw},{e.Position.Y.Raw}) hp={e.Hp} " +
+            Line(sb, $"entity #{e.Id} {e.Kind}[{e.DefIndex}] p{e.Owner} theatre={e.Theatre} pos=({e.Position.X.Raw},{e.Position.Y.Raw}) hp={e.Hp} " +
                      $"order={e.Order} target={e.TargetId} targetPos=({e.TargetPos.X.Raw},{e.TargetPos.Y.Raw}) queued={e.OrderQueue.Count} " +
                      $"carry={e.CarryKind}:{e.CarryAmount.Raw} gather={e.GatherTargetId} amount={e.Amount} " +
                      $"complete={e.IsComplete} build={e.BuildProgress.Raw} prod={e.ProductionProgress.Raw} queue=[{string.Join(",", e.ProductionQueue)}] " +

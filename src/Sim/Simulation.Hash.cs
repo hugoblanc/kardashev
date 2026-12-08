@@ -19,7 +19,14 @@ public sealed partial class Simulation
         foreach (int tick in _tierReachedTick) h.Add(tick);
         foreach (var p in _players) HashPlayer(ref h, p);
         h.Add(_entities.Count);
-        foreach (var e in _entities) HashEntity(ref h, e);
+        // An age 1 match (one theatre) keeps the exact hash it had before theatres existed: the age 1
+        // reference matches (ReferenceReplayTests) prove that the multi-map refactor changed nothing.
+        bool theatres = _theatres.Count > 1;
+        foreach (var e in _entities)
+        {
+            HashEntity(ref h, e);
+            if (theatres) h.Add(e.Theatre);
+        }
         return h.Value;
     }
 

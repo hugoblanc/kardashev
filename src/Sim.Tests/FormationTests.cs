@@ -13,7 +13,7 @@ public class FormationTests(ITestOutputHelper output)
     /// <summary>Centre of a fully walkable square of the given half size, scanning from the map centre.</summary>
     internal static (int X, int Y) OpenArea(Simulation sim, int half)
     {
-        int c = sim.Map.Width / 2;
+        int c = sim.Theatres[Simulation.Ground].Map.Width / 2;
         for (int r = 0; r < c - half; r++)
             for (int y = c - r; y <= c + r; y++)
                 for (int x = c - r; x <= c + r; x++)
@@ -21,7 +21,7 @@ public class FormationTests(ITestOutputHelper output)
                     bool ok = true;
                     for (int dy = -half; dy <= half && ok; dy++)
                         for (int dx = -half; dx <= half && ok; dx++)
-                            ok = sim.Map.IsWalkable(x + dx, y + dy);
+                            ok = sim.Theatres[Simulation.Ground].Map.IsWalkable(x + dx, y + dy);
                     if (ok) return (x, y);
                 }
         throw new System.InvalidOperationException("no open area");
@@ -32,7 +32,7 @@ public class FormationTests(ITestOutputHelper output)
         int def = sim.Content.Units.IndexOf(key);
         var list = new List<Entity>();
         for (int i = 0; i < count; i++)
-            list.Add(sim.SpawnUnit(def, 0, at + new FixVec2(Fix.Cents(10 * (i % 3)), Fix.Cents(10 * (i / 3)))));
+            list.Add(sim.SpawnUnit(def, 0, at + new FixVec2(Fix.Cents(10 * (i % 3)), Fix.Cents(10 * (i / 3))), Simulation.Ground));
         return list;
     }
 
@@ -81,7 +81,7 @@ public class FormationTests(ITestOutputHelper output)
         var workers = sim.UnitsOf(0, "worker");
         // Clicking the middle of the headquarters: no slot may land inside it.
         sim.Step([Command.Move(0, workers.Select(u => u.Id).ToArray(), hq.Position)]);
-        Assert.All(workers, u => Assert.True(sim.Map.IsWalkable(u.TargetPos.TileX, u.TargetPos.TileY), $"slot {u.TargetPos} is blocked"));
+        Assert.All(workers, u => Assert.True(sim.Theatres[Simulation.Ground].Map.IsWalkable(u.TargetPos.TileX, u.TargetPos.TileY), $"slot {u.TargetPos} is blocked"));
         Assert.Equal(workers.Count, workers.Select(u => u.TargetPos).Distinct().Count());
     }
 
@@ -118,7 +118,7 @@ public class FormationTests(ITestOutputHelper output)
         var sim = TestUtil.NewMatch();
         var (ox, oy) = OpenArea(sim, 6);
         // A wall of rock one tile past the goal, across the whole formation.
-        for (int y = oy - 6; y <= oy + 6; y++) sim.Map.SetTerrain(ox + 1, y, World.Terrain.Rock);
+        for (int y = oy - 6; y <= oy + 6; y++) sim.Theatres[Simulation.Ground].Map.SetTerrain(ox + 1, y, World.Terrain.Rock);
         var squad = SpawnSquad(sim, "infantry", 12, FixVec2.TileCenter(ox - 6, oy));
         sim.Step([Command.Move(0, squad.Select(u => u.Id).ToArray(), FixVec2.TileCenter(ox, oy))]);
         Assert.All(squad, u => Assert.True(u.TargetPos.TileX <= ox, $"slot {u.TargetPos} behind the wall"));

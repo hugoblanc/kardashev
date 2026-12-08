@@ -51,7 +51,7 @@ public sealed partial class TeamCheck : Node
         await Frames(10);
         var allies = Sim.Players.Where(p => p.Index != Me && !Sim.AreEnemies(Me, p.Index)).Select(p => p.Index).ToList();
         var foes = Sim.Players.Where(p => Sim.AreEnemies(Me, p.Index)).Select(p => p.Index).ToList();
-        GD.Print($"  {Sim.Players.Count} joueurs, alliés {string.Join(",", allies)}, adversaires {string.Join(",", foes)}, carte {Sim.Map.Width}");
+        GD.Print($"  {Sim.Players.Count} joueurs, alliés {string.Join(",", allies)}, adversaires {string.Join(",", foes)}, carte {Sim.Theatres[Kardashev.Sim.Simulation.Ground].Map.Width}");
 
         var panel = _match.Hud.PlayersShown;
         Check(panel != null && panel.Lines.Count() == Sim.Players.Count && panel.Lines.First() == "Vous", $"liste des joueurs ({(panel == null ? "absente" : string.Join(" | ", panel.Lines))})");
@@ -106,7 +106,7 @@ public sealed partial class TeamCheck : Node
         await Shot("equipes-fin-armee.png");
         end.ShowTab(0);
         end.ViewMap();
-        _match.Camera.LookAtPoint(new Vector3(Sim.Map.Width / 2f, 0, Sim.Map.Height / 2f));
+        _match.Camera.LookAtPoint(new Vector3(Sim.Theatres[Kardashev.Sim.Simulation.Ground].Map.Width / 2f, 0, Sim.Theatres[Kardashev.Sim.Simulation.Ground].Map.Height / 2f));
         _match.Camera.SetZoom(52);
         await Frames(40);
         await Shot("equipes-fin-carte.png");

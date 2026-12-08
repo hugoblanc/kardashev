@@ -16,7 +16,7 @@ internal sealed class Placement
     public (int X, int Y)? Find(BotContext c, int size, FixVec2 center, int minR, int maxR, int gap, bool avoidResources)
     {
         if (avoidResources) BuildMask(c);
-        var map = c.Sim.Map;
+        var map = c.Sim.Theatres[Kardashev.Sim.Simulation.Ground].Map;
         // Scan in the bot's own frame, mirrored for the far corners, so that bots in opposite
         // corners make mirrored choices: a fixed scan order would favour one corner.
         bool flipX = center.X > Fix.FromInt(map.Width / 2), flipY = center.Y > Fix.FromInt(map.Height / 2);
@@ -41,7 +41,7 @@ internal sealed class Placement
 
     private bool TouchesMask(BotContext c, int x, int y, int size)
     {
-        int w = c.Sim.Map.Width;
+        int w = c.Sim.Theatres[Kardashev.Sim.Simulation.Ground].Map.Width;
         for (int ty = y; ty < y + size; ty++)
             for (int tx = x; tx < x + size; tx++)
                 if (_nearNode[ty * w + tx]) return true;
@@ -52,7 +52,7 @@ internal sealed class Placement
     {
         if (_maskTick == c.Sim.Tick) return;
         _maskTick = c.Sim.Tick;
-        var map = c.Sim.Map;
+        var map = c.Sim.Theatres[Kardashev.Sim.Simulation.Ground].Map;
         if (_nearNode.Length != map.Width * map.Height) _nearNode = new bool[map.Width * map.Height];
         System.Array.Clear(_nearNode);
         foreach (var n in c.Nodes)

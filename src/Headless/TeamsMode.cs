@@ -102,7 +102,7 @@ internal static class TeamsMode
                 if (sim.NodeDef(e).Key == "ore") ore++; else forest++;
             }
             var dist = Walk(sim, hq);
-            int centre = NearestTo(sim, dist, sim.Map.Width / 2, sim.Map.Height / 2);
+            int centre = NearestTo(sim, dist, sim.Theatres[Simulation.Ground].Map.Width / 2, sim.Theatres[Simulation.Ground].Map.Height / 2);
             int enemy = sim.Players.Where(o => sim.AreEnemies(p.Index, o.Index))
                 .Select(o => sim.Entities.First(e => e.Owner == o.Index && e.Kind == EntityKind.Building))
                 .Min(e => NearestTo(sim, dist, e.Position.TileX, e.Position.TileY));
@@ -124,7 +124,7 @@ internal static class TeamsMode
     /// </summary>
     private static int[] Walk(Simulation sim, Entity building)
     {
-        var map = sim.Map;
+        var map = sim.Theatres[Simulation.Ground].Map;
         int w = map.Width, size = sim.BuildingDef(building).Size;
         var cost = Enumerable.Repeat(int.MaxValue, w * map.Height).ToArray();
         var queue = new PriorityQueue<(int X, int Y), int>();
@@ -152,7 +152,7 @@ internal static class TeamsMode
         int best = int.MaxValue;
         for (int dy = -4; dy <= 4; dy++)
             for (int dx = -4; dx <= 4; dx++)
-                if (sim.Map.InBounds(x + dx, y + dy)) best = Math.Min(best, dist[(y + dy) * sim.Map.Width + x + dx]);
+                if (sim.Theatres[Simulation.Ground].Map.InBounds(x + dx, y + dy)) best = Math.Min(best, dist[(y + dy) * sim.Theatres[Simulation.Ground].Map.Width + x + dx]);
         return best;
     }
 }

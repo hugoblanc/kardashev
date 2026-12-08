@@ -124,7 +124,7 @@ public sealed partial class Simulation
     /// <summary>Moves into range then shoots. Returns false when the target is no longer valid.</summary>
     private bool EngageTarget(Entity u, UnitDef def, Entity target)
     {
-        if (!target.Alive || !AreEnemies(u.Owner, target.Owner) || def.Damage <= 0) return false;
+        if (!target.Alive || target.Theatre != u.Theatre || !AreEnemies(u.Owner, target.Owner) || def.Damage <= 0) return false;
         if (InRange(u, def.Radius, target, def.Range))
         {
             u.Path.Clear();
@@ -194,7 +194,7 @@ public sealed partial class Simulation
         var radius = Fix.FromInt(CallForHelpTiles);
         foreach (var ally in _entities)
         {
-            if (ally == victim || !ally.Alive || ally.Kind != EntityKind.Unit || ally.Owner != victim.Owner) continue;
+            if (ally == victim || !ally.Alive || ally.Kind != EntityKind.Unit || ally.Owner != victim.Owner || ally.Theatre != victim.Theatre) continue;
             if (ally.Order != OrderKind.Idle) continue;
             if (FixVec2.DistanceSquared(ally.Position, victim.Position) > radius * radius) continue;
             Retaliate(ally, attacker);
@@ -219,7 +219,7 @@ public sealed partial class Simulation
     public ArmorClass ArmorOf(Entity e) => e.Kind == EntityKind.Unit ? UnitDef(e).Armor : ArmorClass.Building;
 
     /// <summary>
-    /// Nearest enemy within radius. Units that can fight back come first, then other units,
+    /// Nearest enemy within radius, on the same theatre. Units that can fight back come first, then other units,
     /// then buildings, so an army does not stop to shoot a wall while being shot.
     /// </summary>
     internal Entity? FindNearestEnemy(Entity from, Fix radius)
@@ -230,7 +230,7 @@ public sealed partial class Simulation
         var r2 = radius * radius;
         foreach (var e in _entities)
         {
-            if (!e.Alive || e.Kind == EntityKind.ResourceNode || !AreEnemies(from.Owner, e.Owner)) continue;
+            if (!e.Alive || e.Kind == EntityKind.ResourceNode || e.Theatre != from.Theatre || !AreEnemies(from.Owner, e.Owner)) continue;
             var d = DistanceToEdgeSquared(from.Position, e);
             if (d > r2) continue;
             int rank = e.Kind == EntityKind.Unit ? (UnitDef(e).Damage > 0 && !UnitDef(e).CanGather ? 0 : 1) : 2;
@@ -283,7 +283,7 @@ public sealed partial class Simulation
                     source.Amount = 0;
                     source.Hp = 0;
                     // Free its tile at once: the lumberjacks moving on this very tick may need it to reach the next tree.
-                    Map.Free(source.TileX, source.TileY, 1, source.Id);
+                    MapOf(source).Free(source.TileX, source.TileY, 1, source.Id);
                 }
             }
         }
@@ -295,6 +295,7 @@ public sealed partial class Simulation
 
     private bool IsGatherable(Entity u, Entity source)
     {
+        if (source.Theatre != u.Theatre) return false;
         if (source.Kind == EntityKind.ResourceNode) return source.Amount > 0;
         if (source.Kind != EntityKind.Building || source.Owner != u.Owner || !source.IsComplete) return false;
         if (!BuildingDef(source).IsFarm) return false;
@@ -321,10 +322,10 @@ public sealed partial class Simulation
         if (!u.GatherSourceIsFarm) return PickNode(u, u.GatherSourceDef, u.GatherSourcePos, ReplacementSourceTiles, null);
         Entity? best = null;
         Fix bestDist = Fix.FromInt(ReplacementSourceTiles * ReplacementSourceTiles), bestHome = Fix.MaxValue;
-        var home = HomeOf(u.Owner, u.GatherSourcePos);
+        var home = HomeOf(u.Owner, u.Theatre, u.GatherSourcePos);
         foreach (var e in _entities)
         {
-            if (!e.Alive || e.Kind != EntityKind.Building || e.DefIndex != u.GatherSourceDef || !IsGatherable(u, e)) continue;
+            if (!e.Alive || e.Kind != EntityKind.Building || e.Theatre != u.Theatre || e.DefIndex != u.GatherSourceDef || !IsGatherable(u, e)) continue;
             var d = FixVec2.DistanceSquared(u.GatherSourcePos, e.Position);
             var h = FixVec2.DistanceSquared(home, e.Position);
             if (d < bestDist || d == bestDist && h < bestHome) { bestDist = d; bestHome = h; best = e; }
@@ -340,10 +341,10 @@ public sealed partial class Simulation
         var accepts = BuildingDef(dropOff).DropOff;
         Entity? best = null;
         Fix bestDist = Fix.FromInt(AutoGatherTiles * AutoGatherTiles), bestHome = Fix.MaxValue;
-        var home = HomeOf(dropOff.Owner, dropOff.Position);
+        var home = HomeOf(dropOff.Owner, dropOff.Theatre, dropOff.Position);
         foreach (var e in _entities)
         {
-            if (!e.Alive || e.Kind != EntityKind.ResourceNode || e.Amount <= 0) continue;
+            if (!e.Alive || e.Kind != EntityKind.ResourceNode || e.Theatre != dropOff.Theatre || e.Amount <= 0) continue;
             if (System.Array.IndexOf(accepts, NodeDef(e).Gives) < 0) continue;
             var d = DistanceToEdgeSquared(e.Position, dropOff);
             var h = FixVec2.DistanceSquared(home, e.Position);
@@ -354,13 +355,17 @@ public sealed partial class Simulation
 
     /// <summary>
     /// Ties between equally near sources or spots go to the side facing home, never to the scan order:
-    /// the two starts are point mirrors, and a fixed scan order favours one corner.
+    /// the two starts are point mirrors, and a fixed scan order favours one corner. Each theatre has its own home.
     /// </summary>
-    private FixVec2 HomeOf(int player, FixVec2 fallback) => _players[player].Home ?? fallback;
+    private FixVec2 HomeOf(int player, int theatre, FixVec2 fallback)
+    {
+        var homes = _theatres[theatre].Homes;
+        return player < homes.Length && homes[player] is { } home ? home : fallback;
+    }
 
     private void StartReturn(Entity u)
     {
-        var drop = FindNearestDropOff(u.Owner, u.Position, u.CarryKind);
+        var drop = FindNearestDropOff(u, u.CarryKind);
         if (drop == null) { ResetOrderKeepCargo(u); return; }
         u.Order = OrderKind.ReturnCargo;
         u.TargetId = drop.Id;
@@ -370,9 +375,9 @@ public sealed partial class Simulation
     private void UpdateReturnCargo(Entity u, UnitDef def)
     {
         var drop = Get(u.TargetId);
-        if (drop == null || drop.Owner != u.Owner || !IsDropOffFor(drop, u.CarryKind))
+        if (drop == null || drop.Owner != u.Owner || drop.Theatre != u.Theatre || !IsDropOffFor(drop, u.CarryKind))
         {
-            drop = FindNearestDropOff(u.Owner, u.Position, u.CarryKind);
+            drop = FindNearestDropOff(u, u.CarryKind);
             if (drop == null) { ResetOrderKeepCargo(u); return; }
             u.TargetId = drop.Id;
             PathToDropOff(u, drop);
@@ -394,14 +399,15 @@ public sealed partial class Simulation
         if (back != null) StartGather(u, back); else ResetOrderKeepCargo(u);
     }
 
-    internal Entity? FindNearestDropOff(int owner, FixVec2 from, ResourceKind kind)
+    /// <summary>The carrier's nearest own drop-off for this resource, on its theatre.</summary>
+    internal Entity? FindNearestDropOff(Entity carrier, ResourceKind kind)
     {
         Entity? best = null;
         Fix bestDist = Fix.MaxValue;
         foreach (var e in _entities)
         {
-            if (!e.Alive || e.Owner != owner || !IsDropOffFor(e, kind)) continue;
-            var d = DistanceToEdgeSquared(from, e);
+            if (!e.Alive || e.Owner != carrier.Owner || e.Theatre != carrier.Theatre || !IsDropOffFor(e, kind)) continue;
+            var d = DistanceToEdgeSquared(carrier.Position, e);
             if (d < bestDist) { bestDist = d; best = e; }
         }
         return best;

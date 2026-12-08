@@ -21,12 +21,10 @@ public class StateHashCoverageTests
         ["Setup"] = "constant, sent with the match",
         ["Scenario"] = "constant, comes from the setup",
         ["IsSandbox"] = "constant, benches and tests only",
-        ["Map"] = "terrain comes from the setup, occupancy from the entities",
+        ["_theatres"] = "maps: terrain comes from the setup, occupancy and homes from the entities; path search and spatial index are scratch",
         ["_players"] = "covered field by field below",
         ["_entities"] = "covered field by field below",
         ["_byId"] = "lookup index of _entities",
-        ["_pathfinder"] = "scratch buffers of the path search",
-        ["_cellHead"] = "spatial index rebuilt every step",
         ["_cellNext"] = "spatial index rebuilt every step",
         ["_cellUnits"] = "spatial index rebuilt every step",
         ["_pushX"] = "separation scratch buffer",
@@ -86,6 +84,8 @@ public class StateHashCoverageTests
         foreach (var f in StateFields(typeof(Entity)))
         {
             var sim = Simulation.Create(new MatchSetup { Seed = 3 });
+            // A second theatre: an age 1 match leaves the theatre out of the hash, to keep its age 1 value.
+            sim.AddTheatre(new Content.TheatreDef { Key = "test" }, new World.Map(16, 16));
             var worker = sim.Entities.Last(e => e.Kind == EntityKind.Unit);
             Check(sim, worker, f, failures);
         }
@@ -109,7 +109,7 @@ public class StateHashCoverageTests
     public void State_is_read_only_outside_the_simulation()
     {
         var leaks = new List<string>();
-        foreach (var t in new[] { typeof(Simulation), typeof(Entity), typeof(PlayerState), typeof(World.Map) })
+        foreach (var t in new[] { typeof(Simulation), typeof(Entity), typeof(PlayerState), typeof(World.Map), typeof(World.Theatre) })
         {
             foreach (var p in t.GetProperties(BindingFlags.Instance | BindingFlags.Public))
             {

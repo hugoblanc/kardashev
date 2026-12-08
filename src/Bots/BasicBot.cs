@@ -33,7 +33,8 @@ public sealed partial class BasicBot : IBot
         if ((sim.Tick + Player * 3) % ThinkInterval != 0 || sim.Players[Player].Defeated) return _out;
 
         var me = sim.Players[Player];
-        var mine = sim.Entities.Where(e => e.Alive && e.Owner == Player).ToList();
+        // Plays the Earth only.
+        var mine = sim.Entities.Where(e => e.Alive && e.Owner == Player && e.Theatre == Simulation.Ground).ToList();
         var workers = mine.Where(e => e.Kind == EntityKind.Unit && sim.UnitDef(e).CanGather).ToList();
         var army = mine.Where(e => e.Kind == EntityKind.Unit && !sim.UnitDef(e).CanGather).ToList();
         var buildings = mine.Where(e => e.Kind == EntityKind.Building).ToList();
@@ -85,7 +86,7 @@ public sealed partial class BasicBot : IBot
                 {
                     if (System.Math.Abs(dx) != r && System.Math.Abs(dy) != r) continue;
                     int x = hq.TileX + dx, y = hq.TileY + dy;
-                    if (!sim.Map.CanPlace(x - 1, y - 1, def.Size + 2)) continue;
+                    if (!sim.Theatres[Simulation.Ground].Map.CanPlace(x - 1, y - 1, def.Size + 2)) continue;
                     _out.Add(Command.Build(Player, [builder.Id], def.Index, x, y));
                     _busy.Add(builder.Id);
                     return;
@@ -101,7 +102,7 @@ public sealed partial class BasicBot : IBot
             bool wantFood = me.Food < me.Materials;
             Entity? source = null;
             if (wantFood)
-                source = sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == Player && e.Kind == EntityKind.Building && e.IsComplete && sim.BuildingDef(e).IsFarm
+                source = sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == Player && e.Kind == EntityKind.Building && e.Theatre == Simulation.Ground && e.IsComplete && sim.BuildingDef(e).IsFarm
                         && sim.Entities.Count(u => u.Alive && u.Order == OrderKind.Gather && u.TargetId == e.Id) < sim.BuildingDef(e).FarmWorkerSlots);
             source ??= NearestNode(sim, w.Position);
             if (source != null) _out.Add(Command.Interact(Player, [w.Id], source.Id));
@@ -114,7 +115,7 @@ public sealed partial class BasicBot : IBot
         Fix bestD = Fix.MaxValue;
         foreach (var e in sim.Entities)
         {
-            if (!e.Alive || e.Kind != EntityKind.ResourceNode) continue;
+            if (!e.Alive || e.Kind != EntityKind.ResourceNode || e.Theatre != Simulation.Ground) continue;
             var d = FixVec2.DistanceSquared(from, e.Position);
             if (d < bestD) { bestD = d; best = e; }
         }
@@ -139,7 +140,7 @@ public sealed partial class BasicBot : IBot
         var idle = army.Where(u => u.Order == OrderKind.Idle).Select(u => u.Id).ToArray();
         if (idle.Length < AttackWaveSize) return;
         var target = sim.Entities
-            .Where(e => e.Alive && e.Kind == EntityKind.Building && sim.AreEnemies(Player, e.Owner) && sim.BuildingDef(e).IsHeadquarters)
+            .Where(e => e.Alive && e.Kind == EntityKind.Building && e.Theatre == Simulation.Ground && sim.AreEnemies(Player, e.Owner) && sim.BuildingDef(e).IsHeadquarters)
             .OrderBy(e => FixVec2.DistanceSquared(e.Position, army[0].Position).Raw)
             .FirstOrDefault();
         if (target != null) _out.Add(Command.AttackMove(Player, idle, target.Position));

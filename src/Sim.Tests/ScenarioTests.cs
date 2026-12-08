@@ -129,7 +129,7 @@ public class ScenarioTests
         foreach (ulong seed in new ulong[] { 1, 2, 3, 7, 11 })
         {
             var sim = Start(scenario, seed);
-            int w = sim.Map.Width, h = sim.Map.Height;
+            int w = sim.Theatres[Simulation.Ground].Map.Width, h = sim.Theatres[Simulation.Ground].Map.Height;
             string Layout(int player, bool mirrored) => string.Join(";", sim.Entities
                 .Where(e => e.Owner == player && e.Kind == EntityKind.Building)
                 .Select(e =>

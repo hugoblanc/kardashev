@@ -49,16 +49,17 @@ public sealed partial class Simulation
     private void BuildScenarioBase(ScenarioDef s, Entity hq)
     {
         var p = _players[hq.Owner];
-        var frame = new MirrorFrame(hq, BuildingDef(hq).Size, Map.Width, Map.Height);
+        var map = MapOf(hq);
+        var frame = new MirrorFrame(hq, BuildingDef(hq).Size, map.Width, map.Height);
         int hqCentre2 = BuildingDef(hq).Size - 1;
 
         foreach (var key in s.Buildings)
         {
             var def = Content.Buildings[key];
             var anchor = (X2: hqCentre2, Y2: hqCentre2);
-            if (def.DropOff.Length > 0 && !def.IsFarm && !def.IsHeadquarters && NearestNode(frame, "ore", hqCentre2, hqCentre2) is { } ore)
+            if (def.DropOff.Length > 0 && !def.IsFarm && !def.IsHeadquarters && NearestNode(hq.Theatre, frame, "ore", hqCentre2, hqCentre2) is { } ore)
                 anchor = (2 * frame.ToLocalX(ore.TileX), 2 * frame.ToLocalY(ore.TileY));
-            PlaceScenarioBuilding(frame, def.Index, hq.Owner, anchor.X2, anchor.Y2);
+            PlaceScenarioBuilding(hq.Theatre, frame, def.Index, hq.Owner, anchor.X2, anchor.Y2);
         }
 
         foreach (var tech in s.Techs) p.TechTicks[Content.Techs.IndexOf(tech)] = Tick;
@@ -82,14 +83,14 @@ public sealed partial class Simulation
         var workerDef = Content.Units["worker"].Index;
         var workers = new List<Entity>();
         foreach (var e in _entities)
-            if (e.Kind == EntityKind.Unit && e.Owner == hq.Owner && e.DefIndex == workerDef) workers.Add(e);
+            if (e.Kind == EntityKind.Unit && e.Owner == hq.Owner && e.Theatre == hq.Theatre && e.DefIndex == workerDef) workers.Add(e);
         while (workers.Count < s.Workers) workers.Add(SpawnUnitNear(workerDef, hq.Owner, hq));
         PutWorkersToWork(frame, s, hq, workers);
 
         foreach (var (unit, count) in s.Army)
         {
             var def = Content.Units[unit];
-            var home = FirstProducer(hq.Owner, unit) ?? hq;
+            var home = FirstProducer(hq, unit) ?? hq;
             for (int i = 0; i < count; i++) SpawnUnitNear(def.Index, hq.Owner, home);
         }
     }
@@ -99,10 +100,10 @@ public sealed partial class Simulation
     {
         var farms = new List<Entity>();
         foreach (var e in _entities)
-            if (e.Kind == EntityKind.Building && e.Owner == hq.Owner && BuildingDef(e).IsFarm) farms.Add(e);
+            if (e.Kind == EntityKind.Building && e.Owner == hq.Owner && e.Theatre == hq.Theatre && BuildingDef(e).IsFarm) farms.Add(e);
         int hqCentre2 = BuildingDef(hq).Size - 1;
-        var ore = NodesByDistance(frame, "ore", hqCentre2, hqCentre2);
-        var forest = NodesByDistance(frame, "forest", hqCentre2, hqCentre2);
+        var ore = NodesByDistance(hq.Theatre, frame, "ore", hqCentre2, hqCentre2);
+        var forest = NodesByDistance(hq.Theatre, frame, "forest", hqCentre2, hqCentre2);
         int next = 0;
         foreach (var farm in farms)
             for (int slot = 0; slot < BuildingDef(farm).FarmWorkerSlots && next < workers.Count; slot++)
@@ -113,10 +114,10 @@ public sealed partial class Simulation
             AssignInteraction(workers[next++], forest[i % forest.Count]);
     }
 
-    private Entity? FirstProducer(int player, string unit)
+    private Entity? FirstProducer(Entity hq, string unit)
     {
         foreach (var e in _entities)
-            if (e.Kind == EntityKind.Building && e.Owner == player && System.Array.IndexOf(BuildingDef(e).Trains, unit) >= 0) return e;
+            if (e.Kind == EntityKind.Building && e.Owner == hq.Owner && e.Theatre == hq.Theatre && System.Array.IndexOf(BuildingDef(e).Trains, unit) >= 0) return e;
         return null;
     }
 
@@ -133,7 +134,7 @@ public sealed partial class Simulation
     /// coordinates (so half tiles are integers), with a free tile all around it for paths.
     /// Ties go to the smallest local y then x, which mirrors the same way for every corner.
     /// </summary>
-    private void PlaceScenarioBuilding(MirrorFrame frame, int buildingDef, int owner, int anchorX2, int anchorY2)
+    private void PlaceScenarioBuilding(int theatre, MirrorFrame frame, int buildingDef, int owner, int anchorX2, int anchorY2)
     {
         int size = Content.Buildings[buildingDef].Size;
         int ax = anchorX2 / 2, ay = anchorY2 / 2, r = ScenarioPlacementRadius;
@@ -146,29 +147,29 @@ public sealed partial class Simulation
                 long score = dx * dx + dy * dy;
                 if (score >= bestScore) continue;
                 var (x, y) = frame.ToMap(lx, ly, size);
-                if (!Map.CanPlace(x - 1, y - 1, size + 2)) continue;
+                if (!_theatres[theatre].Map.CanPlace(x - 1, y - 1, size + 2)) continue;
                 bestScore = score;
                 best = (x, y);
             }
         if (bestScore == long.MaxValue)
             throw new System.InvalidOperationException($"No room for {Content.Buildings[buildingDef].Key} of player {owner} in scenario {Scenario.Key}.");
-        SpawnBuilding(buildingDef, owner, best.X, best.Y, complete: true);
+        SpawnBuilding(buildingDef, owner, best.X, best.Y, complete: true, theatre);
     }
 
-    private Entity? NearestNode(MirrorFrame frame, string key, int fromX2, int fromY2)
+    private Entity? NearestNode(int theatre, MirrorFrame frame, string key, int fromX2, int fromY2)
     {
-        var nodes = NodesByDistance(frame, key, fromX2, fromY2);
+        var nodes = NodesByDistance(theatre, frame, key, fromX2, fromY2);
         return nodes.Count > 0 ? nodes[0] : null;
     }
 
     /// <summary>Resource nodes of a kind within reach of the base, nearest first (ties by local y then x).</summary>
-    private List<Entity> NodesByDistance(MirrorFrame frame, string key, int fromX2, int fromY2)
+    private List<Entity> NodesByDistance(int theatre, MirrorFrame frame, string key, int fromX2, int fromY2)
     {
         int def = Content.Nodes.IndexOf(key);
         var found = new List<(long Score, int Ly, int Lx, Entity Node)>();
         foreach (var e in _entities)
         {
-            if (!e.Alive || e.Kind != EntityKind.ResourceNode || e.DefIndex != def) continue;
+            if (!e.Alive || e.Kind != EntityKind.ResourceNode || e.Theatre != theatre || e.DefIndex != def) continue;
             int lx = frame.ToLocalX(e.TileX), ly = frame.ToLocalY(e.TileY);
             long dx = 2 * lx - fromX2, dy = 2 * ly - fromY2;
             long score = dx * dx + dy * dy;
