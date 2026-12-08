@@ -54,7 +54,7 @@ internal sealed class SystemsModule
     {
         if (c.Profile.Level == BotDifficulty.Easy) return null;
         foreach (var p in c.Sim.Players)
-            if (p.PlanetaryActive && c.Sim.AreEnemies(c.Player, p.Index) && c.Sim.Get(p.PlanetarySpaceportId) is { } port) return port;
+            if (p.PlanetaryActive && c.Sim.AreEnemies(c.Player, p.Index) && c.OnEarth(p.PlanetarySpaceportId) is { } port) return port;
         return null;
     }
 

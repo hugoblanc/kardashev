@@ -117,6 +117,13 @@ internal sealed class BotContext
         return best;
     }
 
+    /// <summary>
+    /// The live entity with this id if it stands on the Earth, else null. Every lookup by id goes through here.
+    /// Today only a player's Planetary spaceport can stand on another map (entities never change maps, and an
+    /// order never targets another map); the other lookups use it so the rule holds without exceptions.
+    /// </summary>
+    public Entity? OnEarth(int id) => Sim.Get(id) is { Theatre: Simulation.Ground } e ? e : null;
+
     // Counting ------------------------------------------------------------------------------------
 
     public int CountBuildings(string key, bool completeOnly = false)
