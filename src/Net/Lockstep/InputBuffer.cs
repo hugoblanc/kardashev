@@ -40,13 +40,17 @@ internal sealed class InputBuffer
     /// <returns>False for a duplicate, a tick already executed or too far ahead: such inputs must not be relayed.</returns>
     public bool Add(int seat, int tick, List<Command> commands)
     {
-        if (tick < _floor || tick > _floor + MaxTicksAhead || seat < 0 || seat >= _match.SeatCount || tick >= _leftFrom[seat]) return false;
+        if (!CanAdd(seat, tick)) return false;
         if (!_byTick.TryGetValue(tick, out var seats)) _byTick[tick] = seats = new List<Command>?[_match.SeatCount];
-        if (seats[seat] != null) return false;
         seats[seat] = commands;
         while (_byTick.TryGetValue(_nextMissing[seat], out var s) && s[seat] != null) _nextMissing[seat]++;
         return true;
     }
+
+    /// <summary>What <see cref="Add"/> would accept, checked before paying for decoding the commands.</summary>
+    public bool CanAdd(int seat, int tick) =>
+        tick >= _floor && tick <= _floor + MaxTicksAhead && seat >= 0 && seat < _match.SeatCount && tick < _leftFrom[seat] &&
+        !(_byTick.TryGetValue(tick, out var seats) && seats[seat] != null);
 
     public void MarkLeft(int seat, int fromTick)
     {

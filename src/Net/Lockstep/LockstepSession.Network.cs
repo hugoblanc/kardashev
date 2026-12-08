@@ -38,15 +38,27 @@ public sealed partial class LockstepSession
 
     private void OnData(int peer, byte[] raw)
     {
+        if (!IsHost && HostLost) return;
         if (_seatByPeer.ContainsKey(peer)) _lastHeardMs[peer] = _clock();
+        // Checked before decoding anything: nothing bigger is ever worth reading.
+        if (raw.Length > MessageLimits.MaxMessageBytes)
+        {
+            if (_seatByPeer.ContainsKey(peer)) Cut(peer, MessageLimits.TooLarge(raw.Length));
+            return;
+        }
         switch (MessageCodec.TryDecode(raw))
         {
             case InputMessage m when Accepts(peer, m.Seat):
-                // Validate before relaying: what the host forwards, every machine will execute.
-                if (TryDecodeCommands(m.Commands) is { } commands && _inputs.Add(m.Seat, m.Tick, commands)) Relay(peer, raw);
+                OnInput(peer, m, raw);
+                break;
+            case HashMessage m when Accepts(peer, m.Seat) && m.Tick < 0:
+                Cut(peer, $"Empreinte d'état pour un tick impossible ({m.Tick}).");
                 break;
             case HashMessage m when Accepts(peer, m.Seat) && m.Tick <= _nextTick + InputBuffer.MaxTicksAhead:
                 if (_hashes.AddRemote(m.Seat, m.Tick, m.Hash)) Relay(peer, raw);
+                break;
+            case RejectMessage m when !IsHost && peer == Peers.Host:
+                DisconnectReason = MessageLimits.TrimText(m.Reason, MessageLimits.MaxReasonLength);
                 break;
             case SeatLeftMessage m when !IsHost && m.Seat < _match.SeatCount:
                 _inputs.MarkLeft(m.Seat, m.FromTick);
@@ -69,10 +81,41 @@ public sealed partial class LockstepSession
         seat >= 0 && seat < _match.SeatCount && seat != LocalSeat &&
         (IsHost ? _seatByPeer.TryGetValue(peer, out int s) && s == seat : peer == Peers.Host);
 
+    /// <summary>Validates before relaying: what the host forwards, every machine will execute and record.</summary>
+    private void OnInput(int peer, InputMessage m, byte[] raw)
+    {
+        // Stale, duplicate or far-future inputs are dropped unread: replaying them costs nothing.
+        if (!_inputs.CanAdd(m.Seat, m.Tick)) return;
+        var players = _match.PlayersOf(m.Seat).ToList();
+        if (MessageLimits.CheckCommandCount(m.Commands, players.Count) is { } tooMany) { Cut(peer, tooMany); return; }
+        // Undecodable garbage is ignored like any other malformed message; the size bound caps its cost.
+        if (TryDecodeCommands(m.Commands) is not { } commands) return;
+        if (MessageLimits.CheckCommands(commands, players) is { } reason) { Cut(peer, reason); return; }
+        if (_inputs.Add(m.Seat, m.Tick, commands)) Relay(peer, raw);
+    }
+
     private static List<Command>? TryDecodeCommands(byte[] payload)
     {
         try { return Command.Deserialize(payload); }
         catch (Exception) { return null; }
+    }
+
+    /// <summary>
+    /// Cuts a peer that broke the protocol's bounds and tells it why. The host drops its seat as for
+    /// a lost connection; a client stops as if the host were gone.
+    /// </summary>
+    private void Cut(int peer, string reason)
+    {
+        if (IsHost)
+        {
+            if (!_seatByPeer.TryGetValue(peer, out int seat)) return;
+            DisconnectReason = $"Siège {seat} déconnecté : {reason}";
+        }
+        else DisconnectReason = $"Déconnecté de l'hôte : {reason}";
+        _transport!.Send(peer, MessageCodec.Encode(new RejectMessage(reason)));
+        _transport.Disconnect(peer);
+        if (IsHost) OnPeerLost(peer);
+        else HostLost = true;
     }
 
     private void Relay(int fromPeer, byte[] raw)

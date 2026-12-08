@@ -27,8 +27,8 @@ public static class NetHarness
         return new NetMatch { Setup = setup, Slots = slots, SeatCount = seats };
     }
 
-    /// <summary>Full handshake through the lobby, then one session per seat. Every player is driven by a BasicBot.</summary>
-    public static List<Peer> Connect(InMemoryNetwork net, NetMatch match, Func<int, LockstepConfig>? config = null)
+    /// <summary>Full handshake through the lobby, then one session per seat. Every player is driven by a bot, BasicBot by default.</summary>
+    public static List<Peer> Connect(InMemoryNetwork net, NetMatch match, Func<int, LockstepConfig>? config = null, Func<int, IBot>? bot = null)
     {
         var content = GameContent.CreateDefault();
         var hostTransport = net.CreateHost();
@@ -43,7 +43,7 @@ public static class NetHarness
 
         return results.Select(r =>
         {
-            var bots = match.PlayersOf(r.LocalSeat).Select(p => (IBot)new BasicBot(p)).ToList();
+            var bots = match.PlayersOf(r.LocalSeat).Select(p => bot?.Invoke(p) ?? new BasicBot(p)).ToList();
             var cfg = (config?.Invoke(r.LocalSeat) ?? new LockstepConfig()) with { ClockMs = () => net.NowMs };
             return new Peer(Simulation.Create(match.Setup, content), LockstepSession.FromLobby(r, bots, cfg), r.Transport);
         }).ToList();

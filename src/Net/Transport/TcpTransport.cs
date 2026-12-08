@@ -49,6 +49,7 @@ public sealed class TcpHostTransport : ITransport
     {
         if (!_events.TryDequeue(out e)) return false;
         if (e.Kind == TransportEventKind.Disconnected) _connections.TryRemove(e.Peer, out _);
+        else if (e.Kind == TransportEventKind.Data && _connections.TryGetValue(e.Peer, out var c)) c.Consumed(e.Data.Length);
         return true;
     }
 
@@ -127,7 +128,12 @@ public sealed class TcpClientTransport : ITransport
         if (peer == Peers.Host) _connection.Send(data);
     }
 
-    public bool TryReceive(out TransportEvent e) => _events.TryDequeue(out e);
+    public bool TryReceive(out TransportEvent e)
+    {
+        if (!_events.TryDequeue(out e)) return false;
+        if (e.Kind == TransportEventKind.Data) _connection.Consumed(e.Data.Length);
+        return true;
+    }
 
     public void Disconnect(int peer)
     {
