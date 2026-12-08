@@ -752,6 +752,7 @@ public sealed partial class Hud : Control
         sb.Append("Coût : ").Append(Texts.CostText(u.Cost)).Append('\n');
         sb.Append($"Points de vie {u.Hp}   Dégâts {u.Damage}   Population {u.Pop}\n");
         if (u.EnergyUpkeep > 0) sb.Append($"Consomme {u.EnergyUpkeep} MW\n");
+        foreach (var line in Matchups.Lines(_sim.Content, u)) sb.Append(line).Append('\n');
         if (Texts.Blurb.TryGetValue(u.Key, out var blurb)) sb.Append(blurb);
         return sb.ToString().TrimEnd();
     }

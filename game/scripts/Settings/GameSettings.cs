@@ -18,6 +18,9 @@ public static class GameSettings
     /// <summary>Window size when not in full screen.</summary>
     public static Vector2I WindowSize { get; set; } = new(1600, 900);
 
+    /// <summary>The briefing cards shown before a match started from the menu ("Ne plus afficher" turns it off).</summary>
+    public static bool ShowBriefing { get; set; } = true;
+
     public static readonly Vector2I[] WindowSizes = [new(1280, 720), new(1600, 900), new(1920, 1080), new(2560, 1440)];
 
     /// <summary>Camera pan multiplier.</summary>
@@ -32,6 +35,7 @@ public static class GameSettings
         Fullscreen = cfg.GetValue("display", "fullscreen", Fullscreen).AsBool();
         var size = cfg.GetValue("display", "window_size", WindowSize).AsVector2I();
         if (size.X >= 1280 && size.Y >= 720) WindowSize = size;
+        ShowBriefing = cfg.GetValue("guide", "briefing", ShowBriefing).AsBool();
     }
 
     /// <summary>True once the player's file was loaded. Test runs never load it, so they never overwrite it.</summary>
@@ -44,6 +48,7 @@ public static class GameSettings
         cfg.SetValue("camera", "speed", CameraSpeed);
         cfg.SetValue("display", "fullscreen", Fullscreen);
         cfg.SetValue("display", "window_size", WindowSize);
+        cfg.SetValue("guide", "briefing", ShowBriefing);
         var err = cfg.Save(Path);
         if (err != Error.Ok) GD.PushWarning($"Réglages non enregistrés : {err}");
     }

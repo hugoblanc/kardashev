@@ -120,6 +120,8 @@ public sealed partial class MatchScene : Node3D
         _hud = new Hud { Name = "Hud" };
         layer.AddChild(_hud);
         _hud.Init(_sim, Driver, input, _views, Camera, icons, LocalPlayer);
+        _hud.FreezeMatch = Freeze;
+        _hud.BriefingOptions = _options;
 
         _audio = new Audio.MatchAudio { Name = "Audio" };
         AddChild(_audio);
@@ -172,6 +174,9 @@ public sealed partial class MatchScene : Node3D
         }
         Camera.LookAtPoint(Camera.Focus.Lerp(_directorTarget, 1f - Mathf.Exp(-(float)delta * 2.5f)));
     }
+
+    /// <summary>Captures that frame the camera themselves: the autoplay director stops dragging it to the fights.</summary>
+    public void StopDirector() => _options = _options with { Director = false };
 
     /// <summary>For screenshots: jump straight to the current fight. False when nobody is fighting.</summary>
     public bool SnapDirector()

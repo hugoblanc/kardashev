@@ -21,7 +21,7 @@ public sealed partial class Main : Node
         "--players N              chacun pour soi à N joueurs (2 à 8)\n" +
         "--map continent|lakes|highlands  type de carte\n" +
         "--size small|medium|large|huge   taille de carte (défaut : la plus petite qui convient)\n" +
-        "--menu home|setup|settings  page du menu affichée au lancement (captures)\n" +
+        "--menu home|setup|settings|guide  page du menu affichée au lancement (captures)\n" +
         "--teamcheck DOSSIER      partie à 4 (2 contre 2, --teams pour changer) : vérifie alliés, minicarte, HUD, fin, et capture\n" +
         "--autoplay               un bot joue aussi le joueur humain\n" +
         "--fast [X]               accélère la simulation (x8 par défaut)\n" +
@@ -47,6 +47,8 @@ public sealed partial class Main : Node
         "--anim                   ... chaque pose du modèle à quatre instants de son cycle\n" +
         "--perf S [--perf-from T] mesure le temps par image pendant S secondes, à partir de T secondes de jeu (30)\n" +
         "--workercheck DOSSIER    cinq ouvriers envoyés sur un arbre : captures de la forêt et du dépôt\n" +
+        "--guidecheck DOSSIER     guide « Comment jouer » et briefing joués depuis le menu : vérifie et capture chaque page\n" +
+        "--guideshots DOSSIER     vues de l'orbite sans HUD pour le guide (avec --theatre orbit --autoplay --fast 12 --reveal)\n" +
         Prototypes.Space.SpaceProto.Usage;
 
     private readonly Dictionary<string, string> _args = new();
@@ -81,14 +83,21 @@ public sealed partial class Main : Node
         if (_args.TryGetValue("proto", out var proto)) ShowProto(proto);
         else if (_args.TryGetValue("gallery", out var gallery)) ShowGallery(gallery);
         else if (_args.TryGetValue("load", out var load)) LoadSave(load == "rapide" || load == "true" ? QuickSave.QuickPath : load);
-        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck") || _args.ContainsKey("teamcheck") || _args.ContainsKey("workercheck") || _args.ContainsKey("theatre"))
+        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck") || _args.ContainsKey("teamcheck") || _args.ContainsKey("workercheck") || _args.ContainsKey("guideshots") || _args.ContainsKey("theatre"))
             StartMatch(OptionsFromArgs());
         else ShowMenu();
+        if (_args.TryGetValue("guidecheck", out var guideDir)) AddChild(new GuideCheck(this, guideDir == "true" ? "guidecheck" : guideDir));
     }
+
+    public MainMenu? Menu => _current as MainMenu;
+    public MatchScene? Match => _match;
+
+    /// <summary>--guidecheck: back to the menu between its matches, as "Retour au menu" does.</summary>
+    internal void ShowMenuForCheck() => ShowMenu();
 
     /// <summary>Automated runs keep the window size they were given instead of the player's display settings.</summary>
     private bool IsTestRun => _args.ContainsKey("screenshot") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck")
-        || _args.ContainsKey("teamcheck") || _args.ContainsKey("gallery")
+        || _args.ContainsKey("teamcheck") || _args.ContainsKey("gallery") || _args.ContainsKey("guideshots") || _args.ContainsKey("guidecheck")
         // Godot consumes --resolution itself: it is not in OS.GetCmdlineArgs.
         || System.Environment.GetCommandLineArgs().Contains("--resolution");
 
@@ -117,10 +126,11 @@ public sealed partial class Main : Node
         var menu = new MainMenu { Name = "Menu", FirstPage = page, ApplyDisplay = !IsTestRun, RememberLast = !IsTestRun,
             InitialSeats = _args.ContainsKey("teams") || _args.ContainsKey("players") ? OptionsFromArgs().Seats : null,
             CanResume = !IsTestRun && System.IO.File.Exists(QuickSave.QuickPath) };
-        menu.StartMatch += StartMatch;
+        menu.StartMatch += StartFromMenu;
         menu.Resume += () => LoadSave(QuickSave.QuickPath);
         AddChild(menu);
         _current = menu;
+        if (_args.GetValueOrDefault("menu") == "guide") menu.OpenGuide();
         Audio.AudioManager.Instance?.Music.PlayMenu();
     }
 
@@ -204,8 +214,37 @@ public sealed partial class Main : Node
         };
     }
 
-    /// <summary>Starts a match from the menu or the command line; test flags of the command line apply on top.</summary>
-    private void StartMatch(MatchOptions chosen)
+    /// <summary>The briefing shown while the match loads, until "Démarrer"; null when none is up.</summary>
+    public Ui.Guide.BriefingScreen? Briefing { get; private set; }
+
+    /// <summary>
+    /// "Lancer la partie": the briefing first (unless "Ne plus afficher"), drawn before the match is built behind it,
+    /// then the match waits, frozen, until "Démarrer". Launches from the command line never come this way.
+    /// </summary>
+    public async void StartFromMenu(MatchOptions chosen)
+    {
+        if (!Settings.GameSettings.ShowBriefing || Briefing != null) { StartMatch(chosen); return; }
+        var layer = new CanvasLayer { Name = "BriefingLayer", Layer = 20 };
+        var briefing = Briefing = new Ui.Guide.BriefingScreen(chosen);
+        layer.AddChild(briefing);
+        AddChild(layer);
+        // Two frames: the briefing is on screen before the match setup takes the main thread.
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        var match = StartMatch(chosen);
+        if (match == null) { layer.QueueFree(); Briefing = null; return; }
+        match.Freeze(true);
+        briefing.Started += () =>
+        {
+            if (IsInstanceValid(match)) match.Freeze(false);
+            layer.QueueFree();
+            Briefing = null;
+        };
+        briefing.MarkReady();
+    }
+
+    /// <summary>Starts a match from the menu or the command line; test flags of the command line apply on top. Null if refused.</summary>
+    private MatchScene? StartMatch(MatchOptions chosen)
     {
         bool endcheck = _args.TryGetValue("endcheck", out var endDir);
         bool teamcheck = _args.TryGetValue("teamcheck", out var teamDir);
@@ -222,7 +261,7 @@ public sealed partial class Main : Node
         {
             GD.PushError($"Partie impossible : {e.Message}");
             ShowMenu();
-            return;
+            return null;
         }
         match.Setup(chosen with
         {
@@ -244,7 +283,9 @@ public sealed partial class Main : Node
         if (endcheck) match.AddChild(new EndScreenCheck(match, endDir == "true" ? "endcheck" : endDir!));
         if (teamcheck) match.AddChild(new TeamCheck(match, teamDir == "true" ? "teamcheck" : teamDir!));
         if (_args.TryGetValue("workercheck", out var workerDir)) match.AddChild(new WorkerCheck(match, workerDir == "true" ? "workercheck" : workerDir));
+        if (_args.TryGetValue("guideshots", out var guideDir)) match.AddChild(new GuideShots(match, guideDir == "true" ? "guideshots" : guideDir));
         if (_args.TryGetValue("selftest", out var shot)) match.AddChild(new SelfTest(match, shot == "true" ? "selftest.png" : shot));
+        return match;
     }
 
     private void Swap(Node? next)
