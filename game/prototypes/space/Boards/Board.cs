@@ -221,14 +221,14 @@ void fragment() {
         foe.QueueFree();
     }
 
-    private void Beam(Vector3 a, Vector3 b, Color colour)
+    protected void Beam(Vector3 a, Vector3 b, Color colour)
     {
         var beam = SpaceKit.Segment(a, b, 0.14f, SpaceKit.Flat(colour * 2.2f, additive: true));
         Effect(beam, Vector3.Zero, 0.22f, grow: false);
         Effect(SpaceKit.Glow(1.4f, colour), b, 0.25f, grow: false);
     }
 
-    private void Effect(MeshInstance3D node, Vector3 at, float life, bool grow)
+    protected void Effect(MeshInstance3D node, Vector3 at, float life, bool grow)
     {
         if (at != Vector3.Zero) node.Position = at;
         AddChild(node);
