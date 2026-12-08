@@ -27,8 +27,11 @@ public sealed record MatchSetup
     public const int MaxPlayers = 8;
     /// <summary>Age of the first map (contemporary Earth).</summary>
     public const int FirstAge = 1;
-    /// <summary>Highest <see cref="MaxAge"/> the game can play today; raised when the next age's map exists.</summary>
-    public const int MaxSupportedAge = 2;
+    /// <summary>
+    /// Highest <see cref="MaxAge"/> the game can play today; raised when the next age's map exists. The menu may offer
+    /// less while an age is unfinished (the client's ClientMaxAge); the headless runs and the tests use them all.
+    /// </summary>
+    public const int MaxSupportedAge = 3;
 
     public ulong Seed { get; init; } = 1;
     public int MapSize { get; init; } = MapSizes.Small;
@@ -38,7 +41,8 @@ public sealed record MatchSetup
     public bool PlanetaryVictory { get; init; } = true;
     /// <summary>
     /// Last age the match can reach. While it is 1, completing the Planetary project wins the match;
-    /// above, it opens the orbit instead (plan-technique-age2.md, section 3.8).
+    /// above, it opens the orbit instead (plan-technique-age2.md, section 3.8). Likewise the First Petal wins at 2
+    /// and opens the solar system at 3 (plan-technique-age3.md, section 3.2).
     /// </summary>
     public int MaxAge { get; init; } = FirstAge;
     /// <summary>One entry per player, in player index order. Players sharing a team number are allies.</summary>

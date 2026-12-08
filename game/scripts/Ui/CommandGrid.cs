@@ -67,6 +67,9 @@ public static class CommandGrid
         // The solar system (age 3, lot 3): the Forge first in the Essaim's build menu, the Segment beside it; the Forge
         // trains the Essaim first, then the two test ships that lot 6b replaces.
         ["stellar_forge"] = 0, ["swarm_segment"] = 1, ["construction_swarm"] = 0, ["test_corvette"] = 1, ["test_frigate"] = 2,
+        // Returns between the orbit and the system (age 3, lot 4): the Graine at the Dock's free S, beside the Capsule (D);
+        // the Navette at the Forge's D, the key of the Capsule, the other way back from a map.
+        ["swarm_seed"] = 7, ["return_shuttle"] = 8,
     };
 
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>

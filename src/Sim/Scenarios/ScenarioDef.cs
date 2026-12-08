@@ -31,6 +31,8 @@ public sealed record ScenarioDef
     public bool PlanetaryStarted { get; init; }
     /// <summary>The Planetary project is done and the orbit open to every player, each with its Dock and Cargos.</summary>
     public bool OrbitOpen { get; init; }
+    /// <summary>The First Petal is done too and the solar system open to every player, each with its Forge and Essaims.</summary>
+    public bool SystemOpen { get; init; }
     /// <summary>Lowest <see cref="MatchSetup.MaxAge"/> this starting point can be played with.</summary>
     public int MinAge { get; init; } = MatchSetup.FirstAge;
 }
@@ -90,7 +92,18 @@ public static class ScenarioCatalog
         PlanetaryStarted = false, OrbitOpen = true, MinAge = 2,
     };
 
-    public static IReadOnlyList<ScenarioDef> All { get; } = [Debut, Eco, Military, Space, EndOfAge1, Orbit];
+    /// <summary>
+    /// The start of every age 3 test, capture and measure (plan-technique-age3.md, section 4): no forty minutes of
+    /// ages 1 and 2 before the system opens. The Petal stands on each L1 slot, done.
+    /// </summary>
+    public static readonly ScenarioDef SolarSystem = Orbit with
+    {
+        Key = "systeme", Name = "Système solaire",
+        Description = "Premier Pétale achevé chez chacun : système solaire ouvert, Forge stellaire et deux Essaims de construction. Âge maximal 3.",
+        SystemOpen = true, MinAge = 3,
+    };
+
+    public static IReadOnlyList<ScenarioDef> All { get; } = [Debut, Eco, Military, Space, EndOfAge1, Orbit, SolarSystem];
 
     public static ScenarioDef? Find(string key)
     {

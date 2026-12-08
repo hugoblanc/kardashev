@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using Godot;
 using Kardashev.Sim;
+using Kardashev.Sim.Content;
 
 namespace Kardashev.Client.Ui;
 
 /// <summary>
 /// The First Petal in the HUD (lot 6c): a banner per running countdown, ours in the accent colour and an enemy's in
 /// red, as for the Planetary project, and an alert at each step of an enemy Petal, as Age of Empires announces a Wonder.
+/// In a match of age 3 the same countdown opens the solar system instead of winning (plan-technique-age3.md, lot 4).
 /// </summary>
 public sealed partial class Hud
 {
@@ -21,6 +23,9 @@ public sealed partial class Hud
                 if (banner.Panel.Visible) yield return player;
         }
     }
+
+    /// <summary>The Petal opens the solar system rather than winning: the match has that map.</summary>
+    private bool PetalOpensSystem => _sim.TheatreIndex(GameContent.SolarTheatre) >= 0;
 
     private bool PetalShown(int player) =>
         _sim.Players[player].PetalActive && !_sim.IsOver && (player == _player || _sim.AreEnemies(_player, player));
@@ -39,9 +44,14 @@ public sealed partial class Hud
             c.Panel.Visible = active && !_government.Visible;
             if (!active) continue;
             string remaining = SystemsInfo.Clock(_sim.PetalTicksRemaining(p.Index));
-            c.Text.Text = p.Index == _player
-                ? $"Premier Pétale achevé : victoire dans {remaining}. Défendez-le sur L1 !"
-                : $"ALERTE : le Premier Pétale de l'adversaire ({Texts.Nation(p.Nation)}) l'emporte dans {remaining}. Détruisez-le sur L1 !";
+            string nation = Texts.Nation(p.Nation);
+            c.Text.Text = (p.Index == _player, PetalOpensSystem) switch
+            {
+                (true, false) => $"Premier Pétale achevé : victoire dans {remaining}. Défendez-le sur L1 !",
+                (true, true) => $"Premier Pétale achevé : le système solaire s'ouvre dans {remaining}. Défendez-le sur L1 !",
+                (false, false) => $"ALERTE : le Premier Pétale de l'adversaire ({nation}) l'emporte dans {remaining}. Détruisez-le sur L1 !",
+                (false, true) => $"ALERTE : le Premier Pétale de l'adversaire ({nation}) lui ouvre le système solaire dans {remaining}. Détruisez-le sur L1 !",
+            };
             c.Bar.Value = _sim.PetalProgressPercent(p.Index);
         }
     }
@@ -58,8 +68,11 @@ public sealed partial class Hud
                 else PetalAlert(ev, $"ALERTE : l'adversaire ({nation}) bâtit son Premier Pétale sur L1. Clic ou Origine : y aller");
                 break;
             case SimEventType.PetalCountdownStarted:
-                if (mine) ShowMessage($"Premier Pétale achevé : tenez {SystemsInfo.Duration(_sim.Content.PetalCountdownTicks)} pour l'emporter", 0);
-                else PetalAlert(ev, $"ALERTE : le Premier Pétale de l'adversaire ({nation}) est achevé, il gagne dans {SystemsInfo.Duration(_sim.Content.PetalCountdownTicks)}. Clic ou Origine : y aller");
+                string duration = SystemsInfo.Duration(_sim.Content.PetalCountdownTicks);
+                if (mine) ShowMessage(PetalOpensSystem ? $"Premier Pétale achevé : tenez {duration} pour ouvrir le système solaire" : $"Premier Pétale achevé : tenez {duration} pour l'emporter", 0);
+                else PetalAlert(ev, PetalOpensSystem
+                    ? $"ALERTE : le Premier Pétale de l'adversaire ({nation}) est achevé, il lui ouvre le système solaire dans {duration}. Clic ou Origine : y aller"
+                    : $"ALERTE : le Premier Pétale de l'adversaire ({nation}) est achevé, il gagne dans {duration}. Clic ou Origine : y aller");
                 break;
             case SimEventType.PetalCancelled:
                 ShowMessage(mine ? "Premier Pétale détruit : son décompte est perdu" : $"Premier Pétale adverse ({nation}) détruit", 0, null, mine ? UiTheme.Warning : UiTheme.Good);

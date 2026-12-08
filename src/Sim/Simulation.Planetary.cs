@@ -12,8 +12,25 @@ namespace Kardashev.Sim;
 /// </summary>
 public sealed partial class Simulation
 {
-    /// <summary>Kardashev index of a player, from its producing MW (see <see cref="KardashevScale"/>).</summary>
-    public Fix KardashevIndex(int player) => KardashevScale.Index(_players[player].TotalEnergyProduced);
+    /// <summary>
+    /// Kardashev index of a player: from its standing Swarm segments when it has one, otherwise from its producing MW
+    /// (see <see cref="KardashevScale"/>). A single Segment outweighs every MW of the Earth and the orbit by eight
+    /// orders of magnitude, so they are left out rather than summed (plan-technique-age3.md, section 3.4).
+    /// </summary>
+    public Fix KardashevIndex(int player)
+    {
+        int segments = CountCompleteBuildings(player, GameContent.SwarmSegmentKey);
+        return segments > 0 ? KardashevScale.IndexOfSegments(segments) : KardashevScale.Index(_players[player].TotalEnergyProduced);
+    }
+
+    private int CountCompleteBuildings(int player, string key)
+    {
+        if (!Content.Buildings.Contains(key)) return 0;
+        int def = Content.Buildings.IndexOf(key), n = 0;
+        foreach (var e in _entities)
+            if (e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.DefIndex == def && e.IsComplete) n++;
+        return n;
+    }
 
     /// <summary>Transition when enough of the grid is clean (cheaper), otherwise Power.</summary>
     public PlanetaryPath PlanetaryPathFor(int player) =>

@@ -13,6 +13,8 @@ namespace Kardashev.Bots.Skirmish;
 /// for Advanced materials, Pas de tir for Orbital mass, Datacité for Compute), sends every Cargo to the bot's L1 slot
 /// once the price is in stock, and throws the fleet at an enemy Petal or keeps it around its own, whichever would win first. Called before <see cref="OrbitModule"/>, so
 /// that the orders it gives are not taken back in the same think. Inert in a match without orbit.
+/// In a match of age 3 the Petal opens the solar system instead of winning (plan-technique-age3.md, lot 4): the race
+/// is the same, but a Petal that has done so (<see cref="PlayerState.PetalDone"/>) is neither guarded nor struck.
 /// </summary>
 internal sealed class PetalModule
 {
@@ -33,7 +35,7 @@ internal sealed class PetalModule
         int best = int.MaxValue;
         foreach (var p in c.Sim.Players)
         {
-            if (!c.Sim.AreEnemies(c.Player, p.Index) || c.Sim.FindPetal(p.Index) is not { } petal) continue;
+            if (!c.Sim.AreEnemies(c.Player, p.Index) || p.PetalDone || c.Sim.FindPetal(p.Index) is not { } petal) continue;
             int ticks = TicksToWin(c, petal);
             if (ticks < best) { best = ticks; soonest = petal; }
         }
@@ -46,7 +48,7 @@ internal sealed class PetalModule
         if (orbit < 0 || !c.Me.PlanetaryDone || !c.Me.InTheatre(orbit)) return;
         Refresh(c, orbit);
         StrikeEnemyPetal(c);
-        if (BuildChain(c)) return;
+        if (c.Me.PetalDone || BuildChain(c)) return;
         RaisePetal(c);
     }
 
@@ -125,7 +127,7 @@ internal sealed class PetalModule
     private void StrikeEnemyPetal(BotContext c)
     {
         var target = EnemyPetal(c);
-        var own = c.Sim.FindPetal(c.Player);
+        var own = c.Me.PetalDone ? null : c.Sim.FindPetal(c.Player);
         if (target != null && (own == null || TicksToWin(c, target) <= TicksToWin(c, own))) { Send(c, target, attack: true); return; }
         if (own != null && target != null) Send(c, own, attack: false);
     }

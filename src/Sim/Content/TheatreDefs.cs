@@ -38,6 +38,11 @@ public sealed class TheatreDef
     public int ArrivalUnitCount { get; init; }
     /// <summary>Stock given with the anchor when the map opens to a player.</summary>
     public Cost ArrivalStock { get; init; }
+    /// <summary>
+    /// Stock given with the anchor when a return that brings the arrival units lands here (the Swarm seed's Forge,
+    /// design-age3-stellaire.md, section 2.2): coming back is worth something even at 0 Flux.
+    /// </summary>
+    public Cost ReturnStock { get; init; }
     public int Index { get; internal set; }
 }
 
@@ -78,8 +83,9 @@ public sealed partial class GameContent
         {
             Key = SolarTheatre, Name = "Système solaire", Age = 3, AnchorBuilding = StellarForgeKey,
             Generator = TheatreGenerator.Solar,
-            // Two Essaims and the stock of design-age3-stellaire.md, section 2.1: the opening itself is lot 4.
+            // Two Essaims and the stocks of design-age3-stellaire.md, sections 2.1 (opening) and 2.2 (Swarm seed).
             ArrivalUnit = ConstructionSwarmKey, ArrivalUnitCount = 2, ArrivalStock = new(0, 0, 0, AdvancedMaterials: 200, Flux: 300),
+            ReturnStock = new(0, 0, 0, AdvancedMaterials: 200, Flux: 150),
             PathSearchBudget = 22_000, BlockedGoalRings = World.SolarMapGenerator.SunRadius + 4,
         });
         return r;

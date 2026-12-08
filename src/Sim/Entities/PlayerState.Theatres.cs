@@ -50,8 +50,8 @@ public sealed partial class PlayerState
     public bool PlanetaryDone { get; internal set; }
 
     /// <summary>
-    /// The First Petal was completed: in a match beyond age 2 it opens the solar system and is never run again (set
-    /// from lot 4 of plan-technique-age3.md; until then a Petal always wins, and this stays false).
+    /// The First Petal was completed: in a match beyond age 2 it opened the solar system and is never run again. In a
+    /// match of age 2 the Petal wins instead, and this stays false.
     /// </summary>
     public bool PetalDone { get; internal set; }
 

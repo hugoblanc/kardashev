@@ -34,7 +34,7 @@ public sealed partial class GameContent
         {
             Key = OrbitalDockKey, Name = "Dock orbital", Theatre = OrbitTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 400, OrbitalMass: 600), Hp = 4000,
             Size = World.OrbitMapGenerator.DockSize, BuildTicks = Seconds(90), PopProvided = 10,
-            Trains = [CargoKey, FighterKey, FrigateKey, TorpedoKey, "return_capsule"], DropOff = [ResourceKind.AdvancedMaterials, ResourceKind.Helium3], SightTiles = 12,
+            Trains = [CargoKey, FighterKey, FrigateKey, TorpedoKey, "return_capsule", SwarmSeedKey], DropOff = [ResourceKind.AdvancedMaterials, ResourceKind.Helium3], SightTiles = 12,
         });
 
         c.Add(new ResourceNodeDef { Key = "regolith", Name = "Régolithe lunaire", Kind = NodeKind.Ore, Gives = ResourceKind.Helium3, Amount = 800, MaxGatherers = 3 });

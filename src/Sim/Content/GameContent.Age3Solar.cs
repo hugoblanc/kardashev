@@ -19,6 +19,10 @@ public sealed partial class GameContent
     public const string GreatBeamKey = "great_beam";
     public const string TestCorvetteKey = "test_corvette";
     public const string TestFrigateKey = "test_frigate";
+    /// <summary>The way back to a lost solar system, trained at the Dock (lot 4).</summary>
+    public const string SwarmSeedKey = "swarm_seed";
+    /// <summary>The way back from the solar system to a lost orbit, trained at the Forge (lot 4).</summary>
+    public const string ReturnShuttleKey = "return_shuttle";
 
     private static void AddAge3Solar(GameContent c)
     {
@@ -47,7 +51,7 @@ public sealed partial class GameContent
             // gouvernement's credit a second, so that a lone Forge always pays its way back (design, section 2.2).
             Key = StellarForgeKey, Name = "Forge stellaire", Theatre = SolarTheatre, Age = 3,
             Cost = new(0, 0, 0, AdvancedMaterials: 600, Flux: 400), Hp = 6000, Size = SolarMapGenerator.ForgeSize, BuildTicks = Seconds(90),
-            PopProvided = 10, FluxPerMinute = 30, Trains = [ConstructionSwarmKey, TestCorvetteKey, TestFrigateKey],
+            PopProvided = 10, FluxPerMinute = 30, Trains = [ConstructionSwarmKey, TestCorvetteKey, TestFrigateKey, ReturnShuttleKey],
             DropOff = [ResourceKind.AdvancedMaterials, ResourceKind.Helium3], SightTiles = 12,
         });
         c.Add(new BuildingDef
@@ -58,8 +62,31 @@ public sealed partial class GameContent
             FluxPerMinute = 60, SightTiles = 5,
         });
 
+        AddAge3Returns(c);
+
         c.Add(new ResourceNodeDef { Key = SolarMapGenerator.BeltNode, Name = "Astéroïde de la ceinture", Kind = NodeKind.Ore, Gives = ResourceKind.AdvancedMaterials, Amount = 500, MaxGatherers = 2 });
         c.Add(new ResourceNodeDef { Key = SolarMapGenerator.PlanetNode, Name = "Gisement planétaire", Kind = NodeKind.Ore, Gives = ResourceKind.AdvancedMaterials, Amount = 1500, MaxGatherers = 3 });
         c.Add(new ResourceNodeDef { Key = SolarMapGenerator.HeliumNode, Name = "Hélium-3 d'une géante", Kind = NodeKind.Ore, Gives = ResourceKind.Helium3, Amount = 1000, MaxGatherers = 3 });
+    }
+
+    /// <summary>
+    /// The ways back between the orbit and the solar system (plan-technique-age3.md, section 3.2; design, section 2.2).
+    /// The Seed is paid in what the Earth and the orbit make (Advanced materials, Orbital mass, Compute); the Shuttle in
+    /// Flux alone, which a lone Forge makes forever: no return of the system hangs on a deposit that runs out.
+    /// Immobile like the Module and the Capsule: they become an anchor on the other map at the end of their production.
+    /// </summary>
+    private static void AddAge3Returns(GameContent c)
+    {
+        c.Add(new UnitDef
+        {
+            Key = SwarmSeedKey, Name = "Graine d'essaim", Theatre = OrbitTheatre, Cost = new(0, 0, 0, Compute: 200, AdvancedMaterials: 300, OrbitalMass: 300),
+            Hp = 1, Armor = ArmorClass.Civilian, Speed = Fix.Zero, Pop = 0, TrainTicks = Seconds(120), Delivers = Delivery.SwarmSeed,
+        });
+        c.Add(new UnitDef
+        {
+            // 150 Flux: five minutes of a lone Forge.
+            Key = ReturnShuttleKey, Name = "Navette de retour", Theatre = SolarTheatre, Cost = new(0, 0, 0, Flux: 150),
+            Hp = 1, Armor = ArmorClass.Civilian, Speed = Fix.Zero, Pop = 0, TrainTicks = Seconds(60), Delivers = Delivery.ReturnShuttle,
+        });
     }
 }
