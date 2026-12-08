@@ -29,9 +29,15 @@ public sealed partial class SelfTest : Node
     /// <summary>Canvas (1600 x 900 virtual) to window pixels: synthetic events are read in window pixels, like a real mouse.</summary>
     private static Transform2D _toWindow = Transform2D.Identity;
 
+    private readonly SelfTestIsolation _isolation = new();
+    private SceneTreeTimer _settled = null!;
+
     public override void _Ready()
     {
         _toWindow = GetViewport().GetFinalTransform();
+        GetTree().Root.CallDeferred(Node.MethodName.AddChild, _isolation);
+        // BackgroundRun hands the focus back 0.6 s after launch: the checks start once that is over.
+        _settled = GetTree().CreateTimer(1.0);
         _ = Run();
     }
 
@@ -42,6 +48,7 @@ public sealed partial class SelfTest : Node
     private async Task Run()
     {
         await Frames(30);
+        if (_settled.TimeLeft > 0) await ToSignal(_settled, SceneTreeTimer.SignalName.Timeout);
         // --selftest --theatre test: the map switch checks only.
         if (_match.Options.Theatre != null) { await Theatres(); Finish(); return; }
         // The real pointer must not drift the camera under the checks; EdgeScrolling() turns it back on for its own.
@@ -60,7 +67,7 @@ public sealed partial class SelfTest : Node
             .OrderBy(e => (e.Position - hq.Position).LengthSquared().Raw).First();
         Key(Godot.Key.Key1);
         await Frames(2);
-        RightClick(Screen(node));
+        RightClick(await ScreenNow(node));
         await Ticks(3);
         Check(workers.Count(w => w.Order == OrderKind.Gather) >= 4, "clic droit sur une ressource : les ouvriers récoltent");
 
@@ -102,6 +109,7 @@ public sealed partial class SelfTest : Node
 
     private void Finish()
     {
+        GD.Print($"entrées réelles ignorées : {_isolation.Report()}");
         string report = $"AUTOTEST {_checks - _failures.Count}/{_checks} OK" + (_failures.Count > 0 ? "\nÉCHECS :\n - " + string.Join("\n - ", _failures) : "");
         GD.Print(report);
         GetTree().Quit(_failures.Count == 0 ? 0 : 1);
@@ -231,17 +239,19 @@ public sealed partial class SelfTest : Node
 
     private async Task Selection(List<Entity> workers)
     {
-        Click(Screen(workers[0]));
+        Click(await ScreenNow(workers[0]));
         await Frames(3);
-        Check(In.Selection.SequenceEqual(new[] { workers[0].Id }), "clic gauche : sélectionne un ouvrier");
+        Check(In.Selection.SequenceEqual(new[] { workers[0].Id }), $"clic gauche : sélectionne un ouvrier ({Picked()})");
 
-        Click(Screen(workers[1]), shift: true);
+        Click(await ScreenNow(workers[1]), shift: true);
         await Frames(3);
-        Check(In.Selection.Count == 2, "Maj + clic : ajoute à la sélection");
+        Check(In.Selection.Count == 2, $"Maj + clic : ajoute à la sélection ({Picked()})");
 
-        Click(Screen(workers[0]));
-        await Frames(2);
-        Click(Screen(workers[0]));
+        // Both clicks in the same frame: the double-click window is real time, not frames.
+        await PastDoubleClick();
+        var first = await ScreenNow(workers[0]);
+        Click(first);
+        Click(first);
         await Frames(3);
         Check(In.Selection.Count == workers.Count, $"double-clic : tous les ouvriers à l'écran ({In.Selection.Count}/{workers.Count})");
 
@@ -249,12 +259,13 @@ public sealed partial class SelfTest : Node
         await Frames(2);
         Check(In.Selection.Count == 0, "Échap : vide la sélection");
 
-        await Frames(12); // past the double-click window
-        Click(Screen(workers[2]), ctrl: true);
+        await PastDoubleClick();
+        Click(await ScreenNow(workers[2]), ctrl: true);
         await Frames(3);
         Check(In.Selection.Count == workers.Count, $"Ctrl + clic : tous les ouvriers de la carte ({In.Selection.Count})");
         Key(Godot.Key.Escape);
 
+        await FrameEnd();
         var pts = workers.Select(Screen).ToList();
         var a = new Vector2(pts.Min(p => p.X), pts.Min(p => p.Y)) - new Vector2(25, 25);
         var b = new Vector2(pts.Max(p => p.X), pts.Max(p => p.Y)) + new Vector2(25, 25);
@@ -278,15 +289,15 @@ public sealed partial class SelfTest : Node
         await Frames(2);
         Check(In.Selection.Count == workers.Count, "Ctrl + 1 puis 1 : rappelle le groupe");
 
-        Click(Screen(workers[0]));
+        Click(await ScreenNow(workers[0]));
         await Frames(2);
         Key(Godot.Key.Key2, ctrl: true);
-        await Frames(12);
-        Click(Screen(workers[1]));
+        await PastDoubleClick();
+        Click(await ScreenNow(workers[1]));
         await Frames(2);
         Key(Godot.Key.Key2, shift: true);
         await Frames(2);
-        Check(In.Groups.TryGetValue(2, out var g2) && g2.Count == 2 && In.Selection.Count == 2, "Maj + 2 : ajoute la sélection au groupe 2");
+        Check(In.Groups.TryGetValue(2, out var g2) && g2.Count == 2 && In.Selection.Count == 2, $"Maj + 2 : ajoute la sélection au groupe 2 ({Picked()})");
 
         Key(Godot.Key.Escape);
         _match.Camera.LookAtPoint(_match.Camera.Focus + new Vector3(14, 0, 8));
@@ -304,7 +315,7 @@ public sealed partial class SelfTest : Node
     /// <summary>Returns the worker that got the orders (the click may pick a neighbour in the crowd).</summary>
     private async Task<Entity> OrderQueue(Entity w, Entity hq)
     {
-        Click(Screen(w));
+        Click(await ScreenNow(w));
         await Frames(2);
         w = Sim.Get(In.Selection.FirstOrDefault()) ?? w;
         var origin = Screen(hq);
@@ -344,7 +355,7 @@ public sealed partial class SelfTest : Node
 
     private async Task Construction(List<Entity> workers, Entity hq)
     {
-        Click(Screen(workers[2]));
+        Click(await ScreenNow(workers[2]));
         await Frames(3);
         var housing = Hud.Buttons.FirstOrDefault(b => b.Slot == 0);
         Check(housing != null && housing.GetIndex() == 0, "grille : le logement est sur la première touche");
@@ -364,7 +375,7 @@ public sealed partial class SelfTest : Node
 
         // Shift: two sites in a row for the same worker.
         var w = workers[4];
-        Click(Screen(w));
+        Click(await ScreenNow(w));
         await Frames(2);
         w = Sim.Get(In.Selection.FirstOrDefault()) ?? w;
         Key(CommandGrid.PhysicalKeys[0]);
@@ -389,10 +400,10 @@ public sealed partial class SelfTest : Node
 
         if (firstSite != null)
         {
-            Click(Screen(workers[3]));
+            Click(await ScreenNow(workers[3]));
             await Frames(2);
             var helper = Sim.Get(In.Selection.FirstOrDefault()) ?? workers[3];
-            RightClick(Screen(firstSite));
+            RightClick(await ScreenNow(firstSite));
             await Ticks(2);
             Check(helper.Order == OrderKind.Build && helper.TargetId == firstSite.Id, "clic droit sur un chantier : l'ouvrier aide à construire");
         }
@@ -400,7 +411,7 @@ public sealed partial class SelfTest : Node
 
     private async Task UnitCommands(Entity w, Entity hq)
     {
-        Click(Screen(w));
+        Click(await ScreenNow(w));
         await Frames(2);
         w = Sim.Get(In.Selection.FirstOrDefault()) ?? w;
         Key(CommandGrid.PhysicalKeys[CommandGrid.AttackMoveSlot]);
@@ -432,13 +443,15 @@ public sealed partial class SelfTest : Node
         await Ticks(2);
         Check(hq.ProductionQueue.Count == 5, $"Maj + {CommandGrid.Label(0)} : file remplie d'un coup ({hq.ProductionQueue.Count})");
         await Frames(4);
+        // At the end of the frame: a unit coming out during it would shift the queue under the click.
+        await FrameEnd();
         var food = Sim.Players[MatchScene.LocalPlayer].Food;
-        var slot = FindButton(Hud, b => b.TooltipText.Contains("annuler (remboursé)"), 2);
+        var slot = FindButton(Hud, b => !b.IsQueuedForDeletion() && b.TooltipText.Contains("annuler (remboursé)"), 2);
         if (slot != null) Click(slot.GetGlobalRect().GetCenter());
         await Ticks(2);
         Check(hq.ProductionQueue.Count == 4 && Sim.Players[MatchScene.LocalPlayer].Food > food, $"clic sur le 3e de la file : annulé et remboursé ({hq.ProductionQueue.Count})");
 
-        RightClick(Screen(ore));
+        RightClick(await ScreenNow(ore));
         await Ticks(2);
         Check(hq.RallyPoint is { } r && r.TileX == ore.TileX && r.TileY == ore.TileY, "clic droit sur une ressource : point de ralliement dessus");
         Move(Screen(hq) + new Vector2(60, -40));
@@ -493,7 +506,7 @@ public sealed partial class SelfTest : Node
         Key(Godot.Key.Backspace);
         await Frames(2);
 
-        Click(Screen(w));
+        Click(await ScreenNow(w));
         await Frames(2);
         w = Sim.Get(In.Selection.FirstOrDefault()) ?? w;
         var mini = Hud.MinimapControl;
@@ -542,7 +555,7 @@ public sealed partial class SelfTest : Node
             Save(Shot("infobulle-credits"));
         }
 
-        Click(Screen(worker));
+        Click(await ScreenNow(worker));
         await Frames(3);
         var fusion = Hud.Buttons.FirstOrDefault(b => b.Slot == Kardashev.Client.Ui.CommandGrid.SlotOf["fusion"]);
         Check(fusion != null && fusion.TooltipText.Contains("Centrale à fusion") && fusion.TooltipText.Contains("Fusion compacte") && fusion.Disabled,
@@ -643,13 +656,17 @@ public sealed partial class SelfTest : Node
         Check(Sim.Players[me].GeniusGauge.ToIntFloor() >= rules.GeniusGaugeMax && Sim.Players[foe].GeniusGauge.ToIntFloor() >= rules.GeniusGaugeMax, "scénario spatial : jauges de génie pleines");
         _match.Driver.Speed = 1;
         Check(Sim.PlanetaryBlocker(me) == "Un génie doit être accueilli", $"Projet planétaire : il ne manque plus que le génie ({Sim.PlanetaryBlocker(me)})");
+        bool wasOpen = Hud.GovernmentVisible;
         Click(Hud.GovernmentButton.GetGlobalRect().GetCenter());
-        await Frames(4);
-        Check(Hud.GovernmentVisible && !Hud.Government.HostButton.Disabled, $"génie prêt : bouton Accueillir actif ({Hud.GovernmentVisible}, {Hud.Government.HostButton.TooltipText})");
+        Check(await Until(() => Hud.GovernmentVisible && !Hud.Government.HostButton.Disabled, 20),
+              $"génie prêt : bouton Accueillir actif ({Hud.GovernmentVisible}, {Hud.Government.HostButton.TooltipText}, ouvert avant le clic : {wasOpen}, {Picked()})");
+        // The panel has just appeared: its containers place the button during the frame, not at once.
+        await Frames(2);
+        await FrameEnd();
         Click(Hud.Government.HostButton.GetGlobalRect().GetCenter());
         Submit(Kardashev.Sim.Commands.Command.HostGenius(foe));
         await Ticks(2);
-        Check(Sim.Players[me].GeniusHosted, "clic sur Accueillir : le génie rejoint le pays");
+        Check(Sim.Players[me].GeniusHosted, $"clic sur Accueillir : le génie rejoint le pays ({Picked()})");
         Key(Godot.Key.F4);
 
         var ours = Spaceport(me);
@@ -721,14 +738,64 @@ public sealed partial class SelfTest : Node
         for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     }
 
-    /// <summary>Commands run on the next simulation tick, not the next frame.</summary>
+    /// <summary>
+    /// Commands run on the next simulation tick, not the next frame. The events sent now are read at the start of the
+    /// next frame: counting from here, a slow frame running several ticks would end the wait before they are read.
+    /// </summary>
     private async Task Ticks(int n)
     {
+        await Frames(1);
         int target = Sim.Tick + n;
-        while (Sim.Tick < target) await Frames(1);
+        for (int i = 0; Sim.Tick < target; i++)
+        {
+            if (i == 3000) { Check(false, $"délai dépassé : {n} ticks de simulation"); return; }
+            await Frames(1);
+        }
     }
 
-    private static void Send(InputEvent e) => Input.ParseInputEvent(e);
+    /// <summary>After every _Process of this frame: what is on screen now is what the next frame's input will meet.</summary>
+    private SignalAwaiter FrameEnd() => ToSignal(_isolation, SelfTestIsolation.SignalName.FrameEnded);
+
+    /// <summary>
+    /// Where the entity is when the next events are read: the simulation and the views move during the frame,
+    /// so a position taken at its start misses a walking unit on a slow frame.
+    /// </summary>
+    private async Task<Vector2> ScreenNow(Entity e)
+    {
+        await FrameEnd();
+        return Screen(e);
+    }
+
+    /// <summary>For failure messages: what the last pointer position points at, in the world and in the interface.</summary>
+    private string Picked()
+    {
+        var p = In.MousePos;
+        var ui = FindControls(Hud, c => c.IsVisibleInTree() && c.MouseFilter != Control.MouseFilterEnum.Ignore && c.GetGlobalRect().HasPoint(p)).LastOrDefault();
+        return $"pointeur {p.X:0},{p.Y:0} : {In.EntityAt(p)?.Id.ToString() ?? "rien"}, sous l'interface : {ui?.GetType().Name ?? "rien"}, survol {GetViewport().GuiGetHoveredControl()?.GetType().Name ?? "rien"}, sélection [{string.Join(",", In.Selection)}]";
+    }
+
+    private static List<Control> FindControls(Node root, System.Func<Control, bool> match)
+    {
+        var found = new List<Control>();
+        void Walk(Node n)
+        {
+            if (n is Control c && match(c)) found.Add(c);
+            foreach (var child in n.GetChildren()) Walk(child);
+        }
+        Walk(root);
+        return found;
+    }
+
+    /// <summary>The double-click window is in real time: a busy machine makes fewer frames in it.</summary>
+    private async Task PastDoubleClick() =>
+        await ToSignal(GetTree().CreateTimer(PlayerInput.DoubleClickSeconds + 0.1), SceneTreeTimer.SignalName.Timeout);
+
+    /// <summary>Only events marked this way get through <see cref="SelfTestIsolation"/>.</summary>
+    private static void Send(InputEvent e)
+    {
+        e.Device = SelfTestIsolation.SyntheticDevice;
+        Input.ParseInputEvent(e);
+    }
 
     private static void Move(Vector2 p)
     {
@@ -798,12 +865,16 @@ public sealed partial class SelfTest : Node
         var at = first == null ? Vector3.Zero : SimBridge.ToWorld(first.Position);
         Check(In.Selection.Count == 1 && first != null && In.IsIdle(first) && new Vector2(_match.Camera.Focus.X - at.X, _match.Camera.Focus.Z - at.Z).Length() < 0.6f,
               "clic sur le bouton : ouvrier inactif suivant, caméra dessus");
+        // A fresh pair in one frame: the double-click window is real time, a busy machine makes fewer frames in it.
+        Key(Godot.Key.Escape);
+        await PastDoubleClick();
+        Click(btn.GetGlobalRect().GetCenter());
         Click(btn.GetGlobalRect().GetCenter());
         await Frames(3);
         Check(In.Selection.Count == workers.Count, $"double-clic sur le bouton : tous les ouvriers inactifs ({In.Selection.Count})");
         Save(Shot("inactifs"));
         Key(Godot.Key.Escape);
-        await Frames(25); // past the double-click window
+        await PastDoubleClick();
         Send(new InputEventKey { Keycode = Godot.Key.Shift, PhysicalKeycode = Godot.Key.Shift, Pressed = true });
         await Frames(2);
         Click(btn.GetGlobalRect().GetCenter(), shift: true);
@@ -814,7 +885,7 @@ public sealed partial class SelfTest : Node
         Check(Hud.Shortcuts().Any(k => k.Key == ". (point)") && Hud.Shortcuts().Any(k => k.What.Contains("Ouvrier inactif (double-clic")), "aide F1 : touche point et bouton des ouvriers inactifs");
         Key(Godot.Key.Escape);
         _match.Camera.LookAtPoint(home);
-        await Frames(25); // past the double-click windows
+        await PastDoubleClick();
     }
 
     private async Task ProductionFeedback(Entity hq)
@@ -862,20 +933,24 @@ public sealed partial class SelfTest : Node
 
     private async Task RepairFlow(Entity w)
     {
-        Click(Screen(w));
+        Click(await ScreenNow(w));
         await Frames(3);
         w = Sim.Get(In.Selection.FirstOrDefault()) ?? w;
         var repair = Hud.Buttons.FirstOrDefault(b => b.Slot == CommandGrid.RepairSlot);
         Check(repair != null && repair.TooltipText.StartsWith("Réparer"), "grille de l'ouvrier : bouton Réparer");
-        var site = Own(e => e.Kind == EntityKind.Building && !e.IsComplete).FirstOrDefault();
-        if (site == null) { Check(false, "réparation : un chantier pour l'essai"); return; }
-        Move(Screen(site));
-        Check(await Until(() => In.HoverHint == PlayerInput.BuildHint, 20), $"ouvrier sélectionné, survol d'un chantier : « {PlayerInput.BuildHint} » ({In.HoverHint})");
+        // The site with the most work left, in plain view: one about to be finished would stop being a site during the check.
+        await FrameEnd();
+        float hudTop = GetViewport().GetVisibleRect().Size.Y - Hud.BottomHeight - 30;
+        var site = Own(e => e.Kind == EntityKind.Building && !e.IsComplete && Screen(e).Y is var y && y > 60 && y < hudTop)
+            .OrderByDescending(e => (Kardashev.Sim.Math.Fix.FromInt(Sim.BuildingDef(e).BuildTicks) - e.BuildProgress).Raw).FirstOrDefault();
+        if (site == null) { Check(false, "réparation : un chantier visible pour l'essai"); return; }
+        Move(await ScreenNow(site));
+        Check(await Until(() => In.HoverHint == PlayerInput.BuildHint, 20), $"ouvrier sélectionné, survol d'un chantier : « {PlayerInput.BuildHint} » ({In.HoverHint}, {Picked()})");
         Key(CommandGrid.PhysicalKeys[CommandGrid.RepairSlot]);
-        await Frames(3);
-        Check(In.Mode == InputMode.Repair && In.HoverHint == PlayerInput.RepairHint, $"{CommandGrid.Label(CommandGrid.RepairSlot)} : mode réparation, « Réparer » au curseur");
+        Check(await Until(() => In.Mode == InputMode.Repair && In.HoverHint == PlayerInput.RepairHint, 20),
+              $"{CommandGrid.Label(CommandGrid.RepairSlot)} : mode réparation, « Réparer » au curseur ({In.Mode}, {In.HoverHint}, {Picked()})");
         Save(Shot("reparer"));
-        Click(Screen(site));
+        Click(await ScreenNow(site));
         await Ticks(2);
         Check(w.Order == OrderKind.Build && w.TargetId == site.Id && In.Mode == InputMode.Normal, "mode réparation puis clic : l'ouvrier va travailler sur le bâtiment");
         Key(Godot.Key.Escape);
@@ -927,7 +1002,7 @@ public sealed partial class SelfTest : Node
 
     private async Task MinimapDrag(Entity worker, Entity hq)
     {
-        Click(Screen(worker));
+        Click(await ScreenNow(worker));
         await Frames(3);
         var selected = In.Selection.ToList();
         var mini = Hud.MinimapControl;
