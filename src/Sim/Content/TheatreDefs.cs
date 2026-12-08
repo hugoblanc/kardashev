@@ -26,6 +26,12 @@ public sealed class TheatreDef
     /// the largest obstacle: a click inside the globe that finds no free tile searches until the budget runs out.
     /// </summary>
     public int BlockedGoalRings { get; init; } = 8;
+    /// <summary>Whether a ship or building destroyed here leaves a debris field (Simulation.Debris.cs): the orbit, not the Earth.</summary>
+    public bool LeavesDebris { get; init; }
+    /// <summary>Centre tile and radius of the zone where debris is denser and lasts longer (the low orbit); radius 0 for none.</summary>
+    public int DenseDebrisX { get; init; }
+    public int DenseDebrisY { get; init; }
+    public int DenseDebrisRadius { get; init; }
     public int Index { get; internal set; }
 }
 
@@ -48,6 +54,9 @@ public sealed partial class GameContent
         {
             Key = OrbitTheatre, Name = "Orbite terrestre", Age = 2, AnchorBuilding = OrbitalDockKey,
             PathSearchBudget = 22_000, BlockedGoalRings = World.OrbitMapGenerator.EarthRadius + 4,
+            // The low orbit, where the Docks stand, out to halfway to the medium orbit (design-age2-planetaire.md, section 3).
+            LeavesDebris = true, DenseDebrisX = World.OrbitMapGenerator.EarthX, DenseDebrisY = World.OrbitMapGenerator.AxisY,
+            DenseDebrisRadius = (World.OrbitMapGenerator.LowOrbitRadius + World.OrbitMapGenerator.MediumOrbitRadius) / 2,
         });
         return r;
     }

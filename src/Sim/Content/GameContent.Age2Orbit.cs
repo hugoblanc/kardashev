@@ -3,8 +3,8 @@ using Kardashev.Sim.Math;
 namespace Kardashev.Sim.Content;
 
 /// <summary>
-/// The orbit's first content (plan-technique-age2.md, lots 3 and 4): the Dock, anchor of the map, three test
-/// ships, the Constellation and the ways back to a lost map. Costs are paid in the age 2 stocks (lot 6a): Orbital
+/// The orbit's first content (plan-technique-age2.md, lots 3 and 4): the Dock, anchor of the map, the Cargo (the
+/// warships are in GameContent.Age2Fleet.cs), the Constellation and the ways back to a lost map. Costs are paid in the age 2 stocks (lot 6a): Orbital
 /// mass and Advanced materials for what is built in orbit, Helium-3 for the capsule.
 /// The Dock gives no MW yet: the bots' power planner
 /// (EnergyPlanner.PowerPlant) takes any building that produces MW for a power plant. The Planetary project opens
@@ -35,24 +35,13 @@ public sealed partial class GameContent
             Speed = TilesPerSecond(400), Radius = Fix.Cents(45), Damage = 0, CanGather = true, CanBuild = true,
             CarryCapacity = 20, GatherRate = Fix.Ratio(1, 10), TrainTicks = Seconds(15), SightTiles = 9,
         });
-        c.Add(new UnitDef
-        {
-            Key = "fighter", Name = "Chasseur orbital", Theatre = OrbitTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 60, OrbitalMass: 60), Hp = 90, Armor = ArmorClass.Ship,
-            Speed = TilesPerSecond(600), Radius = Fix.Cents(40), Damage = 8, Range = Fix.FromInt(4), AttackCooldownTicks = 15,
-            Bonuses = [new(ArmorClass.Civilian, 100)], TrainTicks = Seconds(18), SightTiles = 10,
-        });
-        c.Add(new UnitDef
-        {
-            Key = "frigate", Name = "Frégate laser", Theatre = OrbitTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 120, OrbitalMass: 120), Hp = 320, Armor = ArmorClass.Ship,
-            Speed = TilesPerSecond(300), Radius = Fix.Cents(60), Damage = 20, Range = Fix.FromInt(6), AttackCooldownTicks = 25,
-            TrainTicks = Seconds(30), Pop = 2, SightTiles = 10,
-        });
+        AddAge2Fleet(c);
 
         c.Add(new BuildingDef
         {
             Key = OrbitalDockKey, Name = "Dock orbital", Theatre = OrbitTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 400, OrbitalMass: 600), Hp = 4000,
             Size = World.OrbitMapGenerator.DockSize, BuildTicks = Seconds(90), PopProvided = 10,
-            Trains = [CargoKey, "fighter", "frigate", "return_capsule"], DropOff = [ResourceKind.AdvancedMaterials, ResourceKind.Helium3], SightTiles = 12,
+            Trains = [CargoKey, FighterKey, FrigateKey, TorpedoKey, "return_capsule"], DropOff = [ResourceKind.AdvancedMaterials, ResourceKind.Helium3], SightTiles = 12,
         });
 
         c.Add(new ResourceNodeDef { Key = "regolith", Name = "Régolithe lunaire", Kind = NodeKind.Ore, Gives = ResourceKind.Helium3, Amount = 800, MaxGatherers = 3 });
