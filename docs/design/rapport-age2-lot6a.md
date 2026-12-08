@@ -138,6 +138,8 @@ Un test le vérifie : une Nanofabrique et un Pas de tir mettent 60 Matériaux av
   `EnergyPlanner.PowerPlant` choisit l'Étoile captive dès qu'elle est permise et peut bloquer la construction terrestre en lui réservant des Matériaux avancés : l'agent des bots en orbite (lot 7b) corrige après fusion de ce lot, à l'aide de `BuildingDef.Age`.
 - La page « II » de construction n'est vue par aucune capture, car le self-test ne joue pas de partie d'âge 2 ; la rangée d'âge 2 de la barre du haut est vue en 1600x900 et 1280x720 (`--scenario orbite --max-age 2 --autoplay`).
 - Le guide du lot 5b (« Bâtissez un Pas de tir ») ouvre le menu de construction : après fusion, il faudra qu'il ouvre la page « II ».
+- Fusion avec le lot 5b : il met `["launch_pad"] = 17` dans `CommandGrid.SlotOf`, mais la case 17 porte ici le bouton de page ; garder `["launch_pad"] = 0` (page « II »).
+  Son filtre `if (d.Key == GameContent.LaunchPadKey && !me.PlanetaryDone) continue;` dans `Hud.cs` fait doublon avec la pagination mais ne gêne pas.
 - Le Calcul n'a pas encore d'usage (lot 6b et suivants : recherches d'âge 2).
 - Écartés de la revue adverse (`_sessions/2026-12-07-rts-futuriste-mvp/revue-age2-lot6a.md`), car ils relèvent de réglages futurs plutôt que de bugs :
   la charge thermique ignore le modificateur d'émissions de la nation ;
