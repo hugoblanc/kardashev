@@ -117,6 +117,12 @@ internal sealed class BotContext
         return best;
     }
 
+    /// <summary>
+    /// The live entity with this id if it stands on the Earth, else null. Every lookup by id goes through here
+    /// (remembered squads, current targets, spaceports): with several maps, an id can name an entity of the orbit.
+    /// </summary>
+    public Entity? OnEarth(int id) => Sim.Get(id) is { Theatre: Simulation.Ground } e ? e : null;
+
     // Counting ------------------------------------------------------------------------------------
 
     public int CountBuildings(string key, bool completeOnly = false)

@@ -198,7 +198,8 @@ public sealed partial class BasicBot
     {
         if (!UsesSystems || army.Count == 0) return false;
         var threat = sim.Players.FirstOrDefault(p => p.PlanetaryActive && sim.AreEnemies(Player, p.Index));
-        var spaceport = threat == null ? null : sim.Get(threat.PlanetarySpaceportId);
+        // Plays the Earth only: a spaceport elsewhere is out of reach of this army.
+        var spaceport = threat == null ? null : sim.Get(threat.PlanetarySpaceportId) is { Theatre: Simulation.Ground } port ? port : null;
         if (spaceport == null) return false;
         var units = army.Where(u => u.TargetId != spaceport.Id).Select(u => u.Id).ToArray();
         if (units.Length > 0) _out.Add(Command.Interact(Player, units, spaceport.Id));

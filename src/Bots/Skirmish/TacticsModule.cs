@@ -38,7 +38,7 @@ internal sealed class TacticsModule
     /// <summary>Where the army waits: in front of the headquarters, toward the enemy; next to the spaceport while our Planetary project runs.</summary>
     public static FixVec2 StagingPoint(BotContext c)
     {
-        if (c.Me.PlanetaryActive && c.Sim.Get(c.Me.PlanetarySpaceportId) is { } port)
+        if (c.Me.PlanetaryActive && c.OnEarth(c.Me.PlanetarySpaceportId) is { } port)
             return c.EnemyHq == null ? port.Position : BotContext.Toward(port.Position, c.EnemyHq.Position, 4);
         var home = c.Hq!.Position;
         return c.EnemyHq == null ? home : BotContext.Toward(home, c.EnemyHq.Position, 10);
@@ -159,7 +159,7 @@ internal sealed class TacticsModule
         }
     }
 
-    private static void Prune(BotContext c, List<int> ids) => ids.RemoveAll(id => c.Sim.Get(id) == null);
+    private static void Prune(BotContext c, List<int> ids) => ids.RemoveAll(id => c.OnEarth(id) == null);
 
     // Defense ---------------------------------------------------------------------------------------
 
@@ -330,7 +330,7 @@ internal sealed class TacticsModule
 
     /// <summary>A unit shooting a live target is left alone; re-ordering it would reset its aim.</summary>
     private static bool Engaged(BotContext c, Entity u) =>
-        c.Busy.Contains(u.Id) || u.Order is OrderKind.Attack or OrderKind.AttackMove && u.TargetId != 0 && c.Sim.Get(u.TargetId) != null;
+        c.Busy.Contains(u.Id) || u.Order is OrderKind.Attack or OrderKind.AttackMove && u.TargetId != 0 && c.OnEarth(u.TargetId) != null;
 
     // Micro -----------------------------------------------------------------------------------------
 
@@ -354,7 +354,7 @@ internal sealed class TacticsModule
                 if (score > bestScore) { bestScore = score; best = e; }
             }
             if (best == null || best.Id == u.TargetId) continue;
-            var current = c.Sim.Get(u.TargetId);
+            var current = c.OnEarth(u.TargetId);
             if (current != null && current.Kind == EntityKind.Unit)
             {
                 var cd = c.Sim.UnitDef(current);
@@ -378,7 +378,7 @@ internal sealed class TacticsModule
             c.Issue(Command.Move(c.Player, [u.Id], staging));
             _resting.Add(u.Id);
         }
-        _resting.RemoveAll(id => c.Sim.Get(id) is { Order: OrderKind.Idle });
+        _resting.RemoveAll(id => c.OnEarth(id) is { Order: OrderKind.Idle });
     }
 
     // Harassment ------------------------------------------------------------------------------------
@@ -397,7 +397,7 @@ internal sealed class TacticsModule
             _fighters.RemoveAll(u => _harass.Contains(u.Id));
         }
         var squad = new List<Entity>();
-        foreach (int id in _harass) squad.Add(c.Sim.Get(id)!);
+        foreach (int id in _harass) squad.Add(c.OnEarth(id)!);
         var center = BotContext.Centroid(squad);
         bool hurt = false;
         foreach (var d in squad) if (d.Hp * 2 < c.Sim.UnitDef(d).Hp) hurt = true;
