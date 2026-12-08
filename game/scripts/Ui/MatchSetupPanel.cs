@@ -35,11 +35,8 @@ public sealed partial class MatchSetupPanel : PanelContainer
         (MapType.Highlands, "Montagnes et cols", "Une crête entre chaque base voisine, franchie par un col étroit : les combats s'y jouent."),
     ];
     private static readonly (ResourceLevel Level, string Name)[] Stocks = [(ResourceLevel.Low, "Réduites"), (ResourceLevel.Standard, "Standard"), (ResourceLevel.High, "Abondantes")];
-    /// <summary>
-    /// Last age this client can show. The simulation plays age 2 (lot 4) but the client draws one map only:
-    /// lot 5a raises this to MatchSetup.MaxSupportedAge.
-    /// </summary>
-    private const int ClientMaxAge = 1;
+    /// <summary>Last age this client can show: every age the simulation plays (the orbit since lots 5a and 5b).</summary>
+    private const int ClientMaxAge = MatchSetup.MaxSupportedAge;
     /// <summary>Index i is age i + 1 (GDD, section 4). Ages above ClientMaxAge are shown greyed out.</summary>
     private static readonly string[] Ages = ["1 - Contemporain", "2 - Planétaire", "3 - Stellaire", "4 - Galactique"];
     private static readonly (double Speed, string Name)[] Speeds = [(0.75, "Lente"), (1.0, "Normale"), (1.5, "Rapide")];
@@ -49,7 +46,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
     private Button _addAi = null!;
     private OptionButton _size = null!, _type = null!, _stock = null!, _speed = null!, _start = null!, _maxAge = null!;
     private LineEdit _seed = null!;
-    private CheckBox _planetary = null!, _fog = null!;
+    private CheckBox _planetary = null!, _fog = null!, _conquest = null!;
     private Label _problem = null!;
     private Button _play = null!;
 
@@ -233,16 +230,23 @@ public sealed partial class MatchSetupPanel : PanelContainer
         col.AddChild(Row("Ressources", _stock));
         _speed = Choice(Speeds.Select(s => s.Name), 1, 0, null);
         col.AddChild(Row("Vitesse", _speed));
-        _start = Choice(ScenarioCatalog.All.Select(s => s.Name), 0, 0, i => _start.TooltipText = ScenarioCatalog.All[i].Description);
+        _start = Choice(ScenarioCatalog.All.Select(s => s.Name), 0, 0, i =>
+        {
+            _start.TooltipText = ScenarioCatalog.All[i].Description;
+            // "Orbite" needs age 2: picking it raises the last age rather than refusing the start.
+            if (ScenarioCatalog.All[i].MinAge > _maxAge.Selected + 1) _maxAge.Selected = ScenarioCatalog.All[i].MinAge - 1;
+            Refresh();
+        });
         _start.TooltipText = ScenarioCatalog.All[0].Description;
         for (int i = 0; i < ScenarioCatalog.All.Count; i++)
             if (ScenarioCatalog.All[i].MinAge > ClientMaxAge) _start.SetItemDisabled(i, true);
         col.AddChild(Row("Point de départ", _start));
         col.AddChild(Row("Âge maximal", MaxAgeChoice()));
-        var conquest = SettingsPanel.Toggle("Victoire par conquête (toujours active)", true, "Détruire le Centre de gouvernement de chaque adversaire.");
+        var conquest = _conquest = SettingsPanel.Toggle("Victoire par conquête (toujours active)", true, "Détruire le Centre de gouvernement de chaque adversaire.");
         conquest.Disabled = true;
         col.AddChild(conquest);
         _planetary = SettingsPanel.Toggle("Victoire par le Projet planétaire", true, "Achever le Projet planétaire au centre spatial fait gagner toute l'équipe.");
+        _planetary.Toggled += _ => Refresh();
         col.AddChild(_planetary);
         _fog = SettingsPanel.Toggle("Brouillard de guerre", true, "Décoché : toute la carte est visible dès le départ.");
         col.AddChild(_fog);
@@ -252,13 +256,13 @@ public sealed partial class MatchSetupPanel : PanelContainer
     /// <summary>Only the playable ages can be picked; the next ones are listed, greyed out, as "bientôt".</summary>
     private OptionButton MaxAgeChoice()
     {
-        _maxAge = Choice(Ages.Select((name, i) => i + 1 > ClientMaxAge ? $"{name} (bientôt)" : name), 0, 0, null);
+        _maxAge = Choice(Ages.Select((name, i) => i + 1 > ClientMaxAge ? $"{name} (bientôt)" : name), 0, 0, _ => Refresh());
         for (int i = ClientMaxAge; i < Ages.Length; i++)
         {
             _maxAge.SetItemDisabled(i, true);
             _maxAge.SetItemTooltip(i, "Bientôt : cet âge n'est pas encore jouable.");
         }
-        _maxAge.TooltipText = "Dernier âge de la partie : à l'âge 1, le Projet planétaire donne la victoire. Les âges suivants arrivent bientôt.";
+        _maxAge.TooltipText = "Dernier âge de la partie. Âge 1 : le Projet planétaire donne la victoire. Âge 2 : il ouvre l'orbite, une deuxième carte ; on gagne en éliminant chaque adversaire sur toutes ses cartes (deux joueurs).";
         return _maxAge;
     }
 
@@ -290,9 +294,26 @@ public sealed partial class MatchSetupPanel : PanelContainer
         int min = MapSizes.MinFor(_seats.Count);
         for (int i = 0; i < Sizes.Length; i++) _size.SetItemDisabled(i, Sizes[i].Size < min);
         if (Sizes[_size.Selected].Size < min) _size.Selected = Array.FindIndex(Sizes, s => s.Size >= min);
-        bool twoTeams = _seats.Select(s => s.Team).Distinct().Count() >= 2;
-        _problem.Text = twoTeams ? "" : "Tous les joueurs sont dans la même équipe : mettez au moins une IA dans une autre équipe.";
-        _play.Disabled = !twoTeams;
+        _problem.Text = Problem() ?? "";
+        _play.Disabled = _problem.Text.Length > 0;
+        bool beyond = _maxAge.Selected + 1 > MatchSetup.FirstAge;
+        // Beyond age 1 the Project opens the orbit and an opponent falls only when it has lost every map it holds.
+        _planetary.Text = beyond ? "Projet planétaire (ouvre l'orbite)" : "Victoire par le Projet planétaire";
+        _planetary.TooltipText = beyond ? "Achever le Projet planétaire au centre spatial ouvre l'orbite : un Dock orbital et deux Cargos." : "Achever le Projet planétaire au centre spatial fait gagner toute l'équipe.";
+        _conquest.TooltipText = beyond ? "Éliminer chaque adversaire sur toutes ses cartes : son Centre de gouvernement sur Terre et son Dock orbital." : "Détruire le Centre de gouvernement de chaque adversaire.";
+    }
+
+    /// <summary>Why this setup cannot start (MatchSetup.Validate, worded for the player), or null.</summary>
+    private string? Problem()
+    {
+        if (_seats.Select(s => s.Team).Distinct().Count() < 2) return "Tous les joueurs sont dans la même équipe : mettez au moins une IA dans une autre équipe.";
+        int age = _maxAge.Selected + 1;
+        var start = ScenarioCatalog.All[_start.Selected];
+        if (age > MatchSetup.FirstAge && _seats.Count > MatchSetup.MaxPlayersBeyondFirstAge)
+            return $"L'âge {age} se joue à {MatchSetup.MaxPlayersBeyondFirstAge} joueurs : l'orbite n'a que deux places. Retirez des IA ou choisissez l'âge 1.";
+        if (start.MinAge > age) return $"Le départ « {start.Name} » demande l'âge maximal {start.MinAge} ou plus.";
+        if (start.OrbitOpen && !_planetary.ButtonPressed) return $"Le départ « {start.Name} » ouvre l'orbite par le Projet planétaire : cochez-le.";
+        return null;
     }
 
     private void Launch()

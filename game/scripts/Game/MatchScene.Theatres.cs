@@ -11,22 +11,26 @@ using Kardashev.Sim.Math;
 namespace Kardashev.Client.Game;
 
 /// <summary>
-/// A match with several maps (theatres), lot 5a of docs/design/plan-technique-age2.md: one view per theatre, one shown,
-/// a switch by a provisional key (F6) and button, one camera framing per theatre, and the mock-up's cut (the last
-/// picture of the map left fades and zooms away under the HUD). A match with a single map shows neither key nor button.
+/// A match with several maps (theatres), lots 5a and 5b of docs/design/plan-technique-age2.md: one view per theatre,
+/// one shown, a tab per map (<see cref="TheatreTabs"/>) and the F6 key to switch, one camera framing per theatre, and
+/// the mock-up's cut (the last picture of the map left fades and zooms away under the HUD). A match with a single map
+/// shows neither tabs nor key. The player shows only the maps it holds or has held: the orbit of an age 2 match is a
+/// locked tab until the Planetary project opens it.
 /// </summary>
 public sealed partial class MatchScene
 {
-    /// <summary>Key of the orbital theatre (lot 3), drawn as a space board.</summary>
-    public const string OrbitTheatre = "orbit";
+    /// <summary>Key of the orbital theatre (lot 3), drawn as a space board. --theatre orbit starts a real age 2 match there.</summary>
+    public const string OrbitTheatre = GameContent.OrbitTheatre;
+    /// <summary>--theatre orbit-test: a sandbox match with the real orbit and a few fleets spawned outside the rules.</summary>
+    public const string OrbitSandbox = "orbit-test";
     /// <summary>--theatre test: a sandbox match with an empty test map next to the Earth, drawn as terrain.</summary>
     public const string TestTheatre = "test";
-    /// <summary>Provisional switch key, until the map tabs of lot 5b.</summary>
+    /// <summary>Next map the player may show; the tabs do the same with the mouse.</summary>
     public const Key SwitchKey = Key.F6;
     public const float CutSeconds = 1.1f, SettleSeconds = 1.5f;
 
     /// <summary>
-    /// The match is a sandbox built for the map switch (--theatre test or orbit): spawned outside the rules, so it
+    /// The match is a sandbox built for the map switch (--theatre test or orbit-test): spawned outside the rules, so it
     /// cannot be saved or replayed. A real match reaches the orbit with the planetary Project (lot 4).
     /// </summary>
     public bool TheatreSandbox => _sim.IsSandbox;
@@ -40,12 +44,17 @@ public sealed partial class MatchScene
     private TextureRect? _cut;
     private float _cutLeft, _cutScale;
     private (float From, float To, float Elapsed)? _settle;
+    /// <summary>Where the camera looks once the asked map is shown (an alert, the guide), null for its last framing.</summary>
+    private Vector3? _switchFocus;
+    /// <summary>Theatres the local player has held at least once (bit per index): it may still look at a map it lost.</summary>
+    private int _everHeld;
+    private Ui.TheatreTabs? _tabs;
 
     private Simulation CreateSimulation(MatchOptions o, GameContent content)
     {
-        if (o.Theatre is TestTheatre or OrbitTheatre) return CreateTheatreSandbox(o, content);
-        if (o.Theatre != null && o.Theatre != GameContent.GroundTheatre)
-            GD.PushWarning($"--theatre {o.Theatre} inconnu ({GameContent.GroundTheatre}, {OrbitTheatre}, {TestTheatre}) : la Terre");
+        if (o.Theatre is TestTheatre or OrbitSandbox) return CreateTheatreSandbox(o, content);
+        if (o.Theatre != null && o.Theatre != GameContent.GroundTheatre && o.Theatre != OrbitTheatre)
+            GD.PushWarning($"--theatre {o.Theatre} inconnu ({GameContent.GroundTheatre}, {OrbitTheatre}, {OrbitSandbox}, {TestTheatre}) : la Terre");
         return Simulation.Create(o.ToSetup(), content);
     }
 
@@ -66,7 +75,7 @@ public sealed partial class MatchScene
         int t;
         (int X, int Y) own, foe;
         string light, heavy;
-        if (o.Theatre == OrbitTheatre)
+        if (o.Theatre == OrbitSandbox)
         {
             t = sim.SandboxAddOrbit();
             own = DockTile(sim, t, LocalPlayer);
@@ -100,9 +109,10 @@ public sealed partial class MatchScene
     private int StartTheatre()
     {
         if (_sandboxTheatre >= 0) return _sandboxTheatre;
+        // A real match opens on a map the player holds: --theatre orbit with a start before the orbit shows the Earth.
         if (_options.Theatre is { } key)
             for (int t = 0; t < _sim.Theatres.Count; t++)
-                if (_sim.Theatres[t].Def.Key == key) return t;
+                if (_sim.Theatres[t].Def.Key == key && _sim.Players[LocalPlayer].InTheatre(t)) return t;
         return Simulation.Ground;
     }
 
@@ -131,15 +141,23 @@ public sealed partial class MatchScene
         _environment = GetChildren().OfType<WorldEnvironment>().FirstOrDefault();
         _groundEnvironment = _environment?.Environment;
         ApplyEnvironment();
+        _everHeld = _sim.Players[LocalPlayer].EnteredTheatres | (1 << _views.Current);
         if (!_views.Several) return;
-        _hud.AddTheatreButton(NextTheatre);
-        UpdateTheatreButton();
+        _tabs = _hud.AddTheatreTabs(CanShow, t => SwitchTheatre(t), (t, at) => SwitchTheatre(t, at));
         var layer = new CanvasLayer { Name = "Cut", Layer = _ui.Layer - 1 };
         AddChild(layer);
         _cut = new TextureRect { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale };
         _cut.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(_cut);
     }
+
+    /// <summary>
+    /// Whether the player may show this map: one it holds or has held (a lost map keeps its last seen state), every
+    /// map in a sandbox (spawned outside the rules) and every map once the match is over or the player is out.
+    /// </summary>
+    public bool CanShow(int theatre) =>
+        theatre >= 0 && theatre < _views.Views.Count
+        && (TheatreSandbox || (_everHeld & (1 << theatre)) != 0 || _sim.IsOver || _sim.Players[LocalPlayer].Defeated);
 
     public override void _UnhandledInput(InputEvent e)
     {
@@ -150,17 +168,34 @@ public sealed partial class MatchScene
         }
     }
 
-    /// <summary>The next map, in content order (the Earth after the last one).</summary>
-    public void NextTheatre() => SwitchTheatre((_views.Current + 1) % _views.Views.Count);
+    /// <summary>The next map the player may show, in content order (the Earth after the last one).</summary>
+    public void NextTheatre()
+    {
+        int count = _views.Views.Count;
+        for (int step = 1; step < count; step++)
+        {
+            int t = (_views.Current + step) % count;
+            if (CanShow(t)) { SwitchTheatre(t); return; }
+        }
+    }
 
     /// <summary>
-    /// Asks for another map. The HUD is hidden for one frame so the picture of the map left is taken without it; the
-    /// switch itself happens on the next frame (<see cref="ProcessTheatres"/>). False when there is nothing to switch.
+    /// Asks for another map, framed on <paramref name="focus"/> when given (an alert, the guide), else where the
+    /// player left it. The HUD is hidden for one frame so the picture of the map left is taken without it; the
+    /// switch itself happens on the next frame (<see cref="ProcessTheatres"/>). On the map already shown, the camera
+    /// only moves. False when there is nothing to switch.
     /// </summary>
-    public bool SwitchTheatre(int target)
+    public bool SwitchTheatre(int target, Vector3? focus = null)
     {
-        if (!_views.Several || EndScreen != null || target == _views.Current || target < 0 || target >= _views.Views.Count || _switchPending >= 0) return false;
+        bool ended = EndScreen is { MapMode: false };
+        if (!_views.Several || ended || !CanShow(target) || _switchPending >= 0) return false;
+        if (target == _views.Current)
+        {
+            if (focus is { } at) { Camera.JumpTo(at); _directorTarget = at; }
+            return focus != null;
+        }
         _switchPending = target;
+        _switchFocus = focus;
         _switchAskedFrame = Engine.GetProcessFrames();
         _ui.Visible = false;
         return true;
@@ -175,6 +210,7 @@ public sealed partial class MatchScene
 
     private void ProcessTheatres(double delta)
     {
+        _everHeld |= _sim.Players[LocalPlayer].EnteredTheatres;
         // The picture is taken one frame after the request, once a frame has been drawn without the HUD.
         if (_switchPending >= 0 && Engine.GetProcessFrames() > _switchAskedFrame)
         {
@@ -195,9 +231,10 @@ public sealed partial class MatchScene
         PlayerInput.LeaveTheatre();
         _views.Show(target);
         Camera.RestoreView(_cameraViews.TryGetValue(target, out var kept) ? kept : StartView(target));
+        if (_switchFocus is { } focus) Camera.LookAtPoint(focus);
+        _switchFocus = null;
         PlayerInput.EnterTheatre();
         ApplyEnvironment();
-        UpdateTheatreButton();
         _directorTarget = Camera.Focus;
     }
 
@@ -208,12 +245,6 @@ public sealed partial class MatchScene
         bool space = _views.View.Space;
         if (space) _spaceEnvironment ??= SpaceBoard.Environment();
         _environment.Environment = space ? _spaceEnvironment : _groundEnvironment;
-    }
-
-    private void UpdateTheatreButton()
-    {
-        int next = (_views.Current + 1) % _views.Views.Count;
-        _hud.SetTheatreButton(_sim.Theatres[_views.Current].Def.Name, _sim.Theatres[next].Def.Name);
     }
 
     /// <summary>

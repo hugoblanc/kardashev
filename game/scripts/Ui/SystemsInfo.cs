@@ -62,6 +62,12 @@ public static class SystemsInfo
 
     public static string Kardashev(Simulation sim, int player) => Texts.Number(SimBridge.ToFloat(sim.KardashevIndex(player)), "0.00");
 
+    /// <summary>A match beyond age 1: the Planetary project opens the orbit instead of winning (lot 4).</summary>
+    public static bool ProjectOpensOrbit(Simulation sim) => sim.Setup.MaxAge > MatchSetup.FirstAge;
+
+    /// <summary>What the Planetary project brings in this match: "la victoire" or "l'ouverture de l'orbite".</summary>
+    public static string ProjectGoal(Simulation sim) => ProjectOpensOrbit(sim) ? "l'ouverture de l'orbite" : "la victoire";
+
     /// <summary>Launches toward the requirement: the launch is repeatable, the counter stops at the goal.</summary>
     public static string LaunchCounter(Simulation sim, PlayerState p) =>
         $"{System.Math.Min(p.Launches, sim.Content.Rules.RequiredLaunches)}/{sim.Content.Rules.RequiredLaunches}";

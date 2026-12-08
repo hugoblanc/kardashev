@@ -16,7 +16,7 @@ public readonly record struct StatSample(
     double Cohesion, double Kardashev,
     int Kills, int Losses);
 
-public enum MomentKind : byte { ClimateTier, FirstAttack, Genius, Planetary, Riots, End }
+public enum MomentKind : byte { ClimateTier, FirstAttack, Genius, Planetary, Riots, End, Theatre }
 
 /// <summary>Something worth a mark on the timeline. Player -1 means everyone (climate).</summary>
 public readonly record struct MatchMoment(int Second, MomentKind Kind, int Player, string Label);
@@ -37,6 +37,7 @@ public sealed class MatchStats
     private readonly List<EthicsChoice> _choices = new();
     private readonly MatchDriver _driver;
     private readonly bool[] _attacked;
+    private readonly List<int>[] _lostMaps;
     private int _lastSecond = -1;
     private bool _finalSampled;
 
@@ -48,7 +49,12 @@ public sealed class MatchStats
         _samples = new List<StatSample>[n];
         for (int i = 0; i < n; i++) _samples[i] = new List<StatSample>();
         _attacked = new bool[n];
+        _lostMaps = new List<int>[n];
+        for (int i = 0; i < n; i++) _lostMaps[i] = new List<int>();
     }
+
+    /// <summary>The maps a player lost, in order; the last ones fell together with its elimination (age 2).</summary>
+    public IReadOnlyList<int> LostMaps(int player) => _lostMaps[player];
 
     public IReadOnlyList<StatSample> Of(int player) => _samples[player];
     public IReadOnlyList<(int Second, double Degrees)> Climate => _climate;
@@ -97,6 +103,16 @@ public sealed class MatchStats
             case SimEventType.PlanetaryProjectCancelled:
                 _moments.Add(new(s, MomentKind.Planetary, ev.B, $"Projet planétaire détruit : {Nation(ev.B)}"));
                 break;
+            case SimEventType.PlanetaryProjectCompleted when _sim.Setup.MaxAge > MatchSetup.FirstAge:
+                _moments.Add(new(s, MomentKind.Planetary, ev.B, $"{Nation(ev.B)} achève le Projet planétaire"));
+                break;
+            case SimEventType.TheatreOpened:
+                _moments.Add(new(s, MomentKind.Theatre, ev.B, $"{Nation(ev.B)} entre sur la carte « {_sim.Theatres[ev.C].Def.Name} »"));
+                break;
+            case SimEventType.TheatreLost:
+                _lostMaps[ev.B].Add(ev.C);
+                _moments.Add(new(s, MomentKind.Theatre, ev.B, $"{Nation(ev.B)} perd la carte « {_sim.Theatres[ev.C].Def.Name} »"));
+                break;
             case SimEventType.RiotsStarted:
                 _moments.Add(new(s, MomentKind.Riots, ev.B, $"Émeutes : {Nation(ev.B)}"));
                 break;
@@ -111,6 +127,11 @@ public sealed class MatchStats
                 // Going back and forth on a decree is one choice, not one per change.
                 if (option.Tag != EthicsTag.Neutral && !_choices.Exists(c => c.Player == ev.B && c.Name == option.Name))
                     _choices.Add(new(s, ev.B, option.Name, option.Tag));
+                break;
+            case SimEventType.PlayerDefeated:
+                // Defeat keeps the maps the player still held: they all fell at once.
+                for (int m = 0; m < _sim.Theatres.Count; m++)
+                    if (_sim.Players[ev.B].InTheatre(m) && !_lostMaps[ev.B].Contains(m)) _lostMaps[ev.B].Add(m);
                 break;
             case SimEventType.MatchOver:
                 if (ev.B >= 0)

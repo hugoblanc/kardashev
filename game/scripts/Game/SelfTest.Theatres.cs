@@ -10,9 +10,10 @@ using Kardashev.Sim.Entities;
 namespace Kardashev.Client.Game;
 
 /// <summary>
-/// Several maps (lot 5a of plan-technique-age2.md): an age-1 match has no switch; in a sandbox with the orbit of lot 3
-/// (--theatre orbit), then with a test map drawn as terrain (--theatre test), F6 and the button switch maps, each map keeps its camera and selection, orders reach only the
-/// units of the map shown, the fog and picking follow the map, and no order sent mixes two maps.
+/// Several maps (lots 5a and 5b of plan-technique-age2.md): an age-1 match has no switch; in a sandbox with the orbit of
+/// lot 3 (--theatre orbit-test), then with a test map drawn as terrain (--theatre test), F6 and the tabs switch maps, each
+/// map keeps its camera and selection, orders reach only the units of the map shown, the fog and picking follow the map,
+/// and no order sent mixes two maps. Then a real age 2 match (--theatre orbit, <see cref="Age2Match"/>).
 /// </summary>
 public sealed partial class SelfTest
 {
@@ -20,9 +21,9 @@ public sealed partial class SelfTest
 
     private async Task Theatres()
     {
-        if (!_match.TheatreSandbox)
+        if (!_match.TheatreSandbox && Sim.Setup.MaxAge == Kardashev.Sim.MatchSetup.FirstAge)
         {
-            Check(!_match.Views.Several && Hud.TheatreButton == null, "partie d'âge 1 : une seule carte, pas de bouton de carte");
+            Check(!_match.Views.Several && Hud.Tabs == null, "partie d'âge 1 : une seule carte, pas d'onglets de carte");
             Key(MatchScene.SwitchKey);
             await Frames(3);
             Check(!_match.Switching && _match.Views.Current == Kardashev.Sim.Simulation.Ground, "partie d'âge 1 : F6 ne fait rien");
@@ -30,15 +31,19 @@ public sealed partial class SelfTest
         // The real orbit of lot 3 first, then the test map drawn as terrain (two Earth-like maps side by side).
         // Read once: each run restarts the match with its own --theatre.
         string? only = _match.Options.Theatre;
-        foreach (var theatre in new[] { MatchScene.OrbitTheatre, MatchScene.TestTheatre })
+        foreach (var theatre in new[] { MatchScene.OrbitSandbox, MatchScene.TestTheatre })
             if (only is null || only == theatre)
                 await SwitchMaps(theatre);
+        if (only is not null && only != MatchScene.OrbitTheatre) return;
+        // A throw in a test task would hang the run without a word: report it as a failure instead.
+        try { await Age2Match(); }
+        catch (System.Exception e) { Check(false, $"partie d'âge 2 : exception {e.GetType().Name} : {e.Message}"); }
     }
 
     private async Task SwitchMaps(string key)
     {
         const int earth = Kardashev.Sim.Simulation.Ground;
-        bool space = key == MatchScene.OrbitTheatre;
+        bool space = key == MatchScene.OrbitSandbox;
         string name = space ? "orbite" : "carte de test";
         await RestartWithTheatre(key);
         _sent.Clear();
@@ -46,8 +51,8 @@ public sealed partial class SelfTest
         int other = views.Current;
         var otherMap = Sim.Theatres[other].Map;
         var earthMap = Sim.Theatres[earth].Map;
-        Check(views.Views.Count == 2 && other == 1 && Sim.IsSandbox && Hud.TheatreButton is { Visible: true } && _match.World.Space == space,
-              $"--theatre {key} : deux cartes, {name} affichée, bouton « Changer de carte »");
+        Check(views.Views.Count == 2 && other == 1 && Sim.IsSandbox && Hud.Tabs is { Visible: true } tabs && tabs.StateOf(other) == "affichée" && _match.World.Space == space,
+              $"--theatre {key} : deux cartes, {name} affichée, un onglet par carte");
         if (space)
         {
             Check(_match.ShownEnvironment != null && _match.Camera.Camera.Far >= 1000f, "orbite : ciel et caméra de l'espace");
@@ -106,11 +111,11 @@ public sealed partial class SelfTest
         await Settled();
         Save(Shot(space ? "carte-terre-orbite" : "carte-terre"));
 
-        // The button: back to the other map, its camera and selection as they were left.
-        Click(Hud.TheatreButton!.GetGlobalRect().GetCenter());
+        // The tab: back to the other map, its camera and selection as they were left.
+        Click(Hud.Tabs!.TabButton(other).GetGlobalRect().GetCenter());
         await Until(() => views.Current == other, 20);
         Check(views.Current == other && _match.Camera.MapSize == new Vector2(otherMap.Width, otherMap.Height) && _match.World.Space == space,
-              $"bouton : retour sur l'{name}, caméra à sa taille");
+              $"onglet : retour sur l'{name}, caméra à sa taille");
         Check(In.Selection.SequenceEqual(otherSelection), $"retour : la sélection de l'{name} est retrouvée");
         await Until(() => !_match.Settling, 200);
         Check(_match.Camera.Focus.DistanceTo(otherFocus) < 0.01f, "retour : la caméra reprend là où on l'avait laissée");
@@ -126,7 +131,7 @@ public sealed partial class SelfTest
     /// </summary>
     private async Task OrbitContent(int orbit)
     {
-        string[] keys = ["orbital_dock", "cargo", "fighter", "frigate", "regolith", "asteroid"];
+        string[] keys = ["orbital_dock", "cargo", "fighter", "frigate", "regolith", "asteroid", "constellation", "launch_pad", "station_module", "return_capsule"];
         Check(keys.All(k => Kardashev.Client.Render.Models.ModelRegistry.Find(k) != null), "orbite : un modèle pour chaque clé de son contenu");
 
         var cargo = Own(e => e.Theatre == orbit && e.Kind == EntityKind.Unit && Sim.UnitDef(e).Key == "cargo").First();
@@ -137,7 +142,8 @@ public sealed partial class SelfTest
         bool dockOffered = In.BuildDef == dock;
         In.CancelMode();
         Slot(Kardashev.Client.Ui.CommandGrid.SlotOf["farm"])?.OnUse(false);
-        Check(dockOffered && In.BuildDef < 0, "orbite : le Cargo propose le Dock, pas de bâtiment de la Terre");
+        Check(dockOffered && In.BuildDef < 0 && Hud.Buttons.Count(b => b.Slot >= 0 && b.Slot < Kardashev.Client.Ui.CommandGrid.OrdersRow) == 1 && Slot(0) != null,
+              "orbite : le Cargo propose le Dock, sur la première touche, et aucun bâtiment de la Terre");
         In.CancelMode();
 
         // A Cargo of ours on the edge of the enemy start zone: the tiles on both sides are seen and free, yet the ghost
@@ -163,15 +169,8 @@ public sealed partial class SelfTest
         await Frames(5);
     }
 
-    private async Task RestartWithTheatre(string theatre)
-    {
-        var main = (Main)_match.GetParent();
-        Reparent(main);
-        _match = main.Restart(_match.Options with { Theatre = theatre, Scenario = Kardashev.Sim.Scenarios.ScenarioCatalog.Default });
-        _match.Driver.Submitted += _sent.Add;
-        await Frames(30);
-        _match.Camera.EdgeScroll = false;
-    }
+    private Task RestartWithTheatre(string theatre) =>
+        Restart(_match.Options with { Theatre = theatre, Scenario = Kardashev.Sim.Scenarios.ScenarioCatalog.Default, MaxAge = Kardashev.Sim.MatchSetup.FirstAge });
 
     private static IEnumerable<int> Visuals(WorldView view) => view.Visuals.Keys;
 

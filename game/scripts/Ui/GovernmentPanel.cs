@@ -331,7 +331,7 @@ public sealed partial class GovernmentPanel : PanelContainer
 
     private void BuildPlanetary(VBoxContainer col)
     {
-        Section(col, "Projet planétaire (victoire)");
+        Section(col, SystemsInfo.ProjectOpensOrbit(_sim) ? "Projet planétaire (ouvre l'orbite)" : "Projet planétaire (victoire)");
         var list = new VBoxContainer();
         list.AddThemeConstantOverride("separation", 1);
         col.AddChild(list);
@@ -371,7 +371,11 @@ public sealed partial class GovernmentPanel : PanelContainer
         var p = sim.Players[player];
         if (sim.IsOver && sim.Victory == VictoryKind.Planetary && sim.WinningTeam == p.Team) return "Achevé : le pays est passé au type I.";
         if (sim.IsOver) return "La partie est terminée.";
-        if (p.PlanetaryActive) return $"En cours : victoire dans {SystemsInfo.Clock(sim.PlanetaryTicksRemaining(player))} si le Centre spatial tient.";
+        if (p.PlanetaryDone) return "Achevé : l'orbite est ouverte. Gagnez en éliminant chaque adversaire sur toutes ses cartes.";
+        if (p.PlanetaryActive)
+            return SystemsInfo.ProjectOpensOrbit(sim)
+                ? $"En cours : l'orbite s'ouvre dans {SystemsInfo.Clock(sim.PlanetaryTicksRemaining(player))} si le Centre spatial tient."
+                : $"En cours : victoire dans {SystemsInfo.Clock(sim.PlanetaryTicksRemaining(player))} si le Centre spatial tient.";
         var path = sim.PlanetaryPathFor(player);
         var cost = $"Voie {SystemsInfo.PathName(path)} : {Texts.CostText(sim.PlanetaryCost(player, path))}, {SystemsInfo.Duration(sim.Content.Rules.PlanetaryTicks)} à tenir, l'adversaire est averti.";
         return sim.PlanetaryBlocker(player) is { } blocker ? $"Bloqué : {blocker}. {cost}" : $"Prêt à lancer au Centre spatial. {cost}";

@@ -1,21 +1,24 @@
 using System.Linq;
 using Kardashev.Sim;
+using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 
 namespace Kardashev.Client.Ui;
 
-/// <summary>What clicking the objective does: start building, select the building to use, or open the Government panel.</summary>
-public enum GuideAction { None, Build, SelectBuilding, OpenGovernment }
+/// <summary>What clicking the objective does: start building, select the building to use, open the Government panel, or show a map.</summary>
+public enum GuideAction { None, Build, SelectBuilding, OpenGovernment, ShowMap }
 
 /// <param name="Key">Building to build or select (content key), for Build and SelectBuilding.</param>
-/// <param name="Done">Prerequisites of the Planetary project already met, out of <see cref="Total"/>.</param>
-public sealed record GuideStep(string Text, string Detail, GuideAction Action, string? Key, int Done, int Total);
+/// <param name="Done">Prerequisites of the Planetary project already met, out of <see cref="Total"/> (0 after the project).</param>
+/// <param name="Map">Theatre where the step is done, -1 for the Earth of age 1: a click shows that map first.</param>
+public sealed record GuideStep(string Text, string Detail, GuideAction Action, string? Key, int Done, int Total, int Map = -1);
 
 /// <summary>
 /// The "Prochaine étape" objective: the next thing to do toward the Planetary project, computed from the real state.
 /// Each prerequisite is either met, actionable now, waiting (under way: a construction, a research, the genius
 /// gauge) or blocked by an earlier one. The first actionable step wins, so the player always has something to do;
-/// when everything is under way, the guide says what it is waiting for.
+/// when everything is under way, the guide says what it is waiting for. Once the project has opened the orbit (age 2),
+/// the guide follows the map shown, and first of all leads back to a lost map.
 /// </summary>
 public static class ProgressionGuide
 {
@@ -23,16 +26,17 @@ public static class ProgressionGuide
 
     private sealed record Item(State State, GuideStep? Step);
 
-    public static GuideStep? Next(Simulation sim, int player)
+    public static GuideStep? Next(Simulation sim, int player, int shown = Simulation.Ground)
     {
         var p = sim.Players[player];
         if (sim.IsOver || p.Defeated) return null;
+        if (p.PlanetaryDone) return BeyondProject(sim, player, shown);
         var checklist = SystemsInfo.PlanetaryChecklist(sim, player);
         int done = checklist.Count(r => r.Done), total = checklist.Count;
         GuideStep Step(string text, string detail, GuideAction action = GuideAction.None, string? key = null) => new(text, detail, action, key, done, total);
 
         if (p.PlanetaryActive)
-            return Step($"Défendez votre Centre spatial : {SystemsInfo.Clock(sim.PlanetaryTicksRemaining(player))} avant la victoire",
+            return Step($"Défendez votre Centre spatial : {SystemsInfo.Clock(sim.PlanetaryTicksRemaining(player))} avant {SystemsInfo.ProjectGoal(sim)}",
                         "L'adversaire est averti et peut détruire le Centre spatial pour annuler le projet.", GuideAction.SelectBuilding, sim.Content.Rules.SpaceportKey);
 
         Item[] items = [Spaceport(sim, player, Step), Launchers(sim, player, Step), Launches(sim, player, Step), Genius(sim, player, Step), Power(sim, player, Step)];
@@ -152,5 +156,86 @@ public static class ProgressionGuide
         string choice = fusion ? "centrales à fusion (120 MW chacune)" : "parcs solaires (propres) ou des centrales thermiques (polluantes)";
         return new(State.Actionable, step($"Produisez {need} MW : {p.EnergyProduced} MW aujourd'hui",
             $"Indice Kardashev {SystemsInfo.Kardashev(sim, player)} sur {SystemsInfo.RequiredIndex(sim)} requis. Construisez des {choice}. {sim.Content.Rules.TransitionCleanPercent} % d'énergie propre rendent le projet moins cher.", GuideAction.Build, plant));
+    }
+
+    // After the project (age 2) -----------------------------------------------------------------------
+
+    private delegate GuideStep MapStep(string text, string detail, GuideAction action = GuideAction.None, string? key = null, int map = -1);
+
+    /// <summary>
+    /// The orbit is open: a lost map comes first (the Module or the Capsule), then the map shown: put the Cargos to
+    /// work and raise a fleet in orbit, and on the Earth, the reminder of what eliminates an opponent.
+    /// </summary>
+    private static GuideStep? BeyondProject(Simulation sim, int player, int shown)
+    {
+        int orbit = sim.TheatreIndex(GameContent.OrbitTheatre);
+        if (orbit < 0) return null;
+        var p = sim.Players[player];
+        GuideStep Step(string text, string detail, GuideAction action = GuideAction.None, string? key = null, int map = -1) => new(text, detail, action, key, 0, 0, map);
+        if (!p.InTheatre(orbit)) return BackToOrbit(sim, player, Step);
+        if (!p.InTheatre(Simulation.Ground)) return BackToEarth(sim, player, orbit, Step);
+        return shown == orbit ? InOrbit(sim, player, orbit, Step) : OnEarth(sim, player, orbit, Step);
+    }
+
+    private static GuideStep BackToOrbit(Simulation sim, int player, MapStep step)
+    {
+        const string pad = GameContent.LaunchPadKey;
+        var module = sim.Content.Units["station_module"];
+        if (Training(sim, player, module.Index) is { } running)
+            return step($"Module de station en route : {running.Percent} %", "Il rend un Dock orbital dans votre zone de départ de l'orbite.", GuideAction.SelectBuilding, pad, Simulation.Ground);
+        if (SystemsInfo.OwnBuilding(sim, player, pad, complete: true) != null)
+            return step("Orbite perdue : lancez un Module de station au Pas de tir", $"Coût : {Texts.CostText(module.Cost)}. Il rend un Dock orbital achevé.", GuideAction.SelectBuilding, pad, Simulation.Ground);
+        if (SystemsInfo.OwnBuilding(sim, player, pad, complete: false) is { } site)
+            return step($"Pas de tir en construction : {(int)(100 * SimBridge.ToFloat(site.BuildProgress) / sim.Content.Buildings[pad].BuildTicks)} %", "Ensuite : un Module de station pour revenir en orbite.", GuideAction.SelectBuilding, pad, Simulation.Ground);
+        var def = sim.Content.Buildings[pad];
+        if (!sim.MeetsRequirements(player, def))
+            return step("Orbite perdue : reconstruisez un Centre spatial", "Le Pas de tir, d'où part le Module de station, en a besoin.", GuideAction.Build, sim.Content.Rules.SpaceportKey, Simulation.Ground);
+        return step("Orbite perdue : construisez un Pas de tir", $"Il lance le Module de station qui rend un Dock orbital. Coût : {Texts.CostText(sim.BuildingCost(player, def))}.", GuideAction.Build, pad, Simulation.Ground);
+    }
+
+    private static GuideStep BackToEarth(Simulation sim, int player, int orbit, MapStep step)
+    {
+        var capsule = sim.Content.Units["return_capsule"];
+        if (Training(sim, player, capsule.Index) is { } running)
+            return step($"Capsule de retour en route : {running.Percent} %", "Elle pose un chantier de Centre de gouvernement et trois ouvriers sur Terre.", GuideAction.SelectBuilding, GameContent.OrbitalDockKey, orbit);
+        return step("Terre perdue : lancez une Capsule de retour au Dock", $"Coût : {Texts.CostText(capsule.Cost)}. Un chantier de Centre de gouvernement et trois ouvriers près de votre ancien départ.", GuideAction.SelectBuilding, GameContent.OrbitalDockKey, orbit);
+    }
+
+    private static GuideStep InOrbit(Simulation sim, int player, int orbit, MapStep step)
+    {
+        var own = sim.Entities.Where(e => e.Alive && e.Owner == player && e.Theatre == orbit && e.Kind == EntityKind.Unit).ToList();
+        int idle = own.Count(e => sim.UnitDef(e).CanGather && e.Order == OrderKind.Idle && e.OrderQueue.Count == 0);
+        if (idle > 0)
+            return step($"Mettez vos Cargos au travail ({idle} inactif{(idle > 1 ? "s" : "")})", "Le régolithe est sur la Lune, les astéroïdes dans les coins : envoyez-les y, puis clic droit dessus. Les matériaux reviennent au Dock orbital.", GuideAction.None, null, orbit);
+        if (!own.Any(e => Match.MatchStats.IsMilitary(sim.UnitDef(e))))
+            return step("Formez une flotte au Dock orbital", "Chasseurs rapides contre les Cargos, Frégates blindées à longue portée.", GuideAction.SelectBuilding, GameContent.OrbitalDockKey, orbit);
+        return EliminationStep(sim, player, step, orbit);
+    }
+
+    private static GuideStep OnEarth(Simulation sim, int player, int orbit, MapStep step) => EliminationStep(sim, player, step, orbit, toOrbit: true);
+
+    /// <summary>The rule of the ages beyond the first: an opponent is out only once it has lost every map it holds.</summary>
+    private static GuideStep EliminationStep(Simulation sim, int player, MapStep step, int orbit, bool toOrbit = false)
+    {
+        var foe = sim.Players.FirstOrDefault(f => !f.Defeated && sim.AreEnemies(player, f.Index));
+        string hint = toOrbit ? " Votre orbite : onglet Orbite ou F6." : "";
+        if (foe == null) return step("Tenez vos cartes", "Aucun adversaire debout." + hint, toOrbit ? GuideAction.ShowMap : GuideAction.None, null, orbit);
+        var maps = sim.Theatres.Where(t => foe.InTheatre(t.Index)).ToList();
+        string name = Texts.PlayerName(sim, foe.Index, player);
+        string anchors = string.Join(" et ", maps.Select(t => sim.Content.Buildings.Contains(t.Def.AnchorBuilding) ? sim.Content.Buildings[t.Def.AnchorBuilding].Name : t.Def.Name));
+        return step($"Éliminez {name} sur chacune de ses cartes", $"{name} tient : {string.Join(", ", maps.Select(t => t.Def.Name))}. Détruisez son {anchors}.{hint}",
+            toOrbit ? GuideAction.ShowMap : GuideAction.None, null, orbit);
+    }
+
+    /// <summary>The first building of the player producing this unit, and how far along the unit is.</summary>
+    private static (Entity Building, int Percent)? Training(Simulation sim, int player, int unitDef)
+    {
+        foreach (var e in sim.Entities)
+        {
+            if (!e.Alive || e.Owner != player || e.Kind != EntityKind.Building || !e.ProductionQueue.Contains(unitDef)) continue;
+            int pct = e.ProductionQueue[0] == unitDef ? (int)(100 * SimBridge.ToFloat(e.ProductionProgress) / sim.Content.Units[unitDef].TrainTicks) : 0;
+            return (e, pct);
+        }
+        return null;
     }
 }

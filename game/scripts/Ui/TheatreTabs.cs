@@ -1,0 +1,162 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Kardashev.Client.Render;
+using Kardashev.Sim;
+using Kardashev.Sim.Content;
+
+namespace Kardashev.Client.Ui;
+
+/// <summary>
+/// One tab per map of the match (plan-technique-age2.md, section 7), under the Government button: the map's name, a
+/// dot per civilisation that holds it (announced to every player when it enters), and its state for the player:
+/// shown, held, under attack while hidden, lost, or locked until the Planetary project opens it. A click shows the map;
+/// F6 goes to the next one. Only built for a match with more than one map.
+/// </summary>
+public sealed partial class TheatreTabs : VBoxContainer
+{
+    /// <summary>A hit on one of ours on a hidden map lights its tab this long.</summary>
+    public const double CombatSeconds = 6;
+
+    private sealed record Tab(Button Button, Label State, HBoxContainer Dots, StyleBoxFlat Box);
+
+    private Simulation _sim = null!;
+    private int _player;
+    private Func<int> _shown = null!;
+    private Func<int, bool> _canShow = null!;
+    private readonly List<Tab> _tabs = new();
+    private readonly Dictionary<int, double> _hitAt = new();
+    private double _refresh;
+
+    public void Init(Simulation sim, int player, Func<int> shown, Func<int, bool> canShow, Action<int> show)
+    {
+        _sim = sim;
+        _player = player;
+        _shown = shown;
+        _canShow = canShow;
+        Name = "TheatreTabs";
+        MouseFilter = MouseFilterEnum.Ignore;
+        AddThemeConstantOverride("separation", 4);
+        for (int t = 0; t < sim.Theatres.Count; t++)
+        {
+            int theatre = t;
+            var tab = NewTab(sim.Theatres[t].Def.Name);
+            tab.Button.Pressed += () => show(theatre);
+            _tabs.Add(tab);
+            AddChild(tab.Button);
+        }
+        Refresh();
+    }
+
+    public Button TabButton(int theatre) => _tabs[theatre].Button;
+    /// <summary>The state word under the map's name ("affichée", "perdue", "attaquée"...), read by the self-test.</summary>
+    public string StateOf(int theatre)
+    {
+        Refresh();
+        return _tabs[theatre].State.Text;
+    }
+
+    /// <summary>One of ours was hit on this map: its tab lights up at once while the map is hidden.</summary>
+    public void NoteHit(int theatre)
+    {
+        _hitAt[theatre] = Now;
+        Refresh();
+    }
+
+    public bool UnderAttack(int theatre) => theatre != _shown() && _hitAt.TryGetValue(theatre, out var at) && Now - at < CombatSeconds;
+
+    private static double Now => Time.GetTicksMsec() / 1000.0;
+
+    public override void _Process(double delta)
+    {
+        _refresh -= delta;
+        if (_refresh > 0) return;
+        _refresh = 0.2;
+        Refresh();
+    }
+
+    private static Tab NewTab(string name)
+    {
+        var button = new Button { FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(150, 34), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        var box = UiTheme.ButtonBox(new Color(0.06f, 0.09f, 0.12f, 0.92f), new Color(1, 1, 1, 0.12f));
+        foreach (var style in new[] { "normal", "hover", "pressed", "disabled" }) button.AddThemeStyleboxOverride(style, box);
+        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        row.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        row.OffsetLeft = 10;
+        row.OffsetRight = -8;
+        row.AddThemeConstantOverride("separation", 6);
+        var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Alignment = AlignmentMode.Center, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        col.AddThemeConstantOverride("separation", -3);
+        var title = UiTheme.Label(name, 14, UiTheme.Text, true);
+        title.MouseFilter = MouseFilterEnum.Ignore;
+        col.AddChild(title);
+        var state = UiTheme.Label("", 11, UiTheme.TextDim);
+        state.MouseFilter = MouseFilterEnum.Ignore;
+        col.AddChild(state);
+        row.AddChild(col);
+        var dots = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        dots.AddThemeConstantOverride("separation", 3);
+        row.AddChild(dots);
+        button.AddChild(row);
+        return new Tab(button, state, dots, box);
+    }
+
+    private void Refresh()
+    {
+        if (_sim == null) return;
+        var me = _sim.Players[_player];
+        for (int t = 0; t < _tabs.Count; t++)
+        {
+            var tab = _tabs[t];
+            bool shown = t == _shown(), held = me.InTheatre(t), open = _canShow(t), attacked = UnderAttack(t);
+            string state = shown ? "affichée" : attacked ? "attaquée !" : !open ? "verrouillée" : held || me.Defeated || _sim.IsOver ? "" : "perdue";
+            if (shown && !held && !_sim.IsSandbox && !me.Defeated && !_sim.IsOver) state = "perdue, affichée";
+            tab.State.Text = state;
+            tab.State.AddThemeColorOverride("font_color", attacked ? UiTheme.Warning : state.StartsWith("perdue") ? new Color(1f, 0.7f, 0.6f) : shown ? UiTheme.Accent : UiTheme.TextDim);
+            tab.State.Visible = state.Length > 0;
+            tab.Button.Disabled = !open;
+            tab.Button.Modulate = open ? Colors.White : new Color(1, 1, 1, 0.55f);
+            bool blink = attacked && (int)(Now * 2) % 2 == 0;
+            tab.Box.BorderColor = shown ? UiTheme.Accent : blink ? UiTheme.Warning : attacked ? new Color(UiTheme.Warning, 0.6f) : new Color(1, 1, 1, 0.12f);
+            tab.Box.SetBorderWidthAll(shown || attacked ? 2 : 1);
+            UpdateDots(tab.Dots, t);
+            tab.Button.TooltipText = Tooltip(t, held, open);
+        }
+    }
+
+    /// <summary>Civilisations holding the map: entering a map is announced to every player, so this reveals nothing.</summary>
+    private void UpdateDots(HBoxContainer dots, int theatre)
+    {
+        var holders = _sim.Players.Where(p => !p.Defeated && p.InTheatre(theatre)).Select(p => p.Index).ToList();
+        while (dots.GetChildCount() < holders.Count)
+            dots.AddChild(new ColorRect { CustomMinimumSize = new Vector2(8, 8), MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter });
+        for (int i = 0; i < dots.GetChildCount(); i++)
+        {
+            var dot = (ColorRect)dots.GetChild(i);
+            dot.Visible = i < holders.Count;
+            if (dot.Visible) dot.Color = Palette.TeamColor(holders[i]).Lightened(0.15f);
+        }
+    }
+
+    private string Tooltip(int theatre, bool held, bool open)
+    {
+        var def = _sim.Theatres[theatre].Def;
+        var holders = _sim.Players.Where(p => !p.Defeated && p.InTheatre(theatre)).Select(p => Texts.PlayerName(_sim, p.Index, _player)).ToList();
+        string who = holders.Count > 0 ? $"Présents : {string.Join(", ", holders)}." : "Personne n'y est encore.";
+        if (!open)
+            return $"{def.Name} : verrouillée.\nAchevez le Projet planétaire au Centre spatial pour y entrer avec un Dock orbital et deux Cargos.\n{who}";
+        string anchor = _sim.Content.Buildings.Contains(def.AnchorBuilding) ? _sim.Content.Buildings[def.AnchorBuilding].Name : "ancre";
+        string state = held || _sim.IsSandbox
+            ? $"Vous la tenez tant que votre {anchor} tient."
+            : $"Perdue : votre {anchor} est tombé. {ReturnHint(def.Key)}";
+        var eco = _sim.Players[_player].EconomyIn(theatre);
+        string figures = held ? $"\nPopulation {eco.PopUsed} / {eco.PopCap}   Énergie {eco.EnergyProduced} / {eco.EnergyConsumed} MW" : "";
+        return $"{def.Name}   (clic ou F6 : changer de carte)\n{state}\n{who}{figures}";
+    }
+
+    /// <summary>How to come back to a lost map (section 3.7 of the plan).</summary>
+    public static string ReturnHint(string theatreKey) => theatreKey == GameContent.OrbitTheatre
+        ? "Pour y revenir : un Module de station, produit au Pas de tir sur Terre."
+        : "Pour y revenir : une Capsule de retour, produite au Dock orbital.";
+}

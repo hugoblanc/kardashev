@@ -47,8 +47,11 @@ public static class CommandGrid
         ["housing"] = 0, ["farm"] = 1, ["mine"] = 2, ["thermal"] = 3, ["solar"] = 4, ["fusion"] = 5,
         ["business"] = 6, ["barracks"] = 7, ["factory"] = 8, ["spaceport"] = 9, ["hq"] = 10,
         ["worker"] = 0, ["infantry"] = 0, ["tank"] = 0, ["drone"] = 1, ["artillery"] = 2,
-        // Orbit (lot 3): the build menu shows only the buildings of the map shown, so the Dock may share the hq slot.
-        ["orbital_dock"] = 10, ["cargo"] = 0, ["fighter"] = 1, ["frigate"] = 2,
+        // Orbit (lot 3): the build menu shows only the buildings of the map shown, so the Dock takes the first slot of
+        // the Cargo's menu, where the eye starts. The returns to a lost map (lot 4): the Pas de tir closes the worker's
+        // second row, the Module is its only production, the Capsule follows the Dock's three ships.
+        ["orbital_dock"] = 0, ["cargo"] = 0, ["fighter"] = 1, ["frigate"] = 2,
+        ["launch_pad"] = 11, ["station_module"] = 0, ["return_capsule"] = 3,
     };
 
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>
