@@ -55,7 +55,9 @@ Les vaisseaux vont où on les envoie, en ligne droite, en contournant le globe e
 - Le Projet planétaire achevé ouvre la carte au joueur : un Dock orbital apparaît dans son orbite basse avec deux Cargos et 200 Masse orbitale.
   Dans une partie limitée à l'âge 1, le Projet reste une victoire (GDD, arbitrage 17).
 - Le Dock orbital est l'ancre du joueur sur cette carte : le perdre détruit tout ce qu'il a en orbite, comme perdre le Centre de gouvernement détruit tout ce qu'il a sur Terre.
-  Il peut revenir en lançant un Module de station depuis un Pas de tir (V2, cher et long), qui se déploie en Dock dans l'orbite basse de son côté.
+  Il peut revenir en produisant un Module de station dans un Pas de tir (cher et long), qui apparaît en Dock dans l'orbite basse de son côté.
+  Dans l'autre sens, un joueur chassé de la Terre qui tient encore l'orbite peut produire une Capsule de retour au Dock, qui pose un chantier de Centre de gouvernement et trois Ouvriers dans sa zone de départ terrestre.
+  Ces deux retours garantissent que chacun peut toujours aller chercher l'autre, donc qu'une partie peut finir.
 - Un joueur est éliminé quand il a perdu ses ancres sur toutes les cartes qu'il occupe ; tant qu'il tient la Terre ou l'orbite, il joue.
 - L'adversaire qui n'a pas achevé son Projet n'est pas sur la carte orbitale, et rien ne peut l'y atteindre.
   Le premier arrivé a l'orbite pour lui quelques minutes : c'est la récompense de la course, à surveiller en playtest (si l'avance devient décisive, le retardataire reçoit plus de Masse orbitale en arrivant).
@@ -72,14 +74,14 @@ Les vaisseaux vont où on les envoie, en ligne droite, en contournant le globe e
 | Frappe orbitale | Orbite vers Terre | La Lance orbitale frappe un point de la carte terrestre (V2) |
 | Climat | Les deux | La Charge thermique au sol le réchauffe, le Pare-soleil à L1 le refroidit pour tout le monde |
 
-Dans le MVP de l'âge 2, les unités terrestres ne montent pas en orbite et les vaisseaux ne descendent pas au sol ; le débarquement depuis l'orbite (Atterrisseur) est en V2.
-Les deux seuls passages d'entités d'une carte à l'autre sont le Dock posé par le Projet planétaire et la Constellation lancée depuis la Terre ; les autres liens passent par le stock national et l'état commun.
+Dans le MVP de l'âge 2, les unités terrestres ne montent pas en orbite et les vaisseaux ne descendent pas au sol ; le débarquement depuis l'orbite (Atterrisseur), avec un vol visible et interceptable, est en V2.
+Les seuls passages d'entités d'une carte à l'autre sont des productions qui apparaissent sur l'autre carte : le Dock posé par le Projet planétaire, la Constellation lancée depuis la Terre, le Module de station et la Capsule de retour ; les autres liens passent par le stock national et l'état commun.
 
 ---
 
 ## 1. Ressources
 
-Les stocks sont nationaux : une seule trésorerie pour les deux cartes (GDD, arbitrage 18).
+Les stocks sont nationaux : une seule trésorerie pour les deux cartes (GDD, arbitrage 18, proposition à confirmer par Hugo).
 Le HUD n'affiche que les ressources qui ont un sens sur la carte affichée, comme dans la maquette (Énergie orbitale, Matériaux recyclés, Hélium-3 en orbite).
 
 | Ressource | Carte | Comment on l'obtient | À quoi elle sert |
@@ -312,8 +314,8 @@ Deux portes selon l'éthique :
 
 | Périmètre | Contenu |
 | --- | --- |
-| **MVP de l'âge 2** | Les deux cartes vivantes et la bascule de l'une à l'autre ; l'ouverture de l'orbite par le Projet planétaire ; l'élimination sur toutes les cartes. Sur Terre : Étoile captive, Datacité, Nanofabrique, Pas de tir, Station climatique, Fil d'Horizon ; Exo-fantassin, Essaim, Marcheur lourd, Ingénieur. En orbite : Dock, Base lunaire, Centrale solaire orbitale ; Cargo, Constellation, Chasseur, Frégate, Torpilleur ; hélium-3 ; champs de débris et compteur, sans cascade ; L1 et le Premier Pétale. Ressources : Calcul, Matériaux avancés, Masse orbitale, Hélium-3, Charge thermique. 8 techs dont 3 embranchements ⚖ ; 4 génies (USA, Chine, France, Brésil) ; IA en niveaux et dérive simple |
-| **V2** | Pare-soleil ; cascade de Kessler et Remorqueur ; frappes d'une carte à l'autre (Lance orbitale, Bouclier de ciel) ; Atterrisseur et Module de station (passer des unités entre les cartes) ; Arcologie, Réserve, Brouilleur, Lanceur hypersonique ; Arche des vivants ; les 9 génies et la fuite des cerveaux ; réfugiés climatiques ; Droits des esprits ; IA dérivée en vraie troisième faction |
+| **MVP de l'âge 2** | Les deux cartes vivantes et la bascule de l'une à l'autre ; l'ouverture de l'orbite par le Projet planétaire ; l'élimination sur toutes les cartes. Sur Terre : Étoile captive, Datacité, Nanofabrique, Pas de tir, Station climatique, Fil d'Horizon ; Exo-fantassin, Essaim, Marcheur lourd, Ingénieur. En orbite : Dock, Base lunaire, Centrale solaire orbitale ; Cargo, Constellation, Chasseur, Frégate, Torpilleur ; hélium-3 ; champs de débris et compteur, sans cascade ; L1 et le Premier Pétale. Module de station et Capsule de retour (revenir sur une carte perdue). Ressources : Calcul, Matériaux avancés, Masse orbitale, Hélium-3, Charge thermique. 8 techs dont 3 embranchements ⚖ ; 4 génies (USA, Chine, France, Brésil) ; IA en niveaux et dérive simple |
+| **V2** | Pare-soleil ; cascade de Kessler et Remorqueur ; frappes d'une carte à l'autre (Lance orbitale, Bouclier de ciel) ; Atterrisseur (débarquer des unités d'une carte à l'autre) ; Arcologie, Réserve, Brouilleur, Lanceur hypersonique ; Arche des vivants ; les 9 génies et la fuite des cerveaux ; réfugiés climatiques ; Droits des esprits ; IA dérivée en vraie troisième faction |
 | **Plus tard** | Parties à plus de deux joueurs sur l'orbite (plusieurs Lunes ou départs en anneau) ; diplomatie entre plusieurs pays ; traités internationaux votés à l'ONU fictive ; espionnage industriel. Mars et la ceinture ne sont plus des mini-cartes annexes de l'âge 2 : ce sont des sites de la carte du système solaire, à l'âge 3 |
 
 ---

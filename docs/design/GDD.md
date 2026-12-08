@@ -125,14 +125,15 @@ Décision d'Hugo du 7 décembre 2026, après la première maquette de l'espace.
   Pas de galaxie en graphe, pas de caméra libre autour d'un globe.
 - **Une carte par âge, chacune vivante.** Passer un âge ouvre une nouvelle carte et ne ferme pas les précédentes : on peut toujours redescendre sur Terre, y construire et s'y battre.
   Chaque carte fait au plus 300 unités de côté et a ses propres coordonnées, ce qui garde la virgule fixe `Fix` loin de ses limites.
-- **Une seule partie, un seul tick.** Toutes les cartes avancent au même tick, dans la même simulation et le même lockstep ; les ordres portent la carte qu'ils visent.
-  Le plan d'implémentation est `plan-technique-age2.md`.
+- **Une seule partie, un seul tick.** Toutes les cartes avancent au même tick, dans la même simulation et le même lockstep ; un ordre agit sur la carte de ses unités.
+  La maquette recommandait une simulation par carte ; le plan d'implémentation (`plan-technique-age2.md`, section 2) retient une simulation qui contient toutes les cartes, parce que l'état commun (stocks, Climat, Cohésion, génies) y reste en un seul exemplaire.
 - **Une carte s'ouvre par joueur.** La carte de l'âge 2 existe dès le début de la partie mais un joueur n'y entre qu'en achevant son Projet planétaire, qui y pose sa première station.
   Un adversaire resté à l'âge 1 n'y est pas présent et ne peut pas y être attaqué ; il continue de se battre sur Terre.
 - **Élimination sur toutes les cartes.** Un joueur est éliminé quand il ne tient plus aucune carte ; il tient une carte tant qu'il y garde un bâtiment-ancre (Centre de gouvernement sur Terre, Dock orbital sur l'orbite).
   Perdre la dernière ancre d'une carte détruit tout ce qu'il y possède, comme la perte du Centre de gouvernement aujourd'hui, mais la partie continue sur les autres cartes.
-- **Ce qui est commun à toutes les cartes** : les stocks (une trésorerie nationale), le Climat, la Cohésion, les génies, les technologies et les décrets.
-  **Ce qui est propre à chaque carte** : les entités, le réseau électrique (MW), la population et son plafond, le brouillard de guerre.
+  On peut revenir sur une carte perdue (Module de station lancé depuis la Terre, Capsule de retour lancée depuis l'orbite) : ainsi chacun peut toujours aller chercher l'autre, et la partie peut toujours finir.
+- **Ce qui est commun à toutes les cartes** : le Climat, la Cohésion, les génies, les technologies et les décrets ; les stocks aussi, une trésorerie nationale (proposition à confirmer, arbitrage 18).
+  **Ce qui est propre à chaque carte** : les entités, le brouillard de guerre ; le réseau électrique (MW), la population et son plafond (même proposition).
   L'indice Kardashev additionne les MW de toutes les cartes.
 - **Les cartes se tiennent par des flux** plutôt que par une tuile résumée : la Terre envoie de la masse en orbite (pas de tir, ascenseur spatial), l'orbite renvoie de l'hélium-3 et de l'énergie solaire vers la Terre.
   Perdre sa base terrestre affame donc l'orbite, et inversement.
