@@ -1,6 +1,6 @@
 # Rapport : lot 5b de l'âge 2 (une partie d'âge 2 jouable dans le client)
 
-Rapport du 8 décembre 2026, branche de l'agent, avec `main` fusionné au commit `12e4cdf` (lots 0 à 5a, 6a, 7a, 7b, 8 et finitions de l'âge 1).
+Rapport du 8 décembre 2026, branche de l'agent, avec `main` fusionné au commit `a88a9c6` (lots 0 à 5a, 6a, 7a, 7b, 8 et finitions de l'âge 1).
 Le plan suivi est `plan-technique-age2.md`, section 7 et lot 5b de la section 12.
 Une seule modification dans `src/` : `Simulation.Create` donne au départ les sept stocks du contenu, pas seulement les trois de l'âge 1 (le stock par défaut des quatre stocks d'âge 2 est 0, donc rien ne change en partie normale), avec `src/Sim.Tests/StartingStockTests.cs`.
 Elle sert au test `--rich` du client, qui doit pouvoir payer une Capsule de retour (matériaux avancés et hélium-3).
@@ -62,7 +62,7 @@ Lectures dans `src/Sim` : `PlayerState` (`InTheatre`, `PlanetaryDone`, `EconomyI
 - `--selftest` : 204 sur 204 en 1600 x 900 et en 1280 x 720 ; la partie d'âge 2 seule (`--theatre orbit`) : 29 sur 29 dans les deux résolutions, après le dernier déplacement de la Capsule.
 - Toutes les captures ont été regardées (onglets, alertes, orbite, Terre perdue, retour, orbite perdue, écran de fin).
 - `dotnet build Kardashev.slnx` et `dotnet build game/Game.csproj` : 0 avertissement.
-- `dotnet test Kardashev.slnx` : `Net.Tests` 63 sur 63 ; `Sim.Tests` 289 réussis, 12 échecs qui existent déjà sur `main` (voir « Ce qui reste »).
+- `dotnet test Kardashev.slnx` : `Net.Tests` 63 sur 63 ; `Sim.Tests` 296 réussis, 5 échecs qui existent déjà sur `main` (voir « Ce qui reste »).
 
 ## Revue adverse
 
@@ -86,8 +86,8 @@ Rapport complet : `_sessions/2026-12-07-rts-futuriste-mvp/revue-age2-lot5b.md`.
 
 ## Ce qui reste
 
-- 12 tests de `src/Sim.Tests` échouent sur `main` au commit `12e4cdf` (`ArrivalShieldTests` et les essais en orbite de `SkirmishBotTests`), avec un `src/` identique à celui de cette branche : c'est une collision entre les lots 6a et 7b, pas ce lot.
-  Exemple : `ArrivalShieldTests.Dock` ne trouve plus de Dock après un Module de station, sans doute parce que le Pas de tir et le Module demandent maintenant l'âge 2 et des ressources d'âge 2 (inférence, non vérifiée).
+- 5 tests de `src/Sim.Tests` échouent sur `main` au commit `a88a9c6`, tous dans `SkirmishBotTests` (les bots en orbite du lot 7b : retour sur Terre, retour en orbite, flotte et bouclier, deux parties Difficile au départ orbite).
+  Ils échouent de même avec le `Simulation.cs` de `main` à la place du mien (vérifié sur deux d'entre eux) : c'est la collision entre les coûts d'âge 2 du lot 6a et les bots du lot 7b, hors de ce lot et de `src/Bots` où je n'ai pas le droit d'écrire.
 - Pour l'intégrateur, cases de `CommandGrid.SlotOf` convenues avec les autres agents : Pas de tir en case 0 de la page II (lot 6a, dont le bouton de page est en case 17) ; Module de station en case 6 du Pas de tir ; Capsule en case 8 du Dock ; Torpilleur en case 6 du Dock (lot 6b) ; cases 3 à 5 du Dock et du Pas de tir pour les améliorations du lot 6c.
 - Une case 11 occupée prend la touche H (« sélectionne le Centre de gouvernement ») : le lot 6c y met le Premier Pétale sur la grille du Cargo seulement.
 - Non couverts par le selftest : le départ « orbite » direct, une sauvegarde puis un chargement d'une partie à deux cartes.
