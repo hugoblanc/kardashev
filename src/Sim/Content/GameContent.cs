@@ -122,6 +122,8 @@ public sealed partial class GameContent
         c.Add(new ResourceNodeDef { Key = "ore", Name = "Gisement de métaux", Kind = NodeKind.Ore, Gives = ResourceKind.Materials, Amount = 600, MaxGatherers = 3 });
 
         AddAge1Systems(c);
+        // Last, so that every age 1 definition keeps its index.
+        AddAge2Orbit(c);
         return c;
     }
 }

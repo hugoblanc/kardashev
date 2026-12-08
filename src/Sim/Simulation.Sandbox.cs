@@ -44,15 +44,37 @@ public sealed partial class Simulation
 
     /// <summary>
     /// Sandbox only: adds an empty test theatre (open grass map, the headquarters as its anchor) and returns
-    /// its index. Lets tests and benches check that several maps live side by side before age 2 content exists.
+    /// its index. Lets tests and benches check that several maps live side by side with the Earth's own
+    /// buildings and units: it shares the Earth's key, so they may be built and trained there.
     /// </summary>
     public int SandboxAddTheatre(int width, int height)
     {
         RequireSandbox();
-        var def = new TheatreDef { Key = $"test{_theatres.Count}", Name = "Théâtre de test", Age = 1, AnchorBuilding = "hq" };
+        var def = new TheatreDef { Key = GameContent.GroundTheatre, Name = "Théâtre de test", Age = 1, AnchorBuilding = "hq" };
         var theatre = AddTheatre(def, OpenMap(width, height));
         RecomputePlayerStats();
         return theatre.Index;
+    }
+
+    /// <summary>
+    /// Sandbox only: adds the real orbit map (age 2) with its resources, a complete Dock for each player in its
+    /// start zone and <paramref name="cargos"/> Cargos beside it, and returns the orbit's index. It is the way
+    /// to test the orbit until the Planetary project opens it in a match (lot 4). The orbit has two starts.
+    /// </summary>
+    public int SandboxAddOrbit(int cargos = 2)
+    {
+        RequireSandbox();
+        var orbit = AddOrbitTheatre();
+        if (_players.Count > orbit.StartZones.Count)
+            throw new System.InvalidOperationException($"The orbit has {orbit.StartZones.Count} starts, not {_players.Count}.");
+        var cargo = Content.Units.IndexOf("cargo");
+        foreach (var p in _players)
+        {
+            var dock = SpawnStartAnchor(p.Index, orbit);
+            for (int i = 0; i < cargos; i++) SpawnUnitNear(cargo, p.Index, dock);
+        }
+        RecomputePlayerStats();
+        return orbit.Index;
     }
 
     /// <summary>True only for <see cref="CreateSandbox"/>: the Sandbox* helpers refuse to touch a real match.</summary>

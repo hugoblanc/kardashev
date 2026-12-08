@@ -16,12 +16,23 @@ public sealed class TheatreDef
     /// Named here rather than read from IsHeadquarters, which carries other effects an orbital dock must not inherit.
     /// </summary>
     public string AnchorBuilding { get; init; } = "";
+    /// <summary>
+    /// Most A* nodes one path search may expand. The Earth keeps the 8 000 of age 1; a bigger map whose
+    /// obstacles are large (a globe to go around) needs more, or ships stop at the edge of the explored area.
+    /// </summary>
+    public int PathSearchBudget { get; init; } = 8000;
+    /// <summary>
+    /// How far a path search looks around a blocked goal for a free tile to aim at. It must exceed the radius of
+    /// the largest obstacle: a click inside the globe that finds no free tile searches until the budget runs out.
+    /// </summary>
+    public int BlockedGoalRings { get; init; } = 8;
     public int Index { get; internal set; }
 }
 
 public sealed partial class GameContent
 {
     public const string GroundTheatre = "ground";
+    public const string OrbitTheatre = "orbit";
 
     /// <summary>Theatres in index order. Index 0 is always the Earth, whose size comes from <see cref="MatchSetup.MapSize"/>.</summary>
     public Registry<TheatreDef> Theatres { get; } = DefaultTheatres();
@@ -29,8 +40,17 @@ public sealed partial class GameContent
     private static Registry<TheatreDef> DefaultTheatres()
     {
         var r = new Registry<TheatreDef>();
-        var ground = new TheatreDef { Key = GroundTheatre, Name = "Terre", Age = 1, AnchorBuilding = "hq" };
-        ground.Index = r.Add(ground.Key, ground);
+        AddTheatre(r, new TheatreDef { Key = GroundTheatre, Name = "Terre", Age = 1, AnchorBuilding = "hq" });
+        // A sweep over 44 000 start and goal pairs expanded at most 10 742 nodes (a corner to behind the Moon),
+        // above the Earth's 8 000: a search that gives up halfway would leave a fleet stuck on the near side.
+        // The budget is twice that; a goal inside the globe (radius 20) is moved to its edge first (OrbitTheatreTests).
+        AddTheatre(r, new TheatreDef
+        {
+            Key = OrbitTheatre, Name = "Orbite terrestre", Age = 2, AnchorBuilding = OrbitalDockKey,
+            PathSearchBudget = 22_000, BlockedGoalRings = World.OrbitMapGenerator.EarthRadius + 4,
+        });
         return r;
     }
+
+    private static void AddTheatre(Registry<TheatreDef> r, TheatreDef def) => def.Index = r.Add(def.Key, def);
 }
