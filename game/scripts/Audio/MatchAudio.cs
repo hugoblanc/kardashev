@@ -125,6 +125,11 @@ public sealed partial class MatchAudio : Node
                     if (mine) audio.Play("planetary_own");
                     else if (_sim.AreEnemies(_player, ev.B)) audio.Play("alert_planetary");
                     break;
+                // The First Petal (lot 6c), the wonder of age 2: the same calls as the Planetary project.
+                case SimEventType.PetalStarted or SimEventType.PetalCountdownStarted:
+                    if (mine) audio.Play("planetary_own");
+                    else if (_sim.AreEnemies(_player, ev.B)) audio.Play("alert_planetary");
+                    break;
                 case SimEventType.TheatreOpened when mine:
                     audio.Play("planetary_own"); break;
                 // At tick 0 (start "orbite") everyone enters at once: not a threat.

@@ -23,7 +23,7 @@ internal sealed class PetalModule
     /// <summary>What the Petal's price needs on the Earth, in the order it is built.</summary>
     private static readonly string[] Chain = [GameContent.NanofactoryKey, GameContent.LaunchPadKey, GameContent.DatacityKey];
 
-    /// <summary>The Petal of an enemy, raised or rising, or null: the first target of a fleet (also for <see cref="OrbitModule"/>).</summary>
+    /// <summary>The Petal of an enemy, raised or rising, or null: the first target of a fleet.</summary>
     public static Entity? EnemyPetal(BotContext c)
     {
         foreach (var p in c.Sim.Players)

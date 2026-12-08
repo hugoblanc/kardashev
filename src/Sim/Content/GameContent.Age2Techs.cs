@@ -82,7 +82,7 @@ public sealed partial class GameContent
             "Datacités : +20 % de Calcul.",
             new(0, 0, 0, Compute: 100, AdvancedMaterials: 150), 45, [new(Stat.BuildingOutput, 20, Building: DatacityKey)]);
         Upgrade2(c, DatacityKey, "data_reversible", "Calcul réversible", EthicsTag.Virtuous,
-            "Des circuits qui effacent sans chauffer : Datacités sans émission et 20 MW consommés de moins, Cohésion +2.",
+            "Des circuits qui effacent sans chauffer : Datacités -100 % d'émissions et 20 MW consommés de moins, Cohésion +2.",
             new(0, 0, 0, Compute: 150, AdvancedMaterials: 100), 50,
             [new(Stat.Emissions, -100, Building: DatacityKey), new(Stat.BuildingEnergy, 20, Building: DatacityKey), new(Stat.CohesionTarget, 2)],
             excludes: "data_harvest");

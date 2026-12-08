@@ -94,6 +94,8 @@ public sealed partial class Simulation
 
     private void StartPetalCountdown(PlayerState p)
     {
+        // A free slot holds no Petal: no need to scan every entity each tick.
+        if (PetalSite(p.Index) is not { } site || _theatres[TheatreIndex(GameContent.OrbitTheatre)].Map.CanPlace(site.TileX, site.TileY, site.Size)) return;
         var petal = FindPetal(p.Index);
         if (petal == null || !petal.IsComplete) return;
         p.PetalId = petal.Id;

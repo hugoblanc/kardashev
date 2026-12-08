@@ -125,6 +125,21 @@ public class PetalTests
     }
 
     [Fact]
+    public void A_strike_on_the_petal_pauses_its_countdown()
+    {
+        var sim = Orbit();
+        var site = sim.PetalSite(0)!.Value;
+        var petal = sim.SpawnBuilding(PetalDef(sim), 0, site.TileX, site.TileY, complete: true, OrbitIndex(sim));
+        sim.Run(Seconds(10));
+        int done = sim.Players[0].PetalTicksDone;
+        petal.StrikeUntilTick = sim.Tick + Seconds(30);
+        sim.Run(Seconds(20));
+        Assert.Equal(done, sim.Players[0].PetalTicksDone);
+        sim.Run(Seconds(20));
+        Assert.True(sim.Players[0].PetalTicksDone > done);
+    }
+
+    [Fact]
     public void Losing_the_orbit_loses_the_petal()
     {
         var sim = Orbit();

@@ -341,6 +341,7 @@ Conflits : `Hud*.cs` et le menu multijoueur, ajouts localisés.
 **Lot 6b. La guerre en orbite** : triangle Chasseur, Frégate, Torpilleur, Plateforme de défense, champs de débris (`EntityKind.Hazard`) et compteur sans cascade, vision terrestre des Constellations ; `GameContent.Age2Fleet.cs` (nouveau), `src/Sim/Simulation.Debris.cs` (nouveau), et côté client `FogOfWar.cs`, `EntityVisual.cs`, `Minimap.cs` pour les débris et la vision.
 
 **Lot 6c. L1 et le passage à l'âge 3** : emplacements de L1, Premier Pétale (victoire avec `MaxAge` 2), technologies de l'âge 2 du MVP ; `GameContent.Age2Techs.cs` (nouveau), `src/Sim/Simulation.Petal.cs` (nouveau).
+Livré (`rapport-age2-lot6c.md`) avec deux écarts : le prix du Pétale est ramené à l'économie du lot 6a (400 Calcul, 1 200 Matériaux avancés, 600 Masse), et sa victoire vient d'un décompte de 4 minutes une fois achevé ; les technologies du MVP sont quinze améliorations de bâtiment, à la manière de l'âge 1.
 
 Les lots 6a, 6b et 6c écrivent dans des fichiers distincts ; 6b et 6c dépendent des coûts de 6a et peuvent démarrer avec des coûts provisoires.
 
