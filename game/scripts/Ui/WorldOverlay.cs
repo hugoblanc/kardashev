@@ -193,7 +193,7 @@ public sealed partial class WorldOverlay : Control
                 if (q.Type == Kardashev.Sim.Commands.CommandType.Interact)
                 {
                     if (_sim.Get(q.TargetId) is not { } t) continue;
-                    pos = SimBridge.ToWorld(t.Position);
+                    pos = SeenPosition(t);
                 }
                 else pos = SimBridge.ToWorld(q.TargetPos);
                 var color = QueuedColor(q);
@@ -213,8 +213,14 @@ public sealed partial class WorldOverlay : Control
             case OrderKind.Idle: return null;
         }
         if (_sim.Get(u.TargetId) is not { } t) return null;
-        return (SimBridge.ToWorld(t.Position), u.Order == OrderKind.Attack ? WorldView.EnemyColor : WorldView.NeutralColor);
+        return (SeenPosition(t), u.Order == OrderKind.Attack ? WorldView.EnemyColor : WorldView.NeutralColor);
     }
+
+    /// <summary>A target hidden by the fog is drawn where it was last seen, never where it really is.</summary>
+    private Vector3 SeenPosition(Entity t) =>
+        !_world.Fog.InSight(t) && _world.Visuals.TryGetValue(t.Id, out var v)
+            ? new Vector3(v.Root.Position.X, 0, v.Root.Position.Z)
+            : SimBridge.ToWorld(t.Position);
 
     private Color QueuedColor(QueuedOrder q) => q.Type switch
     {
