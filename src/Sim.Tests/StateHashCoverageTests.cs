@@ -187,6 +187,7 @@ public class StateHashCoverageTests
         Fix x => Fix.FromRaw(x.Raw + 1),
         FixVec2 p => new FixVec2(p.X, Fix.FromRaw(p.Y.Raw + 1)),
         ValueTuple<int, int> t => (t.Item1, t.Item2 + 1),
+        Content.Cost c => c with { Credits = c.Credits + 1 },
         QueuedOrder q => q with { TargetPos = new FixVec2(q.TargetPos.X, Fix.FromRaw(q.TargetPos.Y.Raw + 1)) },
         Enum e => Enum.ToObject(e.GetType(), Convert.ToInt64(e) + 1),
         _ => throw new NotSupportedException($"no change for type {v.GetType().Name}: extend Different"),

@@ -55,6 +55,7 @@ public sealed partial class Simulation
         h.Add(e.RallyPoint.HasValue); h.Add(e.RallyPoint.GetValueOrDefault());
         h.Add(e.ResearchQueue.Count);
         foreach (int t in e.ResearchQueue) h.Add(t);
+        foreach (var c in e.ResearchPaid) { h.Add(c.Food); h.Add(c.Materials); h.Add(c.Credits); }
         h.Add(e.ResearchProgress); h.Add(e.StrikeUntilTick); h.Add(e.Amount);
     }
 }
