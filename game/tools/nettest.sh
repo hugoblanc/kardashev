@@ -40,7 +40,7 @@ WATCHDOG=$!
 wait "$HOST_PID"; HOST_CODE=$?
 wait "$GUEST_PID"; GUEST_CODE=$?
 pkill -P "$WATCHDOG" 2>/dev/null
-kill "$WATCHDOG" 2>/dev/null
+wait "$WATCHDOG" 2>/dev/null
 
 grep -h "nettest\]" "$DIR/hote.log" "$DIR/invite.log"
 cat "$DIR"/nettest-*.txt 2>/dev/null

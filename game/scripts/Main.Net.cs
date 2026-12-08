@@ -61,17 +61,22 @@ public sealed partial class Main
     {
         double speed = _args.TryGetValue("fast", out var fast) ? (fast == "true" ? 4 : double.Parse(fast, CultureInfo.InvariantCulture)) : 1.0;
         bool autoplay = _args.ContainsKey("nettest") || _args.ContainsKey("autoplay");
-        var options = launch.ToOptions(levels, speed) with
-        {
-            Autoplay = autoplay,
-            Director = autoplay,
-            RevealMap = _args.ContainsKey("reveal"),
-        };
         var match = new MatchScene { Name = "Match" };
-        try { match.Setup(options); }
-        catch (Exception e) when (e is System.IO.InvalidDataException or ArgumentException or InvalidOperationException)
+        MatchOptions options;
+        try
         {
-            // A history that does not rebuild the host's state: this machine cannot play this match.
+            options = launch.ToOptions(levels, speed) with
+            {
+                Autoplay = autoplay,
+                Director = autoplay,
+                RevealMap = _args.ContainsKey("reveal"),
+            };
+            match.Setup(options);
+        }
+        catch (Exception e) when (e is System.IO.IOException or ArgumentException or InvalidOperationException)
+        {
+            // A match this machine cannot play (history that does not rebuild the host's state, seat without a
+            // player): back to the menu with the reason, the connection closed.
             match.Free();
             launch.Lobby.Transport.Dispose();
             GD.PushError($"partie réseau impossible : {e}");

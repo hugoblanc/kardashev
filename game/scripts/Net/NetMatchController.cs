@@ -31,9 +31,11 @@ public sealed partial class NetMatchController : Node
     private readonly NetLaunch _launch;
     private int _lastTick = -1;
     private double _stalled;
-    private double _sinceSave;
+    // The first save comes one second in: a guest that crashes early must hold this match's seat token, not an old one.
+    private double _sinceSave = AutosaveSeconds - 1;
     private bool _finished;
     private string? _desyncDir;
+    private string? _desyncWriteError;
     private readonly HashSet<int> _dumpsWritten = new();
     private readonly Dictionary<int, double> _extraWait = new();
 
@@ -43,6 +45,7 @@ public sealed partial class NetMatchController : Node
     private int _attempts;
     private Task<TcpClientTransport>? _connecting;
     private ClientLobby? _rejoin;
+    private TcpClientTransport? _rejoinTransport;
     private string? _lastError;
     private string? _refusal;
 
@@ -85,6 +88,22 @@ public sealed partial class NetMatchController : Node
         Autosave(delta);
     }
 
+    public override void _Ready() => _session.SeatRejoined += OnSeatRejoined;
+
+    private void OnSeatRejoined(int seat)
+    {
+        _extraWait.Remove(seat);
+        Overlay.HideDialog();
+        _match.Hud.ShowMessage($"{Capitalize(_launch.NameOf(seat))} est revenu dans la partie");
+    }
+
+    private void DropRejoin()
+    {
+        _rejoin = null;
+        _rejoinTransport?.Dispose();
+        _rejoinTransport = null;
+    }
+
     public override void _ExitTree()
     {
         // A host leaving on purpose tells its guests, so they do not try to reconnect to nobody.
@@ -92,8 +111,9 @@ public sealed partial class NetMatchController : Node
             _session.Leave("L'hôte a quitté la partie. Elle est sauvegardée : il pourra la reprendre depuis le menu Multijoueur.");
         else if (!_launch.IsHost && !_session.HostLost)
             _session.Leave("Le joueur a quitté la partie.");
+        _session.SeatRejoined -= OnSeatRejoined;
         _launch.Lobby.Transport.Dispose();
-        _rejoin = null;
+        DropRejoin();
         _connecting?.ContinueWith(t => { if (t.IsCompletedSuccessfully) t.Result.Dispose(); }, TaskScheduler.Default);
     }
 
@@ -123,7 +143,8 @@ public sealed partial class NetMatchController : Node
             $"Déconnecté depuis {seconds:0} s. Vous pouvez attendre encore, confier ses troupes à l'IA (il pourra reprendre sa place s'il revient), " +
             "ou quitter : la partie est sauvegardée et pourra être reprise depuis le menu Multijoueur.",
             ("Quitter (partie sauvegardée)", Quit),
-            ("Attendre encore", () => _extraWait[seat] = seconds),
+            // Read at the click, not when the dialog was built: the buttons outlive many frames.
+            ("Attendre encore", () => _extraWait[seat] = _session.AbsentSeats.GetValueOrDefault(seat) / 1000.0),
             ("Continuer contre l'IA", () => ReplaceWithAi(seat)));
     }
 
@@ -166,16 +187,17 @@ public sealed partial class NetMatchController : Node
                 case ClientLobbyState.Started:
                     var result = _rejoin.Result!;
                     _rejoin = null;
+                    _rejoinTransport = null; // Now the new match's transport.
                     Rejoined?.Invoke(result);
                     return;
                 case ClientLobbyState.Rejected:
                     // The host is there but will not take us back (seat freed, other version): retrying cannot help.
                     _refusal = _rejoin.RejectReason ?? "L'hôte a refusé la reconnexion.";
-                    _rejoin = null;
+                    DropRejoin();
                     return;
                 case ClientLobbyState.Lost:
                     _lastError = "connexion refermée par l'hôte";
-                    _rejoin = null;
+                    DropRejoin();
                     _retryIn = RetrySeconds;
                     return;
             }
@@ -185,7 +207,10 @@ public sealed partial class NetMatchController : Node
         {
             if (!_connecting.IsCompleted) return;
             if (_connecting.IsCompletedSuccessfully)
-                _rejoin = ClientLobby.Rejoin(_connecting.Result, _match.Sim.Content, _session.LocalSeat, _session.TokenOf(_session.LocalSeat) ?? 0);
+            {
+                _rejoinTransport = _connecting.Result;
+                _rejoin = ClientLobby.Rejoin(_rejoinTransport, _match.Sim.Content, _session.LocalSeat, _session.TokenOf(_session.LocalSeat) ?? 0);
+            }
             else
             {
                 _lastError = _connecting.Exception?.InnerException?.Message ?? "hôte injoignable";
@@ -206,10 +231,29 @@ public sealed partial class NetMatchController : Node
 
     private void OnDesync()
     {
+        if (_desyncWriteError == null)
+        {
+            try { WriteDesync(); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                _desyncWriteError = e.Message;
+                GD.PushError($"diagnostic de désynchronisation impossible à écrire : {e.Message}");
+            }
+        }
+        _match.Driver.Paused = true;
+        Overlay.ShowBanner(null);
+        Overlay.ShowDialog("Désynchronisation",
+            $"Les deux machines ne voient plus la même partie (tick {_session.Desync!.Tick}) : elle est arrêtée pour ne pas continuer faussée.\n" +
+            (_desyncWriteError != null ? $"Le diagnostic n'a pas pu être écrit : {_desyncWriteError}"
+             : $"Diagnostic écrit dans {_desyncDir}" + (_dumpsWritten.Count > 0 ? " (état des deux machines et différences)." : " (état de cette machine ; celui de l'autre arrive).")),
+            ("Retour au menu", Quit));
+    }
+
+    private void WriteDesync()
+    {
         var report = _session.Desync!;
         if (_desyncDir == null)
         {
-            _match.Driver.Paused = true;
             _desyncDir = ProjectSettings.GlobalizePath($"user://reseau/desync-{DateTime.Now:yyyyMMdd-HHmmss}-siege{_session.LocalSeat}");
             Directory.CreateDirectory(_desyncDir);
             File.WriteAllText(Path.Combine(_desyncDir, "rapport.txt"),
@@ -225,11 +269,6 @@ public sealed partial class NetMatchController : Node
             string local = _session.DumpAt(tick) ?? "";
             File.WriteAllText(Path.Combine(_desyncDir, $"diff-siege{_session.LocalSeat}-siege{seat}.txt"), string.Join("\n", StateDump.Diff(local, text, 60)));
         }
-        Overlay.ShowBanner(null);
-        Overlay.ShowDialog("Désynchronisation",
-            $"Les deux machines ne voient plus la même partie (tick {report.Tick}) : elle est arrêtée pour ne pas continuer faussée.\n" +
-            $"Diagnostic écrit dans {_desyncDir}" + (_dumpsWritten.Count > 0 ? " (état des deux machines et différences)." : " (état de cette machine ; celui de l'autre arrive)."),
-            ("Retour au menu", Quit));
     }
 
     // Saves -------------------------------------------------------------------------------------
@@ -265,13 +304,20 @@ public sealed partial class NetMatchController : Node
         if (_finished) return;
         _finished = true;
         // A finished match has nothing to resume.
+        DeleteSave();
+    }
+
+    private void DeleteSave()
+    {
         try { File.Delete(AutosavePath); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     private void Quit()
     {
-        if (!_match.Sim.IsOver && _session.Desync == null) SaveNow();
+        // A guest the host will not take back has nothing to come back to.
+        if (!_launch.IsHost && _refusal != null) DeleteSave();
+        else if (!_match.Sim.IsOver && _session.Desync == null) SaveNow();
         QuitRequested?.Invoke();
     }
 

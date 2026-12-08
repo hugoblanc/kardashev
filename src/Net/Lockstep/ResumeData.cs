@@ -82,7 +82,7 @@ public sealed record ResumeData
             using var r = new BinaryReader(new MemoryStream(raw));
             int tick = r.ReadInt32(), nextSend = r.ReadInt32();
             var checkpoint = (r.ReadInt32(), r.ReadUInt64());
-            if (tick < 0 || nextSend < tick || nextSend > tick + InputBuffer.MaxTicksAhead || checkpoint.Item1 > tick)
+            if (tick < 0 || tick > MaxTick || nextSend < tick || nextSend > tick + InputBuffer.MaxTicksAhead || checkpoint.Item1 > tick)
                 throw new InvalidDataException("Bad resume ticks.");
             var frames = new List<ReplayFrame>();
             int count = Count(r, 8);
@@ -90,7 +90,7 @@ public sealed record ResumeData
             {
                 int t = r.ReadInt32();
                 if (t < 0 || t >= tick || (frames.Count > 0 && t <= frames[^1].Tick)) throw new InvalidDataException("Bad frame tick.");
-                frames.Add(new ReplayFrame(t, MessageCodec.ReadBlob(r)));
+                frames.Add(new ReplayFrame(t, CheckedCommands(MessageCodec.ReadBlob(r))));
             }
             var pending = new List<PendingInput>();
             count = Count(r, 9);
@@ -98,7 +98,7 @@ public sealed record ResumeData
             {
                 int seat = r.ReadByte(), t = r.ReadInt32();
                 if (seat >= seatCount || t < tick || t > tick + InputBuffer.MaxTicksAhead) throw new InvalidDataException("Bad pending input.");
-                pending.Add(new PendingInput(seat, t, MessageCodec.ReadBlob(r)));
+                pending.Add(new PendingInput(seat, t, CheckedCommands(MessageCodec.ReadBlob(r))));
             }
             var left = new List<(int, int)>();
             count = Count(r, 5);
@@ -114,6 +114,19 @@ public sealed record ResumeData
         {
             throw new InvalidDataException("Historique de la partie illisible.", e);
         }
+    }
+
+    /// <summary>
+    /// 24 hours of play: a history claiming more would make the client replay for ever on its main thread.
+    /// </summary>
+    public const int MaxTick = 24 * 3600 * Kardashev.Sim.Simulation.TicksPerSecond;
+
+    /// <summary>Commands are decoded once here, so that a malformed blob fails now and not in the middle of the rebuild.</summary>
+    private static byte[] CheckedCommands(byte[] blob)
+    {
+        try { Command.Deserialize(blob); }
+        catch (Exception e) when (e is not OutOfMemoryException) { throw new InvalidDataException("Bad commands in history.", e); }
+        return blob;
     }
 
     private static int Count(BinaryReader r, int minBytesEach)

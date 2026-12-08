@@ -29,8 +29,11 @@ public sealed record LockstepConfig
     /// A peer cut for breaking the protocol always resigns at once.
     /// </summary>
     public bool HoldAbsentSeats { get; init; }
-    /// <summary>A reconnected client rebuilds the match from its history before it can answer: silence allowed meanwhile.</summary>
-    public int ResumeGraceMs { get; init; } = 120_000;
+    /// <summary>
+    /// A reconnected client rebuilds the match from its history before it can answer: silence allowed meanwhile.
+    /// Measured: 0.6 s for 33 minutes of 1v1. Its first message ends the grace.
+    /// </summary>
+    public int ResumeGraceMs { get; init; } = 30_000;
     /// <summary>A new connection during the match must identify itself (rejoin) within this time.</summary>
     public int NewPeerTimeoutMs { get; init; } = 10_000;
     /// <summary>Keeps a text dump of the state at the last hash checkpoints, to diff after a desync.</summary>

@@ -32,6 +32,8 @@ public sealed partial class LockstepSession
     private readonly Dictionary<int, (DumpMessage Header, ChunkReceiver Data)> _incomingDumps = new();
     private readonly SortedDictionary<int, (int Tick, string Text)> _remoteDumps = new();
     private bool _dumpSent;
+    /// <summary>Silence allowed to each peer before it is first heard: <see cref="LockstepConfig.ResumeGraceMs"/> for a resumed match.</summary>
+    private long _startGraceMs;
 
     /// <summary>Raised on the host when a dropped player took its seat back.</summary>
     public event Action<int>? SeatRejoined;

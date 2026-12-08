@@ -40,7 +40,7 @@ Le code vit dans `src/Net` (protocole, lockstep, lobby, découverte) et `game/sc
 
 - Un pair silencieux 10 s (pas de ping) est considéré perdu, même si TCP ne l'a pas vu (Mac en veille, wifi coupé).
 - Chez l'hôte, le siège d'un invité perdu est tenu : la simulation s'arrête au tick où il manque ses ordres, ce qui fait la pause pour tout le monde.
-- Un bandeau dit « En attente de X… » avec le temps écoulé.
+- Un bandeau dit « En attente de X… » ; chez l'hôte, un dialogue indique le temps restant avant de pouvoir continuer sans lui.
 
 ## Reconnexion
 
@@ -53,7 +53,7 @@ Le code vit dans `src/Net` (protocole, lockstep, lobby, découverte) et `game/sc
 ## Désynchronisation
 
 - Chaque machine envoie le hash de son état tous les 20 ticks (1 s) ; l'hôte compare.
-- Au premier écart, la partie se met en pause, chaque machine envoie son dump d'état à l'autre (borné à 16 Mo), et chacune écrit dans `user://reseau/desync-<date>-siegeN/` : `rapport.txt`, l'état de chaque siège et leur diff.
+- Au premier écart, la partie se met en pause, chaque machine envoie son dump d'état à l'autre (borné à 3 Mo), et chacune écrit dans `user://reseau/desync-<date>-siegeN/` : `rapport.txt`, l'état de chaque siège et leur diff.
 - Le joueur voit un message qui dit où est le diagnostic ; la partie ne peut pas continuer.
 
 ## Sauvegarde automatique et reprise
@@ -66,11 +66,12 @@ Le code vit dans `src/Net` (protocole, lockstep, lobby, découverte) et `game/sc
 ## Sécurité
 
 - Chaque message est borné à la lecture (`MessageLimits`) : taille de trame, nombre d'ordres, coordonnées, textes ; un message hors bornes coupe le pair.
-- Les files d'envoi TCP sont bornées ; les morceaux d'historique et de dump sont comptés avant d'être acceptés, la décompression est plafonnée.
+- Ce qui arrive d'un pair est mis en file dans une limite (4 Mo venant d'un invité) ; l'envoi est synchrone avec un délai de 5 s ; les morceaux d'historique et de dump sont comptés avant d'être acceptés, la décompression est plafonnée.
 - Rien de ce qui arrive du réseau n'est exécuté : ce ne sont que des ordres de jeu, validés par la simulation comme ceux d'un joueur local.
 - Aucun chemin de fichier ne vient du réseau : les seuls fichiers écrits sont les sauvegardes et diagnostics sous `user://`, avec des noms construits localement.
 - Rien de personnel ne part : ni nom de machine, ni compte, seulement le nom saisi dans le menu (32 caractères).
-- Une connexion qui ne s'identifie pas en 10 s pendant la partie est fermée.
+- Une connexion qui ne s'identifie pas en 10 s, au salon comme en partie, est fermée ; trois connexions au plus par adresse du réseau local, et la liste des parties trouvées en garde deux par adresse.
+- L'historique reçu à la reconnexion est vérifié avant d'être rejoué : 24 h de jeu au plus, ordres décodables.
 
 ## Hors périmètre
 

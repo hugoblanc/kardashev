@@ -162,7 +162,7 @@ public sealed partial class LockstepSession
         long now = _clock();
         foreach (int peer in _seatByPeer.Keys.ToList())
         {
-            if (!_lastHeardMs.TryGetValue(peer, out long heard)) _lastHeardMs[peer] = heard = now;
+            if (!_lastHeardMs.TryGetValue(peer, out long heard)) _lastHeardMs[peer] = heard = now + _startGraceMs;
             if (now - heard <= _config.PeerTimeoutMs) continue;
             _transport!.Disconnect(peer);
             OnPeerLost(peer, cut: false);

@@ -162,6 +162,29 @@ public class ReconnectionTests
             while (silent.TryReceive(out var e)) closed |= e.Kind == TransportEventKind.Disconnected;
             return closed;
         }, peers, maxMs: 15_000);
+        Assert.True(closed);
+    }
+
+    [Fact]
+    public void A_silent_connection_in_the_lobby_is_closed_and_a_real_guest_still_gets_in()
+    {
+        var net = new InMemoryNetwork();
+        var content = GameContent.CreateDefault();
+        var lobby = new HostLobby(net.CreateHost(), content, clockMs: () => net.NowMs);
+        var silent = net.Connect();
+        bool closed = false;
+        for (int i = 0; i < 120 && !closed; i++)
+        {
+            net.Advance(100);
+            lobby.Poll();
+            while (silent.TryReceive(out var e)) closed |= e.Kind == TransportEventKind.Disconnected;
+        }
+        Assert.True(closed);
+        Assert.True(net.NowMs > HostLobby.HelloTimeoutMs);
+
+        var guest = new ClientLobby(net.Connect(), content, "Ami");
+        for (int i = 0; i < 50 && lobby.Guests.Count == 0; i++) { net.Advance(20); lobby.Poll(); guest.Poll(); }
+        Assert.Single(lobby.Guests);
     }
 
     [Fact]

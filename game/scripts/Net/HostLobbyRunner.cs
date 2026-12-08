@@ -23,7 +23,7 @@ public sealed class HostLobbyRunner : IDisposable
 {
     private readonly TcpHostTransport _transport;
     private readonly HostLobby _lobby;
-    private readonly LanAnnouncer? _announcer;
+    private LanAnnouncer? _announcer;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly ulong _hostId = BitConverter.ToUInt64(System.Security.Cryptography.RandomNumberGenerator.GetBytes(8));
     private string _info = "";
@@ -82,8 +82,6 @@ public sealed class HostLobbyRunner : IDisposable
     public NetLaunch Start(NetHostSettings settings, out List<BotLevel?> levels)
     {
         if (Problem(settings) is { } problem) throw new InvalidOperationException(problem);
-        _started = true;
-        _announcer?.Dispose();
         var names = new Dictionary<int, string> { [0] = HostName };
         foreach (var g in _lobby.Guests) names[g.Seat] = g.Name;
         LobbyResult result;
@@ -98,6 +96,10 @@ public sealed class HostLobbyRunner : IDisposable
             levels = botLevels;
             result = _lobby.Start(match);
         }
+        // Only once the lobby has really started: before, a failure leaves the lobby open and the port owned here.
+        _started = true;
+        _announcer?.Dispose();
+        _announcer = null;
         return new NetLaunch { Lobby = result, Names = names };
     }
 

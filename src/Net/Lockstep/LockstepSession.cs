@@ -66,7 +66,8 @@ public sealed partial class LockstepSession
         var sw = Stopwatch.StartNew();
         _clock = _config.ClockMs ?? (() => sw.ElapsedMilliseconds);
         foreach (var (peer, seat) in seatByPeer ?? new Dictionary<int, int>()) _seatByPeer[peer] = seat;
-        if (resume != null) Restore(resume);
+        // Every machine of a resumed match first replays its history, each at its own pace: no one is silent yet.
+        if (resume != null) { Restore(resume); _startGraceMs = _config.ResumeGraceMs; }
     }
 
     /// <summary>One machine, no network: orders run on the next tick (zero input delay by default).</summary>

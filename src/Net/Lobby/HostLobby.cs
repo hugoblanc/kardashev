@@ -48,13 +48,19 @@ public sealed class HostLobby
     private readonly SessionIdentity _identity;
     private readonly int _maxGuests;
     private readonly List<LobbyGuest> _guests = new();
-    private readonly HashSet<int> _connected = new();
+    /// <summary>Connected peers and when they connected, in milliseconds of <see cref="_clockMs"/>.</summary>
+    private readonly Dictionary<int, long> _connected = new();
+    private readonly Func<long> _clockMs;
+    /// <summary>A connection that has not said hello by then is closed: silent sockets cannot fill the host.</summary>
+    public const int HelloTimeoutMs = 10_000;
     private bool _started;
     private string? _info;
 
     public HostLobby(ITransport transport, GameContent content, int maxGuests = 15,
-                     int protocolVersion = MessageCodec.ProtocolVersion, string? simBuild = null)
+                     int protocolVersion = MessageCodec.ProtocolVersion, string? simBuild = null, Func<long>? clockMs = null)
     {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        _clockMs = clockMs ?? (() => watch.ElapsedMilliseconds);
         _transport = transport;
         _identity = new SessionIdentity(protocolVersion, ContentFingerprint.Compute(content), simBuild ?? SimBuild.Current);
         _maxGuests = maxGuests;
@@ -70,17 +76,29 @@ public sealed class HostLobby
         {
             switch (e.Kind)
             {
-                case TransportEventKind.Connected: _connected.Add(e.Peer); break;
+                case TransportEventKind.Connected: _connected[e.Peer] = _clockMs(); break;
                 case TransportEventKind.Disconnected: OnLeft(e.Peer); break;
                 case TransportEventKind.Data when e.Data.Length > MessageLimits.MaxMessageBytes: Refuse(e.Peer, $"pair {e.Peer}", MessageLimits.TooLarge(e.Data.Length)); break;
                 case TransportEventKind.Data:
                     switch (MessageCodec.TryDecode(e.Data))
                     {
                         case HelloMessage hello: OnHello(e.Peer, hello); break;
-                        case RejoinMessage: Refuse(e.Peer, $"pair {e.Peer}", "Aucune partie en cours à rejoindre : l'hôte est encore dans le salon."); break;
+                        case RejoinMessage: Refuse(e.Peer, $"pair {e.Peer}", "Aucune partie en cours à rejoindre : l'hôte est encore dans le salon. Choisissez « Rejoindre une partie »."); break;
                     }
                     break;
             }
+        }
+        if (!_started) CloseSilentPeers();
+    }
+
+    private void CloseSilentPeers()
+    {
+        long now = _clockMs();
+        foreach (var (peer, since) in _connected.ToList())
+        {
+            if (now - since <= HelloTimeoutMs || _guests.Any(g => g.Peer == peer)) continue;
+            _connected.Remove(peer);
+            _transport.Disconnect(peer);
         }
     }
 
@@ -101,11 +119,11 @@ public sealed class HostLobby
         match.Validate();
         if (match.SeatCount != _guests.Count + 1)
             throw new InvalidOperationException($"Match has {match.SeatCount} seats but {_guests.Count} guests are seated.");
+        byte[]? history = resume?.Encode();
+        if (history != null && history.Length > ResumeData.MaxBytes) throw new InvalidOperationException("History too large to send.");
         _started = true;
         var tokens = new Dictionary<int, ulong>();
         for (int seat = 1; seat < match.SeatCount; seat++) tokens[seat] = NewToken();
-        byte[]? history = resume?.Encode();
-        if (history != null && history.Length > ResumeData.MaxBytes) throw new InvalidOperationException("History too large to send.");
         foreach (var g in _guests)
         {
             if (history == null)
@@ -117,7 +135,7 @@ public sealed class HostLobby
             foreach (var chunk in Chunks.Encode(history)) _transport.Send(g.Peer, chunk);
         }
         // Connected but never said hello: the session would not know them, close them now.
-        foreach (int peer in _connected.Where(p => _guests.All(g => g.Peer != p)).ToList()) _transport.Disconnect(peer);
+        foreach (int peer in _connected.Keys.Where(p => _guests.All(g => g.Peer != p)).ToList()) _transport.Disconnect(peer);
         return new LobbyResult(match, 0, _transport, _guests.ToDictionary(g => g.Peer, g => g.Seat))
         {
             Tokens = tokens, Resume = resume, Identity = _identity,
@@ -135,7 +153,7 @@ public sealed class HostLobby
 
     private void OnHello(int peer, HelloMessage hello)
     {
-        if (!_connected.Contains(peer) || _guests.Any(g => g.Peer == peer)) return;
+        if (!_connected.ContainsKey(peer) || _guests.Any(g => g.Peer == peer)) return;
         string? reason = _identity.Mismatch(hello.ProtocolVersion, hello.ContentFingerprint, hello.SimBuild)
             ?? (_guests.Count >= _maxGuests ? "La partie est complète." : null);
         string name = MessageLimits.TrimText(hello.Name, MessageLimits.MaxNameLength);

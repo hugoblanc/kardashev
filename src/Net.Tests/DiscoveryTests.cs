@@ -8,7 +8,7 @@ namespace Kardashev.Net.Tests;
 public class DiscoveryTests
 {
     private static GameAnnouncement Sample(ulong id = 7) =>
-        new(MessageCodec.ProtocolVersion, 47800, "Hugo", false, 1, 4, SimBuild.Current, id);
+        new(MessageCodec.ProtocolVersion, 47800, "Test", false, 1, 4, SimBuild.Current, id);
 
     [Fact]
     public void Announcement_round_trips_and_garbage_is_ignored()
@@ -31,7 +31,8 @@ public class DiscoveryTests
         const int port = 47811;
         using var browser = new LanBrowser(port);
         Assert.Null(browser.Error);
-        using var announcer = new LanAnnouncer(port) { Current = Sample(id: 99) };
+        // Loopback only: running the tests must not broadcast on the wifi.
+        using var announcer = new LanAnnouncer(port, [System.Net.IPAddress.Loopback]) { Current = Sample(id: 99) };
         var clock = Stopwatch.StartNew();
         IReadOnlyList<LanGame> games = [];
         while (clock.ElapsedMilliseconds < 5000 && games.Count == 0)
@@ -42,9 +43,27 @@ public class DiscoveryTests
         }
 
         var game = Assert.Single(games);
-        Assert.Equal("Hugo", game.Info.Name);
+        Assert.Equal("Test", game.Info.Name);
         Assert.Equal(47800, game.Info.Port);
         Assert.Empty(browser.Poll(clock.ElapsedMilliseconds + 10_000));
+    }
+
+    [Fact]
+    public void One_machine_cannot_fill_the_list_of_games()
+    {
+        const int port = 47812;
+        using var browser = new LanBrowser(port);
+        Assert.Null(browser.Error);
+        using var udp = new System.Net.Sockets.UdpClient();
+        for (int i = 0; i < 10; i++)
+        {
+            var data = (Sample(id: (ulong)i) with { Port = 40000 + i }).Encode();
+            udp.Send(data, data.Length, new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, port));
+        }
+        var clock = Stopwatch.StartNew();
+        IReadOnlyList<LanGame> games = [];
+        while (clock.ElapsedMilliseconds < 1000) { Thread.Sleep(20); games = browser.Poll(clock.ElapsedMilliseconds); }
+        Assert.Equal(2, games.Count);
     }
 
     [Fact]

@@ -41,6 +41,8 @@ SIGN=$OUT/signature
 rm -rf "$SIGN"
 mkdir -p "$SIGN"
 ditto -x -k "$ZIP" "$SIGN"
+# Pas d'App Nap : un hôte dont la fenêtre est masquée doit continuer de répondre, sinon les invités se croient coupés.
+plutil -replace NSAppSleepDisabled -bool YES "$SIGN/Kardashev.app/Contents/Info.plist"
 codesign --force --deep --sign - "$SIGN/Kardashev.app"
 codesign --verify --deep --strict "$SIGN/Kardashev.app"
 rm -f "$ZIP"

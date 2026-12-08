@@ -141,13 +141,17 @@ public sealed class LanAnnouncer : IDisposable
     private const int IntervalMs = 1000;
     private readonly UdpClient _udp;
     private readonly int _port;
-    private List<IPAddress> _targets = LanDiscovery.BroadcastTargets();
+    private readonly bool _fixedTargets;
+    private List<IPAddress> _targets;
     private long _lastSentMs = long.MinValue;
     private long _lastTargetsMs;
 
-    public LanAnnouncer(int discoveryPort = LanDiscovery.DiscoveryPort)
+    /// <param name="targets">Where to send; default every broadcast address of this machine. Tests pass loopback only.</param>
+    public LanAnnouncer(int discoveryPort = LanDiscovery.DiscoveryPort, IReadOnlyList<IPAddress>? targets = null)
     {
         _port = discoveryPort;
+        _fixedTargets = targets != null;
+        _targets = targets?.ToList() ?? LanDiscovery.BroadcastTargets();
         _udp = new UdpClient(AddressFamily.InterNetwork) { EnableBroadcast = true };
     }
 
@@ -158,7 +162,7 @@ public sealed class LanAnnouncer : IDisposable
         if (Current == null || (_lastSentMs != long.MinValue && nowMs - _lastSentMs < IntervalMs)) return;
         _lastSentMs = nowMs;
         // Interfaces come and go (wifi to hotspot): look again every few seconds.
-        if (nowMs - _lastTargetsMs > 5000) { _targets = LanDiscovery.BroadcastTargets(); _lastTargetsMs = nowMs; }
+        if (!_fixedTargets && nowMs - _lastTargetsMs > 5000) { _targets = LanDiscovery.BroadcastTargets(); _lastTargetsMs = nowMs; }
         byte[] data = Current.Encode();
         foreach (var target in _targets)
         {
@@ -175,6 +179,8 @@ public sealed class LanBrowser : IDisposable
 {
     private const int ForgetAfterMs = 4000;
     private const int MaxGames = 32;
+    /// <summary>One machine hosts one game, two at most (tests): more is a flood meant to hide the real ones.</summary>
+    private const int MaxGamesPerAddress = 2;
     private readonly UdpClient? _udp;
     private readonly Dictionary<string, LanGame> _games = new();
 
@@ -209,7 +215,9 @@ public sealed class LanBrowser : IDisposable
             catch (SocketException) { break; }
             if (GameAnnouncement.TryDecode(data) is not { } info) continue;
             var game = new LanGame(from.Address.IsIPv4MappedToIPv6 ? from.Address.MapToIPv4() : from.Address, info, nowMs);
-            if (_games.Count < MaxGames || _games.ContainsKey(game.Endpoint)) _games[game.Endpoint] = game;
+            if (_games.ContainsKey(game.Endpoint)
+                || (_games.Count < MaxGames && _games.Values.Count(g => g.Address.Equals(game.Address)) < MaxGamesPerAddress))
+                _games[game.Endpoint] = game;
         }
         foreach (var key in _games.Where(g => nowMs - g.Value.LastSeenMs > ForgetAfterMs).Select(g => g.Key).ToList()) _games.Remove(key);
         // The same host heard on several interfaces (loopback and wifi) is listed once, preferring a non-loopback address.

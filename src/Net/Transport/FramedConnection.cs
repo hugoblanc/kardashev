@@ -92,7 +92,13 @@ internal sealed class FramedConnection
     public void Close(TimeSpan drain)
     {
         BeginClose();
-        if (Thread.CurrentThread != _reader) _reader.Join(drain);
+        FinishClose(drain);
+    }
+
+    /// <summary>After <see cref="BeginClose"/>: waits up to <paramref name="drain"/> for the peer, then closes the socket.</summary>
+    public void FinishClose(TimeSpan drain)
+    {
+        if (Thread.CurrentThread != _reader && drain > TimeSpan.Zero) _reader.Join(drain);
         _client.Close();
     }
 

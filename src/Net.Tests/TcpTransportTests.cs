@@ -106,4 +106,30 @@ public class TcpTransportTests
             Thread.Sleep(1);
         }
     }
+
+    [Fact]
+    public void Closing_the_host_does_not_wait_two_seconds_per_silent_connection()
+    {
+        var host = TcpHostTransport.Listen(0);
+        var silent = new List<System.Net.Sockets.TcpClient>();
+        for (int i = 0; i < 8; i++)
+        {
+            var c = new System.Net.Sockets.TcpClient();
+            c.Connect(System.Net.IPAddress.Loopback, host.Port);
+            silent.Add(c);
+        }
+        var sw = Stopwatch.StartNew();
+        int connected = 0;
+        while (sw.Elapsed < TimeSpan.FromSeconds(5) && connected < 8)
+        {
+            while (host.TryReceive(out var e)) if (e.Kind == TransportEventKind.Connected) connected++;
+            Thread.Sleep(5);
+        }
+        Assert.Equal(8, connected);
+
+        sw.Restart();
+        host.Dispose();
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(4), $"Dispose took {sw.Elapsed.TotalSeconds:0.0} s");
+        foreach (var c in silent) c.Dispose();
+    }
 }
