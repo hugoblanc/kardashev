@@ -105,7 +105,10 @@ Les unités sont dessinées à leur taille « modèle » puis agrandies de 1,35 
 
 Les animations restent courtes (12 à 48 images à 24 par seconde), bouclent proprement (la dernière clé égale la première) et lisent le geste de loin : on exagère l'amplitude, on accélère la frappe et on marque l'impact.
 Toutes bouclent en jeu, sauf une action Blender dont le nom finit par `_once` (geste joué une fois).
-Il n'y a pas d'animation de mort dans le modèle : quand une entité disparaît, son nœud est retiré et `WorldView` joue l'explosion et les débris.
+Il n'y a pas d'animation de mort dans le modèle : quand une entité disparaît, `WorldView` joue l'éclair et les débris, puis `WorldView.Deaths.cs` garde le modèle comme dépouille.
+Un fantassin ou un ouvrier bascule sur le côté et reste couché, une épave fume, un drone tombe en vrille, un bâtiment s'affaisse ; puis tout s'enfonce dans le sol et le nœud est libéré.
+La grève (piquet devant le bâtiment) et les dégâts (fumée sous 60 % de vie, feu sous 30 %) sont communs à tous les bâtiments et aux véhicules marqués `Machine` : `ModelDressing` les ajoute, aucun modèle n'a à les gérer.
+Les améliorations achetées se voient : un groupe Blender `upg_neutral`, `upg_virtuous` ou `upg_predatory` n'apparaît que lorsque le propriétaire possède une amélioration de cette orientation pour ce type de bâtiment.
 
 ## 9. Évolution au fil des âges
 
@@ -198,8 +201,10 @@ Un modèle encore en primitives C# (`BuildingModel`, `ModelKit.Box`...) reste va
 Le contrat (`Render/Models/Core/Model.cs`) :
 
 - `Model` construit son nœud dans le constructeur, à partir du propriétaire (couleur d'équipe) et d'une graine (variation, décalage d'animation).
-- `Animate(in ModelState s)` est appelé à chaque image ; `ModelState` contient tout ce qu'un modèle peut afficher : `Time`, `Dt`, `Speed`, `Action` (repos, récolte, chantier, attaque), `TargetKey`, `Cargo`, `SinceShot`, `Aiming`, `AimYaw`, `Progress`, `Producing`, `OnStrike`, `Health`.
+- `Animate(in ModelState s)` est appelé à chaque image par `Model.Update`, qui ajoute ensuite l'habillage commun (`ModelDressing` : piquet de grève, fumée et feu) ; `ModelState` contient tout ce qu'un modèle peut afficher : `Time`, `Dt`, `Speed`, `Action` (repos, récolte, chantier, attaque), `TargetKey`, `Cargo`, `SinceShot`, `Aiming`, `AimYaw`, `Progress`, `Producing`, `OnStrike`, `Health`, `Upgrades` (orientations des améliorations achetées pour ce type de bâtiment) et `Screening` (un ouvrier travaille derrière cette ressource, l'arbre s'estompe).
   Un modèle ne lit jamais la simulation.
+- Un bâtiment montre ses améliorations en appelant `ShowUpgrades(s)` de `GlbModel` (déjà fait par `ProductionBuilding`), et le script Blender finit par `k.build(hide=("upg_",))` pour que la vignette les cache.
+  `UpgradePoses(période)` ajoute à la galerie les poses « Neutre + vertueuse » et « Neutre + prédatrice ».
 - `ModelSpec` donne la clé de contenu, le type, la hauteur (barres de vie, icônes), l'emprise et, en option, les poses montrées par la galerie.
 - `GlbModel` charge le `.glb`, peint `team` et `team_glow`, et offre `Play(clip, dt, speed)`, `Show(pièce, visible)` et `Part(nom)`.
 
