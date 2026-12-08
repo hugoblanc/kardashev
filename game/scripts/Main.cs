@@ -114,6 +114,26 @@ public sealed partial class Main : Node
         Audio.AudioManager.Instance?.Music.PlayMenu();
     }
 
+    /// <summary>"2v2", "1v1v1", or "ffa" / "ffa4" (everyone for themselves); anything else falls back to 1v1 with a warning.</summary>
+    private static List<int> ParseTeams(string spec)
+    {
+        spec = spec.ToLowerInvariant();
+        if (spec.StartsWith("ffa"))
+            return Enumerable.Range(0, spec.Length > 3 ? ParsePlayerCount(spec[3..]) : 4).ToList();
+        var counts = spec.Split('v');
+        if (counts.All(c => int.TryParse(c, out int k) && k >= 1) && counts.Sum(int.Parse) is >= 2 and <= 8)
+            return counts.SelectMany((count, t) => Enumerable.Repeat(t, int.Parse(count))).ToList();
+        GD.PushWarning($"--teams {spec} inconnu (exemples : 1v1, 2v2, 1v1v1, ffa4) : 1v1 utilisé");
+        return [0, 1];
+    }
+
+    private static int ParsePlayerCount(string value)
+    {
+        if (int.TryParse(value, out int k) && k is >= 2 and <= 8) return k;
+        GD.PushWarning($"nombre de joueurs {value} invalide (2 à 8) : 4 utilisé");
+        return 4;
+    }
+
     public override void _ExitTree() => Render.Models.GlbModel.ReleaseTemplates();
 
     private void ShowGallery(string what)
@@ -150,8 +170,8 @@ public sealed partial class Main : Node
         var level = ParseLevel(_args.GetValueOrDefault("level", "easy"));
         string teamSpec = _args.GetValueOrDefault("teams", _args.ContainsKey("teamcheck") ? "2v2" : "1v1");
         var teams = _args.TryGetValue("players", out var n) && !_args.ContainsKey("teams")
-            ? Enumerable.Range(0, int.Parse(n)).ToList()
-            : teamSpec.ToLowerInvariant().Split('v').SelectMany((count, t) => Enumerable.Repeat(t, int.Parse(count))).ToList();
+            ? Enumerable.Range(0, ParsePlayerCount(n)).ToList()
+            : ParseTeams(teamSpec);
         var seats = teams.Select((t, p) => new SeatOptions(p == 0 ? nation : (p % 2 == 1) == (nation == "usa") ? "china" : "usa", t, p == 0 ? null : level)).ToList();
         var type = System.Enum.TryParse<Kardashev.Sim.MapType>(_args.GetValueOrDefault("map", "continent"), true, out var m) ? m : Kardashev.Sim.MapType.Continent;
         return new MatchOptions
