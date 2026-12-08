@@ -42,15 +42,18 @@ public abstract class ProductionBuilding : GlbModel
     protected abstract void Run(in ModelState s);
 
     /// <summary>A smoke or steam plume attached to the model, switched off while building and during strikes.</summary>
-    protected void AddSmoke(Vector3 at, Color color, float size, int amount = 10, float lifetime = 3f, float speed = 0.45f)
+    /// <param name="own">The subclass switches this plume itself (it starts off); otherwise it follows construction and strikes.</param>
+    protected CpuParticles3D AddSmoke(Vector3 at, Color color, float size, int amount = 10, float lifetime = 3f, float speed = 0.45f, bool own = false)
     {
         ModelKit.Smoke(Root, at, color, size);
         var p = (CpuParticles3D)Root.GetChild(Root.GetChildCount() - 1);
-        _smoke.Add(p);
+        if (own) p.Emitting = p.Visible = false;
+        else _smoke.Add(p);
         p.Amount = amount;
         p.Lifetime = p.Preprocess = lifetime;
         p.InitialVelocityMin = speed * 0.8f;
         p.InitialVelocityMax = speed * 1.2f;
+        return p;
     }
 
     private void SetSmoke(bool on)

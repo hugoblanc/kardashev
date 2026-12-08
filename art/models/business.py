@@ -100,4 +100,46 @@ for i, (x, y) in enumerate(((0.75, 0.55), (1.1, 1.05), (0.4, 1.1))):
     k.sphere(f"crown_{i}", 0.22, (x, y, BASE + 0.48), "leaves", segments=8, rings=5, scale=(1, 1, 1.1))
 k.box("bench", (0.4, 0.12, 0.06), (0.75, 0.15, BASE + 0.05), "wood_light", bevel=0.01)
 
-k.build()
+# Améliorations (BusinessModel.cs les montre quand le propriétaire les a achetées) ----------------------
+
+# Neutre, trading haute fréquence : mât de faisceaux hertziens sur la couronne (la milliseconde gagnée sur la fibre).
+MX_, MY_ = UX + 0.3, UY - 0.28
+for i, (dx, dy) in enumerate(((-0.06, -0.06), (0.06, -0.06), (-0.06, 0.06), (0.06, 0.06))):
+    k.beam(f"hft_leg_{i}", (MX_ + dx * 1.6, MY_ + dy * 1.6, UTOP + 0.14), (MX_ + dx * 0.4, MY_ + dy * 0.4, UTOP + 0.8), 0.03,
+           "metal_light", bevel=0.0, group="upg_neutral")
+for i, (z, rz) in enumerate(((UTOP + 0.45, 0), (UTOP + 0.62, 70), (UTOP + 0.76, -60))):
+    k.cyl(f"hft_dish_{i}", 0.09, 0.06, (MX_, MY_ - 0.07, z), "paint_white", rot=(90, 0, rz), segments=10, bevel=0.0,
+          group="upg_neutral")
+k.sphere("hft_light", 0.035, (MX_, MY_, UTOP + 0.84), "beacon", segments=6, rings=4, group="upg_neutral")
+
+# Vertueuse, économie sociale et solidaire : deux étals de marché sur le parvis, auvents rayés.
+SS = 1.4  # grossis pour se lire à la distance de jeu
+for i, (x, y) in enumerate(((-1.0, -0.45), (-0.88, -0.98))):
+    k.box(f"stall_{i}", (0.3 * SS, 0.22 * SS, 0.16 * SS), (x, y, BASE + 0.08 * SS), "wood_light", bevel=0.01, group="upg_virtuous")
+    for j in range(3):
+        k.box(f"stall_crate_{i}_{j}", (0.08 * SS, 0.08 * SS, 0.05 * SS), (x + (-0.09 + j * 0.09) * SS, y - 0.04 * SS, BASE + 0.18 * SS),
+              "crop_green" if j % 2 == 0 else "ore", bevel=0.01, group="upg_virtuous")
+    for j in range(3):
+        k.box(f"awning_{i}_{j}", (0.12 * SS, 0.3 * SS, 0.03), (x + (-0.12 + j * 0.12) * SS, y, BASE + 0.4 * SS),
+              "paint_white" if j % 2 else "crop_green", bevel=0.0, rot=(-15, 0, 0), group="upg_virtuous")
+    for dx in (-0.15, 0.15):
+        k.box(f"stall_pole_{i}_{dx}", (0.03, 0.03, 0.34 * SS), (x + dx * SS, y - 0.12 * SS, BASE + 0.17 * SS), "wood", bevel=0.0,
+              group="upg_virtuous")
+
+# Prédatrice, optimisation fiscale agressive : héliport sur le socle et hélicoptère noir de l'actionnaire.
+HX_, HY_, HZ, HS = 0.12, -0.55, PTOP + 0.03, 1.5
+k.cyl("helipad", 0.45, 0.03, (HX_, HY_, HZ), "asphalt", segments=16, bevel=0.0, group="upg_predatory")
+k.cyl("helipad_ring", 0.39, 0.035, (HX_, HY_, HZ), "reflective", segments=16, bevel=0.0, group="upg_predatory")
+k.cyl("helipad_in", 0.34, 0.04, (HX_, HY_, HZ), "asphalt", segments=16, bevel=0.0, group="upg_predatory")
+def hp(dx, dz):
+    return (HX_ + dx * HS, HY_, HZ + dz * HS)
+k.sphere("heli_body", 0.13 * HS, hp(0.02, 0.13), "suit", segments=10, rings=6, scale=(1.4, 0.85, 0.8), group="upg_predatory")
+k.sphere("heli_glass", 0.08 * HS, hp(0.12, 0.15), "glass", segments=8, rings=4, scale=(1.0, 0.9, 0.7), group="upg_predatory")
+k.beam("heli_tail", hp(-0.1, 0.15), hp(-0.42, 0.2), 0.05, "suit", group="upg_predatory")
+k.box("heli_fin", (0.06 * HS, 0.03, 0.1 * HS), hp(-0.42, 0.25), "suit", bevel=0.0, group="upg_predatory")
+for a in (20, 110):
+    k.box(f"heli_blade_{a}", (0.6 * HS, 0.05, 0.015), hp(0.02, 0.25), "metal", bevel=0.0, rot=(0, 0, a), group="upg_predatory")
+for dy in (-0.1, 0.1):
+    k.box(f"heli_skid_{dy}", (0.3 * HS, 0.03, 0.03), (HX_ + 0.03, HY_ + dy, HZ + 0.04), "metal", bevel=0.0, group="upg_predatory")
+
+k.build(hide=("upg_",))

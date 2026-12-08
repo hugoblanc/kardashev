@@ -70,4 +70,36 @@ for i, (x, y) in enumerate([(-1.05, -0.98), (-0.72, -1.14)]):
     k.cyl(f"tank_band_{i}", 0.158, 0.05, (x, y, 0.06 + 0.42), "team", segments=10, bevel=0.0)
 k.beam("tank_pipe", (-0.72, -1.0, 0.25), (TX - 0.35, TY - 0.7, 0.25), 0.05, "metal_light")
 
-k.build()
+# Améliorations (FusionModel.cs les montre quand le propriétaire les a achetées) -------------------------
+
+# Neutre, aimants supraconducteurs : quatre grandes bobines verticales qui enserrent l'anneau de plasma,
+# givrées (blanc) par le froid.
+for i in range(4):
+    a = math.pi / 4 + i * math.pi / 2
+    x, y = TX + math.cos(a) * RING_R, TY + math.sin(a) * RING_R
+    k.torus(f"sc_coil_{i}", 0.2, 0.045, (x, y, RING_Z), "steel_edge", segments=16, sides=5, rot=(90, 0, math.degrees(a)),
+            group="upg_neutral")
+    k.box(f"sc_frost_{i}", (0.1, 0.1, 0.06), (x, y, RING_Z + 0.24), "paint_white", bevel=0.02, rot=(0, 0, math.degrees(a)),
+          group="upg_neutral")
+
+# Vertueuse, science ouverte : radiotélescope de données publiques et kiosque vitré pour les visiteurs, à droite.
+DX_, DY_ = 1.18, 0.72
+k.cyl("open_mast", 0.04, 0.5, (DX_, DY_, 0.31), "metal_light", segments=6, bevel=0.0, group="upg_virtuous")
+k.dome("open_dish", 0.24, (DX_, DY_ - 0.04, 0.58), "paint_white", segments=12, rings=3, height=0.1, group="upg_virtuous")
+k.box("kiosk", (0.3, 0.36, 0.24), (1.2, 0.05, 0.18), "glass", bevel=0.012, group="upg_virtuous")
+k.box("kiosk_roof", (0.36, 0.42, 0.04), (1.2, 0.05, 0.32), "team", bevel=0.008, group="upg_virtuous")
+k.box("kiosk_board", (0.03, 0.26, 0.18), (1.03, 0.05, 0.2), "paint_white", bevel=0.004, group="upg_virtuous")
+
+# Prédatrice, sûreté allégée : fûts jaunes de déchets entassés, ruban de chantier déchiré, gyrophares ambre.
+for i, (x, y, z) in enumerate(((-0.25, -1.25, 0.15), (-0.03, -1.3, 0.15), (-0.14, -1.1, 0.15), (-0.14, -1.22, 0.33))):
+    k.cyl(f"waste_{i}", 0.09, 0.18, (x, y, z), "hardhat", segments=8, bevel=0.008, group="upg_predatory")
+    k.cyl(f"waste_band_{i}", 0.093, 0.04, (x, y, z), "asphalt", segments=8, bevel=0.0, group="upg_predatory")
+for i in range(5):
+    a = math.radians(200 + i * 18)
+    x, y = TX + math.cos(a) * 1.16, TY + math.sin(a) * 1.16
+    k.box(f"tape_{i}", (0.2, 0.03, 0.04), (x, y, 0.2), "hardhat" if i % 2 == 0 else "asphalt", bevel=0.0,
+          rot=(0, 10 * (i % 3 - 1), math.degrees(a) + 90), group="upg_predatory")
+for i, (x, y) in enumerate(((SX - 0.4, SY - 0.2), (SX + 0.4, SY - 0.2))):
+    k.cyl(f"amber_{i}", 0.045, 0.07, (x, y, 0.535), "beacon", segments=8, bevel=0.006, group="upg_predatory")
+
+k.build(hide=("upg_",))

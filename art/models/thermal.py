@@ -81,4 +81,33 @@ for t in (0.55,):
     x, y, z = (G0[i] + (G1[i] - G0[i]) * t for i in range(3))
     k.box(f"gallery_leg_{t}", (0.05, 0.05, z - 0.1), (x, y, (z - 0.1) / 2 + 0.06), "metal", bevel=0.006)
 
-k.build()
+# Améliorations (ThermalModel.cs les montre quand le propriétaire les a achetées) -----------------------
+
+# Neutre, turbines à cycle combiné : turbine à gaz sous capot, filtres d'admission, conduit vers la chaufferie.
+GX, GY = 0.07, 0.08
+k.box("gt_hood", (0.46, 0.3, 0.26), (GX, GY, 0.19), "cladding", bevel=0.015, group="upg_neutral")
+k.box("gt_band", (0.47, 0.31, 0.05), (GX, GY, 0.27), "team", bevel=0.0, group="upg_neutral")
+for i, dx in enumerate((-0.12, 0.08)):
+    k.box(f"gt_filter_{i}", (0.16, 0.16, 0.16), (GX + dx, GY + 0.05, 0.4), "metal_light", bevel=0.012, group="upg_neutral")
+k.beam("gt_duct", (GX + 0.23, GY, 0.2), (BX - 0.47, BY + 0.25, 0.3), 0.1, "metal", group="upg_neutral")
+
+# Vertueuse, captage de carbone : colonne d'absorption nacrée entre la chaufferie et la cheminée, tuyauterie.
+AX_, AY_ = 1.13, 0.48
+k.cyl("absorber", 0.15, 1.5, (AX_, AY_, 0.81), "pearl", segments=12, group="upg_virtuous")
+k.cyl("absorber_band", 0.155, 0.12, (AX_, AY_, 1.3), "team", segments=12, bevel=0.0, group="upg_virtuous")
+k.dome("absorber_cap", 0.15, (AX_, AY_, 1.56), "pearl", segments=12, rings=2, height=0.08, group="upg_virtuous")
+k.beam("absorber_pipe", (AX_, AY_ + 0.12, 1.1), (CX - 0.05, CY - 0.15, 1.1), 0.06, "metal_light", group="upg_virtuous")
+k.beam("absorber_feed", (AX_ - 0.1, AY_ - 0.1, 0.5), (BX + 0.3, BY + 0.3, 0.6), 0.06, "metal_light", group="upg_virtuous")
+k.cyl("co2_tank", 0.1, 0.4, (AX_ + 0.15, AY_ - 0.25, 0.26), "paint_white", rot=(90, 0, 0), segments=10, group="upg_virtuous")
+
+# Prédatrice, normes d'émission assouplies : filtres démontés posés au sol, suie partout ; la chaufferie crache
+# un second panache noir (ThermalModel.cs).
+for i, (x, y) in enumerate(((0.05, -0.55), (-0.22, -0.2), (1.25, -0.72))):
+    k.box(f"soot_{i}", (0.42, 0.34, 0.008), (x, y, 0.064), "soot", bevel=0.0, rot=(0, 0, 25 * i), group="upg_predatory")
+for i, y in enumerate((-0.2, -0.02)):
+    k.box(f"filter_dump_{i}", (0.16, 0.16, 0.12), (-1.25, y, 0.12), "metal", bevel=0.012, rot=(0, 0, 20 * i),
+          group="upg_predatory")
+k.lathe("chimney_soot", [(0.128, 0.0), (0.121, 0.5)], (CX, CY, 0.22 + CH - 1.2), "soot", segments=10,
+        cap_bottom=False, cap_top=False, group="upg_predatory")
+
+k.build(hide=("upg_",))

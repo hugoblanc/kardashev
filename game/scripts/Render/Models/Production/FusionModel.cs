@@ -6,6 +6,8 @@ namespace Kardashev.Client.Render.Models;
 /// <summary>
 /// Centrale à fusion (3x3), built by art/models/fusion.py: a pearl tokamak ringed by a violet plasma torus.
 /// While it runs, the plasma pulses (glow and a slight swell); during a strike it fades to a dim ember.
+/// Upgrades: frosted superconducting coils around the ring (neutral), a public data dish and a visitor kiosk
+/// (virtuous), or yellow waste drums, torn hazard tape and amber lights (predatory).
 /// </summary>
 public sealed class FusionModel : ProductionBuilding
 {
