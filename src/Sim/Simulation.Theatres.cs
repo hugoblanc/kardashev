@@ -31,7 +31,9 @@ public sealed partial class Simulation
     internal Theatre AddOrbitTheatre()
     {
         if (TheatreIndex(GameContent.OrbitTheatre) >= 0) throw new System.InvalidOperationException("The match already has its orbit.");
-        var layout = OrbitMapGenerator.Generate();
+        var teams = new List<int>();
+        foreach (var p in _players) teams.Add(p.Team);
+        var layout = OrbitMapGenerator.Generate(teams);
         var theatre = AddTheatre(Content.Theatres[GameContent.OrbitTheatre], layout.Map, layout);
         foreach (var node in layout.Nodes)
             SpawnNode(Content.Nodes.IndexOf(node.NodeKey), node.X, node.Y, theatre.Index);

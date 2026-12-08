@@ -165,6 +165,7 @@ public sealed partial class Hud
         _guideDetail.Text = s.Detail;
         _guide.TooltipText = s.Action switch
         {
+            GuideAction.Build when s.Key == GameContent.PetalKey => "Clic : envoyer vos Cargos inactifs bâtir le Premier Pétale",
             GuideAction.Build => "Clic : choisir un ouvrier et poser le bâtiment",
             GuideAction.SelectBuilding => "Clic : sélectionner le bâtiment",
             GuideAction.OpenGovernment => "Clic : ouvrir le Gouvernement (F4)",
@@ -201,10 +202,13 @@ public sealed partial class Hud
                 var workers = _input.IdleWorkers();
                 var worker = workers.FirstOrDefault() ?? _sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == _player && _input.OnShownMap(e) && _input.IsWorker(e));
                 if (worker == null) { ShowMessage("Aucun ouvrier : formez-en au Centre de gouvernement"); break; }
-                _input.Select(new[] { worker.Id });
-                _input.CenterOnSelection();
                 var def = _sim.Content.Buildings[s.Key];
-                if (_sim.MeetsRequirements(_player, def)) _input.StartBuild(def.Index);
+                // The Petal has one slot: every idle Cargo of the map goes, with no footprint to aim.
+                bool petal = def.Key == GameContent.PetalKey;
+                _input.Select(petal && workers.Count > 0 ? workers.Select(w => w.Id).ToArray() : new[] { worker.Id });
+                _input.CenterOnSelection();
+                if (petal) _input.BuildPetal(def.Index);
+                else if (_sim.MeetsRequirements(_player, def)) _input.StartBuild(def.Index);
                 break;
         }
     }

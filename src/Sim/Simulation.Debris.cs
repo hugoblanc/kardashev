@@ -46,10 +46,10 @@ public sealed partial class Simulation
     /// <summary>Whether a point lies in the dense zone of its map (the low orbit).</summary>
     public bool InDenseDebrisZone(int theatre, FixVec2 p)
     {
-        var def = _theatres[theatre].Def;
-        if (def.DenseDebrisRadius <= 0) return false;
-        var r = Fix.FromInt(def.DenseDebrisRadius);
-        return FixVec2.DistanceSquared(p, FixVec2.TileCenter(def.DenseDebrisX, def.DenseDebrisY)) <= r * r;
+        var t = _theatres[theatre];
+        if (t.Def.DenseDebrisRadius <= 0) return false;
+        var r = Fix.FromInt(t.Def.DenseDebrisRadius);
+        return FixVec2.DistanceSquared(p, FixVec2.TileCenter(t.Hub.X, t.Hub.Y)) <= r * r;
     }
 
     /// <summary>

@@ -71,7 +71,7 @@ B garde l'invariant qui fait marcher le jeu aujourd'hui : un seul `Step(commands
   La carte orbitale est générée au début de la partie, même si personne n'y entre avant vingt minutes : 220 x 200 cases, et rien à figer dans l'ordre du tick.
 - La carte orbitale est fixe et symétrique : son générateur n'utilise pas de hasard, donc il ne touche pas au générateur de la partie et l'âge 1 consomme exactement les mêmes tirages qu'aujourd'hui.
   Si une carte d'un âge suivant a besoin de hasard, elle prendra un générateur à graine dérivée de celle de la partie, créé dans `Create`.
-- `MaxAge` 2 est limité à deux joueurs tant que la carte orbitale n'a que deux départs : `Create` refuse un `MatchSetup` à plus de deux joueurs avec `MaxAge` supérieur à 1.
+- L'âge 2 se joue de 2 à 8 joueurs (finitions de l'âge 2, `rapport-age2-finitions.md`) : à deux, la carte orbitale reste le duel en miroir ; à partir de trois, `OrbitMapGenerator.GenerateRing` fait un anneau symétrique par rotation, le globe au centre, un Dock par joueur dans l'orbite basse (alliés côte à côte) et une Lune entre deux Docks voisins, avec son L1 et le Pétale d'un des deux.
 
 ### 3.2 Entité
 

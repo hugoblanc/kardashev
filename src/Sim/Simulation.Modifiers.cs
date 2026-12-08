@@ -94,12 +94,17 @@ public sealed partial class Simulation
 
     // Energy grid ---------------------------------------------------------------------------------
 
-    /// <summary>MW balance of one building of this type, with its upgrades (negative = consumption).</summary>
+    /// <summary>
+    /// MW balance of one building of this type, with its upgrades (negative = consumption): those on its MW, and for a
+    /// power plant those on its output (the Captive Star's). Fuel and the nation's source bonuses come on top.
+    /// </summary>
     public int BuildingEnergy(int player, BuildingDef d)
     {
-        int delta = d.EnergyDelta + _players[player].BuildingModifier(d.Index, Stat.BuildingEnergy);
+        var p = _players[player];
+        int delta = d.EnergyDelta + p.BuildingModifier(d.Index, Stat.BuildingEnergy);
         // An upgrade cuts a consumer's bill, it never turns it into a power plant.
-        return d.EnergyDelta < 0 ? System.Math.Min(0, delta) : System.Math.Max(0, delta);
+        if (d.EnergyDelta < 0) return System.Math.Min(0, delta);
+        return System.Math.Max(0, delta) * BuildingPercent(p, d, Stat.BuildingOutput) / 100;
     }
 
     public int BuildingPop(int player, BuildingDef d) =>
@@ -111,7 +116,7 @@ public sealed partial class Simulation
         int delta = BuildingEnergy(p.Index, d);
         if (delta < 0) { grid.EnergyConsumed -= delta; return; }
         if (b.IsOnStrike(Tick)) return;
-        delta = FuelledEnergy(p, d, delta * BuildingPercent(p, d, Stat.BuildingOutput) / 100);
+        delta = FuelledEnergy(p, d, delta);
         switch (d.Source)
         {
             case EnergySource.Fossil: grid.EnergyFossil += delta; break;

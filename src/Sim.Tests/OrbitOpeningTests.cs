@@ -78,12 +78,12 @@ public class OrbitOpeningTests
     }
 
     [Fact]
-    public void The_orbit_start_and_its_two_seats_need_a_match_beyond_age_1()
+    public void The_orbit_start_needs_a_match_beyond_age_1_and_takes_any_number_of_players()
     {
         Assert.Throws<System.ArgumentException>(() => Simulation.Create(new MatchSetup { Scenario = ScenarioCatalog.Orbit.Key }));
-        var three = new List<PlayerSetup> { new("usa", 0), new("china", 1), new("france", 1) };
-        Assert.Throws<System.ArgumentException>(() => Simulation.Create(new MatchSetup { MaxAge = 2, Players = three }));
-        Assert.Equal(3, Simulation.Create(new MatchSetup { Players = three }).Players.Count);
+        var three = new List<PlayerSetup> { new("usa", 0), new("china", 1), new("usa", 1) };
+        var ring = Simulation.Create(new MatchSetup { MaxAge = 2, Players = three });
+        Assert.Equal(3, ring.Theatres[OrbitIndex(ring)].StartZones.Count);
 
         var sim = Orbit();
         Assert.All(sim.Players, p => Assert.True(p.PlanetaryDone && p.InTheatre(OrbitIndex(sim)) && p.InTheatre(Simulation.Ground)));

@@ -88,15 +88,6 @@ internal static class MatchRunner
         return null;
     }
 
-    /// <summary>
-    /// A match beyond age 1 takes two players (the orbit has two starts): null when the seat count fits
-    /// <see cref="MaxAge"/>, else the message that stops the tool, instead of a stack trace from the simulation.
-    /// </summary>
-    public static string? SeatsError(int seats) =>
-        MaxAge > MatchSetup.FirstAge && seats > MatchSetup.MaxPlayersBeyondFirstAge
-            ? $"--max-age {MaxAge} : {MatchSetup.MaxPlayersBeyondFirstAge} joueurs au plus ({seats} demandés)"
-            : null;
-
     public static MatchResult Run(ulong seed, int minutes, int size, string[] botSpecs, Action<Simulation, IBot[]>? perMinute = null)
     {
         var players = new List<PlayerSetup>();

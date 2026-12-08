@@ -61,14 +61,12 @@ public sealed partial class Simulation
     /// <summary>
     /// Sandbox only: adds the real orbit map (age 2) with its resources, a complete Dock for each player in its
     /// start zone and <paramref name="cargos"/> Cargos beside it, and returns the orbit's index. Every player holds
-    /// the orbit from then on, but its Planetary project is not done, so the returns stay refused; the orbit has two starts.
+    /// the orbit from then on, but its Planetary project is not done, so the returns stay refused.
     /// </summary>
     public int SandboxAddOrbit(int cargos = 2)
     {
         RequireSandbox();
         var orbit = AddOrbitTheatre();
-        if (_players.Count > orbit.StartZones.Count)
-            throw new System.InvalidOperationException($"The orbit has {orbit.StartZones.Count} starts, not {_players.Count}.");
         var cargo = Content.Units.IndexOf("cargo");
         foreach (var p in _players)
         {
