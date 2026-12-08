@@ -146,8 +146,8 @@ public sealed partial class SelfTest
         bool dockOffered = In.BuildDef == dock;
         In.CancelMode();
         Slot(Kardashev.Client.Ui.CommandGrid.SlotOf["farm"])?.OnUse(false);
-        Check(dockOffered && In.BuildDef < 0 && Hud.Buttons.Count(b => b.Slot >= 0 && b.Slot < Kardashev.Client.Ui.CommandGrid.OrdersRow) == 1 && Slot(0) != null,
-              "orbite : le Cargo propose le Dock, sur la première touche, et aucun bâtiment de la Terre");
+        Check(dockOffered && In.BuildDef < 0 && Hud.Buttons.Count(b => b.Slot >= 0 && b.Slot < Kardashev.Client.Ui.CommandGrid.OrdersRow) == 2 && Slot(0) != null,
+              "orbite : le Cargo propose le Dock, sur la première touche, et la Plateforme, sans bâtiment de la Terre");
         In.CancelMode();
 
         // A Cargo of ours on the edge of the enemy start zone: the tiles on both sides are seen and free, yet the ghost
