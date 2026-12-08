@@ -134,7 +134,7 @@ public static class SystemsInfo
         if (sim.GeniusOf(player) is { } g && p.GeniusHosted)
         {
             genius += Points(sim, g.Modifiers, p.GeniusHostedTick);
-            if (g.SignatureLaunches > 0 && p.Launches >= g.SignatureLaunches) genius += Points(sim, g.SignatureModifiers, p.GeniusHostedTick);
+            if (g.SignatureInService(p.Launches, p.Age)) genius += Points(sim, g.SignatureModifiers, p.GeniusHostedTick);
         }
         for (int t = 0; t < sim.ClimateTier; t++) climate += Points(sim, c.ClimateTiers[t].Modifiers, 0);
         var list = new List<(string, int)> { ("Base", c.Rules.CohesionBase) };

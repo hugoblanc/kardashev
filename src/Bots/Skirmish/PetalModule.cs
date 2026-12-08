@@ -23,12 +23,21 @@ internal sealed class PetalModule
     /// <summary>What the Petal's price needs on the Earth, in the order it is built.</summary>
     private static readonly string[] Chain = [GameContent.NanofactoryKey, GameContent.LaunchPadKey, GameContent.DatacityKey];
 
-    /// <summary>The Petal of an enemy, raised or rising, or null: the first target of a fleet.</summary>
+    /// <summary>
+    /// The enemy Petal, raised or rising, that would win first, or null: the first target of a fleet. With several
+    /// enemies, the first one in seat order could be a bare site while another counts down to its victory.
+    /// </summary>
     public static Entity? EnemyPetal(BotContext c)
     {
+        Entity? soonest = null;
+        int best = int.MaxValue;
         foreach (var p in c.Sim.Players)
-            if (c.Sim.AreEnemies(c.Player, p.Index) && c.Sim.FindPetal(p.Index) is { } petal) return petal;
-        return null;
+        {
+            if (!c.Sim.AreEnemies(c.Player, p.Index) || c.Sim.FindPetal(p.Index) is not { } petal) continue;
+            int ticks = TicksToWin(c, petal);
+            if (ticks < best) { best = ticks; soonest = petal; }
+        }
+        return soonest;
     }
 
     public void Think(BotContext c)

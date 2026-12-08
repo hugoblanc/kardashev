@@ -371,7 +371,8 @@ public sealed partial class GovernmentPanel : PanelContainer
         var p = sim.Players[player];
         if (sim.IsOver && sim.Victory == VictoryKind.Planetary && sim.WinningTeam == p.Team) return "Achevé : le pays est passé au type I.";
         if (sim.IsOver) return "La partie est terminée.";
-        if (p.PlanetaryDone) return "Achevé : l'orbite est ouverte. Gagnez en éliminant chaque adversaire sur toutes ses cartes.";
+        if (p.PlanetaryDone)
+            return $"Achevé : l'orbite est ouverte. Gagnez en tenant {SystemsInfo.Duration(sim.Content.PetalCountdownTicks)} votre Premier Pétale à L1, ou en éliminant chaque adversaire sur toutes ses cartes.";
         if (p.PlanetaryActive)
             return SystemsInfo.ProjectOpensOrbit(sim)
                 ? $"En cours : l'orbite s'ouvre dans {SystemsInfo.Clock(sim.PlanetaryTicksRemaining(player))} si le Centre spatial tient."

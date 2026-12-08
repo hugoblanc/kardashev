@@ -32,7 +32,7 @@ internal static class TeamsMode
 
         MatchSetup SetupFor(ulong s) => new()
         {
-            Seed = s, MapSize = size, MapType = type, MaxAge = MatchRunner.MaxAge,
+            Seed = s, MapSize = size, MapType = type, MaxAge = MatchRunner.MaxAge, Scenario = MatchRunner.Scenario,
             Players = teams.Select((t, p) => new PlayerSetup(MatchRunner.Nations[p % MatchRunner.Nations.Length], t)).ToList(),
         };
 
@@ -59,7 +59,8 @@ internal static class TeamsMode
             if (r.WinningTeam < 0) draws++; else wins[r.WinningTeam] = wins.GetValueOrDefault(r.WinningTeam) + 1;
         }
         Console.WriteLine($"victoires {string.Join(" ", wins.Select(w => $"équipe {w.Key}={w.Value}"))} nuls={draws} " +
-                          $"durée moyenne {results.Average(r => r.Ticks) / Simulation.TicksPerSecond / 60.0:0.0} min");
+                          $"durée moyenne {results.Average(r => r.Ticks) / Simulation.TicksPerSecond / 60.0:0.0} min, " +
+                          $"fins {string.Join(" ", results.Where(r => r.WinningTeam >= 0).GroupBy(r => r.Victory).OrderBy(k => k.Key).Select(k => $"{k.Key}={k.Count()}"))}");
     }
 
     /// <summary>"2v2" gives teams [0, 0, 1, 1]; "ffa" gives one team per player.</summary>

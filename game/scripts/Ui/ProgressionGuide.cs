@@ -204,9 +204,35 @@ public static class ProgressionGuide
         var cost = sim.BuildingCost(player, def);
         string missing = SystemsInfo.Missing(sim.Players[player], cost);
         string countdown = SystemsInfo.Clock(sim.Content.PetalCountdownTicks);
+        if (missing.Length > 0 && MissingProducer(sim, player, cost, step) is { } producer) return producer;
         return missing.Length > 0
             ? step("Réunissez le coût du Premier Pétale", $"Bâti par vos Cargos sur votre emplacement de L1, il donne la victoire après {countdown} de décompte. Coût : {Texts.CostText(cost)} ({missing}).", GuideAction.None, null, orbit)
             : step("Bâtissez le Premier Pétale à L1", $"Vos Cargos le bâtissent sur votre emplacement de L1 ; achevé, il donne la victoire après {countdown} de décompte. Coût : {Texts.CostText(cost)}.", GuideAction.Build, GameContent.PetalKey, orbit);
+    }
+
+    /// <summary>
+    /// The Earth building that makes a stock the Petal still lacks, when the player has none: without it, "gather the
+    /// cost" leads nowhere. The Nanofabrique comes first, since the other two are paid in its Advanced materials.
+    /// </summary>
+    private static GuideStep? MissingProducer(Simulation sim, int player, Cost petal, MapStep step)
+    {
+        var p = sim.Players[player];
+        (string Key, ResourceKind Stock, string Why)[] chain =
+        [
+            (GameContent.NanofactoryKey, ResourceKind.AdvancedMaterials, "Elle change les Crédits en matériaux avancés, que demandent le Premier Pétale, la flotte et les autres bâtiments de l'âge 2."),
+            (GameContent.LaunchPadKey, ResourceKind.OrbitalMass, "Il change les matériaux avancés en masse orbitale, envoyée sur l'orbite."),
+            (GameContent.DatacityKey, ResourceKind.Compute, "Elle produit le Calcul, que demandent le Premier Pétale et les Torpilleurs."),
+        ];
+        foreach (var (key, stock, why) in chain)
+        {
+            if (petal[stock] <= p.Get(stock).ToIntFloor() || SystemsInfo.OwnBuilding(sim, player, key, complete: false) != null) continue;
+            var def = sim.Content.Buildings[key];
+            if (!sim.MeetsRequirements(player, def)) continue;
+            var cost = sim.BuildingCost(player, def);
+            string lacking = SystemsInfo.Missing(p, cost);
+            return step($"Construisez : {def.Name}", $"Pour le Premier Pétale. {why} Coût : {Texts.CostText(cost)}" + (lacking.Length > 0 ? $" ({lacking})." : "."), GuideAction.Build, key, Simulation.Ground);
+        }
+        return null;
     }
 
     private static GuideStep BackToOrbit(Simulation sim, int player, MapStep step)
@@ -219,9 +245,25 @@ public static class ProgressionGuide
             return step("Orbite perdue : lancez un Module de station au Pas de tir", $"Coût : {Texts.CostText(module.Cost)}. Il rend un Dock orbital achevé.", GuideAction.SelectBuilding, pad, Simulation.Ground);
         if (SystemsInfo.OwnBuilding(sim, player, pad, complete: false) is { } site)
             return step($"Pas de tir en construction : {(int)(100 * SimBridge.ToFloat(site.BuildProgress) / sim.Content.Buildings[pad].BuildTicks)} %", "Ensuite : un Module de station pour revenir en orbite.", GuideAction.SelectBuilding, pad, Simulation.Ground);
+        // Back from a Capsule, the headquarters is a bare site and the chain to the Pas de tir starts from the Base militaire.
+        if (!sim.Entities.Any(e => e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.IsComplete && sim.BuildingDef(e).IsHeadquarters)
+            && sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == player && e.Kind == EntityKind.Building && sim.BuildingDef(e).IsHeadquarters) is { } hq)
+            return step($"Orbite perdue : achevez d'abord votre {sim.BuildingDef(hq).Name} ({(int)(100 * SimBridge.ToFloat(hq.BuildProgress) / sim.BuildingDef(hq).BuildTicks)} %)",
+                "Vos ouvriers y déposent leurs récoltes. Ensuite, le chemin du retour en orbite : jusqu'au Pas de tir.", GuideAction.SelectBuilding, sim.BuildingDef(hq).Key, Simulation.Ground);
         var def = sim.Content.Buildings[pad];
         if (!sim.MeetsRequirements(player, def))
-            return step("Orbite perdue : reconstruisez un Centre spatial", "Le Pas de tir, d'où part le Module de station, en a besoin.", GuideAction.Build, sim.Content.Rules.SpaceportKey, Simulation.Ground);
+        {
+            var chain = Chain(sim, pad);
+            foreach (var key in chain)
+            {
+                if (key == pad || sim.HasCompletedBuilding(player, key)) continue;
+                var link = sim.Content.Buildings[key];
+                if (SystemsInfo.OwnBuilding(sim, player, key, complete: false) is { } rising)
+                    return step($"{link.Name} en construction : {(int)(100 * SimBridge.ToFloat(rising.BuildProgress) / link.BuildTicks)} %", "Des ouvriers en plus le finissent plus vite.", GuideAction.SelectBuilding, key, Simulation.Ground);
+                var rest = chain.SkipWhile(k => k != key).Skip(1).Select(k => sim.Content.Buildings[k].Name);
+                return step($"Orbite perdue : reconstruisez : {link.Name}", $"Ensuite : {string.Join(", puis ", rest)}, d'où part le Module de station. Coût : {Texts.CostText(sim.BuildingCost(player, link))}.", GuideAction.Build, key, Simulation.Ground);
+            }
+        }
         return step("Orbite perdue : construisez un Pas de tir", $"Il lance le Module de station qui rend un Dock orbital. Coût : {Texts.CostText(sim.BuildingCost(player, def))}.", GuideAction.Build, pad, Simulation.Ground);
     }
 
@@ -253,7 +295,7 @@ public static class ProgressionGuide
     private static GuideStep EliminationStep(Simulation sim, int player, MapStep step, int orbit, bool toOrbit = false)
     {
         var foe = sim.Players.FirstOrDefault(f => !f.Defeated && sim.AreEnemies(player, f.Index));
-        string hint = toOrbit ? " Votre orbite : onglet Orbite ou F6." : "";
+        string hint = toOrbit ? $" Votre orbite : onglet « {sim.Theatres[orbit].Def.Name} » ou F6." : "";
         if (foe == null) return step("Tenez vos cartes", "Aucun adversaire debout." + hint, toOrbit ? GuideAction.ShowMap : GuideAction.None, null, orbit);
         var maps = sim.Theatres.Where(t => foe.InTheatre(t.Index)).ToList();
         string name = Texts.PlayerName(sim, foe.Index, player);

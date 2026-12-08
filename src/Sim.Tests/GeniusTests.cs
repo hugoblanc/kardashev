@@ -70,6 +70,23 @@ public class GeniusTests
     }
 
     [Fact]
+    public void China_genius_exports_batteries_for_credits_once_the_orbit_is_open()
+    {
+        var sim = Simulation.Create(new MatchSetup { Seed = 1, Scenario = "fin-age1", MaxAge = 2 });
+        sim.Run(1);
+        var china = sim.Players[1];
+        Assert.True(china.GeniusHosted);
+        Assert.Equal(1, china.Age);
+        Assert.Equal(0, china.Modifier(Stat.CreditsCentiPerSecond));
+        Assert.Equal(300, sim.Players[0].Modifier(Stat.CreditsCentiPerSecond)); // the American Constellation, already in service
+
+        sim.Run(Seconds(200));
+        Assert.Equal(2, china.Age);
+        Assert.Equal(sim.Content.Geniuses["china_genius"].SignatureModifiers[0].Value, china.Modifier(Stat.CreditsCentiPerSecond));
+        Assert.True(china.Modifier(Stat.CreditsCentiPerSecond) > 0);
+    }
+
+    [Fact]
     public void Genius_cannot_be_hosted_before_the_gauge_is_full()
     {
         var sim = TestUtil.NewMatch();
