@@ -100,8 +100,7 @@ public static class GuideBook
                 new("ressources", "Ouvriers et ressources",
                 [
                     "Les ouvriers récoltent la Nourriture (fermes) et les Matériaux (forêts, gisements), et les déposent au Centre de gouvernement, à une Ferme ou à une Mine.",
-                    "Les Crédits viennent du Centre de gouvernement, des Centres d'affaires et des décrets ; l'Énergie (MW), des centrales.",
-                    "Un déficit d'énergie ralentit production, recherche et revenus. Touche . (point) : ouvrier inactif suivant.",
+                    "Les Crédits viennent du Centre de gouvernement, des Centres d'affaires et des décrets ; l'Énergie (MW), des centrales : un déficit ralentit production, recherche et revenus.",
                     "Forêts et gisements s'épuisent : le Centre de recyclage (après un Centre d'affaires) change votre plus gros stock, Nourriture ou Crédits, en Matériaux.",
                 ], a => GuideVisuals.Picture(a, "ressources")),
                 new("batiments", "Construire",
