@@ -258,7 +258,7 @@ public sealed partial class Simulation
         var builders = OwnUnits(cmd);
         // The site goes up on the builders' map.
         int theatre = builders.Count > 0 ? builders[0].Theatre : Ground;
-        if (!CanPlaceBuilding(theatre, def.Index, cmd.TileX, cmd.TileY)) return;
+        if (!CanBuildAt(cmd.Player, theatre, def.Index, cmd.TileX, cmd.TileY)) return;
         bool hasBuilder = false;
         // A queued site needs a builder with room in its queue, or it would be paid for nothing.
         foreach (var u in builders)
@@ -281,7 +281,7 @@ public sealed partial class Simulation
         if (b == null || !b.IsComplete || cmd.DefIndex < 0 || cmd.DefIndex >= Content.Units.Count) return;
         var unit = Content.Units[cmd.DefIndex];
         var bdef = BuildingDef(b);
-        if (System.Array.IndexOf(bdef.Trains, unit.Key) < 0) return;
+        if (System.Array.IndexOf(bdef.Trains, unit.Key) < 0 || unit.Theatre != TheatreOf(b).Def.Key) return;
         if (b.ProductionQueue.Count >= MaxQueue) return;
         var player = _players[cmd.Player];
         if (!player.CanAfford(unit.Cost))

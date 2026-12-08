@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Math;
 
@@ -20,14 +21,28 @@ public sealed class Theatre
     internal FixVec2?[] Homes = [];
     /// <summary>Building def index of <see cref="TheatreDef.AnchorBuilding"/>, -1 when the content has none.</summary>
     internal int AnchorDef { get; }
+    /// <summary>Start area of each seat (index = player), reserved against the other players; empty on the Earth.</summary>
+    public IReadOnlyList<StartZone> StartZones { get; }
+    /// <summary>Marked building slots (geostationary ring, L1); empty on the Earth.</summary>
+    public IReadOnlyList<TheatreSite> Sites { get; }
 
-    internal Theatre(int index, TheatreDef def, Map map, int anchorDef)
+    internal Theatre(int index, TheatreDef def, Map map, int anchorDef, IReadOnlyList<StartZone>? startZones = null, IReadOnlyList<TheatreSite>? sites = null)
     {
         Index = index;
         Def = def;
         Map = map;
         AnchorDef = anchorDef;
-        Pathfinder = new Pathfinder(map);
+        StartZones = startZones ?? [];
+        Sites = sites ?? [];
+        Pathfinder = new Pathfinder(map, def.PathSearchBudget);
+    }
+
+    /// <summary>True when a building of <paramref name="size"/> at (x, y) would stand in the start zone of another seat than <paramref name="player"/>.</summary>
+    public bool InOtherStartZone(int player, int x, int y, int size)
+    {
+        for (int seat = 0; seat < StartZones.Count; seat++)
+            if (seat != player && StartZones[seat].Area.Overlaps(x, y, size)) return true;
+        return false;
     }
 
     /// <summary>The nearest point at least one tile inside the edges of this map.</summary>

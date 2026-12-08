@@ -21,14 +21,16 @@ public sealed class Pathfinder
     private int _stamp;
     private readonly PriorityQueue<int, long> _open = new();
 
-    public int MaxExpandedNodes { get; set; } = 8000;
+    /// <summary>Nodes one search may expand before it settles for the closest tile found (budget of the theatre).</summary>
+    public int MaxExpandedNodes { get; }
     /// <summary>Diagnostics only (performance tools): searches run and nodes expanded since the start. Not part of the state.</summary>
     public long Searches { get; private set; }
     public long Expanded { get; private set; }
 
-    public Pathfinder(Map map)
+    public Pathfinder(Map map, int maxExpandedNodes = 8000)
     {
         _map = map;
+        MaxExpandedNodes = maxExpandedNodes;
         int n = map.Width * map.Height;
         _gScore = new int[n];
         _cameFrom = new int[n];

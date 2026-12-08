@@ -5,7 +5,8 @@ namespace Kardashev.Sim.Content;
 
 public enum ResourceKind : byte { Food = 0, Materials = 1, Credits = 2 }
 
-public enum ArmorClass : byte { Civilian, Infantry, Vehicle, Air, Siege, Building }
+/// <summary>Ship: warships of the orbit (age 2), outside the armor upgrades of the ground army.</summary>
+public enum ArmorClass : byte { Civilian, Infantry, Vehicle, Air, Siege, Building, Ship }
 
 /// <summary>Food, Materials, Credits. Energy is not a stock: it is a capacity in MW (see PlayerState).</summary>
 public readonly record struct Cost(int Food, int Materials, int Credits)
@@ -49,6 +50,8 @@ public sealed class UnitDef
     /// <summary>Gather rate: resource units per tick.</summary>
     public Fix GatherRate { get; init; } = Fix.Ratio(1, 20);
     public Fix BuildRate { get; init; } = Fix.One;
+    /// <summary>Key of the theatre (map) where this unit exists: only a building of that map trains it.</summary>
+    public string Theatre { get; init; } = GameContent.GroundTheatre;
 
     public int Index { get; internal set; }
 }
@@ -86,6 +89,8 @@ public sealed class BuildingDef
     public int FuelCentiPerSecond { get; internal set; }
     /// <summary>Technology key that must be researched before building it.</summary>
     public string? RequiresTech { get; init; }
+    /// <summary>Key of the theatre (map) where this building stands: builders of another map cannot raise it.</summary>
+    public string Theatre { get; init; } = GameContent.GroundTheatre;
 
     public int Index { get; internal set; }
 }

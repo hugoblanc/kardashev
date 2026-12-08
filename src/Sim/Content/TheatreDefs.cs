@@ -16,12 +16,21 @@ public sealed class TheatreDef
     /// Named here rather than read from IsHeadquarters, which carries other effects an orbital dock must not inherit.
     /// </summary>
     public string AnchorBuilding { get; init; } = "";
+    /// <summary>Size in tiles; 0 for the Earth, whose size comes from <see cref="MatchSetup.MapSize"/>.</summary>
+    public int Width { get; init; }
+    public int Height { get; init; }
+    /// <summary>
+    /// Most A* nodes one path search may expand. The Earth keeps the 8 000 of age 1; a bigger map whose
+    /// obstacles are large (a globe to go around) needs more, or ships stop at the edge of the explored area.
+    /// </summary>
+    public int PathSearchBudget { get; init; } = 8000;
     public int Index { get; internal set; }
 }
 
 public sealed partial class GameContent
 {
     public const string GroundTheatre = "ground";
+    public const string OrbitTheatre = "orbit";
 
     /// <summary>Theatres in index order. Index 0 is always the Earth, whose size comes from <see cref="MatchSetup.MapSize"/>.</summary>
     public Registry<TheatreDef> Theatres { get; } = DefaultTheatres();
@@ -29,8 +38,18 @@ public sealed partial class GameContent
     private static Registry<TheatreDef> DefaultTheatres()
     {
         var r = new Registry<TheatreDef>();
-        var ground = new TheatreDef { Key = GroundTheatre, Name = "Terre", Age = 1, AnchorBuilding = "hq" };
-        ground.Index = r.Add(ground.Key, ground);
+        AddTheatre(r, new TheatreDef { Key = GroundTheatre, Name = "Terre", Age = 1, AnchorBuilding = "hq" });
+        // The search budget covers the whole map. A sweep over 44 000 start and goal pairs expanded at most
+        // 10 742 nodes (a corner to behind the Moon), above the Earth's 8 000: a search that gives up halfway
+        // would leave a fleet stuck on the near side (OrbitTheatreTests).
+        AddTheatre(r, new TheatreDef
+        {
+            Key = OrbitTheatre, Name = "Orbite terrestre", Age = 2, AnchorBuilding = OrbitalDockKey,
+            Width = World.OrbitMapGenerator.Width, Height = World.OrbitMapGenerator.Height,
+            PathSearchBudget = World.OrbitMapGenerator.Width * World.OrbitMapGenerator.Height,
+        });
         return r;
     }
+
+    private static void AddTheatre(Registry<TheatreDef> r, TheatreDef def) => def.Index = r.Add(def.Key, def);
 }

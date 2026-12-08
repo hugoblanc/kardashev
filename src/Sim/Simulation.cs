@@ -57,10 +57,10 @@ public sealed partial class Simulation
     }
 
     /// <summary>Adds a playable map. Theatres are only added while the match is being set up, never during a step.</summary>
-    internal Theatre AddTheatre(TheatreDef def, Map map)
+    internal Theatre AddTheatre(TheatreDef def, Map map, TheatreLayout? layout = null)
     {
         int anchor = Content.Buildings.Contains(def.AnchorBuilding) ? Content.Buildings.IndexOf(def.AnchorBuilding) : -1;
-        var theatre = new Theatre(_theatres.Count, def, map, anchor);
+        var theatre = new Theatre(_theatres.Count, def, map, anchor, layout?.StartZones, layout?.Sites);
         _theatres.Add(theatre);
         return theatre;
     }
