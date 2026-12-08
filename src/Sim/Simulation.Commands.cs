@@ -77,7 +77,7 @@ public sealed partial class Simulation
                 break;
             case CommandType.SetRally:
                 var rb = OwnBuilding(cmd);
-                if (rb != null) rb.RallyPoint = ClampToMap(cmd.TargetPos);
+                if (rb != null) rb.RallyPoint = TheatreOf(rb).Clamp(cmd.TargetPos);
                 break;
             case CommandType.Resign:
                 if (!_players[cmd.Player].Defeated) Defeat(cmd.Player);
@@ -94,6 +94,7 @@ public sealed partial class Simulation
     /// <summary>
     /// Own units of the command, each once and in Id order. A remote player can send the same id
     /// thousands of times: each copy would cost a path search on every machine.
+    /// An order acts on one theatre, the one of its first own unit: units on another map are ignored.
     /// </summary>
     private System.Collections.Generic.List<Entity> OwnUnits(Command cmd)
     {
@@ -104,7 +105,7 @@ public sealed partial class Simulation
         {
             if (i > 0 && ids[i] == ids[i - 1]) continue;
             var e = Get(ids[i]);
-            if (e != null && e.Kind == EntityKind.Unit && e.Owner == cmd.Player) units.Add(e);
+            if (e != null && e.Kind == EntityKind.Unit && e.Owner == cmd.Player && (units.Count == 0 || e.Theatre == units[0].Theatre)) units.Add(e);
         }
         return units;
     }
@@ -115,10 +116,6 @@ public sealed partial class Simulation
         var e = Get(cmd.Units[0]);
         return e != null && e.Kind == EntityKind.Building && e.Owner == cmd.Player ? e : null;
     }
-
-    private FixVec2 ClampToMap(FixVec2 p) => new(
-        Fix.Clamp(p.X, Fix.One, Fix.FromInt(Map.Width - 1)),
-        Fix.Clamp(p.Y, Fix.One, Fix.FromInt(Map.Height - 1)));
 
     /// <summary>
     /// Shift-click: appends the order and returns true, unless the unit has nothing to wait for.
@@ -137,7 +134,7 @@ public sealed partial class Simulation
     {
         ResetOrder(u);
         u.Order = type switch { CommandType.Move => OrderKind.Move, CommandType.Patrol => OrderKind.Patrol, _ => OrderKind.AttackMove };
-        u.TargetPos = ClampToMap(pos);
+        u.TargetPos = TheatreOf(u).Clamp(pos);
         u.PatrolFrom = u.Position;
         RequestPath(u, u.TargetPos, 0);
     }
@@ -161,9 +158,13 @@ public sealed partial class Simulation
         if (u.Order is OrderKind.Gather or OrderKind.Patrol) u.PendingOrders.Clear();
     }
 
-    /// <summary>Right-click semantics: enemy = attack, resource or own farm = gather, own unfinished building = build.</summary>
+    /// <summary>
+    /// Right-click semantics: enemy = attack, resource or own farm = gather, own unfinished building = build.
+    /// A target on another theatre is ignored: nothing crosses maps unless a rule says so.
+    /// </summary>
     private void AssignInteraction(Entity u, Entity target)
     {
+        if (target.Theatre != u.Theatre) return;
         var def = UnitDef(u);
         if (AreEnemies(u.Owner, target.Owner))
         {
@@ -254,16 +255,19 @@ public sealed partial class Simulation
             _events.Add(new SimEvent(SimEventType.NotEnoughResources, 0, cmd.Player, Tick));
             return;
         }
-        if (!Map.CanPlace(cmd.TileX, cmd.TileY, def.Size)) return;
+        var builders = OwnUnits(cmd);
+        // The site goes up on the builders' map.
+        int theatre = builders.Count > 0 ? builders[0].Theatre : Ground;
+        if (!CanPlaceBuilding(theatre, def.Index, cmd.TileX, cmd.TileY)) return;
         bool hasBuilder = false;
         // A queued site needs a builder with room in its queue, or it would be paid for nothing.
-        foreach (var u in OwnUnits(cmd))
+        foreach (var u in builders)
             if (UnitDef(u).CanBuild && (!cmd.Queued || u.OrderQueue.Count < MaxOrderQueue)) { hasBuilder = true; break; }
         if (!hasBuilder) return;
 
         player.Pay(cost);
-        var site = SpawnBuilding(def.Index, cmd.Player, cmd.TileX, cmd.TileY, complete: false);
-        foreach (var u in OwnUnits(cmd))
+        var site = SpawnBuilding(def.Index, cmd.Player, cmd.TileX, cmd.TileY, complete: false, theatre);
+        foreach (var u in builders)
         {
             if (!UnitDef(u).CanBuild) continue;
             if (TryQueue(u, cmd.Queued, new QueuedOrder(CommandType.Interact, site.Id, site.Position))) continue;

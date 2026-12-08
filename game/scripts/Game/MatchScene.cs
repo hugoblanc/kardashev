@@ -94,7 +94,7 @@ public sealed partial class MatchScene : Node3D
         AddChild(_world);
         _world.Init(_sim, Driver, LocalPlayer, _options.RevealMap);
 
-        Camera = new RtsCamera { Name = "Camera", MapSize = new Vector2(_sim.Map.Width, _sim.Map.Height) };
+        Camera = new RtsCamera { Name = "Camera", MapSize = new Vector2(_sim.Theatres[Simulation.Ground].Map.Width, _sim.Theatres[Simulation.Ground].Map.Height) };
         AddChild(Camera);
         var hq = _sim.Entities.First(e => e.Owner == LocalPlayer && e.Kind == EntityKind.Building);
         Camera.LookAtPoint(SimBridge.ToWorld(hq.Position) + new Vector3(3, 0, 4));

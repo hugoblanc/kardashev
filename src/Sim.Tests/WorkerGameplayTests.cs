@@ -69,7 +69,7 @@ public class WorkerGameplayTests(ITestOutputHelper output)
         for (int r = 1; r <= 4; r++)
             for (int y = node.TileY - r - size + 1; y <= node.TileY + r; y++)
                 for (int x = node.TileX - r - size + 1; x <= node.TileX + r; x++)
-                    if (sim.CanPlaceBuilding(buildingDef, x, y)) return (x, y);
+                    if (sim.CanPlaceBuilding(Simulation.Ground, buildingDef, x, y)) return (x, y);
         throw new System.InvalidOperationException("no room next to the node");
     }
 
@@ -153,7 +153,7 @@ public class WorkerGameplayTests(ITestOutputHelper output)
         var hq = sim.Hq(0);
         var w = sim.UnitsOf(0, "worker")[0];
         int farmDef = sim.Content.Buildings.IndexOf("farm");
-        var farm = sim.SpawnBuilding(farmDef, 0, hq.TileX + 6, hq.TileY, complete: true);
+        var farm = sim.SpawnBuilding(farmDef, 0, hq.TileX + 6, hq.TileY, complete: true, Simulation.Ground);
         int max = sim.BuildingDef(farm).Hp;
         farm.Hp = max / 2;
         var materials = sim.Players[0].Materials;
@@ -188,13 +188,13 @@ public class WorkerGameplayTests(ITestOutputHelper output)
         int forest = sim.Content.Nodes.IndexOf("forest");
         int ore = sim.Content.Nodes.IndexOf("ore");
         // T is walled in by rocks of ore, except on the side of D: once D falls, its tile is T's only free side.
-        var t = sim.SpawnNode(forest, x + 1, y);
-        foreach (var (dx, dy) in new[] { (2, -1), (2, 0), (2, 1), (1, -1), (1, 1), (0, -1), (0, 1) }) sim.SpawnNode(ore, x + dx, y + dy);
-        var d = sim.SpawnNode(forest, x, y);
+        var t = sim.SpawnNode(forest, x + 1, y, Simulation.Ground);
+        foreach (var (dx, dy) in new[] { (2, -1), (2, 0), (2, 1), (1, -1), (1, 1), (0, -1), (0, 1) }) sim.SpawnNode(ore, x + dx, y + dy, Simulation.Ground);
+        var d = sim.SpawnNode(forest, x, y, Simulation.Ground);
         d.Amount = 1;
         int worker = sim.Content.Units.IndexOf("worker");
-        var a = sim.SpawnUnit(worker, 0, FixVec2.TileCenter(x - 1, y));
-        var b = sim.SpawnUnit(worker, 0, FixVec2.TileCenter(x - 1, y));
+        var a = sim.SpawnUnit(worker, 0, FixVec2.TileCenter(x - 1, y), Simulation.Ground);
+        var b = sim.SpawnUnit(worker, 0, FixVec2.TileCenter(x - 1, y), Simulation.Ground);
         sim.Step([Command.Interact(0, [a.Id, b.Id], d.Id)]);
         for (int i = 0; i < 10 * 20; i++) sim.Step([]);
         Assert.False(d.Alive);
@@ -218,7 +218,7 @@ public class WorkerGameplayTests(ITestOutputHelper output)
         var hq = sim.Hq(0);
         var w = sim.UnitsOf(0, "worker")[0];
         int farmDef = sim.Content.Buildings.IndexOf("farm");
-        var farm = sim.SpawnBuilding(farmDef, 0, hq.TileX + 6, hq.TileY, complete: true);
+        var farm = sim.SpawnBuilding(farmDef, 0, hq.TileX + 6, hq.TileY, complete: true, Simulation.Ground);
         farm.Hp = sim.BuildingDef(farm).Hp - 1;
         sim.Players[0].Materials = Fix.Zero;
         sim.Step([Command.Interact(0, [w.Id], farm.Id)]);

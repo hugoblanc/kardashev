@@ -13,7 +13,7 @@ public class OrderQueueTests
     private static (int X, int Y) FreeTile(Simulation sim, Entity near, int dx, int dy)
     {
         for (int r = 0; r < 10; r++)
-            if (sim.Map.IsWalkable(near.TileX + dx + r, near.TileY + dy)) return (near.TileX + dx + r, near.TileY + dy);
+            if (sim.Theatres[Simulation.Ground].Map.IsWalkable(near.TileX + dx + r, near.TileY + dy)) return (near.TileX + dx + r, near.TileY + dy);
         throw new System.InvalidOperationException("no free tile");
     }
 
@@ -79,7 +79,7 @@ public class OrderQueueTests
         var hq = sim.Hq(0);
         int housing = sim.Content.Buildings.IndexOf("housing");
         int x = hq.TileX + 7, y1 = hq.TileY, y2 = hq.TileY + 4;
-        Assert.True(sim.CanPlaceBuilding(housing, x, y1) && sim.CanPlaceBuilding(housing, x, y2));
+        Assert.True(sim.CanPlaceBuilding(Simulation.Ground, housing, x, y1) && sim.CanPlaceBuilding(Simulation.Ground, housing, x, y2));
 
         sim.Step([Command.Build(0, [w.Id], housing, x, y1).AsQueued(), Command.Build(0, [w.Id], housing, x, y2).AsQueued()]);
         var sites = sim.Entities.Where(e => e.Kind == EntityKind.Building && e.Owner == 0 && !e.IsComplete).ToList();

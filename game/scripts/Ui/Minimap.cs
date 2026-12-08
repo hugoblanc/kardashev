@@ -32,7 +32,7 @@ public sealed partial class Minimap : Control
         _world = world;
         _camera = camera;
         _player = player;
-        _terrain = ImageTexture.CreateFromImage(TerrainBuilder.MinimapImage(sim.Map));
+        _terrain = ImageTexture.CreateFromImage(TerrainBuilder.MinimapImage(sim.Theatres[Simulation.Ground].Map));
         MouseFilter = MouseFilterEnum.Stop;
         ClipContents = true;
         TooltipText = "Minicarte : clic ou glisser pour déplacer la vue, clic droit pour un ordre";
@@ -58,13 +58,13 @@ public sealed partial class Minimap : Control
         _camera.EdgeScrollSuspended = on;
     }
 
-    private float MiniScale => Mathf.Min(Size.X / _sim.Map.Width, Size.Y / _sim.Map.Height);
+    private float MiniScale => Mathf.Min(Size.X / _sim.Theatres[Simulation.Ground].Map.Width, Size.Y / _sim.Theatres[Simulation.Ground].Map.Height);
     private Vector2 ToMini(float x, float z) => new(x * MiniScale, z * MiniScale);
 
     public override void _Draw()
     {
         if (_sim == null) return;
-        var full = new Rect2(Vector2.Zero, new Vector2(_sim.Map.Width, _sim.Map.Height) * MiniScale);
+        var full = new Rect2(Vector2.Zero, new Vector2(_sim.Theatres[Simulation.Ground].Map.Width, _sim.Theatres[Simulation.Ground].Map.Height) * MiniScale);
         DrawTextureRect(_terrain, full, false);
         DrawFogShade();
 
@@ -120,8 +120,8 @@ public sealed partial class Minimap : Control
     {
         // Coarse 2x2-tile cells: plenty for a 200 px minimap and cheap to draw every frame.
         const int step = 2;
-        for (int y = 0; y < _sim.Map.Height; y += step)
-            for (int x = 0; x < _sim.Map.Width; x += step)
+        for (int y = 0; y < _sim.Theatres[Simulation.Ground].Map.Height; y += step)
+            for (int x = 0; x < _sim.Theatres[Simulation.Ground].Map.Width; x += step)
             {
                 float a = _world.Fog.IsVisible(x, y) ? 0f : _world.Fog.IsExplored(x, y) ? 0.45f : 0.92f;
                 if (a <= 0f) continue;
@@ -137,7 +137,7 @@ public sealed partial class Minimap : Control
         for (int i = 0; i < 4; i++)
         {
             var g = _camera.GroundPoint(corners[i]) ?? _camera.Focus;
-            pts[i] = ToMini(Mathf.Clamp(g.X, 0, _sim.Map.Width), Mathf.Clamp(g.Z, 0, _sim.Map.Height));
+            pts[i] = ToMini(Mathf.Clamp(g.X, 0, _sim.Theatres[Simulation.Ground].Map.Width), Mathf.Clamp(g.Z, 0, _sim.Theatres[Simulation.Ground].Map.Height));
         }
         pts[4] = pts[0];
         DrawPolyline(pts, Colors.White, 1.5f);
@@ -169,7 +169,7 @@ public sealed partial class Minimap : Control
     private void MoveCamera(Vector2 local)
     {
         // Dragged past the border: the camera stops at the map edge instead of jumping off it.
-        var world = (local / MiniScale).Clamp(Vector2.Zero, new Vector2(_sim.Map.Width, _sim.Map.Height));
+        var world = (local / MiniScale).Clamp(Vector2.Zero, new Vector2(_sim.Theatres[Simulation.Ground].Map.Width, _sim.Theatres[Simulation.Ground].Map.Height));
         _camera.LookAtPoint(new Vector3(world.X, 0, world.Y));
     }
 }

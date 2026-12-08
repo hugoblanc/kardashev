@@ -1,20 +1,29 @@
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 using Kardashev.Sim.Math;
+using Kardashev.Sim.World;
 
 namespace Kardashev.Sim;
 
 public sealed partial class Simulation
 {
     /// <summary>Diagnostics only: path searches and A* nodes expanded since the start (not part of the state).</summary>
-    public (long Searches, long Expanded) PathStats => (_pathfinder.Searches, _pathfinder.Expanded);
+    public (long Searches, long Expanded) PathStats
+    {
+        get
+        {
+            long searches = 0, expanded = 0;
+            foreach (var t in _theatres) { searches += t.Pathfinder.Searches; expanded += t.Pathfinder.Expanded; }
+            return (searches, expanded);
+        }
+    }
 
     private void RequestPath(Entity u, FixVec2 goal, int ignoreOccupant)
     {
         u.Path.Clear();
         u.PathIndex = 0;
         if (UnitDef(u).Flying) return; // flyers go straight
-        var path = _pathfinder.FindPath(u.Position.TileX, u.Position.TileY, goal.TileX, goal.TileY, ignoreOccupant);
+        var path = TheatreOf(u).Pathfinder.FindPath(u.Position.TileX, u.Position.TileY, goal.TileX, goal.TileY, ignoreOccupant);
         u.Path.AddRange(path);
     }
 
@@ -24,6 +33,7 @@ public sealed partial class Simulation
     /// </summary>
     private bool FollowPath(Entity u, UnitDef def, FixVec2 finalPos)
     {
+        var map = MapOf(u);
         FixVec2 waypoint;
         bool last;
         if (def.Flying || u.PathIndex >= u.Path.Count)
@@ -31,17 +41,17 @@ public sealed partial class Simulation
             waypoint = finalPos;
             last = true;
             // The final straight segment must stay on walkable ground.
-            if (!def.Flying && !Map.IsWalkable(finalPos.TileX, finalPos.TileY) && u.Path.Count > 0)
+            if (!def.Flying && !map.IsWalkable(finalPos.TileX, finalPos.TileY) && u.Path.Count > 0)
                 return true;
         }
         else
         {
             var (tx, ty) = u.Path[u.PathIndex];
-            if (!Map.IsWalkable(tx, ty) && (Map.GetOccupant(tx, ty) == 0 || Map.GetOccupant(tx, ty) != u.TargetId))
+            if (!map.IsWalkable(tx, ty) && (map.GetOccupant(tx, ty) == 0 || map.GetOccupant(tx, ty) != u.TargetId))
             {
                 // Something was built on the path: recompute. The target's footprint is crossed only when the
                 // goal lies inside it, never on the way to a work spot beside it (a lumberjack would cut through his tree).
-                int ignore = Map.InBounds(finalPos.TileX, finalPos.TileY) && Map.GetOccupant(finalPos.TileX, finalPos.TileY) == u.TargetId ? u.TargetId : 0;
+                int ignore = map.InBounds(finalPos.TileX, finalPos.TileY) && map.GetOccupant(finalPos.TileX, finalPos.TileY) == u.TargetId ? u.TargetId : 0;
                 if (u.RepathCooldown == 0) { RequestPath(u, finalPos, ignore); u.RepathCooldown = 10; }
                 return false;
             }
@@ -56,7 +66,7 @@ public sealed partial class Simulation
             u.Position = waypoint;
             if (last) return true;
             u.PathIndex++;
-            if (u.PathIndex >= u.Path.Count && (!Map.IsWalkable(finalPos.TileX, finalPos.TileY) && !def.Flying))
+            if (u.PathIndex >= u.Path.Count && (!map.IsWalkable(finalPos.TileX, finalPos.TileY) && !def.Flying))
                 return true;
             return false;
         }
@@ -66,7 +76,7 @@ public sealed partial class Simulation
             // the exact tile centre and it would never reach it, jamming the whole column.
             // Move on toward the next one in the same tick, so skipping a waypoint costs no time.
             u.PathIndex++;
-            if (u.PathIndex >= u.Path.Count && !Map.IsWalkable(finalPos.TileX, finalPos.TileY) && !def.Flying) return true;
+            if (u.PathIndex >= u.Path.Count && !map.IsWalkable(finalPos.TileX, finalPos.TileY) && !def.Flying) return true;
             return FollowPath(u, def, finalPos);
         }
         var step = delta * (def.Speed / dist);
@@ -85,34 +95,39 @@ public sealed partial class Simulation
     {
         if (def.Flying) return true;
         var next = u.PathIndex + 1 < u.Path.Count ? FixVec2.TileCenter(u.Path[u.PathIndex + 1].X, u.Path[u.PathIndex + 1].Y) : finalPos;
-        return SegmentClear(u.Position, next, def.Radius);
+        return SegmentClear(MapOf(u), u.Position, next, def.Radius);
     }
 
     /// <summary>True when a body of this radius can slide in a straight line from a to b without touching a blocked tile.</summary>
-    private bool SegmentClear(FixVec2 a, FixVec2 b, Fix radius)
+    private static bool SegmentClear(Map map, FixVec2 a, FixVec2 b, Fix radius)
     {
         var to = b - a;
         int samples = (to.Length() / CornerCheckStep).ToIntFloor() + 1;
         for (int i = 1; i <= samples; i++)
         {
             var p = a + to * Fix.Ratio(i, samples);
-            if (!ClearOfBlocked(p, p.TileX, p.TileY, radius)) return false;
+            if (!ClearOfBlocked(map, p, p.TileX, p.TileY, radius)) return false;
         }
         return true;
     }
 
     // Separation ----------------------------------------------------------------------------------
 
-    private int[] _cellHead = [];
     private int[] _cellNext = [];
     private Entity?[] _cellUnits = [];
 
-    /// <summary>Bucket grid of units per tile, rebuilt every tick, for O(n) neighbour queries.</summary>
+    /// <summary>
+    /// Bucket grid of units per tile, one per theatre, rebuilt every tick, for O(n) neighbour queries.
+    /// The chains run through one shared array indexed like the entity list: a unit is in its theatre's chain only.
+    /// </summary>
     private void BuildSpatialIndex()
     {
-        int cells = Map.Width * Map.Height;
-        if (_cellHead.Length != cells) _cellHead = new int[cells];
-        System.Array.Fill(_cellHead, -1);
+        foreach (var t in _theatres)
+        {
+            int cells = t.Map.Width * t.Map.Height;
+            if (t.CellHead.Length != cells) t.CellHead = new int[cells];
+            System.Array.Fill(t.CellHead, -1);
+        }
         if (_cellNext.Length < _entities.Count) { _cellNext = new int[_entities.Count * 2]; _cellUnits = new Entity?[_entities.Count * 2]; }
         for (int i = 0; i < _entities.Count; i++)
         {
@@ -120,10 +135,11 @@ public sealed partial class Simulation
             _cellUnits[i] = e;
             if (!e.Alive || e.Kind != EntityKind.Unit) continue;
             int tx = e.Position.TileX, ty = e.Position.TileY;
-            if (!Map.InBounds(tx, ty)) continue;
-            int c = ty * Map.Width + tx;
-            _cellNext[i] = _cellHead[c];
-            _cellHead[c] = i;
+            var theatre = _theatres[e.Theatre];
+            if (!theatre.Map.InBounds(tx, ty)) continue;
+            int c = ty * theatre.Map.Width + tx;
+            _cellNext[i] = theatre.CellHead[c];
+            theatre.CellHead[c] = i;
         }
     }
 
@@ -146,14 +162,16 @@ public sealed partial class Simulation
             var a = _entities[i];
             if (!a.Alive || a.Kind != EntityKind.Unit) continue;
             var ad = UnitDef(a);
-            if (!ad.Flying && !Map.IsWalkable(a.Position.TileX, a.Position.TileY)) { Unstick(a); continue; }
+            var map = MapOf(a);
+            var cellHead = TheatreOf(a).CellHead;
+            if (!ad.Flying && !map.IsWalkable(a.Position.TileX, a.Position.TileY)) { Unstick(a); continue; }
 
             int tx = a.Position.TileX, ty = a.Position.TileY;
             for (int cy = ty - 1; cy <= ty + 1; cy++)
                 for (int cx = tx - 1; cx <= tx + 1; cx++)
                 {
-                    if (!Map.InBounds(cx, cy)) continue;
-                    for (int j = _cellHead[cy * Map.Width + cx]; j != -1; j = _cellNext[j])
+                    if (!map.InBounds(cx, cy)) continue;
+                    for (int j = cellHead[cy * map.Width + cx]; j != -1; j = _cellNext[j])
                     {
                         if (j <= i) continue; // each pair once, in id order
                         var b = _cellUnits[j]!;
@@ -197,7 +215,7 @@ public sealed partial class Simulation
     private void TryNudge(Entity u, UnitDef def, Fix dx, Fix dy)
     {
         var next = new FixVec2(u.Position.X + dx, u.Position.Y + dy);
-        if (def.Flying || Map.IsWalkable(next.TileX, next.TileY)) u.Position = next;
+        if (def.Flying || MapOf(u).IsWalkable(next.TileX, next.TileY)) u.Position = next;
     }
 
     /// <summary>
@@ -207,6 +225,7 @@ public sealed partial class Simulation
     private void Unstick(Entity u)
     {
         int ux = u.Position.TileX, uy = u.Position.TileY;
+        var map = MapOf(u);
         for (int r = 1; r <= 8; r++)
         {
             FixVec2? best = null;
@@ -214,7 +233,7 @@ public sealed partial class Simulation
             for (int y = uy - r; y <= uy + r; y++)
                 for (int x = ux - r; x <= ux + r; x++)
                 {
-                    if (!Map.IsWalkable(x, y)) continue;
+                    if (!map.IsWalkable(x, y)) continue;
                     var c = FixVec2.TileCenter(x, y);
                     var d = FixVec2.DistanceSquared(u.Position, c);
                     if (d < bestD) { bestD = d; best = c; }

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Kardashev.Sim.Commands;
 using Kardashev.Sim.Entities;
 using Kardashev.Sim.Math;
+using Kardashev.Sim.World;
 
 namespace Kardashev.Sim;
 
@@ -18,8 +19,10 @@ public sealed partial class Simulation
     private void ApplyPositional(Command cmd)
     {
         var units = OwnUnits(cmd);
-        var goal = ClampToMap(cmd.TargetPos);
-        var slots = units.Count > 1 ? FormationSlots(units, goal, cmd.Queued) : [goal];
+        if (units.Count == 0) return;
+        var theatre = TheatreOf(units[0]);
+        var goal = theatre.Clamp(cmd.TargetPos);
+        var slots = units.Count > 1 ? FormationSlots(theatre, units, goal, cmd.Queued) : [goal];
         for (int i = 0; i < units.Count; i++)
         {
             var u = units[i];
@@ -32,7 +35,7 @@ public sealed partial class Simulation
     /// A slot on blocked ground moves to the nearest free slot of the same lattice. Returns one slot per
     /// unit of <paramref name="units"/>, in the same order.
     /// </summary>
-    private FixVec2[] FormationSlots(List<Entity> units, FixVec2 goal, bool queued)
+    private FixVec2[] FormationSlots(Theatre theatre, List<Entity> units, FixVec2 goal, bool queued)
     {
         int n = units.Count;
         var from = new FixVec2[n];
@@ -83,13 +86,13 @@ public sealed partial class Simulation
                 // Lattice coordinates in half steps, so even rows stay centred on the goal.
                 int lateral = 2 * c - (count - 1), ahead = rows - 1 - 2 * r;
                 int unit = order[start + c];
-                slots[unit] = FreeSlot(goal, right, forward, halfStep, lateral, ahead, UnitDef(units[unit]).Flying, taken);
+                slots[unit] = FreeSlot(theatre, goal, right, forward, halfStep, lateral, ahead, UnitDef(units[unit]).Flying, taken);
             }
         }
         return slots;
     }
 
-    private FixVec2 FreeSlot(FixVec2 goal, FixVec2 right, FixVec2 forward, Fix halfStep, int lateral, int ahead, bool flying, List<(int, int)> taken)
+    private static FixVec2 FreeSlot(Theatre theatre, FixVec2 goal, FixVec2 right, FixVec2 forward, Fix halfStep, int lateral, int ahead, bool flying, List<(int, int)> taken)
     {
         for (int ring = 0; ring <= FormationSearchRings; ring++)
         {
@@ -102,7 +105,7 @@ public sealed partial class Simulation
                     var cell = (lateral + 2 * di, ahead + 2 * dj);
                     int d = di * di + dj * dj;
                     if (d >= bestD || taken.Contains(cell)) continue;
-                    if (!SlotUsable(goal, SlotAt(goal, right, forward, halfStep, cell.Item1, cell.Item2), flying)) continue;
+                    if (!SlotUsable(theatre, goal, SlotAt(goal, right, forward, halfStep, cell.Item1, cell.Item2), flying)) continue;
                     best = cell; bestD = d;
                 }
             if (best is { } found)
@@ -121,19 +124,20 @@ public sealed partial class Simulation
     /// On the map, on free ground, and in a straight line of free ground from the goal: a slot across
     /// a river or a wall is walkable but would split the group around the obstacle.
     /// </summary>
-    private bool SlotUsable(FixVec2 goal, FixVec2 p, bool flying)
+    private static bool SlotUsable(Theatre theatre, FixVec2 goal, FixVec2 p, bool flying)
     {
-        if (p != ClampToMap(p)) return false;
+        if (p != theatre.Clamp(p)) return false;
         if (flying) return true;
-        if (!Map.IsWalkable(p.TileX, p.TileY)) return false;
+        var map = theatre.Map;
+        if (!map.IsWalkable(p.TileX, p.TileY)) return false;
         // A goal on blocked ground (a click on a building) has no line to check from.
-        if (!Map.IsWalkable(goal.TileX, goal.TileY)) return true;
+        if (!map.IsWalkable(goal.TileX, goal.TileY)) return true;
         var delta = p - goal;
         int steps = System.Math.Max(1, (delta.Length() * 2).ToIntFloor() + 1);
         for (int i = 0; i <= steps; i++)
         {
             var q = goal + delta * Fix.Ratio(i, steps);
-            if (!Map.IsWalkable(q.TileX, q.TileY)) return false;
+            if (!map.IsWalkable(q.TileX, q.TileY)) return false;
         }
         return true;
     }

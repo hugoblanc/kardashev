@@ -70,7 +70,7 @@ public class MultiplayerTests
             var kits = sim.Players.Select(p => KitCount(sim, sim.Hq(p.Index))).ToList();
             Assert.True(kits.Distinct().Count() == 1, $"{players} players, {type}, seed {seed}: start kits {string.Join(", ", kits)}");
 
-            var centre = Fix.Ratio(sim.Map.Width, 2);
+            var centre = Fix.Ratio(sim.Theatres[Simulation.Ground].Map.Width, 2);
             var radii = sim.Players.Select(p => FixVec2.Distance(sim.Hq(p.Index).Position, new FixVec2(centre, centre))).ToList();
             Assert.True(radii.Max() - radii.Min() < Fix.FromInt(2), $"{players} players: distances to the centre {string.Join(", ", radii)}");
 
@@ -78,7 +78,7 @@ public class MultiplayerTests
             foreach (var p in sim.Players)
             {
                 var w = sim.UnitsOf(p.Index, "worker")[0];
-                Assert.True(reach[w.Position.TileY * sim.Map.Width + w.Position.TileX], $"{players} players, {type}, seed {seed}: p{p.Index} cut off from p0");
+                Assert.True(reach[w.Position.TileY * sim.Theatres[Simulation.Ground].Map.Width + w.Position.TileX], $"{players} players, {type}, seed {seed}: p{p.Index} cut off from p0");
             }
         }
     }
@@ -164,8 +164,8 @@ public class MultiplayerTests
         Assert.True(sim.AreEnemies(0, 2));
         int inf = sim.Content.Units.IndexOf("infantry");
         var at = FixVec2.FromInts(48, 48);
-        var mine = sim.SpawnUnit(inf, 0, at);
-        var ally = sim.SpawnUnit(inf, 1, at + FixVec2.FromInts(1, 0));
+        var mine = sim.SpawnUnit(inf, 0, at, Simulation.Ground);
+        var ally = sim.SpawnUnit(inf, 1, at + FixVec2.FromInts(1, 0), Simulation.Ground);
         sim.Run(Seconds(10));
         Assert.Equal(sim.UnitDef(mine).Hp, mine.Hp);
         Assert.Equal(sim.UnitDef(ally).Hp, ally.Hp);
@@ -174,7 +174,7 @@ public class MultiplayerTests
         sim.Run(Seconds(5), Command.Interact(0, [mine.Id], ally.Id));
         Assert.Equal(sim.UnitDef(ally).Hp, ally.Hp);
 
-        var foe = sim.SpawnUnit(inf, 2, at + FixVec2.FromInts(0, 2));
+        var foe = sim.SpawnUnit(inf, 2, at + FixVec2.FromInts(0, 2), Simulation.Ground);
         sim.Run(Seconds(5));
         Assert.True(foe.Hp < sim.UnitDef(foe).Hp, "an enemy in range is attacked");
     }
@@ -306,16 +306,16 @@ public class MultiplayerTests
     private static int Count(Simulation sim, World.Terrain t)
     {
         int n = 0;
-        for (int y = 1; y < sim.Map.Height - 1; y++)
-            for (int x = 1; x < sim.Map.Width - 1; x++)
-                if (sim.Map.GetTerrain(x, y) == t) n++;
+        for (int y = 1; y < sim.Theatres[Simulation.Ground].Map.Height - 1; y++)
+            for (int x = 1; x < sim.Theatres[Simulation.Ground].Map.Width - 1; x++)
+                if (sim.Theatres[Simulation.Ground].Map.GetTerrain(x, y) == t) n++;
         return n;
     }
 
     private static bool[] Walkable(Simulation sim, Entity from)
     {
-        int w = sim.Map.Width;
-        var seen = new bool[w * sim.Map.Height];
+        int w = sim.Theatres[Simulation.Ground].Map.Width;
+        var seen = new bool[w * sim.Theatres[Simulation.Ground].Map.Height];
         var queue = new Queue<(int X, int Y)>();
         queue.Enqueue((from.Position.TileX, from.Position.TileY));
         seen[from.Position.TileY * w + from.Position.TileX] = true;
@@ -324,7 +324,7 @@ public class MultiplayerTests
             var (x, y) = queue.Dequeue();
             foreach (var (nx, ny) in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
             {
-                if (!sim.Map.IsWalkable(nx, ny) || seen[ny * w + nx]) continue;
+                if (!sim.Theatres[Simulation.Ground].Map.IsWalkable(nx, ny) || seen[ny * w + nx]) continue;
                 seen[ny * w + nx] = true;
                 queue.Enqueue((nx, ny));
             }

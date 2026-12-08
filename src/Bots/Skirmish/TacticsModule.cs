@@ -222,7 +222,7 @@ internal sealed class TacticsModule
     private static FixVec2 Slot(BotContext c, FixVec2 staging, int id)
     {
         int k = id * 17 % 49;
-        int sign = staging.X < Fix.FromInt(c.Sim.Map.Width / 2) ? 1 : -1;
+        int sign = staging.X < Fix.FromInt(c.Sim.Theatres[Kardashev.Sim.Simulation.Ground].Map.Width / 2) ? 1 : -1;
         var spacing = Fix.Cents(130) * sign;
         return new FixVec2(staging.X + spacing * (k % 7 - 3), staging.Y + spacing * (k / 7 - 3));
     }

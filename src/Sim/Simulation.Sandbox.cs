@@ -19,13 +19,7 @@ public sealed partial class Simulation
         var players = new System.Collections.Generic.List<PlayerSetup>();
         for (int p = 0; p < playerCount; p++) players.Add(new PlayerSetup("sandbox", p));
         var setup = new MatchSetup { Seed = seed, MapSize = mapSize, Players = players };
-        var map = new Map(mapSize, mapSize);
-        for (int i = 0; i < mapSize; i++)
-        {
-            map.SetTerrain(i, 0, Terrain.Rock); map.SetTerrain(i, mapSize - 1, Terrain.Rock);
-            map.SetTerrain(0, i, Terrain.Rock); map.SetTerrain(mapSize - 1, i, Terrain.Rock);
-        }
-        var sim = new Simulation(content, setup, map, new DetRandom(seed)) { IsSandbox = true };
+        var sim = new Simulation(content, setup, OpenMap(mapSize, mapSize), new DetRandom(seed)) { IsSandbox = true };
         var hqDef = content.Buildings["hq"];
         (int X, int Y)[] corners = [(2, 2), (mapSize - 2 - hqDef.Size, mapSize - 2 - hqDef.Size), (mapSize - 2 - hqDef.Size, 2), (2, mapSize - 2 - hqDef.Size)];
         for (int p = 0; p < playerCount; p++)
@@ -33,10 +27,32 @@ public sealed partial class Simulation
             var ps = new PlayerState(p, "sandbox", p); // no nation: no bonus on either side
             sim.InitPlayerSystems(ps);
             sim._players.Add(ps);
-            sim.SpawnBuilding(hqDef.Index, p, corners[p % 4].X, corners[p % 4].Y, complete: true);
+            sim.SpawnBuilding(hqDef.Index, p, corners[p % 4].X, corners[p % 4].Y, complete: true, Ground);
         }
         sim.RecomputePlayerStats();
         return sim;
+    }
+
+    /// <summary>Grass inside a rock border, so units never walk off the edge.</summary>
+    private static Map OpenMap(int width, int height)
+    {
+        var map = new Map(width, height);
+        for (int x = 0; x < width; x++) { map.SetTerrain(x, 0, Terrain.Rock); map.SetTerrain(x, height - 1, Terrain.Rock); }
+        for (int y = 0; y < height; y++) { map.SetTerrain(0, y, Terrain.Rock); map.SetTerrain(width - 1, y, Terrain.Rock); }
+        return map;
+    }
+
+    /// <summary>
+    /// Sandbox only: adds an empty test theatre (open grass map, the headquarters as its anchor) and returns
+    /// its index. Lets tests and benches check that several maps live side by side before age 2 content exists.
+    /// </summary>
+    public int SandboxAddTheatre(int width, int height)
+    {
+        RequireSandbox();
+        var def = new TheatreDef { Key = $"test{_theatres.Count}", Name = "Théâtre de test", Age = 1, AnchorBuilding = "hq" };
+        var theatre = AddTheatre(def, OpenMap(width, height));
+        RecomputePlayerStats();
+        return theatre.Index;
     }
 
     /// <summary>True only for <see cref="CreateSandbox"/>: the Sandbox* helpers refuse to touch a real match.</summary>
@@ -48,17 +64,24 @@ public sealed partial class Simulation
     }
 
     /// <summary>Sandbox only: spawns a unit at a position, outside the rules.</summary>
-    public Entity SandboxSpawnUnit(string key, int owner, FixVec2 position)
+    public Entity SandboxSpawnUnit(string key, int owner, FixVec2 position, int theatre = Ground)
     {
         RequireSandbox();
-        return SpawnUnit(Content.Units.IndexOf(key), owner, position);
+        return SpawnUnit(Content.Units.IndexOf(key), owner, position, theatre);
     }
 
     /// <summary>Sandbox only: spawns a completed building, outside the rules. Returns null when the tiles are taken.</summary>
-    public Entity? SandboxSpawnBuilding(string key, int owner, int tileX, int tileY)
+    public Entity? SandboxSpawnBuilding(string key, int owner, int tileX, int tileY, int theatre = Ground)
     {
         RequireSandbox();
         var def = Content.Buildings[key];
-        return Map.CanPlace(tileX, tileY, def.Size) ? SpawnBuilding(def.Index, owner, tileX, tileY, complete: true) : null;
+        return CanPlaceBuilding(theatre, def.Index, tileX, tileY) ? SpawnBuilding(def.Index, owner, tileX, tileY, complete: true, theatre) : null;
+    }
+
+    /// <summary>Sandbox only: spawns a resource node, outside the rules. Returns null when the tile is taken.</summary>
+    public Entity? SandboxSpawnNode(string key, int tileX, int tileY, int theatre = Ground)
+    {
+        RequireSandbox();
+        return _theatres[theatre].Map.IsWalkable(tileX, tileY) ? SpawnNode(Content.Nodes.IndexOf(key), tileX, tileY, theatre) : null;
     }
 }

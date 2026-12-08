@@ -30,7 +30,7 @@ public sealed partial class FogOfWar : Node3D
     {
         _sim = sim;
         _player = player;
-        int w = sim.Map.Width, h = sim.Map.Height;
+        int w = sim.Theatres[Simulation.Ground].Map.Width, h = sim.Theatres[Simulation.Ground].Map.Height;
         _state = new byte[w * h];
         _shown = new float[w * h];
         _image = Image.CreateEmpty(w, h, false, Image.Format.L8);
@@ -42,10 +42,10 @@ public sealed partial class FogOfWar : Node3D
     }
 
     public bool IsVisible(int tileX, int tileY) =>
-        Disabled || (_sim.Map.InBounds(tileX, tileY) && _state[tileY * _sim.Map.Width + tileX] == VisibleState);
+        Disabled || (_sim.Theatres[Simulation.Ground].Map.InBounds(tileX, tileY) && _state[tileY * _sim.Theatres[Simulation.Ground].Map.Width + tileX] == VisibleState);
 
     public bool IsExplored(int tileX, int tileY) =>
-        Disabled || (_sim.Map.InBounds(tileX, tileY) && _state[tileY * _sim.Map.Width + tileX] != Unexplored);
+        Disabled || (_sim.Theatres[Simulation.Ground].Map.InBounds(tileX, tileY) && _state[tileY * _sim.Theatres[Simulation.Ground].Map.Width + tileX] != Unexplored);
 
     /// <summary>Whether the local player may see this entity right now (own, allied, or in sight).</summary>
     public bool CanSee(Entity e)
@@ -83,7 +83,7 @@ public sealed partial class FogOfWar : Node3D
     private void Recompute()
     {
         _lastTick = _sim.Tick;
-        int w = _sim.Map.Width;
+        int w = _sim.Theatres[Simulation.Ground].Map.Width;
         for (int i = 0; i < _state.Length; i++) if (_state[i] == VisibleState) _state[i] = Explored;
         foreach (var e in _sim.Entities)
         {
@@ -96,7 +96,7 @@ public sealed partial class FogOfWar : Node3D
                 {
                     if (dx * dx + dy * dy > r2) continue;
                     int x = cx + dx, y = cy + dy;
-                    if (x < 0 || y < 0 || x >= w || y >= _sim.Map.Height) continue;
+                    if (x < 0 || y < 0 || x >= w || y >= _sim.Theatres[Simulation.Ground].Map.Height) continue;
                     _state[y * w + x] = VisibleState;
                 }
         }
@@ -106,7 +106,7 @@ public sealed partial class FogOfWar : Node3D
     {
         _bytes ??= new byte[_shown.Length];
         for (int i = 0; i < _shown.Length; i++) _bytes[i] = (byte)Mathf.Clamp(_shown[i] * 255f + 0.5f, 0f, 255f);
-        _image.SetData(_sim.Map.Width, _sim.Map.Height, false, Image.Format.L8, _bytes);
+        _image.SetData(_sim.Theatres[Simulation.Ground].Map.Width, _sim.Theatres[Simulation.Ground].Map.Height, false, Image.Format.L8, _bytes);
         Texture.Update(_image);
     }
 

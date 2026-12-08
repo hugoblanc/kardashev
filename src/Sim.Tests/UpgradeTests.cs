@@ -193,8 +193,8 @@ public class UpgradeTests
     {
         var sim = TestUtil.NewMatch();
         var enemy = sim.UnitsOf(1, "worker")[0];
-        var soldier = sim.SpawnUnit(sim.Content.Units.IndexOf("infantry"), 0, sim.UnitsOf(0, "worker")[0].Position);
-        var tank = sim.SpawnUnit(sim.Content.Units.IndexOf("tank"), 0, sim.UnitsOf(0, "worker")[1].Position);
+        var soldier = sim.SpawnUnit(sim.Content.Units.IndexOf("infantry"), 0, sim.UnitsOf(0, "worker")[0].Position, Simulation.Ground);
+        var tank = sim.SpawnUnit(sim.Content.Units.IndexOf("tank"), 0, sim.UnitsOf(0, "worker")[1].Position, Simulation.Ground);
         sim.GrantTech(0, "barracks_vests");
         sim.Run(1);
 

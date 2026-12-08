@@ -67,7 +67,8 @@ internal sealed class BotContext
         Hq = null; EnemyHq = null;
         foreach (var e in sim.Entities)
         {
-            if (!e.Alive) continue;
+            // The bot plays the Earth only: every list, and so every nearest-enemy search, stays on that map.
+            if (!e.Alive || e.Theatre != Simulation.Ground) continue;
             if (e.Kind == EntityKind.ResourceNode) { Nodes.Add(e); continue; }
             bool mine = e.Owner == player;
             if (!mine && !sim.AreEnemies(player, e.Owner)) continue;

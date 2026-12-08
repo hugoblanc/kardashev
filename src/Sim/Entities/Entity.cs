@@ -38,6 +38,8 @@ public sealed class Entity
     public int DefIndex { get; internal set; }
     /// <summary>Player index, or -1 for neutral (resource nodes).</summary>
     public int Owner { get; internal set; }
+    /// <summary>Index of the map it stands on (Simulation.Theatres); 0, the Earth, in an age 1 match.</summary>
+    public int Theatre { get; internal set; }
     public FixVec2 Position { get; internal set; }
     public int Hp { get; internal set; }
     public bool Alive => Hp > 0;

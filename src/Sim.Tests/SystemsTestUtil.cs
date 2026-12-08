@@ -18,8 +18,8 @@ internal static class SystemsTestUtil
                 for (int dx = -r; dx <= r; dx++)
                 {
                     int x = hq.TileX + dx, y = hq.TileY + dy;
-                    if (sim.Map.CanPlace(x - 1, y - 1, def.Size + 2))
-                        return sim.SpawnBuilding(def.Index, player, x, y, complete: true);
+                    if (sim.Theatres[Simulation.Ground].Map.CanPlace(x - 1, y - 1, def.Size + 2))
+                        return sim.SpawnBuilding(def.Index, player, x, y, complete: true, Simulation.Ground);
                 }
         throw new System.InvalidOperationException("no room for " + key);
     }

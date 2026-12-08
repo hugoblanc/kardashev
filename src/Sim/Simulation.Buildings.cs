@@ -52,7 +52,7 @@ public sealed partial class Simulation
 
         if (b.RallyPoint is { } rally)
         {
-            var onTarget = EntityAtTile(rally.TileX, rally.TileY);
+            var onTarget = EntityAtTile(b.Theatre, rally.TileX, rally.TileY);
             if (onTarget != null && onTarget.Id != b.Id) AssignInteraction(spawned, onTarget);
             else
             {
@@ -71,7 +71,11 @@ public sealed partial class Simulation
     private static void PayFuel(PlayerState player, int centiPerSecond) =>
         player.Credits = Fix.Max(Fix.Zero, player.Credits - Fix.Ratio(centiPerSecond, 100 * TicksPerSecond));
 
-    private Entity? EntityAtTile(int x, int y) => Map.InBounds(x, y) ? Get(Map.GetOccupant(x, y)) : null;
+    private Entity? EntityAtTile(int theatre, int x, int y)
+    {
+        var map = _theatres[theatre].Map;
+        return map.InBounds(x, y) ? Get(map.GetOccupant(x, y)) : null;
+    }
 
     private void UpdateBuildingDefense(Entity b, Content.BuildingDef def)
     {

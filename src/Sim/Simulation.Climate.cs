@@ -50,10 +50,10 @@ public sealed partial class Simulation
         }
     }
 
-    /// <summary>Headquarters and spaceports are spared: a flood must hurt, not decide the match.</summary>
+    /// <summary>Headquarters and spaceports are spared: a flood must hurt, not decide the match. Floods hit the Earth only.</summary>
     private void Flood(int player)
     {
-        var victim = RandomBuilding(player, b => !BuildingDef(b).IsHeadquarters && BuildingDef(b).Key != Content.Rules.SpaceportKey);
+        var victim = RandomBuilding(player, b => b.Theatre == Ground && !BuildingDef(b).IsHeadquarters && BuildingDef(b).Key != Content.Rules.SpaceportKey);
         if (victim == null) return;
         victim.Hp = 0;
         _events.Add(new SimEvent(SimEventType.Flood, victim.Id, player, Tick));

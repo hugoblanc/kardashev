@@ -23,7 +23,7 @@ public class DeleteTests
         Assert.Contains(sim.Events, e => e.Type == SimEventType.EntityDied && e.A == site.Id);
         Assert.Null(sim.Get(w.Id));
         Assert.Null(sim.Get(site.Id));
-        Assert.True(sim.Map.IsWalkable(site.TileX, site.TileY), "the site's ground is freed");
+        Assert.True(sim.Theatres[Simulation.Ground].Map.IsWalkable(site.TileX, site.TileY), "the site's ground is freed");
         Assert.Equal(pop - 1, sim.Players[0].PopUsed);
         // A twin match without the deletion ends the tick with exactly the same stock: nothing refunded.
         var twin = TestUtil.NewMatch();

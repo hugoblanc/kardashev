@@ -36,7 +36,7 @@ public class ConstructionTests(ITestOutputHelper output)
         var hq = sim.Hq(0);
         int farm = sim.Content.Buildings.IndexOf("farm");
         int x = hq.TileX + 6, y = hq.TileY;
-        Assert.True(sim.CanPlaceBuilding(farm, x, y));
+        Assert.True(sim.CanPlaceBuilding(Simulation.Ground, farm, x, y));
 
         sim.Step([Command.Build(0, [worker.Id], farm, x, y)]);
         var site = sim.Entities.Last(e => e.Kind == EntityKind.Building);
@@ -60,10 +60,10 @@ public class CombatReactionTests
         int infantry = sim.Content.Units.IndexOf("infantry");
         int artillery = sim.Content.Units.IndexOf("artillery");
         var spot = new Math.FixVec2(Math.Fix.FromInt(48), Math.Fix.FromInt(48));
-        var victim = sim.SpawnUnit(infantry, 0, spot);
-        var buddy = sim.SpawnUnit(infantry, 0, spot + new Math.FixVec2(Math.Fix.FromInt(2), Math.Fix.Zero));
+        var victim = sim.SpawnUnit(infantry, 0, spot, Simulation.Ground);
+        var buddy = sim.SpawnUnit(infantry, 0, spot + new Math.FixVec2(Math.Fix.FromInt(2), Math.Fix.Zero), Simulation.Ground);
         // Artillery shoots from 10 tiles away, beyond infantry sight (7).
-        var shooter = sim.SpawnUnit(artillery, 1, spot + new Math.FixVec2(Math.Fix.FromInt(10), Math.Fix.Zero));
+        var shooter = sim.SpawnUnit(artillery, 1, spot + new Math.FixVec2(Math.Fix.FromInt(10), Math.Fix.Zero), Simulation.Ground);
         sim.Step([Command.Interact(1, [shooter.Id], victim.Id)]);
         for (int t = 0; t < 20 * 5 && victim.Order == OrderKind.Idle; t++) sim.Step([]);
 
