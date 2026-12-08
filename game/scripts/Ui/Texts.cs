@@ -58,7 +58,7 @@ public static class Texts
         ["orbital_dock"] = "Ancre de l'orbite : forme Cargos et vaisseaux, reçoit les matériaux. Tant qu'il tient, vous tenez l'orbite.",
         ["cargo"] = "Récolte le régolithe et les astéroïdes, construit en orbite. Sans arme.",
         ["fighter"] = "Rapide et léger : chasse les Cargos et les Torpilleurs.",
-        ["frigate"] = "Lente et blindée, longue portée laser : ses lasers déchirent les Chasseurs.",
+        ["frigate"] = "Lente et blindée, portée moyenne : ses lasers déchirent les Chasseurs.",
         ["torpedo"] = "Longue portée, lent : brise les Frégates et les bâtiments de l'orbite, rate les Chasseurs. Coûte du Calcul.",
         ["defense_platform"] = "Tourelle laser bâtie par les Cargos : sa portée dépasse celle de tous les vaisseaux.",
         ["constellation"] = "Satellites mis en orbite par un lancement. Immobile : une cible à défendre.",

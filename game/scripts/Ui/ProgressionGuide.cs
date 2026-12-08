@@ -278,7 +278,7 @@ public static class ProgressionGuide
     private static GuideStep InOrbit(Simulation sim, int player, int orbit, MapStep step)
     {
         // The victory comes first once it is affordable: the Cargos idle in orbit are the ones the click sends.
-        if (StartPetal(sim, player, orbit, step) is { Action: GuideAction.Build } build) return build;
+        if (StartPetal(sim, player, orbit, step) is { Action: GuideAction.Build, Key: GameContent.PetalKey } build) return build;
         var own = sim.Entities.Where(e => e.Alive && e.Owner == player && e.Theatre == orbit && e.Kind == EntityKind.Unit).ToList();
         int idle = own.Count(e => sim.UnitDef(e).CanGather && e.Order == OrderKind.Idle && e.OrderQueue.Count == 0);
         if (idle > 0)

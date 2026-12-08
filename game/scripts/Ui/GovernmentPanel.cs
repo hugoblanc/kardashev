@@ -284,7 +284,9 @@ public sealed partial class GovernmentPanel : PanelContainer
                 gaugeText.Text = "Accueilli : ses effets sont actifs.";
                 status.Text = genius.SignatureLaunches > 0
                     ? $"{RealWorldNames.ConstellationName} : {Math.Min(me.Launches, genius.SignatureLaunches)}/{genius.SignatureLaunches} lancements" + (me.Launches >= genius.SignatureLaunches ? ", en service." : ".")
-                    : "";
+                    : genius.SignatureAge > 0
+                        ? "Signature : " + (genius.SignatureInService(me.Launches, me.Age) ? "en service." : $"à l'âge {genius.SignatureAge}.")
+                        : "";
                 status.Visible = status.Text.Length > 0;
                 HostButton.Visible = false;
                 return;

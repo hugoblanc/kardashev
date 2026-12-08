@@ -199,6 +199,7 @@ public sealed partial class CommandButton : Button
     {
         if (System.Text.RegularExpressions.Regex.Replace(cost, @"\[[^\]]*\]", "").Length <= CostCharsPerRow) return cost;
         var parts = cost.Split(' ');
+        if (parts.Length < 2) return cost;
         int half = (parts.Length + 1) / 2;
         return string.Join(" ", parts[..half]) + "\n" + string.Join(" ", parts[half..]);
     }
