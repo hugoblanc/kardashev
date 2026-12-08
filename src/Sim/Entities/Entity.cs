@@ -97,6 +97,8 @@ public sealed class Entity
     /// <summary>On strike until this tick: no production, research, income or energy.</summary>
     public int StrikeUntilTick { get; internal set; } = -1;
     public bool IsOnStrike(int tick) => tick < StrikeUntilTick;
+    /// <summary>Takes no damage until this tick: the arrival shield of a way back to a lost map (Simulation.ArrivalShield.cs).</summary>
+    public int ShieldUntilTick { get; internal set; } = -1;
 
     // Resource node state ---------------------------------------------------------------
     public int Amount { get; internal set; }

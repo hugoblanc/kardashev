@@ -81,6 +81,12 @@ internal static class SeriesMode
         Console.WriteLine();
         PrintArmies(levels, results);
 
+        if (results.Any(r => r.MapNames.Length > 1))
+        {
+            Console.WriteLine();
+            PrintMaps(pairings, games, results);
+        }
+
         Console.WriteLine();
         Console.WriteLine($"== Perf : {results.Average(r => r.AvgTickMs):0.000} ms/tick en moyenne, pire tick {results.Max(r => r.WorstTickMs):0.00} ms (matchs en parallèle, donc pessimiste)");
         Console.WriteLine();
@@ -97,6 +103,72 @@ internal static class SeriesMode
             Console.WriteLine($"{a} vs {b}: {string.Join(" ", results.Skip(k).Take(games).Select(r => $"{r.Seed}:{r.Hash:x16}"))}");
             k += games;
         }
+    }
+
+    /// <summary>
+    /// Matches with several maps (age 2): how each pairing ended, where the beaten player made its last stand,
+    /// the maps lost and won back on the way, then one line per match with the maps each player held at the end.
+    /// </summary>
+    private static void PrintMaps(List<(string A, string B)> pairings, int games, List<MatchResult> results)
+    {
+        var names = results.First(r => r.MapNames.Length > 1).MapNames;
+        Console.WriteLine("== Cartes par affrontement (fins : conquête / planétaire / temps écoulé ; dernière carte du vaincu ; pertes et reprises, toutes parties)");
+        Console.WriteLine($"affrontement         fins          dernière carte du vaincu              {string.Join("  ", names.Select(n => $"{n} perdue / reprise"))}   frappes sur Dock");
+        int k = 0;
+        foreach (var (a, b) in pairings)
+        {
+            var batch = results.Skip(k).Take(games).ToList();
+            k += games;
+            int conquest = batch.Count(r => r.Victory == VictoryKind.Conquest), planetary = batch.Count(r => r.Victory == VictoryKind.Planetary);
+            var lastStand = batch.Where(r => r.WinningTeam >= 0).SelectMany(r => r.Players.Where((_, i) => i != r.WinningTeam))
+                .GroupBy(p => Maps(p.Maps, names)).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key}={g.Count()}");
+            var perMap = names.Select((n, t) =>
+            {
+                var players = batch.SelectMany(r => r.Players).ToList();
+                return $"{players.Sum(p => p.MapChanges.Count(c => c.Lost && c.Theatre == t)),8} / {players.Sum(p => Returns(p, t)),-8}";
+            });
+            int strikes = batch.SelectMany(r => r.Players).Sum(p => p.OrbitAttacks);
+            Console.WriteLine($"{a,-7} vs {b,-7}     {conquest,2} / {planetary,2} / {games - conquest - planetary,2}    {string.Join(" ", lastStand),-36}  {string.Join("      ", perMap)}       {strikes}");
+        }
+        Console.WriteLine();
+        Console.WriteLine("== Cartes tenues à la fin de chaque partie (vaincu : celles qu'il tenait juste avant sa défaite)");
+        k = 0;
+        foreach (var (a, b) in pairings)
+            for (int g = 0; g < games; g++, k++)
+            {
+                var r = results[k];
+                string end = r.WinningTeam >= 0 ? $"p{r.WinningTeam} gagne ({r.Victory})" : "temps écoulé";
+                var players = r.Players.Select((p, i) =>
+                {
+                    string changes = string.Join(" ", Changes(p).Select(c => $"{(c.Lost ? "-" : "+")}{names[c.Theatre]} {MatchRunner.Clock(c.Second).Trim()}"));
+                    return $"p{i} {p.Bot} [{Maps(p.Maps, names)}]{(changes.Length > 0 ? " " + changes : "")}";
+                });
+                Console.WriteLine($"{a} vs {b} graine {r.Seed}: {end} en {MatchRunner.Clock(r.Ticks / Simulation.TicksPerSecond).Trim()} ; {string.Join(" ; ", players)}");
+            }
+    }
+
+    /// <summary>Map changes during play: an opening at second 0 is the starting point (the orbit start), not news.</summary>
+    private static IEnumerable<(int Second, int Theatre, bool Lost)> Changes(PlayerStats p) =>
+        p.MapChanges.Where(c => c.Lost || c.Second > 0);
+
+    /// <summary>Times the player came back to a map it had lost (the first opening of the orbit is no return).</summary>
+    private static int Returns(PlayerStats p, int theatre)
+    {
+        int returns = 0;
+        bool lost = false;
+        foreach (var c in p.MapChanges)
+        {
+            if (c.Theatre != theatre) continue;
+            if (c.Lost) lost = true;
+            else if (lost) { returns++; lost = false; }
+        }
+        return returns;
+    }
+
+    private static string Maps(int mask, string[] names)
+    {
+        var held = names.Where((_, t) => (mask & (1 << t)) != 0).ToList();
+        return held.Count == 0 ? "aucune" : string.Join("+", held);
     }
 
     /// <summary>Age 1 systems by level: research, decrees, genius, launches, Planetary project.</summary>

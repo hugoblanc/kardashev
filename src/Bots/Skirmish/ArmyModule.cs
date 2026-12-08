@@ -13,6 +13,7 @@ internal sealed class ArmyModule
     private static readonly double[] BaseMix = [0.35, 0.30, 0.25, 0.10];
     private double[] _target = (double[])BaseMix.Clone();
     private int _lastRefreshSecond = -1000;
+    private const int EarthGuardPop = 30;
 
     public double InfantryShare => _target[0];
 
@@ -53,6 +54,9 @@ internal sealed class ArmyModule
         int armyPop = 0;
         foreach (var u in c.Army) armyPop += c.Sim.UnitDef(u).Pop;
         if (armyPop >= c.Profile.MaxArmyPop) return;
+        // No enemy left on the Earth while one holds the orbit: a guard against a Return capsule is enough,
+        // and the credits go to the fleet that must end the match up there.
+        if (c.EnemyHq == null && OrbitModule.InPlay(c.Sim) && armyPop >= EarthGuardPop) return;
         foreach (var b in c.Buildings)
         {
             if (!b.IsComplete || b.ProductionQueue.Count >= c.Profile.UnitQueue) continue;
@@ -63,6 +67,8 @@ internal sealed class ArmyModule
             double total = CombatModel.Total(have) + 1;
             foreach (var key in def.Trains)
             {
+                // Ways back to a lost map are the orbit module's call, not army production.
+                if (c.Sim.Content.Units[key].Delivers != Kardashev.Sim.Content.Delivery.None) continue;
                 int t = CombatModel.TypeIndex(key);
                 double share = t < 0 ? 0.1 : _target[t];
                 if (share <= 0) continue;
