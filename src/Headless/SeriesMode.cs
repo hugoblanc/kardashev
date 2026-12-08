@@ -194,7 +194,7 @@ internal static class SeriesMode
     public static void PrintArmies(IEnumerable<string> levels, List<MatchResult> results)
     {
         Console.WriteLine("== Composition des armées produites (part de la valeur ; véhicules = blindés + drones + artillerie)");
-        Console.WriteLine("niveau            fantassins  blindés  drones  artillerie  véhicules (valeur / unités)  unités produites par partie");
+        Console.WriteLine("niveau            fantassins  blindés  drones  artillerie  tireurs  infirmiers  éclaireurs  antiaériens  véhicules (valeur / unités)  unités produites par partie");
         foreach (var level in levels)
         {
             var ps = results.SelectMany(r => r.Players).Where(p => p.Bot == level).ToList();
@@ -204,7 +204,8 @@ internal static class SeriesMode
             double Share(string key) => ps.Sum(p => p.TrainedValue.GetValueOrDefault(key)) * 100 / total;
             int vehicles = ps.Sum(p => p.Trained.GetValueOrDefault("tank") + p.Trained.GetValueOrDefault("drone") + p.Trained.GetValueOrDefault("artillery"));
             double vehicleValue = Share("tank") + Share("drone") + Share("artillery");
-            Console.WriteLine($"{level,-17} {Share("infantry"),7:0}%   {Share("tank"),5:0}%  {Share("drone"),5:0}%  {Share("artillery"),7:0}%     " +
+            Console.WriteLine($"{level,-17} {Share("infantry"),7:0}%   {Share("tank"),5:0}%  {Share("drone"),5:0}%  {Share("artillery"),7:0}%  " +
+                              $"{Share("sniper"),6:0}%  {Share("medic"),8:0}%  {Share("recon"),8:0}%  {Share("antiair"),9:0}%     " +
                               $"{vehicleValue,5:0}% / {vehicles * 100.0 / units,3:0}%                  {units / (double)ps.Count,6:0}");
         }
     }

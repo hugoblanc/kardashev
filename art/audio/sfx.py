@@ -220,6 +220,111 @@ def shot_drone(r, v):
     return _trim(_mono_room(x, r, 0.4, 0.2))
 
 
+def shot_sniper(r, v):
+    """Marksman rifle: a harder, louder crack than the infantry rifle, with a long tail rolling over the ground."""
+    n = samples(1.1)
+    t = np.arange(n) / SR
+    crack_n = samples(0.008)
+    x = np.zeros(n)
+    x[:crack_n] += highpass(noise(crack_n, r), 1500) * np.linspace(1, 0.4, crack_n) * 1.4
+    body = lowpass(noise(n, r), 3000 + 300 * v) * exp_decay(n, 0.05)
+    thump = sine(110 * np.exp(-t / 0.06) + 70 - 6 * v, n) * exp_decay(n, 0.05) * 0.9
+    tail = lowpass(noise(n, r), 500) * exp_decay(n, 0.35) * 0.6
+    x = soft_clip(x + body + thump + tail, 2.2)
+    echo = np.zeros(n)
+    d = samples(0.21)
+    echo[d:] = lowpass(x[:-d], 1200) * 0.25
+    return _trim(_mono_room(x + echo, r, 1.1, 0.3))
+
+
+def shot_recon(r, v):
+    """Light machine gun on the scout car: a quick burst of three dry pops."""
+    n = samples(0.5)
+    x = np.zeros(n)
+    for k in range(3):
+        m = samples(0.09)
+        at = samples(0.075 * k + 0.004 * v * k)
+        pop = bandpass(noise(m, r), 1800 + 200 * v, 1.2) * exp_decay(m, 0.018)
+        pop += sine(180 - 15 * k, m) * exp_decay(m, 0.015) * 0.5
+        x[at:at + m] += hit(pop) * (1 - 0.12 * k)
+    x = soft_clip(x * 1.6, 2)
+    return _trim(_mono_room(x, r, 0.5, 0.2))
+
+
+def shot_antiair(r, v):
+    """Twin anti-air cannon: two fast, deep thuds with a metallic bite."""
+    n = samples(0.7)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    for k in range(2):
+        m = samples(0.3)
+        at = samples(0.11 * k)
+        tm = t[:m]
+        thud = sine(95 * np.exp(-tm / 0.04) + 60 + 5 * v, m) * exp_decay(m, 0.05)
+        bite = bandpass(noise(m, r), 2600, 2) * exp_decay(m, 0.015) * 0.6
+        x[at:at + m] += hit(thud + bite + lowpass(noise(m, r), 900) * exp_decay(m, 0.04) * 0.6)
+    x = soft_clip(x * 1.4, 2)
+    return _trim(_mono_room(x, r, 0.9, 0.2))
+
+
+def heal(r, v):
+    """Medic at work: a soft rising two-note chime, bright and short, nothing like a weapon."""
+    n = samples(0.45)
+    x = np.zeros(n)
+    for k, note in enumerate([(79, 84), (81, 86), (77, 84)][v]):
+        m = samples(0.25)
+        at = samples(0.09 * k)
+        x[at:at + m] += hit(sine(midi(note), m) * adsr(m, 0.008, 0.05, 0.5, 0.12) * 0.5
+                            + sine(midi(note) * 2, m) * exp_decay(m, 0.05) * 0.12)
+    return _trim(_mono_room(x, r, 0.5, 0.25))
+
+
+def ack_sniper(r, v):
+    """Two quiet clicks of a bolt, then a low radio murmur: discreet."""
+    n = samples(0.4)
+    x = np.zeros(n)
+    for k in range(2):
+        m = samples(0.03)
+        at = samples(0.07 * k)
+        x[at:at + m] += hit(bandpass(noise(m, r), 4200 - 600 * k, 3) * exp_decay(m, 0.006))
+    m = samples(0.2)
+    at = samples(0.17)
+    x[at:at + m] += hit(bandpass(square(midi(55 + 2 * v), m, 4), 900, 1) * adsr(m, 0.01, 0.04, 0.6, 0.05) * 0.35)
+    return _trim(_mono_room(x, r, 0.3, 0.15))
+
+
+def ack_medic(r, v):
+    """Bright two-tone call: friendly and unmistakably not a soldier."""
+    n = samples(0.4)
+    x = np.zeros(n)
+    for k, note in enumerate([(76, 81), (81, 76), (79, 83)][v]):
+        m = samples(0.14)
+        at = samples(0.12 * k)
+        x[at:at + m] += hit(fm(midi(note), 2.0, 0.6 * exp_decay(m, 0.04), m) * adsr(m, 0.005, 0.03, 0.6, 0.05) * 0.5)
+    return _trim(_mono_room(x, r, 0.3, 0.15))
+
+
+def ack_recon(r, v):
+    """Small engine revving up quickly: nervous and light."""
+    n = samples(0.5)
+    t = np.arange(n) / SR
+    f = 70 + 90 * (1 - np.exp(-t / 0.12)) + 8 * v
+    x = saw(f, n, harmonics=12) * adsr(n, 0.02, 0.1, 0.7, 0.15) * 0.6
+    x += lowpass(noise(n, r), 600) * 0.15
+    return _trim(lowpass(x, 2200))
+
+
+def ack_antiair(r, v):
+    """Radar beeps over a heavy idle: a sensor that locks on."""
+    n = samples(0.5)
+    x = saw(48 + 3 * v, n, harmonics=8) * 0.3 * adsr(n, 0.03, 0.1, 0.8, 0.1)
+    for k in range(2 + v % 2):
+        m = samples(0.05)
+        at = samples(0.08 + 0.1 * k)
+        x[at:at + m] += hit(sine(1900, m) * 0.4)
+    return _trim(lowpass(x, 3000))
+
+
 def impact_bullet(r, v):
     """Small-arms hits: a dry tick on metal or concrete."""
     n = samples(0.18)
@@ -339,6 +444,14 @@ SOUNDS = {
     "shot_tank": (2, shot_tank),
     "shot_artillery": (2, shot_artillery),
     "shot_drone": (3, shot_drone),
+    "shot_sniper": (2, shot_sniper),
+    "shot_recon": (3, shot_recon),
+    "shot_antiair": (2, shot_antiair),
+    "heal": (3, heal),
+    "ack_sniper": (2, ack_sniper),
+    "ack_medic": (3, ack_medic),
+    "ack_recon": (2, ack_recon),
+    "ack_antiair": (2, ack_antiair),
     "impact_bullet": (3, impact_bullet),
     "impact_shell": (3, impact_shell),
     "explosion_building": (2, explosion_building),

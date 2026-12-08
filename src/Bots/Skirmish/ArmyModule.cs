@@ -26,8 +26,8 @@ internal sealed class ArmyModule
     private int _lastRefreshSecond = -1000;
     private const int EarthGuardPop = 30;
 
-    /// <summary>Share of the army paid in Food: infantry and marksmen (medics are a few on top).</summary>
-    public double InfantryShare => _target[0] + _target[Sniper];
+    /// <summary>Share of infantry in the army, which sets the bot's food gathering (marksmen and medics cost little food on top).</summary>
+    public double InfantryShare => _target[0];
 
     public void Think(BotContext c)
     {
