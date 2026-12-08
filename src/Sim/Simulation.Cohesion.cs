@@ -40,10 +40,10 @@ public sealed partial class Simulation
         }
     }
 
-    /// <summary>A united country defends itself better: bonus damage near the own headquarters.</summary>
+    /// <summary>A united country defends itself better: bonus damage near the own headquarters, on the Earth only.</summary>
     private int HomeDefenseBonus(Entity unit)
     {
-        if (unit.Owner < 0 || unit.Kind != EntityKind.Unit) return 0;
+        if (unit.Owner < 0 || unit.Kind != EntityKind.Unit || unit.Theatre != Ground) return 0;
         var p = _players[unit.Owner];
         int bonus = p.Modifier(Stat.HomeDefense);
         if (bonus == 0 || p.Home is not { } home) return 0;

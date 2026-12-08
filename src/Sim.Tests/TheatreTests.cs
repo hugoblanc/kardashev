@@ -126,9 +126,10 @@ public class TheatreTests
     }
 
     [Fact]
-    public void An_order_acts_on_the_theatre_of_its_first_unit_only()
+    public void An_order_acts_on_the_theatre_of_its_lowest_id_unit_only()
     {
         var (sim, other) = TwoTheatres();
+        // The Earth unit has the lowest id: the order goes to the Earth, whatever the order of the ids in the command.
         var earthUnit = sim.SandboxSpawnUnit("infantry", 0, At(20, 20));
         var otherUnit = sim.SandboxSpawnUnit("infantry", 0, At(20, 20), other);
         var enemyThere = sim.SandboxSpawnUnit("infantry", 1, At(40, 40), other);
@@ -141,6 +142,69 @@ public class TheatreTests
         // A target on another map is ignored.
         sim.Step([Command.Interact(0, [earthUnit.Id], enemyThere.Id)]);
         Assert.NotEqual(OrderKind.Attack, earthUnit.Order);
+    }
+
+    [Fact]
+    public void Workers_sent_to_a_full_node_spread_to_nodes_of_their_own_theatre_only()
+    {
+        var (sim, other) = TwoTheatres();
+        var target = sim.SandboxSpawnNode("ore", 30, 30, other)!;
+        // Free nodes right next to it, but on the Earth.
+        var earthNodes = new[] { sim.SandboxSpawnNode("ore", 32, 30)!, sim.SandboxSpawnNode("ore", 30, 32)! };
+        var workers = Enumerable.Range(0, 6).Select(i => sim.SandboxSpawnUnit("worker", 0, At(26 + i, 36), other)).ToList();
+
+        sim.Run(30 * Simulation.TicksPerSecond, Command.Interact(0, workers.Select(w => w.Id).ToArray(), target.Id));
+
+        Assert.All(workers, w => Assert.True(w.TargetId == 0 || sim.Get(w.TargetId)?.Theatre == other, $"worker #{w.Id} targets #{w.TargetId} on another map"));
+        Assert.All(earthNodes, n => Assert.Equal(600, n.Amount));
+    }
+
+    [Fact]
+    public void A_call_for_help_never_reaches_soldiers_of_another_theatre()
+    {
+        var (sim, other) = TwoTheatres();
+        var victim = sim.SandboxSpawnUnit("infantry", 0, At(30, 30), other);
+        var earthFriend = sim.SandboxSpawnUnit("infantry", 0, At(31, 31));
+        var attacker = sim.SandboxSpawnUnit("tank", 1, At(30, 34), other);
+
+        for (int t = 0; t < 3 * Simulation.TicksPerSecond; t++)
+        {
+            sim.Step(t == 0 ? [Command.Interact(1, [attacker.Id], victim.Id)] : []);
+            Assert.Equal(OrderKind.Idle, earthFriend.Order);
+        }
+
+        Assert.True(victim.Hp < sim.UnitDef(victim).Hp, "the fight takes place on the other map");
+        Assert.Equal(At(31, 31), earthFriend.Position);
+    }
+
+    [Fact]
+    public void A_rally_point_never_sends_a_new_unit_to_an_entity_of_another_theatre()
+    {
+        var (sim, other) = TwoTheatres();
+        var hq = sim.SandboxSpawnBuilding("hq", 0, 30, 30, other)!;
+        var earthOre = sim.SandboxSpawnNode("ore", 40, 31)!;
+
+        sim.Run(20 * Simulation.TicksPerSecond,
+            Command.SetRally(0, hq.Id, earthOre.Position), Command.Train(0, hq.Id, sim.Content.Units.IndexOf("worker")));
+
+        var trained = sim.Entities.Single(e => e.Kind == EntityKind.Unit);
+        Assert.Equal(other, trained.Theatre);
+        Assert.NotEqual(OrderKind.Gather, trained.Order);
+        Assert.Equal(600, earthOre.Amount);
+    }
+
+    [Fact]
+    public void Floods_hit_the_earth_only()
+    {
+        var (sim, other) = TwoTheatres();
+        sim.ClimateNanoDeg = 2_000_000_000;
+        var earthFarm = sim.SandboxSpawnBuilding("farm", 1, 30, 30)!;
+        var otherFarm = sim.SandboxSpawnBuilding("farm", 0, 30, 30, other)!;
+
+        sim.Run(3 * 60 * Simulation.TicksPerSecond + 2);
+
+        Assert.False(earthFarm.Alive, "the Earth farm of player 1 is flooded");
+        Assert.True(otherFarm.Alive, "player 0 has no flood-prone building on the Earth");
     }
 
     [Fact]

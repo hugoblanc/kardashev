@@ -150,6 +150,7 @@ Règle pour tous les lots de simulation : un état ajouté qui n'est pas dans l'
 Un seul mécanisme dans le MVP : **la production vers une autre carte**.
 Un bâtiment produit une unité ou un bâtiment dont la définition porte un théâtre d'arrivée ; à la fin de la production, l'objet apparaît sur ce théâtre, dans la zone de départ du joueur (`TheatreDef`), sur la première place libre.
 Il n'y a pas d'état « en vol » : pas d'entité hors de toute carte à exclure de chaque boucle, pas de règle d'arrivée.
+Depuis le lot 1, `Entity.Theatre` n'est écrit qu'à l'apparition d'une entité, et les mises à jour d'ordre (`UpdateBuild`, `UpdateRepair`, dépôt) supposent leur cible sur la même carte : si un jour une entité change de carte sans être recréée, ce sera par une seule fonction qui vide ses ordres, son chemin, sa file et ses cibles.
 
 | Production | Où elle se lance | Où elle apparaît | Rôle |
 | --- | --- | --- | --- |
