@@ -52,7 +52,7 @@ public sealed class EntityVisual
                 Key = ud.Key;
                 Flying = ud.Flying;
                 Radius = Mathf.Max(0.32f, SimBridge.ToFloat(ud.Radius) * 1.15f);
-                _model = ModelRegistry.Create(Key, ModelKind.Unit, Owner, e.Id);
+                _model = ModelRegistry.Create(ModelFactory.ModelKey(Key), ModelKind.Unit, Owner, e.Id);
                 _model.Root.Scale = Vector3.One * UnitScale;
                 break;
             case EntityKind.Building:
@@ -60,13 +60,13 @@ public sealed class EntityVisual
                 Key = bd.Key;
                 Radius = bd.Size * 0.72f;
                 Footprint = bd.Size;
-                _model = ModelRegistry.Create(Key, ModelKind.Building, Owner, e.Id);
+                _model = ModelRegistry.Create(ModelFactory.ModelKey(Key), ModelKind.Building, Owner, e.Id);
                 break;
             default:
                 Key = sim.NodeDef(e).Key;
                 Forest = sim.NodeDef(e).Kind == NodeKind.Forest;
                 Radius = 0.45f;
-                _model = ModelRegistry.Create(Key, ModelKind.Node, Owner, e.Id);
+                _model = ModelRegistry.Create(ModelFactory.ModelKey(Key), ModelKind.Node, Owner, e.Id);
                 break;
         }
         Height = ModelFactory.HeightOf(Key) * (Kind == EntityKind.Unit ? UnitScale : 1f);

@@ -144,19 +144,35 @@ public sealed partial class TheatreTabs : VBoxContainer
         var def = _sim.Theatres[theatre].Def;
         var holders = _sim.Players.Where(p => !p.Defeated && p.InTheatre(theatre)).Select(p => Texts.PlayerName(_sim, p.Index, _player)).ToList();
         string who = holders.Count > 0 ? $"Présents : {string.Join(", ", holders)}." : "Personne n'y est encore.";
-        if (!open)
-            return $"{def.Name} : verrouillée.\nAchevez le Projet planétaire au Centre spatial pour y entrer avec un Dock orbital et deux Cargos.\n{who}";
+        if (!open) return $"{def.Name} : verrouillée.\n{UnlockHint(def.Key)}\n{who}";
         string anchor = _sim.Content.Buildings.Contains(def.AnchorBuilding) ? _sim.Content.Buildings[def.AnchorBuilding].Name : "ancre";
         string state = held || _sim.IsSandbox
             ? $"Vous la tenez tant que votre {anchor} tient."
-            : $"Perdue : votre {anchor} est tombé. {ReturnHint(def.Key)}";
+            : $"Perdue : vous n'y avez plus de {anchor}. {ReturnHint(def.Key, HoldsSystem(_sim, _player))}";
         var eco = _sim.Players[_player].EconomyIn(theatre);
         string figures = held ? $"\nPopulation {eco.PopUsed} / {eco.PopCap}   Énergie {eco.EnergyProduced} / {eco.EnergyConsumed} MW" : "";
         return $"{def.Name}   (clic ou F6 : changer de carte)\n{state}\n{who}{figures}";
     }
 
-    /// <summary>How to come back to a lost map (section 3.7 of the plan).</summary>
-    public static string ReturnHint(string theatreKey) => theatreKey == GameContent.OrbitTheatre
-        ? "Pour y revenir : un Module de station, produit au Pas de tir sur Terre."
-        : "Pour y revenir : une Capsule de retour, produite au Dock orbital.";
+    /// <summary>The player holds the solar system, so a Return shuttle from its Forge can take it back to the orbit.</summary>
+    public static bool HoldsSystem(Simulation sim, int player) =>
+        sim.TheatreIndex(GameContent.SolarTheatre) is var solar and >= 0 && sim.Players[player].InTheatre(solar);
+
+    /// <summary>How a locked map opens: the Planetary project for the orbit, the First Petal for the solar system.</summary>
+    public static string UnlockHint(string theatreKey) => theatreKey == GameContent.SolarTheatre
+        ? "Achevez le Premier Pétale en orbite pour y entrer avec une Forge stellaire et deux Essaims de construction."
+        : "Achevez le Projet planétaire au Centre spatial pour y entrer avec un Dock orbital et deux Cargos.";
+
+    /// <summary>
+    /// How to come back to a lost map (section 3.7 of the age 2 plan, section 2.2 of the age 3 design): the orbit by a
+    /// Station module from the Earth, or by a Return shuttle from the system in a match that has one; the system by a
+    /// Swarm seed from the orbit; the Earth by a Return capsule from the orbit.
+    /// </summary>
+    public static string ReturnHint(string theatreKey, bool withSystem = false) => theatreKey switch
+    {
+        GameContent.OrbitTheatre when withSystem => "Pour y revenir : un Module de station, produit au Pas de tir sur Terre, ou une Navette de retour, produite à la Forge stellaire.",
+        GameContent.OrbitTheatre => "Pour y revenir : un Module de station, produit au Pas de tir sur Terre.",
+        GameContent.SolarTheatre => "Pour y revenir : une Graine d'essaim, produite au Dock orbital.",
+        _ => "Pour y revenir : une Capsule de retour, produite au Dock orbital.",
+    };
 }

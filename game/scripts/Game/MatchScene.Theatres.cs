@@ -23,6 +23,12 @@ public sealed partial class MatchScene
     public const string OrbitTheatre = GameContent.OrbitTheatre;
     /// <summary>--theatre orbit-test: a sandbox match with the real orbit and a few fleets spawned outside the rules.</summary>
     public const string OrbitSandbox = "orbit-test";
+    /// <summary>
+    /// --theatre solar: a sandbox match with three maps, the Earth, the real orbit and the real solar system of lot 3
+    /// (its Forges and Swarms), a few ships on each space map, shown on the system. Until lot 4 opens the system in a
+    /// real match, the only way to see it.
+    /// </summary>
+    public const string SolarSandbox = GameContent.SolarTheatre;
     /// <summary>--theatre test: a sandbox match with an empty test map next to the Earth, drawn as terrain.</summary>
     public const string TestTheatre = "test";
     /// <summary>Next map the player may show; the tabs do the same with the mouse.</summary>
@@ -50,50 +56,62 @@ public sealed partial class MatchScene
 
     private Simulation CreateSimulation(MatchOptions o, GameContent content)
     {
-        if (o.Theatre is TestTheatre or OrbitSandbox) return CreateTheatreSandbox(o, content);
+        if (o.Theatre is TestTheatre or OrbitSandbox or SolarSandbox) return CreateTheatreSandbox(o, content);
         if (o.Theatre != null && !content.Theatres.Contains(o.Theatre))
             GD.PushWarning($"--theatre {o.Theatre} inconnu ({string.Join(", ", content.Theatres.All.Select(d => d.Key))}, {OrbitSandbox}, {TestTheatre}) : la Terre");
         return Simulation.Create(o.ToSetup(), content);
     }
 
     /// <summary>
-    /// Two players on a 96-tile Earth with a headquarters each (CreateSandbox), and a second map: the real orbit with
-    /// its Docks and Cargos (SandboxAddOrbit, lot 3), or an empty test map drawn as terrain. Each side gets a few
-    /// warships there, far apart; on the Earth, an enemy stands on the tiles the player's fleet sees on the other map,
-    /// so the fog of each map is checked against the other.
+    /// Two players on an Earth with a headquarters each (CreateSandbox), and a second map: the real orbit with its Docks
+    /// and Cargos (SandboxAddOrbit, lot 3), or an empty test map drawn as terrain; with --theatre solar, the orbit and
+    /// then the solar system with its Forges and Swarms (SandboxAddSolar, lot 3 of age 3). Each side gets a few warships
+    /// on each map but the Earth, far apart; on the Earth, an enemy stands on the tiles the player's fleet sees on the map
+    /// shown, so the fog of each map is checked against the other. With the system, the Earth is 160 tiles wide: its
+    /// Forges stand beyond tile 96.
     /// </summary>
     private Simulation CreateTheatreSandbox(MatchOptions o, GameContent content)
     {
-        var sim = Simulation.CreateSandbox(2, 96, content, o.Seed);
+        int size = o.Theatre == SolarSandbox ? 160 : 96;
+        var sim = Simulation.CreateSandbox(2, size, content, o.Seed);
         static FixVec2 At(int x, int y) => FixVec2.TileCenter(x, y);
         for (int i = 0; i < 4; i++) sim.SandboxSpawnUnit("worker", LocalPlayer, At(8 + i, 9));
         for (int i = 0; i < 3; i++) sim.SandboxSpawnUnit("infantry", LocalPlayer, At(8 + i, 11));
         for (int i = 0; i < 3; i++) sim.SandboxSpawnUnit("infantry", 1, At(80 + i, 83));
 
         int t;
-        (int X, int Y) own, foe;
-        string light, heavy;
-        if (o.Theatre == OrbitSandbox)
-        {
-            t = sim.SandboxAddOrbit();
-            own = DockTile(sim, t, LocalPlayer);
-            foe = DockTile(sim, t, 1);
-            (light, heavy) = ("fighter", "frigate");
-        }
-        else
+        (int X, int Y) own;
+        if (o.Theatre == TestTheatre)
         {
             t = sim.SandboxAddTheatre(96, 80);
             sim.SandboxSpawnBuilding("hq", LocalPlayer, 12, 12, t);
             sim.SandboxSpawnBuilding("hq", 1, 78, 62, t);
-            (own, foe) = ((14, 14), (80, 64));
-            (light, heavy) = ("infantry", "tank");
+            own = (14, 14);
+            SpawnFleets(sim, t, own, (80, 64), "infantry", "tank");
+        }
+        else
+        {
+            t = sim.SandboxAddOrbit();
+            SpawnFleets(sim, t, DockTile(sim, t, LocalPlayer), DockTile(sim, t, 1), "fighter", "frigate");
+            if (o.Theatre == SolarSandbox)
+            {
+                t = sim.SandboxAddSolar();
+                SpawnFleets(sim, t, DockTile(sim, t, LocalPlayer), DockTile(sim, t, 1), GameContent.TestCorvetteKey, GameContent.TestFrigateKey);
+            }
+            own = DockTile(sim, t, LocalPlayer);
         }
         _sandboxTheatre = t;
-        for (int i = 0; i < 4; i++) sim.SandboxSpawnUnit(light, LocalPlayer, At(own.X + 6 + i, own.Y + 5), t);
-        for (int i = 0; i < 2; i++) sim.SandboxSpawnUnit(heavy, LocalPlayer, At(own.X + 6 + 2 * i, own.Y + 7), t);
-        for (int i = 0; i < 4; i++) sim.SandboxSpawnUnit(light, 1, At(foe.X - 4 + i, foe.Y - 4), t);
-        sim.SandboxSpawnUnit("infantry", 1, At(Math.Min(own.X + 7, 90), Math.Min(own.Y + 6, 90)));
+        sim.SandboxSpawnUnit("infantry", 1, At(Math.Min(own.X + 7, size - 6), Math.Min(own.Y + 6, size - 6)));
         return sim;
+    }
+
+    /// <summary>Four light and two heavy units of ours beside our anchor, four light enemy ones beside theirs.</summary>
+    private static void SpawnFleets(Simulation sim, int theatre, (int X, int Y) own, (int X, int Y) foe, string light, string heavy)
+    {
+        static FixVec2 At(int x, int y) => FixVec2.TileCenter(x, y);
+        for (int i = 0; i < 4; i++) sim.SandboxSpawnUnit(light, LocalPlayer, At(own.X + 6 + i, own.Y + 5), theatre);
+        for (int i = 0; i < 2; i++) sim.SandboxSpawnUnit(heavy, LocalPlayer, At(own.X + 6 + 2 * i, own.Y + 7), theatre);
+        for (int i = 0; i < 4; i++) sim.SandboxSpawnUnit(light, 1, At(foe.X - 4 + i, foe.Y - 4), theatre);
     }
 
     private static (int X, int Y) DockTile(Simulation sim, int theatre, int player)
@@ -102,8 +120,8 @@ public sealed partial class MatchScene
         return (zone.AnchorX, zone.AnchorY);
     }
 
-    /// <summary>Drawn as a space board: the generator of the map says which (the solar system gets its own board, lot 5a).</summary>
-    private bool IsSpaceTheatre(int theatre) => _sim.Theatres[theatre].Def.Generator == TheatreGenerator.Orbit;
+    /// <summary>Drawn as a space board, with the space sky and camera: the orbit and the solar system (the view picks the board by generator).</summary>
+    private bool IsSpaceTheatre(int theatre) => _sim.Theatres[theatre].Def.Generator != TheatreGenerator.Ground;
 
     private int StartTheatre()
     {
@@ -129,6 +147,14 @@ public sealed partial class MatchScene
             ?? own.FirstOrDefault(e => e.Kind == EntityKind.Building) ?? own.FirstOrDefault();
         var focus = home != null ? SimBridge.ToWorld(home.Position) + new Vector3(3, 0, 4) : new Vector3(size.X / 2, 0, size.Y / 2);
         if (!IsSpaceTheatre(theatre)) return new(size, 11f, 52f, 400f, 0.09f, focus, 24f, null);
+        if (_sim.Theatres[theatre].Def.Generator == TheatreGenerator.Solar)
+        {
+            // The system: the widest zoom takes in the whole board, planets and belt, as on the mock-up; the first framing
+            // looks from the Forge toward the Sun, so that the player's arc of the ring and its slots are in view.
+            var sun = new Vector3(size.X / 2, 0, size.Y / 2);
+            if (home != null) focus = focus.Lerp(sun, 0.45f);
+            return new(size, 16f, 260f, 2000f, 0.05f, focus, 85f, null);
+        }
         // Space: a wider zoom range and a far plane deep enough for the globe and the stars, as on the mock-up's boards.
         float max = Mathf.Clamp(Mathf.Max(size.X, size.Y) * 0.75f, 52f, 170f);
         // Start close enough to read the ships (the orbit is 220 tiles wide); the wheel zooms out to the whole board.

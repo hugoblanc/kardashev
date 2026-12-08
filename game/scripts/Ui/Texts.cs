@@ -12,6 +12,7 @@ public static class Texts
     {
         "usa" => "États-Unis",
         "china" => "Chine",
+        "sandbox" => "Joueur",
         _ => key,
     };
 

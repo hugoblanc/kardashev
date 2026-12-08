@@ -27,9 +27,10 @@ public sealed partial class Hud
         _showMap = showAt;
         var tabs = Tabs = new TheatreTabs();
         tabs.Init(_sim, _player, () => _input.Theatre, canShow, show);
-        // A loaded save: the Project done, every map was entered once already.
-        if (_sim.Players[_player].PlanetaryDone && _sim.Tick > 0)
-            for (int t = 0; t < _sim.Theatres.Count; t++) _everEntered[t] = true;
+        // A loaded save: every map the player's age opens was entered once already.
+        if (_sim.Tick > 0)
+            for (int t = 0; t < _sim.Theatres.Count; t++)
+                if (_sim.Players[_player].Age >= _sim.Theatres[t].Def.Age) _everEntered[t] = true;
         _leftColumn.AddChild(tabs);
         _leftColumn.MoveChild(tabs, _govButton.GetIndex() + 1);
         return tabs;
@@ -86,11 +87,16 @@ public sealed partial class Hud
                     break;
                 }
                 var anchor = _sim.Get(ev.A);
-                bool orbit = _sim.Theatres[theatre].Def.Key == GameContent.OrbitTheatre;
-                // The first entry comes with the Project; a later one is a Station module.
-                string what = !orbit ? "Retour sur Terre : vos ouvriers bâtissent un Centre de gouvernement"
-                    : _everEntered.GetValueOrDefault(theatre) ? "Retour en orbite : votre nouveau Dock orbital est en service"
-                    : "Orbite ouverte : votre Dock orbital et deux Cargos vous attendent";
+                // The first entry comes with the Project or the Petal; a later one is a return.
+                bool again = _everEntered.GetValueOrDefault(theatre);
+                string what = _sim.Theatres[theatre].Def.Key switch
+                {
+                    GameContent.OrbitTheatre when again => "Retour en orbite : votre nouveau Dock orbital est en service",
+                    GameContent.OrbitTheatre => "Orbite ouverte : votre Dock orbital et deux Cargos vous attendent",
+                    GameContent.SolarTheatre when again => "Retour dans le système solaire : votre nouvelle Forge stellaire est en service",
+                    GameContent.SolarTheatre => "Système solaire ouvert : votre Forge stellaire et deux Essaims de construction vous attendent",
+                    _ => "Retour sur Terre : vos ouvriers bâtissent un Centre de gouvernement",
+                };
                 _everEntered[theatre] = true;
                 if (anchor == null || theatre == _input.Theatre) ShowMessage(what, 0, anchor == null ? null : () => GoTo(anchor), UiTheme.Good);
                 else ShowMessage($"{what}.  Clic ou F6 : y aller", 0, () => GoTo(anchor), UiTheme.Good);
@@ -98,7 +104,7 @@ public sealed partial class Hud
             case SimEventType.TheatreLost:
                 string lost = MapName(ev.C);
                 if (mine)
-                    ShowMessage($"Carte « {lost} » perdue : tout ce que vous y aviez est détruit. {TheatreTabs.ReturnHint(_sim.Theatres[ev.C].Def.Key)}", 0, null, UiTheme.Warning);
+                    ShowMessage($"Carte « {lost} » perdue : tout ce que vous y aviez est détruit. {TheatreTabs.ReturnHint(_sim.Theatres[ev.C].Def.Key, TheatreTabs.HoldsSystem(_sim, _player))}", 0, null, UiTheme.Warning);
                 else if (_sim.AreEnemies(_player, ev.B))
                     ShowMessage($"{Texts.PlayerName(_sim, ev.B, _player)} perd la carte « {lost} »", 0, null, UiTheme.Good);
                 break;

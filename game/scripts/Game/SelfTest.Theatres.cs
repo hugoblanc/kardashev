@@ -34,6 +34,11 @@ public sealed partial class SelfTest
         foreach (var theatre in new[] { MatchScene.OrbitSandbox, MatchScene.TestTheatre })
             if (only is null || only == theatre)
                 await SwitchMaps(theatre);
+        if (only is null || only == MatchScene.SolarSandbox)
+        {
+            try { await Age3Maps(); }
+            catch (System.Exception e) { Check(false, $"trois cartes : exception {e.GetType().Name} : {e.Message}"); }
+        }
         if (only is not null && only != MatchScene.OrbitTheatre) return;
         // A throw in a test task would hang the run without a word: report it as a failure instead.
         try { await Age2Match(); }
