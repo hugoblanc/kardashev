@@ -47,6 +47,7 @@ public sealed partial class Main : Node
         "--anim                   ... chaque pose du modèle à quatre instants de son cycle\n" +
         "--perf S [--perf-from T] mesure le temps par image pendant S secondes, à partir de T secondes de jeu (30)\n" +
         "--workercheck DOSSIER    cinq ouvriers envoyés sur un arbre : captures de la forêt et du dépôt\n" +
+        NetUsage +
         Prototypes.Space.SpaceProto.Usage;
 
     private readonly Dictionary<string, string> _args = new();
@@ -79,6 +80,7 @@ public sealed partial class Main : Node
 
         if (_args.TryGetValue("proto", out var proto)) ShowProto(proto);
         else if (_args.TryGetValue("gallery", out var gallery)) ShowGallery(gallery);
+        else if (WantsNetLobby) ShowMenu();
         else if (_args.TryGetValue("load", out var load)) LoadSave(load == "rapide" || load == "true" ? QuickSave.QuickPath : load);
         else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck") || _args.ContainsKey("teamcheck") || _args.ContainsKey("workercheck") || _args.ContainsKey("theatre"))
             StartMatch(OptionsFromArgs());
@@ -87,7 +89,7 @@ public sealed partial class Main : Node
 
     /// <summary>Automated runs keep the window size they were given instead of the player's display settings.</summary>
     private bool IsTestRun => _args.ContainsKey("screenshot") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck")
-        || _args.ContainsKey("teamcheck") || _args.ContainsKey("gallery")
+        || _args.ContainsKey("teamcheck") || _args.ContainsKey("gallery") || _args.ContainsKey("nettest")
         // Godot consumes --resolution itself: it is not in OS.GetCmdlineArgs.
         || System.Environment.GetCommandLineArgs().Contains("--resolution");
 
@@ -108,12 +110,18 @@ public sealed partial class Main : Node
     private void ShowMenu()
     {
         Swap(null);
-        var page = _args.GetValueOrDefault("menu", "home") switch { "setup" => MainMenu.Page.Setup, "settings" => MainMenu.Page.Settings, _ => MainMenu.Page.Home };
+        var page = _args.GetValueOrDefault("menu", "home") switch
+        {
+            "setup" => MainMenu.Page.Setup, "settings" => MainMenu.Page.Settings, "multijoueur" or "multiplayer" => MainMenu.Page.Multiplayer, _ => MainMenu.Page.Home,
+        };
+        if (WantsNetLobby) page = MainMenu.Page.Multiplayer;
         var menu = new MainMenu { Name = "Menu", FirstPage = page, ApplyDisplay = !IsTestRun, RememberLast = !IsTestRun,
+            AutoHost = AutoHostArgs(), AutoJoin = TakeJoinArg(), PlayerName = _args.GetValueOrDefault("name"),
             InitialSeats = _args.ContainsKey("teams") || _args.ContainsKey("players") ? OptionsFromArgs().Seats : null,
             CanResume = !IsTestRun && System.IO.File.Exists(QuickSave.QuickPath) };
         menu.StartMatch += StartMatch;
         menu.Resume += () => LoadSave(QuickSave.QuickPath);
+        menu.StartNet += (launch, levels) => Callable.From(() => StartNetMatch(launch, levels)).CallDeferred();
         AddChild(menu);
         _current = menu;
         Audio.AudioManager.Instance?.Music.PlayMenu();

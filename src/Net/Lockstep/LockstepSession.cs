@@ -173,7 +173,7 @@ public sealed partial class LockstepSession
         if (sim.Tick != _nextTick) throw new InvalidOperationException($"Simulation at tick {sim.Tick}, session at {_nextTick}: only the session may step it.");
         Poll();
         // Stopping at victory keeps every machine on the same final tick, whatever batch of ticks Update was running.
-        if (HostLost || ReachedTickLimit || sim.IsOver) return false;
+        if (HostLost || _left || ReachedTickLimit || sim.IsOver) return false;
         ThinkBots(sim);
         SendLocalInputs();
         if (!_inputs.IsReady(_nextTick)) return false;

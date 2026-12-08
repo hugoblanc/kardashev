@@ -85,6 +85,27 @@ public sealed partial class LockstepSession
         _proxies[seat] = new Proxy(bots, players, _inputs.NextMissing(seat));
     }
 
+    /// <summary>
+    /// This machine quits the match on purpose: every peer is told why (a client then knows not to reconnect)
+    /// and the connections close. The session runs no tick afterwards.
+    /// </summary>
+    public void Leave(string reason)
+    {
+        if (_transport == null) return;
+        foreach (int peer in _seatByPeer.Keys.Concat(_newPeers.Keys).ToList())
+        {
+            _transport.Send(peer, MessageCodec.Encode(new RejectMessage(reason)));
+            _transport.Disconnect(peer);
+        }
+        _seatByPeer.Clear();
+        _newPeers.Clear();
+        HostLost = !IsHost;
+        _refused = true;
+        _left = true;
+    }
+
+    private bool _left;
+
     private void OnLateConnection(int peer)
     {
         if (!IsHost || _seatByPeer.ContainsKey(peer)) return;

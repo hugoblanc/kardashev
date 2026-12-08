@@ -28,7 +28,7 @@ public sealed partial class TeamCheck : Node
     }
 
     private Kardashev.Sim.Simulation Sim => _match.Sim;
-    private const int Me = MatchScene.LocalPlayer;
+    private static int Me => MatchScene.LocalPlayer;
 
     public override void _Ready()
     {
