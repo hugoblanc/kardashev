@@ -142,7 +142,7 @@ public sealed partial class SelfTest
         bool dockOffered = In.BuildDef == dock;
         In.CancelMode();
         Slot(Kardashev.Client.Ui.CommandGrid.SlotOf["farm"])?.OnUse(false);
-        Check(dockOffered && In.BuildDef < 0 && Hud.Buttons.Count(b => b.Slot >= 0 && b.Slot < Kardashev.Client.Ui.CommandGrid.OrdersRow) == 1 && Slot(0) != null,
+        Check(dockOffered && In.BuildDef < 0 && Hud.Buttons.Count(b => b.Slot >= 0 && b.Slot < Kardashev.Client.Ui.CommandGrid.OrdersRow) == OrbitBuildings() && Slot(0) != null,
               "orbite : le Cargo propose le Dock, sur la première touche, et aucun bâtiment de la Terre");
         In.CancelMode();
 
@@ -162,6 +162,10 @@ public sealed partial class SelfTest
         await Frames(2);
         await Petal(orbit);
     }
+
+    /// <summary>The Cargo's build buttons: the orbit's buildings that have a slot (the Dock, the First Petal of lot 6c).</summary>
+    private int OrbitBuildings() =>
+        Sim.Content.Buildings.All.Count(d => d.Theatre == Kardashev.Sim.Content.GameContent.OrbitTheatre && Kardashev.Client.Ui.CommandGrid.SlotOf.ContainsKey(d.Key));
 
     /// <summary>After a switch: the cut has faded and the camera has settled, so a capture shows the new map only.</summary>
     private async Task Settled()
