@@ -90,6 +90,25 @@ public class GroundUnitsTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Advancing_medic_whose_patient_is_healed_meanwhile_plans_a_new_path_to_its_destination()
+    {
+        var sim = Simulation.CreateSandbox();
+        var medic = sim.SandboxSpawnUnit(GameContent.MedicKey, 0, At(20, 30));
+        var soldier = sim.SandboxSpawnUnit("infantry", 0, At(20, 37));
+        soldier.Hp = 10;
+        sim.Step([Command.AttackMove(0, [medic.Id], At(45, 30))]);
+        sim.Run(Simulation.TicksPerSecond);
+        Assert.Equal(soldier.Id, medic.TargetId);
+
+        soldier.Hp = sim.UnitDef(soldier).Hp;
+        sim.Run(12);
+        Assert.Equal(0, medic.TargetId);
+        Assert.True(medic.Path.Count > 0 && medic.Path[^1].X >= 44, $"the medic heads for its destination, path ends at {(medic.Path.Count > 0 ? medic.Path[^1] : default)}");
+        sim.Run(Simulation.TicksPerSecond * 14);
+        Assert.True(medic.Position.X > Fix.FromInt(43), $"the medic reached its destination, at x = {medic.Position.X}");
+    }
+
+    [Fact]
     public void Medics_tip_an_even_infantry_fight()
     {
         var c = GameContent.CreateDefault();

@@ -206,10 +206,10 @@ internal sealed class SystemsModule
         return n;
     }
 
-    /// <summary>Issues a purchase and keeps its cost away from the modules that run after this one.</summary>
     private static bool GeniusWaitsForCredits(BotContext c) =>
         c.Sim.GeniusOf(c.Player) != null && !c.Me.GeniusHosted && c.Me.GeniusGauge >= Kardashev.Sim.Math.Fix.FromInt(c.Sim.Content.Rules.GeniusGaugeMax);
 
+    /// <summary>Issues a purchase and keeps its cost away from the modules that run after this one.</summary>
     private static void Buy(BotContext c, Command command, Cost cost)
     {
         c.Issue(command);

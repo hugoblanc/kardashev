@@ -19,21 +19,18 @@ public sealed partial class Simulation
         if (u.AttackCooldown == 0) HealNearby(u, def);
         if (u.Order is not (OrderKind.Idle or OrderKind.AttackMove or OrderKind.Patrol)) return false;
         var sight = Fix.FromInt(def.SightTiles);
+        int previous = u.TargetId;
         if ((Tick + u.Id) % AcquireIntervalTicks == 0)
             u.TargetId = (FindWounded(u, sight) ?? FindNearestEnemy(u, sight))?.Id ?? 0;
         var target = Get(u.TargetId);
-        if (target == null || !target.Alive || target.Theatre != u.Theatre)
-        {
-            u.TargetId = 0;
-            return u.Order == OrderKind.Idle;
-        }
+        if (target == null || !target.Alive || target.Theatre != u.Theatre || !AreEnemies(u.Owner, target.Owner) && !IsWounded(u, target))
+            return DropTarget(u, previous);
         if (AreEnemies(u.Owner, target.Owner))
         {
             // Holds back; resumes its walk on the next look around without an enemy in sight.
             if (u.Order != OrderKind.Idle) u.Path.Clear();
             return true;
         }
-        if (!IsWounded(u, target)) { u.TargetId = 0; return u.Order == OrderKind.Idle; }
         if (InRange(u, def.Radius, target, def.Range)) { u.Path.Clear(); return true; }
         if (u.RepathCooldown == 0 || u.Path.Count == 0)
         {
@@ -42,6 +39,18 @@ public sealed partial class Simulation
         }
         FollowPath(u, def, target.Position);
         return true;
+    }
+
+    /// <summary>
+    /// Nobody to tend or watch: an idle medic stands still, an advancing one goes back to its order. Its path may still
+    /// lead to the soldier it gave up, so the order plans a fresh one to its destination.
+    /// </summary>
+    private bool DropTarget(Entity u, int previous)
+    {
+        u.TargetId = 0;
+        if (u.Order == OrderKind.Idle) return true;
+        if (previous != 0) { u.Path.Clear(); u.RepathCooldown = 0; }
+        return false;
     }
 
     private void HealNearby(Entity u, UnitDef def)

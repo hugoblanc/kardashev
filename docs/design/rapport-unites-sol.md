@@ -11,9 +11,9 @@ Branche `worktree-agent-a68a0f3f85e1308a0`, commits locaux, rien de poussé.
   - l'Éclaireur (`recon`) ;
   - la Batterie antiaérienne (`antiair`).
 - Une seule mécanique nouvelle, le soin (`src/Sim/Simulation.Medics.cs`, champ `UnitDef.Heal`, événement `SimEventType.Healed` ajouté en fin d'énumération).
-- 16 tests de scénario dans `src/Sim.Tests/GroundUnitsTests.cs` :
+- 17 tests de scénario dans `src/Sim.Tests/GroundUnitsTests.cs` :
   - l'ordre du registre ;
-  - le soin (rythme, plafond, ni véhicules ni ouvriers, le plus blessé d'abord, marche vers un blessé, arrêt face à l'ennemi) ;
+  - le soin (rythme, plafond, ni véhicules ni ouvriers, le plus blessé d'abord, marche vers un blessé, arrêt face à l'ennemi, nouveau chemin vers sa destination quand son blessé est soigné en route) ;
   - neuf paires de contres à coût égal.
 - Banc de combat : combats mixtes (`CombatBench.Fight` à plusieurs types), matrice complète en tête de `--bench`, section « Infirmiers ».
 - Bots :
@@ -106,13 +106,23 @@ Le bot atteint 20 ouvriers en 5m00 (Normal) et 4m27 (Difficile), comme avant.
 ## Vérifications
 
 - `dotnet build` : aucun avertissement.
-- `dotnet test Kardashev.slnx` :
-  - Net : 63 tests sur 63 ;
-  - Sim : 386 tests verts sur 389, plus 2 ignorés, avant la correction du génie ; le seul échec était le test du prédateur ;
-  - les 51 tests des bots sont verts après la correction.
+- `dotnet test Kardashev.slnx` après la fusion de `main` : Net 81 sur 81, Sim 388 sur 390 (2 ignorés, qui l'étaient déjà).
 - `--selftest` en 1600x900 et en 1280x720 : tous les contrôles passent, dont les 11 nouveaux.
 - `--unitcheck` : les huit unités au sol tirent ou soignent, dont les quatre nouvelles.
 - Captures dans `_sessions/2026-12-07-rts-futuriste-mvp/captures/unites-*.png`.
+
+## Revue adverse
+
+Rapport complet : `_sessions/2026-12-07-rts-futuriste-mvp/revue-unites-sol.md`.
+
+- Corrigé, bloquant : 98 fichiers `.cs.uid` générés par Godot avaient été commités par erreur ; ils sont retirés de l'index.
+- Corrigé, important : un infirmier en attaque-déplacement qui abandonnait un blessé (mort, soigné par un autre) gardait le chemin vers lui, puis filait en ligne droite ; il replanifie maintenant vers sa destination, avec un test.
+- Corrigé, mineur : un commentaire mal placé dans `SystemsModule`, le nombre de tests de ce rapport.
+- Écartés pour l'instant, mineurs et notés ici :
+  - l'infirmier s'arrête aussi en vue d'un bâtiment ou d'un ouvrier ennemi, comme le dit la conception ;
+  - un clic droit sur un blessé ne lui donne pas la priorité ;
+  - si le bot veut un infirmier qu'il ne peut pas payer, la Base militaire attend ce tour-là ;
+  - la recherche de blessés se fait à chaque tick quand personne n'est à portée, acceptable aux effectifs actuels.
 
 ## Pour l'intégrateur
 
