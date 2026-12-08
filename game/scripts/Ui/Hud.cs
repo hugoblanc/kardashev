@@ -658,7 +658,7 @@ public sealed partial class Hud : Control
             foreach (var key in bdef.Trains)
             {
                 var u = _sim.Content.Units[key];
-                if (!CommandGrid.SlotOf.TryGetValue(u.Key, out int slot) || grid[slot] != null) continue;
+                if (!CommandGrid.SlotOf.TryGetValue(u.Key, out int slot) || grid[slot] != null || !_sim.HasDeliveryMap(u)) continue;
                 grid[slot] = new CommandButton(_icons.Get(u.Key, _player), "", slot, ShortCost(u.Cost), TrainTooltip(u, slot), shift => TrainFrom(buildings, u.Index, shift ? 5 : 1))
                 {
                     Blocker = () => !buildings.Any(b => b.IsComplete) ? "Bâtiment en construction" : buildings.All(b => b.ProductionQueue.Count >= Simulation.MaxQueue) ? "File pleine"

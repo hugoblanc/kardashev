@@ -42,6 +42,37 @@ public class BotSolarOpeningTests(ITestOutputHelper output)
         Assert.NotEmpty(c.Workers);
     }
 
+    /// <summary>
+    /// The "systeme" start stands a done Petal on each L1 slot: it opened the system and wins nothing, so no fleet
+    /// strikes it nor waits by it (PetalModule and OrbitModule.Fleet read PlayerState.PetalDone).
+    /// </summary>
+    [Theory]
+    [InlineData(BotLevel.Normal)]
+    [InlineData(BotLevel.Hard)]
+    public void A_bot_neither_strikes_nor_guards_a_petal_that_opened_the_system(BotLevel level)
+    {
+        var sim = SystemStart();
+        var petals = sim.Players.Select(p => sim.FindPetal(p.Index)!).ToList();
+        var bots = new[] { BotFactory.CreateBot(level, 0), BotFactory.CreateBot(level, 1) };
+        var commands = new List<Command>();
+        int fleetOrders = 0;
+        while (!sim.IsOver && sim.Tick < 6 * 60 * Simulation.TicksPerSecond)
+        {
+            commands.Clear();
+            foreach (var bot in bots) commands.AddRange(bot.Think(sim));
+            foreach (var c in commands)
+            {
+                if (c.Units.Length > 0 && sim.Get(c.Units[0]) is { } u && u.Theatre == petals[0].Theatre && sim.UnitDef(u).Damage > 0) fleetOrders++;
+                Assert.DoesNotContain(petals, p => c.TargetId == p.Id);
+                if (c.Type is CommandType.Move or CommandType.AttackMove)
+                    Assert.DoesNotContain(petals, p => Math.FixVec2.Distance(c.TargetPos, p.Position) < Math.Fix.FromInt(10));
+            }
+            sim.Step(commands);
+        }
+        output.WriteLine($"{level}: {fleetOrders} orders to orbital warships, tick {sim.Tick}");
+        Assert.True(fleetOrders > 0, "the bots command a fleet in orbit");
+    }
+
     [Theory]
     [InlineData(BotLevel.Easy)]
     [InlineData(BotLevel.Hard)]

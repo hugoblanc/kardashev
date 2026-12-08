@@ -167,6 +167,9 @@ public sealed partial class Simulation
         return null;
     }
 
+    /// <summary>Whether the match has the map this return lands on: the menus hide a return that could never be produced.</summary>
+    public bool HasDeliveryMap(UnitDef unit) => unit.Delivers == Delivery.None || DeliveryTheatre(unit) >= 0;
+
     private int DeliveryTheatre(UnitDef unit) => TheatreIndex(DeliveryOf(unit).Theatre);
 
     private bool IsTraining(int player, int unitDef)

@@ -132,12 +132,17 @@ public sealed partial class Hud
     /// <summary>Hover text of a return to another map: what it brings, where, and why it is refused now.</summary>
     private string DeliveryTooltip(UnitDef u, int slot)
     {
-        bool module = u.Delivers == Delivery.StationModule;
+        string arrival = u.Delivers switch
+        {
+            Delivery.StationModule or Delivery.ReturnShuttle => "Arrive dans votre zone de départ de l'orbite.",
+            Delivery.SwarmSeed => "Arrive dans votre secteur du système solaire : une Forge stellaire, deux Essaims de construction et un stock.",
+            _ => "Atterrit près de votre coin de départ sur Terre, ou au plus près s'il est occupé.",
+        };
         var sb = new System.Text.StringBuilder();
         sb.Append(u.Name).Append("   (touche ").Append(CommandGrid.Label(slot)).Append(")\n");
         if (Texts.Blurb.TryGetValue(u.Key, out var blurb)) sb.Append(blurb).Append('\n');
         sb.Append("Coût : ").Append(Texts.CostText(u.Cost)).Append("   Durée : ").Append(SystemsInfo.Seconds(u.TrainTicks)).Append('\n');
-        sb.Append(module ? "Arrive dans votre zone de départ de l'orbite." : "Atterrit près de votre coin de départ sur Terre, ou au plus près s'il est occupé.").Append('\n');
+        sb.Append(arrival).Append('\n');
         sb.Append("Une seule à la fois ; remboursé s'il n'y a plus de place à l'arrivée.");
         if (_sim.DeliveryBlocker(_player, u) is { } why) sb.Append("\nImpossible : ").Append(why);
         return sb.ToString();

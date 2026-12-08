@@ -82,7 +82,7 @@ public sealed partial class Simulation
     /// Sandbox only: adds the real solar system map (age 3) with its deposits, a complete Stellar Forge for each player
     /// in its start zone and <paramref name="swarms"/> Construction swarms beside it, and returns the map's index. Every
     /// player holds the system from then on; its age stays what it was (<see cref="SandboxCompletePetal"/> opens age 3).
-    /// Until lot 4 lets a match reach age 3, this is the only way into the system (plan-technique-age3.md, lot 3).
+    /// A real match opens the system with the First Petal (MatchSetup.MaxAge 3, or the "systeme" start).
     /// </summary>
     public int SandboxAddSolar(int swarms = 2)
     {

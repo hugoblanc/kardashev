@@ -285,7 +285,7 @@ internal static class MatchRunner
             if (p.PlanetaryDone)
             {
                 var petal = sim.FindPetal(p.Index);
-                string status = p.PetalActive ? $"décompte {Clock(sim.PetalTicksRemaining(p.Index) / Simulation.TicksPerSecond)}"
+                string status = p.PetalDone ? "achevé, système ouvert" : p.PetalActive ? $"décompte {Clock(sim.PetalTicksRemaining(p.Index) / Simulation.TicksPerSecond)}"
                     : petal != null ? $"chantier {petal.BuildProgress.ToIntFloor() * 100 / sim.BuildingDef(petal).BuildTicks}%" : sim.PetalBlocker(p.Index) ?? "prêt";
                 Console.WriteLine($"      pétale {status}");
             }
