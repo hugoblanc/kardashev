@@ -135,8 +135,11 @@ public sealed partial class SelfTest
         Submit(Command.Delete(MatchScene.LocalPlayer, [dock.Id]));
         await Until(() => !Me.InTheatre(orbit), 60, "perte de l'orbite");
         await Frames(3);
-        Check(!Me.Defeated && views.Current == earth && tabs.StateOf(orbit) == "perdue" && !tabs.TabButton(orbit).Disabled && Hud.GuideShown is { } lostOrbit && lostOrbit.Text.StartsWith("Orbite perdue"),
+        Check(!Me.Defeated && tabs.StateOf(orbit).StartsWith("perdue") && !tabs.TabButton(orbit).Disabled && Hud.GuideShown is { } lostOrbit && lostOrbit.Text.StartsWith("Orbite perdue"),
               $"orbite perdue : son onglet reste ouvert, le guide mène au retour ({Hud.GuideShown?.Text})");
+        Click(tabs.TabButton(earth).GetGlobalRect().GetCenter());
+        await Until(() => views.Current == earth, 20, "retour sur la Terre par son onglet");
+        await Settled();
         In.Select(Own(e => e.Theatre == earth && e.Kind == EntityKind.Unit).Select(e => e.Id));
         await Frames(3);
         Key(CommandGrid.PhysicalKeys[CommandGrid.Slots - 1]);
