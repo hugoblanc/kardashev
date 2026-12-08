@@ -10,7 +10,7 @@ using Kardashev.Sim.Math;
 namespace Kardashev.Sim.Tests;
 
 /// <summary>
-/// Age 1 reference matches: bot games recorded once (their commands and a state hash every
+/// Reference matches of ages 1 and 2: bot games recorded once (their commands and a state hash every
 /// <see cref="HashInterval"/> ticks), then replayed from the commands alone. A refactor of the
 /// simulation that changes nothing must reproduce every hash; the replay does not run the bots, so
 /// a change to the bots never breaks it, a change to the rules always does.
@@ -37,6 +37,9 @@ public class ReferenceReplayTests
             [(BotLevel.Hard, BotProfile.Balanced), (BotLevel.Hard, BotProfile.Predator), (BotLevel.Normal, BotProfile.Virtuous), (BotLevel.Basic, BotProfile.Balanced)], 16),
         new("1v1-militaire-seed5", new MatchSetup { Seed = 5, Scenario = "militaire", MapSize = MapSizes.Medium },
             [(BotLevel.Hard, BotProfile.Virtuous), (BotLevel.Normal, BotProfile.Predator)], 10),
+        // Age 2 guard: Petal victory at 23m09, after p1 loses the Earth, lands a Capsule (20m42) and loses it again.
+        new("1v1-orbite-seed5", new MatchSetup { Seed = 5, Scenario = "orbite", MaxAge = 2 },
+            [(BotLevel.Normal, BotProfile.Balanced), (BotLevel.Normal, BotProfile.Balanced)], 30),
     ];
 
     public static TheoryData<string> MatchNames()
@@ -51,7 +54,7 @@ public class ReferenceReplayTests
     public void Reference_match_replays_with_identical_hashes(string name)
     {
         var match = Matches.Single(m => m.Name == name);
-        var path = DataPath(name);
+        var path = DataPath(match);
         if (Environment.GetEnvironmentVariable("KARDASHEV_RECORD_REFERENCE") == "1") Record(match, path);
         Assert.True(File.Exists(path), $"missing reference {path}: record it with KARDASHEV_RECORD_REFERENCE=1");
 
@@ -149,6 +152,6 @@ public class ReferenceReplayTests
 
     private static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
 
-    private static string DataPath(string name, [CallerFilePath] string source = "") =>
-        Path.Combine(Path.GetDirectoryName(source)!, "Data", $"reference-age1-{name}.txt.gz");
+    private static string DataPath(ReferenceMatch match, [CallerFilePath] string source = "") =>
+        Path.Combine(Path.GetDirectoryName(source)!, "Data", $"reference-age{match.Setup.MaxAge}-{match.Name}.txt.gz");
 }
