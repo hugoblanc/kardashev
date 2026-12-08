@@ -10,8 +10,8 @@ namespace Kardashev.Headless;
 /// <summary>
 /// --perf: cost of one simulation tick in two worst cases, with the final state hash so that an
 /// optimisation can be checked to change nothing.
-/// 1. A real match of 4 Hard bots (free for all); with --max-age 2, 2 Hard bots (the orbit has two seats)
-///    from the --scenario start (orbite for the orbit from the first tick).
+/// 1. A real match of 4 Hard bots (free for all), from the --scenario start; with --max-age 2, the duel then
+///    8 Hard bots on the ring orbit (orbite opens the orbit from the first tick): the widest age 2 match.
 /// 2. A brawl: 4 armies at the population cap (120 each) spawned in the corners of a sandbox,
 ///    attack-moving to the centre.
 /// 3. Two full maps: the same kind of brawl on the Earth and a fleet battle around the globe in orbit, at the
@@ -21,10 +21,13 @@ internal static class PerfMode
 {
     public static void Run(ulong seed, int minutes)
     {
-        int seats = MatchRunner.MaxAge > MatchSetup.FirstAge ? 2 : 4;
-        Console.WriteLine($"== Match {seats} x Difficile, graine {seed}, {minutes} min (carte 96, âge max {MatchRunner.MaxAge}, départ {MatchRunner.Scenario})");
-        Match(seed, minutes, seats);
-        Console.WriteLine();
+        int[] seatCounts = MatchRunner.MaxAge > MatchSetup.FirstAge ? [2, 8] : [4];
+        foreach (int seats in seatCounts)
+        {
+            Console.WriteLine($"== Match {seats} x Difficile, graine {seed}, {minutes} min (carte {MapSizes.MinFor(seats)}, âge max {MatchRunner.MaxAge}, départ {MatchRunner.Scenario})");
+            Match(seed, minutes, seats);
+            Console.WriteLine();
+        }
         Console.WriteLine("== Mêlée : 4 armées de 120 de population (40 fantassins, 20 blindés, 20 drones) au centre d'une carte 96");
         Brawl(seed);
         Console.WriteLine();
@@ -36,14 +39,15 @@ internal static class PerfMode
     {
         var players = new List<PlayerSetup>();
         for (int p = 0; p < seats; p++) players.Add(new(p % 2 == 0 ? "usa" : "china", p));
-        var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = 96, Players = players, MaxAge = MatchRunner.MaxAge, Scenario = MatchRunner.Scenario });
+        var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = MapSizes.MinFor(seats), Players = players, MaxAge = MatchRunner.MaxAge, Scenario = MatchRunner.Scenario });
         var bots = new IBot[seats];
         for (int p = 0; p < seats; p++) bots[p] = MatchRunner.CreateBot("hard", p, seed);
         var times = new List<double>();
         var botTimes = new List<double>();
         var commands = new List<Command>();
         var sw = new Stopwatch();
-        int peakUnits = 0;
+        int peakUnits = 0, peakBudget = 0, overBudget = 0;
+        var spent = new int[seats];
         var slow = new List<(int Tick, double Ms, int Commands, int Searches, int Expanded)>();
         while (!sim.IsOver && sim.Tick < minutes * 60 * Simulation.TicksPerSecond)
         {
@@ -51,6 +55,11 @@ internal static class PerfMode
             sw.Restart();
             foreach (var bot in bots) commands.AddRange(bot.Think(sim));
             botTimes.Add(sw.Elapsed.TotalMilliseconds);
+            // What each bot spends of Simulation.CommandBudgetPerTick: beyond it, its orders are dropped.
+            System.Array.Clear(spent);
+            foreach (var cmd in commands) spent[cmd.Player] += 1 + cmd.Units.Length;
+            peakBudget = Math.Max(peakBudget, spent.Max());
+            overBudget += spent.Count(s => s > Simulation.CommandBudgetPerTick);
             var before = sim.PathStats;
             sw.Restart();
             sim.Step(commands);
@@ -63,6 +72,7 @@ internal static class PerfMode
         Report("simulation", times);
         Report($"{seats} bots", botTimes);
         Console.WriteLine($"   A* : {sim.PathStats.Searches} recherches, {sim.PathStats.Expanded / Math.Max(1, sim.PathStats.Searches)} cases explorées en moyenne");
+        Console.WriteLine($"   budget d'ordres : pic {peakBudget} points par bot et par tick (plafond {Simulation.CommandBudgetPerTick}), dépassé {overBudget} fois");
         foreach (var t in slow.OrderByDescending(t => t.Ms).Take(8))
             Console.WriteLine($"   tick lent {t.Tick}: {t.Ms:0.0} ms, {t.Commands} ordres, {t.Searches} recherches A*, {t.Expanded} cases explorées");
         Console.WriteLine($"   fin à {MatchRunner.Clock(sim.Tick / Simulation.TicksPerSecond)}, unités au pic (relevé par minute) {peakUnits}, " +

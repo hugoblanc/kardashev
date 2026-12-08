@@ -22,7 +22,7 @@ public sealed partial class Simulation
         bool theatres = _theatres.Count > 1;
         foreach (var p in _players)
         {
-            HashPlayer(ref h, p, theatres ? Content.Techs.Count : Age1Techs());
+            HashPlayer(ref h, p, Content, ageCap: theatres ? int.MaxValue : MatchSetup.FirstAge);
             if (theatres)
             {
                 h.Add(p.EnteredTheatres); h.Add(p.PlanetaryDone);
@@ -47,19 +47,11 @@ public sealed partial class Simulation
         return h.Value;
     }
 
-    /// <summary>
-    /// Technologies of age 1, the only ones in the hash of an age 1 match: the age 2 ones (appended after them in the
-    /// content) stay unresearched there, and leaving them out keeps the hash the reference replays recorded.
-    /// </summary>
-    private int Age1Techs()
-    {
-        int n = 0;
-        while (n < Content.Techs.Count && Content.Techs[n].Age == 1) n++;
-        return n;
-    }
-
-    /// <param name="techs">How many technologies, from the first, go in the hash.</param>
-    private static void HashPlayer(ref StateHasher h, PlayerState p, int techs)
+    /// <param name="ageCap">
+    /// Technologies of a later age stay out: an age 1 match never researches the age 2 ones, and leaving them out keeps
+    /// the hash the age 1 reference replays recorded, wherever a new technology is added in the content.
+    /// </param>
+    private static void HashPlayer(ref StateHasher h, PlayerState p, Content.GameContent content, int ageCap)
     {
         h.Add(p.Food); h.Add(p.Materials); h.Add(p.Credits);
         h.Add(p.Cohesion); h.Add(p.CohesionTarget); h.Add(p.Rioting); h.Add(p.Defeated);
@@ -67,7 +59,8 @@ public sealed partial class Simulation
         h.Add(p.GeniusGauge); h.Add(p.GeniusHosted); h.Add(p.GeniusHostedTick); h.Add(p.GeniusReadyAnnounced);
         h.Add(p.Launches); h.Add(p.EmittedNanoDeg);
         h.Add((int)p.PlanetaryPath); h.Add(p.PlanetarySpaceportId); h.Add(p.PlanetaryTicksDone);
-        for (int t = 0; t < techs; t++) h.Add(p.TechTicks[t]);
+        foreach (var tech in content.Techs.All)
+            if (tech.Age <= ageCap) h.Add(p.TechTicks[tech.Index]);
         foreach (int o in p.DecreeOptions) h.Add(o);
         foreach (int t in p.DecreeTicks) h.Add(t);
     }
