@@ -52,7 +52,7 @@ public static class SolarMapGenerator
     /// <summary>
     /// The Segment slots of one seat, in its own frame: a row at each distance from the Sun (tenths of a tile), and
     /// along it each slot's offset from the seat's axis (tenths of a tile, positive toward its Great Beam). Rows three
-    /// tiles apart, slots three tiles apart along them: neighbours may touch but never overlap, and the outer rows
+    /// and a half tiles apart, slots three tiles apart along them: neighbours may touch but never overlap, and the outer rows
     /// step away from the Great Beam's edge so that it fits beside them at eight players with a free lane between arcs.
     /// </summary>
     private static readonly (int Radius, int[] Offsets)[] SegmentRows =

@@ -127,7 +127,7 @@ public class SolarTheatreTests
     {
         var (sim, _) = Solar(swarms: 0);
         sim.Run(Minutes(5));
-        Assert.True(sim.Players[0].Flux >= Fix.FromInt(150), $"{sim.Players[0].Flux} Flux after five minutes");
+        Assert.Equal(Fix.FromInt(150), sim.Players[0].Flux);
 
         var forge = sim.Content.Buildings[GameContent.StellarForgeKey];
         sim.Players[0].ModifierTotals[(int)Stat.FluxYield] = 20;

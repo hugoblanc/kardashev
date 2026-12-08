@@ -40,7 +40,7 @@ Rien ne tourne : les planètes sont des obstacles et des gisements fixes, les or
 | Planète rocheuse contestée | 56 (rayon 3), une dans chaque écart entre deux secteurs voisins | Gisements riches de Matériaux avancés ; la première dispute de la carte |
 | Ceinture d'astéroïdes | Anneau 70 à 80, gisements à 75 | Nombreux petits gisements de Matériaux avancés, répartis à égalité entre les secteurs : trois groupes de trois devant chaque secteur |
 | Géante gazeuse et ses lunes | Centre à 95, rayon 7, deux lunes à 10 cases de son centre, une du côté de chaque voisin ; une dans chaque écart entre deux secteurs voisins | Gisements d'Hélium-3 (écopage), loin et exposés : la dispute de milieu de partie ; rien au-delà de 105 cases du centre, à au moins 15 cases du bord du plateau |
-| Emplacement du Grand Faisceau | Sur l'anneau de captage (rayon 29), un par joueur (4 x 4 cases), au bord de son arc tourné vers le voisin ennemi | Là où se bâtit la merveille (section 6), à portée d'un ennemi, pas d'un allié |
+| Emplacement du Grand Faisceau | Sur l'anneau de captage (rayon 29), un par joueur (4 x 4 cases), au bord de son arc tourné vers le voisin ennemi ; un joueur entouré de deux alliés (au milieu de son équipe en 3v3 ou 4v4) n'a pas de voisin ennemi : son emplacement est au bord tourné vers le voisin suivant, à confirmer par Hugo avec la question 3 | Là où se bâtit la merveille (section 6), à portée d'un ennemi, pas d'un allié |
 | Terre | Sur l'orbite terrestre (rayon 44), décor | Ni obstacle ni gisement ; on change de carte par F6 et les onglets, comme à l'âge 2 (le raccord par double-clic de la maquette n'est pas dans le MVP) |
 
 ### 1.2 Symétrie et nombre de joueurs
@@ -50,7 +50,7 @@ Rien ne tourne : les planètes sont des obstacles et des gisements fixes, les or
   Chaque Grand Faisceau est au bord de l'arc qui suit dans le sens horaire : celui du nord à l'est, celui du sud à l'ouest, de part et d'autre du Soleil et non collés comme dans la maquette.
   Le duel est l'anneau à deux joueurs : un seul générateur de 2 à 8.
 - **De 3 à 8 joueurs** : un anneau symétrique par rotation, comme l'orbite de l'âge 2 (`OrbitMapGenerator.GenerateRing`).
-  Chaque joueur a son arc de l'anneau de captage et son secteur ; chaque écart entre deux secteurs voisins porte une planète rocheuse (rayon 50 à 62) et une géante gazeuse (rayon 95), nommées dans l'ordre (Mercure, Mars, Cérès, Vénus pour les rocheuses ; Jupiter, Saturne, Uranus, Neptune pour les géantes).
+  Chaque joueur a son arc de l'anneau de captage et son secteur ; chaque écart entre deux secteurs voisins porte une planète rocheuse (à 56 cases du Soleil) et une géante gazeuse (rayon 95), nommées dans l'ordre (Mercure, Mars, Cérès, Vénus pour les rocheuses ; Jupiter, Saturne, Uranus, Neptune pour les géantes).
   Une alternance d'un seul type par écart casserait la symétrie avec un nombre impair de joueurs : à 3, un joueur aurait deux rocheuses et aucun Hélium-3 proche.
   Les alliés sont dans des secteurs voisins, comme sur Terre et en orbite ; en 2v2, l'écart entre deux alliés n'est donc pas disputé, seuls les écarts face aux ennemis le sont.
 - La Terre ne donne rien et ne bloque rien : elle est un repère et une porte, pas une position, et ne casse donc pas la symétrie.

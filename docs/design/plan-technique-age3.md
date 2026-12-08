@@ -83,7 +83,7 @@ Le reste du socle est déjà générique : `EnteredTheatres` est un masque de bi
 
 ### 3.1 Le théâtre `solar`
 
-- `TheatreDef` : clé `solar`, nom « Système solaire », âge 3, ancre `stellar_forge`, budget du chercheur de chemin à mesurer (l'orbite a demandé 22 000 pour contourner un globe de rayon 20 ; le Soleil a un rayon de 12, les géantes de 6 à 8, sur 240 x 240 cases), `BlockedGoalRings` au-delà du rayon du Soleil, pas de débris dans le MVP.
+- `TheatreDef` : clé `solar`, nom « Système solaire », âge 3, ancre `stellar_forge`, budget du chercheur de chemin de 22 000 comme l'orbite (mesuré au lot 3 : 13 100 au pire d'un coin à l'autre ; Soleil de rayon 12, géantes de rayon 7, sur 240 x 240 cases), `BlockedGoalRings` au-delà du rayon du Soleil, pas de débris dans le MVP.
 - `SolarMapGenerator` (`src/Sim/World/SolarMapGenerator.cs`, nouveau) : sans hasard, entiers et `FixTrig` seulement, comme `OrbitMapGenerator`.
   `Generate(teams)` rend un anneau symétrique par rotation de 2 à 8 joueurs, le duel étant le demi-tour exact, case pour case (décision d'Hugo du 8 décembre), avec les zones de départ réservées, les 20 emplacements de Segment de chaque siège (`SiteKind.SwarmSegment`, `Seat` renseigné), l'emplacement du Grand Faisceau de chaque joueur (`SiteKind.GreatBeam`, du côté du voisin ennemi), les gisements (ceinture, une planète rocheuse et une géante gazeuse par écart entre voisins) et `Hub` au centre du Soleil.
 - Coordonnées : 240 cases au plus, loin de la limite de `FixVec2.Distance` (46 340 unités, `rapport-maquette-espace.md`) ; aucune planète ni lune à moins de 8 cases du bord, sur les axes compris (design, section 1.1).

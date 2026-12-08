@@ -116,7 +116,7 @@ public class SolarMapTests
     /// Each seat sees the same board from its Forge: as far from the Sun, from its own slots and Great Beam, from the
     /// nearest rocky planet and gas giant, and from its nearest deposits of each kind. A turn by other than a quarter
     /// lands between tiles, and both ends of a distance are rounded to a tile (up to half a tile on each axis): distances
-    /// match to two tiles, a second of a Construction swarm.
+    /// match to two tiles, half a second of a Construction swarm.
     /// </summary>
     [Theory]
     [MemberData(nameof(Seatings))]
@@ -183,25 +183,38 @@ public class SolarMapTests
         Assert.True(FixVec2.Distance(beam0, beam1) > Fix.FromInt(50), $"beams at {beam0} and {beam1}");
     }
 
-    /// <summary>In 2v2 each Great Beam faces the enemy neighbour, never the ally (design, section 6.2).</summary>
+    /// <summary>
+    /// Each Great Beam faces an enemy neighbour when the seat has one, never an ally then (design, section 6.2). A seat
+    /// between two allies (the middle of a team of three or four) has no enemy beside it: its Beam then faces an ally,
+    /// the fallback the design leaves to Hugo with its question 3.
+    /// </summary>
     [Theory]
+    [InlineData(new[] { 0, 1 })]
     [InlineData(new[] { 0, 1, 0, 1 })]
+    [InlineData(new[] { 0, 1, 2 })]
     [InlineData(new[] { 0, 0, 1, 1, 2, 2, 3, 3 })]
-    public void Each_great_beam_faces_an_enemy_neighbour(int[] teams)
+    [InlineData(new[] { 0, 0, 0, 1, 1, 1 })]
+    [InlineData(new[] { 0, 0, 0, 0, 1, 1, 1, 1 })]
+    public void Each_great_beam_faces_an_enemy_neighbour_when_the_seat_has_one(int[] teams)
     {
         var layout = SolarMapGenerator.Generate(teams);
-        for (int p = 0; p < teams.Length; p++)
+        int n = teams.Length, checkedSeats = 0;
+        for (int p = 0; p < n; p++)
         {
+            var neighbours = Enumerable.Range(0, n).Where(q => q != p).OrderBy(q => FixVec2.Distance(Forge(layout, p), Forge(layout, q))).Take(System.Math.Min(2, n - 1));
+            if (neighbours.All(q => teams[q] == teams[p])) continue;
             var beam = CentreOf(SitesOf(layout, SiteKind.GreatBeam, p).Single());
-            var nearest = Enumerable.Range(0, teams.Length).Where(q => q != p).MinBy(q => FixVec2.Distance(beam, Forge(layout, q)));
+            var nearest = Enumerable.Range(0, n).Where(q => q != p).MinBy(q => FixVec2.Distance(beam, Forge(layout, q)));
             Assert.NotEqual(teams[p], teams[nearest]);
+            checkedSeats++;
         }
+        Assert.True(checkedSeats >= n / 2, $"{checkedSeats} seats with an enemy neighbour");
     }
 
     /// <summary>
     /// The place test of the plan: at eight players, every seat's 20 Segments stand on its slots and its Great Beam slot
-    /// stays free, and the ring keeps free lanes: every Forge reaches every other one and the lane round the Sun, and
-    /// every Segment keeps a free tile beside it that its builders reach.
+    /// stays free, and the ring keeps free lanes: every Forge reaches every other one and the lane round the Sun, every
+    /// Segment keeps a free tile beside it that its builders reach, and each gap between two arcs crosses the ring by itself.
     /// </summary>
     [Theory]
     [InlineData(new[] { 0, 1, 2, 3, 4, 5, 6, 7 })]
@@ -225,6 +238,25 @@ public class SolarMapTests
         foreach (var (x, y) in new[] { (c, c - lane - 1), (c + lane, c), (c, c + lane), (c - lane - 1, c) })
             Assert.True(reached[x, y], $"the lane round the Sun is cut at {x},{y}");
         Assert.All(layout.Sites, s => Assert.True(Beside(s).Any(t => reached[t.X, t.Y]), $"{s.Kind} of seat {s.Seat} at {s.TileX},{s.TileY} walled in"));
+
+        // Every gap between two arcs is a lane across the ring on its own: from outside the ring to the lane round
+        // the Sun without leaving the sector around that gap (half an arc on each side).
+        int n = teams.Length;
+        for (int gap = 0; gap < n; gap++)
+        {
+            double angle = (270 + (2 * gap + 1) * 180.0 / n) * System.Math.PI / 180, half = System.Math.PI / n;
+            (int X, int Y) At(double r) => ((int)System.Math.Floor(c + r * System.Math.Cos(angle)), (int)System.Math.Floor(c + r * System.Math.Sin(angle)));
+            bool InSector(int x, int y)
+            {
+                double dx = x + 0.5 - c, dy = y + 0.5 - c, d = System.Math.Atan2(dy, dx) - angle;
+                d = System.Math.IEEERemainder(d, 2 * System.Math.PI);
+                return System.Math.Abs(d) <= half && dx * dx + dy * dy <= 36 * 36;
+            }
+            var outside = At(35);
+            var sector = Flood(map, blocked, outside.X, outside.Y, InSector);
+            var inner = At(SolarMapGenerator.SunRadius + 2);
+            Assert.True(sector[inner.X, inner.Y], $"gap {gap}: no lane across the ring from {outside} to {inner}");
+        }
     }
 
     private static IEnumerable<(int X, int Y)> Beside(TheatreSite s)
@@ -239,7 +271,7 @@ public class SolarMapTests
     }
 
     /// <summary>Open tiles reached from (x, y) by the four straight steps, the strictest way through a gap.</summary>
-    private static bool[,] Flood(Map map, bool[,] blocked, int x, int y)
+    private static bool[,] Flood(Map map, bool[,] blocked, int x, int y, System.Func<int, int, bool>? within = null)
     {
         var reached = new bool[map.Width, map.Height];
         var queue = new Queue<(int X, int Y)>();
@@ -250,7 +282,7 @@ public class SolarMapTests
             var (cx, cy) = queue.Dequeue();
             foreach (var (nx, ny) in new[] { (cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1) })
             {
-                if (!map.IsWalkable(nx, ny) || blocked[nx, ny] || reached[nx, ny]) continue;
+                if (!map.IsWalkable(nx, ny) || blocked[nx, ny] || reached[nx, ny] || within?.Invoke(nx, ny) == false) continue;
                 reached[nx, ny] = true;
                 queue.Enqueue((nx, ny));
             }
