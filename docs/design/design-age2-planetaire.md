@@ -1,55 +1,132 @@
 # Âge 2 - « Civilisation planétaire » (Kardashev type I, ~2050-2300)
 
-Document de game design, version 1, 7 décembre 2026.
-Hypothèses de calage, à aligner avec le designer de l'âge 1 :
-- L'âge 1 a 5 ressources : Nourriture, Matériaux, Énergie, Crédits (argent), Données.
-- L'âge 1 a un indicateur éthique par joueur, appelé ici **Indice de Bien Commun (IBC)**, de -100 (prédateur) à +100 (vertueux).
-- L'âge 1 a une jauge mondiale partagée, appelée ici **Biosphère**, de 0 à 100 (santé du climat et du vivant), qui arrive dégradée (~55) au début de l'âge 2.
-- Un ouvrier de l'âge 1 collecte environ 1 unité par seconde ; tous les chiffres ci-dessous sont en ces unités et sont à recaler en playtest.
+Document de game design, version 2, 8 décembre 2026 (version 1 du 7 décembre).
+La version 2 applique la décision d'Hugo du 7 décembre : chaque âge est un plateau RTS vu du dessus, et les cartes des âges précédents restent jouables (`GDD.md`, section 4).
+L'âge 2 se joue donc sur deux cartes à la fois : la Terre de l'âge 1, qui continue, et l'orbite terrestre, la nouvelle carte de l'âge.
+La couche orbitale de la version 1, affichée par un bouton au-dessus de la carte terrestre avec six orbites où les unités tournaient seules, est remplacée par cette deuxième carte (sections 0 et 3).
+L'implémentation est décrite dans `plan-technique-age2.md`.
+
+Noms des jauges : la version 1 supposait un Indice de Bien Commun (IBC, de -100 à +100) et une Biosphère (de 0 à 100) ; le jeu a la Cohésion (de 0 à 100, départ 60) et le Climat (en °C, partagé), voir l'arbitrage 1 du GDD.
+Dans les sections 4 à 7, lire « IBC » comme la Cohésion (un point d'IBC vaut environ un demi-point de Cohésion) et « Biosphère » comme le Climat lu à l'envers (perdre de la Biosphère, c'est réchauffer).
+Ces chiffres seront recalés à l'implémentation ; les sections 0 à 3, 8 et 9, réécrites, utilisent déjà les noms du jeu.
+Les Données n'existent pas dans le jeu : le Calcul part de zéro à l'âge 2.
 
 Fantasme de l'âge : on n'a plus faim d'énergie, on a le problème inverse.
 La question n'est plus « comment produire » mais « que fait-on de la puissance » : réparer la planète, la saccager plus vite, ou la quitter.
 
 ---
 
-## 1. Ressources (5 au total)
+## 0. Deux cartes en même temps
 
-| Ressource | Statut | Comment on l'obtient | À quoi elle sert |
-| --- | --- | --- | --- |
-| **Énergie** | Transformée | Centrales à fusion, solaire orbital ; quasi illimitée | Tout ; mais chaque tranche de 100 Énergie/min produite ajoute +1 de Charge thermique |
-| **Charge thermique** | Nouvelle (contrainte) | Produite automatiquement par l'activité | Au-delà de 50, -1 Biosphère/min par tranche de 10 ; se réduit avec radiateurs orbitaux, forêts, géo-ingénierie |
-| **Calcul** | Remplace Données | Datacités, conversion 1:1 des Données restantes au passage d'âge | Recherche, pilotage des unités autonomes, croissance de l'IA (section 7) |
-| **Masse orbitale** | Nouvelle | Pas de tir (lent, cher) puis Ascenseur spatial (rapide, bon marché) | Construire et ravitailler la couche orbitale, condition de passage au type II |
-| **Matériaux avancés** | Transforme Matériaux | Nanofabriques (Matériaux + Énergie), astéroïdes, recyclage | Unités et bâtiments de l'âge 2 |
+### La Terre, carte de l'âge 1, continue
 
-Nourriture et Crédits restent, mais deviennent secondaires : l'agriculture se fait surtout dans des bâtiments, et les Crédits servent au commerce et à la diplomatie avec l'IA adverse.
+- Même carte de 96 x 96 cases, même base, même adversaire.
+  On y redescend à tout moment, par l'onglet « Terre » en haut à droite ou par un double-clic sur sa région, marquée sur le globe de la carte orbitale.
+- L'économie de base y tourne toujours : Nourriture, Matériaux, Crédits.
+  La plupart des bâtiments de l'âge 2 s'y construisent (centrales, centres de calcul, fermes verticales, nanofabriques, stations climatiques, réserves), par les Ingénieurs.
+- C'est la porte de l'orbite : le Centre spatial, le Pas de tir et l'ascenseur spatial Fil d'Horizon sont au sol et envoient la masse vers l'orbite.
+- Les unités terrestres de l'âge 2 (section 3) s'y battent ; un adversaire resté à l'âge 1 continue d'y attaquer avec son armée de l'âge 1.
+- Le Climat y frappe comme à l'âge 1 (canicules, inondations, sécheresses), et la Charge thermique de l'âge 2 l'aggrave.
 
-La Charge thermique est la signature de l'âge : maîtriser 100 % de l'énergie de la Terre, c'est aussi en devenir le thermostat.
+### L'orbite terrestre, carte de l'âge 2
+
+Plateau d'environ 220 x 200 unités, vu du dessus avec la caméra RTS du jeu (captures `captures/espace-plateau-07-2-orbite-terrestre.png` et `captures/espace-plateau-08-2-cargos-vers-la-lune.png`).
+
+| Zone | Où | Rôle |
+| --- | --- | --- |
+| Globe | À l'ouest du plateau, en relief, infranchissable | La Terre vue d'en haut ; la région de chaque joueur y est marquée, un double-clic sur la sienne fait redescendre |
+| Orbite basse | Anneau serré autour du globe | Docks orbitaux (bases de départ), Constellations ; c'est là que les débris s'accumulent le plus vite |
+| Orbite moyenne | Anneau intermédiaire | Lieu de passage, plateformes de défense |
+| Orbite géostationnaire | Anneau extérieur, 8 emplacements marqués | Centrales solaires orbitales ; les emplacements sont limités et disputés |
+| Lune | À l'est | Champs de régolithe à hélium-3, Base lunaire |
+| Point de Lagrange L1 | Entre la Terre et la Lune, sur l'axe | Trois emplacements disputés : le Pare-soleil au centre, un chantier du Premier Pétale de chaque côté |
+| Astéroïdes proches | Dans les coins du plateau | Petits gisements de Matériaux avancés |
+
+Symétrie pour deux joueurs : l'axe Terre-Lune partage la carte en deux moitiés miroir.
+Chaque joueur a son Dock dans l'orbite basse de son côté, au-dessus de sa région terrestre ; la Lune a un champ de régolithe tourné vers chaque joueur et un champ plus riche sur sa face cachée, au bout de l'axe.
+Cela s'écarte de la maquette, où la base lunaire appartenait au joueur dès le départ : à deux, la Lune doit être neutre au départ.
+
+Rien ne tourne seul sur la carte : comme les planètes de l'âge 3 dans la maquette, les orbites sont immobiles, parce qu'une carte qui bouge se joue mal (choix repris de Sins of a Solar Empire).
+Une orbite est une zone : y être donne un effet (emplacement, vision, exposition aux débris), pas une trajectoire imposée.
+Les vaisseaux vont où on les envoie, en ligne droite, en contournant le globe et la Lune.
+
+### Entrer sur l'orbite
+
+- Le Projet planétaire achevé ouvre la carte au joueur : un Dock orbital apparaît dans son orbite basse avec deux Cargos et 200 Masse orbitale.
+  Dans une partie limitée à l'âge 1, le Projet reste une victoire (GDD, arbitrage 17).
+- Le Dock orbital est l'ancre du joueur sur cette carte : le perdre détruit tout ce qu'il a en orbite, comme perdre le Centre de gouvernement détruit tout ce qu'il a sur Terre.
+  Il peut revenir en lançant un Module de station depuis un Pas de tir (V2, cher et long), qui se déploie en Dock dans l'orbite basse de son côté.
+- Un joueur est éliminé quand il a perdu ses ancres sur toutes les cartes qu'il occupe ; tant qu'il tient la Terre ou l'orbite, il joue.
+- L'adversaire qui n'a pas achevé son Projet n'est pas sur la carte orbitale, et rien ne peut l'y atteindre.
+  Le premier arrivé a l'orbite pour lui quelques minutes : c'est la récompense de la course, à surveiller en playtest (si l'avance devient décisive, le retardataire reçoit plus de Masse orbitale en arrivant).
+
+### Ce qui passe d'une carte à l'autre
+
+| Flux | Sens | Comment |
+| --- | --- | --- |
+| Masse orbitale | Terre vers orbite | Le Pas de tir (lent) puis le Fil d'Horizon (six fois plus) convertissent des Matériaux avancés en Masse orbitale, qui ne se dépense qu'en orbite |
+| Satellites | Terre vers orbite | Le « Lancement de satellite » du Centre spatial pose désormais une Constellation dans l'orbite basse du joueur, s'il y a un Dock |
+| Hélium-3 | Orbite vers Terre | Les Cargos le ramènent au Dock ou à la Base lunaire ; les Étoiles captives au sol le brûlent, et sans lui elles tournent à moitié |
+| Énergie solaire orbitale | Orbite vers Terre | Une Centrale solaire orbitale alimente le réseau orbital, ou le réseau terrestre avec la technologie Faisceau d'énergie |
+| Vision | Orbite vers Terre | Chaque Constellation révèle un sixième de la carte terrestre |
+| Frappe orbitale | Orbite vers Terre | La Lance orbitale frappe un point de la carte terrestre (V2) |
+| Climat | Les deux | La Charge thermique au sol le réchauffe, le Pare-soleil à L1 le refroidit pour tout le monde |
+
+Dans le MVP de l'âge 2, les unités terrestres ne montent pas en orbite et les vaisseaux ne descendent pas au sol ; le débarquement depuis l'orbite (Atterrisseur) est en V2.
+Les deux seuls passages d'entités d'une carte à l'autre sont le Dock posé par le Projet planétaire et la Constellation lancée depuis la Terre ; les autres liens passent par le stock national et l'état commun.
 
 ---
 
-## 2. Bâtiments et merveilles (10)
+## 1. Ressources
 
-| Bâtiment | Coût | Temps | Effet |
+Les stocks sont nationaux : une seule trésorerie pour les deux cartes (GDD, arbitrage 18).
+Le HUD n'affiche que les ressources qui ont un sens sur la carte affichée, comme dans la maquette (Énergie orbitale, Matériaux recyclés, Hélium-3 en orbite).
+
+| Ressource | Carte | Comment on l'obtient | À quoi elle sert |
 | --- | --- | --- | --- |
-| **Étoile captive** (centrale à fusion) | 600 Mat. av. + 300 Crédits | 90 s | +400 Énergie/min, +4 Charge thermique ; explose en zone irradiée si détruite (-5 Biosphère) |
-| **Datacité** (centre de calcul) | 400 Mat. av. + 200 Énergie/min d'entretien | 60 s | +60 Calcul/min ; refroidissement par eau : -1 Biosphère/5 min si sur littoral sans tech « Calcul réversible » |
-| **Arcologie nourricière** (ferme verticale) | 300 Mat. av. | 45 s | +120 Nourriture/min sur 1 case, sans occupation de sol ; libère des cases pour la Réserve |
-| **Nanofabrique** | 500 Mat. av. | 60 s | Convertit 2 Matériaux + 1 Énergie en 1 Matériau avancé ; variante « recyclage » sans Matériaux bruts si tech Économie circulaire |
-| **Pas de tir réutilisable** | 400 Mat. av. + 400 Crédits | 75 s | +5 Masse orbitale/min ; permet d'envoyer des unités orbitales |
-| **Station climatique** | 350 Mat. av. | 50 s | Capture carbone : +1 Biosphère/5 min ; avec tech Aérosols, -15 Charge thermique instantanée (section 4) |
-| **Réserve de réensauvagement** | Gratuite, mais occupe 9 cases constructibles | 30 s | +1 Biosphère/3 min, +5 IBC une fois, +10 % Nourriture des fermes voisines (pollinisation) ; irréversible sans -20 IBC |
-| **Bouclier de ciel** (défense) | 450 Mat. av. + 100 Énergie/min | 60 s | Laser sol-espace, rayon 12 cases, abat satellites et missiles hypersoniques |
-| Merveille **Fil d'Horizon** (ascenseur spatial) | 4000 Mat. av. + 2000 Énergie + 1000 Calcul | 8 min | Masse orbitale x6, coût des unités orbitales -40 % ; se construit sur une case équatoriale, cible stratégique pour l'IA adverse |
-| Merveille **Arche des vivants** (banque génétique mondiale) | 3000 Mat. av. + 1500 Calcul | 6 min | Plafonne la perte de Biosphère à -1/min pour tous les joueurs, +25 IBC, et permet de « restaurer » une espèce (événement +5 Biosphère) une fois par 10 min |
+| **Énergie** (MW) | Un réseau par carte | Étoiles captives au sol, Centrales solaires orbitales | Tout ; chaque tranche de 100 MW produits au sol ajoute de la Charge thermique |
+| **Charge thermique** | Terre | Produite automatiquement par l'activité au sol | Réchauffe le Climat partagé ; se réduit avec radiateurs, forêts, géo-ingénierie, ou en produisant en orbite |
+| **Calcul** | Terre | Datacités | Recherche, pilotage des unités autonomes, croissance de l'IA (section 7) |
+| **Matériaux avancés** | Les deux | Nanofabriques au sol (Matériaux + Énergie), astéroïdes et débris recyclés en orbite | Unités et bâtiments de l'âge 2 |
+| **Masse orbitale** | Produite sur Terre, dépensée en orbite | Pas de tir, puis Fil d'Horizon | Tout ce qui se construit en orbite ; condition de passage au type II |
+| **Hélium-3** | Récolté en orbite, brûlé sur Terre | Régolithe lunaire, par les Cargos | Combustible des Étoiles captives |
 
-Choix de carte : la merveille climatique profite à tout le monde, y compris à l'adversaire ; c'est voulu, c'est le coût de la vertu.
+Nourriture, Matériaux et Crédits restent sur Terre, mais deviennent secondaires : l'agriculture se fait surtout dans des bâtiments, et les Crédits servent au commerce et à la diplomatie avec l'IA adverse.
+
+La Charge thermique est la signature de l'âge : maîtriser 100 % de l'énergie de la Terre, c'est aussi en devenir le thermostat.
+La deuxième carte en est la soupape : ce qui produit en orbite ne chauffe pas la Terre.
+
+---
+
+## 2. Bâtiments et merveilles
+
+| Bâtiment | Carte | Coût | Temps | Effet |
+| --- | --- | --- | --- | --- |
+| **Étoile captive** (centrale à fusion) | Terre | 600 Mat. av. + 300 Crédits | 90 s | +400 MW au sol et de la Charge thermique ; brûle 1 Hélium-3 toutes les 10 s, et produit moitié moins sans ; explose en zone irradiée si détruite |
+| **Datacité** (centre de calcul) | Terre | 400 Mat. av. + 200 MW d'entretien | 60 s | +60 Calcul/min ; refroidissement par eau : réchauffe le Climat si elle est sur le littoral sans la technologie Calcul réversible |
+| **Arcologie nourricière** (ferme verticale) | Terre | 300 Mat. av. | 45 s | +120 Nourriture/min sur 1 case, sans occupation de sol ; libère des cases pour la Réserve |
+| **Nanofabrique** | Terre (et orbite avec Gérard O'Neal) | 500 Mat. av. | 60 s | Convertit 2 Matériaux + 1 Énergie en 1 Matériau avancé ; variante « recyclage » sans Matériaux bruts avec la technologie Économie circulaire |
+| **Pas de tir réutilisable** | Terre | 400 Mat. av. + 400 Crédits | 75 s | +5 Masse orbitale/min contre des Matériaux avancés |
+| **Station climatique** | Terre | 350 Mat. av. | 50 s | Capture carbone : refroidit lentement le Climat ; avec la technologie Aérosols, baisse immédiate de la Charge thermique (section 4) |
+| **Réserve de réensauvagement** | Terre | Gratuite, mais occupe 9 cases constructibles | 30 s | Refroidit lentement le Climat, Cohésion +3 une fois, +10 % Nourriture des fermes voisines (pollinisation) ; irréversible sans Cohésion -10 |
+| **Bouclier de ciel** (défense) | Terre | 450 Mat. av. + 100 MW | 60 s | Intercepte les frappes orbitales et les missiles hypersoniques dans un rayon de 12 cases |
+| Merveille **Fil d'Horizon** (ascenseur spatial) | Terre, et son sommet en orbite | 4000 Mat. av. + 2000 Énergie + 1000 Calcul | 8 min | Masse orbitale x6, coût des vaisseaux -40 % ; se construit sur une case équatoriale, cible stratégique ; son sommet apparaît en orbite basse et sert de dépôt |
+| Merveille **Arche des vivants** (banque génétique mondiale) | Terre | 3000 Mat. av. + 1500 Calcul | 6 min | Plafonne le réchauffement pour tous les joueurs, Cohésion +12, et permet de « restaurer » une espèce une fois par 10 min |
+| **Dock orbital** (ancre de l'orbite) | Orbite basse | Posé par le Projet planétaire ; 600 Masse + 400 Mat. av. pour un second | 90 s | Dépôt de toutes les ressources orbitales, produit Cargos et vaisseaux de guerre, +20 MW orbitaux |
+| **Base lunaire** | Lune | 200 Masse + 150 Mat. av. | 45 s | Dépôt près des champs de régolithe ; raccourcit les navettes des Cargos |
+| **Centrale solaire orbitale** | Orbite géostationnaire, 8 emplacements | 250 Masse + 200 Mat. av. | 60 s | +60 MW sur le réseau orbital, ou sur le réseau terrestre avec Faisceau d'énergie, sans Charge thermique |
+| **Plateforme de défense** | Orbite | 150 Masse + 150 Mat. av. | 40 s | Tourelle laser, portée 10 |
+| Merveille **Pare-soleil** | L1, emplacement central | 1500 Masse + 2000 Mat. av. + 1000 Calcul | 6 min | Refroidit le Climat de tous tant qu'il tient ; détruit, il provoque un choc de terminaison (réchauffement brutal sur 2 min) |
+| **Chantier du Premier Pétale** | L1, un emplacement par joueur | Voir section 8 | 4 min | Projet de passage au type II |
+
+Choix de carte : les merveilles climatiques profitent à tout le monde, y compris à l'adversaire ; c'est voulu, c'est le coût de la vertu.
+Le Pare-soleil le pousse plus loin : celui qui l'a construit doit le défendre au milieu de la carte, et celui qui le détruit réchauffe tout le monde, lui compris.
 
 ---
 
 ## 3. Unités et triangle de contres
 
-### Couche terrestre et aérienne
+### Sur la carte terrestre
 
 | Unité | Coût | HP | Dégâts | Fort contre (x1,5) | Faible contre |
 | --- | --- | --- | --- | --- | --- |
@@ -62,26 +139,48 @@ Choix de carte : la merveille climatique profite à tout le monde, y compris à 
 
 Triangle principal : **Essaim > Exo-fantassin > Marcheur lourd > Essaim**.
 Le Brouilleur casse les armées « tout autonome » ; il est la réponse vertueuse à une stratégie drone de masse.
+Les unités de l'âge 1 restent productibles et se battent contre celles de l'âge 2 : un adversaire resté à l'âge 1 est désavantagé, pas impuissant.
 
-### Couche orbitale (bande au-dessus de la carte)
+### Sur la carte orbitale
 
-Implémentation simple : une deuxième couche de la même carte, affichée par un bouton ou une touche, avec 6 orbites circulaires où les unités se déplacent seules en boucle.
-Une unité orbitale ne peut agir sur le sol que lorsque son orbite survole la zone visée, ce qui crée des fenêtres de tir lisibles.
+| Vaisseau | Coût | Rôle | Fort contre (x1,5) | Faible contre |
+| --- | --- | --- | --- | --- |
+| **Cargo** (ouvrier de l'orbite) | 40 Masse + 30 Mat. av. | Récolte le régolithe et les astéroïdes, construit et répare les bâtiments orbitaux | - | Tout ce qui tire |
+| **Constellation** (relais, immobile en orbite basse) | Lancée depuis la Terre (le Lancement de satellite de l'âge 1), ou 40 Masse au Dock | Vision d'un sixième de la carte terrestre, +10 % Calcul | - | Chasseur orbital |
+| **Chasseur orbital** | 60 Masse + 60 Mat. av. | Rapide et léger | Cargos, Constellations, Torpilleurs | Frégate laser |
+| **Frégate laser** | 120 Masse + 120 Mat. av. | Ligne de bataille, défense rapprochée | Chasseurs | Torpilleur |
+| **Torpilleur cinétique** | 100 Masse + 80 Mat. av. + 20 Calcul | Longue portée, lent | Frégates, bâtiments orbitaux | Chasseurs |
+| **Remorqueur** (V2) | 60 Masse | Ramasse les débris et les rapporte en Matériaux avancés (les « Matériaux recyclés » de la maquette) | - | Tout ce qui tire |
+| **Lance orbitale** (V2) | 120 Masse + 200 Mat. av. | Depuis l'orbite basse, une frappe de 600 dégâts sur un point de la carte terrestre toutes les 90 s | Bâtiments terrestres | Chasseur, Bouclier de ciel |
 
-| Unité orbitale | Coût | Rôle | Contre |
-| --- | --- | --- | --- |
-| **Constellation** (relais) | 40 Masse orbitale | Vision permanente de 1/6 de la carte, +10 % Calcul | Chasseur orbital |
-| **Lance orbitale** (barreau cinétique) | 120 Masse + 200 Mat. av. | 1 frappe de 600 dégâts au sol toutes les 90 s | Chasseur orbital, Bouclier de ciel |
-| **Chasseur orbital** | 80 Masse + 100 Mat. av. | Détruit satellites | Bouclier de ciel |
-| **Remorqueur** (nettoyeur de débris) | 60 Masse | Retire 5 points de Débris/min | - |
+Triangle de l'orbite : **Chasseur > Torpilleur > Frégate > Chasseur**.
+Les ordres sont ceux de l'âge 1 : sélection au cadre, clic droit pour aller, attaquer, récolter ou construire, attaque-déplacement, patrouille.
 
-**Débris** (jauge mondiale, 0 à 100) : chaque unité orbitale détruite ajoute +8.
-À 60, les coûts orbitaux doublent pour tous ; à 100, cascade : l'orbite est fermée à tout le monde pendant 5 min et toutes les unités orbitales sont perdues.
-Une stratégie de terre brûlée en orbite est donc possible, mais elle punit aussi son auteur.
+### Débris (syndrome de Kessler), sur la carte
+
+- Chaque vaisseau ou bâtiment orbital détruit laisse un champ de débris là où il meurt : une entité neutre et visible, de quelques unités de rayon, qui abîme lentement tout ce qui la traverse ou y stationne.
+- Les champs de l'orbite basse sont plus denses et durent plus longtemps : se battre près des Docks salit l'orbite de tout le monde, se battre près de la Lune ou à L1 beaucoup moins.
+- Un compteur de débris (de 0 à 100, la somme des champs) s'affiche sur l'onglet de la carte et garde les seuils de la version 1 : à 60, les coûts orbitaux doublent pour tous.
+- À 100, cascade (V2) : l'orbite basse devient un champ continu pendant 5 min, qui détruit tout ce qui s'y trouve sauf les Docks, qui perdent la moitié de leur coque ; on épargne les Docks pour qu'un compteur ne décide pas seul de la partie, comme les inondations épargnent le Centre de gouvernement.
+- Le Remorqueur (V2) nettoie un champ et en rapporte des Matériaux avancés.
+
+Une stratégie de terre brûlée en orbite reste possible, mais elle punit aussi son auteur.
+
+### La Lune et l'hélium-3
+
+- Les champs de régolithe sont des gisements finis, récoltés par les Cargos en navette vers la Base lunaire ou le Dock, comme les ouvriers de l'âge 1 vers leur dépôt.
+- L'hélium-3 est le combustible des Étoiles captives au sol : sans lui, elles produisent moitié moins.
+  L'orbite nourrit donc l'énergie de la Terre, et couper les navettes lunaires de l'adversaire affaiblit sa base terrestre.
+- Le champ de la face cachée est plus riche et plus loin : c'est le gisement qu'on se dispute en milieu de partie.
+
+### Le point L1
+
+- Trois emplacements sur l'axe Terre-Lune, à égale distance des deux Docks : le Pare-soleil au centre, un chantier du Premier Pétale de chaque côté.
+- Le passage au type II se joue donc au milieu de la carte, à portée de l'adversaire, comme le Centre spatial de l'âge 1 qu'on peut détruire pour arrêter le Projet planétaire.
 
 ---
 
-## 4. Technologies clés (14)
+## 4. Technologies clés (15)
 
 Les techs marquées ⚖ sont des embranchements éthiques : prendre l'une verrouille l'autre pour la partie.
 
@@ -91,7 +190,8 @@ Les techs marquées ⚖ sont des embranchements éthiques : prendre l'une verrou
 | **Supraconducteurs ambiants** | 600 Calcul | -25 % entretien Énergie de tous les bâtiments |
 | **Nanofabrication** | 700 Calcul | Débloque la Nanofabrique |
 | **Calcul réversible** | 900 Calcul | -50 % Charge thermique des Datacités |
-| **Mines d'astéroïdes** | 1200 Calcul + 200 Masse | +3 Mat. av./s depuis l'orbite, sans toucher au sol |
+| **Mines d'astéroïdes** | 1200 Calcul + 200 Masse | Cargos +50 % sur les astéroïdes de la carte orbitale, sans toucher au sol |
+| **Faisceau d'énergie** | 800 Calcul + 100 Masse | Les Centrales solaires orbitales alimentent le réseau terrestre, sans Charge thermique |
 | ⚖ **Aérosols stratosphériques** vs **Capture directe** | 500 / 1000 Calcul | Aérosols : -15 Charge thermique immédiate, rechargeable, mais sécheresse : -20 % Nourriture du joueur voisin le plus proche, -10 IBC par usage, et « choc de terminaison » (+30 Charge en 2 min si on arrête). Capture : lente (+1 Biosphère/5 min par Station), sans effet secondaire, +10 IBC |
 | ⚖ **Exploitation des grands fonds** vs **Traité des océans** | 600 / 400 Calcul | Grands fonds : +50 % Matériaux 10 min, -8 Biosphère. Traité : +15 % Nourriture côtière permanente, +10 IBC |
 | ⚖ **Viande cultivée et agroécologie** vs **Agro-industrie intensive** | 700 / 300 Calcul | Vertueux : Nourriture +30 % après 5 min de montée, +1 Biosphère/10 min. Intensif : Nourriture +40 % immédiat, -1 Biosphère/5 min, -15 % au bout de 15 min (sols épuisés) |
@@ -193,15 +293,18 @@ L'IA ennemie (l'adversaire solo) obéit aux mêmes règles : elle peut perdre le
 ## 8. Passage au type II (âge 3, « Civilisation stellaire »)
 
 Conditions cumulatives :
-1. Production d'Énergie ≥ 3000/min pendant 3 min, ce qui représente la maîtrise de 100 % de l'énergie planétaire.
+1. Indice Kardashev 1.00 (40 000 MW, les deux cartes additionnées) tenu 3 min : la maîtrise de toute l'énergie planétaire.
 2. Merveille Fil d'Horizon construite (ou 4 Pas de tir en remplacement, à coût x2).
 3. 500 Masse orbitale en stock.
 4. Technologie Voile solaire et statites.
-5. Projet **Premier Pétale** : envoyer le premier collecteur d'un essaim de Dyson vers le Soleil ; 3000 Mat. av. + 1500 Calcul, 4 min, visible de l'adversaire qui peut tenter de le saboter.
+5. Projet **Premier Pétale** : envoyer le premier collecteur d'un essaim de Dyson vers le Soleil depuis son chantier à L1 ; 3000 Mat. av. + 1500 Calcul, 4 min, visible de l'adversaire, qui l'annule en détruisant le chantier.
+
+Dans une partie limitée à l'âge 2, le Premier Pétale achevé est une victoire ; sinon, il ouvre la carte du système solaire au joueur, comme le Projet planétaire ouvre l'orbite.
 
 Deux portes selon l'éthique :
-- **Porte de l'équilibre** : Biosphère ≥ 40 et IBC ≥ 0 : le passage coûte le prix ci-dessus et l'âge 3 démarre avec un bonus « Terre-jardin » (+20 % Nourriture permanent).
-- **Porte de la fuite en avant** : Biosphère < 40 ou IBC < 0 : passage possible, mais +50 % de coût et la Terre reste en déclin pendant l'âge 3 (-1 Biosphère/2 min) ; on gagne en partant, pas en réparant.
+- **Porte de l'équilibre** : Climat sous +2.5 °C et Cohésion au moins 50 : le passage coûte le prix ci-dessus et l'âge 3 démarre avec un bonus « Terre-jardin » (+20 % Nourriture permanent).
+- **Porte de la fuite en avant** : sinon, passage possible, mais +50 % de coût et la Terre reste en déclin pendant l'âge 3 ; on gagne en partant, pas en réparant.
+  Comme la Terre reste une carte jouable, ce déclin se voit et se subit sur la carte terrestre, pas dans un chiffre résumé.
 
 ---
 
@@ -209,9 +312,9 @@ Deux portes selon l'éthique :
 
 | Périmètre | Contenu |
 | --- | --- |
-| **MVP de l'âge 2** | Ressources sauf Masse orbitale simplifiée en compteur ; 6 bâtiments (Étoile captive, Datacité, Arcologie, Nanofabrique, Station climatique, Réserve) + Fil d'Horizon ; 5 unités terrestres (triangle + Brouilleur + Ingénieur) ; 8 techs dont 3 embranchements ⚖ ; 4 génies (USA, Chine, France, Brésil) ; IA en niveaux et dérive simple |
-| **V2** | Couche orbitale complète avec Débris ; Arche des vivants ; Lanceur hypersonique et Bouclier de ciel ; les 9 génies et la fuite des cerveaux ; réfugiés climatiques ; Droits des esprits ; IA dérivée en vraie troisième faction |
-| **Plus tard** | Lune et Mars comme mini-cartes annexes (minerai, colonies façon Robinson) ; multijoueur et diplomatie entre plusieurs pays ; traités internationaux votés à l'ONU fictive ; terraformation de Mars comme merveille alternative ; espionnage industriel |
+| **MVP de l'âge 2** | Les deux cartes vivantes et la bascule de l'une à l'autre ; l'ouverture de l'orbite par le Projet planétaire ; l'élimination sur toutes les cartes. Sur Terre : Étoile captive, Datacité, Nanofabrique, Pas de tir, Station climatique, Fil d'Horizon ; Exo-fantassin, Essaim, Marcheur lourd, Ingénieur. En orbite : Dock, Base lunaire, Centrale solaire orbitale ; Cargo, Constellation, Chasseur, Frégate, Torpilleur ; hélium-3 ; champs de débris et compteur, sans cascade ; L1 et le Premier Pétale. Ressources : Calcul, Matériaux avancés, Masse orbitale, Hélium-3, Charge thermique. 8 techs dont 3 embranchements ⚖ ; 4 génies (USA, Chine, France, Brésil) ; IA en niveaux et dérive simple |
+| **V2** | Pare-soleil ; cascade de Kessler et Remorqueur ; frappes d'une carte à l'autre (Lance orbitale, Bouclier de ciel) ; Atterrisseur et Module de station (passer des unités entre les cartes) ; Arcologie, Réserve, Brouilleur, Lanceur hypersonique ; Arche des vivants ; les 9 génies et la fuite des cerveaux ; réfugiés climatiques ; Droits des esprits ; IA dérivée en vraie troisième faction |
+| **Plus tard** | Parties à plus de deux joueurs sur l'orbite (plusieurs Lunes ou départs en anneau) ; diplomatie entre plusieurs pays ; traités internationaux votés à l'ONU fictive ; espionnage industriel. Mars et la ceinture ne sont plus des mini-cartes annexes de l'âge 2 : ce sont des sites de la carte du système solaire, à l'âge 3 |
 
 ---
 

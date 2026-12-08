@@ -1,6 +1,6 @@
 # Kardashev - document de design de référence (GDD)
 
-Version 1, 7 décembre 2026.
+Version 2, 8 décembre 2026 (version 1 du 7 décembre ; la version 2 aligne les âges 2 à 4 sur la décision « un plateau RTS par âge », section 4 et arbitrages 13 à 18).
 Ce document tranche entre les quatre rapports de design et fait foi pour le code.
 Le détail et les idées non retenues restent dans les rapports : `design-age1-contemporain.md`, `design-age2-planetaire.md`, `design-age3-4-stellaire-galactique.md`, `design-nations-genies-ethique.md`.
 Les chiffres du MVP sont ceux de `src/Sim/Content` au moment de l'écriture ; en cas d'écart, le code fait foi et ce document doit suivre.
@@ -19,6 +19,7 @@ Le Climat est partagé : celui qui pollue profite seul du gain, tout le monde pa
 3. Choisir ses décrets : ils modifient l'économie tout de suite et la Cohésion petit à petit.
 4. Faire émerger son génie, bâtir le Centre spatial, lancer des satellites.
 5. Gagner par la conquête (détruire le Centre de gouvernement adverse) ou par le Projet planétaire (passage au type I), que l'adversaire, averti, peut faire échouer en détruisant le Centre spatial.
+   Dans une partie ouverte à l'âge 2, le Projet planétaire n'est plus une victoire : il ouvre la carte de l'orbite terrestre (section 4).
 
 Une partie dure 20 à 30 minutes ; une minute de jeu vaut environ 10 mois (2025 à 2050).
 
@@ -106,12 +107,37 @@ Université séparée, 8 autres technologies, Ingénieur, Escouade antichar, Uni
 
 | Âge | Kardashev | Nouveauté de jeu | Condition de passage | Détail |
 | --- | --- | --- | --- | --- |
-| 1 Contemporain | 0.7 à 0.8 | Le MVP ci-dessus | Projet planétaire | `design-age1-contemporain.md` |
-| 2 Planétaire | I | Charge thermique, Calcul, couche orbitale, l'IA comme acteur qui peut dériver | Projet Premier Pétale (essaim de Dyson) | `design-age2-planetaire.md` |
-| 3 Stellaire | II | La lumière comme ressource, carte du système solaire, retard des ordres | Deux conditions sur trois (Flux, expansion, esprit) | `design-age3-4-stellaire-galactique.md` |
-| 4 Galactique | III | Le temps comme ressource, graphe de systèmes, Grand Filtre | Victoires de fin (Kardashev, Transcendance, Communauté...) | `design-age3-4-stellaire-galactique.md` |
+| Âge | Carte ajoutée (plateau vu du dessus) | Kardashev | Nouveauté de jeu | Condition de passage | Détail |
+| --- | --- | --- | --- | --- | --- |
+| 1 Contemporain | La Terre : une région au sol, 96 x 96 cases | 0.7 à 0.8 | Le MVP ci-dessus | Projet planétaire | `design-age1-contemporain.md` |
+| 2 Planétaire | L'orbite terrestre : le globe en relief au milieu, trois orbites, la Lune, le point L1, environ 220 x 200 | I | Charge thermique, Calcul, hélium-3 lunaire, débris orbitaux, l'IA comme acteur qui peut dériver | Projet Premier Pétale (essaim de Dyson), lancé depuis L1 | `design-age2-planetaire.md` |
+| 3 Stellaire | Le système solaire : Soleil au centre, planètes immobiles, ceinture, environ 240 x 240 | II | La lumière comme ressource, l'ombre de l'essaim, relais de commandement | Deux conditions sur trois (Flux, expansion, esprit) | `design-age3-4-stellaire-galactique.md` |
+| 4 Galactique | Un bras galactique : une douzaine d'étoiles, nébuleuses, environ 300 x 240 | III | Le temps comme ressource, portails, Grand Filtre | Victoires de fin (Kardashev, Transcendance, Communauté...) | `design-age3-4-stellaire-galactique.md` |
 
-Principe d'architecture retenu (rapport des âges 3-4) : la carte gigogne, où la carte d'un âge devient une tuile de l'âge suivant et garde la mémoire de l'état final (Climat, Cohésion, génies).
+Les tailles viennent de la maquette en plateau (`rapport-maquette-espace.md`, captures `captures/espace-plateau-*.png`) ; elles sont à recaler en jouant.
+
+### Principe retenu : un plateau RTS par âge, toutes les cartes vivantes
+
+Décision d'Hugo du 7 décembre 2026, après la première maquette de l'espace.
+
+- **Pas de changement de genre.** Chaque âge reste un RTS sur un plateau vu du dessus, avec la même caméra et les mêmes actions qu'à l'âge 1 : sélection au cadre, récolte, construction, combat.
+  Seuls l'échelle, les ressources et les unités changent (références : Sins of a Solar Empire, Homeworld).
+  Pas de galaxie en graphe, pas de caméra libre autour d'un globe.
+- **Une carte par âge, chacune vivante.** Passer un âge ouvre une nouvelle carte et ne ferme pas les précédentes : on peut toujours redescendre sur Terre, y construire et s'y battre.
+  Chaque carte fait au plus 300 unités de côté et a ses propres coordonnées, ce qui garde la virgule fixe `Fix` loin de ses limites.
+- **Une seule partie, un seul tick.** Toutes les cartes avancent au même tick, dans la même simulation et le même lockstep ; les ordres portent la carte qu'ils visent.
+  Le plan d'implémentation est `plan-technique-age2.md`.
+- **Une carte s'ouvre par joueur.** La carte de l'âge 2 existe dès le début de la partie mais un joueur n'y entre qu'en achevant son Projet planétaire, qui y pose sa première station.
+  Un adversaire resté à l'âge 1 n'y est pas présent et ne peut pas y être attaqué ; il continue de se battre sur Terre.
+- **Élimination sur toutes les cartes.** Un joueur est éliminé quand il ne tient plus aucune carte ; il tient une carte tant qu'il y garde un bâtiment-ancre (Centre de gouvernement sur Terre, Dock orbital sur l'orbite).
+  Perdre la dernière ancre d'une carte détruit tout ce qu'il y possède, comme la perte du Centre de gouvernement aujourd'hui, mais la partie continue sur les autres cartes.
+- **Ce qui est commun à toutes les cartes** : les stocks (une trésorerie nationale), le Climat, la Cohésion, les génies, les technologies et les décrets.
+  **Ce qui est propre à chaque carte** : les entités, le réseau électrique (MW), la population et son plafond, le brouillard de guerre.
+  L'indice Kardashev additionne les MW de toutes les cartes.
+- **Les cartes se tiennent par des flux** plutôt que par une tuile résumée : la Terre envoie de la masse en orbite (pas de tir, ascenseur spatial), l'orbite renvoie de l'hélium-3 et de l'énergie solaire vers la Terre.
+  Perdre sa base terrestre affame donc l'orbite, et inversement.
+- **Le Projet planétaire change de rôle.** Dans une partie limitée à l'âge 1 (réglage de partie, par défaut tant que l'âge 2 n'existe pas), il reste une victoire.
+  Dans une partie ouverte à l'âge 2, il ouvre la carte de l'âge 2 au joueur qui l'achève.
 
 ## 5. Arbitrages entre les rapports
 
@@ -128,6 +154,26 @@ Principe d'architecture retenu (rapport des âges 3-4) : la carte gigogne, où l
 11. **Constellation** : les lancements existent pour toutes les nations (prérequis commun) ; le génie américain les transforme en constellation qui paie et réduit le coût du Projet (l'exemple donné par Hugo).
 12. **Chiffres ajustés après les matchs headless** (voir le rapport de session) : Paradis fiscal +2.5 Cr/s au lieu de +5, Impôt progressif +1.5 au lieu de +2, semaine de 4 jours -5% au lieu de -10%, Dérégulation +15% au lieu de +20%, Engrais +30% puis -3%/min, pas d'Ouvrier de départ en plus pour la Chine, émissions thermiques à 0.01 °C/min au lieu de 0.04 pour que les paliers tombent vers les minutes 15, 20 et 25.
 
+Arbitrages du 8 décembre 2026, après la maquette en plateau et la décision d'Hugo du 7 décembre (section 4) :
+
+13. **Carte gigogne remplacée par des cartes vivantes.** Le rapport des âges 3-4 (section 3.2) faisait de la carte d'un âge une tuile simulée en mode agrégé dans la carte suivante, où l'on ne redescendait que rarement.
+    Hugo veut l'inverse : les cartes précédentes restent jouables en plein.
+    Ce qui reste valable de l'idée gigogne : la carte du dessous est représentée sur la carte du dessus (le globe sur l'orbite, la Terre dans le système solaire), c'est par elle qu'on redescend, et son état s'y lit (le Climat se voit sur le globe).
+    La « mémoire de la tuile » devient les flux entre cartes (masse, hélium-3, énergie) et l'état commun (Climat, Cohésion, génies), qui ne se figent jamais.
+14. **Graphe galactique remplacé par un plateau.** L'âge 4 se joue sur un plateau de bras galactique où les flottes traversent le vide comme les unités traversent la carte de l'âge 1, sans couloir imposé.
+    Les « couloirs rapides » du rapport deviennent des portails : des bâtiments construits par paire sur le plateau, qui raccourcissent un trajet, qu'on défend et qu'on coupe ; ils gardent leur rôle de goulet sans imposer de graphe.
+15. **Couche orbitale remplacée par une carte.** Le rapport de l'âge 2 faisait de l'orbite une deuxième couche de la carte terrestre, affichée par un bouton, avec six orbites où les unités tournaient seules.
+    L'orbite est désormais la carte de l'âge 2, où les vaisseaux se déplacent librement sur ordre.
+    Ce qui reste valable : les orbites deviennent des zones de la carte (orbite basse, moyenne, géostationnaire) qui donnent des emplacements et des effets différents, et les fenêtres de tir au sol deviennent la frappe orbitale, une action d'une carte vers une autre.
+16. **Pas de retard des ordres.** Le rapport des âges 3-4 retardait les ordres de l'âge 3 à la vitesse de la lumière ; dans la maquette, les ordres sont instantanés, et un ordre qui n'obéit pas tout de suite casse la sensation de RTS.
+    Ce qui reste valable : les relais de commandement deviennent une portée de commandement, comme un ravitaillement : une flotte hors de portée d'un relais garde ses ordres mais perd son initiative (pas de tir automatique sur ce qui passe, pas de réparation).
+    Les Navires-esprits gardent leur avantage sous la forme inverse : ils ignorent la portée de commandement.
+    L'« image retardée » de l'âge 4 devient un simple brouillard de guerre : un système hors de vue garde son dernier état vu, comme le client le fait déjà pour les entités ennemies hors de vue.
+17. **Projet planétaire** : victoire dans une partie limitée à l'âge 1, passage à l'âge 2 sinon (section 4).
+    Le compte à rebours et le droit de l'adversaire de l'arrêter en détruisant le Centre spatial ne changent pas.
+18. **Stocks nationaux, énergie et population par carte.** Une seule trésorerie évite de devoir déplacer des Crédits d'une carte à l'autre ; un réseau et une population par carte évitent qu'une ferme de centrales sur Terre alimente une flotte en orbite sans lien physique.
+    Les ressources propres à une carte (hélium-3, masse orbitale) sont dans le stock national mais ne se gagnent et ne se dépensent que là où elles ont un sens.
+    Proposition, à confirmer par Hugo (section 6).
 ## 6. Points à trancher par Hugo
 
 1. **Noms des génies inspirés de personnes vivantes** : tranché par Hugo le 2026-12-07.
@@ -138,3 +184,11 @@ Principe d'architecture retenu (rapport des âges 3-4) : la carte gigogne, où l
 3. **Génie incarné ou abstrait** : unité héros sur la carte (rapport âge 1) ou conseiller avec bâtiment-vitrine attaquable (rapport nations) ; le MVP est abstrait.
 4. **Troisième nation** : la France (grève générale en gag de tutoriel) est la suivante logique.
 5. **Ton de fin de partie** : textes satiriques différents pour une victoire vertueuse ou prédatrice, à écrire.
+6. **Le plateau de l'âge 2 sur captures** : Hugo a demandé à choisir sur captures avant le début de l'âge 2 ; les captures `espace-plateau-07` et `espace-plateau-08` montrent l'orbite terrestre telle que la décrit `design-age2-planetaire.md`.
+   Ce choix bloque le contenu de l'âge 2, pas la préparation technique (plusieurs cartes dans la simulation), qui peut commencer avant.
+7. **Combien de cartes un joueur gère-t-il à la fois ?** À l'âge 4, une civilisation peut tenir quatre cartes ; sans aide, cela devient de la micro-gestion à quatre écrans.
+   Pistes : un gouverneur qui automatise une carte ancienne (files de production, défense, réparation), ou des cartes anciennes qui demandent moins d'attention par conception (bâtiments plus autonomes).
+   Ne bloque pas l'âge 2, où l'on ne tient que deux cartes.
+8. **Taille des plateaux et vitesse des flottes**, qui décident du tempo de chaque âge : à recaler en jouant le premier plateau.
+9. **Stocks nationaux** contre stocks par carte : proposition dans l'arbitrage 18.
+10. **Parties à plus de deux joueurs** sur une carte spatiale : la carte de l'âge 2 est pensée symétrique pour deux (section 0 de `design-age2-planetaire.md`) ; à trois ou quatre, il faudra plusieurs Lunes ou des positions de départ en anneau.

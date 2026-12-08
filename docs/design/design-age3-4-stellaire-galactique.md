@@ -2,6 +2,8 @@
 
 Rapport de game design, 7 décembre 2026.
 Statut : proposition, rien n'est validé par Hugo.
+Mise à jour du 8 décembre 2026 : Hugo a retenu un plateau RTS par âge, toutes les cartes restant jouables (`GDD.md`, section 4).
+La carte gigogne (section 3.2), le graphe galactique (section 2) et le retard des ordres (section 1.1) sont remplacés ; les arbitrages 13 à 16 du GDD disent ce qui en est gardé et sous quelle forme.
 Les âges 1 et 2 sont conçus ailleurs : ce document s'y branche par trois interfaces seulement (la jauge éthique, les génies, la notion de « monde-capitale »), à harmoniser avec les autres designers.
 
 ## 0. Principes qui tiennent les deux âges
