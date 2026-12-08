@@ -24,6 +24,7 @@ public abstract class ProductionBuilding : GlbModel
         if (_started) Drive = Mathf.MoveToward(Drive, running ? 1f : 0f, s.Dt * 0.8f);
         else Start(running);
         if (running != _smoking) SetSmoke(_smoking = running);
+        ShowUpgrades(s);
         Run(s);
     }
 
@@ -61,11 +62,13 @@ public abstract class ProductionBuilding : GlbModel
         }
     }
 
-    /// <summary>Gallery poses shared by the family: construction, running (one cycle) and strike.</summary>
+    /// <summary>Gallery poses shared by the family: construction, running (one cycle), strike, burning and both upgrade paths.</summary>
     protected static ModelPose[] Poses(float period) =>
     [
         new("Chantier 40 %", ModelState.Default with { Progress = 0.4f }, period),
         new("En marche", ModelState.Default, period),
         new("Grève", ModelState.Default with { OnStrike = true }, period),
+        new("En feu", ModelState.Default with { Health = 0.2f }, period),
+        .. UpgradePoses(period),
     ];
 }

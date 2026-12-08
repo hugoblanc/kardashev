@@ -119,8 +119,12 @@ public sealed partial class WorldView : Node3D
         foreach (var id in _toRemove)
         {
             var v = _visuals[id];
-            if (v.Root.Visible && v.Kind != EntityKind.ResourceNode) SpawnDeath(v);
-            v.Root.QueueFree();
+            if (v.Root.Visible && v.Kind != EntityKind.ResourceNode)
+            {
+                SpawnDeath(v);
+                LeaveRemains(v);
+            }
+            else v.Root.QueueFree();
             _visuals.Remove(id);
         }
     }
@@ -210,7 +214,7 @@ public sealed partial class WorldView : Node3D
     {
         bool big = v.Kind == EntityKind.Building;
         var center = v.Root.Position + new Vector3(0, big ? 0.8f : (v.Flying ? EntityVisual.FlyHeight : 0.3f), 0);
-        var flash = Flash(center, new Color(1f, 0.6f, 0.25f), big ? 1.2f : 0.35f);
+        var flash = Flash(center, new Color(1f, 0.6f, 0.25f), big ? 1.2f : IsPerson(v) ? 0.15f : 0.35f);
         AddEffect(flash, big ? 0.6f : 0.35f, (fx, t) =>
         {
             fx.Node.Scale = Vector3.One * (0.5f + t * 1.5f);
@@ -218,7 +222,7 @@ public sealed partial class WorldView : Node3D
         });
 
         var rng = new RandomNumberGenerator { Seed = (ulong)v.Id };
-        int debris = big ? 18 : 7;
+        int debris = big ? 18 : IsPerson(v) ? 0 : 7;  // people fall (LeaveRemains), they do not burst into cubes
         var debrisMat = Palette.Mat(v.Owner >= 0 ? Palette.TeamColor(v.Owner).Darkened(0.3f) : Palette.Metal);
         for (int i = 0; i < debris; i++)
         {

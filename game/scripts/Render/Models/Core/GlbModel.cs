@@ -19,6 +19,8 @@ public abstract class GlbModel : Model
     protected AnimationPlayer? Player { get; }
     private readonly Dictionary<string, Node3D?> _parts = new();
     private string _clip = "";
+    private UpgradeMarks _upgrades = (UpgradeMarks)0xff;
+    private static readonly string[] UpgradeParts = ["upg_neutral", "upg_virtuous", "upg_predatory"];
 
     protected GlbModel(string key, int owner, int seed) : base(key, owner, seed)
     {
@@ -27,6 +29,7 @@ public abstract class GlbModel : Model
         Paint(Scene, owner);
         Player = Scene.FindChild("AnimationPlayer", true, false) as AnimationPlayer;
         if (Player != null) Player.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
+        ShowUpgrades(ModelState.Default);  // icons and fresh models: no upgrade until the state says so
     }
 
     /// <summary>Frees the cached templates (they live outside the scene tree): call when the game quits.</summary>
@@ -58,6 +61,27 @@ public abstract class GlbModel : Model
         if (!_parts.TryGetValue(part, out var node)) _parts[part] = node = Scene.FindChild(part, true, false) as Node3D;
         if (node != null) node.Visible = visible;
     }
+
+    /// <summary>
+    /// Shows the Blender groups "upg_neutral", "upg_virtuous" and "upg_predatory" for the upgrades the owner bought:
+    /// one visual hint per path, shared by every building of the type. Hidden while under construction.
+    /// Returns the marks shown, for models that also swap a part (a basin replacing a field).
+    /// </summary>
+    protected UpgradeMarks ShowUpgrades(in ModelState s)
+    {
+        var marks = s.Complete ? s.Upgrades : UpgradeMarks.None;
+        if (marks == _upgrades) return marks;
+        _upgrades = marks;
+        for (int i = 0; i < UpgradeParts.Length; i++) Show(UpgradeParts[i], ((int)marks & 1 << i) != 0);
+        return marks;
+    }
+
+    /// <summary>The neutral upgrade with each exclusive path: the two ways a fully upgraded building can look.</summary>
+    protected static ModelPose[] UpgradePoses(float period) =>
+    [
+        new("Neutre + vertueuse", ModelState.Default with { Upgrades = UpgradeMarks.Neutral | UpgradeMarks.Virtuous }, period),
+        new("Neutre + prédatrice", ModelState.Default with { Upgrades = UpgradeMarks.Neutral | UpgradeMarks.Predatory }, period),
+    ];
 
     /// <summary>A named part, for procedural animation (a fan, a wheel). Null if the model has none.</summary>
     protected Node3D? Part(string name)

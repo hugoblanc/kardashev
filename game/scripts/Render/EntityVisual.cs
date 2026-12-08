@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using Kardashev.Client.Match;
 using Kardashev.Client.Render.Models;
@@ -121,7 +122,7 @@ public sealed class EntityVisual
             case EntityKind.Building: UpdateBuilding(sim, e, ref s); break;
             default: s.Progress = Mathf.Clamp((float)e.Amount / sim.NodeDef(e).Amount, 0f, 1f); break;
         }
-        _model.Animate(s);
+        _model.Update(s);
     }
 
     private static int MaxHp(Simulation sim, Entity e) => e.Kind switch
@@ -179,6 +180,29 @@ public sealed class EntityVisual
             s.TargetKey = Models.SpaceportModel.ProjectTarget;
         }
         if (_scaffold != null) _scaffold.Visible = !e.IsComplete;
+        s.Upgrades = UpgradesOf(sim, e.Owner, Key);
+    }
+
+    private static readonly System.Collections.Generic.Dictionary<string, (int Tech, UpgradeMarks Mark)[]> UpgradeTechs = new();
+    private static GameContent? _upgradeContent;
+
+    /// <summary>Which of the building type's upgrades its owner has (they apply to every building of the type).</summary>
+    private static UpgradeMarks UpgradesOf(Simulation sim, int owner, string key)
+    {
+        if (owner < 0) return UpgradeMarks.None;
+        if (_upgradeContent != sim.Content)
+        {
+            UpgradeTechs.Clear();
+            _upgradeContent = sim.Content;
+        }
+        if (!UpgradeTechs.TryGetValue(key, out var techs))
+            UpgradeTechs[key] = techs = sim.Content.Techs.All.Where(t => t.IsUpgrade && t.Building == key)
+                .Select(t => (t.Index, t.Tag switch { EthicsTag.Virtuous => UpgradeMarks.Virtuous, EthicsTag.Predatory => UpgradeMarks.Predatory, _ => UpgradeMarks.Neutral }))
+                .ToArray();
+        var marks = UpgradeMarks.None;
+        foreach (var (tech, mark) in techs)
+            if (sim.Players[owner].HasTech(tech)) marks |= mark;
+        return marks;
     }
 
     private static string KeyOf(Simulation sim, Entity e) => e.Kind switch
@@ -187,6 +211,14 @@ public sealed class EntityVisual
         EntityKind.Building => sim.BuildingDef(e).Key,
         _ => sim.NodeDef(e).Key,
     };
+
+    /// <summary>The entity is gone: its remains keep their last pose, a wrecked machine or building burns.</summary>
+    public void Wreck()
+    {
+        _ring.Visible = false;
+        if (_scaffold != null) _scaffold.Visible = false;
+        _model.Update(ModelState.Default with { Health = 0.05f, Dt = 0f });
+    }
 
     /// <summary>Point where shots leave and hit.</summary>
     public Vector3 MuzzlePoint => Root.Position + new Vector3(0, Flying ? FlyHeight - 0.05f : Mathf.Min(Height * 0.6f, 1.2f), 0);

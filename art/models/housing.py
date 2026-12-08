@@ -51,18 +51,19 @@ for lvl in range(LEVELS):
 k.box("entrance", (0.2, 0.02, 0.24), (AX, front - 0.012, BASE + 0.12), "window_lit", bevel=0.0, group="lights_a")
 k.box("entrance_canopy", (0.34, 0.16, 0.03), (AX, front - 0.08, BASE + 0.28), "metal_light", bevel=0.006)
 
-# Toit-terrasse : acrotère en béton, étanchéité d'équipe, cage d'escalier et pompe à chaleur ------
-k.box("parapet", (AW + 0.04, AD + 0.04, 0.07), (AX, AY, TOP + 0.02), "concrete", bevel=0.01)
-k.box("roof", (AW - 0.06, AD - 0.06, 0.03), (AX, AY, TOP + 0.045), "team", bevel=0.0)
-k.box("stair", (0.36, 0.32, 0.24), (AX - 0.38, AY + 0.17, TOP + 0.17), "plaster", bevel=0.012)
-k.box("stair_roof", (0.4, 0.36, 0.04), (AX - 0.38, AY + 0.17, TOP + 0.31), "team", bevel=0.008)
-k.box("stair_door", (0.12, 0.02, 0.17), (AX - 0.42, AY + 0.0, TOP + 0.14), "metal_light", bevel=0.0)
+# Toit-terrasse (groupe "rooftop", que la surélévation remonte d'un niveau) : acrotère en béton, étanchéité d'équipe, cage d'escalier et pompe à chaleur ------
+k.box("parapet", (AW + 0.04, AD + 0.04, 0.07), (AX, AY, TOP + 0.02), "concrete", bevel=0.01, group="rooftop")
+k.box("roof", (AW - 0.06, AD - 0.06, 0.03), (AX, AY, TOP + 0.045), "team", bevel=0.0, group="rooftop")
+k.box("stair", (0.36, 0.32, 0.24), (AX - 0.38, AY + 0.17, TOP + 0.17), "plaster", bevel=0.012, group="rooftop")
+k.box("stair_roof", (0.4, 0.36, 0.04), (AX - 0.38, AY + 0.17, TOP + 0.31), "team", bevel=0.008, group="rooftop")
+k.box("stair_door", (0.12, 0.02, 0.17), (AX - 0.42, AY + 0.0, TOP + 0.14), "metal_light", bevel=0.0, group="rooftop")
 HP = (AX + 0.3, AY + 0.12, TOP + 0.13)
-k.box("heatpump", (0.3, 0.26, 0.16), HP, "metal_light", bevel=0.015)
-k.cyl("fan_ring", 0.1, 0.02, (HP[0], HP[1], HP[2] + 0.08), "concrete_dark", segments=12, bevel=0.0)
+k.box("heatpump", (0.3, 0.26, 0.16), HP, "metal_light", bevel=0.015, group="rooftop")
+k.cyl("fan_ring", 0.1, 0.02, (HP[0], HP[1], HP[2] + 0.08), "concrete_dark", segments=12, bevel=0.0, group="rooftop")
 for a in (0, 60, 120):
     k.box(f"blade_{a}", (0.17, 0.04, 0.012), (HP[0], HP[1], HP[2] + 0.095), "concrete", bevel=0.0, rot=(0, 0, a), group="Fan")
 k.pivot("Fan", (HP[0], HP[1], HP[2] + 0.095))
+k.pivot("rooftop", (AX, AY, TOP))
 
 # Deux maisons de ville à pignon, devant à droite -----------------------------------------------
 RISE = 0.28
@@ -90,4 +91,38 @@ k.box("hedge", (0.78, 0.1, 0.12), (-0.5, -0.88, BASE + 0.06), "leaves", bevel=0.
 k.cyl("trunk", 0.035, 0.32, (-0.6, -0.5, BASE + 0.16), "wood", segments=6, bevel=0.0)
 k.sphere("crown", 0.23, (-0.6, -0.5, BASE + 0.48), "leaves", segments=8, rings=5, scale=(1, 1, 1.15))
 
-k.build()
+# Améliorations (HousingModel.cs les montre quand le propriétaire les a achetées) ------------------------
+
+# Neutre, surélévation : un cinquième niveau sur l'immeuble ; HousingModel.cs remonte le toit-terrasse d'autant.
+UP = TOP + LEVEL / 2
+k.box("raise", (AW, AD, LEVEL), (AX, AY, UP), "cladding", bevel=0.012, group="upg_neutral")
+k.box("raise_band", (AW + 0.02, AD + 0.02, 0.035), (AX, AY, TOP), "concrete", bevel=0.006, group="upg_neutral")
+for c, x in enumerate((AX - 0.4, AX, AX + 0.4)):
+    k.box(f"raise_wf_{c}", (0.15, 0.02, 0.19), (x, front - 0.012, TOP + 0.2), "glass", bevel=0.0, group="upg_neutral")
+for c, y in enumerate((AY - 0.2, AY + 0.2)):
+    k.box(f"raise_ws_{c}", (0.02, 0.15, 0.19), (right + 0.012, y, TOP + 0.2), "glass", bevel=0.0, group="upg_neutral")
+
+# Vertueuse, rénovation thermique : panneaux solaires sur les deux pans de chaque maison.
+for i, (x, h) in enumerate(((0.15, 0.74), (0.67, 0.86))):
+    for side in (-1, 1):
+        a = math.radians(side * PITCH)
+        cx = x + side * (0.5 / 4 + 0.012) + math.sin(a) * 0.03
+        cz = BASE + h + RISE / 2 + 0.02 + math.cos(a) * 0.03
+        k.box(f"pv_{i}_{side}", (SLOPE * 0.72, 0.76 * 0.8, 0.02), (cx, -0.52, cz), "solar", bevel=0.004,
+              rot=(0, side * PITCH, 0), group="upg_virtuous")
+
+# Prédatrice, rénovation à bas coût : bardage métallique bon marché posé sur l'immeuble, noirci par un départ de feu.
+for c, x in enumerate((AX - 0.6, AX - 0.2, AX + 0.2, AX + 0.6)):
+    k.box(f"clad_f_{c}", (0.07, 0.02, TOP - BASE - 0.1), (x, front - 0.014, (BASE + TOP) / 2), "metal_light", bevel=0.0,
+          group="upg_predatory")
+for lvl in range(1, LEVELS + 1):
+    z = BASE + lvl * LEVEL - 0.05
+    k.box(f"clad_fh_{lvl}", (AW + 0.03, 0.03, 0.11), (AX, front - 0.016, z), "metal_light", bevel=0.0, group="upg_predatory")
+    k.box(f"clad_sh_{lvl}", (0.03, AD + 0.03, 0.11), (right + 0.016, AY, z), "metal_light", bevel=0.0, group="upg_predatory")
+for c, y in enumerate((AY - 0.38, AY, AY + 0.38)):
+    k.box(f"clad_s_{c}", (0.02, 0.08, TOP - BASE - 0.1), (right + 0.014, y, (BASE + TOP) / 2), "metal_light", bevel=0.0,
+          group="upg_predatory")
+k.box("scorch", (0.024, 0.3, 1.0), (right + 0.02, AY - 0.2, BASE + 0.95), "soot", bevel=0.0, taper=(0.3, 1.0),
+      group="upg_predatory")
+
+k.build(hide=("upg_",))

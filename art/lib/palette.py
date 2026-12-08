@@ -67,6 +67,10 @@ MATERIALS = {
     "bark_birch": ((0.86, 0.84, 0.78), 0.8, 0.0, 0.0),
     "rock_dark": ((0.36, 0.35, 0.34), 0.95, 0.0, 0.0),
     "ore_crystal": ((1.00, 0.66, 0.26), 0.25, 0.2, 0.9),
+    # Améliorations de bâtiments : eau des bassines et de l'irrigation (vert-de-gris, jamais le bleu d'équipe),
+    # boue grise des résidus miniers
+    "water": ((0.30, 0.50, 0.50), 0.08, 0.3, 0.0),
+    "sludge": ((0.56, 0.55, 0.50), 0.2, 0.1, 0.0),
 }
 
 

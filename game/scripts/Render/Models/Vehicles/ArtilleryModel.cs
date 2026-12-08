@@ -18,7 +18,8 @@ public sealed class ArtilleryModel : GlbModel
         new("Tir, départ", Shot(0.02f), 1.2f),
         new("Tir, recul", Shot(0.15f), 1.2f),
         new("Tir, retour", Shot(0.6f), 1.2f),
-    ]);
+        new("Endommagé", ModelState.Default with { Health = 0.2f }, 1.2f),
+    ]) { Machine = true };
 
     /// <summary>World speed of the artillery in the content (1.2 tiles per second).</summary>
     private const float DriveSpeed = 1.2f;

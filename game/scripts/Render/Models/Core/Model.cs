@@ -11,6 +11,10 @@ public enum UnitAction : byte { Idle, Gather, Build, Attack }
 
 public enum Cargo : byte { None, Food, Wood, Ore }
 
+/// <summary>Upgrades the owner bought for this building type (docs/design/rapport-ameliorations.md): one flag per path.</summary>
+[Flags]
+public enum UpgradeMarks : byte { None = 0, Neutral = 1, Virtuous = 2, Predatory = 4 }
+
 /// <summary>
 /// Everything a model may animate from, sampled each frame by <see cref="EntityVisual"/> (or by the gallery).
 /// Models never read the simulation: this struct is the whole interface.
@@ -36,6 +40,8 @@ public struct ModelState
     public bool Producing;
     public bool OnStrike;
     public float Health;
+    /// <summary>Building: the owner's upgrades for its type; models show a visual hint for each path.</summary>
+    public UpgradeMarks Upgrades;
     /// <summary>Resource node: a unit works just behind it as seen from the camera, so the model should let it show.</summary>
     public bool Screening;
 
@@ -51,7 +57,11 @@ public sealed record ModelPose(string Label, ModelState State, float Period = 0.
 /// One model per content key. <paramref name="Height"/> is the top of the model (health bars, icons),
 /// <paramref name="Footprint"/> its size in tiles (gallery framing). <paramref name="Poses"/> overrides the gallery defaults.
 /// </summary>
-public sealed record ModelSpec(string Key, ModelKind Kind, float Height, int Footprint, Func<int, int, Model> Create, IReadOnlyList<ModelPose>? Poses = null);
+public sealed record ModelSpec(string Key, ModelKind Kind, float Height, int Footprint, Func<int, int, Model> Create, IReadOnlyList<ModelPose>? Poses = null)
+{
+    /// <summary>A vehicle: it smokes, then burns, when damaged (people do not).</summary>
+    public bool Machine { get; init; }
+}
 
 /// <summary>
 /// The contract every model implements: build the node tree in the constructor from the owner (team colour) and
@@ -71,5 +81,21 @@ public abstract class Model
         Seed = seed;
     }
 
+    private ModelDressing? _dressing;
+    private bool? _dressable;
+
     public virtual void Animate(in ModelState s) { }
+
+    /// <summary>
+    /// Animates the model, then the dressing every model shares (strike picket, damage smoke and fire).
+    /// The match and the gallery call this; <see cref="Animate"/> is the model's own part.
+    /// </summary>
+    public void Update(in ModelState s)
+    {
+        Animate(s);
+        if (_dressing == null && !(s.OnStrike || s.Health < ModelDressing.SmokeBelow)) return;
+        _dressable ??= ModelDressing.Concerns(ModelRegistry.Find(Root.Name));
+        if (_dressable != true) return;
+        (_dressing ??= new ModelDressing(this)).Update(s);
+    }
 }
