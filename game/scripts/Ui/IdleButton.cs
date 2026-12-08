@@ -15,6 +15,7 @@ public sealed partial class IdleButton : Button
 
     private readonly Label _count;
     private readonly Label? _caption;
+    private readonly string _plural = "", _singular = "";
     private readonly Panel _halo;
     private readonly StyleBoxFlat _haloStyle;
     private double _pulseStart = -100;
@@ -56,6 +57,9 @@ public sealed partial class IdleButton : Button
         col.AddChild(_count);
         if (caption.Length > 0)
         {
+            _plural = caption;
+            // French: "0 ouvrier inactif", "1 ouvrier inactif", "2 ouvriers inactifs".
+            _singular = string.Join(' ', System.Array.ConvertAll(caption.Split(' '), w => w.EndsWith('s') ? w[..^1] : w));
             _caption = UiTheme.Label(caption, 11, UiTheme.TextDim);
             _caption.MouseFilter = MouseFilterEnum.Ignore;
             _caption.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -87,6 +91,7 @@ public sealed partial class IdleButton : Button
         if (count > Count) { _pulseStart = Now; Rises++; _steady = false; }
         Count = count;
         _count.Text = count.ToString();
+        if (_caption != null) _caption.Text = count < 2 ? _singular : _plural;
         _count.AddThemeColorOverride("font_color", count > 0 ? UiTheme.Warning : UiTheme.TextDim);
         Modulate = count > 0 ? Colors.White : new Color(1, 1, 1, 0.6f);
     }
