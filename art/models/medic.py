@@ -1,9 +1,9 @@
 """Infirmier : soldat sans arme qui soigne les fantassins (docs/design/direction-artistique.md).
 
-Se distingue du fantassin et du tireur en silhouette : calot blanc à visière, gros sac médical carré sur le dos,
+Se distingue du fantassin et du tireur en silhouette : calot d'équipe à visière, gros sac médical carré sur le dos,
 mains vides et gants blancs. Le signe de premiers secours (croix blanche sur fond vert, ISO 7010 E003) est sur le
 dessus du sac, le calot et le brassard : la croix rouge est un emblème protégé, et le rouge se confondrait avec
-une couleur d'équipe. L'équipe se lit sur la chasuble et les bretelles du sac.
+une couleur d'équipe. L'équipe se lit sur le calot, la chasuble et les épaulettes.
 Les jambes ont un genou (cuisse et tibia) pour soigner à genou. Le rouleau de pansement ("bandage") n'apparaît
 que pendant les soins (MedicModel.cs).
 """
@@ -73,13 +73,13 @@ k.box("medbag_flap", (0.125, 0.19, 0.03), (-0.14, 0, 0.59), "olive_dark", bevel=
 cross("bag_top", (-0.14, 0, 0.608), 0.115, "z", "chest")
 cross("bag_back", (-0.204, 0, 0.485), 0.12, "-x", "chest")
 
-# Tête : calot blanc à visière, signe de premiers secours devant
+# Tête : calot d'équipe à visière, signe de premiers secours devant
 k.sphere("head", 0.1, (0.006, 0, 0.665), "skin", segments=10, rings=6, scale=(0.95, 1.0, 1.0), bone="head", smooth=True)
 for y in (0.034, -0.034):
     k.box(f"eye_{y}", (0.012, 0.02, 0.03), (0.096, y, 0.668), "eye", bevel=0.0, bone="head")
 k.box("nose", (0.03, 0.028, 0.03), (0.104, 0, 0.648), "skin", bevel=0.007, bone="head")
 k.box("hair", (0.05, 0.17, 0.05), (-0.07, 0, 0.68), "hair", bevel=0.014, bone="head")
-k.cyl("cap", 0.108, 0.085, (-0.006, 0, 0.75), "paint_white", top=0.1, segments=10, bevel=0.012, bone="head")
+k.cyl("cap", 0.108, 0.085, (-0.006, 0, 0.75), "team", top=0.1, segments=10, bevel=0.012, bone="head")
 k.cyl("cap_band", 0.111, 0.025, (-0.006, 0, 0.72), "olive_dark", segments=10, bevel=0.0, bone="head")
 cross("cap_top", (-0.006, 0, 0.795), 0.09, "z", "head")
 k.box("visor", (0.08, 0.15, 0.014), (0.11, 0, 0.716), "olive_dark", bevel=0.005, rot=(0, -10, 0), bone="head")

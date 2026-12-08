@@ -2,7 +2,7 @@
 
 Se distingue du fantassin en silhouette : chapeau de brousse à large bord mou au lieu du casque rond, cape de
 camouflage à touffes de feuillage sur les épaules, pas de gilet porte-plaques, et un long fusil à lunette et bipied
-porté sur l'épaule (canon vers le haut, en arrière). L'équipe se lit sur le foulard des épaules, la bande du chapeau
+porté sur l'épaule (canon vers le haut, en arrière). L'équipe se lit sur le foulard des épaules, la calotte du chapeau
 et les brassards. Les jambes ont un genou (cuisse et tibia) pour le tir à genou.
 La géométrie du fusil est dessinée en position épaulée (pose de repos de l'os "gun").
 """
@@ -55,15 +55,15 @@ k.blob("ghillie_back", 0.1, (-0.085, 0, 0.5), "leaves_dark", subdivisions=1, jit
 for i, (x, y, z, m) in enumerate([(-0.06, 0.085, 0.585, "leaves"), (-0.07, -0.08, 0.59, "leaves"), (-0.11, 0.0, 0.58, "leaves")]):
     k.blob(f"tuft_{i}", 0.045, (x, y, z), m, subdivisions=1, jitter=0.3, scale=(1.0, 1.0, 0.7), seed=10 + i, bone="chest")
 
-# Tête : chapeau de brousse à bord mou, bande d'équipe, touffes de feuillage
+# Tête : chapeau de brousse à bord mou, calotte d'équipe (lisible de dessus), touffes de feuillage
 k.sphere("head", 0.1, (0.006, 0, 0.665), "skin", segments=10, rings=5, scale=(0.95, 1.0, 1.0), bone="head", smooth=True)
 for y in (0.034, -0.034):
     k.box(f"eye_{y}", (0.012, 0.02, 0.03), (0.096, y, 0.668), "eye", bevel=0.0, bone="head")
 k.box("nose", (0.03, 0.028, 0.03), (0.104, 0, 0.648), "skin", bevel=0.007, bone="head")
 k.box("face_paint", (0.012, 0.15, 0.018), (0.093, 0, 0.64), "olive_dark", bevel=0.0, bone="head")
 k.cyl("brim", 0.175, 0.03, (0.0, 0, 0.71), "olive", top=0.11, segments=12, bevel=0.0, bone="head")
-k.cyl("crown", 0.104, 0.085, (-0.004, 0, 0.76), "olive", top=0.09, segments=12, bevel=0.0, bone="head")
-k.cyl("hat_band", 0.108, 0.045, (-0.004, 0, 0.74), "team", top=0.102, segments=12, bevel=0.0, bone="head")
+k.cyl("crown", 0.104, 0.085, (-0.004, 0, 0.76), "team", top=0.09, segments=12, bevel=0.0, bone="head")
+k.cyl("hat_band", 0.108, 0.03, (-0.004, 0, 0.732), "olive_dark", top=0.104, segments=12, bevel=0.0, bone="head")
 for i, (x, y, m) in enumerate([(-0.03, 0.05, "leaves"), (0.0, -0.05, "leaves_dark")]):
     k.blob(f"hat_tuft_{i}", 0.032, (x, y, 0.8), m, subdivisions=1, jitter=0.3, scale=(1.0, 1.0, 0.8), seed=20 + i, bone="head")
 
@@ -82,7 +82,7 @@ def rifle_part(fn, *args, **kw):
     return obj
 
 
-rifle_part(k.box, "stock", (0.17, 0.04, 0.075), (-0.15, 0, -0.012), "wood", bevel=0.012, taper=(1.0, 1.0))
+rifle_part(k.box, "stock", (0.17, 0.04, 0.075), (-0.15, 0, -0.012), "wood", bevel=0.012)
 rifle_part(k.box, "cheek", (0.08, 0.036, 0.03), (-0.12, 0, 0.035), "wood", bevel=0.008)
 rifle_part(k.box, "butt", (0.02, 0.044, 0.085), (-0.24, 0, -0.012), "rubber", bevel=0.0)
 rifle_part(k.box, "receiver", (0.17, 0.044, 0.055), (0.03, 0, 0.0), "metal", bevel=0.008)

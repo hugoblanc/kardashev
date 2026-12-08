@@ -13,13 +13,14 @@ public sealed class SniperModel : GlbModel
         new("Repos", ModelState.Default, 2f),
         new("Marche", ModelState.Default with { Speed = WalkSpeed }, 0.5f),
         new("Tir", ModelState.Default with { Action = UnitAction.Attack, SinceShot = 0.08f, Aiming = true, AimYaw = 0.5f }, 1.75f),
-        new("Visée", ModelState.Default with { Action = UnitAction.Attack, SinceShot = 4f, Aiming = true }, 2f),
+        new("Visée", ModelState.Default with { Action = UnitAction.Attack, SinceShot = 1.9f, Aiming = true }, 2f),
     ]);
 
     /// <summary>World speed (m/s) at which the walk clip plays at 1x: the sniper's speed in the content.</summary>
     private const float WalkSpeed = 2.0f;
-    /// <summary>Seconds after a shot during which the sniper keeps the fire clip (cooldown is 1.75 s).</summary>
-    private const float FireWindow = 2.1f;
+    /// <summary>Seconds after a shot during which the sniper keeps the fire clip: just past the 1.75 s cooldown, so a
+    /// missing next shot shows the aim pose instead of a looped recoil (EntityVisual reports Attack for 2 s).</summary>
+    private const float FireWindow = 1.8f;
 
     private float _lastSinceShot = float.MaxValue;
     private float _turn;
@@ -38,6 +39,7 @@ public sealed class SniperModel : GlbModel
         TurnTowardTarget(s);
     }
 
+    /// <summary>Kneeling snipers square up to their target; walking ones keep facing where they go.</summary>
     private void TurnTowardTarget(in ModelState s)
     {
         float goal = s.Aiming && !s.Moving ? s.AimYaw : 0f;

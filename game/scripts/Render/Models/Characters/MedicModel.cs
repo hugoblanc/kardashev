@@ -13,7 +13,7 @@ public sealed class MedicModel : GlbModel
         new("Repos", ModelState.Default, 2f),
         new("Marche", ModelState.Default with { Speed = WalkSpeed }, 0.5f),
         new("Soin", ModelState.Default with { Action = UnitAction.Attack, SinceShot = 0.1f, Aiming = true, AimYaw = 0.5f }, 1f),
-        new("Entre deux soins", ModelState.Default with { Action = UnitAction.Attack, SinceShot = 3f, Aiming = true, AimYaw = 0.5f }, 2f),
+        new("Entre deux soins", ModelState.Default with { Action = UnitAction.Attack, SinceShot = 1.7f, Aiming = true, AimYaw = 0.5f }, 2f),
     ]);
 
     /// <summary>World speed (m/s) at which the walk clip plays at 1x: the medic's speed in the content.</summary>
@@ -39,6 +39,7 @@ public sealed class MedicModel : GlbModel
         TurnTowardPatient(s);
     }
 
+    /// <summary>A medic at work faces its patient; walking, it faces where it goes.</summary>
     private void TurnTowardPatient(in ModelState s)
     {
         float goal = s.Aiming && !s.Moving ? s.AimYaw : 0f;
