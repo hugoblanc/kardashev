@@ -70,6 +70,8 @@ public static class CommandGrid
         // Returns between the orbit and the system (age 3, lot 4): the Graine at the Dock's free S, beside the Capsule (D);
         // the Navette at the Forge's D, the key of the Capsule, the other way back from a map.
         ["swarm_seed"] = 7, ["return_shuttle"] = 8,
+        // The system's economy (age 3, lot 6a): on the Essaim's row 1 after the Segment, the Station where the Earth has its mine (E).
+        ["scoop_station"] = 2, ["compute_substrate"] = 3,
     };
 
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>

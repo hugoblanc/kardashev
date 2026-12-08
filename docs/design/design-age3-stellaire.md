@@ -87,7 +87,7 @@ Les planètes deviennent ce qu'on se dispute, comme la Lune et L1 à l'âge 2.
 | --- | --- | --- | --- | --- |
 | Module de station (existe) | Pas de tir, Terre | Dock orbital, orbite | Matériaux avancés, Masse orbitale | Projet planétaire achevé |
 | Capsule de retour (existe) | Dock orbital | Chantier de Centre de gouvernement et 3 Ouvriers, Terre | Matériaux avancés, Hélium-3 | Projet planétaire achevé |
-| Graine d'essaim (nouveau) | Dock orbital | Forge stellaire avec deux Essaims de construction et un stock (150 Flux, 200 Matériaux avancés), système | Matériaux avancés, Masse orbitale, Calcul (300, 300 et 200 au lot 4, 2 minutes) | Pétale achevé |
+| Graine d'essaim (nouveau) | Dock orbital | Forge stellaire avec deux Essaims de construction et un stock (150 Flux, 200 Matériaux avancés), système | Matériaux avancés, Masse orbitale, Calcul (400, 400 et 200 depuis le lot 6a, environ les deux tiers de ce qu'elle rapporte, comme le Module de station ; 2 minutes) | Pétale achevé |
 | Navette de retour (nouveau) | Forge stellaire | Dock orbital, orbite | 150 Flux, rien d'autre (1 minute de production) | Pétale achevé |
 
 - Chaque arrivée garde le bouclier de 90 secondes de l'âge 2 (`Simulation.ArrivalShield.cs`), qui tombe au premier tir du protégé.

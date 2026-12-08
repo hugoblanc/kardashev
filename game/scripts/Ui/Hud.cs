@@ -295,6 +295,8 @@ public sealed partial class Hud : Control
             SetTip(_energyBox, hovered, MapTip(tips.Energy, true));
             SetTip(_cohesionBox, hovered, CohesionTip);
             SetTip(_kardashevBox, hovered, KardashevTip);
+            // The stocks after age 1 name every map's source, and the Flux its live breakdown (lot 6a of age 3).
+            foreach (var (kind, _, box) in _age2Stocks) if (box.Visible) SetTip(box, hovered, () => tips.LateStock(kind));
         }
         FadeMessages(delta);
     }
@@ -543,12 +545,14 @@ public sealed partial class Hud : Control
                 if (energy != 0) stats.Add(energy > 0 ? $"Énergie +{energy} MW" : $"Énergie {energy} MW");
                 if (pop > 0) stats.Add($"Population +{pop}");
                 if (b.CreditsPerSecond > 0) stats.Add($"Crédits +{b.CreditsPerSecond}/s");
+                if (b.FluxPerMinute > 0) stats.Add($"Flux +{b.FluxPerMinute}/min");
                 if (b.EmissionsMilliDegPerMinute > 0) stats.Add("Émet du CO2");
                 if (stats.Count > 0) lines.Add(string.Join("   ", stats));
                 if (Texts.Blurb.TryGetValue(b.Key, out var blurb)) lines.Add(blurb);
                 if (e.Owner == _player && e.IsComplete && b.DrawsLargestStock) lines.Add(DrawingNow(b));
+                else if (e.Owner == _player && e.IsComplete && b.ConsumesPerMinute.Flux > 0 && !_sim.ConverterFed(_player, b)) lines.Add("À l'arrêt : plus de Flux");
                 if (e.Owner == _player && e.IsComplete && b.Trains.Length > 0)
-                    lines.Add($"Clic droit : point de ralliement (sur une ressource, les {(e.Theatre == Simulation.Ground ? "ouvriers" : "Cargos")} iront la récolter)");
+                    lines.Add($"Clic droit : point de ralliement (sur une ressource, les {Gatherers(e.Theatre)} iront la récolter)");
                 break;
             default:
                 lines.Add($"Réserve : {e.Amount} {Texts.Resource(_sim.NodeDef(e).Gives)}");
@@ -557,6 +561,14 @@ public sealed partial class Hud : Control
         }
         return string.Join("\n", lines);
     }
+
+    /// <summary>Who gathers on a map, for the rally hint: workers on the Earth, Cargos in orbit, Essaims in the solar system.</summary>
+    private string Gatherers(int theatre) => _sim.Theatres[theatre].Def.Key switch
+    {
+        GameContent.SolarTheatre => "Essaims",
+        GameContent.OrbitTheatre => "Cargos",
+        _ => "ouvriers",
+    };
 
     private void MultiInfo(List<Entity> list)
     {
@@ -730,6 +742,8 @@ public sealed partial class Hud : Control
         int energy = _sim.BuildingEnergy(_player, d);
         if (energy != 0) sb.Append(energy > 0 ? $"Énergie : produit {energy} MW\n" : $"Énergie : consomme {-energy} MW\n");
         if (d.CreditsPerSecond > 0) sb.Append($"Crédits : +{d.CreditsPerSecond}/s\n");
+        if (d.FluxPerMinute > 0) sb.Append($"Flux : +{d.FluxPerMinute}/min\n");
+        if (d.DropOff.Length > 0 && d.Theatre == GameContent.SolarTheatre) sb.Append($"Dépôt de {string.Join(" et ", d.DropOff.Select(StockStyle.Lower))}\n");
         if (d.FuelCentiPerSecond > 0) sb.Append($"Combustible : -{Texts.Number(d.FuelCentiPerSecond / 100.0)} Crédit/s\n");
         if (d.PopProvided > 0) sb.Append($"Population : +{d.PopProvided}\n");
         if (d.EmissionsMilliDegPerMinute > 0) sb.Append("Émet du CO2 : réchauffe le climat\n");

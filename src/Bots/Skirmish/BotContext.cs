@@ -158,29 +158,38 @@ internal sealed class BotContext
     // Resources -----------------------------------------------------------------------------------
 
     /// <summary>
-    /// Every stock, the age 2 ones included, on top of what the modules that ran before reserved. The age 1 stocks
-    /// and the age 2 ones are two budgets: a reserve in one never blocks a price paid only in the other (a Dock paid
-    /// in Orbital mass is not held back by Materials saved for a house), while within a budget the reserve still
-    /// holds every stock back, as at age 1.
+    /// Every stock, on top of what the modules that ran before reserved, in three budgets: the age 1 stocks, the age 2
+    /// ones and the Flux of the solar system. A reserve in one never blocks a price paid only in the others (a Dock paid
+    /// in Orbital mass is not held back by Materials saved for a house, nor by Flux saved for a Substrat), while within
+    /// a budget the reserve still holds every stock back, as at age 1.
     /// </summary>
     public bool CanAfford(Cost cost, bool ignoreReserve = false)
     {
         var r = ignoreReserve ? Cost.None : Reserved;
-        bool age1 = false, age2 = false;
+        int touched = 0; // one bit per budget
         foreach (var kind in Cost.Kinds)
-            if (cost[kind] > 0) { if (IsLateStock(kind)) age2 = true; else age1 = true; }
+            if (cost[kind] > 0) touched |= 1 << BudgetOf(kind);
         // A free price still respects what is set aside on the Earth, as before the age 2 stocks.
-        if (!age2) age1 = true;
+        if (touched == 0) touched = 1;
         foreach (var kind in Cost.Kinds)
         {
-            if (cost[kind] == 0 && !(IsLateStock(kind) ? age2 : age1)) continue;
+            if (cost[kind] == 0 && (touched & (1 << BudgetOf(kind))) == 0) continue;
             if (Me.Get(kind) < Fix.FromInt(cost[kind] + r[kind])) return false;
         }
         return true;
     }
 
-    /// <summary>A stock of age 2 or later (the Flux of age 3 included): the second budget, beside the age 1 one.</summary>
-    private static bool IsLateStock(ResourceKind kind) => kind > ResourceKind.Credits;
+    /// <summary>
+    /// 0 for the age 1 stocks, 1 for those of age 2 (Compute, Advanced materials, Orbital mass, Helium-3), 2 for the Flux.
+    /// Every stock has its budget: a stock added later throws here (<see cref="Cost.UnknownKind"/>) instead of joining one silently.
+    /// </summary>
+    internal static int BudgetOf(ResourceKind kind) => kind switch
+    {
+        ResourceKind.Food or ResourceKind.Materials or ResourceKind.Credits => 0,
+        ResourceKind.Compute or ResourceKind.AdvancedMaterials or ResourceKind.OrbitalMass or ResourceKind.Helium3 => 1,
+        ResourceKind.Flux => 2,
+        _ => throw Cost.UnknownKind(kind),
+    };
 
     /// <summary>Keeps resources away from the modules that run next (a purchase issued, or a goal saved for).</summary>
     public void Reserve(Cost cost) => Reserved = Sum(Reserved, cost);

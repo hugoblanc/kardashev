@@ -119,6 +119,74 @@ public sealed class ResourceTips
         return sb.ToString();
     }
 
+    /// <summary>
+    /// Hover text of a stock of age 2 or later: where it comes from on each map and what it pays for ("regrouper sans
+    /// rien cacher": every source is named, the Earth's, the orbit's and the system's). The Flux has its live breakdown.
+    /// </summary>
+    public string LateStock(ResourceKind kind) => kind switch
+    {
+        ResourceKind.Compute =>
+            "Calcul\n" +
+            "Produit par les Datacités de la Terre, au rythme de leur réseau électrique,\n" +
+            "et dans le système solaire par les Substrats de calcul, qui brûlent du Flux.\n" +
+            "Sert au Premier Pétale, aux Torpilleurs, à la Graine d'essaim et à des améliorations.",
+        ResourceKind.AdvancedMaterials =>
+            "Matériaux avancés\n" +
+            "Les Nanofabriques les tirent des Crédits ; les Cargos en rapportent des astéroïdes de l'orbite ;\n" +
+            "dans le système solaire, les Essaims de construction les tirent de la ceinture et des planètes rocheuses, et les déposent à une Forge stellaire.\n" +
+            "Tout ce qui se bâtit en orbite et dans le système en coûte.",
+        ResourceKind.OrbitalMass =>
+            "Masse orbitale\n" +
+            "Le Pas de tir la lance depuis la Terre à partir de Matériaux avancés.\n" +
+            "Elle paie les vaisseaux et les bâtiments de l'orbite, et la Graine d'essaim.",
+        ResourceKind.Helium3 =>
+            "Hélium-3\n" +
+            "Les Cargos le rapportent de la Lune ; dans le système solaire, les Essaims de construction l'écopent autour des géantes gazeuses\n" +
+            "et le déposent à une Station d'écopage, bâtie près d'une géante, ou à une Forge stellaire.\n" +
+            "Les Étoiles captives le brûlent ; sans lui, elles ne donnent que la moitié de leurs MW.",
+        ResourceKind.Flux => Flux(),
+        _ => throw Cost.UnknownKind(kind),
+    };
+
+    /// <summary>
+    /// The Flux, walked the way the simulation's building update pays it: complete, not on strike, once a second for the
+    /// Forges and the Segments (their yield included), every tick for a Substrat that has Flux to burn.
+    /// </summary>
+    public string Flux()
+    {
+        int forges = 0, segments = 0, substrates = 0, idle = 0, striking = 0;
+        double made = 0, burnt = 0;
+        foreach (var e in _own)
+        {
+            if (e.Kind != EntityKind.Building || !e.IsComplete) continue;
+            var d = _sim.BuildingDef(e);
+            int uses = d.ConsumesPerMinute.Flux;
+            if (d.FluxPerMinute <= 0 && uses <= 0) continue;
+            if (e.IsOnStrike(_sim.Tick)) { striking++; continue; }
+            if (d.FluxPerMinute > 0)
+            {
+                if (d.Key == GameContent.StellarForgeKey) forges++; else segments++;
+                made += SimBridge.ToFloat(Simulation.FluxPerSecond(_me, d)) * 60;
+            }
+            if (uses <= 0) continue;
+            substrates++;
+            if (_sim.ConverterFed(_player, d)) burnt += uses * System.Math.Max(0, 100 + _me.BuildingModifier(d.Index, Stat.BuildingInput)) / 100.0;
+            else idle++;
+        }
+
+        var sb = new StringBuilder();
+        sb.Append("Flux\n");
+        sb.Append("La lumière du Soleil captée dans le système solaire ; rien d'autre n'en produit, mais il se dépense sur toutes les cartes.\n");
+        sb.Append($"  Forges stellaires ({forges}) et Segments d'essaim ({segments}) : {Texts.Signed(made)}/min\n");
+        sb.Append($"  Substrats de calcul ({substrates}) : {Texts.Signed(-burnt)}/min\n");
+        sb.Append($"Bilan : {Texts.Signed(made - burnt)}/min");
+        if (idle > 0) sb.Append($"\n{idle} Substrat(s) à l'arrêt, faute de Flux.");
+        if (striking > 0) sb.Append($"\n{striking} bâtiment(s) en grève : ni Flux ni calcul.");
+        sb.Append("\nPour en gagner plus : des Segments d'essaim sur vos emplacements de l'anneau de captage.\n");
+        sb.Append("Sert à presque tout dans le système, sauf l'Essaim de construction, et paie la Navette de retour.");
+        return sb.ToString();
+    }
+
     public string Population() =>
         "Population\n" +
         "Habitants actuels / logements disponibles.\n" +

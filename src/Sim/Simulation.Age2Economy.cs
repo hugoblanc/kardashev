@@ -40,6 +40,16 @@ public sealed partial class Simulation
         return largest is { } k ? Cost.Of(k, def.ConsumesPerMinute[k]) : Cost.None;
     }
 
+    /// <summary>
+    /// A converter of this player has every input it draws at full pace (a Substrat de calcul without Flux does not),
+    /// for the screens: read only, never by the step.
+    /// </summary>
+    public bool ConverterFed(int player, BuildingDef def)
+    {
+        var p = _players[player];
+        return HasInputs(p, Inputs(p, def), Fix.One, BuildingPercent(p, def, Stat.BuildingInput));
+    }
+
     private static bool HasInputs(PlayerState p, Cost inputs, Fix pace, int inputPercent)
     {
         foreach (var kind in Cost.Kinds)
