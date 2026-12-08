@@ -236,7 +236,7 @@ internal static class SystemValuation
         double v = 0;
         foreach (var b in c.Sim.Content.Buildings.All)
         {
-            if (b.RequiresTech != tech.Key) continue;
+            if (b.RequiresTech != tech.Key || b.Age > BotContext.LastAge) continue;
             if (b.EnergyDelta > 0) v += EnergyPlanner.UnlockValue(c, b);
             else v += 20;
         }

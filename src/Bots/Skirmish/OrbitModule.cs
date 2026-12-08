@@ -225,7 +225,7 @@ internal sealed partial class OrbitModule
         foreach (var u in _cargos)
         {
             // Helium-3 pays for a capsule only: once one is in stock, its Cargo goes back to the fleet's materials.
-            if (!wantHelium && u.Order == OrderKind.Gather && HeliumDone(c) && c.Sim.Get(u.GatherTargetId) is { } on
+            if (!wantHelium && u.Order == OrderKind.Gather && HeliumDone(c) && c.Sim.Get(u.GatherTargetId) is { } on && on.Theatre == _orbit
                 && on.Kind == EntityKind.ResourceNode && c.Sim.NodeDef(on).Gives == ResourceKind.Helium3
                 && PickNode(c, u.Position, ResourceKind.AdvancedMaterials) is { } ore)
             {

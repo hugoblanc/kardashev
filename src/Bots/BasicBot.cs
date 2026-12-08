@@ -117,7 +117,7 @@ public sealed partial class BasicBot : IBot
             Entity? source = null;
             if (wantFood)
                 source = sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == Player && e.Kind == EntityKind.Building && e.Theatre == Simulation.Ground && e.IsComplete && sim.BuildingDef(e).IsFarm
-                        && sim.Entities.Count(u => u.Alive && u.Order == OrderKind.Gather && u.TargetId == e.Id) < sim.BuildingDef(e).FarmWorkerSlots);
+                        && sim.Entities.Count(u => u.Alive && u.Theatre == Simulation.Ground && u.Order == OrderKind.Gather && u.TargetId == e.Id) < sim.BuildingDef(e).FarmWorkerSlots);
             source ??= NearestNode(sim, w.Position);
             if (source != null) _out.Add(Command.Interact(Player, [w.Id], source.Id));
         }

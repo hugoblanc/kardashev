@@ -120,7 +120,7 @@ internal sealed class SystemsModule
             var key = c.Sim.BuildingDef(b).Key;
             foreach (var tech in c.Sim.Content.Techs.All)
             {
-                if (tech.Building != key || tech.IsLaunch || tech.Key == c.Sim.Content.Rules.RequiredTech
+                if (tech.Building != key || tech.IsLaunch || tech.Age > BotContext.LastAge || tech.Key == c.Sim.Content.Rules.RequiredTech
                     || c.Me.HasTech(tech.Index) || QueuedAnywhere(c, tech.Index)
                     || System.Array.IndexOf(c.ForbiddenTechs, tech.Key) >= 0) continue;
                 double bias = SystemValuation.Bias(c, tech.Tag, e);
