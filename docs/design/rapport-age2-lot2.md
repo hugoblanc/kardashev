@@ -30,7 +30,7 @@ Aucun fichier `Simulation*.cs` existant n'est modifié.
   Capture : `captures/menu-age-maximal.png` (liste ouverte, 1600 x 900) ; le panneau tient aussi en 1280 x 720.
   Le choix est retenu dans `user://last_match.cfg` ; un âge non jouable lu dans ce fichier retombe sur 1.
 - Client : `--max-age N`.
-  Un nombre non jouable est refusé au lancement (`Partie impossible`, retour au menu) ; un texte qui n'est pas un nombre retombe sur l'âge 1 avec un avertissement, comme `--scenario`.
+  Un âge non jouable, ou un texte qui n'est pas un nombre, est refusé au lancement (`Partie impossible` dans la console, retour au menu).
 - `src/Headless` : `--max-age N`, lu par toutes les sous-commandes (matchs, `--series`, `--teams`, `--perf`, réseau, `--save-bench`).
   Un âge non jouable arrête l'outil avec le code 2 et « --max-age 2 non pris en charge : seul l'âge 1 est jouable pour l'instant ».
 
