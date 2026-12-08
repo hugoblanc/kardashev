@@ -188,6 +188,8 @@ public sealed class EntityVisual
             s.Producing = true;
             s.TargetKey = Models.SpaceportModel.ProjectTarget;
         }
+        // The First Petal turns during its countdown (lot 6c).
+        if (e.Owner >= 0 && sim.Players[e.Owner].PetalId == e.Id) s.Producing = true;
         if (_scaffold != null) _scaffold.Visible = !e.IsComplete;
         s.Upgrades = UpgradesOf(sim, e.Owner, Key);
     }

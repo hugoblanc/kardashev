@@ -148,6 +148,22 @@ public sealed partial class PlayerInput : Node
         BuildDef = buildingDef;
     }
 
+    /// <summary>
+    /// The First Petal has one place, the player's L1 slot: no footprint to aim, the selected Cargos go straight there
+    /// (lot 6c). The simulation checks the rest, as for any site.
+    /// </summary>
+    public void BuildPetal(int buildingDef)
+    {
+        if (_sim.PetalSite(_player) is not { } site) return;
+        if (_sim.PetalBlocker(_player) is { } reason) { Message?.Invoke(reason); return; }
+        if (!_sim.Players[_player].CanAfford(_sim.Content.Buildings[buildingDef].Cost)) { Message?.Invoke("Ressources insuffisantes"); return; }
+        var builders = BuilderIds();
+        if (builders.Length == 0) return;
+        _driver.Submit(Command.Build(_player, builders, buildingDef, site.TileX, site.TileY));
+        _world.SpawnMarker(new Vector3(site.TileX + site.Size / 2f, 0, site.TileY + site.Size / 2f), WorldView.OwnColor);
+        Message?.Invoke("Vos Cargos partent bâtir le Premier Pétale sur votre emplacement de L1");
+    }
+
     public void BeginAttackMove()
     {
         if (HasOwnUnits) Mode = InputMode.AttackMove;

@@ -255,6 +255,7 @@ public sealed partial class Hud
     {
         UpdateSystemsTopBar();
         UpdateCountdowns();
+        UpdatePetalCountdowns();
         _guide.Visible = _guideStep != null && !GuideCovered && !_sim.IsOver;
         // The guide scans every entity and the panel restyles its buttons: only when the simulation moved.
         if (_sim.Tick == _systemsTick) return;
@@ -400,6 +401,7 @@ public sealed partial class Hud
 
     private void HandleSystemsEvent(SimEvent ev)
     {
+        if (ev.Type is SimEventType.PetalStarted or SimEventType.PetalCountdownStarted or SimEventType.PetalCancelled) { HandlePetalEvent(ev); return; }
         bool mine = ev.B == _player;
         switch (ev.Type)
         {

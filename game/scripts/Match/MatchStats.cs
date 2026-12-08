@@ -97,6 +97,16 @@ public sealed class MatchStats
             case SimEventType.PlanetaryProjectCancelled:
                 _moments.Add(new(s, MomentKind.Planetary, ev.B, $"Projet planétaire détruit : {Nation(ev.B)}"));
                 break;
+            // The First Petal (lot 6c) is the Planetary project of the orbit: same marker on the timeline.
+            case SimEventType.PetalStarted:
+                _moments.Add(new(s, MomentKind.Planetary, ev.B, $"{Nation(ev.B)} ouvre le chantier du Premier Pétale"));
+                break;
+            case SimEventType.PetalCountdownStarted:
+                _moments.Add(new(s, MomentKind.Planetary, ev.B, $"Premier Pétale achevé : {Nation(ev.B)}"));
+                break;
+            case SimEventType.PetalCancelled:
+                _moments.Add(new(s, MomentKind.Planetary, ev.B, $"Premier Pétale détruit : {Nation(ev.B)}"));
+                break;
             case SimEventType.RiotsStarted:
                 _moments.Add(new(s, MomentKind.Riots, ev.B, $"Émeutes : {Nation(ev.B)}"));
                 break;

@@ -80,6 +80,20 @@ public sealed partial class Simulation
         return orbit.Index;
     }
 
+    /// <summary>Sandbox only: adds these stocks to a player, outside the rules (client self-test of lot 6c).</summary>
+    public void SandboxGive(int player, Cost stock)
+    {
+        RequireSandbox();
+        _players[player].Refund(stock);
+    }
+
+    /// <summary>Sandbox only: the player's Planetary project counts as done, so age 2 is open to it.</summary>
+    public void SandboxCompletePlanetary(int player)
+    {
+        RequireSandbox();
+        _players[player].PlanetaryDone = true;
+    }
+
     /// <summary>True only for <see cref="CreateSandbox"/>: the Sandbox* helpers refuse to touch a real match.</summary>
     public bool IsSandbox { get; private init; }
 

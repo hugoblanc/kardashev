@@ -154,6 +154,7 @@ public sealed partial class SelfTest
         Check(free && refused && outside, $"orbite : fantôme refusé dans la zone de départ adverse ({free}, {refused}), accepté juste à côté ({outside})");
         In.Select([]);
         await Frames(2);
+        await Petal(orbit);
     }
 
     /// <summary>After a switch: the cut has faded and the camera has settled, so a capture shows the new map only.</summary>

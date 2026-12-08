@@ -51,6 +51,8 @@ public static class CommandGrid
         ["orbital_dock"] = 10, ["cargo"] = 0, ["fighter"] = 1, ["frigate"] = 2,
         // Age 2 on the Earth (lot 6a): a second build page, opened from the last slot (Hud.Age2Stocks.cs).
         ["launch_pad"] = 0, ["nanofactory"] = 1, ["datacity"] = 2, ["captive_star"] = 3,
+        // The First Petal (lot 6c), on the Cargo's grid: E, never H (select the Centre de gouvernement) nor a camera pan key.
+        ["first_petal"] = 2,
     };
 
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>

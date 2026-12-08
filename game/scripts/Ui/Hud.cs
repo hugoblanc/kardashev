@@ -635,9 +635,11 @@ public sealed partial class Hud : Control
                 if (!OnBuildPage(d)) continue;
                 if (!CommandGrid.SlotOf.TryGetValue(d.Key, out int slot) || grid[slot] != null) continue;
                 var cost = _sim.BuildingCost(_player, d);
-                grid[slot] = new CommandButton(_icons.Get(d.Key, _player), "", slot, ShortCost(cost), BuildTooltip(d, slot), _ => _input.StartBuild(d.Index))
+                bool petal = d.Key == GameContent.PetalKey;
+                grid[slot] = new CommandButton(_icons.Get(d.Key, _player), "", slot, ShortCost(cost), BuildTooltip(d, slot), _ => { if (petal) _input.BuildPetal(d.Index); else _input.StartBuild(d.Index); })
                 {
-                    Blocker = () => !_sim.MeetsRequirements(_player, d) ? MissingRequirement(d) : !me.CanAfford(cost) ? "Ressources insuffisantes" : null,
+                    Blocker = () => petal && _sim.PetalBlocker(_player) is { } why ? why : !_sim.MeetsRequirements(_player, d) ? MissingRequirement(d)
+                        : !me.CanAfford(cost) ? "Ressources insuffisantes" : null,
                 };
             }
         if (hasBuilder) AddBuildPageButton(grid);

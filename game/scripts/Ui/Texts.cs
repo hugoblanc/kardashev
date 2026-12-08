@@ -50,6 +50,7 @@ public static class Texts
         ["tank"] = "Lourd, écrase l'infanterie.",
         ["drone"] = "Rapide, vole au-dessus des obstacles, chasse les blindés.",
         ["artillery"] = "Très longue portée, détruit les bâtiments.",
+        ["first_petal"] = "Premier collecteur de l'essaim de Dyson, bâti sur L1. Achevé, il gagne la partie s'il tient 4 minutes.",
     };
 
     public static string Order(Entity e) => e.Order switch

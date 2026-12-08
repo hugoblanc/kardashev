@@ -109,8 +109,12 @@ public sealed partial class FogOfWar : Node3D
         for (int i = 0; i < _state.Length; i++) if (_state[i] == VisibleState) _state[i] = Explored;
         foreach (var e in _sim.Entities)
         {
-            if (!e.Alive || e.Theatre != _theatre || e.Owner < 0 || _sim.AreEnemies(_player, e.Owner)) continue;
-            int sight = e.Kind == EntityKind.Unit ? _sim.UnitDef(e).SightTiles : _sim.BuildingDef(e).SightTiles + _sim.BuildingDef(e).Size / 2;
+            if (!e.Alive || e.Theatre != _theatre || e.Owner < 0) continue;
+            // The First Petal is a wonder seen by all (lot 6c): an enemy one shows itself and its yard, nothing more.
+            bool enemy = _sim.AreEnemies(_player, e.Owner);
+            if (enemy && !_sim.IsPetal(e)) continue;
+            int sight = enemy ? _sim.BuildingDef(e).Size / 2 + 3
+                : e.Kind == EntityKind.Unit ? _sim.UnitDef(e).SightTiles : _sim.BuildingDef(e).SightTiles + _sim.BuildingDef(e).Size / 2;
             int cx = e.Position.TileX, cy = e.Position.TileY;
             int r2 = sight * sight + sight;
             for (int dy = -sight; dy <= sight; dy++)

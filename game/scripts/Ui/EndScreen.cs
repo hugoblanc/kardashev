@@ -136,6 +136,7 @@ public sealed partial class EndScreen : Control
     private string Outcome()
     {
         if (_sim.WinningTeam < 0) return "Aucune civilisation ne reste debout.";
+        if (_sim.Victory == VictoryKind.Petal) return PetalOutcome();
         bool planetary = _sim.Victory == VictoryKind.Planetary;
         var foes = _sim.Players.Where(p => p.Team != _sim.Players[_player].Team).Select(p => p.Index).ToList();
         bool several = foes.Count > 1;
@@ -147,6 +148,14 @@ public sealed partial class EndScreen : Control
         return planetary ? (several ? "Un adversaire a achevé son Projet planétaire." : "L'adversaire a achevé son Projet planétaire.")
             : _stats.Resigned.Contains(_player) ? "Vous avez abandonné la partie."
             : "Votre Centre de gouvernement est tombé.";
+    }
+
+    private string PetalOutcome()
+    {
+        bool team = _sim.Players.Count(p => p.Team == _sim.Players[_player].Team) > 1;
+        bool several = _sim.Players.Count(p => p.Team != _sim.Players[_player].Team) > 1;
+        if (Won) return team ? "Le Premier Pétale de votre équipe a tenu : l'essaim de Dyson est lancé." : "Votre Premier Pétale a tenu : l'essaim de Dyson est lancé.";
+        return several ? "Un adversaire a lancé l'essaim de Dyson avec son Premier Pétale." : "L'adversaire a lancé l'essaim de Dyson avec son Premier Pétale.";
     }
 
     /// <summary>Teams against each other, the local player's team first: "États-Unis (vous) et Chine 2  contre  ...".</summary>

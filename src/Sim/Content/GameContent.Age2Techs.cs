@@ -68,7 +68,7 @@ public sealed partial class GameContent
             "Nanofabriques : +20 % de Matériaux avancés pour les mêmes Matériaux.",
             new(0, 0, 0, Compute: 120, AdvancedMaterials: 100), 45, [new(Stat.BuildingOutput, 20, Building: NanofactoryKey)]);
         Upgrade2(c, NanofactoryKey, "nano_circular", "Économie circulaire", EthicsTag.Virtuous,
-            "Les Nanofabriques recyclent les déchets de la ville : -30 % de Matériaux consommés, Cohésion +2.",
+            "Les Nanofabriques recyclent les déchets de la ville : elles consomment 30 % de moins pour la même production, Cohésion +2.",
             new(0, 0, 0, Compute: 100, AdvancedMaterials: 100), 40, [new(Stat.BuildingInput, -30, Building: NanofactoryKey), new(Stat.CohesionTarget, 2)],
             excludes: "nano_conflict");
         Upgrade2(c, NanofactoryKey, "nano_conflict", "Minerais de conflit", EthicsTag.Predatory,
