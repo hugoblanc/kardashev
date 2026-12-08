@@ -67,6 +67,9 @@ public sealed partial class SolarBoard : Board
     }
 
     public IReadOnlyList<Seat> Seats => _seats;
+
+    /// <summary>Team of each owner, indexed by owner: the game's per-side colours (allies green, enemies red) come from it.</summary>
+    public int[] TeamsByOwner => _seats.OrderBy(s => s.Owner).Select(s => s.Team).ToArray();
     public override int Age => 3;
     public override string MapName => "Système solaire";
     public override Vector2 Size => new(240, 240);
@@ -177,8 +180,9 @@ public sealed partial class SolarBoard : Board
                 if (Builds(index++, radius)) BuildSegment(slot);
             }
         }
-        var beam = Polar(Sun, BeamRadius, seat.Angle + side * (Half - 4.2f / BeamRadius));
-        AddChild(Square(beam, seat.Angle, 4f, team, empty: true, rim: new Color(1f, 0.86f, 0.4f, 0.95f)));
+        float beamAngle = seat.Angle + side * (Half - 4.2f / BeamRadius);
+        var beam = Polar(Sun, BeamRadius, beamAngle);
+        AddChild(Square(beam, beamAngle, 4f, team, empty: true, rim: new Color(1f, 0.86f, 0.4f, 0.95f)));
         var star = SpaceKit.Glow(2.2f, new Color(1f, 0.86f, 0.4f, 0.9f));
         star.Position = beam + new Vector3(0, 0.2f, 0);
         AddChild(star);
@@ -196,8 +200,10 @@ public sealed partial class SolarBoard : Board
         station.RotationDegrees = new Vector3(14, Mathf.RadToDeg(-seat.Angle), 0);
         AddChild(station);
         Landmarks.Add((forge, team, 3.2f));
-        var outward = new Vector3(Mathf.Cos(seat.Angle), 0, Mathf.Sin(seat.Angle));
-        Name3D($"Forge stellaire\n{seat.Name}", forge + outward * 8.5f + new Vector3(0, 1f, 0), team.Lightened(0.45f), 16);
+        // Away from the ring on screen: above the northern Forge, below every other one, never across the station.
+        bool northern = -Mathf.Sin(seat.Angle) > 0.7f;
+        var label = Name3D($"Forge stellaire\n{seat.Name}", forge + (northern ? new Vector3(0, 0, -6f) : new Vector3(Mathf.Cos(seat.Angle) * 4f, 0, 10f)), team.Lightened(0.45f), 16);
+        label.Offset = new Vector2(0, 8);
     }
 
     /// <summary>How much of the swarm stands already: a third of the slots on the map, most of them in the raid.</summary>
@@ -319,6 +325,7 @@ public sealed partial class SolarBoard : Board
         Fields.Add(new Field { Position = at, Resource = resource });
         var d = BoardKit.Deposit(colour, seed);
         d.Position = at;
+        d.Scale = Vector3.One * 1.5f;
         AddChild(d);
         Landmarks.Add((at, colour, 0.8f));
     }

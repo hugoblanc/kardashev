@@ -30,6 +30,8 @@ public sealed partial class SolarMapProto : Node
             _ => new SolarBoard(2, SolarScene.Map),
         };
         _board.Name = "Solar";
+        // Seat colours as the game gives them: blue for you, green for allies, red and orange for enemies.
+        Palette.AssignSeatColors(_board.TeamsByOwner, 0);
     }
 
     public override void _Ready()
