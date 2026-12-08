@@ -21,13 +21,20 @@ tools/export-mac.sh
 
 ## 3. Ouvrir la première fois (Gatekeeper)
 
-L'application n'est pas signée par un compte développeur Apple payant, donc macOS la bloque à la première ouverture d'un fichier reçu.
-Deux façons de passer, au choix :
+L'application n'est pas signée par un compte développeur Apple payant.
+Reçue par AirDrop ou téléchargée, elle porte une marque de quarantaine : macOS la lance puis la tue aussitôt (l'icône rebondit dans le Dock et disparaît, sans message, ou après une fenêtre d'avertissement).
+Le journal système le confirme : « Terminating process due to Gatekeeper rejection ».
 
-- Dans le Terminal, une fois : `xattr -dr com.apple.quarantine ~/Downloads/Kardashev.app` (adapter le chemin), puis double-clic.
-- Ou : double-clic, refuser le message, puis Réglages Système > Confidentialité et sécurité, tout en bas « Ouvrir quand même », et confirmer.
+La méthode sûre, vérifiée le 2026-12-08 en reproduisant une réception AirDrop :
 
-Sur les macOS plus anciens, clic droit (ou Ctrl-clic) sur l'application > Ouvrir > Ouvrir suffit.
+1. Ouvrir le Terminal et taper `xattr -cr ` (avec l'espace à la fin), sans valider.
+2. Glisser `Kardashev.app` depuis le Finder dans la fenêtre du Terminal : son chemin exact s'écrit tout seul.
+3. Valider avec Entrée, puis ouvrir l'application d'un double-clic.
+
+Glisser l'application évite l'erreur la plus fréquente : un chemin tapé à la main qui ne désigne pas la bonne copie (dézippée dans un sous-dossier, ou déplacée dans Applications après coup).
+Si l'application a été déplacée, refaire la commande sur sa nouvelle place.
+
+Autre possibilité sans Terminal : double-clic, fermer le message, puis Réglages Système > Confidentialité et sécurité, tout en bas « Ouvrir quand même », et confirmer.
 
 ## 4. Autoriser le réseau
 

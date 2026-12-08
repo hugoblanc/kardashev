@@ -122,7 +122,13 @@ public sealed class GeniusDef
     public Modifier[] Modifiers { get; init; } = [];
     /// <summary>Satellite launches needed to complete the genius' signature project (0 = none).</summary>
     public int SignatureLaunches { get; init; }
+    /// <summary>Age from which the signature is in service without any launch (0 = none).</summary>
+    public int SignatureAge { get; init; }
     public Modifier[] SignatureModifiers { get; init; } = [];
+
+    /// <summary>Whether the signature effects apply to a hosted genius: enough launches, or the age reached.</summary>
+    public bool SignatureInService(int launches, int age) =>
+        (SignatureLaunches > 0 && launches >= SignatureLaunches) || (SignatureAge > 0 && age >= SignatureAge);
 
     public int Index { get; internal set; }
 }

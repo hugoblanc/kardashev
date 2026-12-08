@@ -284,7 +284,9 @@ public sealed partial class GovernmentPanel : PanelContainer
                 gaugeText.Text = "Accueilli : ses effets sont actifs.";
                 status.Text = genius.SignatureLaunches > 0
                     ? $"{RealWorldNames.ConstellationName} : {Math.Min(me.Launches, genius.SignatureLaunches)}/{genius.SignatureLaunches} lancements" + (me.Launches >= genius.SignatureLaunches ? ", en service." : ".")
-                    : "";
+                    : genius.SignatureAge > 0
+                        ? "Signature : " + (genius.SignatureInService(me.Launches, me.Age) ? "en service." : $"à l'âge {genius.SignatureAge}.")
+                        : "";
                 status.Visible = status.Text.Length > 0;
                 HostButton.Visible = false;
                 return;
@@ -371,7 +373,8 @@ public sealed partial class GovernmentPanel : PanelContainer
         var p = sim.Players[player];
         if (sim.IsOver && sim.Victory == VictoryKind.Planetary && sim.WinningTeam == p.Team) return "Achevé : le pays est passé au type I.";
         if (sim.IsOver) return "La partie est terminée.";
-        if (p.PlanetaryDone) return "Achevé : l'orbite est ouverte. Gagnez en éliminant chaque adversaire sur toutes ses cartes.";
+        if (p.PlanetaryDone)
+            return $"Achevé : l'orbite est ouverte. Gagnez en tenant {SystemsInfo.Duration(sim.Content.PetalCountdownTicks)} votre Premier Pétale à L1, ou en éliminant chaque adversaire sur toutes ses cartes.";
         if (p.PlanetaryActive)
             return SystemsInfo.ProjectOpensOrbit(sim)
                 ? $"En cours : l'orbite s'ouvre dans {SystemsInfo.Clock(sim.PlanetaryTicksRemaining(player))} si le Centre spatial tient."

@@ -89,7 +89,7 @@ Chaque joueur voit sa part de responsabilité (sa part des émissions depuis le 
 | Nation | Bonus | Génie (nom provisoire) | Émergence accélérée par | Accueil | Effet |
 | --- | --- | --- | --- | --- | --- |
 | États-Unis | Recherche +10% | Etton Musk, le Magnat des fusées | Avoir un Centre spatial | 300 Cr | Lancements -25%, Centres d'affaires +25%, Cohésion -5 (ego) ; après 3 lancements, la Constellation Halo donne +3 Cr/s et Projet planétaire -20% |
-| Chine | Construction +15% plus rapide | Wang Chouanfou, le Roi des batteries | 3 parcs solaires | 250 Cr | Parcs solaires +25% de MW et -15% de coût, véhicules -30% de consommation |
+| Chine | Construction +15% plus rapide | Wang Chouanfou, le Roi des batteries | 3 parcs solaires | 250 Cr | Parcs solaires +25% de MW et -15% de coût, véhicules -30% de consommation ; dès l'orbite ouverte (âge 2), +2 Crédits/s (export de batteries) |
 
 La jauge d'émergence va de 0 à 100 : +1 point toutes les 10 s par Centre de gouvernement, doublé par la condition de la nation, bloqué sous 30 de Cohésion.
 Pleine, elle permet d'accueillir le génie contre son coût ; il reste toute la partie.
