@@ -6,33 +6,37 @@ using Kardashev.Sim.Entities;
 namespace Kardashev.Client.Ui;
 
 /// <summary>
-/// Whole-map view: terrain, fog, entities in team colours, camera footprint, alert pings.
+/// Whole-map view of the map shown: terrain, fog, entities in team colours, camera footprint, alert pings.
 /// Left click or drag moves the camera; right click orders the selection there (Shift queues).
 /// </summary>
 public sealed partial class Minimap : Control
 {
     private Simulation _sim = null!;
-    private WorldView _world = null!;
+    private TheatreViews _views = null!;
+    private WorldView _world => _views.View;
     private RtsCamera _camera = null!;
     private int _player;
-    private ImageTexture _terrain = null!;
+    /// <summary>Terrain picture of each map, drawn once.</summary>
+    private readonly System.Collections.Generic.Dictionary<int, ImageTexture> _terrains = new();
+    private ImageTexture _terrain => _terrains.TryGetValue(_views.Current, out var t) ? t : _terrains[_views.Current] = ImageTexture.CreateFromImage(
+        _world.Space ? SpaceBoard.MinimapImage(Map) : TerrainBuilder.MinimapImage(Map));
+    private Kardashev.Sim.World.Map Map => _world.Map;
     private bool _dragging;
-    private readonly System.Collections.Generic.List<(Vector3 At, double Born)> _pings = new();
+    private readonly System.Collections.Generic.List<(Vector3 At, int Theatre, double Born)> _pings = new();
     private const double PingSeconds = 4;
 
     public System.Action<Vector3, bool>? RightClickOrder { get; set; }
     public int ActivePings => _pings.Count;
 
-    /// <summary>Pulsing red rings on the minimap where something happened.</summary>
-    public void Ping(Vector3 at) => _pings.Add((at, Time.GetTicksMsec() / 1000.0));
+    /// <summary>Pulsing red rings on the minimap where something happened, on the map shown.</summary>
+    public void Ping(Vector3 at) => _pings.Add((at, _views.Current, Time.GetTicksMsec() / 1000.0));
 
-    public void Init(Simulation sim, WorldView world, RtsCamera camera, int player)
+    public void Init(Simulation sim, TheatreViews views, RtsCamera camera, int player)
     {
         _sim = sim;
-        _world = world;
+        _views = views;
         _camera = camera;
         _player = player;
-        _terrain = ImageTexture.CreateFromImage(TerrainBuilder.MinimapImage(sim.Theatres[Simulation.Ground].Map));
         MouseFilter = MouseFilterEnum.Stop;
         ClipContents = true;
         TooltipText = "Minicarte : clic ou glisser pour déplacer la vue, clic droit pour un ordre";
@@ -58,13 +62,13 @@ public sealed partial class Minimap : Control
         _camera.EdgeScrollSuspended = on;
     }
 
-    private float MiniScale => Mathf.Min(Size.X / _sim.Theatres[Simulation.Ground].Map.Width, Size.Y / _sim.Theatres[Simulation.Ground].Map.Height);
+    private float MiniScale => Mathf.Min(Size.X / Map.Width, Size.Y / Map.Height);
     private Vector2 ToMini(float x, float z) => new(x * MiniScale, z * MiniScale);
 
     public override void _Draw()
     {
         if (_sim == null) return;
-        var full = new Rect2(Vector2.Zero, new Vector2(_sim.Theatres[Simulation.Ground].Map.Width, _sim.Theatres[Simulation.Ground].Map.Height) * MiniScale);
+        var full = new Rect2(Vector2.Zero, new Vector2(Map.Width, Map.Height) * MiniScale);
         DrawTextureRect(_terrain, full, false);
         DrawFogShade();
 
@@ -105,8 +109,9 @@ public sealed partial class Minimap : Control
     {
         double now = Time.GetTicksMsec() / 1000.0;
         _pings.RemoveAll(p => now - p.Born > PingSeconds);
-        foreach (var (at, born) in _pings)
+        foreach (var (at, theatre, born) in _pings)
         {
+            if (theatre != _views.Current) continue;
             float age = (float)(now - born);
             var c = ToMini(at.X, at.Z);
             float pulse = age % 1f;
@@ -120,8 +125,8 @@ public sealed partial class Minimap : Control
     {
         // Coarse 2x2-tile cells: plenty for a 200 px minimap and cheap to draw every frame.
         const int step = 2;
-        for (int y = 0; y < _sim.Theatres[Simulation.Ground].Map.Height; y += step)
-            for (int x = 0; x < _sim.Theatres[Simulation.Ground].Map.Width; x += step)
+        for (int y = 0; y < Map.Height; y += step)
+            for (int x = 0; x < Map.Width; x += step)
             {
                 float a = _world.Fog.IsVisible(x, y) ? 0f : _world.Fog.IsExplored(x, y) ? 0.45f : 0.92f;
                 if (a <= 0f) continue;
@@ -137,7 +142,7 @@ public sealed partial class Minimap : Control
         for (int i = 0; i < 4; i++)
         {
             var g = _camera.GroundPoint(corners[i]) ?? _camera.Focus;
-            pts[i] = ToMini(Mathf.Clamp(g.X, 0, _sim.Theatres[Simulation.Ground].Map.Width), Mathf.Clamp(g.Z, 0, _sim.Theatres[Simulation.Ground].Map.Height));
+            pts[i] = ToMini(Mathf.Clamp(g.X, 0, Map.Width), Mathf.Clamp(g.Z, 0, Map.Height));
         }
         pts[4] = pts[0];
         DrawPolyline(pts, Colors.White, 1.5f);
@@ -169,7 +174,7 @@ public sealed partial class Minimap : Control
     private void MoveCamera(Vector2 local)
     {
         // Dragged past the border: the camera stops at the map edge instead of jumping off it.
-        var world = (local / MiniScale).Clamp(Vector2.Zero, new Vector2(_sim.Theatres[Simulation.Ground].Map.Width, _sim.Theatres[Simulation.Ground].Map.Height));
+        var world = (local / MiniScale).Clamp(Vector2.Zero, new Vector2(Map.Width, Map.Height));
         _camera.LookAtPoint(new Vector3(world.X, 0, world.Y));
     }
 }

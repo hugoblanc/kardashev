@@ -184,11 +184,11 @@ public sealed partial class Hud
                 OpenGovernment();
                 break;
             case GuideAction.SelectBuilding when s.Key != null:
-                if (SystemsInfo.OwnBuilding(_sim, _player, s.Key, complete: false) is { } b) { _input.Select(new[] { b.Id }); _input.CenterOnSelection(); }
+                if (SystemsInfo.OwnBuilding(_sim, _player, s.Key, complete: false) is { } b) { _input.Select(new[] { b.Id }); if (_input.OnShownMap(b)) _input.CenterOnSelection(); }
                 break;
             case GuideAction.Build when s.Key != null:
                 var workers = _input.IdleWorkers();
-                var worker = workers.FirstOrDefault() ?? _sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == _player && _input.IsWorker(e));
+                var worker = workers.FirstOrDefault() ?? _sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == _player && _input.OnShownMap(e) && _input.IsWorker(e));
                 if (worker == null) { ShowMessage("Aucun ouvrier : formez-en au Centre de gouvernement"); break; }
                 _input.Select(new[] { worker.Id });
                 _input.CenterOnSelection();
@@ -449,7 +449,7 @@ public sealed partial class Hud
     private void ForeignProjectAlert(SimEvent ev)
     {
         string nation = Texts.Nation(_sim.Players[ev.B].Nation);
-        if (_sim.Get(ev.A) is { } port)
+        if (_sim.Get(ev.A) is { } port && _input.OnShownMap(port))
         {
             var at = SimBridge.ToWorld(port.Position);
             _minimap.Ping(at);

@@ -1,0 +1,66 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Kardashev.Client.Match;
+using Kardashev.Sim;
+using Kardashev.Sim.Entities;
+
+namespace Kardashev.Client.Render;
+
+/// <summary>
+/// The views of a match, one <see cref="WorldView"/> per theatre (map), all built at the start, one shown at a time
+/// (docs/design/plan-technique-age2.md, section 7). Everything the player sees, picks or orders goes through
+/// <see cref="View"/>: the map shown. A match of age 1 has a single view and never switches.
+/// </summary>
+public sealed partial class TheatreViews : Node3D
+{
+    private readonly List<WorldView> _views = new();
+
+    public IReadOnlyList<WorldView> Views => _views;
+    /// <summary>Index of the theatre shown.</summary>
+    public int Current { get; private set; }
+    /// <summary>The view of the theatre shown.</summary>
+    public WorldView View => _views[Current];
+    /// <summary>More than one map in the match: only then can the player switch.</summary>
+    public bool Several => _views.Count > 1;
+    /// <summary>After a switch, with the theatre left and the theatre shown.</summary>
+
+    /// <param name="isSpace">Theatres drawn as a space board rather than terrain.</param>
+    public void Init(Simulation sim, MatchDriver driver, int player, bool revealAll, Func<int, bool> isSpace, int shown = Simulation.Ground)
+    {
+        for (int t = 0; t < sim.Theatres.Count; t++)
+        {
+            var view = new WorldView { Name = $"World{t}", Visible = t == shown };
+            AddChild(view);
+            view.Init(sim, driver, player, revealAll, t, isSpace(t));
+            _views.Add(view);
+        }
+        Current = shown;
+    }
+
+    /// <summary>Shows another theatre; the one left stops updating its models and keeps its fog at 2 Hz.</summary>
+    public void Show(int theatre)
+    {
+        if (theatre == Current || theatre < 0 || theatre >= _views.Count) return;
+        int from = Current;
+        View.Visible = false;
+        Current = theatre;
+        View.Visible = true;
+        View.Resync();
+    }
+
+    /// <summary>Whether the entity stands on the map shown.</summary>
+    public bool Shows(Entity e) => e.Theatre == Current;
+
+    /// <summary>The end screen lifts the fog of every map.</summary>
+    public void RevealAll()
+    {
+        foreach (var v in _views) v.Fog.Disabled = true;
+    }
+
+    /// <summary>Shots and other per-tick events; only the view shown draws them.</summary>
+    public void HandleEvents(List<SimEvent> events)
+    {
+        foreach (var v in _views) v.HandleEvents(events);
+    }
+}

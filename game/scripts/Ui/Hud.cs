@@ -46,7 +46,7 @@ public sealed partial class Hud : Control
     // Dynamic widgets of the info panel, refreshed every frame.
     private Action? _refreshInfo;
 
-    public void Init(Simulation sim, MatchDriver driver, PlayerInput input, WorldView world, RtsCamera camera, IconFactory icons, int player)
+    public void Init(Simulation sim, MatchDriver driver, PlayerInput input, TheatreViews world, RtsCamera camera, IconFactory icons, int player)
     {
         _sim = sim;
         _driver = driver;
@@ -81,7 +81,7 @@ public sealed partial class Hud : Control
 
     // Layout -------------------------------------------------------------------------------------
 
-    private void BuildBottom(WorldView world, RtsCamera camera)
+    private void BuildBottom(TheatreViews world, RtsCamera camera)
     {
         var bottom = _bottom = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         bottom.AddThemeConstantOverride("separation", 8);
@@ -779,7 +779,7 @@ public sealed partial class Hud : Control
                     break;
                 case SimEventType.Attack:
                     if (_sim.Get(ev.B) is { } target && target.Owner == _player && _sim.Get(ev.A) is { } attacker && attacker.Owner != _player)
-                        RaiseAlert(SimBridge.ToWorld(target.Position));
+                        RaiseAlert(target);
                     break;
             }
         }

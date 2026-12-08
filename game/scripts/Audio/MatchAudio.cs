@@ -28,7 +28,9 @@ public sealed partial class MatchAudio : Node
 
     private Simulation _sim = null!;
     private MatchDriver _driver = null!;
-    private WorldView _world = null!;
+    private TheatreViews _views = null!;
+    /// <summary>Positional sounds only come from the map shown: its models and its fog.</summary>
+    private WorldView _world => _views.View;
     private RtsCamera _camera = null!;
     private int _player;
     private AudioListener3D _listener = null!;
@@ -41,11 +43,11 @@ public sealed partial class MatchAudio : Node
 
     private static AudioManager? Audio => AudioManager.Instance;
 
-    public void Init(Simulation sim, MatchDriver driver, WorldView world, RtsCamera camera, int player, ulong seed)
+    public void Init(Simulation sim, MatchDriver driver, TheatreViews views, RtsCamera camera, int player, ulong seed)
     {
         _sim = sim;
         _driver = driver;
-        _world = world;
+        _views = views;
         _camera = camera;
         _player = player;
         _driver.Submitted += OnCommand;

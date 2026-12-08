@@ -45,6 +45,8 @@ public sealed record MatchOptions
     public bool PassiveFoe { get; init; }
     /// <summary>Starting point (--scenario), see Kardashev.Sim.Scenarios.ScenarioCatalog.</summary>
     public string Scenario { get; init; } = Kardashev.Sim.Scenarios.ScenarioCatalog.Default;
+    /// <summary>Map shown first (--theatre), see <see cref="CreateSimulation"/>; null = the Earth.</summary>
+    public string? Theatre { get; init; }
 
     public MatchSetup ToSetup() => new()
     {
@@ -64,7 +66,7 @@ public sealed partial class MatchScene : Node3D
 
     private MatchOptions _options = null!;
     private Simulation _sim = null!;
-    private WorldView _world = null!;
+    private TheatreViews _views = null!;
     private Hud _hud = null!;
     private double _directorTimer;
     private Vector3 _directorTarget;
@@ -78,7 +80,7 @@ public sealed partial class MatchScene : Node3D
     {
         _options = options;
         var content = options.Rich ? GameContent.CreateDefault(new Cost(MatchOptions.RichStock, MatchOptions.RichStock, MatchOptions.RichStock)) : GameContent.CreateDefault();
-        _sim = save?.Begin(content) ?? Simulation.Create(options.ToSetup(), content);
+        _sim = save?.Begin(content) ?? CreateSimulation(options, content);
         Driver = new MatchDriver(_sim, new LocalCommandChannel()) { Speed = options.Speed };
         for (int p = 0; p < options.Seats.Count; p++)
             if (p != LocalPlayer && !options.PassiveFoe)
@@ -92,22 +94,20 @@ public sealed partial class MatchScene : Node3D
     {
         SceneLighting.AddTo(this);
 
-        _world = new WorldView { Name = "World" };
-        AddChild(_world);
-        _world.Init(_sim, Driver, LocalPlayer, _options.RevealMap);
+        _views = new TheatreViews { Name = "Views" };
+        AddChild(_views);
+        _views.Init(_sim, Driver, LocalPlayer, _options.RevealMap, IsSpaceTheatre, StartTheatre());
 
-        Camera = new RtsCamera { Name = "Camera", MapSize = new Vector2(_sim.Theatres[Simulation.Ground].Map.Width, _sim.Theatres[Simulation.Ground].Map.Height) };
+        Camera = new RtsCamera { Name = "Camera" };
         AddChild(Camera);
-        var hq = _sim.Entities.First(e => e.Owner == LocalPlayer && e.Kind == EntityKind.Building);
-        Camera.LookAtPoint(SimBridge.ToWorld(hq.Position) + new Vector3(3, 0, 4));
-        Camera.SetZoom(24f);
+        Camera.RestoreView(StartView(_views.Current));
         Camera.EdgeScroll = !_options.Autoplay;
         Camera.ScrollSpeed = Settings.GameSettings.CameraSpeedFactor;
         _directorTarget = Camera.Focus;
 
         var input = PlayerInput = new PlayerInput { Name = "Input" };
         AddChild(input);
-        input.Init(_sim, Driver, _world, Camera, LocalPlayer);
+        input.Init(_sim, Driver, _views, Camera, LocalPlayer);
 
         var icons = new IconFactory { Name = "Icons" };
         AddChild(icons);
@@ -116,12 +116,13 @@ public sealed partial class MatchScene : Node3D
         AddChild(layer);
         _hud = new Hud { Name = "Hud" };
         layer.AddChild(_hud);
-        _hud.Init(_sim, Driver, input, _world, Camera, icons, LocalPlayer);
+        _hud.Init(_sim, Driver, input, _views, Camera, icons, LocalPlayer);
 
         _audio = new Audio.MatchAudio { Name = "Audio" };
         AddChild(_audio);
-        _audio.Init(_sim, Driver, _world, Camera, LocalPlayer, _options.Seed);
+        _audio.Init(_sim, Driver, _views, Camera, LocalPlayer, _options.Seed);
         AddChild(new QuickSave(this) { Name = "QuickSave" });
+        ReadyTheatres();
     }
 
     public override void _Process(double delta)
@@ -138,16 +139,17 @@ public sealed partial class MatchScene : Node3D
         if (Driver.PendingEvents.Count > 0)
         {
             _audio.HandleEvents(Driver.PendingEvents);
-            _world.HandleEvents(Driver.PendingEvents);
+            _views.HandleEvents(Driver.PendingEvents);
             _hud.HandleEvents(Driver.PendingEvents);
             Driver.PendingEvents.Clear();
         }
         if (_options.Director) Direct(delta);
+        ProcessTheatres(delta);
     }
 
     private void ShowEndScreen()
     {
-        EndScreen = new EndScreen(_sim, _stats, LocalPlayer, _world, Camera) { Name = "EndScreen" };
+        EndScreen = new EndScreen(_sim, _stats, LocalPlayer, _views, Camera) { Name = "EndScreen" };
         EndScreen.BackToMenu += () => Exit?.Invoke();
         _ui.AddChild(EndScreen);
         // The director would keep dragging the camera back to the base while the player looks at the map.
@@ -162,7 +164,7 @@ public sealed partial class MatchScene : Node3D
         {
             _directorTimer = 1.5;
             if (FightFocus() is { } fight) _directorTarget = fight;
-            else if (_sim.Entities.FirstOrDefault(e => e.Owner == LocalPlayer && e.Kind == EntityKind.Building && _sim.BuildingDef(e).IsHeadquarters) is { } hq)
+            else if (_sim.Entities.FirstOrDefault(e => e.Owner == LocalPlayer && _views.Shows(e) && e.Kind == EntityKind.Building && _sim.BuildingDef(e).IsHeadquarters) is { } hq)
                 _directorTarget = SimBridge.ToWorld(hq.Position) + new Vector3(2, 0, 1);
         }
         Camera.LookAtPoint(Camera.Focus.Lerp(_directorTarget, 1f - Mathf.Exp(-(float)delta * 2.5f)));
@@ -182,7 +184,7 @@ public sealed partial class MatchScene : Node3D
     private Vector3? FightFocus()
     {
         var shooters = _sim.Entities
-            .Where(e => e.Alive && e.Kind == EntityKind.Unit && _sim.Tick - e.LastAttackTick < 2 * Simulation.TicksPerSecond && _world.Fog.CanSee(e))
+            .Where(e => e.Alive && e.Kind == EntityKind.Unit && _sim.Tick - e.LastAttackTick < 2 * Simulation.TicksPerSecond && World.Fog.CanSee(e))
             .Select(e => SimBridge.ToWorld(e.Position)).ToList();
         if (shooters.Count == 0) return null;
         var best = shooters.OrderByDescending(p => shooters.Count(q => q.DistanceSquaredTo(p) < 64f)).First();
@@ -192,7 +194,9 @@ public sealed partial class MatchScene : Node3D
 
     public Simulation Sim => _sim;
     public PlayerInput PlayerInput { get; private set; } = null!;
-    public WorldView World => _world;
+    /// <summary>The view of the map shown.</summary>
+    public WorldView World => _views.View;
+    public TheatreViews Views => _views;
     public Hud Hud => _hud;
     public MatchStats Stats => _stats;
     public Audio.MatchAudio Sound => _audio;

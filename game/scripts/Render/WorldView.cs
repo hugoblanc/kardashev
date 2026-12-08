@@ -7,8 +7,9 @@ using Kardashev.Sim.Entities;
 namespace Kardashev.Client.Render;
 
 /// <summary>
-/// Mirrors the simulation in the 3D scene: one <see cref="EntityVisual"/> per entity, plus
-/// short-lived effects (shots, deaths, order markers) and the building placement ghost.
+/// Mirrors one theatre (map) of the simulation in the 3D scene: one <see cref="EntityVisual"/> per entity of that
+/// theatre, plus short-lived effects (shots, deaths, order markers) and the building placement ghost.
+/// A match has one view per theatre (<see cref="TheatreViews"/>); only the shown one updates every frame.
 /// </summary>
 public sealed partial class WorldView : Node3D
 {
@@ -30,6 +31,11 @@ public sealed partial class WorldView : Node3D
     /// </summary>
     public IReadOnlyCollection<EntityVisual> Remembered => _remembered.Values;
     public FogOfWar Fog { get; private set; } = null!;
+    /// <summary>Index of the theatre this view draws, in <see cref="Simulation.Theatres"/>.</summary>
+    public int Theatre { get; private set; }
+    /// <summary>Drawn as a space board (<see cref="SpaceBoard"/>) rather than terrain.</summary>
+    public bool Space { get; private set; }
+    public Kardashev.Sim.World.Map Map => _sim.Theatres[Theatre].Map;
 
     private Simulation _sim = null!;
     private MatchDriver _driver = null!;
@@ -47,6 +53,7 @@ public sealed partial class WorldView : Node3D
     private MeshInstance3D? _ghostFootprint;
     private MeshInstance3D _rallyFlag = null!;
     private float _time;
+    private float _hiddenClock;
 
     private sealed class Effect
     {
@@ -57,14 +64,16 @@ public sealed partial class WorldView : Node3D
         public Vector3 Velocity;
     }
 
-    public void Init(Simulation sim, MatchDriver driver, int player, bool revealAll)
+    public void Init(Simulation sim, MatchDriver driver, int player, bool revealAll, int theatre = Simulation.Ground, bool space = false)
     {
         _sim = sim;
         _driver = driver;
         _player = player;
+        Theatre = theatre;
+        Space = space;
         Fog = new FogOfWar { Name = "Fog", Disabled = revealAll };
-        Fog.Init(sim, player);
-        AddChild(TerrainBuilder.Build(sim.Theatres[Simulation.Ground].Map, Fog));
+        Fog.Init(sim, player, theatre);
+        AddChild(space ? SpaceBoard.Build(Map) : TerrainBuilder.Build(Map, Fog));
         AddChild(Fog);
 
         _rallyFlag = new MeshInstance3D { Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
@@ -90,6 +99,14 @@ public sealed partial class WorldView : Node3D
         long start = System.Diagnostics.Stopwatch.GetTimestamp();
         float dt = (float)delta;
         _time += dt;
+        if (!IsVisibleInTree())
+        {
+            // Not shown: memories (enemy buildings seen, ruins) at 2 Hz, models and effects untouched.
+            _hiddenClock += dt;
+            if (_hiddenClock < 0.5f) return;
+            dt = _hiddenClock;
+            _hiddenClock = 0;
+        }
         Sync(dt);
         UpdateEffects(dt);
         LastUpdateMs = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
@@ -98,13 +115,21 @@ public sealed partial class WorldView : Node3D
     /// <summary>CPU time of the last visual update (models, effects), read by the --perf probe.</summary>
     public static double LastUpdateMs { get; private set; }
 
+    /// <summary>The theatre is shown again: fog and models catch up at once.</summary>
+    public void Resync()
+    {
+        _hiddenClock = 0;
+        Fog.Refresh();
+        Sync(0f);
+    }
+
     private void Sync(float dt)
     {
         _alive.Clear();
         FindScreens();
         foreach (var e in _sim.Entities)
         {
-            if (!e.Alive) continue;
+            if (!e.Alive || e.Theatre != Theatre) continue;
             _alive.Add(e.Id);
             if (!_visuals.TryGetValue(e.Id, out var v))
             {
@@ -132,7 +157,8 @@ public sealed partial class WorldView : Node3D
                 _remembered[id] = v;
                 continue;
             }
-            if (v.Root.Visible && v.Kind != EntityKind.ResourceNode)
+            // A theatre not shown plays no death effect: nobody would see it, and it would still be running when shown.
+            if (v.Root.Visible && v.Kind != EntityKind.ResourceNode && IsVisibleInTree())
             {
                 SpawnDeath(v);
                 LeaveRemains(v);
@@ -177,7 +203,7 @@ public sealed partial class WorldView : Node3D
         _screens.Clear();
         foreach (var e in _sim.Entities)
         {
-            if (!e.Alive || e.Kind != EntityKind.Unit || e.Order != OrderKind.Gather) continue;
+            if (!e.Alive || e.Theatre != Theatre || e.Kind != EntityKind.Unit || e.Order != OrderKind.Gather) continue;
             if (!Fog.CanSee(e)) continue;  // a fading tree must not give away a worker hidden in the fog
             if (_sim.Get(e.TargetId) is not { Kind: EntityKind.ResourceNode } node) continue;
             var d = e.Position - node.Position;
@@ -188,6 +214,7 @@ public sealed partial class WorldView : Node3D
     /// <summary>Shots and other per-tick events. Call before the next sync so dead targets still have a position.</summary>
     public void HandleEvents(List<SimEvent> events)
     {
+        if (!IsVisibleInTree()) return;
         foreach (var ev in events)
         {
             if (ev.Type != SimEventType.Attack) continue;

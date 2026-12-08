@@ -58,6 +58,25 @@ public sealed partial class RtsCamera : Node3D
     }
 
     public Vector3 Focus => _focus;
+    public float Distance => _distance;
+
+    /// <summary>
+    /// Everything that belongs to one map: its size, zoom range, far plane, HUD compensation and where the camera
+    /// looked. A match keeps one per theatre and swaps them when the player switches maps.
+    /// </summary>
+    public sealed record ViewState(Vector2 MapSize, float MinDistance, float MaxDistance, float Far, float HudCompensation, Vector3 Focus, float Distance, Vector3? Previous);
+
+    public ViewState SaveView() => new(MapSize, MinDistance, MaxDistance, Camera.Far, HudCompensation, _focus, _targetDistance, _previousView);
+
+    public void RestoreView(ViewState v)
+    {
+        (MapSize, MinDistance, MaxDistance, HudCompensation, _previousView) = (v.MapSize, v.MinDistance, v.MaxDistance, v.HudCompensation, v.Previous);
+        Camera.Far = v.Far;
+        _dragPan = false;
+        _focus = new Vector3(v.Focus.X, 0, v.Focus.Z);
+        Clamp();
+        SetZoom(v.Distance);
+    }
 
     /// <summary>A camera jump from a shortcut: remembers where we were, for <see cref="BackToPreviousView"/>.</summary>
     public void JumpTo(Vector3 point)

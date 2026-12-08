@@ -24,6 +24,7 @@ public sealed partial class QuickSave : Node
     public bool Save()
     {
         if (!_match.Driver.IsSolo) { _match.Hud.ShowMessage("Sauvegarde impossible en partie en réseau"); return false; }
+        if (_match.TheatreSandbox) { _match.Hud.ShowMessage("Sauvegarde impossible dans une partie de test des cartes"); return false; }
         if (_match.Sim.IsOver) { _match.Hud.ShowMessage("La partie est terminée : rien à sauvegarder"); return false; }
         try
         {

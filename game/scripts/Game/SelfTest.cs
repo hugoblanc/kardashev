@@ -42,6 +42,8 @@ public sealed partial class SelfTest : Node
     private async Task Run()
     {
         await Frames(30);
+        // --selftest --theatre test: the map switch checks only.
+        if (_match.Options.Theatre != null) { await Theatres(); Finish(); return; }
         // The real pointer must not drift the camera under the checks; EdgeScrolling() turns it back on for its own.
         _match.Camera.EdgeScroll = false;
         var workers = Own(e => e.Kind == EntityKind.Unit).ToList();
@@ -91,6 +93,12 @@ public sealed partial class SelfTest : Node
         await RememberedRuins();
         await PlanetaryRace();
         await AudioChecks();
+        await Theatres();
+        Finish();
+    }
+
+    private void Finish()
+    {
         string report = $"AUTOTEST {_checks - _failures.Count}/{_checks} OK" + (_failures.Count > 0 ? "\nÉCHECS :\n - " + string.Join("\n - ", _failures) : "");
         GD.Print(report);
         GetTree().Quit(_failures.Count == 0 ? 0 : 1);

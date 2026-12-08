@@ -10,15 +10,16 @@ namespace Kardashev.Client.Ui;
 public sealed partial class WorldOverlay : Control
 {
     private Simulation _sim = null!;
-    private WorldView _world = null!;
+    private TheatreViews _views = null!;
+    private WorldView _world => _views.View;
     private RtsCamera _camera = null!;
     private PlayerInput _input = null!;
     private int _player;
 
-    public void Init(Simulation sim, WorldView world, RtsCamera camera, PlayerInput input, int player)
+    public void Init(Simulation sim, TheatreViews views, RtsCamera camera, PlayerInput input, int player)
     {
         _sim = sim;
-        _world = world;
+        _views = views;
         _camera = camera;
         _input = input;
         _player = player;

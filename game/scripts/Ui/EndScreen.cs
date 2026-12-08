@@ -23,19 +23,19 @@ public sealed partial class EndScreen : Control
     private readonly Simulation _sim;
     private readonly MatchStats _stats;
     private readonly int _player;
-    private readonly WorldView _world;
+    private readonly TheatreViews _views;
     private readonly RtsCamera _camera;
     private readonly List<Control> _pages = new();
     private readonly List<Button> _tabs = new();
     private Control _summary = null!;
     private Control _mapBar = null!;
 
-    public EndScreen(Simulation sim, MatchStats stats, int player, WorldView world, RtsCamera camera)
+    public EndScreen(Simulation sim, MatchStats stats, int player, TheatreViews views, RtsCamera camera)
     {
         _sim = sim;
         _stats = stats;
         _player = player;
-        _world = world;
+        _views = views;
         _camera = camera;
     }
 
@@ -257,7 +257,7 @@ public sealed partial class EndScreen : Control
     {
         _summary.Visible = false;
         _mapBar.Visible = true;
-        _world.Fog.Disabled = true;
+        _views.RevealAll();
         _camera.EdgeScroll = true;
     }
 

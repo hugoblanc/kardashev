@@ -16,6 +16,8 @@ public enum InputMode { Normal, Build, AttackMove, Patrol, Repair }
 /// Turns mouse and keyboard into selection changes and <see cref="Command"/>s for the local player.
 /// Never touches the simulation directly: every order goes through <see cref="MatchDriver.Submit"/>.
 /// Shift turns any order into a queued one (waypoints), as in every RTS since the genre settled.
+/// With several maps (theatres), everything here works on the map shown: picking, selection, groups, orders.
+/// An order therefore never mixes units of two maps; each map keeps its own selection for when the player comes back.
 /// </summary>
 public sealed partial class PlayerInput : Node
 {
@@ -42,13 +44,21 @@ public sealed partial class PlayerInput : Node
     public event Action? GovernmentToggled;
     /// <summary>Escape first closes an open panel (the HUD answers true), then cancels the mode or the selection.</summary>
     public Func<bool>? CloseOverlay { get; set; }
-    /// <summary>Where the last attack on the player happened, set by the HUD.</summary>
-    public Vector3? LastAlert { get; set; }
+    /// <summary>Where the last attack on the player happened, set by the HUD; null on another map than the one it happened on.</summary>
+    public Vector3? LastAlert
+    {
+        get => _lastAlertTheatre == Theatre ? _lastAlert : null;
+        set => (_lastAlert, _lastAlertTheatre) = (value, Theatre);
+    }
+    private Vector3? _lastAlert;
+    private int _lastAlertTheatre;
     public IReadOnlyDictionary<int, List<int>> Groups => _groups;
 
     private Simulation _sim = null!;
     private MatchDriver _driver = null!;
-    private WorldView _world = null!;
+    private TheatreViews _views = null!;
+    /// <summary>The view of the map shown: picking goes through its models, so it only ever finds entities of that map.</summary>
+    private WorldView _world => _views.View;
     private RtsCamera _camera = null!;
     private int _player;
     private bool _dragging;
@@ -60,22 +70,48 @@ public sealed partial class PlayerInput : Node
     private int _lastGroupKey = -1;
     private double _lastGroupTime;
     private int _idleWorkerCursor, _idleArmyCursor, _buildingCursor, _hqCursor;
+    private readonly Dictionary<int, List<int>> _selectionByTheatre = new();
 
-    public void Init(Simulation sim, MatchDriver driver, WorldView world, RtsCamera camera, int player)
+    public void Init(Simulation sim, MatchDriver driver, TheatreViews views, RtsCamera camera, int player)
     {
         _sim = sim;
         _driver = driver;
-        _world = world;
+        _views = views;
         _camera = camera;
         _player = player;
         camera.IsKeyReserved = (physical, logical) =>
             (SlotInUse?.Invoke(physical) ?? false) || HasOwnUnits && logical is Key.A or Key.S or Key.P;
     }
 
+    /// <summary>Index of the map shown, in <see cref="Simulation.Theatres"/>.</summary>
+    public int Theatre => _views.Current;
+    public bool OnShownMap(Entity e) => e.Theatre == Theatre;
+
     public bool HasOwnUnits => Selection.Any(id => _sim.Get(id) is { Kind: EntityKind.Unit } e && e.Owner == _player);
     public IEnumerable<Entity> SelectedEntities => Selection.Select(id => _sim.Get(id)).Where(e => e != null)!;
-    private int[] OwnUnitIds() => Selection.Where(id => _sim.Get(id) is { Kind: EntityKind.Unit } e && e.Owner == _player).ToArray();
-    private int[] BuilderIds() => Selection.Where(id => _sim.Get(id) is { Kind: EntityKind.Unit } e && e.Owner == _player && _sim.UnitDef(e).CanBuild).ToArray();
+    // The selection only holds entities of the map shown (pruned every frame); the filter keeps orders right even
+    // within the frame of a switch.
+    private int[] OwnUnitIds() => Selection.Where(id => _sim.Get(id) is { Kind: EntityKind.Unit } e && e.Owner == _player && OnShownMap(e)).ToArray();
+    private int[] BuilderIds() => Selection.Where(id => _sim.Get(id) is { Kind: EntityKind.Unit } e && e.Owner == _player && OnShownMap(e) && _sim.UnitDef(e).CanBuild).ToArray();
+
+    /// <summary>Before another map is shown: this map's selection is kept for the way back, modes and drags end.</summary>
+    public void LeaveTheatre()
+    {
+        CancelMode();
+        _world.ShowRally(null);
+        _selectionByTheatre[Theatre] = Selection.ToList();
+        Selection.Clear();
+        _mouseDown = _dragging = false;
+    }
+
+    /// <summary>After another map is shown: its selection comes back as the player left it (the dead removed).</summary>
+    public void EnterTheatre()
+    {
+        Selection.Clear();
+        if (_selectionByTheatre.TryGetValue(Theatre, out var kept))
+            Selection.AddRange(kept.Where(id => _sim.Get(id) is { } e && OnShownMap(e)));
+        _world.SetSelection(Selection);
+    }
 
     public override void _ExitTree() => Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
 
@@ -101,7 +137,8 @@ public sealed partial class PlayerInput : Node
 
     public List<Entity> IdleWorkers() => OwnAlive().Where(e => IsWorker(e) && IsIdle(e)).ToList();
     public List<Entity> IdleMilitary() => OwnAlive().Where(e => IsMilitary(e) && IsIdle(e)).ToList();
-    private IEnumerable<Entity> OwnAlive() => _sim.Entities.Where(e => e.Alive && e.Owner == _player);
+    /// <summary>The player's live entities on the map shown: idle counters, cycles and "select all" never reach another map.</summary>
+    private IEnumerable<Entity> OwnAlive() => _sim.Entities.Where(e => e.Alive && e.Owner == _player && OnShownMap(e));
 
     // Public actions (also used by HUD buttons) ------------------------------------------------
 
@@ -198,7 +235,9 @@ public sealed partial class PlayerInput : Node
     public void Select(IEnumerable<int> ids, bool add = false)
     {
         if (!add) Selection.Clear();
-        foreach (var id in ids) if (!Selection.Contains(id)) Selection.Add(id);
+        // Only the map shown can be selected: a caller that finds an entity on another map selects nothing.
+        foreach (var id in ids)
+            if (!Selection.Contains(id) && _sim.Get(id) is { } e && OnShownMap(e)) Selection.Add(id);
     }
 
     public void CenterOnSelection()
@@ -255,7 +294,7 @@ public sealed partial class PlayerInput : Node
         CenterOnSelection();
     }
 
-    /// <summary>Every own entity of the same kind and type as <paramref name="e"/>, on the whole map.</summary>
+    /// <summary>Every own entity of the same kind and type as <paramref name="e"/>, on the whole map shown.</summary>
     public void SelectAllOfType(Entity e, bool add)
     {
         Select(OwnAlive().Where(o => o.Kind == e.Kind && o.DefIndex == e.DefIndex).Select(o => o.Id), add);
@@ -386,14 +425,17 @@ public sealed partial class PlayerInput : Node
             var group = _groups.TryGetValue(g, out var existing) ? existing : _groups[g] = new List<int>();
             group.RemoveAll(id => _sim.Get(id) == null);
             foreach (var id in own) if (!group.Contains(id)) group.Add(id);
-            Select(group);
+            Select(group.Where(id => _sim.Get(id) is { } e && OnShownMap(e)));
             Message?.Invoke($"Ajouté au groupe {g % 10}");
             return;
         }
         if (!_groups.TryGetValue(g, out var ids)) return;
         ids.RemoveAll(id => _sim.Get(id) == null);
         if (ids.Count == 0) return;
-        Select(ids);
+        // A group can span maps (ships in orbit, troops on Earth): a recall takes its members on the map shown.
+        var here = ids.Where(id => _sim.Get(id) is { } e && OnShownMap(e)).ToList();
+        if (here.Count == 0) { Message?.Invoke($"Groupe {g % 10} : sur une autre carte"); return; }
+        Select(here);
         double now = Time.GetTicksMsec() / 1000.0;
         if (_lastGroupKey == g && now - _lastGroupTime < DoubleClickSeconds) CenterOnSelection();
         _lastGroupKey = g;
@@ -426,7 +468,7 @@ public sealed partial class PlayerInput : Node
     /// (a green footprint there would reveal that the building is gone).
     /// </summary>
     private bool CanPlaceHere(int tx, int ty, int size) =>
-        _sim.CanPlaceBuilding(Kardashev.Sim.Simulation.Ground, BuildDef, tx, ty) && AreaExplored(tx, ty, size) && !_world.RememberedOverlaps(tx, ty, size);
+        _sim.CanPlaceBuilding(Theatre, BuildDef, tx, ty) && AreaExplored(tx, ty, size) && !_world.RememberedOverlaps(tx, ty, size);
 
     private bool AreaExplored(int tx, int ty, int size)
     {
@@ -452,7 +494,7 @@ public sealed partial class PlayerInput : Node
         var (tx, ty) = FootprintAt(g, def.Size);
         if (!CanPlaceHere(tx, ty, def.Size)) { Message?.Invoke("Emplacement impossible"); return; }
         if (!_sim.Players[_player].CanAfford(def.Cost)) { Message?.Invoke("Ressources insuffisantes"); return; }
-        var workers = Selection.Where(id => _sim.Get(id) is { Kind: EntityKind.Unit } e && e.Owner == _player && _sim.UnitDef(e).CanBuild).ToArray();
+        var workers = BuilderIds();
         if (workers.Length == 0) { CancelMode(); return; }
         var cmd = Command.Build(_player, workers, BuildDef, tx, ty);
         _driver.Submit(shift ? cmd.AsQueued() : cmd);

@@ -38,6 +38,8 @@ public sealed partial class Main : Node
         "                         capture l'alerte et le détail du climat, chaque onglet de l'écran de fin et la carte\n" +
         "--max-age N              âge maximal de la partie (seul 1 est jouable pour l'instant ; un autre âge est refusé)\n" +
         "--scenario NOM           point de départ : debut, eco, militaire, spatial, fin-age1 (voir ScenarioCatalog)\n" +
+        "--theatre CARTE          carte affichée au départ : ground, orbit (tant que l'orbite n'existe pas : carte de test dessinée\n" +
+        "                         en espace), test (bac à sable : la Terre et une carte de test) ; F6 change de carte\n" +
         "--load FICHIER|rapide    reprend une partie sauvegardée (rapide = la sauvegarde F5)\n" +
         "--rich                   les deux joueurs démarrent avec 20 000 de chaque ressource (tests ; implicite avec --selftest, qui retire aussi l'IA adverse)\n" +
         "--gallery CLÉ|all|lineup planche de modèles 3D (avec --screenshot : horloge fixe, image reproductible)\n" +
@@ -77,7 +79,7 @@ public sealed partial class Main : Node
         if (_args.TryGetValue("proto", out var proto)) ShowProto(proto);
         else if (_args.TryGetValue("gallery", out var gallery)) ShowGallery(gallery);
         else if (_args.TryGetValue("load", out var load)) LoadSave(load == "rapide" || load == "true" ? QuickSave.QuickPath : load);
-        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck") || _args.ContainsKey("teamcheck") || _args.ContainsKey("workercheck"))
+        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck") || _args.ContainsKey("teamcheck") || _args.ContainsKey("workercheck") || _args.ContainsKey("theatre"))
             StartMatch(OptionsFromArgs());
         else ShowMenu();
     }
@@ -224,6 +226,7 @@ public sealed partial class Main : Node
             Rich = _args.ContainsKey("rich") || _args.ContainsKey("selftest"),
             PassiveFoe = _args.ContainsKey("selftest"),
             Scenario = _args.ContainsKey("scenario") ? ScenarioArg() : chosen.Scenario,
+            Theatre = _args.TryGetValue("theatre", out var theatre) ? theatre : chosen.Theatre,
         });
         Swap(match);
         match.Exit += () => CallDeferred(MethodName.ShowMenu);

@@ -6,9 +6,10 @@ using Kardashev.Sim.Entities;
 namespace Kardashev.Client.Render;
 
 /// <summary>
-/// Render-side fog of war for the local player: never seen (black), explored (dimmed), visible (clear).
-/// The simulation knows nothing about it. Drawn as a full-screen pass that reads the depth buffer,
-/// so terrain, buildings and trees are all darkened the same way.
+/// Render-side fog of war for the local player on one theatre (map): never seen (black), explored (dimmed),
+/// visible (clear). The simulation knows nothing about it. Drawn as a full-screen pass that reads the depth
+/// buffer, so terrain, buildings and trees are all darkened the same way. An entity of another theatre is never
+/// seen through this fog, whatever the tile it stands on.
 /// </summary>
 public sealed partial class FogOfWar : Node3D
 {
@@ -19,6 +20,7 @@ public sealed partial class FogOfWar : Node3D
 
     private Simulation _sim = null!;
     private int _player;
+    private int _theatre;
     private byte[] _state = null!;
     private float[] _shown = null!;
     private Image _image = null!;
@@ -26,11 +28,17 @@ public sealed partial class FogOfWar : Node3D
     private int _lastTick = -1;
     private readonly HashSet<int> _seenBuildings = new();
 
-    public void Init(Simulation sim, int player)
+    /// <summary>Ticks between two updates while the theatre is not shown: 2 Hz, enough to keep last-seen states right.</summary>
+    public const int HiddenUpdateTicks = Simulation.TicksPerSecond / 2;
+
+    private Kardashev.Sim.World.Map Map => _sim.Theatres[_theatre].Map;
+
+    public void Init(Simulation sim, int player, int theatre)
     {
         _sim = sim;
         _player = player;
-        int w = sim.Theatres[Simulation.Ground].Map.Width, h = sim.Theatres[Simulation.Ground].Map.Height;
+        _theatre = theatre;
+        int w = Map.Width, h = Map.Height;
         _state = new byte[w * h];
         _shown = new float[w * h];
         _image = Image.CreateEmpty(w, h, false, Image.Format.L8);
@@ -42,14 +50,15 @@ public sealed partial class FogOfWar : Node3D
     }
 
     public bool IsVisible(int tileX, int tileY) =>
-        Disabled || (_sim.Theatres[Simulation.Ground].Map.InBounds(tileX, tileY) && _state[tileY * _sim.Theatres[Simulation.Ground].Map.Width + tileX] == VisibleState);
+        Disabled || (Map.InBounds(tileX, tileY) && _state[tileY * Map.Width + tileX] == VisibleState);
 
     public bool IsExplored(int tileX, int tileY) =>
-        Disabled || (_sim.Theatres[Simulation.Ground].Map.InBounds(tileX, tileY) && _state[tileY * _sim.Theatres[Simulation.Ground].Map.Width + tileX] != Unexplored);
+        Disabled || (Map.InBounds(tileX, tileY) && _state[tileY * Map.Width + tileX] != Unexplored);
 
     /// <summary>Whether the local player may see this entity right now (own, allied, or in sight).</summary>
     public bool CanSee(Entity e)
     {
+        if (e.Theatre != _theatre) return false;
         if (Disabled || e.Owner == _player || (e.Owner >= 0 && !_sim.AreEnemies(_player, e.Owner))) return true;
         if (e.Kind == EntityKind.ResourceNode) return IsExplored(e.Position.TileX, e.Position.TileY);
         if (e.Kind == EntityKind.Building)
@@ -65,16 +74,29 @@ public sealed partial class FogOfWar : Node3D
     public void Remember(Entity building) => _seenBuildings.Add(building.Id);
 
     /// <summary>Whether the local player sees this entity's live state right now, not just a memory of it.</summary>
-    public bool InSight(Entity e) =>
-        Disabled || e.Owner == _player || (e.Owner >= 0 && !_sim.AreEnemies(_player, e.Owner)) || IsVisible(e.Position.TileX, e.Position.TileY);
+    public bool InSight(Entity e) => e.Theatre == _theatre && (Disabled || e.Owner == _player || (e.Owner >= 0 && !_sim.AreEnemies(_player, e.Owner)) || IsVisible(e.Position.TileX, e.Position.TileY));
 
     public override void _Process(double delta)
     {
         if (_sim == null) return;
+        if (!IsVisibleInTree())
+        {
+            // Theatre not shown: the state only, at 2 Hz, so enemies seen meanwhile keep their last-seen state.
+            if (_sim.Tick - _lastTick >= HiddenUpdateTicks) Recompute();
+            return;
+        }
         // Every second tick at most, but never skipped: at x2 a frame can keep landing on odd ticks.
         if (_sim.Tick - _lastTick >= 2) Recompute();
         float k = 1f - Mathf.Exp(-(float)delta * 8f);
         for (int i = 0; i < _shown.Length; i++) _shown[i] += (Target(_state[i]) - _shown[i]) * k;
+        Upload();
+    }
+
+    /// <summary>The theatre is shown again: catch up at once, without fading from the state it had when it was hidden.</summary>
+    public void Refresh()
+    {
+        Recompute();
+        for (int i = 0; i < _shown.Length; i++) _shown[i] = Target(_state[i]);
         Upload();
     }
 
@@ -83,11 +105,11 @@ public sealed partial class FogOfWar : Node3D
     private void Recompute()
     {
         _lastTick = _sim.Tick;
-        int w = _sim.Theatres[Simulation.Ground].Map.Width;
+        int w = Map.Width, h = Map.Height;
         for (int i = 0; i < _state.Length; i++) if (_state[i] == VisibleState) _state[i] = Explored;
         foreach (var e in _sim.Entities)
         {
-            if (!e.Alive || e.Owner < 0 || _sim.AreEnemies(_player, e.Owner)) continue;
+            if (!e.Alive || e.Theatre != _theatre || e.Owner < 0 || _sim.AreEnemies(_player, e.Owner)) continue;
             int sight = e.Kind == EntityKind.Unit ? _sim.UnitDef(e).SightTiles : _sim.BuildingDef(e).SightTiles + _sim.BuildingDef(e).Size / 2;
             int cx = e.Position.TileX, cy = e.Position.TileY;
             int r2 = sight * sight + sight;
@@ -96,7 +118,7 @@ public sealed partial class FogOfWar : Node3D
                 {
                     if (dx * dx + dy * dy > r2) continue;
                     int x = cx + dx, y = cy + dy;
-                    if (x < 0 || y < 0 || x >= w || y >= _sim.Theatres[Simulation.Ground].Map.Height) continue;
+                    if (x < 0 || y < 0 || x >= w || y >= h) continue;
                     _state[y * w + x] = VisibleState;
                 }
         }
@@ -106,7 +128,7 @@ public sealed partial class FogOfWar : Node3D
     {
         _bytes ??= new byte[_shown.Length];
         for (int i = 0; i < _shown.Length; i++) _bytes[i] = (byte)Mathf.Clamp(_shown[i] * 255f + 0.5f, 0f, 255f);
-        _image.SetData(_sim.Theatres[Simulation.Ground].Map.Width, _sim.Theatres[Simulation.Ground].Map.Height, false, Image.Format.L8, _bytes);
+        _image.SetData(Map.Width, Map.Height, false, Image.Format.L8, _bytes);
         Texture.Update(_image);
     }
 
@@ -128,6 +150,13 @@ void fragment() {
     vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, depth);
     vec4 world = INV_VIEW_MATRIX * INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
     vec3 p = world.xyz / world.w;
+    if (depth <= 0.0) {
+        // Nothing opaque here (reverse Z: the far plane is 0), as over the see-through plate of a space board:
+        // the fog lies on the ground plane, where the view ray meets y = 0.
+        vec3 eye = INV_VIEW_MATRIX[3].xyz;
+        vec3 dir = p - eye;
+        p = dir.y < 0.0 ? eye + dir * (-eye.y / dir.y) : vec3(-1.0);
+    }
     vec2 uv = p.xz / map_size;
     float v = 0.0;
     if (uv.x >= 0.0 && uv.y >= 0.0 && uv.x <= 1.0 && uv.y <= 1.0) {
