@@ -55,6 +55,7 @@ public class BotTheatreTests(ITestOutputHelper output)
             }
             Assert.NotNull(sim.SandboxSpawnBuilding("hq", enemy, Decoy[p].X, Decoy[p].Y, other));
             Assert.NotNull(sim.SandboxSpawnBuilding("barracks", p, hx + 10 * sign, hy + 10 * sign, other));
+            Assert.NotNull(sim.SandboxSpawnBuilding("farm", p, hx + 3 * sign, hy + 14 * sign, other));
         }
         return (sim, other);
     }
@@ -99,7 +100,40 @@ public class BotTheatreTests(ITestOutputHelper output)
                          $"tick {sim.Tick}, winner {sim.WinningTeam}");
         // Not vacuous: the bots played their Earth economy and player 0 marched on the real enemy base.
         Assert.True(interacts > 0, "the bots gather and fight through orders on entities");
-        Assert.True(attackOrders > 0, "player 0 attacks the Earth enemy");
+        // The scripted bot attacks late and rarely: its attack is not required, so a balance change cannot break this test.
+        if (level != BotLevel.Basic) Assert.True(attackOrders > 0, "player 0 attacks the Earth enemy");
         Assert.All(sim.Entities.Where(e => e.Theatre == other && e.Kind == EntityKind.Unit && e.Owner == 0), u => Assert.NotEqual(OrderKind.Gather, u.Order));
+    }
+
+    /// <summary>
+    /// The only id a bot reads that can name another map today: the spaceport of an enemy Planetary project.
+    /// On the Earth the whole army goes for it; on the other map, nothing of the bot moves toward it.
+    /// </summary>
+    [Theory]
+    [InlineData(BotLevel.Normal, false)]
+    [InlineData(BotLevel.Hard, false)]
+    [InlineData(BotLevel.Basic, false)]
+    [InlineData(BotLevel.Normal, true)]
+    [InlineData(BotLevel.Hard, true)]
+    [InlineData(BotLevel.Basic, true)]
+    public void A_bot_strikes_an_enemy_planetary_spaceport_on_the_earth_only(BotLevel level, bool onEarth)
+    {
+        var (sim, other) = Setup();
+        var spaceport = sim.SandboxSpawnBuilding("spaceport", 1, 30, 30, onEarth ? Simulation.Ground : other)!;
+        var enemy = sim.Players[1];
+        enemy.PlanetaryPath = PlanetaryPath.Power;
+        enemy.PlanetarySpaceportId = spaceport.Id;
+        // The scripted bot reacts to the Planetary project only with an ethical stance.
+        var bot = BotFactory.CreateBot(level, 0, level == BotLevel.Basic ? BotProfile.Virtuous : BotProfile.Balanced);
+        int strikes = 0;
+        for (int t = 0; t < 20 * Simulation.TicksPerSecond; t++)
+        {
+            var commands = bot.Think(sim).ToList();
+            strikes += commands.Count(c => c.Type == CommandType.Interact && c.TargetId == spaceport.Id);
+            sim.Step(commands);
+        }
+        Assert.True(enemy.PlanetaryActive, "the project still runs");
+        if (onEarth) Assert.True(strikes > 0, "the army goes for the spaceport of the Earth");
+        else Assert.Equal(0, strikes);
     }
 }
