@@ -93,8 +93,8 @@ public sealed partial class SelfTest
         _match.Driver.Speed = 1;
         // The attackers leave the match: the capsule must land on a quiet Earth later on.
         Submit(Command.Delete(foe, army));
-        await Until(() => Message("attaqués sur la carte « Terre »") != null, 120, "alerte d'attaque sur la Terre cachée");
-        var alert = Message("attaqués sur la carte « Terre »");
+        await Until(() => Message("Terre : nous sommes attaqués") != null, 120, "alerte d'attaque sur la Terre cachée");
+        var alert = Message("Terre : nous sommes attaqués");
         Check(tabs.StateOf(earth) == "attaquée !" && alert != null, "Terre cachée attaquée : l'onglet s'allume, alerte qui nomme la carte");
         Save(Shot("age2-alerte"));
         if (alert != null) Click(alert.GetGlobalRect().GetCenter());
@@ -162,7 +162,7 @@ public sealed partial class SelfTest
         var end = _match.EndScreen!;
         Check(FindControl(end, c => c is Label l && l.Text == "L'adversaire a perdu toutes ses cartes.") != null
               && FindControl(end, c => c is Label l && l.Text == "Cartes tenues à la fin") != null
-              && FindControl(end, c => c is Label l && l.Text == $"perte de {orbitName} puis {earthName}") != null
+              && FindControl(end, c => c is Label l && l.Text == $"perte de {Ui.Texts.ShortMapName(Sim.Theatres[orbit].Def)} puis {earthName}") != null
               && FindControl(end, c => c is Label l && l.Text == earthName) != null,
               "écran de fin d'âge 2 : cartes tenues par chacun et ce qui a éliminé l'adversaire");
         Save(Shot("age2-fin"));

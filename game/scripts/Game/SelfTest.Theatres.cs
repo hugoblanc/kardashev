@@ -38,6 +38,8 @@ public sealed partial class SelfTest
         {
             try { await Age3Maps(); }
             catch (System.Exception e) { Check(false, $"trois cartes : exception {e.GetType().Name} : {e.Message}"); }
+            try { await Age3SystemStart(); }
+            catch (System.Exception e) { Check(false, $"départ systeme : exception {e.GetType().Name} : {e.Message}"); }
         }
         if (only is not null && only != MatchScene.OrbitTheatre) return;
         // A throw in a test task would hang the run without a word: report it as a failure instead.

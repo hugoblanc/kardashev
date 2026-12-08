@@ -33,6 +33,7 @@ public sealed partial class SelfTest
     /// <summary>F5 then F9 on a match that holds two maps: the reload has both, the same state, and a view for each.</summary>
     private async Task TwoMapSaveRoundTrip(int orbit)
     {
+        UseTestQuickSave();
         _match.Driver.Speed = 4;
         await Ticks(Kardashev.Sim.Simulation.TicksPerSecond * 5);
         _match.Driver.Speed = 1;

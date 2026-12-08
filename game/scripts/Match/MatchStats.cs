@@ -14,7 +14,8 @@ public readonly record struct StatSample(
     int EnergyProduced, int CleanPercent,
     double EmittedDeg, int Responsibility,
     double Cohesion, double Kardashev,
-    int Kills, int Losses);
+    int Kills, int Losses,
+    double Flux, int SunPercent);
 
 public enum MomentKind : byte { ClimateTier, FirstAttack, Genius, Planetary, Riots, End, Theatre }
 
@@ -122,6 +123,10 @@ public sealed class MatchStats
             case SimEventType.PetalCountdownStarted:
                 _moments.Add(new(s, MomentKind.Planetary, ev.B, $"Premier Pétale achevé : {Nation(ev.B)}"));
                 break;
+            // In a match of age 3 the Petal opens the solar system: the first entry there is that moment.
+            case SimEventType.PetalCompleted when Ui.SystemsInfo.HasSolarSystem(_sim):
+                _moments.Add(new(s, MomentKind.Theatre, ev.B, $"{Nation(ev.B)} entre dans le système solaire"));
+                break;
             case SimEventType.PetalCancelled:
                 _moments.Add(new(s, MomentKind.Planetary, ev.B, $"Premier Pétale détruit : {Nation(ev.B)}"));
                 break;
@@ -160,10 +165,16 @@ public sealed class MatchStats
         int n = _sim.Players.Count;
         var army = new int[n];
         var buildings = new int[n];
+        var segments = new int[n];
+        int segment = _sim.Content.Buildings.Contains(GameContent.SwarmSegmentKey) ? _sim.Content.Buildings.IndexOf(GameContent.SwarmSegmentKey) : -1;
         foreach (var e in _sim.Entities)
         {
             if (!e.Alive || e.Owner < 0) continue;
-            if (e.Kind == EntityKind.Building && e.IsComplete) buildings[e.Owner]++;
+            if (e.Kind == EntityKind.Building && e.IsComplete)
+            {
+                buildings[e.Owner]++;
+                if (e.DefIndex == segment) segments[e.Owner]++;
+            }
             else if (e.Kind == EntityKind.Unit && IsMilitary(_sim.UnitDef(e))) army[e.Owner]++;
         }
         _climate.Add((second, _sim.ClimateNanoDeg / 1e9));
@@ -176,7 +187,8 @@ public sealed class MatchStats
                 p.EnergyProduced, p.CleanEnergyPercent,
                 p.EmittedNanoDeg / 1e9, _sim.ClimateResponsibilityPercent(p.Index),
                 SimBridge.ToFloat(p.Cohesion), SimBridge.ToFloat(_sim.KardashevIndex(p.Index)),
-                p.UnitsKilled, p.UnitsLost));
+                p.UnitsKilled, p.UnitsLost,
+                SimBridge.ToFloat(p.Flux), segments[p.Index] * Ui.SystemsInfo.SunPercentPerSegment));
         }
     }
 

@@ -72,7 +72,21 @@ public static class Texts
         ["return_capsule"] = "Lancée depuis le Dock : pose un chantier de Centre de gouvernement et trois ouvriers si vous avez perdu la Terre.",
         ["regolith"] = "Régolithe lunaire : l'Hélium-3 que récoltent les Cargos.",
         ["asteroid"] = "Astéroïde : matériaux avancés à récolter par les Cargos, vite épuisé.",
-        ["first_petal"] = "Premier collecteur de l'essaim de Dyson, bâti sur L1. Achevé, il gagne la partie s'il tient 4 minutes.",
+        ["first_petal"] = "Premier collecteur de Dyson, bâti sur L1. S'il tient 4 minutes : la victoire, ou le système solaire à l'âge 3.",
+        // Age 3: the solar system and the ways back to it.
+        ["stellar_forge"] = "Ancre du système : forme les Essaims et reçoit leurs récoltes. Tant qu'elle tient, vous tenez le système.",
+        ["construction_swarm"] = "Récolte la ceinture, les planètes et les géantes, bâtit les Segments et les bâtiments du système. Sans arme.",
+        ["swarm_segment"] = "Collecteur de Dyson, sur vos emplacements de l'anneau : du Flux en continu et 1 % du Soleil capté. Fragile.",
+        ["swarm_seed"] = "Lancée depuis le Dock : rend une Forge stellaire, deux Essaims et un stock si vous avez perdu le système.",
+        ["return_shuttle"] = "Lancée depuis la Forge stellaire : rend un Dock orbital achevé si vous avez perdu l'orbite.",
+    };
+
+    /// <summary>A map's name where room is short (end screen columns): "Orbite" for "Orbite terrestre".</summary>
+    public static string ShortMapName(TheatreDef map) => map.Key switch
+    {
+        GameContent.OrbitTheatre => "Orbite",
+        GameContent.SolarTheatre => "Système",
+        _ => map.Name,
     };
 
     public static string Order(Entity e) => e.Order switch

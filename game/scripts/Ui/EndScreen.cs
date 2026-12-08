@@ -44,6 +44,9 @@ public sealed partial class EndScreen : Control
     public int CurrentTab { get; private set; }
     public IReadOnlyList<Control> Pages => _pages;
 
+    /// <summary>Someone reached the solar system (age 3): the Sun's share and the Flux join the charts, never as flat zeros.</summary>
+    private bool HasSystem => SystemsInfo.HasSolarSystem(_sim) && _sim.Players.Any(p => p.PetalDone);
+
     private bool Won => _sim.WinningTeam >= 0 && _sim.WinningTeam == _sim.Players[_player].Team;
     private int EndSecond => Math.Max(1, _stats.LastSecond);
 
@@ -92,7 +95,7 @@ public sealed partial class EndScreen : Control
         AddPage(content, SummaryPage());
         AddPage(content, ChartPage(EconomyCharts()));
         AddPage(content, ChartPage(ArmyCharts()));
-        AddPage(content, ChartPage(EnergyCharts()));
+        AddPage(content, ChartPage(EnergyCharts(), HasSystem ? 3 : 2));
         AddPage(content, SocietyPage());
         col.AddChild(Footer());
         AddChild(root);
@@ -288,7 +291,10 @@ public sealed partial class EndScreen : Control
         left.AddChild(Card("Bilan chiffré", StatsTable()));
         if (IdleCreditsAdvice() is { } advice) left.AddChild(advice);
         // The story of the match at a glance: the armies and every key moment.
-        left.AddChild(Chart("Unités militaires au fil de la partie", s => s.Army, StatChart.Int));
+        var army = Chart("Unités militaires au fil de la partie", s => s.Army, StatChart.Int);
+        // Beyond age 1 the table has more rows (maps held, Sun's share): a shorter chart keeps the page above the footer.
+        if (_sim.Theatres.Count > 1) army.CustomMinimumSize = new Vector2(320, 140);
+        left.AddChild(army);
         row.AddChild(left);
 
         var right = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -358,6 +364,7 @@ public sealed partial class EndScreen : Control
         Row("Part du réchauffement", s => StatChart.Percent(s[^1].Responsibility));
         Row("Cohésion moyenne", s => StatChart.Int(s.Average(x => x.Cohesion)));
         Row("Indice Kardashev atteint", s => StatChart.Index(s.Max(x => x.Kardashev)));
+        if (HasSystem) Row("Part du Soleil captée (maximum)", s => StatChart.Percent(s.Max(x => x.SunPercent)));
         if (_sim.Theatres.Count > 1) MapRows(grid);
         return grid;
     }
@@ -374,7 +381,10 @@ public sealed partial class EndScreen : Control
         Row("Éliminé par", Elimination);
     }
 
-    private string MapList(IEnumerable<int> maps) => maps.Any() ? string.Join(", ", maps.Select(t => _sim.Theatres[t].Def.Name)) : "aucune";
+    /// <summary>Short names, so that three maps fit a column of eight players: "Terre, Orbite, Système".</summary>
+    private string MapList(IEnumerable<int> maps) => maps.Any() ? string.Join(", ", maps.Select(ShortMapName)) : "aucune";
+
+    private string ShortMapName(int theatre) => Texts.ShortMapName(_sim.Theatres[theatre].Def);
 
     /// <summary>"abandon", or the maps lost in order ("perte de Orbite puis Terre"), or "-" for a player still standing.</summary>
     private string Elimination(int player)
@@ -382,7 +392,7 @@ public sealed partial class EndScreen : Control
         if (!_sim.Players[player].Defeated) return "-";
         if (_stats.Resigned.Contains(player)) return "abandon";
         var lost = _stats.LostMaps(player);
-        return lost.Count == 0 ? "-" : "perte de " + string.Join(" puis ", lost.Select(t => _sim.Theatres[t].Def.Name));
+        return lost.Count == 0 ? "-" : "perte de " + string.Join(" puis ", lost.Select(ShortMapName));
     }
 
     /// <summary>A conquest of a match with several maps: every map of the losers fell (no resign).</summary>
@@ -481,9 +491,9 @@ public sealed partial class EndScreen : Control
     private StatChart Chart(string title, Func<StatSample, double> pick, Func<double, string> format, double? max = null, double min = 0, double span = 1) =>
         new(title, PerPlayer(pick), _stats.Moments, EndSecond, format, max, min, span);
 
-    private static Control ChartPage(IEnumerable<Control> charts)
+    private static Control ChartPage(IEnumerable<Control> charts, int columns = 2)
     {
-        var grid = new GridContainer { Columns = 2 };
+        var grid = new GridContainer { Columns = columns };
         grid.AddThemeConstantOverride("h_separation", 14);
         grid.AddThemeConstantOverride("v_separation", 14);
         foreach (var c in charts) grid.AddChild(c);
@@ -516,13 +526,13 @@ public sealed partial class EndScreen : Control
             AxisFormat = v => "+" + Texts.Number(v, "0.0") + " °C",
             References = tiers.Select(t => new StatChart.Reference(t.ThresholdNanoDeg / 1e9, t.Name, ClimateGauge.Hot)).ToList(),
         };
-        return
-        [
-            Chart("Énergie produite", s => s.EnergyProduced, StatChart.Megawatts),
-            Chart("Part d'énergie propre (solaire, fusion)", s => s.CleanPercent, StatChart.Percent, 100),
-            climate,
-            Chart("Part du réchauffement causé", s => s.Responsibility, StatChart.Percent, 100),
-        ];
+        var energy = Chart("Énergie produite", s => s.EnergyProduced, StatChart.Megawatts);
+        var clean = Chart("Part d'énergie propre (solaire, fusion)", s => s.CleanPercent, StatChart.Percent, 100);
+        var warming = Chart("Part du réchauffement causé", s => s.Responsibility, StatChart.Percent, 100);
+        // Age 3: the Sun's share of each player (never a total, which passes 100 % with many players) and its Flux.
+        if (HasSystem)
+            return [energy, clean, Chart("Part du Soleil captée", s => s.SunPercent, StatChart.Percent, null, 0, 4), climate, warming, Chart("Flux en réserve", s => s.Flux, StatChart.Int)];
+        return [energy, clean, climate, warming];
     }
 
     private Control SocietyPage()
