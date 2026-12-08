@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Kardashev.Sim.Commands;
+using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 using Kardashev.Sim.Math;
 using Xunit.Abstractions;
@@ -39,7 +40,7 @@ public class WorkerSpreadTests(ITestOutputHelper output)
         return deepest;
     }
 
-    /// <summary>Measured before the fix (5 seeds): all five on one tree, 3 trees worked per match on average.</summary>
+    /// <summary>Measured before the fix (5 seeds): all five on one tree, 4 trees worked per match on average.</summary>
     [Fact]
     public void Five_lumberjacks_sent_to_one_tree_spread_two_per_tree_around_it()
     {
@@ -149,7 +150,7 @@ public class WorkerSpreadTests(ITestOutputHelper output)
     /// <summary>
     /// Ten lumberjacks bring wood to the headquarters: carriers head for different spots along its wall
     /// instead of piling on one point. Measured before the fix: 704 pair-ticks of two carriers less than
-    /// 0.4 tile apart near the headquarters (5 seeds, 180 s), against 42 after.
+    /// 0.4 tile apart near the headquarters (5 seeds, 180 s), 44 after. This seed alone: 142 before, 5 after.
     /// </summary>
     [Fact]
     public void Carriers_fan_out_along_the_drop_off_wall()
@@ -177,10 +178,13 @@ public class WorkerSpreadTests(ITestOutputHelper output)
 
     /// <summary>
     /// The same orders given in both corners must bring in the same wood and metal: spreading, spots and
-    /// drop spots must favour neither corner (the starts are point mirrors of each other).
+    /// drop spots must favour neither corner (the starts are point mirrors of each other). One delivery more
+    /// or less is 0.7 %: two are allowed. Over 12 seeds the gap went both ways, 1.4 % at most.
     /// </summary>
     [Theory]
+    [InlineData(6UL)]
     [InlineData(7UL)]
+    [InlineData(10UL)]
     [InlineData(11UL)]
     public void Both_corners_gather_the_same_with_the_same_orders(ulong seed)
     {
@@ -199,7 +203,7 @@ public class WorkerSpreadTests(ITestOutputHelper output)
         var g0 = sim.Players[0].TotalGathered;
         var g1 = sim.Players[1].TotalGathered;
         output.WriteLine($"seed {seed}: corner 0 {g0}, corner 1 {g1}");
-        Assert.True(Fix.Abs(g0 - g1) * 100 <= Fix.Max(g0, g1), $"corner 0 {g0} vs corner 1 {g1}");
+        Assert.True(Fix.Abs(g0 - g1) * 1000 <= Fix.Max(g0, g1) * 15, $"corner 0 {g0} vs corner 1 {g1}");
     }
 
     /// <summary>
@@ -240,5 +244,83 @@ public class WorkerSpreadTests(ITestOutputHelper output)
         }
         Assert.Equal(OrderKind.Idle, w.Order);
         Assert.True(deepest <= Fix.Cents(1), $"cut {deepest} into the tree");
+    }
+
+    // Found by the adversarial review, in bot matches.
+
+    /// <summary>A building placed on a carrier's drop spot after it chose it (bot seed 4 Normal, minute 9).</summary>
+    [Fact]
+    public void Carrier_whose_drop_spot_gets_built_on_still_delivers()
+    {
+        var sim = TestUtil.NewMatch();
+        var (x, y) = FormationTests.OpenArea(sim, 8);
+        int forest = sim.Content.Nodes.IndexOf("forest");
+        var mine = sim.SpawnBuilding(sim.Content.Buildings.IndexOf("mine"), 0, x, y, true);
+        for (int i = -1; i <= 2; i++) sim.SpawnNode(forest, x + i, y - 1);
+        sim.SpawnNode(forest, x + 2, y + 2);
+        var w = sim.SpawnUnit(sim.Content.Units.IndexOf("worker"), 0, FixVec2.TileCenter(x + 3, y));
+        w.CarryKind = ResourceKind.Materials;
+        w.CarryAmount = Fix.FromInt(10);
+        sim.Step([Command.Interact(0, [w.Id], mine.Id)]);
+        output.WriteLine($"order {w.Order} drop {w.DropSpot} path {w.Path.Count} {string.Join(";", w.Path)}");
+        sim.Step([]);
+        // Someone starts a house right against the mine, on the carrier's drop spot.
+        sim.SpawnBuilding(sim.Content.Buildings.IndexOf("housing"), 0, x + 2, y, false);
+        // The state found in the bot match: the reroute led to the free tile next to the house, out of reach.
+        w.Path.Clear(); w.Path.Add((x + 3, y - 1)); w.PathIndex = 0; w.Position = FixVec2.TileCenter(x + 4, y - 1);
+        for (int t = 0; t < 30 * 20; t++) sim.Step([]);
+        output.WriteLine($"after 30 s: {w.Order} at {w.Position} carry {w.CarryAmount} path {w.Path.Count}/{w.PathIndex}");
+        Assert.Equal(Fix.Zero, w.CarryAmount);
+    }
+
+    /// <summary>A tree inside a forest, next to a two-tile clearing enclosed by trees.</summary>
+    [Fact]
+    public void Worker_sent_to_a_tree_beside_an_enclosed_clearing_does_not_search_the_map_forever()
+    {
+        var sim = TestUtil.NewMatch();
+        var (x, y) = FormationTests.OpenArea(sim, 8);
+        int forest = sim.Content.Nodes.IndexOf("forest");
+        Entity? target = null;
+        for (int dy = -2; dy <= 2; dy++)
+            for (int dx = -3; dx <= 3; dx++)
+            {
+                if (dy == 0 && (dx == 0 || dx == 1)) continue; // the clearing
+                var n = sim.SpawnNode(forest, x + dx, y + dy);
+                if (dx == -1 && dy == 0) target = n;
+            }
+        var w = sim.SpawnUnit(sim.Content.Units.IndexOf("worker"), 0, FixVec2.TileCenter(x - 6, y));
+        sim.Step([Command.Interact(0, [w.Id], target!.Id)]);
+        output.WriteLine($"target {target.Id} at {target.Position}, worker target {w.TargetId} spot {w.WorkSpot}");
+        var (s0, e0) = sim.PathStats;
+        for (int t = 0; t < 60 * 20; t++) sim.Step([]);
+        var (s1, e1) = sim.PathStats;
+        var tg = sim.Get(w.TargetId);
+        output.WriteLine($"after 60 s: {w.Order} at {w.Position} target {w.TargetId} at {tg?.Position} spot {w.WorkSpot} carry {w.CarryAmount} gathered {sim.Players[0].TotalGathered}; searches {s1 - s0}, expanded {e1 - e0}");
+        Assert.True(e1 - e0 < 20000, $"{e1 - e0} nodes expanded");
+    }
+
+    /// <summary>A building dropped on a lumberjack's path makes FollowPath repath through its own tree (bot seed 1 Hard).</summary>
+    [Fact]
+    public void Lumberjack_rerouted_by_a_new_building_does_not_path_through_its_tree()
+    {
+        var sim = TestUtil.NewMatch();
+        var (x, y) = FormationTests.OpenArea(sim, 8);
+        int forest = sim.Content.Nodes.IndexOf("forest");
+        var tree = sim.SpawnNode(forest, x, y);
+        foreach (var (dx, dy) in new[] { (-1, 0), (1, 0), (-1, -1), (1, -1), (-1, 1), (1, 1) }) sim.SpawnNode(forest, x + dx, y + dy);
+        int worker = sim.Content.Units.IndexOf("worker");
+        var first = sim.SpawnUnit(worker, 0, FixVec2.TileCenter(x, y - 3));
+        sim.Step([Command.Interact(0, [first.Id], tree.Id)]);
+        for (int t = 0; t < 3 * 20; t++) sim.Step([]);
+        var w = sim.SpawnUnit(worker, 0, FixVec2.TileCenter(x - 4, y - 3));
+        sim.Step([Command.Interact(0, [w.Id], tree.Id)]);
+        output.WriteLine($"first spot {first.WorkSpot} target {first.TargetId}; second spot {w.WorkSpot} target {w.TargetId} path {string.Join(";", w.Path)}");
+        var next = w.Path[System.Math.Min(2, w.Path.Count - 1)];
+        sim.SpawnBuilding(sim.Content.Buildings.IndexOf("housing"), 0, next.X, next.Y, false);
+        for (int t = 0; t < 20; t++) sim.Step([]);
+        output.WriteLine($"housing at {next}, rerouted path {string.Join(";", w.Path)}");
+        for (int t = 0; t < 30 * 20; t++) sim.Step([]);
+        output.WriteLine($"after 30 s: {w.Order} at {w.Position} target {w.TargetId} spot {w.WorkSpot} carry {w.CarryAmount} gathered {sim.Players[0].TotalGathered}");
+        Assert.True(w.CarryAmount > Fix.Zero || sim.Players[0].TotalGathered > Fix.FromInt(15), "the second lumberjack never gathered");
     }
 }

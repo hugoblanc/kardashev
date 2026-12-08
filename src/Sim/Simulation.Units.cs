@@ -304,13 +304,12 @@ public sealed partial class Simulation
     {
         if (u.GatherSourceDef < 0) return null;
         if (!u.GatherSourceIsFarm) return PickNode(u, u.GatherSourceDef, u.GatherSourcePos, ReplacementSourceTiles, null);
-        var wanted = u.GatherSourceIsFarm ? EntityKind.Building : EntityKind.ResourceNode;
         Entity? best = null;
         Fix bestDist = Fix.FromInt(ReplacementSourceTiles * ReplacementSourceTiles), bestHome = Fix.MaxValue;
         var home = HomeOf(u.Owner, u.GatherSourcePos);
         foreach (var e in _entities)
         {
-            if (!e.Alive || e.Kind != wanted || e.DefIndex != u.GatherSourceDef || !IsGatherable(u, e)) continue;
+            if (!e.Alive || e.Kind != EntityKind.Building || e.DefIndex != u.GatherSourceDef || !IsGatherable(u, e)) continue;
             var d = FixVec2.DistanceSquared(u.GatherSourcePos, e.Position);
             var h = FixVec2.DistanceSquared(home, e.Position);
             if (d < bestDist || d == bestDist && h < bestHome) { bestDist = d; bestHome = h; best = e; }
@@ -365,7 +364,8 @@ public sealed partial class Simulation
         }
         if (!InRange(u, def.Radius, drop, InteractSlack))
         {
-            if (u.Path.Count == 0 && u.RepathCooldown == 0) { PathToDropOff(u, drop); u.RepathCooldown = ChaseRepathTicks; }
+            // At the end of its path and still out of reach (a building went up on its drop spot): look again.
+            if (u.PathIndex >= u.Path.Count && u.RepathCooldown == 0) { PathToDropOff(u, drop); u.RepathCooldown = ChaseRepathTicks; }
             FollowPath(u, def, u.DropSpot);
             return;
         }

@@ -52,7 +52,7 @@ public sealed partial class WorkerCheck : Node
         _match.Camera.SetZoom(9);
         _match.Camera.LookAtPoint(forest);
         await SimSeconds(10);
-        Report(workers, "10 s");
+        bool spread = Report(workers, "10 s");
         await Shot("foret-10s.png");
         await SimSeconds(50);
         _match.Camera.LookAtPoint(forest);
@@ -64,17 +64,19 @@ public sealed partial class WorkerCheck : Node
         var near = Kardashev.Sim.Math.Fix.FromInt(25);
         await SimSeconds(20, until: () => workers.Count(w => w.Order == OrderKind.ReturnCargo && Kardashev.Sim.Math.FixVec2.DistanceSquared(w.Position, hq.Position) < near) >= 2);
         await Shot("depot.png");
-        GD.Print("WORKERCHECK OK");
-        GetTree().Quit();
+        GD.Print(spread ? "WORKERCHECK OK" : "WORKERCHECK ÉCHEC : plus de deux ouvriers sur un arbre");
+        GetTree().Quit(spread ? 0 : 1);
     }
 
-    private void Report(System.Collections.Generic.List<Entity> workers, string when)
+    /// <summary>Prints the workers per tree; true when no tree has more than two.</summary>
+    private static bool Report(System.Collections.Generic.List<Entity> workers, string when)
     {
-        var groups = workers.Where(w => w.Order == OrderKind.Gather).GroupBy(w => w.TargetId).Select(g => g.Count());
+        var groups = workers.Where(w => w.Order == OrderKind.Gather).GroupBy(w => w.TargetId).Select(g => g.Count()).ToList();
         GD.Print($"  {when} : ouvriers par arbre {string.Join(", ", groups)}");
+        return groups.All(n => n <= 2);
     }
 
-    /// <summary>Waits for this much game time at normal speed (so the picture shows real motion), or until the condition holds.</summary>
+    /// <summary>Waits for this much game time (run at x4, then back to normal speed so the picture shows real motion), or until the condition holds.</summary>
     private async Task SimSeconds(int seconds, System.Func<bool>? until = null)
     {
         int end = _match.Sim.Tick + seconds * Sim.Simulation.TicksPerSecond;

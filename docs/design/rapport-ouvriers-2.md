@@ -37,6 +37,7 @@ Les ouvriers d'autres joueurs comptent aussi : l'encombrement est physique.
 - Un ouvrier poussé contre un arbre par des unités qui passent repart vers sa place.
   En partie de bots, j'en ai trouvé un qui se croyait muré et ne bougeait plus jusqu'à la fin : couvert par `A_worker_pushed_against_a_tree_walks_out_to_its_spot`.
 - Une cible vraiment inaccessible fait abandonner l'ouvrier (il rapporte sa charge ou s'arrête) au lieu de relancer une recherche de chemin sur toute la carte toutes les 12 ticks.
+  Le pathfinder répond à un but inaccessible par un chemin vers la case la plus proche : `PathToWorkSpot` vérifie donc que le chemin finit bien sur le but (`PathReaches`).
 
 La caméra regarde vers le nord : le houppier d'un arbre cache celui qui se tient derrière, ce qui donne l'impression qu'il est dans l'arbre.
 Les places à l'est et à l'ouest d'un arbre comptent donc pour une case de moins que celles au nord et au sud.
@@ -77,8 +78,8 @@ Série `--series normal,normal --games 10 --minutes 45` :
 
 | | Avant | Après |
 | --- | --- | --- |
-| Victoires A / B, côté p0 | 5 / 5, 8/10 | 7 / 3, 6/10 |
-| Durée moyenne | 19,5 min | 18,7 min |
+| Victoires A / B, côté p0 | 5 / 5, 8/10 | 5 / 5, 6/10 |
+| Durée moyenne | 19,5 min | 20,2 min |
 | 20 ouvriers atteints | 4 min 52 | 4 min 54 |
 | Armée de 10 de population | 4 min 43 | 4 min 46 |
 | Ouvriers à 10 min | 28 | 28 |
@@ -93,15 +94,32 @@ Il touche les deux camps de la même façon et les jalons de la série ne bougen
 Une version intermédiaire était à 17 sur 20 : un ouvrier n'arrivait pas assez exactement sur sa place, poussé par des unités qui passaient, et la poussée de séparation n'est pas symétrique ; la tolérance de 0,30 case sans contact d'arbre l'a corrigé.
 Les mêmes ordres donnés dans les deux coins rapportent la même chose à 1 % près (test `Both_corners_gather_the_same_with_the_same_orders`).
 
-Performance (`--perf`, 4 bots Difficile, 15 min) : 0,104 ms par tick en moyenne contre 0,143 avant, p99 0,27 contre 0,66, 19 cases explorées par recherche A* contre 41.
+Performance (`--perf`, 4 bots Difficile, 15 min) : 0,098 ms par tick en moyenne contre 0,143 avant, p99 0,27 contre 0,66, 20 cases explorées par recherche A* contre 41.
 
 ## Vérifications
 
 - `dotnet build Kardashev.slnx` : 0 avertissement.
-- `dotnet test Kardashev.slnx` : 104 tests Sim (1 ignoré, existant) et 28 tests Net réussis.
+- `dotnet test Kardashev.slnx` : 109 tests Sim (1 ignoré, existant) et 28 tests Net réussis.
 - Tests de scénario ajoutés (`WorkerSpreadTests`) ; ceux de répartition, de profondeur, d'abattage et de dépôt échouent sur le code d'avant : répartition à deux par arbre près de l'arbre cliqué, arbre plein vers l'arbre libre le plus proche, trois mineurs par gisement, aucun corps dans un nœud (dix bûcherons et six mineurs pendant 150 s), abattages en chaîne sans regroupement ni ouvrier inactif, porteurs répartis le long du QG, ouvrier poussé contre un arbre, virage autour d'un arbre, équité des coins.
-- Client : `--selftest` 95/95 en 1600x900 et en 1280x720, captures regardées.
-- Outil ajouté : `--workercheck DOSSIER` (`game/scripts/Game/WorkerCheck.cs`, une ligne dans `Main.cs`) sélectionne cinq ouvriers, les envoie sur l'arbre le plus proche et capture la forêt à 10 s et 60 s puis le QG.
+- Client : `--selftest` 95/95 en 1280x720 et 93/93 en 1600x900 (les deux contrôles de défilement aux bords ne se jouent que si la fenêtre a le focus), captures regardées.
+- Outil ajouté : `--workercheck DOSSIER` (`game/scripts/Game/WorkerCheck.cs`, une ligne dans `Main.cs`) sélectionne cinq ouvriers, les envoie sur l'arbre le plus proche, échoue si plus de deux travaillent sur un même arbre à 10 s, et capture la forêt à 10 s et 60 s puis le QG.
+  Ligne ajoutée dans les commandes de `CLAUDE.md`.
+
+## Revue adverse
+
+Rapport : `_sessions/2026-12-07-rts-futuriste-mvp/revue-ouvriers-2.md`.
+Corrigés, chacun avec un test tiré de la reproduction du relecteur (fin de `WorkerSpreadTests`) :
+
+- Haute : un porteur restait bloqué avec sa charge quand un bâtiment se construisait sur sa place de dépôt (vu en partie de bots, graine 4, minute 9).
+  Arrivé au bout de son chemin sans être à portée, il recherche une place (`UpdateReturnCargo`).
+- Moyenne : quand un bâtiment apparaissait sur son chemin, un bûcheron recalculait un chemin qui traversait son propre arbre (`FollowPath` ignorait l'emprise de la cible).
+  L'emprise de la cible n'est plus ignorée que si le but est dedans.
+- Moyenne : un arbre au bord d'une clairière fermée par d'autres arbres déclenchait 143 recherches sur toute la carte par minute, le chemin partiel étant pris pour un succès.
+  Corrigé par `PathReaches` (section 2).
+- Basses : test d'équité des coins sur quatre graines au lieu de deux, tolérance de 1,5 % (une livraison vaut 0,7 % ; sur 12 graines l'écart va dans les deux sens, 1,4 % au plus) ; branche morte retirée dans `FindReplacementSource` ; commentaires et chiffres des tests réalignés sur ce rapport ; `--workercheck` vérifie vraiment quelque chose.
+
+Écarté : `CanCutCorner` rend le passage d'une brèche de deux cases un peu plus difficile pour les blindés (3 sur 16 restent coincés après 60 s, contre 1 avant).
+Le bouchon existait avant, et laisser les blindés couper les coins les ferait passer à travers les arbres ; à surveiller en partie.
 
 ## Ce qui reste
 

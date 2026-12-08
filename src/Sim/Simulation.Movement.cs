@@ -39,8 +39,10 @@ public sealed partial class Simulation
             var (tx, ty) = u.Path[u.PathIndex];
             if (!Map.IsWalkable(tx, ty) && (Map.GetOccupant(tx, ty) == 0 || Map.GetOccupant(tx, ty) != u.TargetId))
             {
-                // Something was built on the path: recompute.
-                if (u.RepathCooldown == 0) { RequestPath(u, finalPos, u.TargetId); u.RepathCooldown = 10; }
+                // Something was built on the path: recompute. The target's footprint is crossed only when the
+                // goal lies inside it, never on the way to a work spot beside it (a lumberjack would cut through his tree).
+                int ignore = Map.InBounds(finalPos.TileX, finalPos.TileY) && Map.GetOccupant(finalPos.TileX, finalPos.TileY) == u.TargetId ? u.TargetId : 0;
+                if (u.RepathCooldown == 0) { RequestPath(u, finalPos, ignore); u.RepathCooldown = 10; }
                 return false;
             }
             waypoint = FixVec2.TileCenter(tx, ty);

@@ -116,7 +116,8 @@ public sealed partial class Simulation
 
     /// <summary>
     /// A free tile with a free side. Paths never cut corners, so a tile boxed in on its four sides (a gap
-    /// between trees, open only diagonally) cannot be reached, and searching a path to it costs the whole map.
+    /// between trees, open only diagonally) cannot be reached. Larger enclosed clearings pass this test;
+    /// <see cref="PathToWorkSpot"/> catches them.
     /// </summary>
     private bool Enterable(int x, int y) =>
         Map.IsWalkable(x, y) && (Map.IsWalkable(x - 1, y) || Map.IsWalkable(x + 1, y) || Map.IsWalkable(x, y - 1) || Map.IsWalkable(x, y + 1));
@@ -197,24 +198,28 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// Paths to the worker's spot. With no spot around the target, or no way to its spot (an enclosed gap),
-    /// the spot becomes the target itself and the path runs into its footprint: the worker stops at the
-    /// first place in reach. False when even that is impossible: a failed search costs the whole map, so the
-    /// caller gives up rather than search again.
+    /// Paths to the worker's spot. With no spot around the target, or no way to its spot (a clearing walled in
+    /// by trees), the spot becomes the target itself and the path runs into its footprint: the worker stops at
+    /// the first place in reach. False when even that path does not get there: an unreachable goal costs a
+    /// search of the whole map, so the caller gives up rather than search again.
     /// </summary>
     private bool PathToWorkSpot(Entity u, Entity target)
     {
         var def = UnitDef(u);
+        if (def.Flying) { u.Path.Clear(); u.PathIndex = 0; return true; }
         if (u.WorkSpot != target.Position)
         {
+            if (u.Position.TileX == u.WorkSpot.TileX && u.Position.TileY == u.WorkSpot.TileY) { u.Path.Clear(); u.PathIndex = 0; return true; }
             RequestPath(u, u.WorkSpot, 0);
-            bool sameTile = u.Position.TileX == u.WorkSpot.TileX && u.Position.TileY == u.WorkSpot.TileY;
-            if (u.Path.Count > 0 || sameTile || def.Flying) return true;
+            if (PathReaches(u, u.WorkSpot)) return true;
             u.WorkSpot = target.Position;
         }
         RequestPath(u, target.Position, target.Id);
-        return u.Path.Count > 0 || def.Flying || InRange(u, def.Radius, target, InteractSlack);
+        return PathReaches(u, target.Position) || InRange(u, def.Radius, target, InteractSlack);
     }
+
+    /// <summary>The pathfinder answers an unreachable goal with a path to the nearest tile it found: check the end.</summary>
+    private static bool PathReaches(Entity u, FixVec2 goal) => u.Path.Count > 0 && u.Path[^1] == (goal.TileX, goal.TileY);
 
     // Which node -------------------------------------------------------------------------------------
 
