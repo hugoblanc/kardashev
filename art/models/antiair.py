@@ -74,9 +74,9 @@ CX, CZ = TX + 0.03, TZ + 0.12
 GY = 0.215
 k.cyl("trunnion", 0.03, 2 * GY, (CX, 0, CZ), "metal", segments=8, bevel=0.0, rot=(90, 0, 0), group="Cradle")
 for name, s in (("L", 1), ("R", -1)):
-    k.box(f"pod_{name}", (0.24, 0.07, 0.09), (CX - 0.01, s * GY, CZ), "olive", bevel=0.012, group="Cradle")
-    k.box(f"pod_band_{name}", (0.2, 0.074, 0.025), (CX - 0.01, s * GY, CZ + 0.04), "team", bevel=0.006, group="Cradle")
-    k.box(f"feed_{name}", (0.06, 0.03, 0.05), (CX - 0.07, s * (GY - 0.045), CZ - 0.01), "metal", bevel=0.006, group="Cradle")
+    k.box(f"pod_{name}", (0.2, 0.07, 0.09), (CX + 0.01, s * GY, CZ), "olive", bevel=0.012, group="Cradle")
+    k.box(f"pod_band_{name}", (0.17, 0.074, 0.025), (CX + 0.01, s * GY, CZ + 0.04), "team", bevel=0.006, group="Cradle")
+    k.box(f"feed_{name}", (0.06, 0.03, 0.05), (CX - 0.05, s * (GY - 0.045), CZ - 0.01), "metal", bevel=0.006, group="Cradle")
 k.pivot("Cradle", (CX, 0, CZ))
 
 # Canons : manchon, tube fin, frein de bouche ; flammes cachées hors du tir

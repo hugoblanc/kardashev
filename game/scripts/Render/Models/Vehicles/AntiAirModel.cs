@@ -29,13 +29,13 @@ public sealed class AntiAirModel : GlbModel
     /// <summary>Radar turn rate, radians per second.</summary>
     private const float RadarSpin = 2.4f;
     /// <summary>Gun elevation at rest and while aiming at a drone, in radians.</summary>
-    private const float RestPitch = 0.5f, AimPitch = 1.05f;
+    private const float RestPitch = 0.9f, AimPitch = 1.05f;
     /// <summary>Delay of the right gun after the left one, in seconds.</summary>
     private const float SecondGun = 0.12f;
     private const float HalfLength = 0.48f;
 
     private readonly VehicleMotion.Recoil _gun = new(Distance: 0.07f, Rock: 0f, Kick: 0.02f, Return: 0.2f);
-    private readonly VehicleMotion.Recoil _hull = new(Distance: 0f, Rock: 0.02f, Kick: 0.03f, Return: 0.3f);
+    private readonly VehicleMotion.Recoil _hull = new(Distance: 0f, Rock: 0.02f);
     private readonly Node3D? _turret, _cradle, _radar, _treads;
     private readonly Node3D?[] _barrels = new Node3D?[2], _flashes = new Node3D?[2];
     private readonly Vector3[] _barrelRest = new Vector3[2];

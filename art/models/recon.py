@@ -21,8 +21,8 @@ TOP = 0.235
 for side, s in (("l", 1), ("r", -1)):
     for i, x in enumerate((0.25, -0.23)):
         g = f"wheel_{side}{i}"
-        k.cyl(g + "_tire", WR, 0.07, (x, s * WY, WR), "rubber", segments=10, bevel=0.014, rot=(90, 0, 0))
-        k.cyl(g + "_rim", 0.05, 0.012, (x, s * (WY + 0.033), WR), "metal", segments=8, bevel=0.0, rot=(90, 0, 0))
+        k.cyl(g + "_tire", WR, 0.07, (x, s * WY, WR), "rubber", segments=8, bevel=0.014, rot=(90, 0, 0))
+        k.cyl(g + "_rim", 0.05, 0.012, (x, s * (WY + 0.033), WR), "metal", segments=6, bevel=0.0, rot=(90, 0, 0))
         k.box(g + "_hub", (0.075, 0.014, 0.024), (x, s * (WY + 0.04), WR), "metal_light", bevel=0.0, group=g)
         k.box(g + "_hub2", (0.024, 0.014, 0.075), (x, s * (WY + 0.04), WR), "metal_light", bevel=0.0, group=g)
         k.pivot(g, (x, s * WY, WR))
@@ -37,7 +37,7 @@ for x in (0.25, -0.23):
 
 # Caisse basse aux couleurs de l'équipe : capot plongeant, habitacle ouvert, ridelles
 k.extrude("body", [(-0.37, 0.12), (0.36, 0.12), (0.43, 0.165), (0.42, 0.205), (0.1, TOP), (-0.37, TOP)], 0.32, (0, 0, 0), "team", bevel=0.012)
-k.box("hood_vent", (0.1, 0.14, 0.012), (0.27, 0, 0.225), "metal", bevel=0.004)
+k.box("hood_vent", (0.1, 0.14, 0.012), (0.27, 0, 0.225), "metal", bevel=0.0)
 k.box("floor", (0.44, 0.25, 0.012), (-0.13, 0, TOP + 0.005), "olive_dark", bevel=0.0)
 for s in (1, -1):
     k.box(f"wall_{s}", (0.47, 0.035, 0.07), (-0.13, s * 0.143, TOP + 0.03), "team", bevel=0.01)
@@ -50,7 +50,7 @@ for s in (1, -1):
 k.extrude("windshield", [(0.085, TOP), (0.115, TOP), (0.075, 0.345), (0.05, 0.345)], 0.28, (0, 0, 0), "glass", bevel=0.0)
 k.box("windshield_top", (0.03, 0.31, 0.022), (0.062, 0, 0.35), "metal", bevel=0.006)
 for s in (1, -1):
-    k.beam(f"windshield_post_{s}", (0.11, s * 0.148, TOP), (0.062, s * 0.148, 0.35), 0.022, "metal", bevel=0.004)
+    k.beam(f"windshield_post_{s}", (0.11, s * 0.148, TOP), (0.062, s * 0.148, 0.35), 0.022, "metal", bevel=0.0)
 
 # Avant : pare-buffle et phares
 k.box("guard_bar", (0.03, 0.3, 0.03), (0.45, 0, 0.13), "metal", bevel=0.008)
@@ -59,7 +59,7 @@ for s in (1, -1):
     k.box(f"headlight_{s}", (0.02, 0.055, 0.04), (0.425, s * 0.11, 0.2), "metal_light", bevel=0.004)
 
 # Arrière : roue de secours et jerricans
-k.cyl("spare", 0.075, 0.04, (-0.395, 0, 0.2), "rubber", segments=10, bevel=0.01, rot=(0, 90, 0))
+k.cyl("spare", 0.075, 0.04, (-0.395, 0, 0.2), "rubber", segments=8, bevel=0.0, rot=(0, 90, 0))
 k.cyl("spare_hub", 0.035, 0.012, (-0.418, 0, 0.2), "metal", segments=8, bevel=0.0, rot=(0, 90, 0))
 for s in (1, -1):
     k.box(f"jerrycan_{s}", (0.07, 0.04, 0.08), (-0.31, s * 0.1, TOP + 0.04), "olive", bevel=0.01)

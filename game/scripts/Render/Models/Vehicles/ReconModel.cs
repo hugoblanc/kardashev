@@ -23,13 +23,13 @@ public sealed class ReconModel : GlbModel
     /// <summary>World speed of the scout car in the content (3.6 tiles per second).</summary>
     private const float DriveSpeed = 3.6f;
     private const float WheelRadius = 0.09f;
-    /// <summary>One shot of the simulation is a burst of rounds, this far apart in seconds.</summary>
+    /// <summary>One shot of the simulation is a burst of <see cref="Rounds"/> rounds, <see cref="RoundGap"/> seconds apart.</summary>
     private const int Rounds = 3;
     private const float RoundGap = 0.1f;
     private const float HalfLength = 0.42f;
 
     private readonly VehicleMotion.Recoil _round = new(Distance: 0.035f, Rock: 0f, Kick: 0.015f, Return: 0.07f);
-    private readonly VehicleMotion.Recoil _burst = new(Distance: 0f, Rock: 0.015f, Kick: 0.03f, Return: 0.3f);
+    private readonly VehicleMotion.Recoil _burst = new(Distance: 0f, Rock: 0.015f);
     private readonly Node3D? _turret, _barrel, _flash, _antenna;
     private readonly Node3D?[] _wheels = new Node3D?[4];
     private readonly Vector3 _barrelRest;
