@@ -31,6 +31,7 @@ public sealed partial class WorldView : Node3D
     private int _player;
     private readonly Dictionary<int, EntityVisual> _visuals = new();
     private readonly HashSet<int> _alive = new();
+    private readonly HashSet<int> _screens = new();
     private readonly List<int> _toRemove = new();
     private readonly HashSet<int> _selected = new();
     private readonly List<Effect> _effects = new();
@@ -94,6 +95,7 @@ public sealed partial class WorldView : Node3D
     private void Sync(float dt)
     {
         _alive.Clear();
+        FindScreens();
         foreach (var e in _sim.Entities)
         {
             if (!e.Alive) continue;
@@ -106,7 +108,7 @@ public sealed partial class WorldView : Node3D
             }
             // Remembered enemy buildings and explored resources keep their last seen state:
             // updating them would show production, strikes or damage through the fog.
-            if (Fog.InSight(e)) v.Update(_sim, _driver, e, dt, _time);
+            if (Fog.InSight(e)) v.Update(_sim, _driver, e, dt, _time, _screens.Contains(e.Id));
             bool visible = Fog.CanSee(e);
             v.Root.Visible = visible;
             bool sel = _selected.Contains(e.Id) && visible;
@@ -120,6 +122,22 @@ public sealed partial class WorldView : Node3D
             if (v.Root.Visible && v.Kind != EntityKind.ResourceNode) SpawnDeath(v);
             v.Root.QueueFree();
             _visuals.Remove(id);
+        }
+    }
+
+    /// <summary>
+    /// Resource nodes with a gatherer just north of them: the camera looks north, so the tree hides the worker
+    /// and its model fades (<see cref="ModelState.Screening"/>).
+    /// </summary>
+    private void FindScreens()
+    {
+        _screens.Clear();
+        foreach (var e in _sim.Entities)
+        {
+            if (!e.Alive || e.Kind != EntityKind.Unit || e.Order != OrderKind.Gather) continue;
+            if (_sim.Get(e.TargetId) is not { Kind: EntityKind.ResourceNode } node) continue;
+            var d = e.Position - node.Position;
+            if (d.Y < Kardashev.Sim.Math.Fix.Zero && d.LengthSquared() < Kardashev.Sim.Math.Fix.FromInt(4)) _screens.Add(node.Id);
         }
     }
 

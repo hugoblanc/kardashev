@@ -36,6 +36,8 @@ public struct ModelState
     public bool Producing;
     public bool OnStrike;
     public float Health;
+    /// <summary>Resource node: a unit works just behind it as seen from the camera, so the model should let it show.</summary>
+    public bool Screening;
 
     public static ModelState Default => new() { Progress = 1f, Health = 1f, SinceShot = 999f, Dt = 1f / 60f };
     public readonly bool Moving => Speed > 0f;

@@ -108,12 +108,13 @@ public sealed class EntityVisual
         return m;
     }
 
-    public void Update(Simulation sim, MatchDriver driver, Entity e, float dt, float time)
+    public void Update(Simulation sim, MatchDriver driver, Entity e, float dt, float time, bool screening = false)
     {
         var s = ModelState.Default;
         s.Time = time;
         s.Dt = dt;
         s.Health = Mathf.Clamp((float)e.Hp / MaxHp(sim, e), 0f, 1f);
+        s.Screening = screening;
         switch (Kind)
         {
             case EntityKind.Unit: UpdateUnit(sim, driver, e, dt, ref s); break;
