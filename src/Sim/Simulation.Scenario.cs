@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 using Kardashev.Sim.Math;
 using Kardashev.Sim.Scenarios;
@@ -51,7 +52,7 @@ public sealed partial class Simulation
         p.PlanetaryPath = PlanetaryPathFor(p.Index);
         p.PlanetarySpaceportId = FirstOwned(p.Index, Content.Rules.SpaceportKey)?.Id ?? 0;
         p.PlanetaryDone = true;
-        OpenOrbit(p, _scenarioEvents);
+        OpenTheatre(p, GameContent.OrbitTheatre, _scenarioEvents);
     }
 
     private void AnnounceScenario()
@@ -94,7 +95,7 @@ public sealed partial class Simulation
             p.Credits = Fix.FromInt(System.Math.Max(stock.Credits, start.Credits) * percent / 100);
         }
 
-        var workerDef = Content.Units["worker"].Index;
+        var workerDef = Content.Units[GameContent.WorkerKey].Index;
         var workers = new List<Entity>();
         foreach (var e in _entities)
             if (e.Kind == EntityKind.Unit && e.Owner == hq.Owner && e.Theatre == hq.Theatre && e.DefIndex == workerDef) workers.Add(e);

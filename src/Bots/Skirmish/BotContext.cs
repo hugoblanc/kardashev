@@ -161,24 +161,25 @@ internal sealed class BotContext
         var r = ignoreReserve ? Cost.None : Reserved;
         bool age1 = false, age2 = false;
         foreach (var kind in Cost.Kinds)
-            if (cost[kind] > 0) { if (IsAge2(kind)) age2 = true; else age1 = true; }
+            if (cost[kind] > 0) { if (IsLateStock(kind)) age2 = true; else age1 = true; }
         // A free price still respects what is set aside on the Earth, as before the age 2 stocks.
         if (!age2) age1 = true;
         foreach (var kind in Cost.Kinds)
         {
-            if (cost[kind] == 0 && !(IsAge2(kind) ? age2 : age1)) continue;
+            if (cost[kind] == 0 && !(IsLateStock(kind) ? age2 : age1)) continue;
             if (Me.Get(kind) < Fix.FromInt(cost[kind] + r[kind])) return false;
         }
         return true;
     }
 
-    private static bool IsAge2(ResourceKind kind) => kind > ResourceKind.Credits;
+    /// <summary>A stock of age 2 or later (the Flux of age 3 included): the second budget, beside the age 1 one.</summary>
+    private static bool IsLateStock(ResourceKind kind) => kind > ResourceKind.Credits;
 
     /// <summary>Keeps resources away from the modules that run next (a purchase issued, or a goal saved for).</summary>
     public void Reserve(Cost cost) => Reserved = Sum(Reserved, cost);
 
     public static Cost Sum(Cost a, Cost b) => new(a.Food + b.Food, a.Materials + b.Materials, a.Credits + b.Credits,
-        a.Compute + b.Compute, a.AdvancedMaterials + b.AdvancedMaterials, a.OrbitalMass + b.OrbitalMass, a.Helium3 + b.Helium3);
+        a.Compute + b.Compute, a.AdvancedMaterials + b.AdvancedMaterials, a.OrbitalMass + b.OrbitalMass, a.Helium3 + b.Helium3, a.Flux + b.Flux);
 
     public bool PopRoom(int pop) => Me.PopUsed + pop <= Me.PopCap;
 

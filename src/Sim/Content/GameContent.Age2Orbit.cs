@@ -17,13 +17,6 @@ public sealed partial class GameContent
     public const string ConstellationKey = "constellation";
     public const string LaunchPadKey = "launch_pad";
 
-    /// <summary>Cargos beside the Dock that the Planetary project opens (design-age2-planetaire.md, section 0).</summary>
-    public int OrbitArrivalCargos { get; init; } = 2;
-    /// <summary>
-    /// Stock given with the Dock: the 200 Orbital mass of the design, and enough Advanced materials for a first Cargo,
-    /// since everything in orbit is also paid in them.
-    /// </summary>
-    public Cost OrbitArrivalStock { get; init; } = new(0, 0, 0, AdvancedMaterials: 100, OrbitalMass: 200);
     /// <summary>Workers that land with a Return capsule, beside its Centre de gouvernement site.</summary>
     public int CapsuleWorkers { get; init; } = 3;
 

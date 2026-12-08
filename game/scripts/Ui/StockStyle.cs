@@ -12,6 +12,8 @@ public static class StockStyle
     public static readonly Color AdvancedMaterials = new(0.80f, 0.58f, 1.00f);
     public static readonly Color OrbitalMass = new(0.42f, 0.70f, 1.00f);
     public static readonly Color Helium3 = new(0.95f, 0.55f, 0.80f);
+    /// <summary>Provisional (sunlight gold) until lot 6a of plan-technique-age3.md settles the age 3 display.</summary>
+    public static readonly Color Flux = new(1.00f, 0.86f, 0.35f);
 
     /// <summary>Label of the top bar: "Nourriture", "Hélium-3".</summary>
     public static string Title(ResourceKind k) => k switch
@@ -22,7 +24,9 @@ public static class StockStyle
         ResourceKind.Compute => "Calcul",
         ResourceKind.AdvancedMaterials => "Mat. avancés",
         ResourceKind.OrbitalMass => "Masse orbitale",
-        _ => "Hélium-3",
+        ResourceKind.Helium3 => "Hélium-3",
+        ResourceKind.Flux => "Flux",
+        _ => throw Cost.UnknownKind(k),
     };
 
     /// <summary>Name inside a sentence or a cost: "250 matériaux avancés".</summary>
@@ -34,7 +38,9 @@ public static class StockStyle
         ResourceKind.Compute => "calcul",
         ResourceKind.AdvancedMaterials => "matériaux avancés",
         ResourceKind.OrbitalMass => "masse orbitale",
-        _ => "hélium-3",
+        ResourceKind.Helium3 => "hélium-3",
+        ResourceKind.Flux => "flux",
+        _ => throw Cost.UnknownKind(k),
     };
 
     public static Color Color(ResourceKind k) => k switch
@@ -45,7 +51,9 @@ public static class StockStyle
         ResourceKind.Compute => Compute,
         ResourceKind.AdvancedMaterials => AdvancedMaterials,
         ResourceKind.OrbitalMass => OrbitalMass,
-        _ => Helium3,
+        ResourceKind.Helium3 => Helium3,
+        ResourceKind.Flux => Flux,
+        _ => throw Cost.UnknownKind(k),
     };
 
     /// <summary>"120 matériaux et 60 calcul" for a flow, "" when none.</summary>

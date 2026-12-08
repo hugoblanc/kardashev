@@ -176,7 +176,13 @@ public static class ProgressionGuide
         if (!p.InTheatre(orbit)) return BackToOrbit(sim, player, Step);
         if (!p.InTheatre(Simulation.Ground)) return BackToEarth(sim, player, orbit, Step);
         if (RunningPetal(sim, player, orbit, Step) is { } running) return running;
-        return shown == orbit ? InOrbit(sim, player, orbit, Step) : OnEarth(sim, player, orbit, Step);
+        return sim.Theatres[shown].Def.Key switch
+        {
+            GameContent.OrbitTheatre => InOrbit(sim, player, orbit, Step),
+            GameContent.GroundTheatre => OnEarth(sim, player, orbit, Step),
+            // The solar system's chain comes with its content (lot 5b of plan-technique-age3.md).
+            _ => null,
+        };
     }
 
     /// <summary>A Petal under way comes before the rest: an enemy's countdown to stop, ours to defend, our site to finish.</summary>

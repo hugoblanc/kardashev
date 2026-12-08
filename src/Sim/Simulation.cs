@@ -94,12 +94,13 @@ public sealed partial class Simulation
             var hqDef = content.Buildings["hq"];
             var hq = sim.SpawnBuilding(hqDef.Index, p, sx - HqOffset(sx, setup.MapSize, hqDef.Size), sy - HqOffset(sy, setup.MapSize, hqDef.Size), complete: true, Ground);
             sim._groundStarts.Add((hq.TileX, hq.TileY));
-            var worker = content.Units["worker"];
+            var worker = content.Units[GameContent.WorkerKey];
             for (int i = 0; i < content.StartingWorkers + sim.ExtraStartingWorkers(ps); i++)
                 sim.SpawnUnitNear(worker.Index, p, hq);
         }
-        // The orbit exists from tick 0 when the match may reach it, empty until a player opens it (section 3.1).
-        if (setup.MaxAge > MatchSetup.FirstAge) sim.AddOrbitTheatre();
+        // Every map the match may reach exists from tick 0, empty until a player opens it (plan-technique-age2.md, section 3.1).
+        foreach (var def in content.Theatres.All)
+            if (def.Index != Ground && def.Age <= setup.MaxAge) sim.AddTheatreFor(def);
         sim.RecomputePlayerStats();
         sim.ApplyScenario(scenario);
         return sim;

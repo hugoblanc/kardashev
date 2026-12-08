@@ -306,7 +306,7 @@ internal static class MatchRunner
         {
             if (!e.Alive || e.Owner != p.Index || e.Kind == EntityKind.ResourceNode) continue;
             string key = e.Kind == EntityKind.Building ? sim.BuildingDef(e).Key : sim.UnitDef(e).Key;
-            bool age2 = e.Theatre != Simulation.Ground || e.Kind == EntityKind.Building && sim.BuildingDef(e).Age > 1;
+            bool age2 = sim.TheatreOf(e).Def.Age > 1 || e.Kind == EntityKind.Building && sim.BuildingDef(e).Age > 1;
             if (age2) counts[key] = counts.GetValueOrDefault(key) + 1;
         }
         Console.WriteLine($"      âge 2 : mat.av {p.AdvancedMaterials.ToIntFloor()} masse {p.OrbitalMass.ToIntFloor()} he3 {p.Helium3.ToIntFloor()} " +

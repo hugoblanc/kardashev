@@ -51,8 +51,8 @@ public sealed partial class MatchScene
     private Simulation CreateSimulation(MatchOptions o, GameContent content)
     {
         if (o.Theatre is TestTheatre or OrbitSandbox) return CreateTheatreSandbox(o, content);
-        if (o.Theatre != null && o.Theatre != GameContent.GroundTheatre && o.Theatre != OrbitTheatre)
-            GD.PushWarning($"--theatre {o.Theatre} inconnu ({GameContent.GroundTheatre}, {OrbitTheatre}, {OrbitSandbox}, {TestTheatre}) : la Terre");
+        if (o.Theatre != null && !content.Theatres.Contains(o.Theatre))
+            GD.PushWarning($"--theatre {o.Theatre} inconnu ({string.Join(", ", content.Theatres.All.Select(d => d.Key))}, {OrbitSandbox}, {TestTheatre}) : la Terre");
         return Simulation.Create(o.ToSetup(), content);
     }
 
@@ -102,7 +102,8 @@ public sealed partial class MatchScene
         return (zone.AnchorX, zone.AnchorY);
     }
 
-    private bool IsSpaceTheatre(int theatre) => _sim.Theatres[theatre].Def.Key == OrbitTheatre;
+    /// <summary>Drawn as a space board: the generator of the map says which (the solar system gets its own board, lot 5a).</summary>
+    private bool IsSpaceTheatre(int theatre) => _sim.Theatres[theatre].Def.Generator == TheatreGenerator.Orbit;
 
     private int StartTheatre()
     {
@@ -151,14 +152,14 @@ public sealed partial class MatchScene
     /// <summary>
     /// Whether the player may show this map: one it holds or has held (a lost map keeps its last seen state), every
     /// map in a sandbox (spawned outside the rules) and every map once the match is over or the player is out.
-    /// Read from the rules, so that a loaded save agrees: everyone held the Earth, and the other maps open only with
-    /// the Project (or from the start "orbite", which counts it as done).
+    /// Read from the rules, so that a loaded save agrees: everyone held the Earth, and the other maps open with the age
+    /// that opens them (the Project for the orbit, or the start "orbite", which counts it as done).
     /// </summary>
     public bool CanShow(int theatre)
     {
         if (theatre < 0 || theatre >= _views.Views.Count) return false;
         var me = _sim.Players[LocalPlayer];
-        return TheatreSandbox || theatre == Simulation.Ground || me.InTheatre(theatre) || me.PlanetaryDone || _sim.IsOver || me.Defeated;
+        return TheatreSandbox || theatre == Simulation.Ground || me.InTheatre(theatre) || me.Age >= _sim.Theatres[theatre].Def.Age || _sim.IsOver || me.Defeated;
     }
 
     public override void _UnhandledInput(InputEvent e)

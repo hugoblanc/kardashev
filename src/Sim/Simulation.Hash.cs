@@ -17,18 +17,21 @@ public sealed partial class Simulation
         h.Add(IsOver); h.Add(WinningTeam); h.Add((int)Victory);
         h.Add(ClimateNanoDeg); h.Add(ClimateTier);
         foreach (int tick in _tierReachedTick) h.Add(tick);
-        // An age 1 match (one theatre) keeps the exact hash it had before theatres existed: the age 1
-        // reference matches (ReferenceReplayTests) prove that the multi-map work changed nothing there.
+        // An age 1 match (one theatre) keeps the exact hash it had before theatres existed, and an age 2 match the
+        // one it had before age 3: the reference matches (ReferenceReplayTests) prove that later work changed nothing there.
         bool theatres = _theatres.Count > 1;
+        int topAge = TopAge;
+        bool age3 = topAge >= 3;
         foreach (var p in _players)
         {
-            HashPlayer(ref h, p, Content, ageCap: theatres ? int.MaxValue : MatchSetup.FirstAge);
+            HashPlayer(ref h, p, Content, ageCap: topAge);
             if (theatres)
             {
                 h.Add(p.EnteredTheatres); h.Add(p.PlanetaryDone);
                 h.Add(p.Compute); h.Add(p.AdvancedMaterials); h.Add(p.OrbitalMass); h.Add(p.Helium3);
                 h.Add(p.PetalId); h.Add(p.PetalTicksDone);
             }
+            if (age3) { h.Add(p.PetalDone); h.Add(p.Flux); }
         }
         h.Add(_entities.Count);
         foreach (var e in _entities)
@@ -37,6 +40,7 @@ public sealed partial class Simulation
             if (!theatres) continue;
             h.Add(e.Theatre); h.Add(e.ShieldUntilTick);
             foreach (var c in e.ResearchPaid) { h.Add(c.Compute); h.Add(c.AdvancedMaterials); h.Add(c.OrbitalMass); h.Add(c.Helium3); }
+            if (age3) foreach (var c in e.ResearchPaid) h.Add(c.Flux);
         }
         // Only orbital losses leave debris: an age 1 match never has any, and keeps its hash.
         if (_debris.Count > 0)
@@ -48,8 +52,8 @@ public sealed partial class Simulation
     }
 
     /// <param name="ageCap">
-    /// Technologies of a later age stay out: an age 1 match never researches the age 2 ones, and leaving them out keeps
-    /// the hash the age 1 reference replays recorded, wherever a new technology is added in the content.
+    /// Technologies of a later age than the match's maps stay out: an age 1 match never researches the age 2 ones, and
+    /// leaving them out keeps the hash the reference replays recorded, wherever a new technology is added in the content.
     /// </param>
     private static void HashPlayer(ref StateHasher h, PlayerState p, Content.GameContent content, int ageCap)
     {

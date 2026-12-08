@@ -10,7 +10,7 @@ using Kardashev.Sim.Math;
 namespace Kardashev.Sim.Tests;
 
 /// <summary>
-/// Age 1 reference matches: bot games recorded once (their commands and a state hash every
+/// Reference matches of ages 1 and 2: bot games recorded once (their commands and a state hash every
 /// <see cref="HashInterval"/> ticks), then replayed from the commands alone. A refactor of the
 /// simulation that changes nothing must reproduce every hash; the replay does not run the bots, so
 /// a change to the bots never breaks it, a change to the rules always does.
@@ -21,7 +21,10 @@ public class ReferenceReplayTests
     private const int HashInterval = 20;
     private const int TicksPerMinute = 60 * Simulation.TicksPerSecond;
 
-    public sealed record ReferenceMatch(string Name, MatchSetup Setup, (BotLevel Level, BotProfile Profile)[] Bots, int Minutes);
+    /// <param name="Victory">How the match must end, when it was chosen for that ending (checked at replay).</param>
+    /// <param name="EarthReturn">The match was chosen for a return to the Earth (a Capsule) during play (checked at replay).</param>
+    public sealed record ReferenceMatch(string Name, MatchSetup Setup, (BotLevel Level, BotProfile Profile)[] Bots, int Minutes,
+        VictoryKind? Victory = null, bool EarthReturn = false);
 
     public static readonly ReferenceMatch[] Matches =
     [
@@ -37,6 +40,9 @@ public class ReferenceReplayTests
             [(BotLevel.Hard, BotProfile.Balanced), (BotLevel.Hard, BotProfile.Predator), (BotLevel.Normal, BotProfile.Virtuous), (BotLevel.Basic, BotProfile.Balanced)], 16),
         new("1v1-militaire-seed5", new MatchSetup { Seed = 5, Scenario = "militaire", MapSize = MapSizes.Medium },
             [(BotLevel.Hard, BotProfile.Virtuous), (BotLevel.Normal, BotProfile.Predator)], 10),
+        // Age 2 guard: Petal victory at 23m09, after p1 loses the Earth, lands a Capsule (20m42) and loses it again.
+        new("1v1-orbite-seed5", new MatchSetup { Seed = 5, Scenario = "orbite", MaxAge = 2 },
+            [(BotLevel.Normal, BotProfile.Balanced), (BotLevel.Normal, BotProfile.Balanced)], 30, VictoryKind.Petal, EarthReturn: true),
     ];
 
     public static TheoryData<string> MatchNames()
@@ -51,16 +57,19 @@ public class ReferenceReplayTests
     public void Reference_match_replays_with_identical_hashes(string name)
     {
         var match = Matches.Single(m => m.Name == name);
-        var path = DataPath(name);
+        var path = DataPath(match);
         if (Environment.GetEnvironmentVariable("KARDASHEV_RECORD_REFERENCE") == "1") Record(match, path);
         Assert.True(File.Exists(path), $"missing reference {path}: record it with KARDASHEV_RECORD_REFERENCE=1");
 
         var reference = Load(path);
         var sim = Simulation.Create(match.Setup);
         int checkpoints = 0;
+        bool earthReturn = false;
         for (int t = 0; t < reference.Ticks; t++)
         {
             sim.Step(reference.Commands.TryGetValue(t, out var cmds) ? cmds : []);
+            foreach (var ev in sim.Events)
+                if (ev.Type == SimEventType.TheatreOpened && ev.C == Simulation.Ground) earthReturn = true;
             if (reference.Hashes.TryGetValue(sim.Tick, out var expected))
             {
                 Assert.True(expected == sim.ComputeHash(), $"{name}: state differs from the reference at tick {sim.Tick} (first divergence)");
@@ -70,6 +79,8 @@ public class ReferenceReplayTests
         Assert.Equal(reference.Hashes.Count, checkpoints);
         Assert.Equal(reference.IsOver, sim.IsOver);
         Assert.Equal(reference.WinningTeam, sim.WinningTeam);
+        if (match.Victory is { } victory) Assert.Equal(victory, sim.Victory);
+        if (match.EarthReturn) Assert.True(earthReturn, $"{name}: no return to the Earth during the match");
     }
 
     // Recording -----------------------------------------------------------------------------------
@@ -149,6 +160,6 @@ public class ReferenceReplayTests
 
     private static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
 
-    private static string DataPath(string name, [CallerFilePath] string source = "") =>
-        Path.Combine(Path.GetDirectoryName(source)!, "Data", $"reference-age1-{name}.txt.gz");
+    private static string DataPath(ReferenceMatch match, [CallerFilePath] string source = "") =>
+        Path.Combine(Path.GetDirectoryName(source)!, "Data", $"reference-age{match.Setup.MaxAge}-{match.Name}.txt.gz");
 }

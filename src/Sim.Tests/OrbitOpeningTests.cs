@@ -64,7 +64,7 @@ public class OrbitOpeningTests
         }
         Assert.DoesNotContain(events, e => e.Type == SimEventType.MatchOver);
         // The opening gives a stock to start with: the 200 Orbital mass of the design.
-        var arrival = sim.Content.OrbitArrivalStock;
+        var arrival = sim.Content.Theatres[GameContent.OrbitTheatre].ArrivalStock;
         Assert.Equal(200, arrival.OrbitalMass);
         Assert.All(sim.Players, p => Assert.Equal(Fix.FromInt(arrival.OrbitalMass), p.OrbitalMass));
         Assert.All(sim.Players, p => Assert.Equal(Fix.FromInt(arrival.AdvancedMaterials), p.AdvancedMaterials));
