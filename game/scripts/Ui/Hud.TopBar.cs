@@ -80,7 +80,7 @@ public sealed partial class Hud
         BuildClockCorner();
     }
 
-    /// <summary>Top right, mirroring the idle counters: game clock, speed, and the resign button.</summary>
+    /// <summary>Top right, mirroring the idle counters: game clock, speed, the guide and the resign button.</summary>
     private void BuildClockCorner()
     {
         var panel = _clockCorner = new PanelContainer { MouseFilter = MouseFilterEnum.Stop };
@@ -103,6 +103,7 @@ public sealed partial class Hud
         _speed = UiTheme.Label("", 13, UiTheme.Accent, true);
         row.AddChild(_speed);
 
+        row.AddChild(BuildGuideButton());
         // Two clicks to resign: the first one arms the button for three seconds.
         var resign = _resign = new Button { Text = "Abandonner", FocusMode = FocusModeEnum.None, TooltipText = "Quitter la partie (compte comme une défaite)" };
         resign.AddThemeFontSizeOverride("font_size", 13);

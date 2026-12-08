@@ -4,7 +4,7 @@ using Kardashev.Client.Game;
 
 namespace Kardashev.Client.Ui;
 
-/// <summary>Title screen: new match (seats, map, rules), resume the quick save, settings, quit.</summary>
+/// <summary>Title screen: new match (seats, map, rules), resume the quick save, the guide, settings, quit.</summary>
 public sealed partial class MainMenu : Control
 {
     public enum Page { Home, Setup, Settings, Multiplayer }
@@ -116,6 +116,9 @@ public sealed partial class MainMenu : Control
         var multi = new Button { Text = "Multijoueur", CustomMinimumSize = new Vector2(0, 44), TooltipText = "Jouer à plusieurs ordinateurs : héberger ou rejoindre une partie" };
         multi.Pressed += () => Show(Page.Multiplayer);
         col.AddChild(multi);
+        var guide = new Button { Text = "Comment jouer", CustomMinimumSize = new Vector2(0, 44) };
+        guide.Pressed += () => OpenGuide();
+        col.AddChild(guide);
         var settings = new Button { Text = "Réglages", CustomMinimumSize = new Vector2(0, 44) };
         settings.Pressed += () => Show(Page.Settings);
         col.AddChild(settings);
@@ -128,6 +131,19 @@ public sealed partial class MainMenu : Control
         col.AddChild(_homeMessage);
         return col;
     }
+
+    /// <summary>"Comment jouer", over the menu; "Revoir le briefing" briefs the match set up on the "Nouvelle partie" page.</summary>
+    public Guide.GuidePanel OpenGuide(string page = "but")
+    {
+        if (Guide != null) return Guide;
+        Guide = new Guide.GuidePanel(page) { CanReplayBriefing = true };
+        Guide.Closed += () => Guide = null;
+        Guide.BriefingRequested += () => AddChild(new Guide.BriefingScreen(_setup.Options) { Preview = true });
+        AddChild(Guide);
+        return Guide;
+    }
+
+    public Guide.GuidePanel? Guide { get; private set; }
 
     /// <summary>The quick save cannot be resumed: says why, and greys "Reprendre" until a new save.</summary>
     public void ResumeFailed(string text)
