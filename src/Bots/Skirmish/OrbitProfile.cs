@@ -12,7 +12,7 @@ public sealed record OrbitProfile
     public required int MaxDocks { get; init; }
     /// <summary>Fleet population the bot stops producing at, while the enemy still holds the Earth.</summary>
     public required int FleetPop { get; init; }
-    /// <summary>Share of the fleet's value in Frigates; the rest are Fighters, which hunt Cargos.</summary>
+    /// <summary>Share of the fleet's value in Frigates; the rest are Fighters (fast, with a bonus against Cargos).</summary>
     public required double FrigateShare { get; init; }
     /// <summary>Minute from which the fleet may strike the enemy Dock.</summary>
     public required int FirstAttackMinute { get; init; }

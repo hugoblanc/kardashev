@@ -26,7 +26,6 @@ public sealed partial class BasicBot : IBot
     private readonly HashSet<int> _busy = new();
     private readonly OrbitModule _orbit = new();
     private readonly BotContext _orbitCtx = new();
-    private static readonly DifficultyProfile OrbitDifficulty = DifficultyProfile.For(BotDifficulty.Easy);
 
     public BasicBot(int player) => Player = player;
 
@@ -80,7 +79,6 @@ public sealed partial class BasicBot : IBot
     private IReadOnlyList<Command> ThinkOrbit(Simulation sim)
     {
         if (!OrbitModule.InPlay(sim)) return _out;
-        _orbitCtx.Profile = OrbitDifficulty;
         _orbitCtx.Refresh(sim, Player, _out);
         foreach (int id in _busy) _orbitCtx.Busy.Add(id);
         _orbit.Think(_orbitCtx, OrbitProfile.Basic);

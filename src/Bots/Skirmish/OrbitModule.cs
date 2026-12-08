@@ -80,6 +80,13 @@ internal sealed class OrbitModule
         }
     }
 
+    /// <summary>The first complete Dock (smallest id): where the fleet waits and new Docks go.</summary>
+    private Entity? Home()
+    {
+        foreach (var d in _docks) if (d.IsComplete) return d;
+        return null;
+    }
+
     private static bool IsWarship(UnitDef def) => def.Damage > 0 && !def.CanGather && def.Speed > Fix.Zero;
 
     /// <summary>
@@ -106,12 +113,9 @@ internal sealed class OrbitModule
         var capsule = DeliveryUnit(c, Delivery.ReturnCapsule);
         if (capsule == null || c.Sim.DeliveryBlocker(c.Player, capsule) != null) return;
         foreach (var dock in _docks)
-        {
-            if (!dock.IsComplete) continue;
-            if (dock.ProductionQueue.Count == 0) TrainOrSave(c, dock, capsule);
-            else c.Reserve(capsule.Cost);
-            return;
-        }
+            if (dock.IsComplete && dock.ProductionQueue.Count == 0) { TrainOrSave(c, dock, capsule); return; }
+        // Every Dock busy: keep the price aside until one is free.
+        c.Reserve(capsule.Cost);
     }
 
     /// <summary>The orbit is lost while the Earth holds: a Pas de tir (after a spaceport), then a Station module.</summary>
@@ -208,10 +212,23 @@ internal sealed class OrbitModule
         foreach (var n in _nodes)
         {
             if (n.Amount <= 0 || _gatherers.GetValueOrDefault(n.Id) >= c.Sim.NodeDef(n).MaxGatherers || Dangerous(n.Position)) continue;
-            var dock = c.Nearest(_docks, n.Position);
+            var dock = NearestCompleteDock(n.Position);
             if (dock == null) return null;
             long score = 2 * Tiles(n.Position, dock.Position) + Tiles(n.Position, from) / 2;
             if (score < bestScore) { bestScore = score; best = n; }
+        }
+        return best;
+    }
+
+    private Entity? NearestCompleteDock(FixVec2 from)
+    {
+        Entity? best = null;
+        long bestD = long.MaxValue;
+        foreach (var d in _docks)
+        {
+            if (!d.IsComplete) continue;
+            long dist = BotContext.Dist2(d.Position, from);
+            if (dist < bestD) { bestD = dist; best = d; }
         }
         return best;
     }
@@ -237,19 +254,19 @@ internal sealed class OrbitModule
 
     /// <summary>
     /// One more Dock when the orbit's population runs short: the fleet needs room. Built by the nearest idle Cargo,
-    /// beside the first Dock, inside the bot's own start zone whenever it fits.
+    /// ring by ring around the first complete Dock.
     /// </summary>
     private void Expand(BotContext c, OrbitProfile p, bool pursuit)
     {
         foreach (var d in _docks) if (!d.IsComplete) { StaffSite(c, d); return; }
         // Chasing an enemy left with only its orbit: the Earth pays for a bigger fleet than the level's usual one.
         int maxDocks = pursuit ? p.MaxDocks + PursuitDocks : p.MaxDocks;
-        if (_docks.Count == 0 || _docks.Count >= maxDocks || OrbitPopFree(c) > 3) return;
+        if (Home() is not { } home || _docks.Count >= maxDocks || OrbitPopFree(c) > 3) return;
         var def = c.Sim.Content.Buildings[c.Sim.Theatres[_orbit].Def.AnchorBuilding];
         var cost = c.Sim.BuildingCost(c.Player, def);
         if (!Affordable(c, cost)) return;
-        var spot = DockSpot(c, def);
-        var builder = spot == null ? null : FreeCargo(c, _docks[0].Position);
+        var spot = DockSpot(c, def, home);
+        var builder = spot == null ? null : FreeCargo(c, home.Position);
         if (builder == null) return;
         c.Issue(Command.Build(c.Player, [builder.Id], def.Index, spot!.Value.X, spot.Value.Y));
         c.Reserve(cost);
@@ -274,11 +291,11 @@ internal sealed class OrbitModule
         return best;
     }
 
-    /// <summary>Ring by ring around the first Dock, a footprint the rules accept with a free tile around it.</summary>
-    private (int X, int Y)? DockSpot(BotContext c, BuildingDef def)
+    /// <summary>Ring by ring around the home Dock, a footprint the rules accept with a free tile around it.</summary>
+    private (int X, int Y)? DockSpot(BotContext c, BuildingDef def, Entity home)
     {
         var map = c.Sim.Theatres[_orbit].Map;
-        int cx = _docks[0].TileX, cy = _docks[0].TileY;
+        int cx = home.TileX, cy = home.TileY;
         for (int r = def.Size + 2; r <= 24; r++)
             for (int dy = -r; dy <= r; dy++)
                 for (int dx = -r; dx <= r; dx++)
@@ -321,11 +338,11 @@ internal sealed class OrbitModule
     /// <summary>Defend the Docks and Cargos first; otherwise strike the nearest enemy Dock when strong enough, or wait beside our Dock.</summary>
     private void Steer(BotContext c, OrbitProfile p, bool pursuit)
     {
-        if (_fleet.Count == 0 || _docks.Count == 0) { _attacking = false; return; }
+        if (_fleet.Count == 0 || Home() is not { } homeDock) { _attacking = false; return; }
         FindThreats();
         _targets.Clear();
         foreach (var d in _enemyDocks) if (!c.Sim.IsShielded(d)) _targets.Add(d);
-        var home = _docks[0].Position;
+        var home = homeDock.Position;
         // A shielded Dock takes no damage: shooting at it would only park the fleet on the enemy's doorstep.
         var target = c.Nearest(_targets, home);
         if (_threats.Count > 0 && !(_attacking && pursuit))

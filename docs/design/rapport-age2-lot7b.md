@@ -64,7 +64,9 @@ Mesuré avant le bouclier : 3 parties sur 36 tournaient ainsi jusqu'à la fin de
 Décision du coordinateur (option 2 de ma proposition), écrite dans `src/Sim/Simulation.ArrivalShield.cs` :
 
 - Le Dock livré par un Module de station et le chantier de Centre de gouvernement livré par une Capsule ne prennent aucun dégât pendant 90 s (`Simulation.ArrivalShieldTicks`).
-- Le bouclier tombe dès que le protégé attaque (sans effet aujourd'hui : ni le Dock ni le chantier n'ont d'arme).
+- Le bouclier tombe dès que le protégé attaque.
+  Le Dock n'a pas d'arme, mais le Centre de gouvernement de la Capsule en a une : achevé vers 30 s par ses trois ouvriers, il tire seul sur le premier ennemi à 7 cases et perd alors son bouclier (test `A_finished_government_loses_its_shield_at_its_first_shot`).
+- Une unité ne prend jamais une entité protégée pour cible et cesse de tirer sur elle (`FindNearestEnemy` et `EngageTarget`) : sans cela, des vaisseaux posés près d'un Dock protégé tiraient 90 s dans le vide.
 - Le Dock d'ouverture par le Projet planétaire n'en a pas : les deux joueurs arrivent de la même façon.
 - `Entity.ShieldUntilTick` entre dans l'empreinte d'état, seulement quand la partie compte plus d'une carte, comme les autres champs de l'âge 2 : l'empreinte d'une partie d'âge 1 ne change pas.
 - Crochet unique : la première ligne de `DealDamage`.
@@ -183,7 +185,36 @@ Le module de l'orbite ne fait rien sans carte orbitale, les deux filtres d'unit�
 
 ## Revue adverse
 
-À compléter avec les constats du sous-agent.
+Rapport du sous-agent : `_sessions/2026-12-07-rts-futuriste-mvp/revue-age2-lot7b.md`, sur le commit `b5bf5fc`.
+Aucun constat bloquant ; quatre importants, tous traités.
+
+### Corrigés
+
+- Unités bloquées sur une entité protégée : `FindNearestEnemy` l'ignore et `EngageTarget` renvoie faux, donc l'unité reprend sa route ou une autre cible.
+  Test `Units_ignore_a_shielded_dock_until_the_shield_falls` : une Frégate posée près d'un Dock protégé ne le vise pas, puis l'attaque à la chute du bouclier.
+  Rien n'est jamais protégé à l'âge 1, les empreintes d'âge 1 restent identiques (voir plus bas).
+- Le Centre de gouvernement de la Capsule perd son bouclier à son premier tir : je garde la règle telle que décidée (« tombe dès que le protégé attaque »), je corrige le commentaire et ce rapport, et j'ajoute le test du vrai cas.
+  C'est une décision à confirmer par Hugo (voir « Décisions »).
+- Filtre « pas de frappe sur un Dock protégé » et garde terrestre de 30 de population : chacun a maintenant son test de scénario, et chaque test échoue quand on retire le réglage (mutation vérifiée pour la garde : 62 de population au lieu de 20 à 50).
+  `The_fleet_does_not_strike_a_shielded_dock` (protégé : 0 frappe ; non protégé : au moins une) et `Without_an_enemy_on_the_earth_the_land_army_stops_at_a_guard` (sans ennemi sur Terre : 20 à 50 ; avec : plus de 60).
+- Documentation : ce rapport est commité et `plan-technique-age2.md` section 3.7 décrit le bouclier comme seule règle d'arrivée.
+- Mineurs corrigés : `BasicBot.OrbitDifficulty` retiré (inutilisé) ; `ReturnToEarth` prend le premier Dock achevé et libre ; la base de la flotte, de l'expansion et du dépôt des Cargos est le premier Dock achevé (jamais un chantier) ; commentaires d'`Expand` et de `FrigateShare` corrigés ; la ligne `--max-age` de `SkirmishTools.cs` remise à la fin de la description.
+
+### Écartés, avec la raison
+
+- `StateDump` ne montre pas le bouclier : `src/Net` est hors de mon périmètre, à faire au lot 5b ou par l'intégrateur (une ligne).
+- `BasicBot` dépense avant le module d'orbite et ignore ses réserves : la sonde du relecteur montre que ses retours aboutissent quand même ; le niveau Basique n'a pas d'enjeu d'équilibrage.
+- `IsWarship` ignorera les Plateformes de défense immobiles et `BotContext.Value` ne compte pas les ressources d'âge 2 : à reprendre aux lots 6a et 6b, quand ces contenus existent.
+- `DockSpot` peut tester environ 2 300 cases quand il n'y a plus de place : négligeable mesuré (0,08 ms par pas en moyenne sur une partie d'orbite).
+- `--perf --scenario X` suit maintenant le scénario aussi à l'âge 1 : voulu, c'est ce que demande l'option ; sans effet par défaut.
+- `PrintMaps` suppose un joueur par équipe : vrai tant que l'âge 2 refuse plus de deux joueurs (`SeatsError`).
+
+### Mesures après corrections
+
+- Âge 1 : séries (60 et 36 parties), `--teams 2v2` et `--perf` identiques à `main` à l'empreinte près.
+- Départ « Orbite » : mêmes résultats à une partie près (Normal contre Normal : une reprise d'orbite de moins) ; 0 boucle infinie.
+- fin-age1 avec `--max-age 2` : identique ; profils : identiques sauf une durée.
+- `--selftest` 170/170 en 1600x900 et 1280x720.
 
 ## Ce qui reste
 
@@ -196,5 +227,6 @@ Le module de l'orbite ne fait rien sans carte orbitale, les deux filtres d'unit�
 ## Décisions à remonter à Hugo
 
 - Le bouclier d'arrivée de 90 s, décidé par le coordinateur pour casser les boucles de retours : à confirmer, et à rendre visible au lot 5b.
+- Le Centre de gouvernement livré par Capsule tire seul une fois achevé (vers 30 s) et perd alors son bouclier : garder la règle telle quelle (le bouclier couvre surtout le chantier), ou ne faire tomber le bouclier que sur une attaque d'unité ?
 - Facile contre Facile ne finit pas à l'âge 2 tant que la victoire du lot 6c n'existe pas : acceptable, ou faut-il un garde-fou de durée ?
 - L'écart vertueux-prédateur se creuse sur le départ « Orbite » (Normal vertueux gagne 12 parties sur 12 contre un prédateur) : à revoir avec le contenu de l'âge 2.

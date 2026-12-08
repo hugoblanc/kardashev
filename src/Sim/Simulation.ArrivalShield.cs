@@ -7,7 +7,9 @@ namespace Kardashev.Sim;
 /// of a Return capsule take no damage for a while. Without it, a player back on a map starts from nothing against
 /// whatever holds it, and the newcomer falls in seconds: two players each holding one map traded returns forever
 /// (rapport-age2-lot7b.md). The Dock that the Planetary project opens gets none: both players arrive the same way.
-/// The shield drops as soon as the protected entity attacks, so it never shoots from behind it.
+/// The shield drops as soon as the protected entity attacks, so it never shoots from behind it: the Centre de
+/// gouvernement of a capsule, once its workers finish it (about 30 s), defends itself and so loses its shield at its
+/// first shot. Units neither pick a shielded entity as a target nor keep shooting one.
 /// </summary>
 public sealed partial class Simulation
 {

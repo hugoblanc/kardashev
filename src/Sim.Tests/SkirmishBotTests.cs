@@ -116,6 +116,48 @@ public class SkirmishBotTests(ITestOutputHelper output)
         Assert.Equal(1, sim.WinningTeam);
     }
 
+    /// <summary>A shielded enemy Dock is no target: the fleet would only park on the enemy's doorstep. Unshielded, it is struck.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_fleet_does_not_strike_a_shielded_dock(bool shielded)
+    {
+        var sim = Orbit(5);
+        int orbit = sim.TheatreIndex(GameContent.OrbitTheatre);
+        var enemyDock = sim.Entities.Single(e => e.Alive && e.Owner == 1 && e.Theatre == orbit && e.Kind == EntityKind.Building);
+        sim.Give(0, 20000, 20000, 20000);
+        var bot = new SkirmishBot(0, BotDifficulty.Hard, 5);
+        while (sim.Tick < Minutes(12) && !sim.IsOver)
+        {
+            if (shielded) enemyDock.ShieldUntilTick = sim.Tick + Simulation.ArrivalShieldTicks;
+            sim.Step(bot.Think(sim));
+        }
+        output.WriteLine($"shielded={shielded}: {bot.OrbitAttacks} strikes");
+        if (shielded) Assert.Equal(0, bot.OrbitAttacks);
+        else Assert.True(bot.OrbitAttacks > 0);
+    }
+
+    /// <summary>
+    /// No enemy left on the Earth: the land army stays a guard (30 population, plus one round of queues) and the credits
+    /// go to the fleet. With the enemy still there, the same bot and stock rebuild a much bigger army.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Without_an_enemy_on_the_earth_the_land_army_stops_at_a_guard(bool enemyOnEarth)
+    {
+        var sim = Orbit(6);
+        if (!enemyOnEarth) sim.RunCollect(2, Command.Delete(1, [sim.Hq(1).Id]));
+        bool Land(Entities.Entity e) => e.Alive && e.Owner == 0 && e.Theatre == Simulation.Ground && e.Kind == EntityKind.Unit && !sim.UnitDef(e).CanGather;
+        foreach (var e in sim.Entities.Where(Land).Skip(5).ToList()) e.Hp = 0;
+        sim.Give(0, 20000, 20000, 20000);
+        Run(sim, 6, null, new SkirmishBot(0, BotDifficulty.Hard, 6));
+        int pop = sim.Entities.Where(Land).Sum(e => sim.UnitDef(e).Pop);
+        output.WriteLine($"enemy on the Earth={enemyOnEarth}: land army {pop} pop, over={sim.IsOver}");
+        if (enemyOnEarth) Assert.True(pop > 60, $"{pop}");
+        else Assert.InRange(pop, 20, 50);
+    }
+
     /// <summary>The Dock falls: the bot raises a Pas de tir on the Earth and comes back with a Station module.</summary>
     [Fact]
     public void A_bot_that_loses_its_dock_comes_back_to_the_orbit()

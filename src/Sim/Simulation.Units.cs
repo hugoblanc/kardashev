@@ -124,7 +124,7 @@ public sealed partial class Simulation
     /// <summary>Moves into range then shoots. Returns false when the target is no longer valid.</summary>
     private bool EngageTarget(Entity u, UnitDef def, Entity target)
     {
-        if (!target.Alive || target.Theatre != u.Theatre || !AreEnemies(u.Owner, target.Owner) || def.Damage <= 0) return false;
+        if (!target.Alive || target.Theatre != u.Theatre || !AreEnemies(u.Owner, target.Owner) || def.Damage <= 0 || IsShielded(target)) return false;
         if (InRange(u, def.Radius, target, def.Range))
         {
             u.Path.Clear();
@@ -231,7 +231,7 @@ public sealed partial class Simulation
         var r2 = radius * radius;
         foreach (var e in _entities)
         {
-            if (!e.Alive || e.Kind == EntityKind.ResourceNode || e.Theatre != from.Theatre || !AreEnemies(from.Owner, e.Owner)) continue;
+            if (!e.Alive || e.Kind == EntityKind.ResourceNode || e.Theatre != from.Theatre || !AreEnemies(from.Owner, e.Owner) || IsShielded(e)) continue;
             var d = DistanceToEdgeSquared(from.Position, e);
             if (d > r2) continue;
             int rank = e.Kind == EntityKind.Unit ? (UnitDef(e).Damage > 0 && !UnitDef(e).CanGather ? 0 : 1) : 2;
