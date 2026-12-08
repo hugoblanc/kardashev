@@ -5,7 +5,7 @@ using Kardashev.Sim.Math;
 namespace Kardashev.Sim.World;
 
 /// <summary>
-/// Deterministic map generation. Starts sit evenly on a ring around the centre, allies side by side;
+/// Deterministic map generation. Starts sit on a ring around the centre, the same walk apart, allies side by side;
 /// every player gets the same start kit (resources at the same relative offsets, mirrored toward
 /// the map centre), so starts are fair by construction. The map type only shapes the land between bases.
 /// </summary>
@@ -76,8 +76,9 @@ internal static class MapGenerator
     // Starts -----------------------------------------------------------------------------------
 
     /// <summary>
-    /// Evenly spaced on a ring around the centre, as far out as the inset square allows, so every
-    /// player has the same distance to the centre and to both neighbours. Players are seated by
+    /// On a ring around the centre, as far out as the inset square allows, so every player has the
+    /// same distance to the centre and to both neighbours (on foot for three players, see
+    /// <see cref="SlotAngles"/>). Players are seated by
     /// team, so allies are neighbours: 2v2 and 3v3 become side against side. Two or four players
     /// land exactly in the corners.
     /// </summary>
@@ -86,25 +87,58 @@ internal static class MapGenerator
         int n = teams.Count;
         var half = Fix.Ratio(size - 1 - 2 * StartInset, 2);
         var centre = Fix.Ratio(size - 1, 2);
+        var angles = SlotAngles(n);
         // The ring radius is set by the slot that hits the inset square first.
         var widest = Fix.Zero;
-        for (int k = 0; k < n; k++)
-            widest = Fix.Max(widest, Fix.Max(Fix.Abs(FixTrig.Cos(SlotAngle(k, n))), Fix.Abs(FixTrig.Sin(SlotAngle(k, n)))));
+        foreach (long a in angles)
+            widest = Fix.Max(widest, Fix.Max(Fix.Abs(FixTrig.Cos(a)), Fix.Abs(FixTrig.Sin(a))));
         var radius = half / widest;
 
         var seats = SeatsByTeam(teams);
         var starts = new (int X, int Y)[n];
         for (int k = 0; k < n; k++)
         {
-            long angle = SlotAngle(k, n);
-            int x = (centre + radius * FixTrig.Cos(angle)).ToIntRound();
-            int y = (centre + radius * FixTrig.Sin(angle)).ToIntRound();
+            int x = (centre + radius * FixTrig.Cos(angles[k])).ToIntRound();
+            int y = (centre + radius * FixTrig.Sin(angles[k])).ToIntRound();
             starts[seats[k]] = (x, y);
         }
         return new List<(int X, int Y)>(starts);
     }
 
-    private static long SlotAngle(int slot, int count) => FirstStartAngle + slot * FullTurn / count;
+    /// <summary>
+    /// Angles of the ring slots, in thousandths of a degree: evenly spaced, except for three players.
+    /// Units walk on an eight-direction grid (a diagonal step costs 1.4), so a straight line is longer
+    /// on foot at 20 degrees than along an axis or a diagonal. Evenly spaced, the first of three seats
+    /// sits in the corner and the road between the other two runs along the diagonal: they were
+    /// 5 tiles closer on foot to each other than to the first seat, which won 31 bot matches out of
+    /// 288. Seats 1 and 2 slide toward seat 0, symmetrically, until the three walks match.
+    /// The same rule at 5, 6 and 7 players made bot results less even (measured), so it stays at three.
+    /// </summary>
+    private static long[] SlotAngles(int n)
+    {
+        var angles = new long[n];
+        for (int k = 0; k < n; k++) angles[k] = FirstStartAngle + k * FullTurn / n;
+        if (n != 3) return angles;
+        // The walk from seat 0 to seat 1 grows with the gap, the walk from seat 1 to seat 2 shrinks.
+        long lo = FullTurn / 4, hi = FullTurn / 3;
+        while (hi - lo > 1)
+        {
+            long gap = (lo + hi) / 2;
+            if (GridWalk(FirstStartAngle, FirstStartAngle + gap) < GridWalk(FirstStartAngle + gap, FirstStartAngle + FullTurn - gap)) lo = gap;
+            else hi = gap;
+        }
+        angles[1] = FirstStartAngle + lo;
+        angles[2] = FirstStartAngle + FullTurn - lo;
+        return angles;
+    }
+
+    /// <summary>Length on foot (eight directions, diagonal 1.4) of the chord between two angles of the unit circle.</summary>
+    private static Fix GridWalk(long from, long to)
+    {
+        var dx = Fix.Abs(FixTrig.Cos(to) - FixTrig.Cos(from));
+        var dy = Fix.Abs(FixTrig.Sin(to) - FixTrig.Sin(from));
+        return Fix.Max(dx, dy) + Fix.Min(dx, dy) * Fix.Ratio(2, 5);
+    }
 
     /// <summary>Player index for each ring slot: teams in order of first appearance, players in index order.</summary>
     private static List<int> SeatsByTeam(IReadOnlyList<int> teams)
@@ -175,9 +209,11 @@ internal static class MapGenerator
         int inner = size / 7, outer = size;
         // Pass centred between the massif and the ring of bases, seven tiles long.
         int passAt = size * 2 / 7, passHalf = 3;
+        var slots = SlotAngles(n);
         for (int k = 0; k < n; k++)
         {
-            long angle = SlotAngle(k, n) + FullTurn / (2 * n);
+            long next = k + 1 < n ? slots[k + 1] : slots[0] + FullTurn;
+            long angle = (slots[k] + next) / 2;
             var cos = FixTrig.Cos(angle);
             var sin = FixTrig.Sin(angle);
             for (int step = inner * 2; step <= outer * 2; step++)

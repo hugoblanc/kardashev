@@ -18,5 +18,13 @@ public sealed partial class SelfTest
         Check(outside.Count == 0 && overlaps.Count == 0,
               $"mise en page {when} ({screen.Size.X:0} x {screen.Size.Y:0}) : {boxes.Count} blocs, aucun chevauchement ni débordement" +
               (outside.Count + overlaps.Count > 0 ? " - " + string.Join(" ; ", outside.Concat(overlaps)) : ""));
+        TextSizeCheck(when);
+    }
+
+    /// <summary>No text shown on screen is smaller than <see cref="Ui.UiTheme.MinTextSize"/>.</summary>
+    private void TextSizeCheck(string when)
+    {
+        var small = Ui.UiTheme.TextsTooSmall(GetTree().Root);
+        Check(small.Count == 0, $"taille du texte {when} : rien sous {Ui.UiTheme.MinTextSize}" + (small.Count > 0 ? " - " + string.Join(" ; ", small.Take(6)) : ""));
     }
 }

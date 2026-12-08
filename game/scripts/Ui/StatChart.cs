@@ -15,7 +15,7 @@ public sealed partial class StatChart : Control
     public sealed record Reference(double Value, string Label, Color Color);
 
     private const float PadLeft = 62, PadRight = 18, PadTop = 38, PadBottom = 28;
-    private const int TitleSize = 15, AxisSize = 12, TipSize = 13;
+    private const int TitleSize = 15, AxisSize = 13, TipSize = 13;
 
     private readonly string _title;
     private readonly IReadOnlyList<Series> _series;
@@ -152,8 +152,8 @@ public sealed partial class StatChart : Control
         if (r.Value <= _min || r.Value >= _max) return;
         float y = Y(r.Value);
         DrawDashedLine(new Vector2(Plot.Position.X, y), new Vector2(Plot.End.X, y), new Color(r.Color, 0.55f), 1, 5);
-        float w = UiTheme.Font.GetStringSize(r.Label, HorizontalAlignment.Left, -1, AxisSize - 1).X;
-        DrawString(UiTheme.Font, new Vector2(Plot.End.X - w - 4, y - 4), r.Label, HorizontalAlignment.Left, -1, AxisSize - 1, new Color(r.Color, 0.9f));
+        float w = UiTheme.Font.GetStringSize(r.Label, HorizontalAlignment.Left, -1, AxisSize).X;
+        DrawString(UiTheme.Font, new Vector2(Plot.End.X - w - 4, y - 4), r.Label, HorizontalAlignment.Left, -1, AxisSize, new Color(r.Color, 0.9f));
     }
 
     private void DrawMoment(MatchMoment m)

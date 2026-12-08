@@ -195,7 +195,7 @@ public sealed partial class EndScreen : Control
             row.AddChild(sw);
             row.AddChild(UiTheme.Label(SeatName(p.Index), 14, UiTheme.TextDim));
         }
-        var diamond = UiTheme.Label("◆", 12, UiTheme.Text);
+        var diamond = UiTheme.Label("◆", 13, UiTheme.Text);
         diamond.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         row.AddChild(diamond);
         row.AddChild(UiTheme.Label("moment clé : survolez une courbe pour le détail", 14, UiTheme.TextDim));
@@ -420,7 +420,7 @@ public sealed partial class EndScreen : Control
             var time = UiTheme.Label(StatChart.Clock(m.Second), 14, UiTheme.TextDim, true);
             time.CustomMinimumSize = new Vector2(48, 0);
             row.AddChild(time);
-            row.AddChild(UiTheme.Label("◆", 12, StatChart.MomentColor(m)));
+            row.AddChild(UiTheme.Label("◆", 13, StatChart.MomentColor(m)));
             row.AddChild(UiTheme.Label(m.Label, 14, UiTheme.Text));
             list.AddChild(row);
         }

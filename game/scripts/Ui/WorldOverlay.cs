@@ -73,7 +73,7 @@ public sealed partial class WorldOverlay : Control
                 var pill = new Rect2(rect.End.X + 5, rect.Position.Y - 2, 17, h + 9);
                 DrawRect(pill, new Color(0.03f, 0.05f, 0.07f, 0.85f));
                 DrawRect(pill, new Color(UiTheme.Accent, 0.7f), false, 1f);
-                DrawString(UiTheme.Bold, new Vector2(pill.Position.X, pill.End.Y - 3), e.ProductionQueue.Count.ToString(), HorizontalAlignment.Center, pill.Size.X, 12, UiTheme.Accent);
+                DrawString(UiTheme.Bold, new Vector2(pill.Position.X, pill.End.Y - 3), e.ProductionQueue.Count.ToString(), HorizontalAlignment.Center, pill.Size.X, 13, UiTheme.Accent);
             }
         }
 
@@ -261,7 +261,7 @@ public sealed partial class WorldOverlay : Control
         if (index > 0)
         {
             var font = UiTheme.Bold;
-            DrawString(font, top + new Vector2(-15, 9), index.ToString(), HorizontalAlignment.Right, 10, 11, new Color(1, 1, 1, 0.95f));
+            DrawString(font, top + new Vector2(-15, 9), index.ToString(), HorizontalAlignment.Right, 10, 13, new Color(1, 1, 1, 0.95f));
         }
     }
 
