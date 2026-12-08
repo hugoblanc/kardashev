@@ -51,7 +51,7 @@ public static class CommandGrid
         // the Cargo's menu, where the eye starts. The returns to a lost map (lot 4): the Pas de tir closes the worker's
         // second row, the Module is its only production, the Capsule follows the Dock's three ships.
         ["orbital_dock"] = 0, ["cargo"] = 0, ["fighter"] = 1, ["frigate"] = 2,
-        ["launch_pad"] = 11, ["station_module"] = 0, ["return_capsule"] = 3,
+        ["launch_pad"] = 0, ["station_module"] = 0, ["return_capsule"] = 3,
     };
 
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>
