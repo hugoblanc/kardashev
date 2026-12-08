@@ -77,9 +77,7 @@ internal static class MatchRunner
     {
         error = null;
         if (int.TryParse(value, out int age) && age >= MatchSetup.FirstAge && age <= MatchSetup.MaxSupportedAge) return age;
-        error = MatchSetup.MaxSupportedAge == MatchSetup.FirstAge
-            ? $"--max-age {value} non pris en charge : seul l'âge {MatchSetup.FirstAge} est jouable pour l'instant"
-            : $"--max-age {value} non pris en charge : âges {MatchSetup.FirstAge} à {MatchSetup.MaxSupportedAge}";
+        error = $"--max-age {value} non pris en charge (âges jouables : {MatchSetup.FirstAge} à {MatchSetup.MaxSupportedAge})";
         return null;
     }
 

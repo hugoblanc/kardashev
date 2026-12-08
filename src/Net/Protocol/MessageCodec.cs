@@ -85,7 +85,7 @@ public static class MessageCodec
         w.Write((byte)setup.MapType);
         w.Write((byte)setup.StartingResources);
         w.Write(setup.PlanetaryVictory);
-        w.Write((byte)setup.MaxAge);
+        w.Write(checked((byte)setup.MaxAge));
         w.Write((byte)setup.Players.Count);
         foreach (var p in setup.Players) { w.Write(p.Nation); w.Write(p.Team); }
         w.Write(setup.Scenario);

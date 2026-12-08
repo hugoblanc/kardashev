@@ -44,7 +44,7 @@ public sealed class ClientLobby
                     break;
                 case TransportEventKind.Data:
                     var message = MessageCodec.TryDecode(e.Data);
-                    // A match we cannot read (an age this build does not play, a damaged setup) must end the wait, not hang it.
+                    // A start we cannot read (buggy or hostile host: same-build peers agree on every field) must end the wait, not hang it.
                     if (message == null && e.Data.Length > 0 && e.Data[0] == (byte)MessageType.Start) RefuseMatch();
                     else OnMessage(message);
                     break;
@@ -74,6 +74,8 @@ public sealed class ClientLobby
     {
         RejectReason = "L'hôte a envoyé une partie invalide.";
         State = ClientLobbyState.Rejected;
+        // The host already started and waits for this seat: leaving lets it drop the seat instead of hanging.
+        _transport.Disconnect(Peers.Host);
     }
 
     private static bool IsValid(StartMessage m)

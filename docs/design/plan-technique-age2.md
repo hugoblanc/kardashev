@@ -189,7 +189,7 @@ Le vrai voyage, avec un trajet visible et interceptable (flottes entre planètes
 
 ### 4.2 Protocole et session
 
-- `MessageCodec.ProtocolVersion` passe de 4 à 5 : `WriteSetup` écrit `MatchSetup.MaxAge`.
+- `MessageCodec.ProtocolVersion` passe de 5 à 6 (fait au lot 2 ; la nuit l'avait déjà montée de 4 à 5) : `WriteSetup` écrit `MatchSetup.MaxAge`.
   Le salon refuse déjà deux versions différentes (`HelloMessage`).
 - `LockstepSession`, `InputBuffer`, `HashChecker` et `DelayEstimator` ne changent pas.
 - `StateDump` (`src/Net/Diagnostics/StateDump.cs`, l'état écrit en texte pour comparer deux machines après une désynchronisation) suit l'empreinte (section 3.6).
@@ -197,7 +197,7 @@ Le vrai voyage, avec un trajet visible et interceptable (flottes entre planètes
 
 ## 5. Replays et sauvegardes
 
-- `Replay` passe au format 4 (`src/Net/Replays/Replay.cs`) parce que les réglages contiennent `MaxAge` ; `SaveGame` passe au format 2 pour que l'ancienne sauvegarde soit refusée par son en-tête, avec le message français qui existe déjà (« Format de sauvegarde 1 non pris en charge »).
+- `Replay` passe au format 6 (fait au lot 2, après le format 5 de la nuit ; `src/Net/Replays/Replay.cs`) parce que les réglages contiennent `MaxAge` ; `SaveGame` passe au format 2 pour que l'ancienne sauvegarde soit refusée par son en-tête, avec le message français qui existe déjà (« Format de sauvegarde 1 non pris en charge »).
   Aucune conversion : ni replay ni sauvegarde n'existe hors de la machine d'Hugo.
 - Les points de départ (`src/Sim/Scenarios/ScenarioDef.cs`) gagnent `orbite` : les deux joueurs déjà entrés en orbite avec leur Dock, des Cargos et des ressources.
   Un point de départ déclare l'âge minimal qu'il exige ; `orbite` impose `MaxAge` au moins 2, et `Create` refuse la combinaison contraire.
@@ -287,9 +287,10 @@ Chaque lot est confiable à un agent dans son worktree, avec la définition de �
 - Conflits : très élevés avec tout ce qui touche `src/Sim`, et larges mais mécaniques hors de `src/Sim` ; aucun autre lot de simulation pendant celui-ci, fusion à un moment calme.
 
 **Lot 2. `MaxAge` dans les formats.**
-- `MatchSetup.MaxAge` dans `MessageCodec.WriteSetup` et `ReadSetup`, `ProtocolVersion` 5, `Replay` format 4, `SaveGame` format 2, `MaxAge` dans `StateDump` et dans les options de sauvegarde.
+- `MatchSetup.MaxAge` dans `MessageCodec.WriteSetup` et `ReadSetup`, `ProtocolVersion` 6, `Replay` format 6, `SaveGame` format 2, `MaxAge` dans `StateDump` et dans les options de sauvegarde.
+- Fait : `rapport-age2-lot2.md`.
 - Fichiers : `src/Net/Protocol/MessageCodec.cs`, `src/Net/Replays/Replay.cs`, `src/Net/Replays/SaveGame.cs`, `src/Net/Diagnostics/StateDump.cs`, `src/Net.Tests/*` ; le champ `MaxAge` de `MatchSetup.cs` est posé par celui des lots 1 ou 2 qui passe le premier.
-- Tests : aller-retour de `MatchSetup` avec `MaxAge` ; replay au format 3 et sauvegarde au format 1 refusés proprement.
+- Tests : aller-retour de `MatchSetup` avec `MaxAge` ; replay au format 5 et sauvegarde au format 1 refusés proprement.
 - Conflits : faibles. Petit lot, à confier au même agent qu'un autre petit travail réseau si besoin.
 
 **Lot 9. Les modèles 3D de l'orbite** (seulement après le choix d'Hugo sur captures, section 13).

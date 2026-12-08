@@ -80,6 +80,8 @@ public class MaxAgeFormatTests
 
         Assert.Equal(ClientLobbyState.Rejected, client.State);
         Assert.Contains("partie invalide", client.RejectReason);
+        // The client leaves, so the host learns that this seat is gone instead of waiting for it.
+        NetHarness.Pump(net, () => hostTransport.TryReceive(out var e) && e.Kind == TransportEventKind.Disconnected);
     }
 
     [Fact]
@@ -127,5 +129,6 @@ public class MaxAgeFormatTests
         var future = new SaveGame { Replay = new Replay { ContentFingerprint = replay.ContentFingerprint, Setup = replay.Setup with { MaxAge = UnplayableAge } } };
         var unplayable = Assert.Throws<InvalidDataException>(() => SaveGame.Read(new MemoryStream(Bytes(future.Write))));
         Assert.Contains("Sauvegarde", unplayable.Message);
+        Assert.Contains("Max age", unplayable.InnerException?.Message);
     }
 }
