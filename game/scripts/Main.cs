@@ -41,6 +41,7 @@ public sealed partial class Main : Node
         "--rich                   les deux joueurs démarrent avec 20 000 de chaque ressource (tests ; implicite avec --selftest, qui retire aussi l'IA adverse)\n" +
         "--gallery CLÉ|all|lineup planche de modèles 3D (avec --screenshot : horloge fixe, image reproductible)\n" +
         "--anim                   ... chaque pose du modèle à quatre instants de son cycle\n" +
+        "--perf S [--perf-from T] mesure le temps par image pendant S secondes, à partir de T secondes de jeu (30)\n" +
         Prototypes.Space.SpaceProto.Usage;
 
     private readonly Dictionary<string, string> _args = new();
@@ -221,6 +222,7 @@ public sealed partial class Main : Node
     public override void _Process(double delta)
     {
         _frames++;
+        ProbePerf(delta);
         if (_screenshot == null) return;
         if (_settleFrames < 0)
         {

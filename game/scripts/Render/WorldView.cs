@@ -80,11 +80,16 @@ public sealed partial class WorldView : Node3D
     public override void _Process(double delta)
     {
         if (_sim == null) return;
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
         float dt = (float)delta;
         _time += dt;
         Sync(dt);
         UpdateEffects(dt);
+        LastUpdateMs = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }
+
+    /// <summary>CPU time of the last visual update (models, effects), read by the --perf probe.</summary>
+    public static double LastUpdateMs { get; private set; }
 
     private void Sync(float dt)
     {
