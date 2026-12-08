@@ -13,8 +13,13 @@ namespace Kardashev.Net.Transport;
 /// </summary>
 internal sealed class FramedConnection
 {
-    // Larger than any legitimate message; protects against a hostile length prefix.
-    private const int MaxFrameBytes = 4 * 1024 * 1024;
+    // Memory guard against a hostile length prefix, read before anything else. Above the protocol's
+    // MessageLimits.MaxMessageBytes so that the session, not the transport, cuts a merely too big
+    // message and can tell the peer why.
+    internal const int MaxFrameBytes = 1024 * 1024;
+    // Received but not yet polled: a peer sending faster than the game reads is cut, not buffered forever.
+    // Honest traffic stays under 200 KB/s: 4 MB is many seconds of a stalled game loop.
+    internal const long MaxQueuedBytes = 4L * 1024 * 1024;
     // A peer that stops reading must not freeze the game thread on a full send buffer.
     private const int SendTimeoutMs = 5000;
     // After we close our side, how long the peer gets to close its own before we cut.
@@ -28,6 +33,7 @@ internal sealed class FramedConnection
     private readonly object _sendLock = new();
     private readonly Thread _reader;
     private int _disconnected;
+    private long _queuedBytes;
 
     public FramedConnection(TcpClient client, int peer, ConcurrentQueue<TransportEvent> events)
     {
@@ -42,6 +48,9 @@ internal sealed class FramedConnection
     }
 
     public void Start() => _reader.Start();
+
+    /// <summary>The game thread took a Data event of this many bytes out of the queue.</summary>
+    public void Consumed(int bytes) => Interlocked.Add(ref _queuedBytes, -bytes);
 
     public void Send(byte[] data)
     {
@@ -95,6 +104,8 @@ internal sealed class FramedConnection
                 if (length < 0 || length > MaxFrameBytes) break;
                 var data = new byte[length];
                 _stream.ReadExactly(data);
+                // Nothing a cut peer sends is worth keeping; it would also escape the queued bytes count.
+                if (Volatile.Read(ref _disconnected) != 0 || Interlocked.Add(ref _queuedBytes, length) > MaxQueuedBytes) break;
                 _events.Enqueue(new TransportEvent(TransportEventKind.Data, _peer, data));
             }
         }

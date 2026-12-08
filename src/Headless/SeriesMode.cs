@@ -87,6 +87,16 @@ internal static class SeriesMode
         Console.WriteLine("== Exemple de partie (première graine de chaque affrontement)");
         k = 0;
         foreach (var _ in pairings) { PrintMatch(results[k]); k += games; }
+
+        // Every final hash, so that a change meant to keep the bots' play identical can be diffed against a previous run.
+        Console.WriteLine();
+        Console.WriteLine("== Empreintes finales (graine:empreinte, par affrontement)");
+        k = 0;
+        foreach (var (a, b) in pairings)
+        {
+            Console.WriteLine($"{a} vs {b}: {string.Join(" ", results.Skip(k).Take(games).Select(r => $"{r.Seed}:{r.Hash:x16}"))}");
+            k += games;
+        }
     }
 
     /// <summary>Age 1 systems by level: research, decrees, genius, launches, Planetary project.</summary>

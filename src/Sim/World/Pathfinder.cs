@@ -21,14 +21,19 @@ public sealed class Pathfinder
     private int _stamp;
     private readonly PriorityQueue<int, long> _open = new();
 
-    public int MaxExpandedNodes { get; set; } = 8000;
+    /// <summary>Nodes one search may expand before it settles for the closest tile found (budget of the theatre).</summary>
+    public int MaxExpandedNodes { get; }
+    /// <summary>How far, in rings of tiles, a blocked goal looks for a free tile to aim at instead.</summary>
+    public int BlockedGoalRings { get; }
     /// <summary>Diagnostics only (performance tools): searches run and nodes expanded since the start. Not part of the state.</summary>
     public long Searches { get; private set; }
     public long Expanded { get; private set; }
 
-    public Pathfinder(Map map)
+    public Pathfinder(Map map, int maxExpandedNodes = 8000, int blockedGoalRings = 8)
     {
         _map = map;
+        MaxExpandedNodes = maxExpandedNodes;
+        BlockedGoalRings = blockedGoalRings;
         int n = map.Width * map.Height;
         _gScore = new int[n];
         _cameFrom = new int[n];
@@ -121,10 +126,10 @@ public sealed class Pathfinder
         return result;
     }
 
-    /// <summary>Closest passable tile within 8 rings of (x, y), first in scan order on ties; null when none.</summary>
+    /// <summary>Closest passable tile within <see cref="BlockedGoalRings"/> rings of (x, y), first in scan order on ties; null when none.</summary>
     private (int X, int Y)? NearestPassable(int x, int y, int ignoreOccupant)
     {
-        for (int r = 1; r <= 8; r++)
+        for (int r = 1; r <= BlockedGoalRings; r++)
         {
             (int X, int Y)? best = null;
             int bestD = int.MaxValue;

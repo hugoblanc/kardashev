@@ -82,6 +82,11 @@ public sealed partial class LockstepSession
     public int Tick => _nextTick;
     public int InputDelay => _delay.Current;
     public bool HostLost { get; private set; }
+    /// <summary>
+    /// Why the last peer was cut for breaking the protocol's bounds, or why the host cut us.
+    /// In French, for the player and the logs. Null while nothing happened.
+    /// </summary>
+    public string? DisconnectReason { get; private set; }
     /// <summary>The match's agreed <see cref="NetMatch.TickLimit"/> is reached: no tick runs anymore.</summary>
     public bool ReachedTickLimit => _match.TickLimit > 0 && _nextTick >= _match.TickLimit;
     public DesyncReport? Desync => _hashes.Desync;
@@ -183,8 +188,8 @@ public sealed partial class LockstepSession
         int target = _nextTick + InputDelay;
         while (_nextSendTick <= target)
         {
-            byte[] payload = Command.Serialize(_pending);
-            _pending.Clear();
+            // Never send what the other machines would refuse; the excess waits for the next tick.
+            byte[] payload = Command.Serialize(MessageLimits.TakeSendable(_pending, _localPlayers));
             // Store what the wire carries, not the originals, so this machine runs exactly what the others decode.
             _inputs.Add(LocalSeat, _nextSendTick, Command.Deserialize(payload));
             Broadcast(MessageCodec.Encode(new InputMessage(LocalSeat, _nextSendTick, payload)));

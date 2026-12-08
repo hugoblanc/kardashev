@@ -84,7 +84,7 @@ public sealed partial class BasicBot
     {
         if (me.Food < me.Materials * 2 + Fix.FromInt(FoodGlut)) return;
         var farmer = workers.FirstOrDefault(w => !_busy.Contains(w.Id) && w.Order == OrderKind.Gather && w.CarryAmount == Fix.Zero
-            && sim.Get(w.TargetId) is { Kind: EntityKind.Building });
+            && sim.Get(w.TargetId) is { Kind: EntityKind.Building, Theatre: Simulation.Ground });
         var node = farmer == null ? null : NearestNode(sim, farmer.Position);
         if (node == null) return;
         _out.Add(Command.Interact(Player, [farmer!.Id], node.Id));
@@ -197,8 +197,11 @@ public sealed partial class BasicBot
     private bool StrikeEnemyPlanetaryProject(Simulation sim, List<Entity> army)
     {
         if (!UsesSystems || army.Count == 0) return false;
-        var threat = sim.Players.FirstOrDefault(p => p.PlanetaryActive && sim.AreEnemies(Player, p.Index));
-        var spaceport = threat == null ? null : sim.Get(threat.PlanetarySpaceportId);
+        // Plays the Earth only: a spaceport elsewhere is out of reach of this army.
+        var spaceport = sim.Players
+            .Where(p => p.PlanetaryActive && sim.AreEnemies(Player, p.Index))
+            .Select(p => sim.Get(p.PlanetarySpaceportId))
+            .FirstOrDefault(e => e is { Theatre: Simulation.Ground });
         if (spaceport == null) return false;
         var units = army.Where(u => u.TargetId != spaceport.Id).Select(u => u.Id).ToArray();
         if (units.Length > 0) _out.Add(Command.Interact(Player, units, spaceport.Id));

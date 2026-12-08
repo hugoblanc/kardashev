@@ -67,7 +67,7 @@ internal sealed class EconomyModule
     private bool GathersFood(BotContext c, Entity w)
     {
         if (w.Order is not (OrderKind.Gather or OrderKind.ReturnCargo)) return false;
-        var src = c.Sim.Get(w.GatherTargetId);
+        var src = c.OnEarth(w.GatherTargetId);
         return src != null ? src.Kind == EntityKind.Building : w.CarryKind == ResourceKind.Food;
     }
 
