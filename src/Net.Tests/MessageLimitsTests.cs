@@ -21,26 +21,26 @@ public class MessageLimitsTests
 
     public static TheoryData<string, Command[]> HostileInputs => new()
     {
-        { "trop d'ordres", Enumerable.Range(0, MessageLimits.MaxCommandsPerPlayer + 1).Select(_ => Command.Stop(2, [1])).ToArray() },
-        { "trop lourd", Enumerable.Range(0, 3).Select(_ => Command.Stop(2, Ids(MessageLimits.MaxUnitsPerCommand))).ToArray() },
-        { "ordre trop gros", [Command.Stop(2, Ids(MessageLimits.MaxUnitsPerCommand + 1))] },
-        { "type inconnu", [new Command { Type = (CommandType)200, Player = 2 }] },
-        { "joueur d'un autre siège", [Command.Stop(0, [1])] },
-        { "position absurde", [Command.Move(2, [1], new FixVec2(Fix.FromInt(1_000_000), Fix.One))] },
-        { "position minimale", [Command.Move(2, [1], new FixVec2(Fix.FromRaw(long.MinValue), Fix.One))] },
-        { "identifiant négatif", [Command.Stop(2, [-5])] },
+        { "Trop d'ordres", Enumerable.Range(0, MessageLimits.MaxCommandsPerPlayer + 1).Select(_ => Command.Stop(2, [1])).ToArray() },
+        { "trop lourds", Enumerable.Range(0, 3).Select(_ => Command.Stop(2, Ids(MessageLimits.MaxUnitsPerCommand))).ToArray() },
+        { "unités", [Command.Stop(2, Ids(MessageLimits.MaxUnitsPerCommand + 1))] },
+        { "inconnu", [new Command { Type = (CommandType)200, Player = 2 }] },
+        { "pas à ce siège", [Command.Stop(0, [1])] },
+        { "hors de toute carte", [Command.Move(2, [1], new FixVec2(Fix.FromInt(1_000_000), Fix.One))] },
+        { "hors de toute carte", [Command.Move(2, [1], new FixVec2(Fix.FromRaw(long.MinValue), Fix.One))] },
+        { "invalide", [Command.Stop(2, [-5])] },
     };
 
     [Theory]
     [MemberData(nameof(HostileInputs))]
-    public void A_seat_sending_inputs_beyond_the_bounds_is_cut_and_told_why(string _, Command[] commands)
+    public void A_seat_sending_inputs_beyond_the_bounds_is_cut_and_told_why(string reason, Command[] commands)
     {
         var (net, peers) = ThreeSeats();
         var payload = Command.Serialize(commands);
 
         peers[2].Transport.Send(Peers.Host, MessageCodec.Encode(new InputMessage(2, peers[2].Session.Tick + 5, payload)));
 
-        AssertCut(net, peers, seat: 2);
+        AssertCut(net, peers, seat: 2, reason);
     }
 
     [Fact]
@@ -64,6 +64,19 @@ public class MessageLimitsTests
         peers[2].Transport.Send(Peers.Host, MessageCodec.Encode(new InputMessage(2, peers[2].Session.Tick + 5, [0xFF, 0xFF])));
 
         AssertCut(net, peers, seat: 2, "Trop d'ordres");
+    }
+
+    [Fact]
+    public void An_input_for_a_tick_already_played_is_dropped_unread()
+    {
+        var (net, peers) = ThreeSeats();
+        // Would be cut if it were decoded (another seat's player): proof that it is not.
+        var stale = MessageCodec.Encode(new InputMessage(2, 1, Command.Serialize([Command.Stop(0, [1])])));
+
+        for (int i = 0; i < 100; i++) peers[2].Transport.Send(Peers.Host, stale);
+        NetHarness.RunUntil(net, peers, 200);
+
+        Assert.All(peers, p => Assert.Null(p.Session.DisconnectReason));
     }
 
     [Fact]
@@ -120,16 +133,42 @@ public class MessageLimitsTests
     {
         var pending = new List<Command>
         {
-            Command.Stop(0, Ids(MessageLimits.MaxUnitsPerCommand + 1)),
+            // One point over the simulation's budget on its own: never executed, so never sent.
+            Command.Stop(0, Ids(Simulation.CommandBudgetPerTick)),
             new() { Type = (CommandType)200, Player = 0 },
+            Command.Stop(1, [1]),
             Command.Move(0, [1], new FixVec2(Fix.FromInt(-1_000_000), Fix.FromInt(10))),
         };
 
-        var sent = MessageLimits.TakeSendable(pending);
+        var sent = MessageLimits.TakeSendable(pending, [0]);
 
         Assert.Empty(pending);
         var move = Assert.Single(sent);
         Assert.Equal(new FixVec2(Fix.FromInt(-MessageLimits.MaxCoordinate), Fix.FromInt(10)), move.TargetPos);
+    }
+
+    [Fact]
+    public void Local_heavy_orders_wait_at_the_simulation_budget_so_none_is_lost()
+    {
+        // 3 x 101 points: the third would be ignored by the simulation's 300-point budget, so it waits.
+        var pending = Enumerable.Range(0, 3).Select(i => Command.Stop(0, Ids(100, 1 + 100 * i))).ToList();
+
+        var first = MessageLimits.TakeSendable(pending, [0]);
+        var second = MessageLimits.TakeSendable(pending, [0]);
+
+        Assert.Equal(2, first.Count);
+        Assert.Equal(201, Assert.Single(second).Units[0]);
+        Assert.Empty(pending);
+    }
+
+    [Fact]
+    public void Each_player_of_a_seat_has_its_own_bounds()
+    {
+        var withinEach = Enumerable.Range(0, MessageLimits.MaxCommandsPerPlayer).SelectMany(_ => new[] { Command.Stop(0, [1]), Command.Stop(3, [1]) }).ToList();
+        var oneOver = withinEach.Append(Command.Stop(3, [1])).ToList();
+
+        Assert.Null(MessageLimits.CheckCommands(withinEach, [0, 3]));
+        Assert.Contains("joueur 3", MessageLimits.CheckCommands(oneOver, [0, 3]));
     }
 
     [Fact]
@@ -247,7 +286,7 @@ public class MessageLimitsTests
         var events = Drain(hostTransport);
 
         Assert.Equal(TransportEventKind.Disconnected, events[^1].Kind);
-        Assert.InRange(events.Sum(e => (long)e.Data.Length), 1, 16L * 1024 * 1024);
+        Assert.InRange(events.Sum(e => (long)e.Data.Length), 1, 4L * 1024 * 1024);
     }
 
     private static (InMemoryNetwork, List<Peer>) ThreeSeats()

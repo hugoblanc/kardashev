@@ -18,7 +18,8 @@ internal sealed class FramedConnection
     // message and can tell the peer why.
     internal const int MaxFrameBytes = 1024 * 1024;
     // Received but not yet polled: a peer sending faster than the game reads is cut, not buffered forever.
-    internal const long MaxQueuedBytes = 16L * 1024 * 1024;
+    // Honest traffic stays under 200 KB/s: 4 MB is many seconds of a stalled game loop.
+    internal const long MaxQueuedBytes = 4L * 1024 * 1024;
     // A peer that stops reading must not freeze the game thread on a full send buffer.
     private const int SendTimeoutMs = 5000;
     // After we close our side, how long the peer gets to close its own before we cut.
@@ -103,7 +104,8 @@ internal sealed class FramedConnection
                 if (length < 0 || length > MaxFrameBytes) break;
                 var data = new byte[length];
                 _stream.ReadExactly(data);
-                if (Interlocked.Add(ref _queuedBytes, length) > MaxQueuedBytes) break;
+                // Nothing a cut peer sends is worth keeping; it would also escape the queued bytes count.
+                if (Volatile.Read(ref _disconnected) != 0 || Interlocked.Add(ref _queuedBytes, length) > MaxQueuedBytes) break;
                 _events.Enqueue(new TransportEvent(TransportEventKind.Data, _peer, data));
             }
         }

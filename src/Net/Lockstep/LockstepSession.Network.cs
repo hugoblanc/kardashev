@@ -84,6 +84,8 @@ public sealed partial class LockstepSession
     /// <summary>Validates before relaying: what the host forwards, every machine will execute and record.</summary>
     private void OnInput(int peer, InputMessage m, byte[] raw)
     {
+        // Stale, duplicate or far-future inputs are dropped unread: replaying them costs nothing.
+        if (!_inputs.CanAdd(m.Seat, m.Tick)) return;
         var players = _match.PlayersOf(m.Seat).ToList();
         if (MessageLimits.CheckCommandCount(m.Commands, players.Count) is { } tooMany) { Cut(peer, tooMany); return; }
         // Undecodable garbage is ignored like any other malformed message; the size bound caps its cost.

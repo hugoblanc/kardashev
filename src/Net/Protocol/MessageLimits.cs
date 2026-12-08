@@ -15,11 +15,11 @@ namespace Kardashev.Net.Protocol;
 /// </summary>
 public static class MessageLimits
 {
-    /// <summary>Commands of one player in one tick. Hard bots peak at 74.</summary>
+    /// <summary>Commands of one player in one tick.</summary>
     public const int MaxCommandsPerPlayer = Simulation.CommandBudgetPerTick;
     /// <summary>Units named by one command. The population is capped at 120.</summary>
     public const int MaxUnitsPerCommand = Simulation.CommandBudgetPerTick;
-    /// <summary>One point per command plus one per unit named, like the simulation's budget. Peak 148.</summary>
+    /// <summary>One point per command plus one per unit named, like the simulation's budget.</summary>
     public const int MaxPointsPerPlayer = 2 * Simulation.CommandBudgetPerTick;
     /// <summary>|x| and |y| of a target position, in tiles. The largest map is 208 tiles wide.</summary>
     public const int MaxCoordinate = 4096;
@@ -61,33 +61,34 @@ public static class MessageLimits
         return null;
     }
 
+    /// <summary>Orders waiting for a later tick on this machine; a runaway producer loses the rest.</summary>
+    public const int MaxPendingCommands = 10 * Simulation.CommandBudgetPerTick;
+
     /// <summary>
-    /// Moves out of <paramref name="pending"/> what this machine may send for one tick, in order.
-    /// Orders over a player's tick bounds stay pending for the next tick. An order that can never be
-    /// sent (unknown type, too many units) is dropped: the simulation would ignore it anyway.
+    /// Moves out of <paramref name="pending"/> what this machine sends for one tick, in order. Each
+    /// player sends at most the simulation's budget, so nothing sent is ignored there; the excess waits
+    /// for the next tick instead of being lost. Dropped: orders for players not on this machine and
+    /// orders the simulation would never run (unknown type, more units than the budget).
     /// Positions are clamped into the bounds, which the simulation clamps further to the map.
     /// </summary>
-    public static List<Command> TakeSendable(List<Command> pending)
+    public static List<Command> TakeSendable(List<Command> pending, IReadOnlyCollection<int> localPlayers)
     {
         var batch = new List<Command>();
         var rest = new List<Command>();
-        var commandsOf = new Dictionary<int, int>();
         var pointsOf = new Dictionary<int, int>();
         var overflowed = new HashSet<int>();
         foreach (var raw in pending)
         {
             var c = Clamped(raw);
-            if (CheckCommand(c) != null) continue;
-            int n = commandsOf.GetValueOrDefault(c.Player) + 1;
+            if (!localPlayers.Contains(c.Player) || CheckCommand(c) != null || Cost(c) > Simulation.CommandBudgetPerTick) continue;
             int points = pointsOf.GetValueOrDefault(c.Player) + Cost(c);
             // Once a player overflows, his later orders wait too, so they keep their order.
-            if (overflowed.Contains(c.Player) || n > MaxCommandsPerPlayer || points > MaxPointsPerPlayer)
+            if (overflowed.Contains(c.Player) || points > Simulation.CommandBudgetPerTick)
             {
                 overflowed.Add(c.Player);
-                rest.Add(c);
+                if (rest.Count < MaxPendingCommands) rest.Add(c);
                 continue;
             }
-            commandsOf[c.Player] = n;
             pointsOf[c.Player] = points;
             batch.Add(c);
         }
@@ -96,7 +97,12 @@ public static class MessageLimits
         return batch;
     }
 
-    public static string TrimText(string text, int max) => text.Length <= max ? text : text[..max];
+    /// <summary>Cuts to at most <paramref name="max"/> characters without splitting a surrogate pair.</summary>
+    public static string TrimText(string text, int max)
+    {
+        if (text.Length <= max) return text;
+        return text[..(char.IsHighSurrogate(text[max - 1]) ? max - 1 : max)];
+    }
 
     private static int Cost(Command c) => 1 + c.Units.Length;
 

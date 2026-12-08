@@ -189,7 +189,7 @@ public sealed partial class LockstepSession
         while (_nextSendTick <= target)
         {
             // Never send what the other machines would refuse; the excess waits for the next tick.
-            byte[] payload = Command.Serialize(MessageLimits.TakeSendable(_pending));
+            byte[] payload = Command.Serialize(MessageLimits.TakeSendable(_pending, _localPlayers));
             // Store what the wire carries, not the originals, so this machine runs exactly what the others decode.
             _inputs.Add(LocalSeat, _nextSendTick, Command.Deserialize(payload));
             Broadcast(MessageCodec.Encode(new InputMessage(LocalSeat, _nextSendTick, payload)));
