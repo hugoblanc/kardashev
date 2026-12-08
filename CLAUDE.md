@@ -60,6 +60,8 @@ dotnet run --project src/Headless -c Release -- --seed 1 --minutes 30        # u
 dotnet run --project src/Headless -c Release -- --games 20 --minutes 40       # 20 matchs, taux de victoire
 dotnet run --project src/Headless -c Release -- --games 40 --profiles virtuous,predator  # profils de bot, camps alternés
 dotnet run --project src/Headless -c Release -- --series easy,normal,hard --games 10 --minutes 45  # équilibrage des niveaux, équité des coins
+dotnet run --project src/Headless -c Release -- --scenario spatial --minutes 5   # même chose depuis un point de départ (debut, eco, militaire, spatial, fin-age1)
+dotnet run --project src/Headless -c Release -- --save-bench --minutes 30       # sauvegarde une partie de bots puis mesure son rechargement
 ```
 
 Godot .NET : `/Applications/Godot_mono.app/Contents/MacOS/Godot` (version 4.7.2).
@@ -72,6 +74,8 @@ GODOT=/Applications/Godot_mono.app/Contents/MacOS/Godot
 $GODOT --path game                                                    # menu principal
 $GODOT --path game --autostart --seed 3 --nation china                # partie directe
 $GODOT --path game --level easy|normal|hard|basic --autostart       # niveau de l'IA adverse (easy par défaut, comme le menu)
+$GODOT --path game --autostart --scenario spatial                     # démarre dans un état avancé : debut, eco, militaire, spatial, fin-age1
+$GODOT --path game --load rapide                                      # reprend la sauvegarde rapide (F5 en partie, F9 pour la recharger), ou --load FICHIER.kdsave
 $GODOT --path game --selftest /tmp/autotest.png                       # joue les contrôles, vérifie, capture
 $GODOT --path game --resolution 1280x720 --selftest /tmp/a.png        # idem dans la plus petite résolution supportée
 $GODOT --path game --endcheck /tmp/fin                                # joue une partie jusqu'au bout, vérifie et capture l'écran de fin

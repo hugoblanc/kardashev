@@ -28,6 +28,8 @@ public static class ContentFingerprint
     {
         var sb = new StringBuilder();
         Append(sb, content, 0);
+        // Starting points build the tick 0 state: two builds that differ there would desync at once.
+        Append(sb, Kardashev.Sim.Scenarios.ScenarioCatalog.All, 0);
         return sb.ToString();
     }
 

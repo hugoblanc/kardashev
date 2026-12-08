@@ -16,7 +16,8 @@ public sealed record ReplayFrame(int Tick, byte[] Commands);
 public sealed class Replay
 {
     private const uint Magic = 0x5052444B; // "KDRP"
-    private const int FormatVersion = 2;
+    private const int FormatVersion = 3;
+    private const int MaxTicks = 24 * 3600 * Simulation.TicksPerSecond;
 
     public required string ContentFingerprint { get; init; }
     public required MatchSetup Setup { get; init; }
@@ -60,11 +61,14 @@ public sealed class Replay
         if (version != FormatVersion) throw new InvalidDataException($"Replay format {version} is not supported (expected {FormatVersion}).");
         var replay = new Replay { ContentFingerprint = MessageCodec.ReadText(r), Setup = MessageCodec.ReadSetup(r) };
         replay.FinalTick = r.ReadInt32();
+        // No match lasts a day: a bigger tick is a damaged file, and replaying it would freeze the game.
+        if (replay.FinalTick < 0 || replay.FinalTick > MaxTicks) throw new InvalidDataException($"Bad final tick {replay.FinalTick}.");
         replay.FinalHash = r.ReadUInt64();
         int checkpoints = r.ReadInt32();
         if (checkpoints < 0 || checkpoints > r.BaseStream.Length / 12) throw new InvalidDataException("Bad checkpoint count.");
         for (int i = 0; i < checkpoints; i++) replay.Checkpoints.Add((r.ReadInt32(), r.ReadUInt64()));
         int frames = r.ReadInt32();
+        if (frames < 0 || frames > r.BaseStream.Length / 8) throw new InvalidDataException("Bad frame count.");
         for (int i = 0; i < frames; i++) replay.Frames.Add(new ReplayFrame(r.ReadInt32(), MessageCodec.ReadBlob(r)));
         return replay;
     }

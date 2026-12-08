@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kardashev.Bots;
 using Kardashev.Sim;
 using Kardashev.Sim.Commands;
 using Kardashev.Sim.Content;
@@ -15,17 +16,30 @@ public static class ReplayPlayer
     public static Simulation Play(Replay replay, GameContent content, Action<Simulation>? onTick = null)
     {
         var sim = Simulation.Create(replay.Setup, content);
+        CatchUp(sim, replay, afterStep: onTick == null ? null : (s, _) => onTick(s));
+        return sim;
+    }
+
+    /// <summary>
+    /// Advances <paramref name="sim"/> (built from the replay's setup) to <see cref="Replay.FinalTick"/>
+    /// with the recorded commands. <paramref name="bots"/> think every tick as they did live, but their
+    /// orders are dropped (the log already holds them): they resume with the memory they had.
+    /// </summary>
+    public static void CatchUp(Simulation sim, Replay replay, IReadOnlyList<IBot>? bots = null,
+                               Action<Simulation, IReadOnlyList<Command>>? afterStep = null)
+    {
         var empty = new List<Command>();
         int frame = 0;
+        while (frame < replay.Frames.Count && replay.Frames[frame].Tick < sim.Tick) frame++;
         while (sim.Tick < replay.FinalTick)
         {
+            if (bots != null) foreach (var bot in bots) bot.Think(sim);
             var commands = empty;
             if (frame < replay.Frames.Count && replay.Frames[frame].Tick == sim.Tick)
                 commands = Command.Deserialize(replay.Frames[frame++].Commands);
             sim.Step(commands);
-            onTick?.Invoke(sim);
+            afterStep?.Invoke(sim, commands);
         }
-        return sim;
     }
 
     /// <summary>Replays and compares every checkpoint and the final hash with the recorded ones.</summary>

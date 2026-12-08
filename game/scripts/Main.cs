@@ -30,6 +30,8 @@ public sealed partial class Main : Node
         "--profiles A,B           posture éthique des bots, joueur puis adversaire (balanced, virtuous, predator)\n" +
         "--endcheck DOSSIER       partie automatique accélérée jusqu'à la fin (abandon de l'IA à 18 min) :\n" +
         "                         capture l'alerte et le détail du climat, chaque onglet de l'écran de fin et la carte\n" +
+        "--scenario NOM           point de départ : debut, eco, militaire, spatial, fin-age1 (voir ScenarioCatalog)\n" +
+        "--load FICHIER|rapide    reprend une partie sauvegardée (rapide = la sauvegarde F5)\n" +
         "--rich                   les deux joueurs démarrent avec 20 000 de chaque ressource (tests ; implicite avec --selftest, qui retire aussi l'IA adverse)\n" +
         "--gallery CLÉ|all|lineup planche de modèles 3D (avec --screenshot : horloge fixe, image reproductible)\n" +
         "--anim                   ... chaque pose du modèle à quatre instants de son cycle\n" +
@@ -58,6 +60,7 @@ public sealed partial class Main : Node
 
         if (_args.TryGetValue("proto", out var proto)) ShowProto(proto);
         else if (_args.TryGetValue("gallery", out var gallery)) ShowGallery(gallery);
+        else if (_args.TryGetValue("load", out var load)) LoadSave(load == "rapide" || load == "true" ? QuickSave.QuickPath : load);
         else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck")) StartMatch(_args.GetValueOrDefault("nation", "usa"), ulong.Parse(_args.GetValueOrDefault("seed", "1")), ParseLevel(_args.GetValueOrDefault("level", "easy")));
         else ShowMenu();
     }
@@ -139,9 +142,11 @@ public sealed partial class Main : Node
             FoeResignsAt = _args.TryGetValue("foe-resigns-at", out var r) ? double.Parse(r, System.Globalization.CultureInfo.InvariantCulture) : endcheck ? 18 * 60 : -1,
             Rich = _args.ContainsKey("rich") || _args.ContainsKey("selftest"),
             PassiveFoe = _args.ContainsKey("selftest"),
+            Scenario = ScenarioArg(),
         });
         Swap(match);
         match.Exit += () => CallDeferred(MethodName.ShowMenu);
+        match.LoadRequested += LoadQuickSaveLater;
         if (_args.TryGetValue("zoom", out var z)) match.Camera.SetZoom(float.Parse(z, System.Globalization.CultureInfo.InvariantCulture));
         if (endcheck) match.AddChild(new EndScreenCheck(match, endDir == "true" ? "endcheck" : endDir!));
         if (_args.TryGetValue("selftest", out var shot)) match.AddChild(new SelfTest(match, shot == "true" ? "selftest.png" : shot));

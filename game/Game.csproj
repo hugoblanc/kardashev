@@ -12,6 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="../src/Sim/Sim.csproj" />
     <ProjectReference Include="../src/Bots/Bots.csproj" />
+    <ProjectReference Include="../src/Net/Net.csproj" />
   </ItemGroup>
 
 </Project>

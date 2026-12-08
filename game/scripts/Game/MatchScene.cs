@@ -33,6 +33,8 @@ public sealed record MatchOptions
     public const int RichStock = 20000;
     /// <summary>Test hook (--selftest): no AI on the opposing side, the test drives it with plain commands.</summary>
     public bool PassiveFoe { get; init; }
+    /// <summary>Starting point (--scenario), see Kardashev.Sim.Scenarios.ScenarioCatalog.</summary>
+    public string Scenario { get; init; } = Kardashev.Sim.Scenarios.ScenarioCatalog.Default;
 }
 
 /// <summary>One match on screen: scene setup, the fixed-step driver, the view, the input and the HUD.</summary>
@@ -55,20 +57,23 @@ public sealed partial class MatchScene : Node3D
     private CanvasLayer _ui = null!;
     private Audio.MatchAudio _audio = null!;
 
-    public void Setup(MatchOptions options)
+    /// <param name="save">A saved match to resume (F9, --load): its commands are replayed up to the saved tick.</param>
+    public void Setup(MatchOptions options, Kardashev.Net.Replays.SaveGame? save = null)
     {
         _options = options;
         string foe = options.HumanNation == "usa" ? "china" : "usa";
-        var content = options.Rich ? GameContent.CreateDefault(new Cost(MatchOptions.RichStock, MatchOptions.RichStock, MatchOptions.RichStock)) : null;
-        _sim = Simulation.Create(new MatchSetup
+        var content = options.Rich ? GameContent.CreateDefault(new Cost(MatchOptions.RichStock, MatchOptions.RichStock, MatchOptions.RichStock)) : GameContent.CreateDefault();
+        _sim = save?.Begin(content) ?? Simulation.Create(new MatchSetup
         {
             Seed = options.Seed,
             Players = [new PlayerSetup(options.HumanNation, 0), new PlayerSetup(foe, 1)],
+            Scenario = options.Scenario,
         }, content);
         Driver = new MatchDriver(_sim, new LocalCommandChannel()) { Speed = options.Speed };
         if (!options.PassiveFoe) Driver.AddBot(BotFactory.CreateBot(options.FoeLevel, 1, options.FoeProfile, options.Seed));
         if (options.Autoplay) Driver.AddBot(BotFactory.CreateBot(BotLevel.Normal, LocalPlayer, options.HumanBotProfile, options.Seed));
         _stats = new MatchStats(_sim, Driver);
+        StartRecording(content, save);
     }
 
     public override void _Ready()
@@ -103,6 +108,7 @@ public sealed partial class MatchScene : Node3D
         _audio = new Audio.MatchAudio { Name = "Audio" };
         AddChild(_audio);
         _audio.Init(_sim, Driver, _world, Camera, LocalPlayer, _options.Seed);
+        AddChild(new QuickSave(this) { Name = "QuickSave" });
     }
 
     public override void _Process(double delta)

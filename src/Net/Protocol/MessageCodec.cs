@@ -10,7 +10,7 @@ namespace Kardashev.Net.Protocol;
 public static class MessageCodec
 {
     /// <summary>Bump on any change of the encoding or of the lockstep rules.</summary>
-    public const int ProtocolVersion = 3;
+    public const int ProtocolVersion = 4;
 
     private const int MaxBlobBytes = 16 * 1024 * 1024;
 
@@ -84,6 +84,7 @@ public static class MessageCodec
         w.Write(setup.MapSize);
         w.Write((byte)setup.Players.Count);
         foreach (var p in setup.Players) { w.Write(p.Nation); w.Write(p.Team); }
+        w.Write(setup.Scenario);
     }
 
     public static MatchSetup ReadSetup(BinaryReader r)
@@ -93,7 +94,9 @@ public static class MessageCodec
         int count = r.ReadByte();
         var players = new List<PlayerSetup>(count);
         for (int i = 0; i < count; i++) players.Add(new PlayerSetup(ReadText(r), r.ReadInt32()));
-        return new MatchSetup { Seed = seed, MapSize = size, Players = players };
+        string scenario = ReadText(r);
+        if (Kardashev.Sim.Scenarios.ScenarioCatalog.Find(scenario) == null) throw new InvalidDataException($"Unknown scenario \"{scenario}\".");
+        return new MatchSetup { Seed = seed, MapSize = size, Players = players, Scenario = scenario };
     }
 
     private static void WriteMatch(BinaryWriter w, NetMatch match)
