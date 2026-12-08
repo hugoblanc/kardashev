@@ -16,12 +16,21 @@ public sealed partial class Simulation
     private static readonly Fix WorkSpotStandOff = Fix.Cents(8);
     /// <summary>Gap kept between a worker's body and the other blocked tiles around its spot (the next tree).</summary>
     private static readonly Fix NeighbourClearance = Fix.Cents(4);
-    /// <summary>A worker this close to its spot is on it.</summary>
-    private static readonly Fix SpotArrival = Fix.Cents(12);
+    /// <summary>
+    /// A worker this close to its spot is on it, provided it touches no tree. Pushed around by passing units,
+    /// a worker rarely stands exactly on its spot; demanding that made some walk back and forth for nothing.
+    /// </summary>
+    private static readonly Fix SpotArrival = Fix.Cents(30);
     /// <summary>A spot already taken counts as this many tiles farther: workers spread before they share.</summary>
     private static readonly Fix TakenSpotPenalty = Fix.FromInt(3);
     /// <summary>At a drop-off, a spot another carrier is heading to counts as this much farther: they line up along the wall.</summary>
     private static readonly Fix DropSpotPenalty = Fix.One;
+    /// <summary>
+    /// Above or below a tree counts as this much farther. The camera looks north from the south: a crown
+    /// hides the lumberjack behind it, as if he stood inside the tree. Penalising both rows, not only the
+    /// north one, keeps the two starts (point mirrors, north swapped for south) worth the same.
+    /// </summary>
+    private static readonly Fix OffSidePenalty = Fix.FromInt(1);
     /// <summary>A group sent to a full node spreads to nodes of the same kind this close to it.</summary>
     private const int ClickSpreadTiles = 8;
 
@@ -46,9 +55,11 @@ public sealed partial class Simulation
         var best = target.Position;
         Fix bestScore = Fix.MaxValue, bestHome = Fix.MaxValue;
         var home = HomeOf(u.Owner, target.Position);
+        bool tree = target.Kind == EntityKind.ResourceNode && NodeDef(target).Kind == NodeKind.Forest;
         foreach (var spot in _spots)
         {
             var score = FixVec2.Distance(u.Position, spot) + TakenSpotPenalty * HoldersAt(spot);
+            if (tree && !BesideTree(spot, target)) score += OffSidePenalty;
             var toHome = FixVec2.DistanceSquared(spot, home);
             if (score < bestScore || score == bestScore && toHome < bestHome) { bestScore = score; bestHome = toHome; best = spot; }
         }
@@ -140,6 +151,10 @@ public sealed partial class Simulation
         return true;
     }
 
+    /// <summary>On the east or west side of the tree, where the camera sees the lumberjack whole.</summary>
+    private static bool BesideTree(FixVec2 spot, Entity tree) =>
+        spot.Y >= Fix.FromInt(tree.TileY) && spot.Y <= Fix.FromInt(tree.TileY + 1);
+
     private static FixVec2 Clamp(FixVec2 p, FixVec2 min, FixVec2 max) =>
         new(Fix.Clamp(p.X, min.X, max.X), Fix.Clamp(p.Y, min.Y, max.Y));
 
@@ -148,7 +163,8 @@ public sealed partial class Simulation
     {
         if (!InRange(u, def.Radius, target, InteractSlack)) return false;
         if (!Map.IsWalkable(u.WorkSpot.TileX, u.WorkSpot.TileY)) return true;
-        return FixVec2.DistanceSquared(u.Position, u.WorkSpot) <= SpotArrival * SpotArrival;
+        return FixVec2.DistanceSquared(u.Position, u.WorkSpot) <= SpotArrival * SpotArrival
+               && ClearOfBlocked(u.Position, u.Position.TileX, u.Position.TileY, def.Radius);
     }
 
     private void WalkToWork(Entity u, UnitDef def, Entity target)
@@ -160,7 +176,9 @@ public sealed partial class Simulation
         }
         // A spot in a pocket only reachable diagonally between two trees: the path stops short of it, and
         // walking on in a straight line would cut through them. This is as close as it gets.
-        bool pocket = u.PathIndex >= u.Path.Count && !SegmentClear(u.Position, u.WorkSpot, def.Radius);
+        // A worker already brushing a tree (pushed there) is not in a pocket: it just walks out to its spot.
+        bool pocket = u.PathIndex >= u.Path.Count && ClearOfBlocked(u.Position, u.Position.TileX, u.Position.TileY, def.Radius)
+                      && !SegmentClear(u.Position, u.WorkSpot, def.Radius);
         if (!pocket && !FollowPath(u, def, u.WorkSpot)) return;
         // Arrived as close as the ground allows: work from here if in reach.
         if (InRange(u, def.Radius, target, InteractSlack)) { u.WorkSpot = u.Position; return; }

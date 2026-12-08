@@ -14,12 +14,9 @@ public sealed partial class Simulation
         u.Path.Clear();
         u.PathIndex = 0;
         if (UnitDef(u).Flying) return; // flyers go straight
-        var before = _pathfinder.Expanded;
         var path = _pathfinder.FindPath(u.Position.TileX, u.Position.TileY, goal.TileX, goal.TileY, ignoreOccupant);
         u.Path.AddRange(path);
-        if (_pathfinder.Expanded - before > 1500) DebugPath?.Invoke($"{u.Order} from {u.Position} to {goal} ign={ignoreOccupant} tgt={u.TargetId} n={_pathfinder.Expanded - before} len={path.Count} {new System.Diagnostics.StackTrace().GetFrame(1)?.GetMethod()?.Name}");
     }
-    public static System.Action<string>? DebugPath;
 
     /// <summary>
     /// Moves the unit one tick along its path, then straight to <paramref name="finalPos"/>.

@@ -175,6 +175,52 @@ public class WorkerSpreadTests(ITestOutputHelper output)
         Assert.True(stacked <= 40, $"{stacked} stacked pair-ticks");
     }
 
+    /// <summary>
+    /// The same orders given in both corners must bring in the same wood and metal: spreading, spots and
+    /// drop spots must favour neither corner (the starts are point mirrors of each other).
+    /// </summary>
+    [Theory]
+    [InlineData(7UL)]
+    [InlineData(11UL)]
+    public void Both_corners_gather_the_same_with_the_same_orders(ulong seed)
+    {
+        var sim = TestUtil.NewMatch(seed);
+        var orders = new System.Collections.Generic.List<Command>();
+        foreach (int p in new[] { 0, 1 })
+        {
+            var start = sim.UnitsOf(p, "worker");
+            var hq = sim.Hq(p);
+            int worker = sim.Content.Units.IndexOf("worker");
+            var extra = Enumerable.Range(0, 5).Select(_ => sim.SpawnUnitNear(worker, p, hq)).ToList();
+            orders.Add(Command.Interact(p, start.Select(w => w.Id).ToArray(), sim.NearestNode(hq, "forest").Id));
+            orders.Add(Command.Interact(p, extra.Select(w => w.Id).ToArray(), sim.NearestNode(hq, "ore").Id));
+        }
+        sim.Run(240 * 20, orders.ToArray());
+        var g0 = sim.Players[0].TotalGathered;
+        var g1 = sim.Players[1].TotalGathered;
+        output.WriteLine($"seed {seed}: corner 0 {g0}, corner 1 {g1}");
+        Assert.True(Fix.Abs(g0 - g1) * 100 <= Fix.Max(g0, g1), $"corner 0 {g0} vs corner 1 {g1}");
+    }
+
+    /// <summary>
+    /// A worker pushed against a tree (by passing units) must walk out to its spot. Found in bot matches:
+    /// such a worker took itself for walled in and stood there for the rest of the game.
+    /// </summary>
+    [Fact]
+    public void A_worker_pushed_against_a_tree_walks_out_to_its_spot()
+    {
+        var sim = TestUtil.NewMatch();
+        var (x, y) = FormationTests.OpenArea(sim, 4);
+        int forest = sim.Content.Nodes.IndexOf("forest");
+        sim.SpawnNode(forest, x, y + 1);
+        var tree = sim.SpawnNode(forest, x + 1, y);
+        var w = Spawn(sim, 1, new FixVec2(Fix.FromInt(x) + Fix.Cents(70), Fix.FromInt(y + 1) - Fix.Cents(5)))[0];
+        sim.Step([Command.Interact(0, [w.Id], tree.Id)]);
+        for (int t = 0; t < 5 * 20; t++) sim.Step([]);
+        Assert.True(w.CarryAmount > Fix.One, $"{w.Order} at {w.Position}, spot {w.WorkSpot}, carrying {w.CarryAmount}");
+        Assert.True(DepthInNode(sim, w) <= Fix.Cents(1), $"still {DepthInNode(sim, w)} into a tree");
+    }
+
     /// <summary>Skipping a waypoint early (crowd fluidity) must not cut through the corner of a tree.</summary>
     [Fact]
     public void A_unit_turning_around_a_tree_does_not_cut_through_its_corner()
