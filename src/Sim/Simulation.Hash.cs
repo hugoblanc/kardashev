@@ -59,8 +59,9 @@ public sealed partial class Simulation
         h.Add(p.GeniusGauge); h.Add(p.GeniusHosted); h.Add(p.GeniusHostedTick); h.Add(p.GeniusReadyAnnounced);
         h.Add(p.Launches); h.Add(p.EmittedNanoDeg);
         h.Add((int)p.PlanetaryPath); h.Add(p.PlanetarySpaceportId); h.Add(p.PlanetaryTicksDone);
-        foreach (var tech in content.Techs.All)
-            if (tech.Age <= ageCap) h.Add(p.TechTicks[tech.Index]);
+        var techs = content.Techs.All;
+        for (int t = 0; t < techs.Count; t++)
+            if (techs[t].Age <= ageCap) h.Add(p.TechTicks[techs[t].Index]);
         foreach (int o in p.DecreeOptions) h.Add(o);
         foreach (int t in p.DecreeTicks) h.Add(t);
     }

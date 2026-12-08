@@ -119,7 +119,7 @@ internal sealed class BotContext
 
     /// <summary>
     /// The live entity with this id if it stands on the Earth, else null. Every lookup by id of the Earth modules goes
-    /// through here, so none of them ever orders an orbit unit: the orbit is OrbitModule's, with its own lists.
+    /// through here, so none of them ever orders an orbit unit: the orbit is OrbitModule's and PetalModule's, with their own lists.
     /// </summary>
     public Entity? OnEarth(int id) => Sim.Get(id) is { Theatre: Simulation.Ground } e ? e : null;
 

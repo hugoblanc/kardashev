@@ -57,7 +57,7 @@ internal static class PerfMode
             botTimes.Add(sw.Elapsed.TotalMilliseconds);
             // What each bot spends of Simulation.CommandBudgetPerTick: beyond it, its orders are dropped.
             System.Array.Clear(spent);
-            foreach (var cmd in commands) spent[cmd.Player] += 1 + cmd.Units.Length;
+            foreach (var cmd in commands) if (cmd.Type != CommandType.Resign) spent[cmd.Player] += 1 + cmd.Units.Length;
             peakBudget = Math.Max(peakBudget, spent.Max());
             overBudget += spent.Count(s => s > Simulation.CommandBudgetPerTick);
             var before = sim.PathStats;
