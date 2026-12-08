@@ -74,7 +74,7 @@ public sealed partial class Simulation
 
     /// <summary>Combat units also follow the military production upgrades; workers do not.</summary>
     private static int MilitaryPercent(PlayerState player, UnitDef unit) =>
-        unit.Damage > 0 && !unit.CanGather ? player.Percent(Stat.MilitaryProductionSpeed) : 100;
+        (unit.Damage > 0 || unit.Heal > 0) && !unit.CanGather ? player.Percent(Stat.MilitaryProductionSpeed) : 100;
 
     /// <summary>Fossil plants burn fuel: an empty treasury does not stop them, it just stays at zero.</summary>
     private static void PayFuel(PlayerState player, int centiPerSecond) =>

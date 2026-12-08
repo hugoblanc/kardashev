@@ -43,15 +43,34 @@ public static class CombatBench
 
     public static FightResult FightOnce(string a, int countA, string b, int countB, GameContent? content, int maxSeconds, bool swapSides)
     {
+        var r = FightOnce([(a, countA)], [(b, countB)], content, maxSeconds, swapSides);
+        return r with { A = a, CountA = countA, B = b, CountB = countB };
+    }
+
+    /// <summary>
+    /// Mixed armies (an escort of medics, a combined force): both sides played from each side of the map and added up,
+    /// like <see cref="Fight(string, int, string, int, GameContent?, int)"/>. Names read "infantry 18 + medic 4".
+    /// </summary>
+    public static FightResult Fight((string Unit, int Count)[] a, (string Unit, int Count)[] b, GameContent? content = null, int maxSeconds = 180)
+    {
+        var r1 = FightOnce(a, b, content, maxSeconds, swapSides: false);
+        var r2 = FightOnce(a, b, content, maxSeconds, swapSides: true);
+        return new FightResult(r1.A, r1.CountA, r1.B, r1.CountB, r1.SurvivorsA + r2.SurvivorsA, r1.SurvivorsB + r2.SurvivorsB,
+            r1.ValueA + r2.ValueA, r1.ValueB + r2.ValueB, r1.ValueLeftA + r2.ValueLeftA, r1.ValueLeftB + r2.ValueLeftB,
+            (r1.Seconds + r2.Seconds) / 2);
+    }
+
+    private static FightResult FightOnce((string Unit, int Count)[] a, (string Unit, int Count)[] b, GameContent? content, int maxSeconds, bool swapSides)
+    {
         var sim = Simulation.CreateSandbox(2, MapSize, content);
         var left = new FixVec2(Fix.FromInt(20), Fix.FromInt(MapSize / 2));
         var right = new FixVec2(Fix.FromInt(MapSize - 20), Fix.FromInt(MapSize / 2));
         if (swapSides) (left, right) = (right, left);
-        var idsA = Spawn(sim, a, 0, countA, left);
-        var idsB = Spawn(sim, b, 1, countB, right);
+        var idsA = SpawnArmy(sim, a, 0, left);
+        var idsB = SpawnArmy(sim, b, 1, right);
         sim.Step([Command.AttackMove(0, idsA, right), Command.AttackMove(1, idsB, left)]);
         int maxTicks = maxSeconds * Simulation.TicksPerSecond;
-        while (sim.Tick < maxTicks && Alive(sim, idsA) > 0 && Alive(sim, idsB) > 0)
+        while (sim.Tick < maxTicks && Fighting(sim, idsA) && Fighting(sim, idsB))
         {
             // Survivors that reached the far side turn around to finish the fight.
             if (sim.Tick % 40 == 0)
@@ -59,9 +78,44 @@ public static class CombatBench
             else
                 sim.Step([]);
         }
-        int va = Value(sim.Content, a), vb = Value(sim.Content, b);
-        return new FightResult(a, countA, b, countB, Alive(sim, idsA), Alive(sim, idsB), va * countA, vb * countB,
-            ValueLeft(sim, idsA, va), ValueLeft(sim, idsB, vb), sim.Tick / Simulation.TicksPerSecond);
+        return new FightResult(Name(a), Count(a), Name(b), Count(b), Alive(sim, idsA), Alive(sim, idsB), FullValue(sim.Content, a),
+            FullValue(sim.Content, b), ValueLeft(sim, idsA), ValueLeft(sim, idsB), sim.Tick / Simulation.TicksPerSecond);
+    }
+
+    private static int[] SpawnArmy(Simulation sim, (string Unit, int Count)[] army, int owner, FixVec2 center)
+    {
+        var ids = new List<int>();
+        // Unarmed units (medics) start behind the line, on the side away from the enemy.
+        var back = new FixVec2(center.X > Fix.FromInt(MapSize / 2) ? Fix.FromInt(3) : Fix.FromInt(-3), Fix.Zero);
+        foreach (var (unit, count) in army)
+            ids.AddRange(Spawn(sim, unit, owner, count, sim.Content.Units[unit].Damage > 0 ? center : center + back));
+        return ids.ToArray();
+    }
+
+    /// <summary>A side is still fighting while it has a live unit with a weapon: medics alone do not hold the field.</summary>
+    private static bool Fighting(Simulation sim, int[] ids)
+    {
+        foreach (int id in ids)
+            if (sim.Get(id) is { } e && sim.UnitDef(e).Damage > 0) return true;
+        return false;
+    }
+
+    private static string Name((string Unit, int Count)[] army) => string.Join(" + ", System.Array.ConvertAll(army, g => $"{g.Unit} {g.Count}"));
+    private static int Count((string Unit, int Count)[] army) { int n = 0; foreach (var g in army) n += g.Count; return n; }
+
+    private static int FullValue(GameContent content, (string Unit, int Count)[] army)
+    {
+        int total = 0;
+        foreach (var (unit, count) in army) total += Value(content, unit) * count;
+        return total;
+    }
+
+    private static int ValueLeft(Simulation sim, int[] ids)
+    {
+        long total = 0;
+        foreach (int id in ids)
+            if (sim.Get(id) is { } e) total += (long)Value(sim.UnitDef(e).Cost) * e.Hp / sim.UnitDef(e).Hp;
+        return (int)total;
     }
 
     /// <summary>Same fight at (about) equal total value: budget / unit value units on each side.</summary>
@@ -148,13 +202,5 @@ public static class CombatBench
         foreach (int id in ids)
             if (sim.Get(id) is { Order: OrderKind.Idle }) list.Add(id);
         return list.ToArray();
-    }
-
-    private static int ValueLeft(Simulation sim, int[] ids, int unitValue)
-    {
-        long total = 0;
-        foreach (int id in ids)
-            if (sim.Get(id) is { } e) total += (long)unitValue * e.Hp / sim.UnitDef(e).Hp;
-        return (int)total;
     }
 }

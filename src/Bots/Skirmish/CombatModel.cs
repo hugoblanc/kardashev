@@ -10,16 +10,23 @@ namespace Kardashev.Bots.Skirmish;
 /// </summary>
 internal static class CombatModel
 {
-    public static readonly string[] Types = ["infantry", "tank", "drone", "artillery"];
+    public static readonly string[] Types = ["infantry", "tank", "drone", "artillery", "sniper", "recon", "antiair"];
 
+    // Measured on 8 December 2026 with the four ground units of docs/design/unites-sol-age1.md (--bench prints it).
     private static readonly double[,] Matrix =
     {
-        //            infantry tank  drone artillery
-        /* infantry */ { 1.0, 0.4, 2.2, 1.5 },
-        /* tank     */ { 2.0, 1.0, 0.5, 1.8 },
-        /* drone    */ { 0.4, 1.9, 1.0, 1.5 },
-        /* artillery*/ { 0.65, 0.55, 0.65, 1.0 },
+        //            infantry tank  drone artillery sniper recon antiair
+        /* infantry */ { 1.0,  0.4,  2.2,  1.5,  0.6,  1.2,  1.35 },
+        /* tank     */ { 2.0,  1.0,  0.5,  1.8,  2.8,  1.4,  1.65 },
+        /* drone    */ { 0.4,  1.9,  1.0,  1.5,  1.05, 1.5,  0.3 },
+        /* artillery*/ { 0.6,  0.5,  0.6,  1.0,  0.7,  0.3,  0.7 },
+        /* sniper   */ { 1.5,  0.3,  0.85, 1.25, 1.0,  0.65, 0.8 },
+        /* recon    */ { 0.8,  0.7,  0.6,  3.2,  1.35, 1.0,  1.15 },
+        /* antiair  */ { 0.7,  0.55, 2.6,  1.2,  1.1,  0.85, 1.0 },
     };
+
+    /// <summary>Row <paramref name="i"/> against column <paramref name="j"/>: how much enemy value one unit of value beats.</summary>
+    public static double Ratio(int i, int j) => Matrix[i, j];
 
     public static int TypeIndex(string key) => System.Array.IndexOf(Types, key);
 

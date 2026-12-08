@@ -8,7 +8,7 @@ namespace Kardashev.Bots.Skirmish;
 /// <summary>
 /// What the army does: defend the base, gather at a staging point, attack in a group (regrouping
 /// on the way), retreat from a lost fight, focus the right targets, spare wounded units and
-/// raid enemy workers with a few drones.
+/// raid enemy workers with a few scout cars, or drones without them.
 /// </summary>
 internal sealed class TacticsModule
 {
@@ -344,7 +344,8 @@ internal sealed class TacticsModule
         {
             if (c.Busy.Contains(u.Id) || u.Order is not (OrderKind.Attack or OrderKind.AttackMove)) continue;
             var def = c.Sim.UnitDef(u);
-            if (def.Key == "artillery") continue;
+            // Medics have no weapon: they pick their patients themselves (Simulation.Medics.cs).
+            if (def.Key == "artillery" || def.Damage <= 0) continue;
             var reach = def.Range + Fix.FromInt(2);
             long reach2 = (reach * reach).Raw;
             Entity? best = null;
@@ -386,18 +387,21 @@ internal sealed class TacticsModule
 
     // Harassment ------------------------------------------------------------------------------------
 
-    /// <summary>Three drones raid enemy workers far from the enemy army, and run when it shows up.</summary>
+    /// <summary>
+    /// Three raiders hunt enemy workers far from the enemy army, and run when it shows up: scout cars, made for it,
+    /// or drones when the bot has no scout cars to spare.
+    /// </summary>
     private void Harass(BotContext c)
     {
         if (c.Minute < 7 || c.Second < _harassCooldownUntil) { _harass.Clear(); return; }
         if (_harass.Count == 0)
         {
-            int drones = 0;
-            foreach (var u in _fighters) if (c.Sim.UnitDef(u).Key == "drone") drones++;
-            if (drones < 6) return;
+            string? raider = Count(c, "recon") >= 3 ? "recon" : Count(c, "drone") >= 6 ? "drone" : null;
+            if (raider == null) return;
             foreach (var u in _fighters)
-                if (c.Sim.UnitDef(u).Key == "drone" && _harass.Count < 3 && !Engaged(c, u)) _harass.Add(u.Id);
+                if (c.Sim.UnitDef(u).Key == raider && _harass.Count < 3 && !Engaged(c, u)) _harass.Add(u.Id);
             _fighters.RemoveAll(u => _harass.Contains(u.Id));
+            if (_harass.Count == 0) return;
         }
         var squad = new List<Entity>();
         foreach (int id in _harass) squad.Add(c.OnEarth(id)!);
@@ -416,6 +420,13 @@ internal sealed class TacticsModule
         if (prey == null) return;
         foreach (var d in squad)
             if (d.TargetId != prey.Id && !c.Busy.Contains(d.Id)) c.Issue(Command.Interact(c.Player, [d.Id], prey.Id));
+    }
+
+    private int Count(BotContext c, string key)
+    {
+        int n = 0;
+        foreach (var u in _fighters) if (c.Sim.UnitDef(u).Key == key) n++;
+        return n;
     }
 
     private static Entity? Prey(BotContext c, FixVec2 from)

@@ -59,6 +59,11 @@ public sealed class UnitDef
     public int Damage { get; init; }
     public Fix Range { get; init; } = Fix.Cents(60);
     public int AttackCooldownTicks { get; init; } = 20;
+    /// <summary>
+    /// Hit points given back to a wounded soldier (Infantry armour) of its owner within <see cref="Range"/>, every
+    /// <see cref="AttackCooldownTicks"/>: the medic (Simulation.Medics.cs). Zero for every other unit.
+    /// </summary>
+    public int Heal { get; init; }
     public DamageBonus[] Bonuses { get; init; } = [];
     public bool CanGather { get; init; }
     public bool CanBuild { get; init; }

@@ -18,6 +18,7 @@ public sealed partial class Simulation
         if (u.AttackCooldown > 0) u.AttackCooldown--;
         if (u.RepathCooldown > 0) u.RepathCooldown--;
         if (u.Order == OrderKind.Idle && u.OrderQueue.Count > 0) StartNextQueued(u);
+        if (def.Heal > 0 && UpdateMedic(u, def)) return;
 
         switch (u.Order)
         {
