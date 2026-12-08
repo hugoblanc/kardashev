@@ -25,15 +25,18 @@ public sealed class Theatre
     public IReadOnlyList<StartZone> StartZones { get; }
     /// <summary>Marked building slots (geostationary ring, L1); empty on the Earth.</summary>
     public IReadOnlyList<TheatreSite> Sites { get; }
+    /// <summary>Centre tile of the map's main body (the orbit's globe), where debris are densest; (0, 0) on the Earth.</summary>
+    public (int X, int Y) Hub { get; }
 
-    internal Theatre(int index, TheatreDef def, Map map, int anchorDef, IReadOnlyList<StartZone>? startZones = null, IReadOnlyList<TheatreSite>? sites = null)
+    internal Theatre(int index, TheatreDef def, Map map, int anchorDef, TheatreLayout? layout = null)
     {
         Index = index;
         Def = def;
         Map = map;
         AnchorDef = anchorDef;
-        StartZones = startZones ?? [];
-        Sites = sites ?? [];
+        StartZones = layout?.StartZones ?? [];
+        Sites = layout?.Sites ?? [];
+        Hub = layout?.Hub ?? (0, 0);
         Pathfinder = new Pathfinder(map, def.PathSearchBudget, def.BlockedGoalRings);
     }
 

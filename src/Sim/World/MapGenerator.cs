@@ -141,7 +141,7 @@ internal static class MapGenerator
     }
 
     /// <summary>Player index for each ring slot: teams in order of first appearance, players in index order.</summary>
-    private static List<int> SeatsByTeam(IReadOnlyList<int> teams)
+    internal static List<int> SeatsByTeam(IReadOnlyList<int> teams)
     {
         var order = new List<int>();
         var seated = new bool[teams.Count];

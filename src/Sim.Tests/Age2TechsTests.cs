@@ -113,6 +113,8 @@ public class Age2TechsTests
         sim.Run(TicksPerMinute);
         Assert.Equal(before + 80, p.EconomyIn(Simulation.Ground).EnergyProduced); // 400 MW + 20 %
         Near(4, helium - p.Helium3);                                             // 6 a minute - 40 %
+        // What the tooltip and the selection panel read: the upgraded MW, not the base figure.
+        Assert.Equal(480, sim.BuildingEnergy(0, sim.Content.Buildings[GameContent.CaptiveStarKey]));
     }
 
     [Fact]

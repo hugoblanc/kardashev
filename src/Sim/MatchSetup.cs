@@ -29,8 +29,6 @@ public sealed record MatchSetup
     public const int FirstAge = 1;
     /// <summary>Highest <see cref="MaxAge"/> the game can play today; raised when the next age's map exists.</summary>
     public const int MaxSupportedAge = 2;
-    /// <summary>Players of a match beyond age 1: the orbit map has two starts (plan-technique-age2.md, section 3.1).</summary>
-    public const int MaxPlayersBeyondFirstAge = 2;
 
     public ulong Seed { get; init; } = 1;
     public int MapSize { get; init; } = MapSizes.Small;
@@ -57,8 +55,6 @@ public sealed record MatchSetup
             throw new ArgumentException($"Map size {MapSize} out of range for {Players.Count} players ({MapSizes.MinFor(Players.Count)} to {MapSizes.Huge}).");
         if (MaxAge < FirstAge || MaxAge > MaxSupportedAge)
             throw new ArgumentException($"Max age {MaxAge} not supported ({FirstAge} to {MaxSupportedAge}).");
-        if (MaxAge > FirstAge && Players.Count > MaxPlayersBeyondFirstAge)
-            throw new ArgumentException($"{Players.Count} players: a match beyond age {FirstAge} takes {MaxPlayersBeyondFirstAge} at most.");
         if (ScenarioCatalog.Find(Scenario) is { } scenario && scenario.MinAge > MaxAge)
             throw new ArgumentException($"Starting point {Scenario} needs a max age of {scenario.MinAge} at least.");
         if (ScenarioCatalog.Find(Scenario) is { OrbitOpen: true } && !PlanetaryVictory)

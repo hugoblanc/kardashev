@@ -163,8 +163,9 @@ public static class ProgressionGuide
     private delegate GuideStep MapStep(string text, string detail, GuideAction action = GuideAction.None, string? key = null, int map = -1);
 
     /// <summary>
-    /// The orbit is open: a lost map comes first (the Module or the Capsule), then the map shown: put the Cargos to
-    /// work and raise a fleet in orbit, and on the Earth, the reminder of what eliminates an opponent.
+    /// The orbit is open: a lost map comes first (the Module or the Capsule), then a Petal under way (an enemy's to
+    /// destroy, ours to defend or finish), then the map shown: put the Cargos to work and raise a fleet in orbit, then
+    /// the First Petal, the victory of age 2; the reminder of what eliminates an opponent when the Petal is out of reach.
     /// </summary>
     private static GuideStep? BeyondProject(Simulation sim, int player, int shown)
     {
@@ -174,7 +175,38 @@ public static class ProgressionGuide
         GuideStep Step(string text, string detail, GuideAction action = GuideAction.None, string? key = null, int map = -1) => new(text, detail, action, key, 0, 0, map);
         if (!p.InTheatre(orbit)) return BackToOrbit(sim, player, Step);
         if (!p.InTheatre(Simulation.Ground)) return BackToEarth(sim, player, orbit, Step);
+        if (RunningPetal(sim, player, orbit, Step) is { } running) return running;
         return shown == orbit ? InOrbit(sim, player, orbit, Step) : OnEarth(sim, player, orbit, Step);
+    }
+
+    /// <summary>A Petal under way comes before the rest: an enemy's countdown to stop, ours to defend, our site to finish.</summary>
+    private static GuideStep? RunningPetal(Simulation sim, int player, int orbit, MapStep step)
+    {
+        var foe = sim.Players.Where(f => !f.Defeated && f.PetalActive && sim.AreEnemies(player, f.Index)).OrderBy(f => sim.PetalTicksRemaining(f.Index)).FirstOrDefault();
+        if (foe != null)
+        {
+            string name = Texts.PlayerName(sim, foe.Index, player);
+            return step($"Détruisez le Premier Pétale de {name} : {SystemsInfo.Clock(sim.PetalTicksRemaining(foe.Index))}", $"À la fin du décompte, {name} gagne la partie. Son chantier est à L1, en orbite.", GuideAction.ShowMap, null, orbit);
+        }
+        if (sim.Players[player].PetalActive)
+            return step($"Défendez votre Premier Pétale : {SystemsInfo.Clock(sim.PetalTicksRemaining(player))} avant la victoire", "Détruit, il perd tout son décompte. Gardez une flotte à L1.", GuideAction.SelectBuilding, GameContent.PetalKey, orbit);
+        if (sim.FindPetal(player) is { IsComplete: false } site)
+            return step($"Premier Pétale en construction : {(int)(100 * SimBridge.ToFloat(site.BuildProgress) / sim.Content.Buildings[GameContent.PetalKey].BuildTicks)} %",
+                "Des Cargos en plus le finissent plus vite. Achevé, il lance un décompte que chacun voit.", GuideAction.SelectBuilding, GameContent.PetalKey, orbit);
+        return null;
+    }
+
+    /// <summary>The Petal to start, the victory of age 2; null when the player cannot (its L1 slot taken, no orbit in the match).</summary>
+    private static GuideStep? StartPetal(Simulation sim, int player, int orbit, MapStep step)
+    {
+        if (sim.PetalBlocker(player) != null) return null;
+        var def = sim.Content.Buildings[GameContent.PetalKey];
+        var cost = sim.BuildingCost(player, def);
+        string missing = SystemsInfo.Missing(sim.Players[player], cost);
+        string countdown = SystemsInfo.Clock(sim.Content.PetalCountdownTicks);
+        return missing.Length > 0
+            ? step("Réunissez le coût du Premier Pétale", $"Bâti par vos Cargos sur votre emplacement de L1, il donne la victoire après {countdown} de décompte. Coût : {Texts.CostText(cost)} ({missing}).", GuideAction.None, null, orbit)
+            : step("Bâtissez le Premier Pétale à L1", $"Vos Cargos le bâtissent sur votre emplacement de L1 ; achevé, il donne la victoire après {countdown} de décompte. Coût : {Texts.CostText(cost)}.", GuideAction.Build, GameContent.PetalKey, orbit);
     }
 
     private static GuideStep BackToOrbit(Simulation sim, int player, MapStep step)
@@ -203,16 +235,19 @@ public static class ProgressionGuide
 
     private static GuideStep InOrbit(Simulation sim, int player, int orbit, MapStep step)
     {
+        // The victory comes first once it is affordable: the Cargos idle in orbit are the ones the click sends.
+        if (StartPetal(sim, player, orbit, step) is { Action: GuideAction.Build } build) return build;
         var own = sim.Entities.Where(e => e.Alive && e.Owner == player && e.Theatre == orbit && e.Kind == EntityKind.Unit).ToList();
         int idle = own.Count(e => sim.UnitDef(e).CanGather && e.Order == OrderKind.Idle && e.OrderQueue.Count == 0);
         if (idle > 0)
-            return step($"Mettez vos Cargos au travail ({idle} inactif{(idle > 1 ? "s" : "")})", "Le régolithe est sur la Lune, les astéroïdes dans les coins : envoyez-les y, puis clic droit dessus. Les matériaux reviennent au Dock orbital.", GuideAction.None, null, orbit);
+            return step($"Mettez vos Cargos au travail ({idle} inactif{(idle > 1 ? "s" : "")})", "Le régolithe est sur la Lune, les astéroïdes plus au large : sélectionnez-les, puis clic droit dessus. Les matériaux reviennent au Dock orbital.", GuideAction.None, null, orbit);
         if (!own.Any(e => Match.MatchStats.IsMilitary(sim.UnitDef(e))))
             return step("Formez une flotte au Dock orbital", "Chasseurs rapides contre les Cargos, Frégates blindées à longue portée.", GuideAction.SelectBuilding, GameContent.OrbitalDockKey, orbit);
-        return EliminationStep(sim, player, step, orbit);
+        return StartPetal(sim, player, orbit, step) ?? EliminationStep(sim, player, step, orbit);
     }
 
-    private static GuideStep OnEarth(Simulation sim, int player, int orbit, MapStep step) => EliminationStep(sim, player, step, orbit, toOrbit: true);
+    private static GuideStep OnEarth(Simulation sim, int player, int orbit, MapStep step) =>
+        StartPetal(sim, player, orbit, step) ?? EliminationStep(sim, player, step, orbit, toOrbit: true);
 
     /// <summary>The rule of the ages beyond the first: an opponent is out only once it has lost every map it holds.</summary>
     private static GuideStep EliminationStep(Simulation sim, int player, MapStep step, int orbit, bool toOrbit = false)

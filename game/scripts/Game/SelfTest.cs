@@ -587,12 +587,20 @@ public sealed partial class SelfTest : Node
     private IEnumerable<Entity> Own(System.Func<Entity, bool> filter) =>
         Sim.Entities.Where(e => e.Alive && e.Owner == MatchScene.LocalPlayer && filter(e));
 
+    /// <summary>
+    /// Where the entity's body is on screen. Its view may not exist yet when the render runs late (a busy machine):
+    /// then its ground position, rather than a KeyNotFoundException that ends the whole part of the test.
+    /// </summary>
     private Vector2 Screen(Entity e)
     {
-        var v = _match.World.Visuals[e.Id];
+        if (!_match.World.Visuals.TryGetValue(e.Id, out var v)) return _match.Camera.Camera.UnprojectPosition(SimBridge.ToWorld(e.Position));
         float h = e.Kind == EntityKind.Building ? v.Height * 0.5f : v.Height * 0.45f;
         return _match.Camera.Camera.UnprojectPosition(v.Root.Position + new Vector3(0, h, 0));
     }
+
+    /// <summary>Waits until the view of this entity exists and is shown, so that a click on it lands on its body.</summary>
+    private Task UntilShown(Entity e, string what) =>
+        Until(() => _match.World.Visuals.TryGetValue(e.Id, out var v) && v.Root.Visible, 300, what);
 
     private Vector2 Ground(float x, float z) => _match.Camera.Camera.UnprojectPosition(new Vector3(x, 0, z));
 
@@ -832,7 +840,8 @@ public sealed partial class SelfTest : Node
 
     private async Task PickingThroughOverlays(Entity hq, Entity ore)
     {
-        var v = _match.World.Visuals[hq.Id];
+        await UntilShown(hq, "vue du Centre de gouvernement");
+        if (!_match.World.Visuals.TryGetValue(hq.Id, out var v)) return;
         float size = Sim.BuildingDef(hq).Size;
         var cam = _match.Camera.Camera;
         // Top corner of the Centre's box, far from its mast and dome: only air there.

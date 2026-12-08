@@ -38,6 +38,8 @@ public sealed partial class SelfTest
         // A throw in a test task would hang the run without a word: report it as a failure instead.
         try { await Age2Match(); }
         catch (System.Exception e) { Check(false, $"partie d'âge 2 : exception {e.GetType().Name} : {e.Message}"); }
+        try { await Age2OrbitStart(); }
+        catch (System.Exception e) { Check(false, $"départ orbite et Pétale : exception {e.GetType().Name} : {e.Message}"); }
     }
 
     private async Task SwitchMaps(string key)
