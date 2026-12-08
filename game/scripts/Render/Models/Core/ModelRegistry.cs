@@ -15,7 +15,7 @@ public static class ModelRegistry
         // Personnages
         WorkerModel.Spec, InfantryModel.Spec, GeniusModel.Spec,
         // Véhicules
-        TankModel.Spec, DroneModel.Spec, ArtilleryModel.Spec,
+        TankModel.Spec, DroneModel.Spec, ArtilleryModel.Spec, ReconModel.Spec, AntiAirModel.Spec,
         // Bâtiments civils
         HqModel.Spec, HousingModel.Spec, BusinessModel.Spec,
         // Énergie et ressources
