@@ -295,6 +295,8 @@ public sealed partial class Hud : Control
             SetTip(_energyBox, hovered, MapTip(tips.Energy, true));
             SetTip(_cohesionBox, hovered, CohesionTip);
             SetTip(_kardashevBox, hovered, KardashevTip);
+            // The live Flux balance (lot 6a) once the match has the system; before, the static text of where it comes from.
+            if (SystemsInfo.HasSolarSystem(_sim)) SetTip(_laterStocks[ResourceKind.Flux].Box, hovered, tips.Flux);
         }
         FadeMessages(delta);
     }

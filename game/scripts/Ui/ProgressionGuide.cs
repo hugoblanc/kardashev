@@ -332,15 +332,14 @@ public static class ProgressionGuide
 
     /// <summary>
     /// The system's buildings after the first Segment, in the order of the design (section 4): the Compute substrate, the
-    /// Stellar yard, the Scoop station. Their keys are those of the models drawn ahead of the content (lot 9), which lots
-    /// 6a and 6b give to their defs; a key the content does not have yet is skipped. The Grand Faisceau comes with its
-    /// rules in lot 6c, which adds its step.
+    /// Stellar yard, the Scoop station. The Yard's key is its model's until lot 6b adds its def; a key the content does
+    /// not have is skipped. The Grand Faisceau comes with its rules in lot 6c, which adds its step.
     /// </summary>
     public static readonly (string Key, string Why)[] SystemChain =
     [
-        (Render.Models.StellarModels.Substrate, "Il change le Flux en Calcul, dans le système même."),
+        (GameContent.ComputeSubstrateKey, "Il change le Flux en Calcul, dans le système même."),
         (Render.Models.StellarModels.Yard, "Il construit la flotte du système."),
-        (Render.Models.StellarModels.Scoop, "Elle reçoit l'Hélium-3 que les Essaims écopent autour des géantes gazeuses."),
+        (GameContent.ScoopStationKey, "Elle reçoit l'Hélium-3 que les Essaims écopent autour des géantes gazeuses."),
     ];
 
     /// <summary>

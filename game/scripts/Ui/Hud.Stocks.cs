@@ -15,8 +15,8 @@ namespace Kardashev.Client.Ui;
 /// </summary>
 public sealed partial class Hud
 {
-    /// <summary>Pale sunlight, apart from the gold of the Flux and of the Credits.</summary>
-    private static readonly Color SunColor = new(1f, 0.96f, 0.78f);
+    /// <summary>The red of the Sun's disc: the Flux is now pale sunlight (lot 6a) and the two may sit side by side.</summary>
+    private static readonly Color SunColor = new(1f, 0.42f, 0.30f);
 
     private static readonly ResourceKind[] LaterKinds = [ResourceKind.Compute, ResourceKind.AdvancedMaterials, ResourceKind.OrbitalMass, ResourceKind.Helium3, ResourceKind.Flux];
 
@@ -78,6 +78,7 @@ public sealed partial class Hud
     /// <summary>The Sun's share shown in the top bar, for the self-test.</summary>
     public string SunShareText => _sunBox.Visible ? _sun.Text : "";
     public string EnergyText => _energyBox.Visible ? _energy.Text : "";
+    public string StockTip(ResourceKind kind) => _laterStocks[kind].Box.TooltipText;
 
     /// <summary>The top bar's boxes in their order on screen, visible ones only, by label: for the self-test.</summary>
     public IEnumerable<string> TopBarItems() =>

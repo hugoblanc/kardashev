@@ -52,6 +52,7 @@ public sealed partial class SelfTest
               $"système : Flux, Matériaux avancés, Hélium-3 et Calcul en tête, rien de caché ({string.Join(", ", items)})");
         var grid = Me.EconomyIn(earth);
         Check(Hud.EnergyText == $"{grid.EnergyProduced} / {grid.EnergyConsumed} MW", $"système : la case Énergie montre le réseau de la Terre ({Hud.EnergyText})");
+        await Until(() => Hud.StockTip(ResourceKind.Flux).Contains("Bilan :"), 60, "bulle du Flux : bilan en direct (lot 6a)");
         Check(Hud.StockText(ResourceKind.Flux) == Me.Flux.ToIntFloor().ToString() && Hud.SunShareText == "0 %",
               $"système : le Flux du joueur ({Hud.StockText(ResourceKind.Flux)}) et sa part du Soleil ({Hud.SunShareText})");
         Check(Hud.GuideShown is { Action: Ui.GuideAction.Build, Key: GameContent.SwarmSegmentKey } g && g.Text.StartsWith("Posez un Segment"),
@@ -83,7 +84,7 @@ public sealed partial class SelfTest
         await Until(() => Own(e => e.Kind == EntityKind.Building && e.DefIndex == segment && e.IsComplete).Any(), 3000, "Segment achevé");
         _match.Driver.Speed = 1;
         await Frames(5);
-        Check(Hud.SunShareText == "1 %" && Hud.GuideShown is { } g && (g.Text.StartsWith("Mettez vos Essaims au travail") || g.Text.StartsWith("Posez un autre Segment")),
+        Check(Hud.SunShareText == "1 %" && Hud.GuideShown is { } g && (g.Text.StartsWith("Mettez vos Essaims au travail") || g.Text.StartsWith("Construisez : Substrat de calcul")),
               $"Segment achevé : Soleil capté {Hud.SunShareText}, le guide passe à la suite ({Hud.GuideShown?.Text})");
 
         // Every Swarm lost: the guide sends to the Forge, which trains them, not to a Segment nobody can build.
@@ -195,6 +196,7 @@ public sealed partial class SelfTest
               $"système seul : le guide mène à la Navette de retour, à la Forge ({Hud.GuideShown?.Text})");
         await Until(() => Hud.Tabs?.StateOf(earth) == "perdue" && Hud.Tabs.StateOf(orbit) == "perdue" && Hud.Tabs.StateOf(solar) == "affichée", 60,
             "onglets : Terre et orbite perdues, système tenu");
+        await Frames(2);
         LayoutCheck("âge 3, système seul");
         Save(Shot("age3-client-systeme-seul"));
 
