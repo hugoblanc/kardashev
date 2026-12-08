@@ -14,7 +14,7 @@ public sealed partial class WorldView
     private const float LieSeconds = 2.5f, SinkSeconds = 1f, SinkDepth = 0.5f;
 
     private static bool IsPerson(EntityVisual v) =>
-        v.Kind == EntityKind.Unit && !v.Flying && ModelRegistry.Find(v.Key) is not { Machine: true };
+        v.Kind == EntityKind.Unit && !v.Flying && ModelRegistry.Find(ModelFactory.ModelKey(v.Key)) is not { Machine: true };
 
     private void LeaveRemains(EntityVisual v)
     {

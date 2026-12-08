@@ -25,8 +25,8 @@ public sealed partial class IconFactory : Node
             Msaa3D = Viewport.Msaa.Msaa4X,
         };
         AddChild(vp);
-        bool unit = ModelRegistry.Find(key)?.Kind == ModelKind.Unit;
-        bool node = ModelRegistry.Find(key)?.Kind == ModelKind.Node;
+        bool unit = ModelRegistry.Find(ModelFactory.ModelKey(key))?.Kind == ModelKind.Unit;
+        bool node = ModelRegistry.Find(ModelFactory.ModelKey(key))?.Kind == ModelKind.Node;
         Node3D model = unit ? ModelFactory.Unit(key, owner)
                      : node ? ModelFactory.Node(key, 3)
                      : ModelFactory.Building(key, owner);

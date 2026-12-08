@@ -39,7 +39,8 @@ public sealed partial class Main : Node
         "--max-age N              âge maximal de la partie : 1 (le Projet planétaire gagne) ou 2 (il ouvre l'orbite)\n" +
         "--scenario NOM           point de départ : debut, eco, militaire, spatial, fin-age1, orbite (âge 2) (voir ScenarioCatalog)\n" +
         "--theatre CARTE          carte affichée au départ : ground, orbit (vraie partie d'âge 2, départ « orbite » sauf --scenario),\n" +
-        "                         orbit-test (bac à sable : la vraie orbite et des flottes), test (bac à sable : une carte de test) ;\n" +
+        "                         orbit-test (bac à sable : la vraie orbite et des flottes), solar (bac à sable : la Terre, l'orbite\n" +
+        "                         et le système solaire, des vaisseaux d'essai), test (bac à sable : une carte de test) ;\n" +
         "                         onglets ou F6 pour changer de carte\n" +
         "--load FICHIER|rapide    reprend une partie sauvegardée (rapide = la sauvegarde F5)\n" +
         "--rich                   les deux joueurs démarrent avec 20 000 de chaque ressource (tests ; implicite avec --selftest, qui retire aussi l'IA adverse)\n" +

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Godot;
 using Kardashev.Client.Match;
 using Kardashev.Sim;
+using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 
 namespace Kardashev.Client.Render;
@@ -33,7 +34,7 @@ public sealed partial class WorldView : Node3D
     public FogOfWar Fog { get; private set; } = null!;
     /// <summary>Index of the theatre this view draws, in <see cref="Simulation.Theatres"/>.</summary>
     public int Theatre { get; private set; }
-    /// <summary>Drawn as a space board (<see cref="SpaceBoard"/>) rather than terrain.</summary>
+    /// <summary>Drawn as a space board (<see cref="SpaceBoard"/> or <see cref="SolarBoard"/>, with the space sky) rather than terrain.</summary>
     public bool Space { get; private set; }
     public Kardashev.Sim.World.Map Map => _sim.Theatres[Theatre].Map;
     /// <summary>Debris fields of this map, on a map that keeps them (the orbit); null on the Earth.</summary>
@@ -75,7 +76,7 @@ public sealed partial class WorldView : Node3D
         Space = space;
         Fog = new FogOfWar { Name = "Fog", Disabled = revealAll };
         Fog.Init(sim, player, theatre);
-        AddChild(space ? SpaceBoard.Build(Map, sim.Theatres[theatre].Sites) : TerrainBuilder.Build(Map, Fog));
+        AddChild(Board());
         AddChild(Fog);
         if (sim.Theatres[theatre].Def.LeavesDebris)
         {
@@ -94,6 +95,18 @@ public sealed partial class WorldView : Node3D
         AddChild(_rallyFlag);
         Sync(0f);
     }
+
+    /// <summary>What the map is drawn as, chosen by its generator: terrain, the orbit's board or the solar system's.</summary>
+    private Node3D Board() => !Space ? TerrainBuilder.Build(Map, Fog)
+        : Generator == TheatreGenerator.Solar ? SolarBoard.Build(_sim.Theatres[Theatre], _player, p => Ui.Texts.PlayerName(_sim, p, _player))
+        : SpaceBoard.Build(Map, _sim.Theatres[Theatre].Sites);
+
+    private TheatreGenerator Generator => _sim.Theatres[Theatre].Def.Generator;
+
+    /// <summary>The minimap's picture of this map, one pixel per tile, drawn as the map itself is.</summary>
+    public Godot.Image MinimapImage() => !Space ? TerrainBuilder.MinimapImage(Map)
+        : Generator == TheatreGenerator.Solar ? SolarBoard.MinimapImage(_sim.Theatres[Theatre])
+        : SpaceBoard.MinimapImage(Map);
 
     public void SetSelection(IEnumerable<int> ids)
     {

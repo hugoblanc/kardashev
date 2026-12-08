@@ -181,7 +181,7 @@ public static class SpaceBoard
     /// The board itself: a dark see-through plate with a faint 10-tile grid, so the map reads as a playing surface over
     /// the stars. It writes no depth: the fog of war finds the plate by casting the view ray onto y = 0 (FogOfWar).
     /// </summary>
-    private static MeshInstance3D Plate(Vector2 size)
+    internal static MeshInstance3D Plate(Vector2 size)
     {
         var shader = new Shader
         {

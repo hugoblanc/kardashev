@@ -19,8 +19,7 @@ public sealed partial class Minimap : Control
     private int _player;
     /// <summary>Terrain picture of each map, drawn once.</summary>
     private readonly System.Collections.Generic.Dictionary<int, ImageTexture> _terrains = new();
-    private ImageTexture _terrain => _terrains.TryGetValue(_views.Current, out var t) ? t : _terrains[_views.Current] = ImageTexture.CreateFromImage(
-        _world.Space ? SpaceBoard.MinimapImage(Map) : TerrainBuilder.MinimapImage(Map));
+    private ImageTexture _terrain => _terrains.TryGetValue(_views.Current, out var t) ? t : _terrains[_views.Current] = ImageTexture.CreateFromImage(_world.MinimapImage());
     private Kardashev.Sim.World.Map Map => _world.Map;
     private bool _dragging;
     private readonly System.Collections.Generic.List<(Vector3 At, int Theatre, double Born)> _pings = new();
