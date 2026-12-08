@@ -4,6 +4,7 @@ using Godot;
 using Kardashev.Client.Ui;
 using Kardashev.Sim;
 using Kardashev.Sim.Commands;
+using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 
 namespace Kardashev.Client.Game;
@@ -12,7 +13,7 @@ namespace Kardashev.Client.Game;
 /// A real age 2 match in the client (lot 5b of plan-technique-age2.md), from the "fin-age1" start: the orbit is a
 /// locked tab, the Project opens it (no victory), the clickable alert leads there, the Cargos gather, an attack on the
 /// hidden Earth lights its tab and its alert leads back, the Earth is lost and regained by a Return capsule that the
-/// guide points to, and the end screen says who held which map and what put the loser out.
+/// guide points to, the orbit is lost and the Pas de tir offered, and the end screen says who held which map and what put the loser out.
 /// </summary>
 public sealed partial class SelfTest
 {
@@ -130,6 +131,18 @@ public sealed partial class SelfTest
               $"Capsule : un chantier de Centre de gouvernement et {workers} ouvriers, la Terre tenue à nouveau");
         Save(Shot("age2-retour"));
 
+        // Losing the orbit while the Earth holds: the guide and the worker's grid lead to the Pas de tir.
+        Submit(Command.Delete(MatchScene.LocalPlayer, [dock.Id]));
+        await Until(() => !Me.InTheatre(orbit), 60, "perte de l'orbite");
+        await Frames(3);
+        Check(!Me.Defeated && views.Current == earth && tabs.StateOf(orbit) == "perdue" && !tabs.TabButton(orbit).Disabled && Hud.GuideShown is { } lostOrbit && lostOrbit.Text.StartsWith("Orbite perdue"),
+              $"orbite perdue : son onglet reste ouvert, le guide mène au retour ({Hud.GuideShown?.Text})");
+        In.Select(Own(e => e.Theatre == earth && e.Kind == EntityKind.Unit).Select(e => e.Id));
+        await Frames(3);
+        var pad = Slot(CommandGrid.SlotOf[GameContent.LaunchPadKey]);
+        Check(pad != null && pad.CurrentTooltip.StartsWith(Sim.Content.Buildings[GameContent.LaunchPadKey].Name), $"ouvrier : le Pas de tir est dans la grille, touche {CommandGrid.Label(CommandGrid.SlotOf[GameContent.LaunchPadKey])}");
+        Save(Shot("age2-orbite-perdue"));
+
         // The end of an age 2 match: the opponent loses its Dock, then its Earth.
         var foeDock = Sim.Entities.First(e => e.Alive && e.Owner == foe && e.Theatre == orbit && e.Kind == EntityKind.Building);
         Submit(Command.Delete(foe, [foeDock.Id]));
@@ -143,7 +156,7 @@ public sealed partial class SelfTest
         Check(FindControl(end, c => c is Label l && l.Text == "L'adversaire a perdu toutes ses cartes.") != null
               && FindControl(end, c => c is Label l && l.Text == "Cartes tenues à la fin") != null
               && FindControl(end, c => c is Label l && l.Text == $"perte de {orbitName} puis {earthName}") != null
-              && FindControl(end, c => c is Label l && l.Text == $"{earthName}, {orbitName}") != null,
+              && FindControl(end, c => c is Label l && l.Text == earthName) != null,
               "écran de fin d'âge 2 : cartes tenues par chacun et ce qui a éliminé l'adversaire");
         Save(Shot("age2-fin"));
     }

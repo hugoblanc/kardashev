@@ -187,7 +187,7 @@ public sealed partial class Main : Node
             Seed = ulong.Parse(_args.GetValueOrDefault("seed", "1")),
             Seats = seats,
             MapType = type,
-            MaxAge = orbit ? System.Math.Max(MaxAgeArg(), OrbitAge) : MaxAgeArg(),
+            MaxAge = orbit && !_args.ContainsKey("max-age") ? OrbitAge : MaxAgeArg(),
             MapSize = _args.GetValueOrDefault("size", "") switch
             {
                 "medium" => Kardashev.Sim.MapSizes.Medium,
@@ -211,6 +211,7 @@ public sealed partial class Main : Node
             .Select(p => System.Enum.TryParse<Kardashev.Bots.BotProfile>(p, true, out var v) ? v : Kardashev.Bots.BotProfile.Balanced).ToArray();
         if (profiles.Length < 2) profiles = [profiles[0], Kardashev.Bots.BotProfile.Balanced];
         var match = new MatchScene { Name = "Match" };
+        chosen = WithScenarioArg(chosen);
         try { chosen.ToSetup().Validate(); }
         catch (System.ArgumentException e)
         {
@@ -229,7 +230,6 @@ public sealed partial class Main : Node
             FoeResignsAt = _args.TryGetValue("foe-resigns-at", out var r) ? double.Parse(r, System.Globalization.CultureInfo.InvariantCulture) : endcheck ? 18 * 60 : -1,
             Rich = _args.ContainsKey("rich") || _args.ContainsKey("selftest"),
             PassiveFoe = _args.ContainsKey("selftest"),
-            Scenario = _args.ContainsKey("scenario") ? ScenarioArg() : chosen.Scenario,
             Theatre = _args.TryGetValue("theatre", out var theatre) ? theatre : chosen.Theatre,
         });
         Swap(match);

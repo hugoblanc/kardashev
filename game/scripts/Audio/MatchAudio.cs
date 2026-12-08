@@ -127,7 +127,8 @@ public sealed partial class MatchAudio : Node
                     break;
                 case SimEventType.TheatreOpened when mine:
                     audio.Play("planetary_own"); break;
-                case SimEventType.TheatreOpened when _sim.AreEnemies(_player, ev.B):
+                // At tick 0 (start "orbite") everyone enters at once: not a threat.
+                case SimEventType.TheatreOpened when _sim.AreEnemies(_player, ev.B) && _sim.Tick > 1:
                 case SimEventType.TheatreLost when mine:
                 case SimEventType.DeliveryFailed when mine:
                     audio.Play("alert_warning"); break;

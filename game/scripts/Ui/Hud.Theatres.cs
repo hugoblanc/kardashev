@@ -27,6 +27,9 @@ public sealed partial class Hud
         _showMap = showAt;
         var tabs = Tabs = new TheatreTabs();
         tabs.Init(_sim, _player, () => _input.Theatre, canShow, show);
+        // A loaded save: the Project done, every map was entered once already.
+        if (_sim.Players[_player].PlanetaryDone && _sim.Tick > 0)
+            for (int t = 0; t < _sim.Theatres.Count; t++) _everEntered[t] = true;
         _leftColumn.AddChild(tabs);
         _leftColumn.MoveChild(tabs, _govButton.GetIndex() + 1);
         return tabs;
@@ -46,14 +49,17 @@ public sealed partial class Hud
         _showMap?.Invoke(theatre, at);
     }
 
+    private readonly Dictionary<int, Vector3> _hiddenAlertAt = new();
+
     /// <summary>An attack on one of ours: on the map shown, the usual alert; elsewhere, a clickable message naming the map.</summary>
     private void RaiseAlert(Entity target)
     {
         if (_input.OnShownMap(target)) { RaiseAlert(SimBridge.ToWorld(target.Position)); return; }
         Tabs?.NoteHit(target.Theatre);
         int theatre = target.Theatre;
-        var at = SimBridge.ToWorld(target.Position);
-        ShowMessage($"Nous sommes attaqués sur la carte « {MapName(theatre)} » !  Clic : y aller", 20, () => GoTo(theatre, at), UiTheme.Warning);
+        // The message repeats at most every 20 s: its click goes to the latest attack on that map.
+        _hiddenAlertAt[theatre] = SimBridge.ToWorld(target.Position);
+        ShowMessage($"Nous sommes attaqués sur la carte « {MapName(theatre)} » !  Clic : y aller", 20, () => GoTo(theatre, _hiddenAlertAt[theatre]), UiTheme.Warning);
     }
 
     /// <summary>A building of ours is done: on another map, the message says which and leads there.</summary>
@@ -75,7 +81,8 @@ public sealed partial class Hud
                 string map = MapName(theatre);
                 if (!mine)
                 {
-                    if (_sim.AreEnemies(_player, ev.B)) ShowMessage($"{Texts.PlayerName(_sim, ev.B, _player)} entre sur la carte « {map} »", 0, null, UiTheme.Warning);
+                    // At tick 0 (start "orbite") everyone enters at once: nothing to announce.
+                    if (_sim.AreEnemies(_player, ev.B) && _sim.Tick > 1) ShowMessage($"{Texts.PlayerName(_sim, ev.B, _player)} entre sur la carte « {map} »", 0, null, UiTheme.Warning);
                     break;
                 }
                 var anchor = _sim.Get(ev.A);
@@ -99,6 +106,27 @@ public sealed partial class Hud
                 ShowMessage($"{_sim.Content.Units[ev.C].Name} : aucune place pour arriver, remboursé", 0, null, UiTheme.Warning);
                 break;
         }
+    }
+
+    /// <summary>Each map has its own grid: a deficit on a hidden map names it and leads there.</summary>
+    private void EnergyDeficits()
+    {
+        var me = _sim.Players[_player];
+        for (int t = 0; t < _sim.Theatres.Count; t++)
+        {
+            var eco = me.EconomyIn(t);
+            if (!me.InTheatre(t) || eco.EnergyConsumed <= eco.EnergyProduced) continue;
+            int theatre = t;
+            if (t == _input.Theatre) ShowMessage("Déficit d'énergie : la production ralentit", 30);
+            else ShowMessage($"Déficit d'énergie sur la carte « {MapName(t)} » : la production y ralentit.  Clic : y aller", 30, () => _showMap?.Invoke(theatre, null), UiTheme.Warning);
+        }
+    }
+
+    /// <summary>Housing exists only on Earth: elsewhere the message names the map.</summary>
+    private void PopulationCapped(Entity? building)
+    {
+        if (building == null || building.Theatre == Simulation.Ground) ShowMessage("Population maximale : construisez des logements", 6);
+        else ShowMessage($"Population maximale sur la carte « {MapName(building.Theatre)} »", 6);
     }
 
     /// <summary>Hover text of a return to another map: what it brings, where, and why it is refused now.</summary>

@@ -53,7 +53,7 @@ public sealed class MatchStats
         for (int i = 0; i < n; i++) _lostMaps[i] = new List<int>();
     }
 
-    /// <summary>The maps a player lost, in order; the last ones fell together with its elimination (age 2).</summary>
+    /// <summary>The maps a player lost and did not regain, in order; the last ones fell with its elimination (age 2).</summary>
     public IReadOnlyList<int> LostMaps(int player) => _lostMaps[player];
 
     public IReadOnlyList<StatSample> Of(int player) => _samples[player];
@@ -107,7 +107,9 @@ public sealed class MatchStats
                 _moments.Add(new(s, MomentKind.Planetary, ev.B, $"{Nation(ev.B)} achève le Projet planétaire"));
                 break;
             case SimEventType.TheatreOpened:
-                _moments.Add(new(s, MomentKind.Theatre, ev.B, $"{Nation(ev.B)} entre sur la carte « {_sim.Theatres[ev.C].Def.Name} »"));
+                // A first entry comes with the Project (its own moment); only a return to a lost map is told here.
+                if (_lostMaps[ev.B].Remove(ev.C))
+                    _moments.Add(new(s, MomentKind.Theatre, ev.B, $"{Nation(ev.B)} revient sur la carte « {_sim.Theatres[ev.C].Def.Name} »"));
                 break;
             case SimEventType.TheatreLost:
                 _lostMaps[ev.B].Add(ev.C);
@@ -131,7 +133,7 @@ public sealed class MatchStats
             case SimEventType.PlayerDefeated:
                 // Defeat keeps the maps the player still held: they all fell at once.
                 for (int m = 0; m < _sim.Theatres.Count; m++)
-                    if (_sim.Players[ev.B].InTheatre(m) && !_lostMaps[ev.B].Contains(m)) _lostMaps[ev.B].Add(m);
+                    if (_sim.Players[ev.B].InTheatre(m)) _lostMaps[ev.B].Add(m);
                 break;
             case SimEventType.MatchOver:
                 if (ev.B >= 0)

@@ -19,10 +19,23 @@ public sealed partial class Main
         return ScenarioCatalog.Default;
     }
 
-    /// <summary>--max-age: an unsupported age or a non-number is kept invalid (0) so that StartMatch refuses the match, as the headless tools do.</summary>
     /// <summary>The start and age of --theatre orbit: the orbit open for both players from tick 0.</summary>
     private static readonly string OrbitScenario = ScenarioCatalog.Orbit.Key;
     private const int OrbitAge = 2;
+
+    /// <summary>
+    /// --scenario on top of the chosen options, before they are validated: a start of a later age (orbite) raises the
+    /// maximum age unless --max-age says otherwise, which validation then refuses.
+    /// </summary>
+    private MatchOptions WithScenarioArg(MatchOptions chosen)
+    {
+        if (!_args.ContainsKey("scenario")) return chosen;
+        string key = ScenarioArg();
+        int minAge = ScenarioCatalog.Find(key)!.MinAge;
+        return chosen with { Scenario = key, MaxAge = _args.ContainsKey("max-age") ? chosen.MaxAge : System.Math.Max(chosen.MaxAge, minAge) };
+    }
+
+    /// <summary>--max-age: an unsupported age or a non-number is kept invalid (0) so that StartMatch refuses the match, as the headless tools do.</summary>
 
     private int MaxAgeArg() => int.TryParse(_args.GetValueOrDefault("max-age", "1"), out int age) ? age : 0;
 

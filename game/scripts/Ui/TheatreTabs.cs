@@ -78,7 +78,7 @@ public sealed partial class TheatreTabs : VBoxContainer
 
     private static Tab NewTab(string name)
     {
-        var button = new Button { FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(150, 34), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        var button = new Button { FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(160, 40), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         var box = UiTheme.ButtonBox(new Color(0.06f, 0.09f, 0.12f, 0.92f), new Color(1, 1, 1, 0.12f));
         foreach (var style in new[] { "normal", "hover", "pressed", "disabled" }) button.AddThemeStyleboxOverride(style, box);
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
@@ -88,10 +88,10 @@ public sealed partial class TheatreTabs : VBoxContainer
         row.AddThemeConstantOverride("separation", 6);
         var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Alignment = AlignmentMode.Center, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         col.AddThemeConstantOverride("separation", -3);
-        var title = UiTheme.Label(name, 14, UiTheme.Text, true);
+        var title = UiTheme.Label(name, 15, UiTheme.Text, true);
         title.MouseFilter = MouseFilterEnum.Ignore;
         col.AddChild(title);
-        var state = UiTheme.Label("", 11, UiTheme.TextDim);
+        var state = UiTheme.Label("", UiTheme.MinTextSize, UiTheme.TextDim);
         state.MouseFilter = MouseFilterEnum.Ignore;
         col.AddChild(state);
         row.AddChild(col);
@@ -110,7 +110,7 @@ public sealed partial class TheatreTabs : VBoxContainer
         {
             var tab = _tabs[t];
             bool shown = t == _shown(), held = me.InTheatre(t), open = _canShow(t), attacked = UnderAttack(t);
-            string state = shown ? "affichée" : attacked ? "attaquée !" : !open ? "verrouillée" : held || me.Defeated || _sim.IsOver ? "" : "perdue";
+            string state = shown ? "affichée" : attacked ? "attaquée !" : !open ? "verrouillée" : held || _sim.IsSandbox || me.Defeated || _sim.IsOver ? "" : "perdue";
             if (shown && !held && !_sim.IsSandbox && !me.Defeated && !_sim.IsOver) state = "perdue, affichée";
             tab.State.Text = state;
             tab.State.AddThemeColorOverride("font_color", attacked ? UiTheme.Warning : state.StartsWith("perdue") ? new Color(1f, 0.7f, 0.6f) : shown ? UiTheme.Accent : UiTheme.TextDim);

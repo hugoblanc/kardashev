@@ -634,6 +634,7 @@ public sealed partial class Hud : Control
             {
                 var d = def;
                 if (d.Theatre != _sim.Theatres[_input.Theatre].Def.Key) continue;
+                if (d.Key == GameContent.LaunchPadKey && !me.PlanetaryDone) continue;
                 if (!CommandGrid.SlotOf.TryGetValue(d.Key, out int slot) || grid[slot] != null) continue;
                 var cost = _sim.BuildingCost(_player, d);
                 grid[slot] = new CommandButton(_icons.Get(d.Key, _player), "", slot, ShortCost(cost), BuildTooltip(d, slot), _ => _input.StartBuild(d.Index))
@@ -778,7 +779,7 @@ public sealed partial class Hud : Control
                     ShowMessage("Ressources insuffisantes");
                     break;
                 case SimEventType.PopulationCapped when ev.B == _player:
-                    ShowMessage("Population maximale : construisez des logements", 6);
+                    PopulationCapped(_sim.Get(ev.A));
                     break;
                 case SimEventType.BuildingCompleted when ev.B == _player:
                     if (_sim.Get(ev.A) is { } b) BuildingDone(b);
@@ -790,7 +791,7 @@ public sealed partial class Hud : Control
             }
         }
         foreach (var ev in events) { HandleSystemsEvent(ev); HandleTheatreEvent(ev); }
-        if (ShownEconomy.EnergyConsumed > ShownEconomy.EnergyProduced) ShowMessage("Déficit d'énergie : la production ralentit", 30);
+        EnergyDeficits();
     }
 
     public void ShowMessage(string text) => ShowMessage(text, 1.5);

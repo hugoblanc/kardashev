@@ -46,8 +46,6 @@ public sealed partial class MatchScene
     private (float From, float To, float Elapsed)? _settle;
     /// <summary>Where the camera looks once the asked map is shown (an alert, the guide), null for its last framing.</summary>
     private Vector3? _switchFocus;
-    /// <summary>Theatres the local player has held at least once (bit per index): it may still look at a map it lost.</summary>
-    private int _everHeld;
     private Ui.TheatreTabs? _tabs;
 
     private Simulation CreateSimulation(MatchOptions o, GameContent content)
@@ -141,7 +139,6 @@ public sealed partial class MatchScene
         _environment = GetChildren().OfType<WorldEnvironment>().FirstOrDefault();
         _groundEnvironment = _environment?.Environment;
         ApplyEnvironment();
-        _everHeld = _sim.Players[LocalPlayer].EnteredTheatres | (1 << _views.Current);
         if (!_views.Several) return;
         _tabs = _hud.AddTheatreTabs(CanShow, t => SwitchTheatre(t), (t, at) => SwitchTheatre(t, at));
         var layer = new CanvasLayer { Name = "Cut", Layer = _ui.Layer - 1 };
@@ -154,10 +151,15 @@ public sealed partial class MatchScene
     /// <summary>
     /// Whether the player may show this map: one it holds or has held (a lost map keeps its last seen state), every
     /// map in a sandbox (spawned outside the rules) and every map once the match is over or the player is out.
+    /// Read from the rules, so that a loaded save agrees: everyone held the Earth, and the other maps open only with
+    /// the Project (or from the start "orbite", which counts it as done).
     /// </summary>
-    public bool CanShow(int theatre) =>
-        theatre >= 0 && theatre < _views.Views.Count
-        && (TheatreSandbox || (_everHeld & (1 << theatre)) != 0 || _sim.IsOver || _sim.Players[LocalPlayer].Defeated);
+    public bool CanShow(int theatre)
+    {
+        if (theatre < 0 || theatre >= _views.Views.Count) return false;
+        var me = _sim.Players[LocalPlayer];
+        return TheatreSandbox || theatre == Simulation.Ground || me.InTheatre(theatre) || me.PlanetaryDone || _sim.IsOver || me.Defeated;
+    }
 
     public override void _UnhandledInput(InputEvent e)
     {
@@ -210,7 +212,6 @@ public sealed partial class MatchScene
 
     private void ProcessTheatres(double delta)
     {
-        _everHeld |= _sim.Players[LocalPlayer].EnteredTheatres;
         // The picture is taken one frame after the request, once a frame has been drawn without the HUD.
         if (_switchPending >= 0 && Engine.GetProcessFrames() > _switchAskedFrame)
         {
