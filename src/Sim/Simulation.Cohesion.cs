@@ -68,7 +68,7 @@ public sealed partial class Simulation
         var target = RandomBuilding(p.Index, b => !b.IsOnStrike(Tick));
         if (target == null) return;
         target.StrikeUntilTick = Tick + rules.StrikeTicks;
-        _events.Add(new SimEvent(SimEventType.Strike, target.Id, p.Index, Tick));
+        Emit(SimEventType.Strike, target, p.Index);
     }
 
     /// <summary>A uniformly random completed building of the player matching the filter, drawn from the simulation RNG.</summary>

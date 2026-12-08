@@ -28,7 +28,9 @@ public sealed record MatchSetup
     /// <summary>Age of the first map (contemporary Earth).</summary>
     public const int FirstAge = 1;
     /// <summary>Highest <see cref="MaxAge"/> the game can play today; raised when the next age's map exists.</summary>
-    public const int MaxSupportedAge = 1;
+    public const int MaxSupportedAge = 2;
+    /// <summary>Players of a match beyond age 1: the orbit map has two starts (plan-technique-age2.md, section 3.1).</summary>
+    public const int MaxPlayersBeyondFirstAge = 2;
 
     public ulong Seed { get; init; } = 1;
     public int MapSize { get; init; } = MapSizes.Small;
@@ -38,7 +40,7 @@ public sealed record MatchSetup
     public bool PlanetaryVictory { get; init; } = true;
     /// <summary>
     /// Last age the match can reach. While it is 1, completing the Planetary project wins the match;
-    /// above, it will open the next age's map instead (plan-technique-age2.md, section 3.8).
+    /// above, it opens the orbit instead (plan-technique-age2.md, section 3.8).
     /// </summary>
     public int MaxAge { get; init; } = FirstAge;
     /// <summary>One entry per player, in player index order. Players sharing a team number are allies.</summary>
@@ -55,6 +57,12 @@ public sealed record MatchSetup
             throw new ArgumentException($"Map size {MapSize} out of range for {Players.Count} players ({MapSizes.MinFor(Players.Count)} to {MapSizes.Huge}).");
         if (MaxAge < FirstAge || MaxAge > MaxSupportedAge)
             throw new ArgumentException($"Max age {MaxAge} not supported ({FirstAge} to {MaxSupportedAge}).");
+        if (MaxAge > FirstAge && Players.Count > MaxPlayersBeyondFirstAge)
+            throw new ArgumentException($"{Players.Count} players: a match beyond age {FirstAge} takes {MaxPlayersBeyondFirstAge} at most.");
+        if (ScenarioCatalog.Find(Scenario) is { } scenario && scenario.MinAge > MaxAge)
+            throw new ArgumentException($"Starting point {Scenario} needs a max age of {scenario.MinAge} at least.");
+        if (ScenarioCatalog.Find(Scenario) is { OrbitOpen: true } && !PlanetaryVictory)
+            throw new ArgumentException($"Starting point {Scenario} opens the orbit through the Planetary project, which is off.");
         foreach (var p in Players)
             if (p.Team < 0 || p.Team >= MaxPlayers) throw new ArgumentException($"Team {p.Team} out of range (0 to {MaxPlayers - 1}).");
         int firstTeam = Players[0].Team;

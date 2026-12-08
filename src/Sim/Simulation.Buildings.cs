@@ -23,7 +23,7 @@ public sealed partial class Simulation
             if (def.CreditsPerSecond > 0)
             {
                 // The HQ base tax is not business income: business bonuses do not apply to it.
-                var income = Fix.Ratio(def.CreditsPerSecond, TicksPerSecond) * player.EnergyRatio;
+                var income = Fix.Ratio(def.CreditsPerSecond, TicksPerSecond) * player.EconomyIn(b.Theatre).EnergyRatio;
                 player.Credits += def.IsHeadquarters ? income : player.Scale(Stat.BusinessIncome, income);
             }
 
@@ -36,19 +36,27 @@ public sealed partial class Simulation
     {
         var unit = Content.Units[b.ProductionQueue[0]];
         var total = Fix.FromInt(unit.TrainTicks);
-        if (b.ProductionProgress < total) b.ProductionProgress += player.Scale(Stat.UnitProductionSpeed, player.EnergyRatio) * MilitaryPercent(player, unit) / 100;
+        var grid = player.Economies[b.Theatre];
+        if (b.ProductionProgress < total) b.ProductionProgress += player.Scale(Stat.UnitProductionSpeed, grid.EnergyRatio) * MilitaryPercent(player, unit) / 100;
         if (b.ProductionProgress < total) return;
 
-        if (player.PopUsed + unit.Pop > player.PopCap)
+        if (unit.Delivers != Delivery.None)
         {
-            if (Tick % TicksPerSecond == 0) _events.Add(new SimEvent(SimEventType.PopulationCapped, b.Id, b.Owner, Tick));
+            b.ProductionItems.RemoveAt(0);
+            b.ProductionProgress = Fix.Zero;
+            Deliver(b, player, unit);
+            return;
+        }
+        if (grid.PopUsed + unit.Pop > grid.PopCap)
+        {
+            if (Tick % TicksPerSecond == 0) Emit(SimEventType.PopulationCapped, b, b.Owner);
             return; // stalls until a house is built
         }
         b.ProductionItems.RemoveAt(0);
         b.ProductionProgress = Fix.Zero;
         var spawned = SpawnUnitNear(unit.Index, b.Owner, b, b.RallyPoint);
-        player.PopUsed += unit.Pop;
-        _events.Add(new SimEvent(SimEventType.UnitTrained, spawned.Id, b.Owner, Tick));
+        grid.PopUsed += unit.Pop;
+        Emit(SimEventType.UnitTrained, spawned, b.Owner);
 
         if (b.RallyPoint is { } rally)
         {

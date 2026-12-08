@@ -11,7 +11,7 @@ namespace Kardashev.Sim.Tests;
 public class ScenarioTests
 {
     private static Simulation Start(string scenario, ulong seed = 7, GameContent? content = null) =>
-        Simulation.Create(new MatchSetup { Seed = seed, Scenario = scenario }, content);
+        Simulation.Create(new MatchSetup { Seed = seed, Scenario = scenario, MaxAge = ScenarioCatalog.Get(scenario).MinAge }, content);
 
     private static int Count(Simulation sim, int player, string key) =>
         sim.Entities.Count(e => e.Alive && e.Owner == player &&

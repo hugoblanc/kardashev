@@ -29,6 +29,10 @@ public sealed record ScenarioDef
     public int Launches { get; init; }
     /// <summary>The Planetary project is running at the spaceport since tick 0.</summary>
     public bool PlanetaryStarted { get; init; }
+    /// <summary>The Planetary project is done and the orbit open to every player, each with its Dock and Cargos.</summary>
+    public bool OrbitOpen { get; init; }
+    /// <summary>Lowest <see cref="MatchSetup.MaxAge"/> this starting point can be played with.</summary>
+    public int MinAge { get; init; } = MatchSetup.FirstAge;
 }
 
 public readonly record struct ArmyGroup(string Unit, int Count);
@@ -78,7 +82,15 @@ public static class ScenarioCatalog
         GeniusHosted = true, Launches = 3, PlanetaryStarted = true,
     };
 
-    public static IReadOnlyList<ScenarioDef> All { get; } = [Debut, Eco, Military, Space, EndOfAge1];
+    /// <summary>The start of every age 2 test and capture: no twenty minutes of age 1 before the orbit opens.</summary>
+    public static readonly ScenarioDef Orbit = EndOfAge1 with
+    {
+        Key = "orbite", Name = "Orbite", Description = "Projet planétaire achevé chez chacun : orbite ouverte, Dock orbital et deux Cargos. Âge maximal 2 au moins.",
+        Stock = new(1000, 2000, 1500),
+        PlanetaryStarted = false, OrbitOpen = true, MinAge = 2,
+    };
+
+    public static IReadOnlyList<ScenarioDef> All { get; } = [Debut, Eco, Military, Space, EndOfAge1, Orbit];
 
     public static ScenarioDef? Find(string key)
     {

@@ -12,15 +12,20 @@ namespace Kardashev.Net.Diagnostics;
 /// </summary>
 public static class StateDump
 {
+    /// <summary>Population and power of each map, in the order of the match's maps.</summary>
+    private static string Grids(Simulation sim, Kardashev.Sim.Entities.PlayerState p) =>
+        string.Join(" ", Enumerable.Range(0, sim.Theatres.Count).Select(t => (t, g: p.EconomyIn(t)))
+            .Select(m => $"map{m.t}:pop={m.g.PopUsed}/{m.g.PopCap} energy={m.g.EnergyProduced}/{m.g.EnergyConsumed}"));
+
     public static string Write(Simulation sim)
     {
         var sb = new StringBuilder();
         Line(sb, $"tick={sim.Tick} hash={sim.ComputeHash():x16} climate={sim.ClimateNanoDeg} tier={sim.ClimateTier} over={sim.IsOver} winner={sim.WinningTeam} victory={sim.Victory} maxAge={sim.Setup.MaxAge}");
         foreach (var p in sim.Players)
             Line(sb, $"player {p.Index} {p.Nation} team={p.Team} food={p.Food.Raw} materials={p.Materials.Raw} credits={p.Credits.Raw} " +
-                     $"cohesion={p.Cohesion.Raw}/{p.CohesionTarget.Raw} riots={p.Rioting} pop={p.PopUsed}/{p.PopCap} energy={p.EnergyProduced}/{p.EnergyConsumed} defeated={p.Defeated} " +
+                     $"cohesion={p.Cohesion.Raw}/{p.CohesionTarget.Raw} riots={p.Rioting} {Grids(sim, p)} defeated={p.Defeated} " +
                      $"genius={p.GeniusGauge.Raw}:{p.GeniusHosted}@{p.GeniusHostedTick} launches={p.Launches} emitted={p.EmittedNanoDeg} " +
-                     $"planetary={p.PlanetaryPath}:{p.PlanetarySpaceportId}:{p.PlanetaryTicksDone} gathered={p.TotalGathered.Raw} lost={p.UnitsLost} killed={p.UnitsKilled}");
+                     $"planetary={p.PlanetaryPath}:{p.PlanetarySpaceportId}:{p.PlanetaryTicksDone} planetaryDone={p.PlanetaryDone} maps={p.EnteredTheatres} gathered={p.TotalGathered.Raw} lost={p.UnitsLost} killed={p.UnitsKilled}");
         foreach (var e in sim.Entities)
             Line(sb, $"entity #{e.Id} {e.Kind}[{e.DefIndex}] p{e.Owner} theatre={e.Theatre} pos=({e.Position.X.Raw},{e.Position.Y.Raw}) hp={e.Hp} " +
                      $"order={e.Order} target={e.TargetId} targetPos=({e.TargetPos.X.Raw},{e.TargetPos.Y.Raw}) queued={e.OrderQueue.Count} " +

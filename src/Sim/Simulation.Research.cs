@@ -47,7 +47,7 @@ public sealed partial class Simulation
         var tech = Content.Techs[cmd.DefIndex];
         if (ResearchBlocker(cmd.Player, b, tech) != null)
         {
-            _events.Add(new SimEvent(SimEventType.NotEnoughResources, b.Id, cmd.Player, Tick));
+            Emit(SimEventType.NotEnoughResources, b, cmd.Player);
             return;
         }
         var cost = TechCost(cmd.Player, tech);
@@ -73,7 +73,7 @@ public sealed partial class Simulation
     private void UpdateResearch(Entity b, PlayerState player)
     {
         var tech = Content.Techs[b.ResearchQueue[0]];
-        b.ResearchProgress += player.Scale(Stat.ResearchSpeed, player.EnergyRatio);
+        b.ResearchProgress += player.Scale(Stat.ResearchSpeed, player.EconomyIn(b.Theatre).EnergyRatio);
         if (b.ResearchProgress < Fix.FromInt(tech.ResearchTicks)) return;
 
         b.ResearchItems.RemoveAt(0);
@@ -82,11 +82,12 @@ public sealed partial class Simulation
         if (tech.IsLaunch)
         {
             player.Launches++;
-            _events.Add(new SimEvent(SimEventType.SatelliteLaunched, b.Id, player.Index, Tick, player.Launches));
+            Emit(SimEventType.SatelliteLaunched, b, player.Index, player.Launches);
+            PlaceConstellation(player);
             return;
         }
         player.TechTicks[tech.Index] = Tick;
-        _events.Add(new SimEvent(SimEventType.ResearchCompleted, b.Id, player.Index, Tick, tech.Index));
+        Emit(SimEventType.ResearchCompleted, b, player.Index, tech.Index);
     }
 
     public bool HasTech(int player, string techKey) => _players[player].HasTech(Content.Techs.IndexOf(techKey));
