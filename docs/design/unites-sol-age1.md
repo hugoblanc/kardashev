@@ -104,7 +104,7 @@ Les chaînes de contre et de contre-contre que ces unités ouvrent :
 ## 7. Plus tard
 
 - **Spécialités par pays** : une unité propre ou une variante par nation, comme les unités uniques d'Age of Empires, une fois l'équilibre commun stabilisé.
-  Pistes : pour la Chine, une Batterie antiaérienne électrique (coût en MW réduit, dans l'esprit des batteries de Wang Chouanfou) ; pour les États-Unis, un Éclaireur relié aux satellites (vision plus longue après les lancements).
+  Pistes : pour la Chine, une Batterie antiaérienne électrique (coût en MW réduit, la Chine menant la production de batteries) ; pour les États-Unis, un Éclaireur relié aux satellites (vision plus longue après les lancements).
 - **Lance-roquettes** (infanterie antichar, l'« Escouade antichar » du rapport de l'âge 1) : écarté par Hugo le 8 décembre, le Drone et le Blindé couvrent ce rôle pour l'instant.
 - **Unités vertueuse et prédatrice** (police de proximité, milice privée) liées aux améliorations de la Base militaire : écartées pour l'instant, à reprendre avec l'axe éthique.
 - **Réparation des véhicules** par un mécanicien ou par l'Infirmier : si le jeu manque de soutien pour les blindés.

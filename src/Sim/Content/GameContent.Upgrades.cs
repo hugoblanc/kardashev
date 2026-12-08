@@ -130,7 +130,7 @@ public sealed partial class GameContent
     private static void AddBarracksUpgrades(GameContent c)
     {
         Upgrade(c, "barracks", "barracks_vests", "Gilets pare-balles", EthicsTag.Neutral,
-            "Fantassins : -20 % de dégâts subis.",
+            "Infanterie (fantassins, tireurs d'élite, infirmiers) : -20 % de dégâts subis.",
             new(0, 100, 75), 35, [new(Stat.InfantryArmor, 20)]);
         Upgrade(c, "barracks", "barracks_reserve", "Réservistes citoyens", EthicsTag.Virtuous,
             "Près de votre Centre de gouvernement, vos unités font 15 % de dégâts en plus et en subissent 15 % de moins. Cohésion +3.",
@@ -144,14 +144,14 @@ public sealed partial class GameContent
     private static void AddFactoryUpgrades(GameContent c)
     {
         Upgrade(c, "factory", "factory_armor", "Blindage réactif", EthicsTag.Neutral,
-            "Blindés : -20 % de dégâts subis.",
+            "Véhicules (blindés, éclaireurs, batteries antiaériennes) : -20 % de dégâts subis.",
             new(0, 150, 100), 45, [new(Stat.VehicleArmor, 20)]);
         Upgrade(c, "factory", "factory_electric", "Motorisation électrique", EthicsTag.Virtuous,
-            "Blindés -25 % de consommation de MW, Cohésion +2.",
+            "Véhicules -25 % de consommation de MW, Cohésion +2.",
             new(0, 150, 100), 40, [new(Stat.VehicleUpkeep, -25), new(Stat.CohesionTarget, 2)],
             excludes: "factory_defeat");
         Upgrade(c, "factory", "factory_defeat", "Calibrage optimisé", EthicsTag.Predatory,
-            "Le logiciel reconnaît les tests d'homologation : Blindés -40 % de consommation de MW, Cohésion -4.",
+            "Le logiciel reconnaît les tests d'homologation : Véhicules -40 % de consommation de MW, Cohésion -4.",
             new(0, 0, 100), 25, [new(Stat.VehicleUpkeep, -40), new(Stat.CohesionTarget, -4)]);
     }
 }
