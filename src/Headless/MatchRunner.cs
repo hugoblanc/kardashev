@@ -20,10 +20,17 @@ internal sealed class PlayerStats
     public int WorkersAt10 = -1, ArmyPopAt10 = -1;
     /// <summary>Launch second and population of each attack wave (SkirmishBot only).</summary>
     public List<(int Second, int Pop)> Waves = new();
+    /// <summary>Army units trained, and their value (food + materials + credits), by unit key.</summary>
+    public Dictionary<string, int> Trained = new(), TrainedValue = new();
+    public int Techs, DecreeChanges, Launches;
+    /// <summary>Second the genius arrived and the Planetary project first started (-1 = never).</summary>
+    public int GeniusSecond = -1, PlanetarySecond = -1;
+    /// <summary>Times the player's Planetary project was cancelled (spaceport destroyed).</summary>
+    public int PlanetaryCancelled;
 }
 
 internal sealed record MatchResult(ulong Seed, int WinningTeam, int Ticks, ulong Hash, PlayerStats[] Players,
-                                   double AvgTickMs, double WorstTickMs, long SlowTicks, int PeakEntities);
+                                   double AvgTickMs, double WorstTickMs, long SlowTicks, int PeakEntities, VictoryKind Victory);
 
 /// <summary>Runs one bot match to the end (or the time limit), collecting balance milestones.</summary>
 internal static class MatchRunner
@@ -31,21 +38,30 @@ internal static class MatchRunner
     /// <summary>"level" or "level:profile", e.g. "hard" or "normal:virtuous" (basic, easy, normal, hard; balanced, virtuous, predator).</summary>
     public static IBot CreateBot(string spec, int player, ulong seed)
     {
+        // "normal-housing_raise-mine_tailings": the bot never researches the technologies after the dashes.
+        var banned = spec.Split('-');
+        spec = banned[0];
         var parts = spec.Split(':');
         var level = Enum.Parse<BotLevel>(parts[0], ignoreCase: true);
         var profile = parts.Length > 1 ? Enum.Parse<BotProfile>(parts[1], ignoreCase: true) : BotProfile.Balanced;
-        return BotFactory.CreateBot(level, player, profile, seed);
+        var bot = BotFactory.CreateBot(level, player, profile, seed);
+        return banned.Length > 1 && bot is SkirmishBot sb
+            ? new SkirmishBot(player, sb.Profile.Level, seed, profile) { ForbiddenTechs = banned[1..] }
+            : bot;
     }
 
     /// <summary>Nations by seat. Nations have different bonuses: use one nation for all seats to measure the bots alone.</summary>
     public static string[] Nations = ["usa", "china", "india", "eu"];
+
+    /// <summary>Starting point of every match (--scenario), see ScenarioCatalog.</summary>
+    public static string Scenario = Kardashev.Sim.Scenarios.ScenarioCatalog.Default;
 
     public static MatchResult Run(ulong seed, int minutes, int size, string[] botSpecs, Action<Simulation, IBot[]>? perMinute = null)
     {
         var players = new List<PlayerSetup>();
         var nations = Nations;
         for (int p = 0; p < botSpecs.Length; p++) players.Add(new PlayerSetup(nations[p % nations.Length], p));
-        return Run(new MatchSetup { Seed = seed, MapSize = size, Players = players }, minutes, botSpecs, perMinute);
+        return Run(new MatchSetup { Seed = seed, MapSize = size, Players = players, Scenario = Scenario }, minutes, botSpecs, perMinute);
     }
 
     /// <summary>Any setup (teams, map type): one bot per player, in player order.</summary>
@@ -87,7 +103,7 @@ internal static class MatchRunner
         }
         double toMs = 1000.0 / Stopwatch.Frequency;
         return new MatchResult(seed, sim.WinningTeam, sim.Tick, sim.ComputeHash(), stats,
-            total * toMs / Math.Max(1, sim.Tick), worst * toMs, slow, peakEntities);
+            total * toMs / Math.Max(1, sim.Tick), worst * toMs, slow, peakEntities, sim.Victory);
     }
 
     private static void Observe(Simulation sim, PlayerStats[] stats)
@@ -95,6 +111,7 @@ internal static class MatchRunner
         int second = sim.Tick / Simulation.TicksPerSecond;
         foreach (var ev in sim.Events)
         {
+            ObserveSystems(sim, stats, ev, second);
             if (ev.Type != SimEventType.Attack) continue;
             var attacker = sim.Get(ev.A);
             var target = sim.Get(ev.B);
@@ -125,6 +142,31 @@ internal static class MatchRunner
         }
     }
 
+    private static void ObserveSystems(Simulation sim, PlayerStats[] stats, SimEvent ev, int second)
+    {
+        if (ev.Type == SimEventType.UnitTrained)
+        {
+            if (sim.Get(ev.A) is not { } unit || unit.Owner < 0 || unit.Owner >= stats.Length) return;
+            var def = sim.UnitDef(unit);
+            if (def.CanGather) return;
+            var s = stats[unit.Owner];
+            s.Trained[def.Key] = s.Trained.GetValueOrDefault(def.Key) + 1;
+            s.TrainedValue[def.Key] = s.TrainedValue.GetValueOrDefault(def.Key) + def.Cost.Food + def.Cost.Materials + def.Cost.Credits;
+            return;
+        }
+        if (ev.B < 0 || ev.B >= stats.Length) return;
+        var p = stats[ev.B];
+        switch (ev.Type)
+        {
+            case SimEventType.ResearchCompleted: p.Techs++; break;
+            case SimEventType.DecreeChanged: p.DecreeChanges++; break;
+            case SimEventType.SatelliteLaunched: p.Launches++; break;
+            case SimEventType.GeniusArrived: p.GeniusSecond = second; break;
+            case SimEventType.PlanetaryProjectStarted: if (p.PlanetarySecond < 0) p.PlanetarySecond = second; break;
+            case SimEventType.PlanetaryProjectCancelled: p.PlanetaryCancelled++; break;
+        }
+    }
+
     public static void PrintStatus(Simulation sim, IBot[] bots)
     {
         Console.WriteLine($"-- t={sim.Tick / Simulation.TicksPerSecond / 60}m climate=+{sim.ClimateDeg}°C");
@@ -141,6 +183,12 @@ internal static class MatchRunner
             Console.WriteLine($"   p{p.Index} {p.Nation,-6} F={p.Food.ToIntFloor(),5} M={p.Materials.ToIntFloor(),5} C={p.Credits.ToIntFloor(),5} " +
                               $"pop={p.PopUsed}/{p.PopCap} MW={p.EnergyProduced}/{p.EnergyConsumed} workers={workers} army={army} bld={blds} " +
                               $"kills={p.UnitsKilled} lost={p.UnitsLost}{phase}{(p.Defeated ? " DEFEATED" : "")}");
+            if (bots[p.Index] is not SkirmishBot bot) continue;
+            string decrees = string.Join(",", sim.Content.Decrees.All.Select(d => p.DecreeOption(d.Index)));
+            string techs = string.Join(",", sim.Content.Techs.All.Where(t => p.HasTech(t.Index)).Select(t => t.Key));
+            Console.WriteLine($"      cohésion {p.Cohesion.ToIntFloor()}/{p.CohesionTarget.ToIntFloor()} décrets {decrees} génie {p.GeniusGauge.ToIntFloor()}{(p.GeniusHosted ? "+" : "")} " +
+                              $"lancements {p.Launches} projet {(p.PlanetaryActive ? sim.PlanetaryProgressPercent(p.Index) + "%" : sim.PlanetaryBlocker(p.Index) ?? "prêt")} " +
+                              $"plan {bot.PlanetaryStatus} technos {techs}");
         }
     }
 

@@ -49,6 +49,20 @@ public sealed record DifficultyProfile
     /// </summary>
     public int CounterAttackMinute { get; init; } = -1;
 
+    // Age 1 systems (see SystemsModule and PlanetaryPlan) ------------------------------------------
+    /// <summary>Minute from which the bot sets decrees and researches technologies.</summary>
+    public required int SystemsFromMinute { get; init; }
+    /// <summary>Seconds between two reviews of the decrees.</summary>
+    public required int SystemsReviewSeconds { get; init; }
+    /// <summary>A technology is bought when it pays back its cost within this many minutes.</summary>
+    public required double ResearchHorizonMinutes { get; init; }
+    /// <summary>Minute from which the bot builds its spaceport, researches the required technology and launches satellites.</summary>
+    public required int PlanetaryPrepMinute { get; init; }
+    /// <summary>Minute from which the bot may commit to the Planetary victory (-1 = never).</summary>
+    public required int PlanetaryCommitMinute { get; init; }
+    /// <summary>Commit only when the Planetary victory looks faster than a conquest (otherwise commit at the minute).</summary>
+    public required bool PlanetaryRace { get; init; }
+
     public static DifficultyProfile For(BotDifficulty level) => level switch
     {
         BotDifficulty.Easy => new DifficultyProfile
@@ -58,6 +72,8 @@ public sealed record DifficultyProfile
             CounterStrength = 0, CompositionRefreshSeconds = 120, FirstAttackMinute = 12,
             AttackValueBase = 1200, AttackValuePerMinute = 40, AttackAdvantage = 0, RetreatRatio = 0, HouseMargin = 2,
             Regroup = false, FocusFire = false, WoundedRetreat = false, Harass = false, BuildMines = false, RecallToDefend = false,
+            SystemsFromMinute = 6, SystemsReviewSeconds = 120, ResearchHorizonMinutes = 6,
+            PlanetaryPrepMinute = 18, PlanetaryCommitMinute = 24, PlanetaryRace = false,
         },
         BotDifficulty.Normal => new DifficultyProfile
         {
@@ -66,6 +82,8 @@ public sealed record DifficultyProfile
             CounterStrength = 0.6, CompositionRefreshSeconds = 45, FirstAttackMinute = 13,
             AttackValueBase = 1500, AttackValuePerMinute = 80, AttackAdvantage = 1.1, RetreatRatio = 0.55, HouseMargin = 4,
             Regroup = true, FocusFire = false, WoundedRetreat = false, Harass = false, BuildMines = true, RecallToDefend = true,
+            SystemsFromMinute = 3, SystemsReviewSeconds = 30, ResearchHorizonMinutes = 9,
+            PlanetaryPrepMinute = 13, PlanetaryCommitMinute = 18, PlanetaryRace = true,
         },
         _ => new DifficultyProfile
         {
@@ -74,6 +92,8 @@ public sealed record DifficultyProfile
             CounterStrength = 1.2, CompositionRefreshSeconds = 10, FirstAttackMinute = 11,
             AttackValueBase = 1400, AttackValuePerMinute = 90, AttackAdvantage = 1.25, RetreatRatio = 0.75, HouseMargin = 6,
             Regroup = true, FocusFire = true, WoundedRetreat = true, Harass = true, BuildMines = true, RecallToDefend = true,
+            SystemsFromMinute = 2, SystemsReviewSeconds = 10, ResearchHorizonMinutes = 12,
+            PlanetaryPrepMinute = 12, PlanetaryCommitMinute = 16, PlanetaryRace = true,
         },
     };
 }

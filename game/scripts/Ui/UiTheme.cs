@@ -105,4 +105,7 @@ public static class UiTheme
         if (bold) l.AddThemeFontOverride("font", Bold);
         return l;
     }
+
+    /// <summary>A dim word for the cost line of a <see cref="CommandButton"/> that costs nothing: says what the button acts on.</summary>
+    public static string Caption(string text) => $"[color=#{TextDim.ToHtml(false)}]{text}[/color]";
 }

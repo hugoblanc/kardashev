@@ -44,7 +44,10 @@ public sealed partial class PlayerState
     internal int[] TechTicks = [];
     internal int[] DecreeOptions = [];
     internal int[] DecreeTicks = [];
-    internal readonly int[] ModifierTotals = new int[System.Enum.GetValues<Stat>().Length];
+    internal static readonly int StatCount = System.Enum.GetValues<Stat>().Length;
+    internal readonly int[] ModifierTotals = new int[StatCount];
+    /// <summary>Modifiers scoped to a building type, at [building index * StatCount + stat].</summary>
+    internal int[] BuildingTotals = [];
 
     internal void InitSystems(GameContent content)
     {
@@ -52,6 +55,7 @@ public sealed partial class PlayerState
         System.Array.Fill(TechTicks, NotResearched);
         DecreeOptions = new int[content.Decrees.Count];
         DecreeTicks = new int[content.Decrees.Count];
+        BuildingTotals = new int[content.Buildings.Count * StatCount];
         System.Array.Fill(DecreeTicks, NeverChanged);
         Cohesion = Fix.FromInt(content.Rules.CohesionBase);
         CohesionTarget = Cohesion;
@@ -66,6 +70,8 @@ public sealed partial class PlayerState
 
     /// <summary>Sum of the active modifiers of a stat (see <see cref="Stat"/> for the unit).</summary>
     public int Modifier(Stat stat) => ModifierTotals[(int)stat];
+    /// <summary>Sum of the active modifiers of a stat scoped to one building type.</summary>
+    public int BuildingModifier(int buildingIndex, Stat stat) => BuildingTotals[buildingIndex * StatCount + (int)stat];
     internal int Percent(Stat stat) => System.Math.Max(0, 100 + ModifierTotals[(int)stat]);
     internal Fix Scale(Stat stat, Fix value) => value * Percent(stat) / 100;
     internal int Scale(Stat stat, int value) => value * Percent(stat) / 100;

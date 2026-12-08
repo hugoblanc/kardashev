@@ -36,9 +36,12 @@ public sealed partial class Main : Node
         "--profiles A,B           posture éthique des bots, joueur puis adversaire (balanced, virtuous, predator)\n" +
         "--endcheck DOSSIER       partie automatique accélérée jusqu'à la fin (abandon de l'IA à 18 min) :\n" +
         "                         capture l'alerte et le détail du climat, chaque onglet de l'écran de fin et la carte\n" +
+        "--scenario NOM           point de départ : debut, eco, militaire, spatial, fin-age1 (voir ScenarioCatalog)\n" +
+        "--load FICHIER|rapide    reprend une partie sauvegardée (rapide = la sauvegarde F5)\n" +
         "--rich                   les deux joueurs démarrent avec 20 000 de chaque ressource (tests ; implicite avec --selftest, qui retire aussi l'IA adverse)\n" +
         "--gallery CLÉ|all|lineup planche de modèles 3D (avec --screenshot : horloge fixe, image reproductible)\n" +
-        "--anim                   ... chaque pose du modèle à quatre instants de son cycle";
+        "--anim                   ... chaque pose du modèle à quatre instants de son cycle\n" +
+        Prototypes.Space.SpaceProto.Usage;
 
     private readonly Dictionary<string, string> _args = new();
     private Node? _current;
@@ -62,12 +65,15 @@ public sealed partial class Main : Node
             Settings.GameSettings.ApplyDisplay(GetWindow());
         }
         Settings.GameSettings.Apply();
+        AddChild(new Audio.AudioManager { Name = "Audio" });
         _screenshot = _args.GetValueOrDefault("screenshot");
         if (_args.TryGetValue("frames", out var f)) _shotFrames = int.Parse(f);
         if (_args.TryGetValue("sim-seconds", out var s)) _shotSimSeconds = double.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
         if (_screenshot != null && _shotFrames < 0 && _shotSimSeconds < 0) _shotFrames = 120;
 
-        if (_args.TryGetValue("gallery", out var gallery)) ShowGallery(gallery);
+        if (_args.TryGetValue("proto", out var proto)) ShowProto(proto);
+        else if (_args.TryGetValue("gallery", out var gallery)) ShowGallery(gallery);
+        else if (_args.TryGetValue("load", out var load)) LoadSave(load == "rapide" || load == "true" ? QuickSave.QuickPath : load);
         else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck") || _args.ContainsKey("teamcheck"))
             StartMatch(OptionsFromArgs());
         else ShowMenu();
@@ -102,6 +108,7 @@ public sealed partial class Main : Node
         menu.StartMatch += StartMatch;
         AddChild(menu);
         _current = menu;
+        Audio.AudioManager.Instance?.Music.PlayMenu();
     }
 
     public override void _ExitTree() => Render.Models.GlbModel.ReleaseTemplates();
@@ -111,6 +118,17 @@ public sealed partial class Main : Node
         GetWindow().Title = $"Kardashev - galerie {what}";
         var gallery = new Render.Gallery.ModelGallery(what == "true" ? "all" : what, _args.ContainsKey("anim"), _screenshot != null) { Name = "Gallery" };
         Swap(gallery);
+    }
+
+    private void ShowProto(string which)
+    {
+        GetWindow().Title = $"Kardashev - maquette {which}";
+        if (Prototypes.Space.SpaceProto.Create(which, _args) is { } proto) Swap(proto);
+        else
+        {
+            GD.PushError($"--proto {which} inconnu (space-board)");
+            ShowMenu();
+        }
     }
 
     private static Kardashev.Bots.BotLevel ParseLevel(string s)
@@ -179,9 +197,11 @@ public sealed partial class Main : Node
             FoeResignsAt = _args.TryGetValue("foe-resigns-at", out var r) ? double.Parse(r, System.Globalization.CultureInfo.InvariantCulture) : endcheck ? 18 * 60 : -1,
             Rich = _args.ContainsKey("rich") || _args.ContainsKey("selftest"),
             PassiveFoe = _args.ContainsKey("selftest"),
+            Scenario = _args.ContainsKey("scenario") ? ScenarioArg() : chosen.Scenario,
         });
         Swap(match);
         match.Exit += () => CallDeferred(MethodName.ShowMenu);
+        match.LoadRequested += LoadQuickSaveLater;
         if (_args.TryGetValue("zoom", out var z)) match.Camera.SetZoom(float.Parse(z, System.Globalization.CultureInfo.InvariantCulture));
         if (endcheck) match.AddChild(new EndScreenCheck(match, endDir == "true" ? "endcheck" : endDir!));
         if (teamcheck) match.AddChild(new TeamCheck(match, teamDir == "true" ? "teamcheck" : teamDir!));

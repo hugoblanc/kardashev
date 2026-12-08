@@ -5,6 +5,7 @@ using Kardashev.Sim.Content;
 using Kardashev.Sim.Core;
 using Kardashev.Sim.Entities;
 using Kardashev.Sim.Math;
+using Kardashev.Sim.Scenarios;
 using Kardashev.Sim.World;
 
 namespace Kardashev.Sim;
@@ -58,6 +59,7 @@ public sealed partial class Simulation
     {
         setup.Validate();
         content ??= GameContent.CreateDefault();
+        var scenario = ScenarioCatalog.Get(setup.Scenario);
         var rng = new DetRandom(setup.Seed);
         var gen = MapGenerator.Generate(setup, rng);
         var sim = new Simulation(content, setup, gen.Map, rng);
@@ -83,6 +85,7 @@ public sealed partial class Simulation
                 sim.SpawnUnitNear(worker.Index, p, hq);
         }
         sim.RecomputePlayerStats();
+        sim.ApplyScenario(scenario);
         return sim;
     }
 
@@ -131,6 +134,7 @@ public sealed partial class Simulation
     public void Step(IReadOnlyList<Command> commands)
     {
         Events.Clear();
+        AnnounceScenario();
         if (IsOver) { Tick++; return; }
 
         foreach (var cmd in commands) ApplyCommand(cmd);
@@ -269,7 +273,7 @@ public sealed partial class Simulation
             else if (e.Kind == EntityKind.Building && e.IsComplete)
             {
                 var d = BuildingDef(e);
-                p.PopCap += d.PopProvided;
+                p.PopCap += BuildingPop(p.Index, d);
                 AddBuildingEnergy(p, e, d);
                 if (d.IsHeadquarters) p.Home ??= e.Position;
             }

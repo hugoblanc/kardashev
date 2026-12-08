@@ -116,16 +116,17 @@ La Fusion compacte est la porte de sortie du joueur prédateur : très chère, e
 
 | Pays | Figure réelle d'inspiration | Nom en jeu | Condition qui accélère | Coût d'accueil | Effet en jeu |
 | --- | --- | --- | --- | --- | --- |
-| USA | Elon Musk (fusées réutilisables, satellites) | **Elian Rusk** | Avoir un Centre spatial | 300 Cr | Débloque la **Méga-constellation** : 3 lancements (200 Mat + 200 Cr chacun) qui révèlent toute la carte et donnent +2 Cr/s, et comptent pour le passage au type I. Trait « Ego » : -5 Cohésion à l'arrivée. |
-| Chine | Wang Chuanfu (BYD, batteries et véhicules électriques) | **Wang Voltai** | 3 Parcs renouvelables | 250 Cr | Batteries de réseau gratuites, véhicules -20% de consommation de MW, Parcs -15% de coût |
-| France | Bernard Bigot et le projet ITER (fusion) | **Bernadette Tokamak** | Avoir recherché IA générale de recherche | 300 Cr | Fusion compacte -40% de coût et de durée |
+| USA | Elon Musk (fusées réutilisables, satellites) | **Etton Musk** | Avoir un Centre spatial | 300 Cr | Débloque la **Méga-constellation** : 3 lancements (200 Mat + 200 Cr chacun) qui révèlent toute la carte et donnent +2 Cr/s, et comptent pour le passage au type I. Trait « Ego » : -5 Cohésion à l'arrivée. |
+| Chine | Wang Chuanfu (BYD, batteries et véhicules électriques) | **Wang Chouanfou** | 3 Parcs renouvelables | 250 Cr | Batteries de réseau gratuites, véhicules -20% de consommation de MW, Parcs -15% de coût |
+| France | Bernard Bigot et le projet ITER (fusion) | **Bernhard Bigaut** | Avoir recherché IA générale de recherche | 300 Cr | Fusion compacte -40% de coût et de durée |
 | Inde | Vandana Shiva (agroécologie, semences paysannes) | **Vandana Seva** | Agroécologie recherchée | 200 Nou | Fermes en mode agroécologique +30%, +10 Cohésion |
-| Brésil | Marina Silva (protection de l'Amazonie) | **Marina Selva** | Aucune forêt détruite depuis 5 min | 200 Cr | Les forêts protégées absorbent du CO2 (-0.02 °C par minute) et donnent +1 Cr/s chacune (écotourisme, bioéconomie) |
-| Royaume-Uni | Demis Hassabis (DeepMind, AlphaFold) | **Demetrios Habib** | 2 Universités | 300 Cr | Une technologie au choix terminée immédiatement toutes les 5 min |
-| Kenya | Wangari Maathai (Green Belt Movement, reboisement) | **Wanjiru Mathenge** | Cohésion ≥ 70 | 150 Nou | Les Ouvriers peuvent planter des forêts (30 s, 20 Nou), chaque forêt -0.01 °C par minute et regagne de la Cohésion |
-| Japon | Shinya Yamanaka (cellules souches, médecine régénératrice) | **Shin Yamato** | Population ≥ 80 | 250 Cr | Les unités blessées régénèrent 1 PV/s hors combat, +10% de population max |
+| Brésil | Marina Silva (protection de l'Amazonie) | **Marina Selvah** | Aucune forêt détruite depuis 5 min | 200 Cr | Les forêts protégées absorbent du CO2 (-0.02 °C par minute) et donnent +1 Cr/s chacune (écotourisme, bioéconomie) |
+| Royaume-Uni | Demis Hassabis (DeepMind, AlphaFold) | **Demys Hassabiz** | 2 Universités | 300 Cr | Une technologie au choix terminée immédiatement toutes les 5 min |
+| Kenya | Wangari Maathai (Green Belt Movement, reboisement) | **Wangarie Maathay** | Cohésion ≥ 70 | 150 Nou | Les Ouvriers peuvent planter des forêts (30 s, 20 Nou), chaque forêt -0.01 °C par minute et regagne de la Cohésion |
+| Japon | Shinya Yamanaka (cellules souches, médecine régénératrice) | **Shinia Yamanaga** | Population ≥ 80 | 250 Cr | Les unités blessées régénèrent 1 PV/s hors combat, +10% de population max |
 
-Les noms sont fictifs et transparents à dessein (clin d'œil, pas usurpation) : à faire valider pour le risque juridique et d'image, surtout pour les personnes vivantes.
+Règle d'Hugo (2026-12-07) : le vrai nom légèrement déformé, deux ou trois lettres changées, reconnaissable par tous (table et raisons dans `rapport-noms-parodiques.md`).
+Risque juridique et d'image à faire valider avant toute diffusion, surtout pour les personnes vivantes.
 
 ## 6. Choix éthiques de l'âge
 
@@ -187,7 +188,7 @@ Plus tard, il ouvre l'âge 2 : la carte passe à l'échelle du système solaire 
 
 ### MVP strict (le plus petit ensemble fun)
 
-- **2 pays** : USA (Elian Rusk) et Chine (Wang Voltai), pour un contraste net spatial contre batteries, et une IA qui joue l'autre.
+- **2 pays** : USA (Etton Musk) et Chine (Wang Chouanfou), pour un contraste net spatial contre batteries, et une IA qui joue l'autre.
 - **4 ressources** et **les 2 jauges**, sans cycle jour/nuit ni hydro (solaire et éolien suffisent).
 - **9 bâtiments** : Centre de gouvernement (qui fait aussi office d'Université dans le MVP), Quartier résidentiel, Ferme, Mine, Centrale thermique, Parc renouvelable (un seul type), Base militaire, Complexe industriel, Centre spatial.
 - **5 unités** : Ouvrier, Fantassin, Blindé, Drone, Artillerie, donc le triangle plus le siège.

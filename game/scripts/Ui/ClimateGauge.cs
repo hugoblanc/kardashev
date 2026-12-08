@@ -273,10 +273,11 @@ public sealed partial class ClimateGauge : HBoxContainer
 
     private string? Resilience()
     {
-        foreach (var tech in _sim.Content.Techs.All)
-            if (tech.Modifiers.Any(m => m.Stat == Stat.ClimateFarmResilience && m.Value > 0))
-                return $"{tech.Name} divise ces pertes agricoles par deux";
-        return null;
+        // What this player still has or can get: a rival upgrade it ruled out is not an option any more.
+        var parts = _sim.Content.Techs.All.Where(t => _sim.ExcludedBy(_player, t) == null)
+            .Select(t => (t.Name, Value: t.Modifiers.Where(m => m.Stat == Stat.ClimateFarmResilience).Sum(m => m.Value)))
+            .Where(t => t.Value > 0).Select(t => $"{t.Name} -{t.Value} %").ToList();
+        return parts.Count == 0 ? null : string.Join(", ", parts) + " sur ces pertes";
     }
 
     private string Outlook()

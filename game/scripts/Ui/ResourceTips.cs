@@ -92,7 +92,7 @@ public sealed class ResourceTips
             var d = _sim.BuildingDef(e);
             if (d.CreditsPerSecond <= 0 && d.FuelCentiPerSecond <= 0) continue;
             if (e.IsOnStrike(_sim.Tick)) { striking++; continue; }
-            fuel += d.FuelCentiPerSecond / 100.0;
+            fuel += d.FuelCentiPerSecond / 100.0 * System.Math.Max(0, 100 + _me.Modifier(Stat.FossilFuel)) / 100.0;
             if (d.FuelCentiPerSecond > 0) plants++;
             if (d.CreditsPerSecond <= 0) continue;
             if (d.IsHeadquarters) { hqs++; tax += d.CreditsPerSecond * ratio; }
@@ -120,7 +120,7 @@ public sealed class ResourceTips
     public string Population() =>
         "Population\n" +
         "Habitants actuels / logements disponibles.\n" +
-        $"Chaque Quartier résidentiel loge {_sim.Content.Buildings["housing"].PopProvided} habitants, le Centre de gouvernement {_sim.Content.Buildings["hq"].PopProvided}.\n" +
+        $"Chaque Quartier résidentiel loge {_sim.BuildingPop(_me.Index, _sim.Content.Buildings["housing"])} habitants, le Centre de gouvernement {_sim.Content.Buildings["hq"].PopProvided}.\n" +
         $"Plafond absolu : {_sim.Content.PopulationHardCap}. Une unité ne sort pas si la population est pleine.";
 
     public string Energy() =>

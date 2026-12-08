@@ -41,10 +41,12 @@ public sealed record MatchOptions
     public const int RichStock = 20000;
     /// <summary>Test hook (--selftest): no AI on the other seats, the test drives them with plain commands.</summary>
     public bool PassiveFoe { get; init; }
+    /// <summary>Starting point (--scenario), see Kardashev.Sim.Scenarios.ScenarioCatalog.</summary>
+    public string Scenario { get; init; } = Kardashev.Sim.Scenarios.ScenarioCatalog.Default;
 
     public MatchSetup ToSetup() => new()
     {
-        Seed = Seed, MapSize = MapSize, MapType = MapType, StartingResources = StartingResources, PlanetaryVictory = PlanetaryVictory,
+        Seed = Seed, MapSize = MapSize, MapType = MapType, StartingResources = StartingResources, PlanetaryVictory = PlanetaryVictory, Scenario = Scenario,
         Players = Seats.Select(s => new PlayerSetup(s.Nation, s.Team)).ToList(),
     };
 }
@@ -67,18 +69,21 @@ public sealed partial class MatchScene : Node3D
     private bool _foeResigned;
     private MatchStats _stats = null!;
     private CanvasLayer _ui = null!;
+    private Audio.MatchAudio _audio = null!;
 
-    public void Setup(MatchOptions options)
+    /// <param name="save">A saved match to resume (F9, --load): its commands are replayed up to the saved tick.</param>
+    public void Setup(MatchOptions options, Kardashev.Net.Replays.SaveGame? save = null)
     {
         _options = options;
-        var content = options.Rich ? GameContent.CreateDefault(new Cost(MatchOptions.RichStock, MatchOptions.RichStock, MatchOptions.RichStock)) : null;
-        _sim = Simulation.Create(options.ToSetup(), content);
+        var content = options.Rich ? GameContent.CreateDefault(new Cost(MatchOptions.RichStock, MatchOptions.RichStock, MatchOptions.RichStock)) : GameContent.CreateDefault();
+        _sim = save?.Begin(content) ?? Simulation.Create(options.ToSetup(), content);
         Driver = new MatchDriver(_sim, new LocalCommandChannel()) { Speed = options.Speed };
         for (int p = 0; p < options.Seats.Count; p++)
             if (p != LocalPlayer && !options.PassiveFoe)
                 Driver.AddBot(BotFactory.CreateBot(options.Seats[p].Bot ?? BotLevel.Easy, p, options.FoeProfile, options.Seed));
         if (options.Autoplay) Driver.AddBot(BotFactory.CreateBot(BotLevel.Normal, LocalPlayer, options.HumanBotProfile, options.Seed));
         _stats = new MatchStats(_sim, Driver);
+        StartRecording(content, save);
     }
 
     public override void _Ready()
@@ -110,6 +115,11 @@ public sealed partial class MatchScene : Node3D
         _hud = new Hud { Name = "Hud" };
         layer.AddChild(_hud);
         _hud.Init(_sim, Driver, input, _world, Camera, icons, LocalPlayer);
+
+        _audio = new Audio.MatchAudio { Name = "Audio" };
+        AddChild(_audio);
+        _audio.Init(_sim, Driver, _world, Camera, LocalPlayer, _options.Seed);
+        AddChild(new QuickSave(this) { Name = "QuickSave" });
     }
 
     public override void _Process(double delta)
@@ -125,6 +135,7 @@ public sealed partial class MatchScene : Node3D
         if (_sim.IsOver && EndScreen == null) ShowEndScreen();
         if (Driver.PendingEvents.Count > 0)
         {
+            _audio.HandleEvents(Driver.PendingEvents);
             _world.HandleEvents(Driver.PendingEvents);
             _hud.HandleEvents(Driver.PendingEvents);
             Driver.PendingEvents.Clear();
@@ -182,5 +193,6 @@ public sealed partial class MatchScene : Node3D
     public WorldView World => _world;
     public Hud Hud => _hud;
     public MatchStats Stats => _stats;
+    public Audio.MatchAudio Sound => _audio;
     public EndScreen? EndScreen { get; private set; }
 }

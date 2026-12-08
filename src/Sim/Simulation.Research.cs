@@ -15,8 +15,21 @@ public sealed partial class Simulation
         if (building.Owner != player || building.Kind != EntityKind.Building || !building.IsComplete) return "Bâtiment indisponible";
         if (BuildingDef(building).Key != tech.Building) return "Pas dans ce bâtiment";
         if (!tech.Repeatable && (p.HasTech(tech.Index) || IsQueuedAnywhere(player, tech.Index))) return "Déjà recherchée";
+        if (tech.Requires != null && !p.HasTech(Content.Techs.IndexOf(tech.Requires))) return $"Nécessite {Content.Techs[tech.Requires].Name}";
+        if (ExcludedBy(player, tech) is { } rival) return $"Incompatible avec {rival.Name}";
         if (building.ResearchQueue.Count >= MaxQueue) return "File pleine";
         if (!p.CanAfford(TechCost(player, tech))) return "Ressources insuffisantes";
+        return null;
+    }
+
+    /// <summary>The acquired or queued technology that rules this one out, or null.</summary>
+    public TechDef? ExcludedBy(int player, TechDef tech)
+    {
+        foreach (var other in Content.Techs.All)
+        {
+            bool rivals = other.Key == tech.Excludes || other.Excludes == tech.Key;
+            if (rivals && (_players[player].HasTech(other.Index) || IsQueuedAnywhere(player, other.Index))) return other;
+        }
         return null;
     }
 

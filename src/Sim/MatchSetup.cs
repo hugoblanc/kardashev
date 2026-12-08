@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kardashev.Sim.Scenarios;
 
 namespace Kardashev.Sim;
 
@@ -33,6 +34,8 @@ public sealed record MatchSetup
     public bool PlanetaryVictory { get; init; } = true;
     /// <summary>One entry per player, in player index order. Players sharing a team number are allies.</summary>
     public IReadOnlyList<PlayerSetup> Players { get; init; } = [new("usa", 0), new("china", 1)];
+    /// <summary>Key of the starting point (see <see cref="ScenarioCatalog"/>): "debut" is the normal start.</summary>
+    public string Scenario { get; init; } = ScenarioCatalog.Default;
 
     /// <summary>Throws when the setup cannot make a playable match.</summary>
     public void Validate()

@@ -27,13 +27,29 @@ public enum Stat : byte
     ClimateFarmResilience,
     /// <summary>Units near their own headquarters deal this much more damage and take this much less (max 50).</summary>
     HomeDefense,
+    /// <summary>Materials gathered by workers (forests and ore).</summary>
+    MaterialsGather,
+    /// <summary>Fuel burnt by fossil plants.</summary>
+    FossilFuel,
+    FusionOutput,
+    /// <summary>Training speed of combat units only (not workers).</summary>
+    MilitaryProductionSpeed,
+    /// <summary>Damage taken by infantry is reduced by this percent (max 50).</summary>
+    InfantryArmor,
+    /// <summary>Damage taken by vehicles is reduced by this percent (max 50).</summary>
+    VehicleArmor,
+    /// <summary>Scoped to a building (<see cref="Modifier.Building"/>): MW added to each one's energy balance (+1 = consumes 1 MW less).</summary>
+    BuildingEnergy,
+    /// <summary>Scoped to a building: population capacity added to each one.</summary>
+    BuildingPop,
 }
 
 /// <summary>
 /// Adds <see cref="Value"/> to a stat. With <see cref="PerMinute"/> the value drifts by that amount
 /// each minute since the source became active, capped at <see cref="Cap"/> (soil depletion, social strain).
+/// With <see cref="Building"/> (a building key) it only applies to the buildings of that type.
 /// </summary>
-public readonly record struct Modifier(Stat Stat, int Value, int PerMinute = 0, int Cap = 0);
+public readonly record struct Modifier(Stat Stat, int Value, int PerMinute = 0, int Cap = 0, string? Building = null);
 
 public enum EthicsTag : byte { Neutral, Virtuous, Predatory }
 
@@ -53,6 +69,12 @@ public sealed class TechDef
     /// <summary>A repeatable project (satellite launch) instead of a one-time technology.</summary>
     public bool Repeatable { get; init; }
     public bool IsLaunch { get; init; }
+    /// <summary>A building upgrade (Age of Empires style): bought on the building, it stays on its grid once acquired.</summary>
+    public bool IsUpgrade { get; init; }
+    /// <summary>Technology that must be researched first.</summary>
+    public string? Requires { get; init; }
+    /// <summary>Technology that rules this one out (both ways): a building's virtuous and predatory upgrades exclude each other.</summary>
+    public string? Excludes { get; init; }
 
     public int Index { get; internal set; }
 }

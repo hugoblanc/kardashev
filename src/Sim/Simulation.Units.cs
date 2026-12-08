@@ -152,6 +152,7 @@ public sealed partial class Simulation
         foreach (var b in bonuses) if (b.Against == armor) percent += b.Percent;
         percent += HomeDefenseBonus(attacker);
         percent = percent * (100 - System.Math.Min(50, HomeDefenseBonus(target))) / 100;
+        percent = percent * (100 - UpgradeArmor(target, armor)) / 100;
         int dmg = System.Math.Max(1, baseDamage * percent / 100);
         target.Hp -= dmg;
         attacker.LastAttackTick = Tick;
@@ -165,6 +166,20 @@ public sealed partial class Simulation
             if (attacker.Owner >= 0) _players[attacker.Owner].UnitsKilled += target.Kind == EntityKind.Unit ? 1 : 0;
             if (target.Owner >= 0 && target.Kind == EntityKind.Unit) _players[target.Owner].UnitsLost++;
         }
+    }
+
+    /// <summary>Damage reduction from the armour upgrades of the target's owner, in percent (max 50).</summary>
+    private int UpgradeArmor(Entity target, ArmorClass armor)
+    {
+        if (target.Owner < 0 || target.Kind != EntityKind.Unit) return 0;
+        var p = _players[target.Owner];
+        int reduction = armor switch
+        {
+            ArmorClass.Infantry => p.Modifier(Stat.InfantryArmor),
+            ArmorClass.Vehicle => p.Modifier(Stat.VehicleArmor),
+            _ => 0,
+        };
+        return System.Math.Min(50, System.Math.Max(0, reduction));
     }
 
     private const int CallForHelpTiles = 7;

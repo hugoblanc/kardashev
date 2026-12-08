@@ -1,0 +1,91 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Kardashev.Bots;
+using Kardashev.Net.Replays;
+using Kardashev.Sim.Content;
+
+namespace Kardashev.Client.Game;
+
+/// <summary>
+/// Saving and resuming a solo match. A save is the match's command log (src/Net replays): loading
+/// replays it without rendering, so the state is exact, and the hash check proves it.
+/// </summary>
+public sealed partial class MatchScene
+{
+    /// <summary>F9: the player asks to reload the quick save (Main swaps the match).</summary>
+    public event Action? LoadRequested;
+    public MatchOptions Options => _options;
+    /// <summary>Wall time of the replay when this match was loaded from a save, else zero.</summary>
+    public TimeSpan RestoreTime { get; private set; }
+
+    private ReplayRecorder _recorder = null!;
+
+    private void StartRecording(GameContent content, SaveGame? save)
+    {
+        if (save != null)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            save.CatchUp(_sim, Driver.Bots, (sim, commands) =>
+            {
+                Driver.NoteResigns(commands);
+                _stats.Observe(sim.Events);
+            });
+            RestoreTime = clock.Elapsed;
+        }
+        _recorder = save != null ? new ReplayRecorder(save.Replay) : new ReplayRecorder(_sim.Setup, content);
+        Driver.TickExecuted += _recorder.Record;
+    }
+
+    public void RequestLoad() => LoadRequested?.Invoke();
+
+    /// <summary>The match as it stands, with what the client needs to rebuild it.</summary>
+    public SaveGame CreateSave() => new() { Replay = _recorder.Snapshot(_sim), Options = SaveOptions.From(_options) };
+}
+
+/// <summary>
+/// The client options a save carries. The map (size, type), nations, teams, starting resources,
+/// planetary victory and scenario come from the replay's setup; the save adds who plays each seat.
+/// </summary>
+public static class SaveOptions
+{
+    public static SortedDictionary<string, string> From(MatchOptions o) => new(StringComparer.Ordinal)
+    {
+        // One level per seat, "human" for the local player: "human,Easy,Hard,Normal".
+        ["levels"] = string.Join(",", o.Seats.Select(s => s.Bot?.ToString() ?? "human")),
+        ["speed"] = o.Speed.ToString(CultureInfo.InvariantCulture),
+        ["foe-profile"] = o.FoeProfile.ToString(),
+        ["human-profile"] = o.HumanBotProfile.ToString(),
+        ["autoplay"] = o.Autoplay.ToString(),
+        ["passive-foe"] = o.PassiveFoe.ToString(),
+        ["rich"] = o.Rich.ToString(),
+    };
+
+    public static MatchOptions ToOptions(SaveGame save)
+    {
+        var setup = save.Replay.Setup;
+        var o = save.Options;
+        var levels = o.GetValueOrDefault("levels", "").Split(',');
+        var seats = setup.Players.Select((p, i) => new SeatOptions(p.Nation, p.Team,
+            i == MatchScene.LocalPlayer ? null
+            : Enum.TryParse<BotLevel>(i < levels.Length ? levels[i] : "", out var level) ? level : BotLevel.Easy)).ToList();
+        return new MatchOptions
+        {
+            Seed = setup.Seed,
+            Seats = seats,
+            MapSize = setup.MapSize,
+            MapType = setup.MapType,
+            StartingResources = setup.StartingResources,
+            PlanetaryVictory = setup.PlanetaryVictory,
+            Scenario = setup.Scenario,
+            Speed = double.TryParse(o.GetValueOrDefault("speed"), NumberStyles.Float, CultureInfo.InvariantCulture, out var speed) && speed > 0 ? speed : 1.0,
+            FoeProfile = Enum.TryParse<BotProfile>(o.GetValueOrDefault("foe-profile"), out var foe) ? foe : BotProfile.Balanced,
+            HumanBotProfile = Enum.TryParse<BotProfile>(o.GetValueOrDefault("human-profile"), out var human) ? human : BotProfile.Balanced,
+            Autoplay = o.GetValueOrDefault("autoplay") == bool.TrueString,
+            Director = o.GetValueOrDefault("autoplay") == bool.TrueString,
+            PassiveFoe = o.GetValueOrDefault("passive-foe") == bool.TrueString,
+            Rich = o.GetValueOrDefault("rich") == bool.TrueString,
+        };
+    }
+}

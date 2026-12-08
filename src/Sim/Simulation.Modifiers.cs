@@ -12,6 +12,7 @@ public sealed partial class Simulation
         foreach (var p in _players)
         {
             System.Array.Clear(p.ModifierTotals);
+            System.Array.Clear(p.BuildingTotals);
             AddNationModifiers(p);
             AddTechModifiers(p);
             AddDecreeModifiers(p);
@@ -63,7 +64,11 @@ public sealed partial class Simulation
     {
         int minutes = System.Math.Max(0, Tick - sinceTick) / (60 * TicksPerSecond);
         foreach (var m in modifiers)
-            p.ModifierTotals[(int)m.Stat] += m.Value + Drift(m, minutes);
+        {
+            int value = m.Value + Drift(m, minutes);
+            if (m.Building == null) p.ModifierTotals[(int)m.Stat] += value;
+            else p.BuildingTotals[Content.Buildings.IndexOf(m.Building) * PlayerState.StatCount + (int)m.Stat] += value;
+        }
     }
 
     private static int Drift(Modifier m, int minutes)
@@ -95,16 +100,28 @@ public sealed partial class Simulation
         p.EnergyFossil = 0; p.EnergyRenewable = 0; p.EnergyFusion = 0;
     }
 
+    /// <summary>MW balance of one building of this type, with its upgrades (negative = consumption).</summary>
+    public int BuildingEnergy(int player, BuildingDef d)
+    {
+        int delta = d.EnergyDelta + _players[player].BuildingModifier(d.Index, Stat.BuildingEnergy);
+        // An upgrade cuts a consumer's bill, it never turns it into a power plant.
+        return d.EnergyDelta < 0 ? System.Math.Min(0, delta) : System.Math.Max(0, delta);
+    }
+
+    public int BuildingPop(int player, BuildingDef d) =>
+        d.PopProvided == 0 ? 0 : System.Math.Max(0, d.PopProvided + _players[player].BuildingModifier(d.Index, Stat.BuildingPop));
+
     private void AddBuildingEnergy(PlayerState p, Entity b, BuildingDef d)
     {
-        if (d.EnergyDelta < 0) { p.EnergyConsumed -= d.EnergyDelta; return; }
+        int delta = BuildingEnergy(p.Index, d);
+        if (delta < 0) { p.EnergyConsumed -= delta; return; }
         if (b.IsOnStrike(Tick)) return;
         switch (d.Source)
         {
-            case EnergySource.Fossil: p.EnergyFossil += d.EnergyDelta; break;
-            case EnergySource.Renewable: p.EnergyRenewable += d.EnergyDelta; break;
-            case EnergySource.Fusion: p.EnergyFusion += d.EnergyDelta; break;
-            default: p.EnergyProduced += d.EnergyDelta; break;
+            case EnergySource.Fossil: p.EnergyFossil += delta; break;
+            case EnergySource.Renewable: p.EnergyRenewable += delta; break;
+            case EnergySource.Fusion: p.EnergyFusion += delta; break;
+            default: p.EnergyProduced += delta; break;
         }
     }
 
@@ -116,6 +133,7 @@ public sealed partial class Simulation
     {
         p.EnergyFossil = p.Scale(Stat.FossilOutput, p.EnergyFossil);
         p.EnergyRenewable = p.Scale(Stat.RenewableOutput, p.EnergyRenewable);
+        p.EnergyFusion = p.Scale(Stat.FusionOutput, p.EnergyFusion);
         p.EnergyProduced += p.EnergyFossil + p.EnergyRenewable + p.EnergyFusion;
         p.EnergyConsumed += (unitUpkeepCenti + 99) / 100;
     }

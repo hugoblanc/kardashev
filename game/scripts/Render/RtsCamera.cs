@@ -22,17 +22,27 @@ public sealed partial class RtsCamera : Node3D
     public Vector2 MapSize { get; set; } = new(96, 96);
     /// <summary>Fraction of the camera distance: the bottom HUD hides about a quarter of the screen.</summary>
     public float HudCompensation { get; set; } = 0.09f;
-    /// <summary>Width of the edge-scroll band, as a fraction of the shorter side of the screen.</summary>
-    public const float EdgeFraction = 0.028f;
+    /// <summary>
+    /// Width of the edge-scroll band on the physical screen: the same finger-width on a laptop, a 4K monitor
+    /// or a small window, whatever the resolution and the Retina scale.
+    /// </summary>
+    public const float EdgeMillimetres = 15f;
+    /// <summary>The band never takes more than this share of the shorter side of a small window.</summary>
+    public const float EdgeMaxFraction = 0.1f;
     /// <summary>Speed at the inner border of the band; it climbs to full speed at the very edge.</summary>
     public const float EdgeMinSpeed = 0.3f;
-    /// <summary>Band over buttons, tooltips and the minimap near the edge: they stay usable.</summary>
+    /// <summary>
+    /// Band over buttons, tooltips and the minimap near the edge, in viewport pixels: they stay usable.
+    /// Not in millimetres on purpose: in full screen the pointer stops on the last pixel, which is always inside it.
+    /// </summary>
     public const float EdgeBandOverInterface = 5f;
     /// <summary>Set while the minimap is being dragged: the drag decides where the camera looks.</summary>
     public bool EdgeScrollSuspended { get; set; }
     /// <summary>Last pointer position seen in an input event, in viewport pixels (synthetic events of self-tests included).</summary>
     public Vector2 Pointer { get; private set; } = new(-1, -1);
     private bool _pointerInside = true;
+    /// <summary>No mouse event yet: <see cref="Pointer"/> means nothing, and pinned on the edge it would scroll.</summary>
+    private bool _pointerSeen;
 
     private float _distance = 26f;
     private float _targetDistance = 26f;
@@ -84,12 +94,13 @@ public sealed partial class RtsCamera : Node3D
         {
             Pointer = m.Position;
             _pointerInside = true;
+            _pointerSeen = true;
         }
     }
 
     public override void _Notification(int what)
     {
-        // In a window, leaving it must not keep the map scrolling from the last edge position.
+        // Out of the window, the pointer is read from the screen instead (see OutsidePointer).
         if (what == NotificationWMMouseExit) _pointerInside = false;
         else if (what == NotificationWMMouseEnter) _pointerInside = true;
     }
@@ -106,8 +117,46 @@ public sealed partial class RtsCamera : Node3D
         return new Vector2(Ramp(screen.X - pointer.X, band) - Ramp(pointer.X, band), Ramp(screen.Y - pointer.Y, band) - Ramp(pointer.Y, band));
     }
 
-    /// <summary>Edge-scroll band in viewport pixels (about 25 px on a 1600 x 900 canvas, whatever the window size).</summary>
-    public static float EdgeBand(Vector2 screen) => Mathf.Max(14f, Mathf.Min(screen.X, screen.Y) * EdgeFraction);
+    /// <summary>
+    /// Edge band in viewport pixels for a band of <paramref name="millimetres"/> on the physical screen:
+    /// <paramref name="window"/> is the window size in physical pixels, <paramref name="dpi"/> the screen density.
+    /// </summary>
+    public static float EdgeBand(Vector2 viewport, Vector2 window, float dpi, float millimetres)
+    {
+        float physical = millimetres * dpi / 25.4f;
+        float viewportPerPixel = window.X > 0 ? viewport.X / window.X : 1f;
+        return Mathf.Clamp(physical * viewportPerPixel, 6f, Mathf.Min(viewport.X, viewport.Y) * EdgeMaxFraction);
+    }
+
+    /// <summary>Physical density of the window's screen; 96 dpi times the system scale if the system does not say.</summary>
+    public static float ScreenDpi(int screen)
+    {
+        int dpi = DisplayServer.ScreenGetDpi(screen);
+        return dpi is >= 60 and <= 800 ? dpi : 96f * DisplayServer.ScreenGetScale(screen);
+    }
+
+    private int _dpiScreen = -1;
+    private float _dpi = 96f;
+
+    /// <summary>The density only changes when the window moves to another screen: asked again then only.</summary>
+    private float CurrentDpi()
+    {
+        int screen = DisplayServer.WindowGetCurrentScreen();
+        if (screen != _dpiScreen) (_dpiScreen, _dpi) = (screen, ScreenDpi(screen));
+        return _dpi;
+    }
+
+    /// <summary>
+    /// A pointer that left the window (second monitor, window smaller than the screen) seen from the viewport:
+    /// pinned on the edge it went past, so the map keeps scrolling that way. Null while it is over the window.
+    /// </summary>
+    public static Vector2? OutsidePointer(Vector2 mouse, Vector2 windowPosition, Vector2 windowSize, Vector2 viewport)
+    {
+        if (windowSize.X <= 0 || windowSize.Y <= 0) return null;
+        var local = (mouse - windowPosition) * viewport / windowSize;
+        if (local.X >= 0 && local.Y >= 0 && local.X < viewport.X && local.Y < viewport.Y) return null;
+        return local.Clamp(Vector2.Zero, viewport);
+    }
 
     public override void _UnhandledInput(InputEvent e)
     {
@@ -140,13 +189,8 @@ public sealed partial class RtsCamera : Node3D
             if (Held(Key.D) || Input.IsKeyPressed(Key.Right)) move.X += 1;
         }
         if (move != Vector2.Zero) move = move.Normalized();
-        if (EdgeScroll && _pointerInside && !_dragPan && !EdgeScrollSuspended && DisplayServer.WindowIsFocused())
-        {
-            var vp = GetViewport();
-            var screen = vp.GetVisibleRect().Size;
-            float band = IsPreciseControl(vp.GuiGetHoveredControl()) ? EdgeBandOverInterface : EdgeBand(screen);
-            move = (move + EdgeScrollVector(Pointer, screen, band)).LimitLength(1f);
-        }
+        if (EdgeScroll && !_dragPan && !EdgeScrollSuspended && DisplayServer.WindowIsFocused())
+            move = (move + EdgeMove()).LimitLength(1f);
         if (move != Vector2.Zero)
         {
             float speed = _distance * 1.15f * ScrollSpeed;
@@ -157,11 +201,34 @@ public sealed partial class RtsCamera : Node3D
         ApplyTransform();
     }
 
-    /// <summary>A control aimed at precisely (button, tooltip, minimap): there the band shrinks; over a plain panel it stays full.</summary>
+    /// <summary>Pan from the pointer near or past an edge of the window, the band sized on the physical screen.</summary>
+    private Vector2 EdgeMove()
+    {
+        var vp = GetViewport();
+        var screen = vp.GetVisibleRect().Size;
+        var window = (Vector2)DisplayServer.WindowGetSize();
+        float dpi = CurrentDpi();
+        if (!_pointerInside)
+        {
+            // Past the edge of the window: full speed that way, as long as the window keeps the focus.
+            var outside = OutsidePointer(DisplayServer.MouseGetPosition(), DisplayServer.WindowGetPosition(), window, screen);
+            return outside is { } p ? EdgeScrollVector(p, screen, EdgeBand(screen, window, dpi, EdgeMillimetres)) : Vector2.Zero;
+        }
+        if (!_pointerSeen) return Vector2.Zero;
+        var hovered = vp.GuiGetHoveredControl();
+        float band = IsPreciseControl(hovered) ? EdgeBandOverInterface : EdgeBand(screen, window, dpi, EdgeMillimetres);
+        // A box selection dragged past the edge keeps receiving motion events outside the viewport: pin it on the edge.
+        return EdgeScrollVector(Pointer.Clamp(Vector2.Zero, screen), screen, band);
+    }
+
+    /// <summary>
+    /// A control aimed at precisely (button, tooltip, minimap, a value of the top bar with the help cursor):
+    /// there the band shrinks; over a plain panel it stays full.
+    /// </summary>
     private static bool IsPreciseControl(Control? c)
     {
         for (; c != null; c = c.GetParent() as Control)
-            if (c is BaseButton || c.TooltipText.Length > 0) return true;
+            if (c is BaseButton || c.TooltipText.Length > 0 || c.MouseDefaultCursorShape == Control.CursorShape.Help) return true;
         return false;
     }
 

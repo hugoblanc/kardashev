@@ -15,7 +15,7 @@ namespace Kardashev.Client.Game;
 /// </summary>
 public sealed partial class SelfTest : Node
 {
-    private readonly MatchScene _match;
+    private MatchScene _match;
     private readonly string _screenshot;
     private readonly List<string> _failures = new();
     private int _checks;
@@ -74,6 +74,7 @@ public sealed partial class SelfTest : Node
         await Research(hq);
         await Government();
         await Spaceport(hq);
+        await Upgrades(hq);
         await EdgeScrolling();
         await MinimapDrag(workers[0], hq);
         await DeleteKey(workers[0]);
@@ -82,9 +83,13 @@ public sealed partial class SelfTest : Node
         Key(Godot.Key.H);
         Move(new Vector2(700, 300));
         await Frames(40);
+        LayoutCheck("en partie");
         Save(_screenshot);
 
-        await PlanetaryRace(hq);
+        await QuickSaveRoundTrip();
+        await SwitchToScenario("spatial");
+        await PlanetaryRace();
+        await AudioChecks();
         string report = $"AUTOTEST {_checks - _failures.Count}/{_checks} OK" + (_failures.Count > 0 ? "\nÉCHECS :\n - " + string.Join("\n - ", _failures) : "");
         GD.Print(report);
         GetTree().Quit(_failures.Count == 0 ? 0 : 1);
@@ -152,6 +157,7 @@ public sealed partial class SelfTest : Node
         Check(Hud.Government.HostButton.Visible && Hud.Government.HostButton.Disabled, "génie : bouton Accueillir grisé tant que la jauge n'est pas pleine");
         Move(new Vector2(800, 870));
         await Frames(10);
+        LayoutCheck("Gouvernement ouvert");
         Save(Shot("gouvernement"));
         Key(Godot.Key.Escape);
         await Frames(2);
@@ -499,6 +505,7 @@ public sealed partial class SelfTest : Node
         Key(Godot.Key.F1);
         await Frames(10);
         Check(Hud.HelpVisible, "F1 : aide des raccourcis");
+        Check(!Hud.GuideCard.Visible, "aide ouverte : la carte Prochaine étape s'efface au lieu de dépasser dessous");
         Save(Shot("aide"));
         Key(Godot.Key.F1);
         await Frames(2);
@@ -596,40 +603,24 @@ public sealed partial class SelfTest : Node
     }
 
     /// <summary>
-    /// Both players race to the Planetary project with plain commands, paid by the rich start: the opponent's
-    /// project must raise the red alert, ours the countdown, and ours, started first, must win the match.
+    /// From the "spatial" starting point, both players launch their satellites and race to the Planetary
+    /// project with plain commands: the opponent's project must raise the red alert, ours the countdown,
+    /// and ours, started first, must win the match.
     /// </summary>
-    private async Task PlanetaryRace(Entity hq)
+    private async Task PlanetaryRace()
     {
         const int foe = 1;
         int me = MatchScene.LocalPlayer;
-        var foeHq = Sim.Entities.First(e => e.Alive && e.Owner == foe && e.Kind == EntityKind.Building && Sim.BuildingDef(e).IsHeadquarters);
         _match.Driver.Speed = 30;
-        // Clean power (fusion), so the shared climate stays below the floods while both players build.
-        var fusion = Sim.Content.Techs["fusion"];
-        Submit(Kardashev.Sim.Commands.Command.Research(me, hq.Id, fusion.Index));
-        Submit(Kardashev.Sim.Commands.Command.Research(foe, foeHq.Id, fusion.Index));
-        foreach (var key in new[] { "barracks", "factory", "spaceport" })
-        {
-            BuildFor(foe, foeHq, key, 1);
-            await Until(() => Sim.HasCompletedBuilding(foe, key), 4000, $"{key} adverse construit");
-        }
         var launchers = Sim.Content.Techs["reusable_launchers"];
         var launch = Sim.Content.Techs["launch"];
         foreach (int p in new[] { me, foe })
-        {
-            var port = Spaceport(p);
-            if (port == null) continue;
-            if (!Sim.Players[p].HasTech(launchers.Index) && !port.ResearchQueue.Contains(launchers.Index)) Submit(Kardashev.Sim.Commands.Command.Research(p, port.Id, launchers.Index));
-            for (int i = 0; i < 3; i++) Submit(Kardashev.Sim.Commands.Command.Research(p, port.Id, launch.Index));
-        }
-        await Until(() => Sim.Players[me].HasTech(fusion.Index) && Sim.Players[foe].HasTech(fusion.Index), 6000, "Fusion compacte des deux côtés");
-        BuildFor(me, hq, "fusion", 4);
-        BuildFor(foe, foeHq, "fusion", 4);
+            if (Spaceport(p) is { } port)
+                for (int i = 0; i < 3; i++) Submit(Kardashev.Sim.Commands.Command.Research(p, port.Id, launch.Index));
         var rules = Sim.Content.Rules;
         bool Ready(int p) => Sim.Players[p].Launches >= rules.RequiredLaunches && Sim.Players[p].HasTech(launchers.Index) && Sim.Players[p].EnergyProduced >= rules.RequiredMegawatts;
-        await Until(() => Ready(me) && Ready(foe), 9000, "lancements, lanceurs et 400 MW des deux côtés");
-        await Until(() => Sim.Players[me].GeniusGauge.ToIntFloor() >= rules.GeniusGaugeMax && Sim.Players[foe].GeniusGauge.ToIntFloor() >= rules.GeniusGaugeMax, 9000, "jauges de génie pleines");
+        await Until(() => Ready(me) && Ready(foe), 3000, "lancements, lanceurs et 400 MW des deux côtés");
+        Check(Sim.Players[me].GeniusGauge.ToIntFloor() >= rules.GeniusGaugeMax && Sim.Players[foe].GeniusGauge.ToIntFloor() >= rules.GeniusGaugeMax, "scénario spatial : jauges de génie pleines");
         _match.Driver.Speed = 1;
         Check(Sim.PlanetaryBlocker(me) == "Un génie doit être accueilli", $"Projet planétaire : il ne manque plus que le génie ({Sim.PlanetaryBlocker(me)})");
         Click(Hud.GovernmentButton.GetGlobalRect().GetCenter());
@@ -659,6 +650,7 @@ public sealed partial class SelfTest : Node
         In.CenterOnSelection();
         Move(new Vector2(700, 400));
         await Frames(20);
+        LayoutCheck("compte à rebours");
         Save(Shot("compte-a-rebours"));
 
         _match.Driver.Speed = 30;
@@ -673,22 +665,6 @@ public sealed partial class SelfTest : Node
         Sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.IsComplete && Sim.BuildingDef(e).Key == "spaceport");
 
     private void Submit(Kardashev.Sim.Commands.Command c) => _match.Driver.Submit(c);
-
-    /// <summary>Orders <paramref name="count"/> buildings of a type for a player, shared between its builders (queued orders).</summary>
-    private void BuildFor(int player, Entity hq, string key, int count)
-    {
-        var def = Sim.Content.Buildings[key];
-        var builders = Sim.Entities.Where(e => e.Alive && e.Owner == player && e.Kind == EntityKind.Unit && Sim.UnitDef(e).CanBuild).Select(e => e.Id).ToArray();
-        if (builders.Length == 0) return;
-        var taken = new List<(int X, int Y)>();
-        for (int i = 0; i < count; i++)
-        {
-            var spot = OpenGround(hq, def.Size, player == MatchScene.LocalPlayer, taken);
-            taken.Add(spot);
-            var cmd = Kardashev.Sim.Commands.Command.Build(player, count == 1 ? builders : [builders[i % builders.Length]], def.Index, spot.X, spot.Y);
-            Submit(i < builders.Length ? cmd : cmd.AsQueued());
-        }
-    }
 
     /// <summary>Waits for <paramref name="done"/>; a timeout fails with <paramref name="what"/> instead of a later, misleading check.</summary>
     private async Task Until(System.Func<bool> done, int maxFrames, string what)
@@ -889,8 +865,20 @@ public sealed partial class SelfTest : Node
     private async Task EdgeScrolling()
     {
         var full = new Vector2(1600, 900);
-        float band = RtsCamera.EdgeBand(full);
-        Check(band is >= 20 and <= 32 && RtsCamera.EdgeBand(new Vector2(1600, 1000)) <= 32, $"bord de l'écran : bande de {band:0} px sur 1600 x 900 (environ 3 %)");
+        // Expected bands worked out by hand: 15 mm x dpi / 25.4 = physical pixels, x canvas / window = canvas pixels.
+        float mm = RtsCamera.EdgeMillimetres;
+        float band4K = RtsCamera.EdgeBand(full, new Vector2(3840, 2160), 163, mm);   // 96 px réels -> 40,1
+        float band1080 = RtsCamera.EdgeBand(full, new Vector2(1920, 1080), 96, mm);  // 57 px réels -> 47,2
+        float bandSmall = RtsCamera.EdgeBand(full, new Vector2(1600, 900), 254, mm); // 150 px réels, plafond 10 % de 900
+        Check(Mathf.Abs(band4K - 40.1f) < 0.2f && Mathf.Abs(band1080 - 47.2f) < 0.2f && Mathf.Abs(bandSmall - 90f) < 0.01f,
+              $"bord de l'écran : {mm:0} mm réels (4K plein écran {band4K:0.0}, 1080p {band1080:0.0}, petite fenêtre Retina plafonnée à {bandSmall:0} px de canevas ; avant : 25)");
+        float band = band1080;
+        var right = RtsCamera.OutsidePointer(new Vector2(100 + 3200 + 40, 700), new Vector2(100, 50), new Vector2(3200, 1800), full);
+        var left = RtsCamera.OutsidePointer(new Vector2(-2600, 400), new Vector2(-1920, 0), new Vector2(1920, 1080), full);
+        var over = RtsCamera.OutsidePointer(new Vector2(1800, 950), new Vector2(100, 50), new Vector2(3200, 1800), full);
+        Check(right is { } r && RtsCamera.EdgeScrollVector(r, full, band) is { X: > 0.99f, Y: 0 }
+              && left is { } l && RtsCamera.EdgeScrollVector(l, full, band).X < -0.99f && over == null,
+              "souris sortie de la fenêtre (double écran, Retina, écran à gauche en position négative) : la carte défile de ce côté");
         var edge = RtsCamera.EdgeScrollVector(new Vector2(1, 450), full, band);
         var inner = RtsCamera.EdgeScrollVector(new Vector2(band - 1, 450), full, band);
         var outside = RtsCamera.EdgeScrollVector(new Vector2(band + 1, 450), full, band);

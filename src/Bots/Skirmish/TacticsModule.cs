@@ -35,9 +35,11 @@ internal sealed class TacticsModule
     public string PhaseName => _phase.ToString();
     public int Attacks { get; private set; }
 
-    /// <summary>Where the army waits: in front of the headquarters, toward the enemy.</summary>
+    /// <summary>Where the army waits: in front of the headquarters, toward the enemy; next to the spaceport while our Planetary project runs.</summary>
     public static FixVec2 StagingPoint(BotContext c)
     {
+        if (c.Me.PlanetaryActive && c.Sim.Get(c.Me.PlanetarySpaceportId) is { } port)
+            return c.EnemyHq == null ? port.Position : BotContext.Toward(port.Position, c.EnemyHq.Position, 4);
         var home = c.Hq!.Position;
         return c.EnemyHq == null ? home : BotContext.Toward(home, c.EnemyHq.Position, 10);
     }
@@ -228,7 +230,8 @@ internal sealed class TacticsModule
     private bool ReadyToAttack(BotContext c, double armyValue)
     {
         var p = c.Profile;
-        if (c.EnemyHq == null || c.Minute < p.FirstAttackMinute || _fighters.Count == 0) return false;
+        // Our Planetary project wins by itself: the army guards the spaceport instead.
+        if (c.EnemyHq == null || c.Minute < p.FirstAttackMinute || _fighters.Count == 0 || c.Me.PlanetaryActive) return false;
         if (p.WaveIntervalSeconds > 0 && _lastLaunch >= 0 && c.Second - _lastLaunch < p.WaveIntervalSeconds) return false;
         if (c.Me.PopUsed >= c.Sim.Content.PopulationHardCap - 6) return true;
         int threshold = p.AttackValueBase + p.AttackValuePerMinute * c.Minute;
