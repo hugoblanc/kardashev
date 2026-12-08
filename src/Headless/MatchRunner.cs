@@ -3,7 +3,9 @@ using Kardashev.Bots;
 using Kardashev.Bots.Skirmish;
 using Kardashev.Sim;
 using Kardashev.Sim.Commands;
+using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
+using Kardashev.Sim.Math;
 
 namespace Kardashev.Headless;
 
@@ -33,6 +35,20 @@ internal sealed class PlayerStats
     public List<(int Second, int Theatre, bool Lost)> MapChanges = new();
     /// <summary>Strikes on an enemy Dock (SkirmishBot only).</summary>
     public int OrbitAttacks;
+    /// <summary>
+    /// The Materials wall: first second (after the opening) that starts a full minute under <see cref="MatchRunner.LowMaterials"/>
+    /// Materials (-1 = never), and the seconds spent under it from minute 5.
+    /// </summary>
+    public int MaterialsWall = -1, LowMaterialsSeconds, SecondsFrom5;
+    /// <summary>Food and Credits in stock, summed each second from minute 10, to average what lies unused.</summary>
+    public long IdleFoodSum, IdleCreditsSum;
+    public int SecondsFrom10;
+    public int LowMaterialsRun;
+    /// <summary>Materials of the nodes around the start (forests and ore of the start kit) at the start, and the second they fall under a tenth (-1 = never).</summary>
+    public int KitMaterials = -1, KitEmpty = -1;
+    /// <summary>Most Centres de recyclage held at once, and the second the first one was finished (-1 = never).</summary>
+    public int PeakRecyclers, FirstRecycler = -1;
+    public FixVec2 Start;
 }
 
 internal sealed record MatchResult(ulong Seed, int WinningTeam, int Ticks, ulong Hash, PlayerStats[] Players,
@@ -52,8 +68,8 @@ internal static class MatchRunner
         var level = Enum.Parse<BotLevel>(parts[0], ignoreCase: true);
         var profile = parts.Length > 1 ? Enum.Parse<BotProfile>(parts[1], ignoreCase: true) : BotProfile.Balanced;
         var bot = BotFactory.CreateBot(level, player, profile, seed);
-        return banned.Length > 1 && bot is SkirmishBot sb
-            ? new SkirmishBot(player, sb.Profile.Level, seed, profile) { ForbiddenTechs = banned[1..] }
+        return (banned.Length > 1 || Peaceful) && bot is SkirmishBot sb
+            ? new SkirmishBot(player, sb.Profile.Level, seed, profile) { ForbiddenTechs = banned[1..], Peaceful = Peaceful }
             : bot;
     }
 
@@ -73,6 +89,9 @@ internal static class MatchRunner
             if (!known.Contains(k)) throw new ArgumentException($"--nations : pays inconnu « {k} »");
         return keys;
     }
+
+    /// <summary>Skirmish bots never attack (--peaceful): long matches that measure an economy once the map runs dry.</summary>
+    public static bool Peaceful;
 
     /// <summary>Starting point of every match (--scenario), see ScenarioCatalog.</summary>
     public static string Scenario = Kardashev.Sim.Scenarios.ScenarioCatalog.Default;
@@ -156,10 +175,13 @@ internal static class MatchRunner
             if (s.FirstBuildingHit < 0) s.FirstBuildingHit = second;
         }
         if (sim.Tick % Simulation.TicksPerSecond != 0) return;
+        if (second % 10 == 1) ObserveStartKits(sim, stats);
         var workers = new int[stats.Length];
         var armyPop = new int[stats.Length];
+        var recyclers = new int[stats.Length];
         foreach (var e in sim.Entities)
         {
+            if (e.Alive && e.Kind == EntityKind.Building && e.IsComplete && e.Owner >= 0 && sim.BuildingDef(e).Key == GameContent.RecyclingKey) recyclers[e.Owner]++;
             if (!e.Alive || e.Kind != EntityKind.Unit || e.Owner < 0) continue;
             var def = sim.UnitDef(e);
             if (def.CanGather) workers[e.Owner]++; else armyPop[e.Owner] += def.Pop;
@@ -174,9 +196,48 @@ internal static class MatchRunner
             if (s.FirstArmy < 0 && armyPop[p] >= 10) s.FirstArmy = second;
             if (second == 600) { s.WorkersAt10 = workers[p]; s.ArmyPopAt10 = armyPop[p]; }
             if (sim.Players[p].Credits.ToIntFloor() < 30) s.LowCreditsSeconds++;
+            ObserveStocks(sim.Players[p], s, second);
+            s.PeakRecyclers = Math.Max(s.PeakRecyclers, recyclers[p]);
+            if (s.FirstRecycler < 0 && recyclers[p] > 0) s.FirstRecycler = second;
             s.PeakArmyPop = Math.Max(s.PeakArmyPop, armyPop[p]);
             s.PeakWorkers = Math.Max(s.PeakWorkers, workers[p]);
         }
+    }
+
+    /// <summary>Under this many Materials the bot can raise nothing but a farm: it is stuck.</summary>
+    public const int LowMaterials = 80;
+
+    private const int KitRadius = 26;
+
+    private static void ObserveStartKits(Simulation sim, PlayerStats[] stats)
+    {
+        for (int p = 0; p < stats.Length; p++)
+        {
+            var s = stats[p];
+            if (s.KitMaterials < 0)
+            {
+                var hq = sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == p && e.Kind == EntityKind.Building && sim.BuildingDef(e).IsHeadquarters);
+                if (hq == null) continue;
+                s.Start = hq.Position;
+            }
+            int left = 0;
+            foreach (var n in sim.Entities)
+                if (n.Alive && n.Kind == EntityKind.ResourceNode && n.Theatre == Simulation.Ground && FixVec2.Distance(n.Position, s.Start) < Fix.FromInt(KitRadius)) left += n.Amount;
+            if (s.KitMaterials < 0) s.KitMaterials = left;
+            else if (s.KitEmpty < 0 && left * 10 < s.KitMaterials) s.KitEmpty = sim.Tick / Simulation.TicksPerSecond;
+        }
+    }
+
+    private static void ObserveStocks(PlayerState p, PlayerStats s, int second)
+    {
+        bool low = p.Materials.ToIntFloor() < LowMaterials;
+        s.LowMaterialsRun = low ? s.LowMaterialsRun + 1 : 0;
+        if (s.MaterialsWall < 0 && s.LowMaterialsRun >= 60 && second - 60 >= 180) s.MaterialsWall = second - 60;
+        if (second >= 300) { s.SecondsFrom5++; if (low) s.LowMaterialsSeconds++; }
+        if (second < 600) return;
+        s.SecondsFrom10++;
+        s.IdleFoodSum += p.Food.ToIntFloor();
+        s.IdleCreditsSum += p.Credits.ToIntFloor();
     }
 
     private static void ObserveSystems(Simulation sim, PlayerStats[] stats, SimEvent ev, int second)

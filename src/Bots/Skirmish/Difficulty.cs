@@ -17,6 +17,8 @@ public sealed record DifficultyProfile
     public required int MaxBarracks { get; init; }
     public required int MaxFactories { get; init; }
     public required int MaxBusiness { get; init; }
+    /// <summary>Centres de recyclage once the Materials near the base run out (see <see cref="EconomyModule.RecyclersWanted"/>).</summary>
+    public int MaxRecyclers { get; init; } = 3;
     /// <summary>0 = fixed army mix, 1 = full counter of the enemy composition.</summary>
     public required double CounterStrength { get; init; }
     /// <summary>How often the bot looks at the enemy army to update its composition.</summary>
@@ -69,7 +71,7 @@ public sealed record DifficultyProfile
     {
         BotDifficulty.Easy => new DifficultyProfile
         {
-            Level = level, ThinkInterval = 40, MaxWorkers = 14, MaxBarracks = 1, MaxFactories = 1, MaxBusiness = 2,
+            Level = level, ThinkInterval = 40, MaxWorkers = 14, MaxBarracks = 1, MaxFactories = 1, MaxBusiness = 2, MaxRecyclers = 1,
             MaxArmyPop = 40, MaxWavePop = 12, WaveIntervalSeconds = 240,
             CounterStrength = 0, CompositionRefreshSeconds = 120, FirstAttackMinute = 12,
             AttackValueBase = 1200, AttackValuePerMinute = 40, AttackAdvantage = 0, RetreatRatio = 0, HouseMargin = 2,
@@ -91,7 +93,7 @@ public sealed record DifficultyProfile
         },
         _ => new DifficultyProfile
         {
-            Level = level, ThinkInterval = 8, MaxWorkers = 36, WorkerQueue = 2, UnitQueue = 2, MaxBarracks = 3, MaxFactories = 3, MaxBusiness = 3,
+            Level = level, ThinkInterval = 8, MaxWorkers = 36, WorkerQueue = 2, UnitQueue = 2, MaxBarracks = 3, MaxFactories = 3, MaxBusiness = 3, MaxRecyclers = 4,
             CounterAttackMinute = 0,
             CounterStrength = 1.2, CompositionRefreshSeconds = 10, FirstAttackMinute = 11,
             AttackValueBase = 1400, AttackValuePerMinute = 90, AttackAdvantage = 1.25, RetreatRatio = 0.75, HouseMargin = 6,

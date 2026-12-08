@@ -20,6 +20,7 @@ public static class ModelRegistry
         HqModel.Spec, HousingModel.Spec, BusinessModel.Spec,
         // Énergie et ressources
         FarmModel.Spec, MineModel.Spec, ThermalModel.Spec, SolarModel.Spec, FusionModel.Spec,
+        RecyclingModel.Spec, // forme provisoire
         // Militaire et spatial
         BarracksModel.Spec, FactoryModel.Spec, SpaceportModel.Spec,
         // Nature

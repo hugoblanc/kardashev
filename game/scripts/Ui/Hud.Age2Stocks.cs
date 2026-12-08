@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
@@ -66,9 +67,20 @@ public sealed partial class Hud
     /// <summary>What a converter or a fuelled plant uses and makes, for its build tooltip.</summary>
     private static string Age2FlowText(BuildingDef d)
     {
-        string uses = StockStyle.Flow(d.ConsumesPerMinute), makes = StockStyle.Flow(d.ProducesPerMinute);
+        string uses = StockStyle.Flow(d.ConsumesPerMinute, d.DrawsLargestStock ? " ou " : " et "), makes = StockStyle.Flow(d.ProducesPerMinute);
         if (makes.Length == 0) return $"Brûle {uses} par minute ; sans, {d.UnfueledEnergyPercent} % de ses MW";
+        if (d.DrawsLargestStock) return $"Transforme {uses} en {makes} par minute,\nen puisant dans le plus gros des deux stocks";
         return uses.Length == 0 ? $"Produit {makes} par minute" : $"Transforme {uses} en {makes} par minute";
+    }
+
+    /// <summary>Which stock a Centre de recyclage draws right now, for the selection panel.</summary>
+    private string DrawingNow(BuildingDef d)
+    {
+        var me = _sim.Players[_player];
+        var inputs = Kardashev.Sim.Simulation.Inputs(me, d);
+        bool stocked = Cost.Kinds.Any(k => inputs[k] > 0 && me.Get(k) >= Kardashev.Sim.Math.Fix.One);
+        return stocked ? $"En ce moment : {StockStyle.Flow(inputs)} donnent {StockStyle.Flow(d.ProducesPerMinute)} par minute à pleine puissance"
+            : "À l'arrêt : plus de Nourriture ni de Crédits";
     }
 
     private void UpdateAge2Stocks(PlayerState me)

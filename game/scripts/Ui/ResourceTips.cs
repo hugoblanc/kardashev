@@ -69,13 +69,14 @@ public sealed class ResourceTips
     public string Food() =>
         "Nourriture\n" +
         $"Vient des fermes (inépuisables, {_sim.Content.Buildings["farm"].FarmWorkerSlots} ouvriers par ferme), rapportée au Centre de gouvernement.\n" +
-        "Sert à former les ouvriers et les fantassins.\n" +
+        "Sert à former les ouvriers et les fantassins. En surplus : le Centre de recyclage la change en Matériaux.\n" +
         $"Ouvriers sur la nourriture : {Gatherers(ResourceKind.Food)}\n" +
         Net(r => r.Food);
 
     public string Materials() =>
         "Matériaux\n" +
         "Viennent des forêts et des gisements de métaux, déposés au Centre de gouvernement ou à une mine proche.\n" +
+        "Gisements épuisés ? Le Centre de recyclage change Nourriture ou Crédits en Matériaux, sans ouvrier.\n" +
         "Servent à construire les bâtiments et à former blindés, drones et artillerie.\n" +
         $"Ouvriers sur les matériaux : {Gatherers(ResourceKind.Materials)}\n" +
         Net(r => r.Materials);
@@ -113,7 +114,8 @@ public sealed class ResourceTips
         if (total < 0 && _me.Credits <= Kardashev.Sim.Math.Fix.Zero) sb.Append("\nTrésor vide : le combustible n'est plus payé, le solde reste à 0.");
         sb.Append(Deficit).Append('\n');
         sb.Append("Pour en gagner plus : des Centres d'affaires, le décret Fiscalité,\net du solaire à la place du thermique (pas de combustible).\n");
-        sb.Append("Servent aux fantassins, aux unités avancées, à plusieurs bâtiments, aux technologies et aux lancements.");
+        sb.Append("Servent aux fantassins, aux unités avancées, à plusieurs bâtiments, aux technologies et aux lancements.\n");
+        sb.Append("En surplus : le Centre de recyclage les change en Matériaux.");
         return sb.ToString();
     }
 

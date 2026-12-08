@@ -142,6 +142,7 @@ public static class GuideVisuals
     private static (List<Control> In, List<Control> Out) Flow(BuildingDef b)
     {
         var inputs = Chips(b.ConsumesPerMinute).ToList();
+        if (b.DrawsLargestStock && inputs.Count > 1) inputs.Insert(1, UiTheme.Label("ou", 13, UiTheme.TextDim));
         var outputs = Chips(b.ProducesPerMinute).ToList();
         if (b.EnergyDelta < 0) inputs.Add(Chip($"{-b.EnergyDelta} MW", UiTheme.Energy));
         if (b.EnergyDelta > 0) outputs.Add(Chip($"{b.EnergyDelta} MW", UiTheme.Energy));

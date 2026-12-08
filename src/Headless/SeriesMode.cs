@@ -80,6 +80,8 @@ internal static class SeriesMode
         PrintSystems(levels, results);
         Console.WriteLine();
         PrintArmies(levels, results);
+        Console.WriteLine();
+        PrintMaterials(levels, results);
 
         if (results.Any(r => r.MapNames.Length > 1))
         {
@@ -210,6 +212,30 @@ internal static class SeriesMode
         }
     }
 
+    /// <summary>
+    /// The Materials wall by level (Hugo's 2026-12-08 match): when a bot first spends a full minute unable to build,
+    /// the share of time it stays so from minute 5, and the Food and Credits it leaves unused from minute 10.
+    /// </summary>
+    public static void PrintMaterials(IEnumerable<string> levels, List<MatchResult> results)
+    {
+        Console.WriteLine($"== Mur des matériaux (moins de {MatchRunner.LowMaterials} Matériaux ; stocks moyens à partir de 10 min)");
+        Console.WriteLine("niveau            1er blocage d'une minute (joueurs / heure moy.)  temps bloqué dès 5 min  Nourriture inutilisée  Crédits inutilisés  départ épuisé à 90 % (joueurs / heure moy.)  Centre de recyclage (joueurs / 1er / pic moy.)");
+        foreach (var level in levels)
+        {
+            var ps = results.SelectMany(r => r.Players).Where(p => p.Bot == level).ToList();
+            if (ps.Count == 0) continue;
+            var walls = ps.Where(p => p.MaterialsWall >= 0).Select(p => p.MaterialsWall).ToList();
+            string wall = walls.Count == 0 ? $"0/{ps.Count}" : $"{walls.Count}/{ps.Count} {MatchRunner.Clock((int)walls.Average())}";
+            double low = ps.Sum(p => p.LowMaterialsSeconds) * 100.0 / Math.Max(1, ps.Sum(p => p.SecondsFrom5));
+            long from10 = Math.Max(1, ps.Sum(p => (long)p.SecondsFrom10));
+            var empty = ps.Where(p => p.KitEmpty >= 0).Select(p => p.KitEmpty).ToList();
+            string kit = empty.Count == 0 ? $"0/{ps.Count}" : $"{empty.Count}/{ps.Count} {MatchRunner.Clock((int)empty.Average())}";
+            var built = ps.Where(p => p.FirstRecycler >= 0).ToList();
+            string recycling = built.Count == 0 ? $"0/{ps.Count}" : $"{built.Count}/{ps.Count} {MatchRunner.Clock((int)built.Average(p => p.FirstRecycler))} {built.Average(p => p.PeakRecyclers):0.0}";
+            Console.WriteLine($"{level,-17} {wall,-48} {low,8:0}%            {ps.Sum(p => p.IdleFoodSum) / from10,8}             {ps.Sum(p => p.IdleCreditsSum) / from10,8}         {kit,-42}  {recycling}");
+        }
+    }
+
     public static void PrintMatch(MatchResult r)
     {
         string winner = r.WinningTeam >= 0 ? $"p{r.WinningTeam} ({r.Players[r.WinningTeam].Bot}, {r.Victory})" : "aucun";
@@ -219,7 +245,8 @@ internal static class SeriesMode
             var s = r.Players[p];
             Console.WriteLine($"   p{p} {s.Bot,-7} 20 ouvriers {MatchRunner.Clock(s.Workers20)}, armée {MatchRunner.Clock(s.FirstArmy)}, " +
                               $"1er coup sur bâtiment {MatchRunner.Clock(s.FirstBuildingHit)}, attaques {s.Attacks}, pic armée {s.PeakArmyPop} pop, " +
-                              $"tués {s.UnitsKilled} perdus {s.UnitsLost}, collecté {s.Gathered}, crédits bas {s.LowCreditsSeconds * 100 / Math.Max(1, s.Seconds)}%");
+                              $"tués {s.UnitsKilled} perdus {s.UnitsLost}, collecté {s.Gathered}, crédits bas {s.LowCreditsSeconds * 100 / Math.Max(1, s.Seconds)}%, " +
+                              $"mur des matériaux {MatchRunner.Clock(s.MaterialsWall)}, départ épuisé {MatchRunner.Clock(s.KitEmpty)}, recyclage {MatchRunner.Clock(s.FirstRecycler)} (pic {s.PeakRecyclers})");
             string army = string.Join(" ", s.Trained.OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => $"{k.Key}={k.Value}"));
             Console.WriteLine($"      technos {s.Techs}, décrets {s.DecreeChanges}, génie {MatchRunner.Clock(s.GeniusSecond)}, lancements {s.Launches}, " +
                               $"projet {MatchRunner.Clock(s.PlanetarySecond)}{(s.PlanetaryCancelled > 0 ? $" (annulé {s.PlanetaryCancelled})" : "")}, produit : {army}");

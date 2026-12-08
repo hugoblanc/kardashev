@@ -128,6 +128,7 @@ public sealed partial class GameContent
         AddAge2Techs(c);
         // Ground units added on 8 December 2026: after everything else, so that no older index moves.
         AddGroundUnits(c);
+        AddRecycling(c);
         return c;
     }
 }

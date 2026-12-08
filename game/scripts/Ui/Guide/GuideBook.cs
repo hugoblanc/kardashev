@@ -102,6 +102,7 @@ public static class GuideBook
                     "Les ouvriers récoltent la Nourriture (fermes) et les Matériaux (forêts, gisements), et les déposent au Centre de gouvernement, à une Ferme ou à une Mine.",
                     "Les Crédits viennent du Centre de gouvernement, des Centres d'affaires et des décrets ; l'Énergie (MW), des centrales.",
                     "Un déficit d'énergie ralentit production, recherche et revenus. Touche . (point) : ouvrier inactif suivant.",
+                    "Forêts et gisements s'épuisent : le Centre de recyclage (après un Centre d'affaires) change votre plus gros stock, Nourriture ou Crédits, en Matériaux.",
                 ], a => GuideVisuals.Picture(a, "ressources")),
                 new("batiments", "Construire",
                 [
@@ -253,6 +254,7 @@ public static class GuideBook
             new("Masse orbitale", "Ce que la Terre envoie en orbite par le Pas de tir : la matière des vaisseaux et des Docks.", null, GameContent.LaunchPadKey),
             new("Hélium-3", "Récolté sur le régolithe lunaire : le combustible de l'Étoile captive et de la Capsule de retour.", "lex-helium3"),
             new("Étoile captive", "La centrale à fusion de l'âge 2 : pleine puissance en brûlant de l'Hélium-3, moitié sans.", null, GameContent.CaptiveStarKey),
+            new("Centre de recyclage", "Bâtiment d'âge 1 : change le plus gros de vos stocks de Nourriture ou de Crédits en Matériaux, quand les gisements s'épuisent.", null, GameContent.RecyclingKey),
             new("Nanofabrique", "Bâtiment terrestre d'âge 2 : change les Crédits en Matériaux avancés.", null, GameContent.NanofactoryKey),
             new("Datacité", "Bâtiment terrestre d'âge 2 : produit du Calcul, consomme beaucoup d'énergie et réchauffe un peu le Climat.", null, GameContent.DatacityKey),
             new("Bouclier d'arrivée", $"{shield} secondes d'invulnérabilité pour le Dock du Module et le chantier de la Capsule ; les ouvriers ne sont pas protégés.", "lex-bouclier"),
