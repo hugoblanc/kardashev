@@ -18,6 +18,7 @@ public sealed partial class MainMenu : Control
     public (Network.NetHostSettings Settings, int Guests, int Port)? AutoHost { get; init; }
     public string? AutoJoin { get; init; }
     public string? PlayerName { get; init; }
+    public MultiplayerPanel.Page MultiplayerFirst { get; init; } = MultiplayerPanel.Page.Choice;
 
     /// <summary>Page shown first (the command line opens the others directly for screenshots).</summary>
     public Page FirstPage { get; init; } = Page.Home;
@@ -61,7 +62,7 @@ public sealed partial class MainMenu : Control
         _settings = new SettingsPanel { Name = "Settings", ApplyDisplay = ApplyDisplay };
         _settings.Back += () => Show(Page.Home);
         center.AddChild(_settings);
-        _multi = new MultiplayerPanel { Name = "Multiplayer", AutoHost = AutoHost, AutoJoin = AutoJoin, InitialName = PlayerName, Remember = RememberLast };
+        _multi = new MultiplayerPanel { Name = "Multiplayer", AutoHost = AutoHost, AutoJoin = AutoJoin, InitialName = PlayerName, Remember = RememberLast, FirstPage = MultiplayerFirst };
         _multi.StartNet += (launch, levels) => StartNet?.Invoke(launch, levels);
         _multi.Back += () => Show(Page.Home);
         center.AddChild(_multi);

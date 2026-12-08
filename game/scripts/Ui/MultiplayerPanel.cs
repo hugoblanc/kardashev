@@ -31,6 +31,8 @@ public sealed partial class MultiplayerPanel : PanelContainer
     public (NetHostSettings Settings, int Guests, int Port)? AutoHost { get; init; }
     /// <summary>--join: connects to this address at once.</summary>
     public string? AutoJoin { get; init; }
+    /// <summary>--menu heberger|rejoindre: page opened first (captures).</summary>
+    public Page FirstPage { get; init; } = Page.Choice;
     /// <summary>--name: the name shown to the others, instead of the remembered one.</summary>
     public string? InitialName { get; init; }
     /// <summary>False in test runs: neither reads nor writes the player's name and last address.</summary>
@@ -83,6 +85,8 @@ public sealed partial class MultiplayerPanel : PanelContainer
         if (InitialName != null) _name.Text = Kardashev.Net.Protocol.MessageLimits.TrimText(InitialName, Kardashev.Net.Protocol.MessageLimits.MaxNameLength);
         Show(Page.Choice);
         if (AutoHost is { } auto) OpenHost(null, auto.Port);
+        else if (FirstPage == Page.Host) OpenHost(null, LanDiscovery.DefaultGamePort);
+        else if (FirstPage == Page.Join) Show(Page.Join);
         else if (AutoJoin is { } address) { Show(Page.Join); _address.Text = address; Connect(address, null, null); }
     }
 
@@ -307,7 +311,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         _hostAddress.Text = addresses.Count > 0 ? $"{addresses[0].Address}:{_hosting.Port}" : $"port {_hosting.Port}";
         _hostOther.Text = addresses.Count == 0
             ? "Aucun réseau détecté : connectez cet ordinateur au wifi."
-            : (addresses.Count > 1 ? "Autres adresses de cet ordinateur : " + string.Join(", ", addresses.Skip(1).Select(a => $"{a.Address}:{_hosting.Port} ({a.Interface})")) + "\n" : "") +
+            : (addresses.Count > 1 ? "Autres adresses de cet ordinateur : " + string.Join(", ", addresses.Skip(1).Take(3).Select(a => $"{a.Address}:{_hosting.Port} ({a.Interface})")) + "\n" : "") +
               "Votre ami voit aussi la partie dans « Rejoindre » s'il est sur le même réseau.";
         _shownGuests = -1;
         Show(Page.Host);
@@ -321,6 +325,8 @@ public sealed partial class MultiplayerPanel : PanelContainer
         if (hosting.Guests.Count != _shownGuests) RebuildPlayers(hosting);
         string? problem = hosting.Problem(settings);
         _hostProblem.Text = problem ?? (hosting.LastRejection is { } r ? $"Dernier refus : {r}" : "");
+        // Waiting for the friend is the normal state, not an error.
+        _hostProblem.AddThemeColorOverride("font_color", hosting.Guests.Count == 0 && problem != null ? UiTheme.TextDim : UiTheme.Warning);
         _launch.Disabled = problem != null;
         if (problem == null && AutoHost is { } auto && hosting.Guests.Count >= auto.Guests) Launch();
     }
@@ -411,7 +417,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         if (_joining == null) return;
         _joining.Poll();
         _joinStatus.Text = _joining.Status;
-        _joinStatus.Modulate = _joining.Error != null ? UiTheme.Warning : Colors.White;
+        _joinStatus.AddThemeColorOverride("font_color", _joining.Error != null ? UiTheme.Warning : UiTheme.Text);
         _hostInfo.Text = _joining.HostInfo ?? "";
         if (_joining.Launch is { } launch)
         {

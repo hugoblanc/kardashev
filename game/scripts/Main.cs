@@ -21,7 +21,7 @@ public sealed partial class Main : Node
         "--players N              chacun pour soi à N joueurs (2 à 8)\n" +
         "--map continent|lakes|highlands  type de carte\n" +
         "--size small|medium|large|huge   taille de carte (défaut : la plus petite qui convient)\n" +
-        "--menu home|setup|settings  page du menu affichée au lancement (captures)\n" +
+        "--menu home|setup|settings|multijoueur|heberger|rejoindre  page du menu affichée au lancement (captures)\n" +
         "--teamcheck DOSSIER      partie à 4 (2 contre 2, --teams pour changer) : vérifie alliés, minicarte, HUD, fin, et capture\n" +
         "--autoplay               un bot joue aussi le joueur humain\n" +
         "--fast [X]               accélère la simulation (x8 par défaut)\n" +
@@ -112,11 +112,13 @@ public sealed partial class Main : Node
         Swap(null);
         var page = _args.GetValueOrDefault("menu", "home") switch
         {
-            "setup" => MainMenu.Page.Setup, "settings" => MainMenu.Page.Settings, "multijoueur" or "multiplayer" => MainMenu.Page.Multiplayer, _ => MainMenu.Page.Home,
+            "setup" => MainMenu.Page.Setup, "settings" => MainMenu.Page.Settings,
+            "multijoueur" or "heberger" or "rejoindre" => MainMenu.Page.Multiplayer, _ => MainMenu.Page.Home,
         };
         if (WantsNetLobby) page = MainMenu.Page.Multiplayer;
         var menu = new MainMenu { Name = "Menu", FirstPage = page, ApplyDisplay = !IsTestRun, RememberLast = !IsTestRun,
             AutoHost = AutoHostArgs(), AutoJoin = TakeJoinArg(), PlayerName = _args.GetValueOrDefault("name"),
+            MultiplayerFirst = _args.GetValueOrDefault("menu") switch { "heberger" => Ui.MultiplayerPanel.Page.Host, "rejoindre" => Ui.MultiplayerPanel.Page.Join, _ => Ui.MultiplayerPanel.Page.Choice },
             InitialSeats = _args.ContainsKey("teams") || _args.ContainsKey("players") ? OptionsFromArgs().Seats : null,
             CanResume = !IsTestRun && System.IO.File.Exists(QuickSave.QuickPath) };
         menu.StartMatch += StartMatch;

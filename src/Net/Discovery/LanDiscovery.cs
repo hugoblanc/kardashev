@@ -64,7 +64,11 @@ public static class LanDiscovery
     public const int DiscoveryPort = 47801;
     public const int DefaultGamePort = 47800;
 
-    /// <summary>IPv4 addresses of this machine that another one could reach, with their interface name, for the host to show.</summary>
+    /// <summary>
+    /// IPv4 addresses of this machine that another one could reach, with their interface name, for the host to show:
+    /// the one of the default route first (the wifi or cable in use), then the other physical ones, then Tailscale.
+    /// Virtual bridges (virtual machines, containers) are left out: nobody else can reach them.
+    /// </summary>
     public static List<(string Interface, IPAddress Address)> LocalAddresses()
     {
         var result = new List<(string, IPAddress)>();
@@ -72,16 +76,37 @@ public static class LanDiscovery
         {
             foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
             {
-                if (ni.OperationalStatus != OperationalStatus.Up || ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                if (ni.OperationalStatus != OperationalStatus.Up || ni.NetworkInterfaceType == NetworkInterfaceType.Loopback || IsVirtual(ni.Name)) continue;
                 foreach (var ua in ni.GetIPProperties().UnicastAddresses)
                     if (ua.Address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(ua.Address) && !IsLinkLocal(ua.Address))
-                        result.Add((ni.Name, ua.Address));
+                        result.Add((IsTailscale(ua.Address) ? "Tailscale" : ni.Name, ua.Address));
             }
         }
         catch (NetworkInformationException) { }
-        // Wifi and ethernet first (192.168, 10, 172.16), then the rest (Tailscale 100.x, public).
-        return result.OrderBy(a => IsPrivate(a.Item2) ? 0 : 1).ThenBy(a => a.Item1, StringComparer.Ordinal).ToList();
+        var primary = PrimaryAddress();
+        return result
+            .OrderBy(a => a.Item2.Equals(primary) ? 0 : IsTailscale(a.Item2) ? 2 : 1)
+            .ThenBy(a => a.Item1, StringComparer.Ordinal).ToList();
     }
+
+    /// <summary>The address the system would use to reach the internet: no packet leaves, a UDP "connect" only picks the route.</summary>
+    private static IPAddress? PrimaryAddress()
+    {
+        try
+        {
+            using var probe = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+            probe.Connect(new IPEndPoint(IPAddress.Parse("192.0.2.1"), 9));
+            return (probe.LocalEndPoint as IPEndPoint)?.Address;
+        }
+        catch (SocketException) { return null; }
+    }
+
+    private static bool IsVirtual(string name) =>
+        name.StartsWith("bridge", StringComparison.Ordinal) || name.StartsWith("vmnet", StringComparison.Ordinal)
+        || name.StartsWith("vboxnet", StringComparison.Ordinal) || name.StartsWith("docker", StringComparison.Ordinal);
+
+    /// <summary>100.64.0.0/10, the range Tailscale gives its machines.</summary>
+    public static bool IsTailscale(IPAddress a) => a.GetAddressBytes() is [100, var b, ..] && b >= 64 && b < 128;
 
     /// <summary>Directed broadcast address of each IPv4 interface that is up, plus the limited broadcast and loopback.</summary>
     internal static List<IPAddress> BroadcastTargets()
@@ -108,13 +133,6 @@ public static class LanDiscovery
 
     private static bool IsLinkLocal(IPAddress a) => a.GetAddressBytes() is [169, 254, ..];
 
-    private static bool IsPrivate(IPAddress a) => a.GetAddressBytes() switch
-    {
-        [10, ..] => true,
-        [192, 168, ..] => true,
-        [172, var b, ..] when b >= 16 && b < 32 => true,
-        _ => false,
-    };
 }
 
 /// <summary>Host side: broadcasts the game's announcement once a second while <see cref="Update"/> is called.</summary>
