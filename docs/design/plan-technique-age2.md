@@ -160,6 +160,7 @@ Depuis le lot 1, `Entity.Theatre` n'est écrit qu'à l'apparition d'une entité,
 
 Le Module et la Capsule ne sont productibles que si le joueur a déjà achevé son Projet planétaire, et chacun coûte cher et prend du temps, pour que revenir reste un pari.
 Ils garantissent qu'une partie peut finir : un joueur chassé d'une carte peut toujours y revenir, et son adversaire peut toujours l'y atteindre en allant le chercher sur la carte qu'il tient encore.
+Seule règle d'arrivée (lot 7b, décision du coordinateur du 8 décembre) : le Dock d'un Module et le chantier d'une Capsule ont un bouclier de 90 s qui tombe au premier tir du protégé (`Simulation.ArrivalShield.cs`) ; sans lui, deux joueurs tenant chacun une carte différente s'échangeaient des retours sans fin (`rapport-age2-lot7b.md`).
 Le vrai voyage, avec un trajet visible et interceptable (flottes entre planètes, Atterrisseur), est pour l'âge 3 ou la V2 ; il prendra la forme d'un état de transit le jour où un vol a une durée qui compte.
 
 ### 3.8 Ouverture d'une carte, ancres et élimination

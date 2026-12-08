@@ -27,10 +27,17 @@ internal sealed class PlayerStats
     public int GeniusSecond = -1, PlanetarySecond = -1;
     /// <summary>Times the player's Planetary project was cancelled (spaceport destroyed).</summary>
     public int PlanetaryCancelled;
+    /// <summary>Maps held (bit per theatre) at the end, or at the last second before the player was beaten.</summary>
+    public int Maps;
+    /// <summary>Second, map and direction (lost, or opened/returned to) of every change in the maps held.</summary>
+    public List<(int Second, int Theatre, bool Lost)> MapChanges = new();
+    /// <summary>Strikes on an enemy Dock (SkirmishBot only).</summary>
+    public int OrbitAttacks;
 }
 
 internal sealed record MatchResult(ulong Seed, int WinningTeam, int Ticks, ulong Hash, PlayerStats[] Players,
-                                   double AvgTickMs, double WorstTickMs, long SlowTicks, int PeakEntities, VictoryKind Victory);
+                                   double AvgTickMs, double WorstTickMs, long SlowTicks, int PeakEntities, VictoryKind Victory,
+                                   string[] MapNames);
 
 /// <summary>Runs one bot match to the end (or the time limit), collecting balance milestones.</summary>
 internal static class MatchRunner
@@ -81,6 +88,15 @@ internal static class MatchRunner
         return null;
     }
 
+    /// <summary>
+    /// A match beyond age 1 takes two players (the orbit has two starts): null when the seat count fits
+    /// <see cref="MaxAge"/>, else the message that stops the tool, instead of a stack trace from the simulation.
+    /// </summary>
+    public static string? SeatsError(int seats) =>
+        MaxAge > MatchSetup.FirstAge && seats > MatchSetup.MaxPlayersBeyondFirstAge
+            ? $"--max-age {MaxAge} : {MatchSetup.MaxPlayersBeyondFirstAge} joueurs au plus ({seats} demandés)"
+            : null;
+
     public static MatchResult Run(ulong seed, int minutes, int size, string[] botSpecs, Action<Simulation, IBot[]>? perMinute = null)
     {
         var players = new List<PlayerSetup>();
@@ -124,11 +140,13 @@ internal static class MatchRunner
             stats[p].UnitsKilled = ps.UnitsKilled;
             stats[p].UnitsLost = ps.UnitsLost;
             stats[p].Gathered = ps.TotalGathered.ToIntFloor();
-            if (bots[p] is SkirmishBot sb) { stats[p].Attacks = sb.Attacks; stats[p].Waves = sb.Waves.ToList(); }
+            if (bots[p] is SkirmishBot sb) { stats[p].Attacks = sb.Attacks; stats[p].Waves = sb.Waves.ToList(); stats[p].OrbitAttacks = sb.OrbitAttacks; }
+            if (!ps.Defeated) stats[p].Maps = ps.EnteredTheatres;
         }
         double toMs = 1000.0 / Stopwatch.Frequency;
         return new MatchResult(seed, sim.WinningTeam, sim.Tick, sim.ComputeHash(), stats,
-            total * toMs / Math.Max(1, sim.Tick), worst * toMs, slow, peakEntities, sim.Victory);
+            total * toMs / Math.Max(1, sim.Tick), worst * toMs, slow, peakEntities, sim.Victory,
+            sim.Theatres.Select(t => t.Def.Name).ToArray());
     }
 
     private static void Observe(Simulation sim, PlayerStats[] stats)
@@ -137,6 +155,8 @@ internal static class MatchRunner
         foreach (var ev in sim.Events)
         {
             ObserveSystems(sim, stats, ev, second);
+            if (ev.Type is SimEventType.TheatreLost or SimEventType.TheatreOpened && ev.B >= 0 && ev.B < stats.Length)
+                stats[ev.B].MapChanges.Add((second, ev.C, ev.Type == SimEventType.TheatreLost));
             if (ev.Type != SimEventType.Attack) continue;
             var attacker = sim.Get(ev.A);
             var target = sim.Get(ev.B);
@@ -158,6 +178,7 @@ internal static class MatchRunner
             var s = stats[p];
             if (sim.Players[p].Defeated) continue;
             s.Seconds = second;
+            s.Maps = sim.Players[p].EnteredTheatres;
             if (s.Workers20 < 0 && workers[p] >= 20) s.Workers20 = second;
             if (s.FirstArmy < 0 && armyPop[p] >= 10) s.FirstArmy = second;
             if (second == 600) { s.WorkersAt10 = workers[p]; s.ArmyPopAt10 = armyPop[p]; }

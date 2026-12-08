@@ -50,6 +50,28 @@ public class MultiplayerTests
         }
     }
 
+    /// <summary>
+    /// Units walk on an eight-direction grid (diagonal step 1.4), so evenly spaced starts were not
+    /// evenly spaced on foot: at 3 players, seats 1 and 2 were 60 tiles apart, seat 0 was 65 tiles
+    /// from either, and seat 0 won 8 bot matches out of 96.
+    /// </summary>
+    [Theory]
+    [InlineData(MapSizes.Small)]
+    [InlineData(MapSizes.Medium)]
+    [InlineData(MapSizes.Huge)]
+    public void Three_starts_are_the_same_walk_apart(int size)
+    {
+        var starts = World.MapGenerator.StartPositions(size, Ffa(3));
+        var walks = Enumerable.Range(0, 3).Select(k => GridWalk(starts[k], starts[(k + 1) % 3])).ToList();
+        Assert.True(walks.Max() - walks.Min() <= 1.5, $"map {size}: walks between the starts {string.Join(", ", walks.Select(w => w.ToString("0.0")))}");
+    }
+
+    private static double GridWalk((int X, int Y) a, (int X, int Y) b)
+    {
+        int dx = System.Math.Abs(a.X - b.X), dy = System.Math.Abs(a.Y - b.Y);
+        return System.Math.Max(dx, dy) + 0.4 * System.Math.Min(dx, dy);
+    }
+
     public static IEnumerable<object[]> EveryCountAndType()
     {
         foreach (var type in new[] { MapType.Continent, MapType.Lakes, MapType.Highlands })

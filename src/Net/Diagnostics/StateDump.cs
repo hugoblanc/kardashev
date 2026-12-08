@@ -31,7 +31,7 @@ public static class StateDump
                      $"order={e.Order} target={e.TargetId} targetPos=({e.TargetPos.X.Raw},{e.TargetPos.Y.Raw}) queued={e.OrderQueue.Count} " +
                      $"carry={e.CarryKind}:{e.CarryAmount.Raw} gather={e.GatherTargetId} amount={e.Amount} " +
                      $"complete={e.IsComplete} build={e.BuildProgress.Raw} prod={e.ProductionProgress.Raw} queue=[{string.Join(",", e.ProductionQueue)}] " +
-                     $"research=[{string.Join(",", e.ResearchQueue)}]:{e.ResearchProgress.Raw} paid=[{string.Join(",", e.ResearchPaid)}] rally=({e.RallyPoint?.X.Raw},{e.RallyPoint?.Y.Raw}) strike={e.StrikeUntilTick}");
+                     $"research=[{string.Join(",", e.ResearchQueue)}]:{e.ResearchProgress.Raw} paid=[{string.Join(",", e.ResearchPaid)}] rally=({e.RallyPoint?.X.Raw},{e.RallyPoint?.Y.Raw}) strike={e.StrikeUntilTick} shield={e.ShieldUntilTick}");
         return sb.ToString();
     }
 

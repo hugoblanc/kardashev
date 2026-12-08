@@ -16,7 +16,7 @@ public static class CommandGrid
     public const int Slots = 18;
     /// <summary>First slot of the unit orders row.</summary>
     public const int OrdersRow = 12;
-    public static readonly Vector2 ButtonSize = new(54, 52);
+    public static readonly Vector2 ButtonSize = new(66, 54);
     public const int Gap = 5;
 
     public static readonly Key[] PhysicalKeys =

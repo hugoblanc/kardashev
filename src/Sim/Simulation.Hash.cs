@@ -29,7 +29,7 @@ public sealed partial class Simulation
         foreach (var e in _entities)
         {
             HashEntity(ref h, e);
-            if (theatres) h.Add(e.Theatre);
+            if (theatres) { h.Add(e.Theatre); h.Add(e.ShieldUntilTick); }
         }
         return h.Value;
     }

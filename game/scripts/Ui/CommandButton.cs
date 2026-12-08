@@ -54,7 +54,7 @@ public sealed partial class CommandButton : Button
         {
             art.MouseFilter = MouseFilterEnum.Ignore;
             art.SetAnchorsPreset(LayoutPreset.FullRect);
-            art.OffsetLeft = 5; art.OffsetRight = -5; art.OffsetTop = 3; art.OffsetBottom = cost.Length > 0 ? -13 : -4;
+            art.OffsetLeft = 5; art.OffsetRight = -5; art.OffsetTop = 3; art.OffsetBottom = cost.Length > 0 ? -16 : -4;
             AddChild(art);
         }
         else if (icon != null)
@@ -65,7 +65,7 @@ public sealed partial class CommandButton : Button
                 MouseFilter = MouseFilterEnum.Ignore,
             };
             tr.SetAnchorsPreset(LayoutPreset.FullRect);
-            tr.OffsetLeft = 5; tr.OffsetRight = -5; tr.OffsetTop = 3; tr.OffsetBottom = cost.Length > 0 ? -13 : -4;
+            tr.OffsetLeft = 5; tr.OffsetRight = -5; tr.OffsetTop = 3; tr.OffsetBottom = cost.Length > 0 ? -16 : -4;
             AddChild(tr);
         }
         else
@@ -89,7 +89,7 @@ public sealed partial class CommandButton : Button
         keyLabel ??= CommandGrid.Label(slot);
         if (keyLabel.Length > 0)
         {
-            var hk = UiTheme.Label(keyLabel, 12, UiTheme.Accent, true);
+            var hk = UiTheme.Label(keyLabel, 13, UiTheme.Accent, true);
             hk.Position = new Vector2(5, 2);
             hk.MouseFilter = MouseFilterEnum.Ignore;
             AddChild(hk);
@@ -97,10 +97,10 @@ public sealed partial class CommandButton : Button
 
         // Cost line in BBCode: each amount in the colour of its resource in the top bar.
         _cost = new RichTextLabel { BbcodeEnabled = true, Text = $"[center]{cost}[/center]", ScrollActive = false, FitContent = false, AutowrapMode = TextServer.AutowrapMode.Off };
-        _cost.AddThemeFontSizeOverride("normal_font_size", 10);
+        _cost.AddThemeFontSizeOverride("normal_font_size", 13);
         _cost.AddThemeFontOverride("normal_font", UiTheme.Bold);
         _cost.SetAnchorsPreset(LayoutPreset.BottomWide);
-        _cost.OffsetTop = -15;
+        _cost.OffsetTop = -17;
         _cost.OffsetBottom = 0;
         _cost.MouseFilter = MouseFilterEnum.Ignore;
         AddChild(_cost);
@@ -131,7 +131,7 @@ public sealed partial class CommandButton : Button
         if (text.Length == 0) { if (_badge != null) _badge.Visible = false; return; }
         if (_badge == null)
         {
-            _badge = UiTheme.Label("", 11, new Color(0.02f, 0.05f, 0.07f), true);
+            _badge = UiTheme.Label("", 13, new Color(0.02f, 0.05f, 0.07f), true);
             var bg = new StyleBoxFlat { BgColor = UiTheme.Accent, ContentMarginLeft = 4, ContentMarginRight = 4 };
             bg.SetCornerRadiusAll(6);
             _badge.AddThemeStyleboxOverride("normal", bg);

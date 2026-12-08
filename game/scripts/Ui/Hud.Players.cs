@@ -12,7 +12,7 @@ public sealed partial class Hud
     private void BuildPlayersPanel()
     {
         if (_sim.Players.Count <= 2) return;
-        _playersPanel = new PlayersPanel { Name = "Players", SizeFlagsHorizontal = SizeFlags.ShrinkBegin, CustomMinimumSize = new Vector2(150, 0) };
+        _playersPanel = new PlayersPanel { Name = "Players", SizeFlagsHorizontal = SizeFlags.ShrinkBegin, CustomMinimumSize = new Vector2(IdleButtonWidth, 0) };
         _leftColumn.AddChild(_playersPanel);
         _playersPanel.Init(_sim, _player);
     }

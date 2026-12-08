@@ -149,8 +149,8 @@ public sealed partial class Hud : Control
         row.SetAnchorsPreset(LayoutPreset.TopLeft);
         row.Position = new Vector2(10, 8);
         AddChild(row);
-        _idleWorkers = new IdleButton(_icons.Get("worker", _player), "ouvriers inactifs", "Ouvriers inactifs (touche . point)\nClic : le suivant, caméra dessus\nDouble-clic ou Maj + clic : tous", new Vector2(150, 48), all => _input.SelectIdle(false, all));
-        _idleArmy = new IdleButton(_icons.Get("infantry", _player), "militaires inactifs", "Unités militaires inactives (touche , virgule)\nClic : la suivante   Double-clic ou Maj + clic : toutes", new Vector2(150, 36), all => _input.SelectIdle(true, all));
+        _idleWorkers = new IdleButton(_icons.Get("worker", _player), "ouvriers inactifs", "Ouvriers inactifs (touche . point)\nClic : le suivant, caméra dessus\nDouble-clic ou Maj + clic : tous", new Vector2(IdleButtonWidth, 48), all => _input.SelectIdle(false, all));
+        _idleArmy = new IdleButton(_icons.Get("infantry", _player), "militaires inactifs", "Unités militaires inactives (touche , virgule)\nClic : la suivante   Double-clic ou Maj + clic : toutes", new Vector2(IdleButtonWidth, 36), all => _input.SelectIdle(true, all));
         row.AddChild(_idleWorkers);
         row.AddChild(_idleArmy);
     }

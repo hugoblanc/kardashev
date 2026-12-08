@@ -41,7 +41,7 @@ public sealed partial class Hud
     {
         _govButton = new Button { Text = "Gouvernement (F4)", FocusMode = FocusModeEnum.None, TooltipText = "Décrets, génie, cohésion, indice Kardashev et Projet planétaire (F4)" };
         _govButton.AddThemeFontSizeOverride("font_size", 14);
-        _govButton.CustomMinimumSize = new Vector2(150, 36);
+        _govButton.CustomMinimumSize = new Vector2(IdleButtonWidth, 36);
         _govButton.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _govButton.Pressed += ToggleGovernment;
         _leftColumn.AddChild(_govButton);
@@ -139,12 +139,12 @@ public sealed partial class Hud
         var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         col.AddThemeConstantOverride("separation", 2);
         _guide.AddChild(col);
-        _guideHeader = UiTheme.Label("", 11, UiTheme.Accent, true);
+        _guideHeader = UiTheme.Label("", 13, UiTheme.Accent, true);
         col.AddChild(_guideHeader);
         _guideText = UiTheme.Label("", 14, UiTheme.Text, true);
         _guideText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         col.AddChild(_guideText);
-        _guideDetail = UiTheme.Label("", 12, UiTheme.TextDim);
+        _guideDetail = UiTheme.Label("", 13, UiTheme.TextDim);
         _guideDetail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         col.AddChild(_guideDetail);
         foreach (var l in new[] { _guideHeader, _guideText, _guideDetail }) l.MouseFilter = MouseFilterEnum.Ignore;

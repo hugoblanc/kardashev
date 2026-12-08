@@ -60,7 +60,7 @@ public sealed partial class IdleButton : Button
             _plural = caption;
             // French: "0 ouvrier inactif", "1 ouvrier inactif", "2 ouvriers inactifs".
             _singular = string.Join(' ', System.Array.ConvertAll(caption.Split(' '), w => w.EndsWith('s') ? w[..^1] : w));
-            _caption = UiTheme.Label(caption, 11, UiTheme.TextDim);
+            _caption = UiTheme.Label(caption, 13, UiTheme.TextDim);
             _caption.MouseFilter = MouseFilterEnum.Ignore;
             _caption.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             col.AddChild(_caption);

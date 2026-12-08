@@ -38,7 +38,7 @@ public sealed partial class PlayersPanel : PanelContainer
             if (p.Team != lastTeam)
             {
                 bool mine = p.Team == myTeam;
-                col.AddChild(UiTheme.Label(mine ? "Votre équipe" : $"Adversaire{(sim.Players.Count(o => o.Team == p.Team) > 1 ? "s" : "")}", 11, mine ? UiTheme.Accent : UiTheme.Warning, true));
+                col.AddChild(UiTheme.Label(mine ? "Votre équipe" : $"Adversaire{(sim.Players.Count(o => o.Team == p.Team) > 1 ? "s" : "")}", 13, mine ? UiTheme.Accent : UiTheme.Warning, true));
                 lastTeam = p.Team;
             }
             var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };

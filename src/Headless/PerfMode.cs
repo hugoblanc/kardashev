@@ -10,27 +10,35 @@ namespace Kardashev.Headless;
 /// <summary>
 /// --perf: cost of one simulation tick in two worst cases, with the final state hash so that an
 /// optimisation can be checked to change nothing.
-/// 1. A real match of 4 Hard bots (free for all).
+/// 1. A real match of 4 Hard bots (free for all); with --max-age 2, 2 Hard bots (the orbit has two seats)
+///    from the --scenario start (orbite for the orbit from the first tick).
 /// 2. A brawl: 4 armies at the population cap (120 each) spawned in the corners of a sandbox,
 ///    attack-moving to the centre.
+/// 3. Two full maps: the same kind of brawl on the Earth and a fleet battle around the globe in orbit, at the
+///    same time (plan-technique-age2.md, section 9: target searches walk every entity of both maps).
 /// </summary>
 internal static class PerfMode
 {
     public static void Run(ulong seed, int minutes)
     {
-        Console.WriteLine($"== Match 4 x Difficile, graine {seed}, {minutes} min (carte 96)");
-        Match(seed, minutes);
+        int seats = MatchRunner.MaxAge > MatchSetup.FirstAge ? 2 : 4;
+        Console.WriteLine($"== Match {seats} x Difficile, graine {seed}, {minutes} min (carte 96, âge max {MatchRunner.MaxAge}, départ {MatchRunner.Scenario})");
+        Match(seed, minutes, seats);
         Console.WriteLine();
         Console.WriteLine("== Mêlée : 4 armées de 120 de population (40 fantassins, 20 blindés, 20 drones) au centre d'une carte 96");
         Brawl(seed);
+        Console.WriteLine();
+        Console.WriteLine("== Deux cartes pleines : 2 armées de 120 de population sur Terre, 2 flottes de 40 Frégates et 40 Chasseurs en orbite");
+        TwoMaps(seed);
     }
 
-    private static void Match(ulong seed, int minutes)
+    private static void Match(ulong seed, int minutes, int seats)
     {
-        var players = new List<PlayerSetup> { new("usa", 0), new("china", 1), new("usa", 2), new("china", 3) };
-        var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = 96, Players = players, MaxAge = MatchRunner.MaxAge });
-        var bots = new IBot[4];
-        for (int p = 0; p < 4; p++) bots[p] = MatchRunner.CreateBot("hard", p, seed);
+        var players = new List<PlayerSetup>();
+        for (int p = 0; p < seats; p++) players.Add(new(p % 2 == 0 ? "usa" : "china", p));
+        var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = 96, Players = players, MaxAge = MatchRunner.MaxAge, Scenario = MatchRunner.Scenario });
+        var bots = new IBot[seats];
+        for (int p = 0; p < seats; p++) bots[p] = MatchRunner.CreateBot("hard", p, seed);
         var times = new List<double>();
         var botTimes = new List<double>();
         var commands = new List<Command>();
@@ -53,7 +61,7 @@ internal static class PerfMode
             if (sim.Tick % 1200 == 0) peakUnits = Math.Max(peakUnits, sim.Entities.Count(e => e.Kind == EntityKind.Unit));
         }
         Report("simulation", times);
-        Report("4 bots", botTimes);
+        Report($"{seats} bots", botTimes);
         Console.WriteLine($"   A* : {sim.PathStats.Searches} recherches, {sim.PathStats.Expanded / Math.Max(1, sim.PathStats.Searches)} cases explorées en moyenne");
         foreach (var t in slow.OrderByDescending(t => t.Ms).Take(8))
             Console.WriteLine($"   tick lent {t.Tick}: {t.Ms:0.0} ms, {t.Commands} ordres, {t.Searches} recherches A*, {t.Expanded} cases explorées");
@@ -92,6 +100,46 @@ internal static class PerfMode
         }
         Report("simulation", times);
         Console.WriteLine($"   survivants {sim.Entities.Count(e => e.Kind == EntityKind.Unit)} unités après 90 s, hash={sim.ComputeHash():x16}");
+    }
+
+    private static void TwoMaps(ulong seed)
+    {
+        var sim = Simulation.CreateSandbox(2, 96, seed: seed);
+        int orbit = sim.SandboxAddOrbit();
+        var commands = new List<Command>();
+        (int X, int Y)[] corners = [(18, 18), (78, 78)];
+        var docks = sim.Entities.Where(e => e.Kind == EntityKind.Building && e.Theatre == orbit).OrderBy(e => e.Owner).ToList();
+        for (int p = 0; p < 2; p++)
+        {
+            var army = new List<int>();
+            int k = 0;
+            foreach (var (key, n) in new[] { ("infantry", 40), ("tank", 20), ("drone", 20) })
+                for (int i = 0; i < n; i++, k++)
+                    army.Add(sim.SandboxSpawnUnit(key, p, new FixVec2(Fix.FromInt(corners[p].X - 5 + k % 10), Fix.FromInt(corners[p].Y - 4 + k / 10))).Id);
+            commands.Add(Command.AttackMove(p, army.ToArray(), new FixVec2(Fix.FromInt(48), Fix.FromInt(48))));
+
+            // Each fleet waits beside its Dock, on its side of the globe, and goes for the other Dock around it.
+            var fleet = new List<int>();
+            var dock = docks[p].Position;
+            int side = p == 0 ? -1 : 1;
+            k = 0;
+            foreach (var (key, n) in new[] { ("frigate", 40), ("fighter", 40) })
+                for (int i = 0; i < n; i++, k++)
+                    fleet.Add(sim.SandboxSpawnUnit(key, p, new FixVec2(dock.X + Fix.FromInt(k % 16 - 8), dock.Y + Fix.FromInt(side * (4 + k / 16))), orbit).Id);
+            commands.Add(Command.AttackMove(p, fleet.ToArray(), docks[1 - p].Position));
+        }
+        var times = new List<double>();
+        var sw = new Stopwatch();
+        for (int t = 0; t < 120 * Simulation.TicksPerSecond; t++)
+        {
+            sw.Restart();
+            sim.Step(t == 0 ? commands : []);
+            times.Add(sw.Elapsed.TotalMilliseconds);
+        }
+        Report("simulation", times);
+        int Units(int theatre) => sim.Entities.Count(e => e.Alive && e.Kind == EntityKind.Unit && e.Theatre == theatre);
+        Console.WriteLine($"   survivants après 120 s : {Units(Simulation.Ground)} unités sur Terre, {Units(orbit)} en orbite ; A* : {sim.PathStats.Searches} recherches, " +
+                          $"{sim.PathStats.Expanded / Math.Max(1, sim.PathStats.Searches)} cases explorées en moyenne ; hash={sim.ComputeHash():x16}");
     }
 
     private static void Report(string label, List<double> ms)

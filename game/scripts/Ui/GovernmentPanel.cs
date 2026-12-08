@@ -127,7 +127,7 @@ public sealed partial class GovernmentPanel : PanelContainer
         row.AddChild(right);
         var target = UiTheme.Label("", 14, UiTheme.Text);
         right.AddChild(target);
-        var sourcesLine = UiTheme.Label("", 12, UiTheme.TextDim);
+        var sourcesLine = UiTheme.Label("", 13, UiTheme.TextDim);
         right.AddChild(sourcesLine);
         var gauge = new CohesionGauge(_sim, _player) { CustomMinimumSize = new Vector2(0, 16) };
         right.AddChild(gauge);
@@ -155,7 +155,7 @@ public sealed partial class GovernmentPanel : PanelContainer
         var head = new HBoxContainer();
         head.AddThemeConstantOverride("separation", 14);
         head.AddChild(UiTheme.Label("DÉCRETS", 13, UiTheme.Accent, true));
-        head.AddChild(UiTheme.Label("effet immédiat sur l'économie, la Cohésion suit petit à petit", 12, UiTheme.TextDim));
+        head.AddChild(UiTheme.Label("effet immédiat sur l'économie, la Cohésion suit petit à petit", 13, UiTheme.TextDim));
         col.AddChild(head);
         foreach (var decree in _sim.Content.Decrees.All) BuildDecree(col, decree);
     }
@@ -186,10 +186,10 @@ public sealed partial class GovernmentPanel : PanelContainer
             var title = UiTheme.Label(opt.Name, 14, UiTheme.Text, true);
             title.MouseFilter = MouseFilterEnum.Ignore;
             box.AddChild(title);
-            var tag = UiTheme.Label(o == 0 ? "Départ" : SystemsInfo.TagText(opt.Tag), 11, o == 0 ? UiTheme.TextDim : SystemsInfo.TagColor(opt.Tag), true);
+            var tag = UiTheme.Label(o == 0 ? "Départ" : SystemsInfo.TagText(opt.Tag), 13, o == 0 ? UiTheme.TextDim : SystemsInfo.TagColor(opt.Tag), true);
             tag.MouseFilter = MouseFilterEnum.Ignore;
             box.AddChild(tag);
-            var desc = UiTheme.Label(opt.Description, 12, UiTheme.TextDim);
+            var desc = UiTheme.Label(opt.Description, 13, UiTheme.TextDim);
             desc.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             desc.MouseFilter = MouseFilterEnum.Ignore;
             box.AddChild(desc);
@@ -251,7 +251,7 @@ public sealed partial class GovernmentPanel : PanelContainer
         info.AddThemeConstantOverride("separation", 2);
         row.AddChild(info);
         info.AddChild(UiTheme.Label($"{genius.Name}, {genius.Title}", 15, UiTheme.Text, true));
-        info.AddChild(Wrapped(genius.Description, 12, UiTheme.TextDim, 350));
+        info.AddChild(Wrapped(genius.Description, 13, UiTheme.TextDim, 350));
 
         var gaugeRow = new HBoxContainer();
         gaugeRow.AddThemeConstantOverride("separation", 10);
@@ -266,7 +266,7 @@ public sealed partial class GovernmentPanel : PanelContainer
         gaugeRow.AddChild(bar);
         var gaugeText = UiTheme.Label("", 13, UiTheme.Text);
         gaugeRow.AddChild(gaugeText);
-        var status = Wrapped("", 12, UiTheme.TextDim, 440);
+        var status = Wrapped("", 13, UiTheme.TextDim, 440);
         col.AddChild(status);
         HostButton = new Button { FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 34), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         HostButton.AddThemeFontSizeOverride("font_size", 14);
@@ -312,7 +312,7 @@ public sealed partial class GovernmentPanel : PanelContainer
         Section(col, "Énergie et indice Kardashev");
         var k = UiTheme.Label("", 15, UiTheme.Text, true);
         col.AddChild(k);
-        var detail = Wrapped("", 12, UiTheme.TextDim, 540);
+        var detail = Wrapped("", 13, UiTheme.TextDim, 540);
         col.AddChild(detail);
         var me = _sim.Players[_player];
         var rules = _sim.Content.Rules;
@@ -348,7 +348,7 @@ public sealed partial class GovernmentPanel : PanelContainer
             list.AddChild(row);
             rows.Add((mark, text));
         }
-        var status = Wrapped("", 12, UiTheme.TextDim, 440);
+        var status = Wrapped("", 13, UiTheme.TextDim, 440);
         col.AddChild(status);
         _refresh.Add(() =>
         {

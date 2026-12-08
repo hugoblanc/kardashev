@@ -132,6 +132,7 @@ public sealed partial class Simulation
             Emit(SimEventType.DeliveryFailed, from, p.Index, unit.Index);
             return;
         }
+        RaiseArrivalShield(anchor);
         EnterTheatre(p, anchor, _events);
     }
 
