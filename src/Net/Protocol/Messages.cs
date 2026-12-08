@@ -10,6 +10,11 @@ public enum MessageType : byte
     SeatLeft = 6,
     Ping = 7,
     Pong = 8,
+    Rejoin = 9,
+    Resume = 10,
+    Chunk = 11,
+    LobbyInfo = 12,
+    Dump = 13,
 }
 
 public abstract record NetMessage;
@@ -20,8 +25,11 @@ public sealed record HelloMessage(int ProtocolVersion, string ContentFingerprint
 /// <summary>Host to client: refused, with a reason shown to the player.</summary>
 public sealed record RejectMessage(string Reason) : NetMessage;
 
-/// <summary>Host to client: the match and the seat of the receiver. Tick 0 starts on receipt.</summary>
-public sealed record StartMessage(int Seat, NetMatch Match) : NetMessage;
+/// <summary>
+/// Host to client: the match and the seat of the receiver. Tick 0 starts on receipt.
+/// <see cref="Token"/> is the seat's secret: presenting it later lets the same player take the seat back after a drop.
+/// </summary>
+public sealed record StartMessage(int Seat, NetMatch Match, ulong Token) : NetMessage;
 
 /// <summary>Commands of one seat for one tick, possibly empty. <see cref="Commands"/> is Command.Serialize output.</summary>
 public sealed record InputMessage(int Seat, int Tick, byte[] Commands) : NetMessage;
@@ -35,3 +43,24 @@ public sealed record SeatLeftMessage(int Seat, int FromTick) : NetMessage;
 public sealed record PingMessage(long SentMs) : NetMessage;
 
 public sealed record PongMessage(long SentMs) : NetMessage;
+
+/// <summary>Client to host, first message of a reconnection: the same checks as <see cref="HelloMessage"/>, plus the seat and its token.</summary>
+public sealed record RejoinMessage(int ProtocolVersion, string ContentFingerprint, string SimBuild, int Seat, ulong Token) : NetMessage;
+
+/// <summary>
+/// Host to client: the match goes on from a tick other than 0 (a reconnection, or a match resumed from a save).
+/// <see cref="HistoryBytes"/> bytes of compressed <see cref="Lockstep.ResumeData"/> follow in <see cref="ChunkMessage"/>s.
+/// </summary>
+public sealed record ResumeMessage(int Seat, NetMatch Match, ulong Token, int HistoryBytes) : NetMessage;
+
+/// <summary>A piece of a large payload that would not fit in one message (history, state dump).</summary>
+public sealed record ChunkMessage(byte[] Data) : NetMessage;
+
+/// <summary>Host to the guests waiting in the lobby: who is there and what will be played, as text for the screen.</summary>
+public sealed record LobbyInfoMessage(string Text) : NetMessage;
+
+/// <summary>
+/// After a desync, a seat's text dump of its state at <see cref="Tick"/>, sent in <see cref="TotalBytes"/> bytes of
+/// following chunks, so that every machine holds both sides for the diff.
+/// </summary>
+public sealed record DumpMessage(int Seat, int Tick, int TotalBytes) : NetMessage;

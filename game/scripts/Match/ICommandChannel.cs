@@ -20,4 +20,10 @@ public interface ICommandChannel
     /// (waiting for a remote player): the driver then holds the simulation.
     /// </summary>
     bool TryTakeTick(int tick, List<Command> into);
+
+    /// <summary>Called once the simulation ran the tick <see cref="TryTakeTick"/> gave (the lockstep shares its state hash here).</summary>
+    void TickDone(Kardashev.Sim.Simulation sim) { }
+
+    /// <summary>Ticks to run on top of real time because this machine lags behind the others (lockstep), else 0.</summary>
+    int CatchUpTicks => 0;
 }

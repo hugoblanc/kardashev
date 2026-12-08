@@ -143,7 +143,7 @@ public class RobustnessTests
         var match = NetHarness.Match(seats: 2, players: 3, seed: ulong.MaxValue - 5) with { HashInterval = 7, TickLimit = 1234 };
         match = match with { Setup = match.Setup with { MapSize = 128 } };
 
-        var decoded = (StartMessage)MessageCodec.TryDecode(MessageCodec.Encode(new StartMessage(1, match)))!;
+        var decoded = (StartMessage)MessageCodec.TryDecode(MessageCodec.Encode(new StartMessage(1, match, 42)))!;
 
         Assert.Equal(1, decoded.Seat);
         Assert.Equal(match.Setup.Seed, decoded.Match.Setup.Seed);

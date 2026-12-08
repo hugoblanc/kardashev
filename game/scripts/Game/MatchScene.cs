@@ -49,6 +49,10 @@ public sealed record MatchOptions
     public string Scenario { get; init; } = Kardashev.Sim.Scenarios.ScenarioCatalog.Default;
     /// <summary>Map shown first (--theatre), see <see cref="CreateSimulation"/>; null = the Earth.</summary>
     public string? Theatre { get; init; }
+    /// <summary>The player this machine controls: 0 in solo, the player of this machine's seat in a network match.</summary>
+    public int LocalPlayer { get; init; }
+    /// <summary>A network match: the lobby's result and how to reach the host again. Null in solo.</summary>
+    public Network.NetLaunch? Net { get; init; }
 
     public MatchSetup ToSetup() => new()
     {
@@ -60,7 +64,11 @@ public sealed record MatchOptions
 /// <summary>One match on screen: scene setup, the fixed-step driver, the view, the input and the HUD.</summary>
 public sealed partial class MatchScene : Node3D
 {
-    public const int LocalPlayer = 0;
+    /// <summary>
+    /// The player of this machine (<see cref="MatchOptions.LocalPlayer"/>), set by <see cref="Setup"/>. Static because
+    /// a single match lives at a time and many views read it; 0 in solo, any player in a network match.
+    /// </summary>
+    public static int LocalPlayer { get; private set; }
 
     public event Action? Exit;
     public MatchDriver Driver { get; private set; } = null!;
@@ -81,7 +89,9 @@ public sealed partial class MatchScene : Node3D
     public void Setup(MatchOptions options, Kardashev.Net.Replays.SaveGame? save = null)
     {
         _options = options;
+        LocalPlayer = options.LocalPlayer;
         var content = options.Rich ? GameContent.CreateDefault(MatchOptions.RichCost) : GameContent.CreateDefault();
+        if (options.Net is { } net) { SetupNet(options, net, content); return; }
         _sim = save?.Begin(content) ?? CreateSimulation(options, content);
         Driver = new MatchDriver(_sim, new LocalCommandChannel()) { Speed = options.Speed };
         for (int p = 0; p < options.Seats.Count; p++)
@@ -128,6 +138,7 @@ public sealed partial class MatchScene : Node3D
         _audio.Init(_sim, Driver, _views, Camera, LocalPlayer, _options.Seed);
         AddChild(new QuickSave(this) { Name = "QuickSave" });
         ReadyTheatres();
+        ReadyNet();
     }
 
     public override void _Process(double delta)

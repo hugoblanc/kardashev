@@ -295,7 +295,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
     private void Refresh()
     {
         // The colours the match will use, from the player's side: they follow the teams.
-        var colors = Render.Palette.SeatColors(_seats.Select(s => s.Team).ToList(), MatchScene.LocalPlayer);
+        var colors = Render.Palette.SeatColors(_seats.Select(s => s.Team).ToList(), 0);
         for (int i = 0; i < _swatches.Count; i++) _swatches[i].Color = colors[i];
         if (_size == null) return;
         int min = MapSizes.MinFor(_seats.Count);

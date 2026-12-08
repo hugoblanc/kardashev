@@ -15,6 +15,7 @@ Le design vit dans `docs/design/` : `GDD.md` fait référence et tranche entre l
 | `src/Sim.Tests` | Tests xUnit : scénarios, déterminisme, garde-fous. |
 | `game/` | Client Godot 4.7 (.NET) : rendu 3D, interface, entrées. Il ne fait que traduire des clics en `Command` et afficher l'état. |
 | `game/scripts/Game` | `MatchScene` (une partie), `PlayerInput` (souris et clavier vers `Command`), `SelfTest` et `EndScreenCheck` (tests joués dans le vrai client). |
+| `game/scripts/Net` | Multijoueur côté client : `HostLobbyRunner` et `JoinRunner` (lobby hors partie), `NetMatchController` (pause, reconnexion, choix de l'hôte, désynchronisation, sauvegarde auto), `NetLaunch` et `NetSaves`. Le menu est `Ui/MultiplayerPanel`. |
 | `game/scripts/Match` | `MatchDriver` (pas fixe, interpolation), `ICommandChannel`, `MatchStats` (historique lu côté client pour l'écran de fin). |
 | `game/scripts/Ui` | `Hud` (barre du haut, panneau du bas), `CommandGrid`, `EndScreen`, `ClimateGauge`, `Minimap`, `IdleButton`. Le HUD est le fichier le plus partagé : y ajouter peu, préférer un nouveau fichier. |
 | `game/scripts/Render` | `WorldView` (une `EntityVisual` par entité), `FogOfWar` (rendu seulement), `TerrainBuilder`, `RtsCamera`. Une entité ennemie hors de vue garde son dernier état vu : ne jamais afficher son état réel. |
@@ -88,12 +89,19 @@ $GODOT --path game --autoplay --fast 12 --sim-seconds 180 --screenshot /tmp/3min
 game/tools/captures.sh /tmp/captures                                  # toute la série de captures de contrôle
 $GODOT --path game --gallery worker --screenshot /tmp/worker.png      # planche d'un modèle 3D (aussi : all, lineup, --anim)
 art/build.sh worker                                                   # régénère game/assets/models/worker.glb avec Blender
+$GODOT --path game --host [PORT] --name Hugo                          # héberge une partie réseau (47800), la lance dès qu'un invité arrive ; réglages : --seed, --map, --net-bots N, --level, --coop, --max-age, --guests N
+$GODOT --path game --join 127.0.0.1:47800 --name Ami                  # rejoint une partie réseau
+$GODOT --path game --menu heberger|rejoindre --screenshot /tmp/m.png  # pages Multijoueur pour une capture
+game/tools/nettest.sh /tmp/nettest 120 40                             # deux jeux en réseau sur localhost, IA à chaque siège, coupure et reconnexion de l'invité à 40 s, aucune désynchronisation attendue (HOST_ARGS="--net-bots 1" pour des IA en plus)
+tools/export-mac.sh                                                   # exporte game/export/macos/Kardashev.zip (signé ad hoc) et vérifie qu'il se lance et joue en réseau
 ```
+
+Jouer en réseau, distribution à un ami et Gatekeeper : `docs/jouer-en-reseau.md` ; conception : `docs/design/conception-reseau-v1.md`.
 
 La boucle de match passe par `ICommandChannel` (`game/scripts/Match`) : la couche réseau lockstep s'y branche à la place de `LocalCommandChannel`.
 Le seul passage float vers `Fix` du client est `SimBridge.ToFix`.
 
-Les lancements automatiques (`--selftest`, `--screenshot`, `--endcheck`, `--teamcheck`, `--workercheck`, `--autoplay`, `--gallery`, `--resolution`) sont muets, s'ouvrent sur un écran autre que l'écran principal et rendent le focus clavier (`game/scripts/BackgroundRun.cs`), pour ne pas gêner Hugo qui travaille.
+Les lancements automatiques (`--selftest`, `--screenshot`, `--endcheck`, `--teamcheck`, `--workercheck`, `--autoplay`, `--gallery`, `--resolution`, `--nettest`) sont muets, s'ouvrent sur un écran autre que l'écran principal et rendent le focus clavier (`game/scripts/BackgroundRun.cs`), pour ne pas gêner Hugo qui travaille.
 `KARDASHEV_FOREGROUND=1` les remet au premier plan, avec le son.
 Un lancement sans focus saute le contrôle du défilement par le bord de l'autotest : c'est attendu.
 

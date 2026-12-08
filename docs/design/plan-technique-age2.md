@@ -116,10 +116,10 @@ Le `Step` garde sa structure ; ce qui change est en gras.
 2. Application des ordres, dans l'ordre canonique fourni par le lockstep (joueur, puis ordre d'émission) ; **chaque ordre est ramené au théâtre de ses entités** (section 4.1).
 3. Modificateurs, puis statistiques des joueurs : **population et réseau électrique calculés par théâtre**, revenus fixes nationaux.
 4. Bâtiments (production, recherche, construction), toutes cartes confondues, en ordre d'identifiant ; **une production destinée à une autre carte y apparaît tout de suite** (section 3.7).
-5. **Index spatial de chaque théâtre**, dans l'ordre des théâtres.
-6. Unités, toutes cartes confondues, en ordre d'identifiant global, chacune avec la carte et le chemin de son théâtre.
-7. Séparation, par théâtre.
-8. Climat, puis systèmes nationaux (Cohésion, génie, Projet planétaire), une seule fois.
+5. Unités, toutes cartes confondues, en ordre d'identifiant global, chacune avec la carte et le chemin de son théâtre.
+6. **Index spatial de chaque théâtre**, dans l'ordre des théâtres, puis séparation par théâtre (l'index n'est construit qu'ici, juste avant d'être lu : critique du code de l'âge 2).
+7. Débris (dégâts par seconde aux unités en orbite).
+8. Climat, puis systèmes nationaux (Cohésion, génie, Projet planétaire, Premier Pétale), une seule fois.
 9. Nettoyage des morts, victoire (section 3.8).
 
 Mettre à jour les unités en ordre d'identifiant global plutôt que théâtre par théâtre ne change rien au déterminisme (il faut seulement un ordre fixe) et laisse l'âge 1 identique à aujourd'hui.

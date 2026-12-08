@@ -7,11 +7,18 @@ namespace Kardashev.Client.Ui;
 /// <summary>Title screen: new match (seats, map, rules), resume the quick save, the guide, settings, quit.</summary>
 public sealed partial class MainMenu : Control
 {
-    public enum Page { Home, Setup, Settings }
+    public enum Page { Home, Setup, Settings, Multiplayer }
 
     public event Action<MatchOptions>? StartMatch;
     /// <summary>"Reprendre": load the quick save (F5 in a match).</summary>
     public event Action? Resume;
+    /// <summary>A network match starts (hosted or joined), with each player's AI level.</summary>
+    public event Action<Network.NetLaunch, System.Collections.Generic.IReadOnlyList<Kardashev.Bots.BotLevel?>>? StartNet;
+    /// <summary>--host and --join: the multiplayer page acts by itself.</summary>
+    public (Network.NetHostSettings Settings, int Guests, int Port)? AutoHost { get; init; }
+    public string? AutoJoin { get; init; }
+    public string? PlayerName { get; init; }
+    public MultiplayerPanel.Page MultiplayerFirst { get; init; } = MultiplayerPanel.Page.Choice;
 
     /// <summary>Page shown first (the command line opens the others directly for screenshots).</summary>
     public Page FirstPage { get; init; } = Page.Home;
@@ -31,6 +38,7 @@ public sealed partial class MainMenu : Control
     private Orbits _orbits = null!;
     private MatchSetupPanel _setup = null!;
     private SettingsPanel _settings = null!;
+    private MultiplayerPanel _multi = null!;
 
     public override void _Ready()
     {
@@ -54,6 +62,10 @@ public sealed partial class MainMenu : Control
         _settings = new SettingsPanel { Name = "Settings", ApplyDisplay = ApplyDisplay };
         _settings.Back += () => Show(Page.Home);
         center.AddChild(_settings);
+        _multi = new MultiplayerPanel { Name = "Multiplayer", AutoHost = AutoHost, AutoJoin = AutoJoin, InitialName = PlayerName, Remember = RememberLast, FirstPage = MultiplayerFirst };
+        _multi.StartNet += (launch, levels) => StartNet?.Invoke(launch, levels);
+        _multi.Back += () => Show(Page.Home);
+        center.AddChild(_multi);
 
         var footer = UiTheme.Label("Prototype - âge 1 : contemporain", 13, UiTheme.TextDim);
         footer.SetAnchorsPreset(LayoutPreset.BottomRight);
@@ -65,12 +77,14 @@ public sealed partial class MainMenu : Control
     }
 
     public MatchSetupPanel Setup => _setup;
+    public MultiplayerPanel MultiplayerPage => _multi;
 
     public void Show(Page page)
     {
         _home.Visible = page == Page.Home;
         _setup.Visible = page == Page.Setup;
         _settings.Visible = page == Page.Settings;
+        _multi.Visible = page == Page.Multiplayer;
         // Behind the translucent panels, the moving planets read as specks of dust: only the rings stay.
         _orbits.Planets = page == Page.Home;
     }
@@ -99,6 +113,9 @@ public sealed partial class MainMenu : Control
             TooltipText = CanResume ? "Reprendre la dernière sauvegarde rapide (F5 en partie)" : "Aucune sauvegarde rapide : F5 en partie pour sauvegarder" };
         resume.Pressed += () => Resume?.Invoke();
         col.AddChild(resume);
+        var multi = new Button { Text = "Multijoueur", CustomMinimumSize = new Vector2(0, 44), TooltipText = "Jouer à plusieurs ordinateurs : héberger ou rejoindre une partie" };
+        multi.Pressed += () => Show(Page.Multiplayer);
+        col.AddChild(multi);
         var guide = new Button { Text = "Comment jouer", CustomMinimumSize = new Vector2(0, 44) };
         guide.Pressed += () => OpenGuide();
         col.AddChild(guide);

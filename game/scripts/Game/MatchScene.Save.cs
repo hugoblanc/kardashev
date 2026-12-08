@@ -41,7 +41,11 @@ public sealed partial class MatchScene
     public void RequestLoad() => LoadRequested?.Invoke();
 
     /// <summary>The match as it stands, with what the client needs to rebuild it.</summary>
-    public SaveGame CreateSave() => new() { Replay = _recorder.Snapshot(_sim), Options = SaveOptions.From(_options) };
+    public SaveGame CreateSave() => new()
+    {
+        Replay = _recorder.Snapshot(_sim),
+        Options = _net == null ? SaveOptions.From(_options) : Network.NetSaves.Options(_options, _net.Session, _net.Launch),
+    };
 }
 
 /// <summary>
