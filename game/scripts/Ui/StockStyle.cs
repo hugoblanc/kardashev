@@ -12,8 +12,8 @@ public static class StockStyle
     public static readonly Color AdvancedMaterials = new(0.80f, 0.58f, 1.00f);
     public static readonly Color OrbitalMass = new(0.42f, 0.70f, 1.00f);
     public static readonly Color Helium3 = new(0.95f, 0.55f, 0.80f);
-    /// <summary>Provisional (sunlight gold) until lot 6a of plan-technique-age3.md settles the age 3 display.</summary>
-    public static readonly Color Flux = new(1.00f, 0.86f, 0.35f);
+    /// <summary>Pale sunlight: the Credits are a deeper gold, and both may sit in one cost line or tooltip.</summary>
+    public static readonly Color Flux = new(1.00f, 0.96f, 0.70f);
 
     /// <summary>Label of the top bar: "Nourriture", "Hélium-3".</summary>
     public static string Title(ResourceKind k) => k switch

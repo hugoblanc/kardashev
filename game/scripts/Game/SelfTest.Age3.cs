@@ -54,6 +54,7 @@ public sealed partial class SelfTest
         await WholeBoard();
 
         await SegmentGhost(solar);
+        await Age3Economy(solar);
 
         // An order in the system: the fleet moves, nothing moves on the other maps.
         await BoxAround(fleet);

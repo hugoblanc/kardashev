@@ -114,6 +114,13 @@ public sealed partial class Simulation
         _players[player].Refund(stock);
     }
 
+    /// <summary>Sandbox only: the building goes on strike for that long, as a Cohesion strike would (no income, no Flux).</summary>
+    public void SandboxStrike(Entity building, int ticks)
+    {
+        RequireSandbox();
+        building.StrikeUntilTick = Tick + ticks;
+    }
+
     /// <summary>Sandbox only: the player's Planetary project counts as done, so age 2 is open to it.</summary>
     public void SandboxCompletePlanetary(int player)
     {
