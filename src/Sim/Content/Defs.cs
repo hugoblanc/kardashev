@@ -9,8 +9,8 @@ namespace Kardashev.Sim.Content;
 /// </summary>
 public enum ResourceKind : byte { Food = 0, Materials = 1, Credits = 2, Compute = 3, AdvancedMaterials = 4, OrbitalMass = 5, Helium3 = 6 }
 
-/// <summary>Ship: warships of the orbit (age 2), outside the armor upgrades of the ground army.</summary>
-public enum ArmorClass : byte { Civilian, Infantry, Vehicle, Air, Siege, Building, Ship }
+/// <summary>Ship (the Frégate), Fighter and Torpedo: warships of the orbit (age 2), one class each for the triangle, outside the armor upgrades of the ground army.</summary>
+public enum ArmorClass : byte { Civilian, Infantry, Vehicle, Air, Siege, Building, Ship, Fighter, Torpedo }
 
 /// <summary>
 /// An amount of every stock: a price, or a flow per minute (<see cref="BuildingDef.ConsumesPerMinute"/>).

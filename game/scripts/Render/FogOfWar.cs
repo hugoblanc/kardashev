@@ -9,7 +9,8 @@ namespace Kardashev.Client.Render;
 /// Render-side fog of war for the local player on one theatre (map): never seen (black), explored (dimmed),
 /// visible (clear). The simulation knows nothing about it. Drawn as a full-screen pass that reads the depth
 /// buffer, so terrain, buildings and trees are all darkened the same way. An entity of another theatre is never
-/// seen through this fog, whatever the tile it stands on.
+/// seen through this fog, whatever the tile it stands on. On the Earth, the Constellations in orbit also show whole
+/// sectors (Simulation.ConstellationSectors).
 /// </summary>
 public sealed partial class FogOfWar : Node3D
 {
@@ -121,6 +122,20 @@ public sealed partial class FogOfWar : Node3D
                     if (x < 0 || y < 0 || x >= w || y >= h) continue;
                     _state[y * w + x] = VisibleState;
                 }
+        }
+        if (_theatre == Simulation.Ground) RevealConstellationSectors(w);
+    }
+
+    /// <summary>The sectors of the Earth that the Constellations of the player and its allies show from orbit.</summary>
+    private void RevealConstellationSectors(int w)
+    {
+        foreach (var p in _sim.Players)
+        {
+            if (_sim.AreEnemies(_player, p.Index)) continue;
+            foreach (var s in _sim.ConstellationSectors(p.Index))
+                for (int y = s.Y; y < s.Y + s.Height; y++)
+                    for (int x = s.X; x < s.X + s.Width; x++)
+                        _state[y * w + x] = VisibleState;
         }
     }
 

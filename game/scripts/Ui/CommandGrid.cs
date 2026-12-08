@@ -51,6 +51,8 @@ public static class CommandGrid
         // the Cargo's menu, where the eye starts. Returns to a lost map (lot 4): the Module is the Pas de tir's only
         // production (slot 6) and the Capsule the Dock's (slot 8, after the Torpilleur of lot 6b); row 1 ends with the age 2 upgrades (lot 6c).
         ["orbital_dock"] = 0, ["cargo"] = 0, ["fighter"] = 1, ["frigate"] = 2, ["station_module"] = 6, ["return_capsule"] = 8,
+        // War in orbit (lot 6b): the Torpilleur on row 2, since the Dock's upgrades take R T Y; the platform at the barracks slot.
+        ["torpedo"] = 6, ["defense_platform"] = 7,
         // Age 2 on the Earth (lot 6a): a second build page, opened from the last slot (Hud.Age2Stocks.cs).
         ["launch_pad"] = 0, ["nanofactory"] = 1, ["datacity"] = 2, ["captive_star"] = 3,
     };

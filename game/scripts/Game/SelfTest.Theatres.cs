@@ -122,7 +122,11 @@ public sealed partial class SelfTest
         Check(fleet.All(u => _match.World.Visuals.TryGetValue(u.Id, out var v) && new Vector2(v.Root.Position.X, v.Root.Position.Z).DistanceTo(new Vector2(SimBridge.ToWorld(u.Position).X, SimBridge.ToWorld(u.Position).Z)) < 0.6f),
               $"retour : les modèles de l'{name} ont rattrapé la simulation");
         Check(_sent.Count > 0 && _sent.All(SingleTheatre), $"aucun ordre envoyé ne mélange deux cartes ({_sent.Count} ordres)");
-        if (space) await OrbitContent(other);
+        if (space)
+        {
+            await OrbitContent(other);
+            await OrbitWar(other);
+        }
     }
 
     /// <summary>

@@ -166,6 +166,7 @@ public sealed partial class Simulation
             Emit(SimEventType.EntityDied, target, target.Owner);
             if (attacker.Owner >= 0) _players[attacker.Owner].UnitsKilled += target.Kind == EntityKind.Unit ? 1 : 0;
             if (target.Owner >= 0 && target.Kind == EntityKind.Unit) _players[target.Owner].UnitsLost++;
+            LeaveDebris(target);
         }
     }
 
