@@ -723,7 +723,9 @@ public sealed partial class Hud : Control
         sb.Append(d.Name).Append("   (touche ").Append(CommandGrid.Label(slot)).Append(", Maj + clic : en poser plusieurs)\n");
         if (Texts.Blurb.TryGetValue(d.Key, out var blurb)) sb.Append(blurb).Append('\n');
         sb.Append("Coût : ").Append(Texts.CostText(_sim.BuildingCost(_player, d))).Append('\n');
-        if (d.EnergyDelta != 0) sb.Append(d.EnergyDelta > 0 ? $"Énergie : produit {d.EnergyDelta} MW\n" : $"Énergie : consomme {-d.EnergyDelta} MW\n");
+        // With the player's upgrades, as the selection panel shows them (a Captive Star's output, a mine's lighter bill).
+        int energy = _sim.BuildingEnergy(_player, d);
+        if (energy != 0) sb.Append(energy > 0 ? $"Énergie : produit {energy} MW\n" : $"Énergie : consomme {-energy} MW\n");
         if (d.CreditsPerSecond > 0) sb.Append($"Crédits : +{d.CreditsPerSecond}/s\n");
         if (d.FuelCentiPerSecond > 0) sb.Append($"Combustible : -{Texts.Number(d.FuelCentiPerSecond / 100.0)} Crédit/s\n");
         if (d.PopProvided > 0) sb.Append($"Population : +{d.PopProvided}\n");

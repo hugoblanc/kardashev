@@ -31,9 +31,13 @@ public readonly record struct TheatreSite(SiteKind Kind, int TileX, int TileY, i
 /// <summary>A resource node to spawn on a generated map.</summary>
 public readonly record struct NodeSpot(string NodeKey, int X, int Y);
 
-/// <summary>Everything a map generator gives: terrain, resources, start zones (one per seat) and marked sites.</summary>
+/// <summary>
+/// Everything a map generator gives: terrain, resources, start zones (one per player, in player order), marked
+/// sites, and the tile at the centre of its main body (the globe of the orbit), around which debris gather.
+/// </summary>
 public sealed record TheatreLayout(
     Map Map,
     IReadOnlyList<NodeSpot> Nodes,
     IReadOnlyList<StartZone> StartZones,
-    IReadOnlyList<TheatreSite> Sites);
+    IReadOnlyList<TheatreSite> Sites,
+    (int X, int Y) Hub);

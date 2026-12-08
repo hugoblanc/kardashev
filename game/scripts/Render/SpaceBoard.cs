@@ -149,10 +149,19 @@ public static class SpaceBoard
         }
     }
 
-    /// <summary>A site the map reserves (geostationary slot, L1): a faint square, gold for L1, so it reads as a place to build.</summary>
+    /// <summary>
+    /// A site the map reserves (geostationary slot, L1): a faint square, gold for L1, so it reads as a place to build.
+    /// The Sunshade's square at the centre of L1 has nothing to build yet: dimmer still, and dark enough that the
+    /// space sky's glow does not turn it into a bright block.
+    /// </summary>
     private static Node3D Site(TheatreSite site)
     {
-        var colour = site.Kind == SiteKind.Geostationary ? new Color(0.45f, 0.8f, 1f, 0.22f) : new Color(1f, 0.8f, 0.35f, 0.22f);
+        var colour = site.Kind switch
+        {
+            SiteKind.Geostationary => new Color(0.45f, 0.8f, 1f, 0.22f),
+            SiteKind.LagrangeCentre => new Color(0.5f, 0.42f, 0.2f, 0.1f),
+            _ => new Color(1f, 0.8f, 0.35f, 0.22f),
+        };
         var mat = new StandardMaterial3D
         {
             AlbedoColor = colour, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,

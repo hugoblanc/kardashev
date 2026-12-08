@@ -266,7 +266,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
             _maxAge.SetItemDisabled(i, true);
             _maxAge.SetItemTooltip(i, "Bientôt : cet âge n'est pas encore jouable.");
         }
-        _maxAge.TooltipText = "Dernier âge de la partie. Âge 1 : le Projet planétaire donne la victoire. Âge 2 : il ouvre l'orbite, une deuxième carte ; on gagne en éliminant chaque adversaire sur toutes ses cartes (deux joueurs).";
+        _maxAge.TooltipText = "Dernier âge de la partie. Âge 1 : le Projet planétaire donne la victoire. Âge 2 : il ouvre l'orbite, une deuxième carte ; on gagne en éliminant chaque adversaire sur toutes ses cartes.";
         return _maxAge;
     }
 
@@ -316,8 +316,6 @@ public sealed partial class MatchSetupPanel : PanelContainer
         if (_seats.Select(s => s.Team).Distinct().Count() < 2) return "Tous les joueurs sont dans la même équipe : mettez au moins une IA dans une autre équipe.";
         int age = _maxAge.Selected + 1;
         var start = ScenarioCatalog.All[_start.Selected];
-        if (age > MatchSetup.FirstAge && _seats.Count > MatchSetup.MaxPlayersBeyondFirstAge)
-            return $"L'âge {age} se joue à {MatchSetup.MaxPlayersBeyondFirstAge} joueurs : l'orbite n'a que deux places. Retirez des IA ou choisissez l'âge 1.";
         if (start.MinAge > age) return $"Le départ « {start.Name} » demande l'âge maximal {start.MinAge} ou plus.";
         if (start.OrbitOpen && !_planetary.ButtonPressed) return $"Le départ « {start.Name} » ouvre l'orbite par le Projet planétaire : cochez-le.";
         return null;

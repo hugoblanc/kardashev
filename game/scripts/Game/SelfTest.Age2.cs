@@ -38,7 +38,7 @@ public sealed partial class SelfTest
         _match.Driver.Speed = 30;
         await Until(() => Me.PlanetaryDone, 3000, "Projet planétaire achevé");
         _match.Driver.Speed = 1;
-        await Frames(3);
+        await Until(() => !tabs.TabButton(orbit).Disabled && Message("Orbite ouverte") != null, 120, "onglet et alerte de l'orbite ouverte");
         Check(!Sim.IsOver && Me.InTheatre(orbit) && tabs.StateOf(orbit) == "" && !tabs.TabButton(orbit).Disabled, "âge 2 : le Projet achevé ouvre l'orbite (pas de victoire), son onglet s'ouvre");
         var opened = Message("Orbite ouverte");
         Check(opened != null && opened.MouseFilter == Control.MouseFilterEnum.Stop, "âge 2 : alerte cliquable « Orbite ouverte »");
@@ -65,7 +65,8 @@ public sealed partial class SelfTest
         _match.Driver.Speed = 8;
         await Until(() => _match.World.Fog.CanSee(rock), 3000, "régolithe en vue");
         _match.Driver.Speed = 1;
-        await Frames(5);
+        await UntilShown(rock, "vue du régolithe");
+        await Frames(2);
         RightClick(Screen(rock));
         await Ticks(3);
         Check(cargos.All(c => c.Order is OrderKind.Gather or OrderKind.ReturnCargo), $"orbite : clic droit sur le régolithe, les Cargos récoltent ({string.Join(", ", cargos.Select(c => c.Order))})");
@@ -92,7 +93,7 @@ public sealed partial class SelfTest
         _match.Driver.Speed = 1;
         // The attackers leave the match: the capsule must land on a quiet Earth later on.
         Submit(Command.Delete(foe, army));
-        await Frames(15);
+        await Until(() => Message("attaqués sur la carte « Terre »") != null, 120, "alerte d'attaque sur la Terre cachée");
         var alert = Message("attaqués sur la carte « Terre »");
         Check(tabs.StateOf(earth) == "attaquée !" && alert != null, "Terre cachée attaquée : l'onglet s'allume, alerte qui nomme la carte");
         Save(Shot("age2-alerte"));
@@ -104,7 +105,7 @@ public sealed partial class SelfTest
         // Losing the Earth: everything there is gone, the player stays in the match by its Dock.
         Submit(Command.Delete(MatchScene.LocalPlayer, Own(e => e.Theatre == earth && e.Kind == EntityKind.Building && Sim.BuildingDef(e).IsHeadquarters).Select(e => e.Id).ToArray()));
         await Until(() => !Me.InTheatre(earth), 60, "perte de la Terre");
-        await Frames(3);
+        await Until(() => Message("« Terre » perdue") != null && tabs.StateOf(earth).StartsWith("perdue"), 120, "alerte et onglet de la Terre perdue");
         Check(!Me.Defeated && !Sim.IsOver && !Own(e => e.Theatre == earth).Any() && tabs.StateOf(earth).StartsWith("perdue") && Message("« Terre » perdue") != null,
               $"Terre perdue : tout y est détruit, le Dock garde le joueur en vie, onglet « {tabs.StateOf(earth)} »");
         Check(Hud.GuideShown is { } back && back.Text.Contains("Capsule de retour") && back.Map == orbit, $"le guide mène à la Capsule de retour, sur l'orbite ({Hud.GuideShown?.Text})");
@@ -124,7 +125,7 @@ public sealed partial class SelfTest
         _match.Driver.Speed = 30;
         await Until(() => Me.InTheatre(earth), 2000, "retour sur Terre");
         _match.Driver.Speed = 1;
-        await Frames(3);
+        await Until(() => Message("Retour sur Terre") != null, 120, "alerte du retour sur Terre");
         var site = Own(e => e.Theatre == earth && e.Kind == EntityKind.Building).FirstOrDefault();
         int workers = Own(e => e.Theatre == earth && e.Kind == EntityKind.Unit).Count();
         Check(site != null && Sim.BuildingDef(site).IsHeadquarters && workers == Sim.Content.CapsuleWorkers && Message("Retour sur Terre") != null && !tabs.StateOf(earth).StartsWith("perdue"),

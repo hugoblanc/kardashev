@@ -26,13 +26,6 @@ internal static class SkirmishTools
         int games = int.Parse(opts.GetValueOrDefault("games", "1"));
         var bots = opts.GetValueOrDefault("bots", "normal,normal").Split(',');
         if (opts.TryGetValue("nations", out var nations)) MatchRunner.Nations = MatchRunner.ParseNations(nations);
-
-        if (!opts.ContainsKey("series") && !opts.ContainsKey("perf") && MatchRunner.SeatsError(bots.Length) is { } seatsError)
-        {
-            Console.Error.WriteLine(seatsError);
-            Environment.ExitCode = 2;
-            return;
-        }
         if (opts.TryGetValue("fight", out var fightSpec)) { BenchMode.Sweep(fightSpec); return; }
         if (opts.ContainsKey("bench")) { BenchMode.Run(int.Parse(opts.GetValueOrDefault("budget", "1500"))); return; }
         if (opts.ContainsKey("perf")) { PerfMode.Run(seed, minutes); return; }

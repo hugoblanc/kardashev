@@ -43,6 +43,7 @@ Plateau d'environ 220 x 200 unités, vu du dessus avec la caméra RTS du jeu (ca
 | Astéroïdes proches | Dans les coins du plateau | Petits gisements de Matériaux avancés |
 
 Symétrie pour deux joueurs : l'axe Terre-Lune partage la carte en deux moitiés miroir.
+À partir de trois joueurs, la carte devient un anneau symétrique par rotation : le globe au centre, un Dock par joueur dans l'orbite basse, et entre deux Docks voisins une Lune avec son L1, où se tient le Pétale du premier des deux.
 Chaque joueur a son Dock dans l'orbite basse de son côté, au-dessus de sa région terrestre ; la Lune a un champ de régolithe tourné vers chaque joueur et un champ plus riche sur sa face cachée, au bout de l'axe.
 Cela s'écarte de la maquette, où la base lunaire appartenait au joueur dès le départ : à deux, la Lune doit être neutre au départ.
 
@@ -316,7 +317,7 @@ Deux portes selon l'éthique :
 | --- | --- |
 | **MVP de l'âge 2** | Les deux cartes vivantes et la bascule de l'une à l'autre ; l'ouverture de l'orbite par le Projet planétaire ; l'élimination sur toutes les cartes. Sur Terre : Étoile captive, Datacité, Nanofabrique, Pas de tir, Station climatique, Fil d'Horizon ; Exo-fantassin, Essaim, Marcheur lourd, Ingénieur. En orbite : Dock, Base lunaire, Centrale solaire orbitale ; Cargo, Constellation, Chasseur, Frégate, Torpilleur ; hélium-3 ; champs de débris et compteur, sans cascade ; L1 et le Premier Pétale. Module de station et Capsule de retour (revenir sur une carte perdue). Ressources : Calcul, Matériaux avancés, Masse orbitale, Hélium-3, Charge thermique. 8 techs dont 3 embranchements ⚖ ; 4 génies (USA, Chine, France, Brésil) ; IA en niveaux et dérive simple |
 | **V2** | Pare-soleil ; cascade de Kessler et Remorqueur ; frappes d'une carte à l'autre (Lance orbitale, Bouclier de ciel) ; Atterrisseur (débarquer des unités d'une carte à l'autre) ; Arcologie, Réserve, Brouilleur, Lanceur hypersonique ; Arche des vivants ; les 9 génies et la fuite des cerveaux ; réfugiés climatiques ; Droits des esprits ; IA dérivée en vraie troisième faction |
-| **Plus tard** | Parties à plus de deux joueurs sur l'orbite (plusieurs Lunes ou départs en anneau) ; diplomatie entre plusieurs pays ; traités internationaux votés à l'ONU fictive ; espionnage industriel. Mars et la ceinture ne sont plus des mini-cartes annexes de l'âge 2 : ce sont des sites de la carte du système solaire, à l'âge 3 |
+| **Plus tard** | Diplomatie entre plusieurs pays ; traités internationaux votés à l'ONU fictive ; espionnage industriel. Mars et la ceinture ne sont plus des mini-cartes annexes de l'âge 2 : ce sont des sites de la carte du système solaire, à l'âge 3 |
 
 ---
 

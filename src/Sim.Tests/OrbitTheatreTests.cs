@@ -137,11 +137,14 @@ public class OrbitTheatreTests
     }
 
     [Fact]
-    public void A_real_match_never_has_the_orbit_and_the_sandbox_refuses_more_players_than_starts()
+    public void An_age_1_match_never_has_the_orbit_and_the_sandbox_opens_one_start_per_player()
     {
         Assert.Equal(-1, Simulation.Create(new MatchSetup { Seed = 4 }).TheatreIndex(GameContent.OrbitTheatre));
         Assert.Throws<System.InvalidOperationException>(() => Simulation.Create(new MatchSetup()).SandboxAddOrbit());
-        Assert.Throws<System.InvalidOperationException>(() => Simulation.CreateSandbox(3, 64).SandboxAddOrbit());
+        var three = Simulation.CreateSandbox(3, 64);
+        int orbit = three.SandboxAddOrbit();
+        Assert.Equal(3, three.Theatres[orbit].StartZones.Count);
+        Assert.All(three.Players, p => Assert.True(p.InTheatre(orbit)));
     }
 
     [Fact]

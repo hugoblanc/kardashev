@@ -93,6 +93,10 @@ art/build.sh worker                                                   # régén�
 La boucle de match passe par `ICommandChannel` (`game/scripts/Match`) : la couche réseau lockstep s'y branche à la place de `LocalCommandChannel`.
 Le seul passage float vers `Fix` du client est `SimBridge.ToFix`.
 
+Les lancements automatiques (`--selftest`, `--screenshot`, `--endcheck`, `--teamcheck`, `--workercheck`, `--autoplay`, `--gallery`, `--resolution`) sont muets, s'ouvrent sur un écran autre que l'écran principal et rendent le focus clavier (`game/scripts/BackgroundRun.cs`), pour ne pas gêner Hugo qui travaille.
+`KARDASHEV_FOREGROUND=1` les remet au premier plan, avec le son.
+Un lancement sans focus saute le contrôle du défilement par le bord de l'autotest : c'est attendu.
+
 ## Travailler à plusieurs agents
 
 - Chaque agent travaille dans son worktree (`.claude/worktrees/`), commite localement, ne pousse jamais ; l'intégrateur fusionne dans `main`.
