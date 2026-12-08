@@ -87,6 +87,7 @@ public sealed partial class MatchScene : Node3D
                 Driver.AddBot(BotFactory.CreateBot(options.Seats[p].Bot ?? BotLevel.Easy, p, options.FoeProfile, options.Seed));
         if (options.Autoplay) Driver.AddBot(BotFactory.CreateBot(BotLevel.Normal, LocalPlayer, options.HumanBotProfile, options.Seed));
         _stats = new MatchStats(_sim, Driver);
+        Palette.AssignSeatColors(_sim.Players.Select(p => p.Team).ToList(), LocalPlayer);
         StartRecording(content, save);
     }
 

@@ -62,6 +62,12 @@ public sealed partial class TeamCheck : Node
         }
         foreach (int f in foes)
             Check(!_match.World.Fog.CanSee(Hq(f)), $"brouillard : la base de l'adversaire {f} est cachée au départ");
+        // Every view (models, minimap, players list, end screen) reads Palette.TeamColor.
+        Check(allies.All(a => Palette.TeamColor(a) != Palette.FirstEnemyColor), "couleurs : aucun allié en rouge");
+        Check(Sim.Players.Select(p => Palette.TeamColor(p.Index)).Distinct().Count() == Sim.Players.Count, "couleurs : une couleur par joueur");
+        // The players list only shows from three players on: the self-test (two players) never sees it.
+        var small = Kardashev.Client.Ui.UiTheme.TextsTooSmall(GetTree().Root);
+        Check(small.Count == 0, $"taille du texte : rien sous {Kardashev.Client.Ui.UiTheme.MinTextSize}" + (small.Count > 0 ? " - " + string.Join(" ; ", small.Take(6)) : ""));
 
         // Frame our base and our ally's, side by side.
         var mine = SimBridge.ToWorld(Hq(Me).Position);

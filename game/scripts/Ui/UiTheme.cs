@@ -5,6 +5,36 @@ namespace Kardashev.Client.Ui;
 /// <summary>One visual language for every screen: dark glass panels, cyan accents, system sans-serif.</summary>
 public static class UiTheme
 {
+    /// <summary>
+    /// Smallest text size, in virtual pixels of the 1600 x 900 canvas. The canvas shrinks with the
+    /// window: at 1280 x 720 this is 10.4 real pixels, and the 11 and 12 used before fell to 9.
+    /// </summary>
+    public const int MinTextSize = 13;
+
+    /// <summary>
+    /// Visible texts under <see cref="MinTextSize"/> below a node, as "name size « text »", for the client checks.
+    /// Texts drawn by hand (charts, overlays) and tooltips are not nodes: they are not seen here.
+    /// </summary>
+    public static System.Collections.Generic.List<string> TextsTooSmall(Node root)
+    {
+        var small = new System.Collections.Generic.List<string>();
+        void Visit(Node n)
+        {
+            if (n is CanvasItem { Visible: false }) return;
+            (int size, string text) = n switch
+            {
+                Label l => (l.GetThemeFontSize("font_size"), l.Text),
+                RichTextLabel r => (r.GetThemeFontSize("normal_font_size"), r.GetParsedText()),
+                Button b => (b.GetThemeFontSize("font_size"), b.Text),
+                _ => (int.MaxValue, ""),
+            };
+            if (text.Length > 0 && size < MinTextSize) small.Add($"{n.Name} {size} « {(text.Length > 30 ? text[..30] + "…" : text)} »");
+            foreach (var c in n.GetChildren()) Visit(c);
+        }
+        Visit(root);
+        return small;
+    }
+
     public static readonly Color Text = new(0.90f, 0.94f, 0.97f);
     public static readonly Color TextDim = new(0.60f, 0.68f, 0.75f);
     public static readonly Color Accent = new(0.31f, 0.82f, 1.00f);

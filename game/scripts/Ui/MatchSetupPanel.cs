@@ -40,6 +40,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
     private static readonly (double Speed, string Name)[] Speeds = [(0.75, "Lente"), (1.0, "Normale"), (1.5, "Rapide")];
 
     private readonly List<SeatOptions> _seats = new();
+    private readonly List<ColorRect> _swatches = new();
     private VBoxContainer _seatRows = null!;
     private Button _addAi = null!;
     private OptionButton _size = null!, _type = null!, _stock = null!, _speed = null!, _start = null!, _maxAge = null!;
@@ -155,6 +156,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
     private void RebuildSeats()
     {
         foreach (var c in _seatRows.GetChildren()) { _seatRows.RemoveChild(c); c.QueueFree(); }
+        _swatches.Clear();
         var header = new HBoxContainer();
         header.AddThemeConstantOverride("separation", 8);
         foreach (var (text, width) in new[] { ("", 14), ("Joueur", 110), ("Pays", 150), ("Équipe", 120), ("Niveau de l'IA", 150) })
@@ -174,7 +176,9 @@ public sealed partial class MatchSetupPanel : PanelContainer
         var seat = _seats[p];
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
-        row.AddChild(new ColorRect { Color = Render.Palette.TeamColor(p), CustomMinimumSize = new Vector2(14, 14), SizeFlagsVertical = SizeFlags.ShrinkCenter });
+        var swatch = new ColorRect { CustomMinimumSize = new Vector2(14, 14), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        _swatches.Add(swatch);
+        row.AddChild(swatch);
         row.AddChild(UiTheme.Label(seat.Bot == null ? "Vous" : $"IA {p + 1}", 15, seat.Bot == null ? UiTheme.Accent : UiTheme.Text, seat.Bot == null));
         row.GetChild<Control>(1).CustomMinimumSize = new Vector2(110, 0);
 
@@ -279,6 +283,9 @@ public sealed partial class MatchSetupPanel : PanelContainer
     /// <summary>Sizes too small for the seats are greyed out (and left), and a match without two teams cannot start.</summary>
     private void Refresh()
     {
+        // The colours the match will use, from the player's side: they follow the teams.
+        var colors = Render.Palette.SeatColors(_seats.Select(s => s.Team).ToList(), MatchScene.LocalPlayer);
+        for (int i = 0; i < _swatches.Count; i++) _swatches[i].Color = colors[i];
         if (_size == null) return;
         int min = MapSizes.MinFor(_seats.Count);
         for (int i = 0; i < Sizes.Length; i++) _size.SetItemDisabled(i, Sizes[i].Size < min);

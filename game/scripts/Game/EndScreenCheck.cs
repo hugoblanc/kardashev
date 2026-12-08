@@ -96,6 +96,8 @@ public sealed partial class EndScreenCheck : Node
             end.ShowTab(i);
             await Frames(3);
             Check(end.CurrentTab == i && end.Pages[i].Visible, $"onglet {Kardashev.Client.Ui.EndScreen.TabNames[i]}");
+            var small = Kardashev.Client.Ui.UiTheme.TextsTooSmall(end);
+            Check(small.Count == 0, $"onglet {Kardashev.Client.Ui.EndScreen.TabNames[i]} : aucun texte sous {Kardashev.Client.Ui.UiTheme.MinTextSize}" + (small.Count > 0 ? " - " + string.Join(" ; ", System.Linq.Enumerable.Take(small, 6)) : ""));
             if (Find<StatChart>(end.Pages[i]) is { } chart) chart.HoverAt(0.62f);
             await Frames(3);
             await Shot(files[i]);

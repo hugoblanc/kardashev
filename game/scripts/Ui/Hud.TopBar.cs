@@ -12,7 +12,10 @@ public sealed partial class Hud
 {
     /// <summary>Height of the top bar: overlays (Government panel, objective card, banners) start below it.</summary>
     public const float TopBarHeight = 56;
-    private const float IdleColumnWidth = 172;
+    /// <summary>Room kept on each side of the top bar for the corner columns: their width plus margins.</summary>
+    private const float IdleColumnWidth = 192;
+    /// <summary>Width of the top-left column's buttons: "188 militaires inactifs" on one line at the smallest text size.</summary>
+    private const float IdleButtonWidth = 172;
     private const float CornerMargin = 10;
     /// <summary>
     /// Room for the longest usual value of each box (five-digit stock, "500 / 410 MW", "114 / 120", "62 ↗ 70"),
