@@ -229,6 +229,13 @@ internal static class MatchRunner
             Console.WriteLine($"   p{p.Index} {p.Nation,-6} F={p.Food.ToIntFloor(),5} M={p.Materials.ToIntFloor(),5} C={p.Credits.ToIntFloor(),5} " +
                               $"pop={p.PopUsed}/{p.PopCap} MW={p.EnergyProduced}/{p.EnergyConsumed} workers={workers} army={army} bld={blds} " +
                               $"kills={p.UnitsKilled} lost={p.UnitsLost}{phase}{(p.Defeated ? " DEFEATED" : "")}");
+            if (p.PlanetaryDone)
+            {
+                var petal = sim.FindPetal(p.Index);
+                string status = p.PetalActive ? $"décompte {Clock(sim.PetalTicksRemaining(p.Index) / Simulation.TicksPerSecond)}"
+                    : petal != null ? $"chantier {petal.BuildProgress.ToIntFloor() * 100 / sim.BuildingDef(petal).BuildTicks}%" : sim.PetalBlocker(p.Index) ?? "prêt";
+                Console.WriteLine($"      âge 2 calcul={p.Compute.ToIntFloor()} matav={p.AdvancedMaterials.ToIntFloor()} masse={p.OrbitalMass.ToIntFloor()} he3={p.Helium3.ToIntFloor()} pétale {status}");
+            }
             if (bots[p.Index] is not SkirmishBot bot) continue;
             string decrees = string.Join(",", sim.Content.Decrees.All.Select(d => p.DecreeOption(d.Index)));
             string techs = string.Join(",", sim.Content.Techs.All.Where(t => p.HasTech(t.Index)).Select(t => t.Key));

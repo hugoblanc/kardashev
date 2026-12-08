@@ -14,7 +14,9 @@ public class UpgradeTests
     {
         var c = GameContent.CreateDefault();
         var byBuilding = c.Techs.All.Where(t => t.IsUpgrade).GroupBy(t => t.Building).ToList();
-        Assert.Equal(9, byBuilding.Count);
+        // Nine of age 1, five of age 2 (the Dock and the four age 2 buildings of the Earth, lot 6c).
+        Assert.Equal(9, byBuilding.Count(g => g.All(t => t.Age == 1)));
+        Assert.Equal(14, byBuilding.Count);
         foreach (var g in byBuilding)
         {
             Assert.InRange(g.Count(), 2, 3);
@@ -25,9 +27,10 @@ public class UpgradeTests
         {
             foreach (var m in t.Modifiers)
             {
-                bool scoped = m.Stat is Stat.BuildingEnergy or Stat.BuildingPop;
-                Assert.Equal(scoped, m.Building != null);
-                if (scoped) Assert.True(c.Buildings.Contains(m.Building!));
+                bool scoped = m.Stat is Stat.BuildingEnergy or Stat.BuildingPop or Stat.BuildingOutput or Stat.BuildingInput;
+                // Emissions may be national or scoped to one building type (age 2 upgrades).
+                if (m.Stat != Stat.Emissions) Assert.Equal(scoped, m.Building != null);
+                if (m.Building != null) Assert.True(c.Buildings.Contains(m.Building));
             }
             if (t.Requires != null) Assert.True(c.Techs.Contains(t.Requires));
             if (t.Excludes != null) Assert.True(c.Techs.Contains(t.Excludes));

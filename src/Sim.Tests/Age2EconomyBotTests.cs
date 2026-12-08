@@ -101,11 +101,18 @@ public class Age2EconomyBotTests(ITestOutputHelper output)
     public void The_age_2_economy_runs_beside_the_bots(ulong seed, BotLevel level)
     {
         var sim = Simulation.Create(new MatchSetup { Seed = seed, MaxAge = 2, Scenario = ScenarioCatalog.Orbit.Key });
-        var bots = Enumerable.Range(0, 2).Select(p => BotFactory.CreateBot(level, p, BotProfile.Balanced, seed)).ToArray();
+        // The age 2 upgrades (lot 6c) stay with the script's player: the bots of this lot price a cost in the first three
+        // stocks only, so an upgrade paid in Compute looks free to them and they would buy them all at once.
+        var difficulty = level == BotLevel.Hard ? Bots.Skirmish.BotDifficulty.Hard : Bots.Skirmish.BotDifficulty.Normal;
+        string[] age2 = sim.Content.Techs.All.Where(t => t.Age > 1).Select(t => t.Key).ToArray();
+        var bots = Enumerable.Range(0, 2).Select(p => new Bots.Skirmish.SkirmishBot(p, difficulty, seed) { ForbiddenTechs = age2 }).ToArray();
         var scripts = Enumerable.Range(0, 2).Select(p => new Age2Script(p)).ToArray();
         var inv = CultureInfo.InvariantCulture;
         output.WriteLine("min joueur matériaux matav masse he3 calcul MW-terre réseau thermique frégates climat");
         var commands = new List<Command>();
+        // Peaks, not final stocks: since lot 6c the bots spend Compute and Orbital mass on age 2 upgrades and Docks.
+        var maxMass = new Fix[2];
+        var maxCompute = new Fix[2];
         for (int minute = 1; minute <= 15 && !sim.IsOver; minute++)
         {
             for (int t = 0; t < TicksPerMinute && !sim.IsOver; t++)
@@ -117,6 +124,11 @@ public class Age2EconomyBotTests(ITestOutputHelper output)
                     if (sim.Tick % Simulation.TicksPerSecond == 0) commands.AddRange(scripts[p].Think(sim));
                 }
                 sim.Step(commands);
+                foreach (var p in sim.Players)
+                {
+                    maxMass[p.Index] = Fix.Max(maxMass[p.Index], p.OrbitalMass);
+                    maxCompute[p.Index] = Fix.Max(maxCompute[p.Index], p.Compute);
+                }
             }
             foreach (var p in sim.Players)
                 output.WriteLine(string.Create(inv, $"{minute,3} p{p.Index} {p.Materials.ToIntFloor(),6} {p.AdvancedMaterials.ToIntFloor(),5} {p.OrbitalMass.ToIntFloor(),5} {p.Helium3.ToIntFloor(),4} {p.Compute.ToIntFloor(),5} {p.EconomyIn(Simulation.Ground).EnergyProduced,5} {p.EconomyIn(Simulation.Ground).EnergyRatio,5} {sim.ThermalLoad(p.Index),3} {Frigates(sim, p.Index),3} {sim.ClimateDeg}"));
@@ -127,9 +139,9 @@ public class Age2EconomyBotTests(ITestOutputHelper output)
         {
             Assert.True(sim.Entities.Count(e => e.Alive && e.Owner == p.Index && e.Kind == EntityKind.Building && e.IsComplete && sim.BuildingDef(e).Age > 1) >= 3,
                 $"p{p.Index} raised its age 2 buildings");
-            Assert.True(p.Compute > Fix.Zero, $"p{p.Index} computes: the whole chain up to the Datacité ran");
+            Assert.True(maxCompute[p.Index] > Fix.Zero, $"p{p.Index} computes: the whole chain up to the Datacité ran");
         });
-        Assert.All(sim.Players, p => Assert.True(p.OrbitalMass > Fix.FromInt(sim.Content.OrbitArrivalStock.OrbitalMass), "the Pas de tir launched mass"));
+        Assert.All(sim.Players, p => Assert.True(maxMass[p.Index] > Fix.FromInt(sim.Content.OrbitArrivalStock.OrbitalMass), "the Pas de tir launched mass"));
         int frigates = Frigates(sim, 0) + Frigates(sim, 1);
         Assert.True(frigates >= 2, $"the orbit is fed: Frégates paid in Orbital mass and Advanced materials ({frigates})");
     }

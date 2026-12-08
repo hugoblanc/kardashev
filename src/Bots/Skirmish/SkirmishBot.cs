@@ -29,6 +29,7 @@ public sealed class SkirmishBot : IBot
     private readonly TacticsModule _tactics = new();
     private readonly SystemsModule _systems = new();
     private readonly OrbitModule _orbit = new();
+    private readonly PetalModule _petal = new();
     private readonly DetRandom _rng;
 
     public SkirmishBot(int player, BotDifficulty difficulty, ulong seed = 1, BotProfile stance = BotProfile.Balanced)
@@ -72,6 +73,7 @@ public sealed class SkirmishBot : IBot
         _systems.Think(_ctx);
         _economy.Think(_ctx, _army.InfantryShare);
         // Before the Earth army, so that a way back or the fleet is not starved by land units.
+        _petal.Think(_ctx);
         _orbit.Think(_ctx, Profile.Orbit);
         _army.Think(_ctx);
         _tactics.Think(_ctx);
