@@ -88,6 +88,13 @@ internal static class SeriesMode
             Console.WriteLine();
             PrintMaps(pairings, games, results);
         }
+        if (SystemReport.HasSystem(results))
+        {
+            Console.WriteLine();
+            SystemReport.PrintLevels(levels, results);
+            Console.WriteLine();
+            SystemReport.PrintAnchors(pairings, games, results);
+        }
 
         Console.WriteLine();
         Console.WriteLine($"== Perf : {results.Average(r => r.AvgTickMs):0.000} ms/tick en moyenne, pire tick {results.Max(r => r.WorstTickMs):0.00} ms (matchs en parallèle, donc pessimiste)");
@@ -250,6 +257,7 @@ internal static class SeriesMode
             string army = string.Join(" ", s.Trained.OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => $"{k.Key}={k.Value}"));
             Console.WriteLine($"      technos {s.Techs}, décrets {s.DecreeChanges}, génie {MatchRunner.Clock(s.GeniusSecond)}, lancements {s.Launches}, " +
                               $"projet {MatchRunner.Clock(s.PlanetarySecond)}{(s.PlanetaryCancelled > 0 ? $" (annulé {s.PlanetaryCancelled})" : "")}, produit : {army}");
+            SystemReport.PrintPlayer(s, r.MapNames);
         }
     }
 }
