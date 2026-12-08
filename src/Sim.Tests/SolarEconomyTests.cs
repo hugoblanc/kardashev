@@ -73,7 +73,7 @@ public class SolarEconomyTests
         var (sim, solar) = Solar();
         SpawnNear(sim, solar, GameContent.ComputeSubstrateKey, Forge(sim, 0));
         sim.Run(Minutes(2));
-        // 30 Flux a minute from the Forge, paid once a second, 30 burned at every tick: the Substrat never runs dry.
+        // 30 Flux a minute from the Forge, paid once a second, 30 a minute burned a little at every tick: the Substrat never runs dry.
         Assert.InRange(sim.Players[0].Compute.ToDoubleForDisplay(), 119.0, 120.0);
         Assert.InRange(sim.Players[0].Flux.ToDoubleForDisplay(), 0.0, 1.0);
     }
@@ -128,7 +128,7 @@ public class SolarEconomyTests
         var dock = sim.Content.Buildings[GameContent.OrbitalDockKey].Cost;
         Assert.True(c.CanAfford(substrate));
 
-        c.Reserve(new Cost(0, 0, 0, Flux: 100));
+        c.Reserve(new Cost(0, 0, 0, Flux: 300)); // more than the stock: only its own budget may ignore it
         Assert.False(c.CanAfford(substrate), "Flux set aside holds back a price paid in Flux");
         Assert.False(c.CanAfford(dock), "500 Advanced materials and 500 Orbital mass do not buy a 400 + 600 Dock");
         me.OrbitalMass = Fix.FromInt(600);

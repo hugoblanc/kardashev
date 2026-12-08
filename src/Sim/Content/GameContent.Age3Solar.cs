@@ -77,8 +77,8 @@ public sealed partial class GameContent
     /// Flux alone, which a lone Forge makes forever: no return of the system hangs on a deposit that runs out.
     /// Immobile like the Module and the Capsule: they become an anchor on the other map at the end of their production.
     /// The Seed costs about two thirds of what it brings back (a Forge, two Essaims and its stock: 920 Advanced
-    /// materials and 550 Flux), as the Module de station costs 700 for a 1,000 Dock; 300 Advanced materials and 300
-    /// Orbital mass, the figure of lot 4, made a return cheaper than the Module that brings back a mere Dock.
+    /// materials and 550 Flux), as the Module de station costs 700 for a 1,000 Dock; the 800 of lot 4 (300, 300 and 200
+    /// Compute) were barely more than the Module, for more than half again as much brought back.
     /// </summary>
     private static void AddAge3Returns(GameContent c)
     {

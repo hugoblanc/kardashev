@@ -22,7 +22,7 @@ public sealed partial class SelfTest
         var station = Slot(CommandGrid.SlotOf[GameContent.ScoopStationKey]);
         var substrate = Slot(CommandGrid.SlotOf[GameContent.ComputeSubstrateKey]);
         string flux = StockStyle.Lower(ResourceKind.Flux);
-        Check(station != null && station.TooltipText.Contains("Station d'écopage") && station.TooltipText.Contains(flux) && station.TooltipText.Contains("Dépôt de hélium-3"),
+        Check(station != null && station.TooltipText.Contains("Station d'écopage") && station.TooltipText.Contains(flux) && station.TooltipText.Contains("Dépôt : hélium-3"),
               $"Essaim : Station d'écopage en {CommandGrid.Label(CommandGrid.SlotOf[GameContent.ScoopStationKey])}, coût en Flux et dépôt d'hélium-3 en infobulle");
         Check(substrate != null && substrate.TooltipText.Contains("Substrat de calcul") && substrate.TooltipText.Contains($"Transforme 30 {flux} en 60 calcul"),
               $"Essaim : Substrat de calcul en {CommandGrid.Label(CommandGrid.SlotOf[GameContent.ComputeSubstrateKey])}, ce qu'il transforme en infobulle");

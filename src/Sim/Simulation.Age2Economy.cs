@@ -50,6 +50,9 @@ public sealed partial class Simulation
         return HasInputs(p, Inputs(p, def), Fix.One, BuildingPercent(p, def, Stat.BuildingInput));
     }
 
+    /// <summary>Percent of its inputs a converter of this player draws (100 plus its upgrades), for the screens.</summary>
+    public static int BuildingInputPercent(PlayerState p, BuildingDef def) => BuildingPercent(p, def, Stat.BuildingInput);
+
     private static bool HasInputs(PlayerState p, Cost inputs, Fix pace, int inputPercent)
     {
         foreach (var kind in Cost.Kinds)

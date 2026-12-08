@@ -14,7 +14,7 @@ public sealed partial class GameContent
 
     private static void AddAge3Economy(GameContent c)
     {
-        // Half a Segment's Flux for a Datacité's Compute: two Segments keep one running and a third pays the rest.
+        // Half a Segment's Flux for a Datacité's Compute: one Segment keeps two running.
         c.Add(new BuildingDef
         {
             Key = ComputeSubstrateKey, Name = "Substrat de calcul", Theatre = SolarTheatre, Age = 3,

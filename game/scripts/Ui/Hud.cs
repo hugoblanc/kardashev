@@ -295,8 +295,6 @@ public sealed partial class Hud : Control
             SetTip(_energyBox, hovered, MapTip(tips.Energy, true));
             SetTip(_cohesionBox, hovered, CohesionTip);
             SetTip(_kardashevBox, hovered, KardashevTip);
-            // The stocks after age 1 name every map's source, and the Flux its live breakdown (lot 6a of age 3).
-            foreach (var (kind, _, box) in _age2Stocks) if (box.Visible) SetTip(box, hovered, () => tips.LateStock(kind));
         }
         FadeMessages(delta);
     }
@@ -743,7 +741,7 @@ public sealed partial class Hud : Control
         if (energy != 0) sb.Append(energy > 0 ? $"Énergie : produit {energy} MW\n" : $"Énergie : consomme {-energy} MW\n");
         if (d.CreditsPerSecond > 0) sb.Append($"Crédits : +{d.CreditsPerSecond}/s\n");
         if (d.FluxPerMinute > 0) sb.Append($"Flux : +{d.FluxPerMinute}/min\n");
-        if (d.DropOff.Length > 0 && d.Theatre == GameContent.SolarTheatre) sb.Append($"Dépôt de {string.Join(" et ", d.DropOff.Select(StockStyle.Lower))}\n");
+        if (d.DropOff.Length > 0 && d.Theatre == GameContent.SolarTheatre) sb.Append($"Dépôt : {string.Join(" et ", d.DropOff.Select(StockStyle.Lower))}\n");
         if (d.FuelCentiPerSecond > 0) sb.Append($"Combustible : -{Texts.Number(d.FuelCentiPerSecond / 100.0)} Crédit/s\n");
         if (d.PopProvided > 0) sb.Append($"Population : +{d.PopProvided}\n");
         if (d.EmissionsMilliDegPerMinute > 0) sb.Append("Émet du CO2 : réchauffe le climat\n");
