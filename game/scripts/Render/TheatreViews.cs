@@ -23,7 +23,6 @@ public sealed partial class TheatreViews : Node3D
     public WorldView View => _views[Current];
     /// <summary>More than one map in the match: only then can the player switch.</summary>
     public bool Several => _views.Count > 1;
-    /// <summary>After a switch, with the theatre left and the theatre shown.</summary>
 
     /// <param name="isSpace">Theatres drawn as a space board rather than terrain.</param>
     public void Init(Simulation sim, MatchDriver driver, int player, bool revealAll, Func<int, bool> isSpace, int shown = Simulation.Ground)
@@ -42,7 +41,6 @@ public sealed partial class TheatreViews : Node3D
     public void Show(int theatre)
     {
         if (theatre == Current || theatre < 0 || theatre >= _views.Count) return;
-        int from = Current;
         View.Visible = false;
         Current = theatre;
         View.Visible = true;

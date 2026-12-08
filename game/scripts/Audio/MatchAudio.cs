@@ -125,6 +125,13 @@ public sealed partial class MatchAudio : Node
                     if (mine) audio.Play("planetary_own");
                     else if (_sim.AreEnemies(_player, ev.B)) audio.Play("alert_planetary");
                     break;
+                case SimEventType.TheatreOpened when mine:
+                    audio.Play("planetary_own"); break;
+                // At tick 0 (start "orbite") everyone enters at once: not a threat.
+                case SimEventType.TheatreOpened when _sim.AreEnemies(_player, ev.B) && _sim.Tick > 1:
+                case SimEventType.TheatreLost when mine:
+                case SimEventType.DeliveryFailed when mine:
+                    audio.Play("alert_warning"); break;
                 case SimEventType.RiotsStarted when mine:
                 case SimEventType.Strike when mine:
                 case SimEventType.Flood when mine:
@@ -140,15 +147,16 @@ public sealed partial class MatchAudio : Node
 
     private void OnAttack(AudioManager audio, SimEvent ev)
     {
-        if (!_world.Visuals.TryGetValue(ev.A, out var from) || !_world.Visuals.TryGetValue(ev.B, out var to)) return;
-        if (from.Owner == _player || to.Owner == _player) _combatTicks.Enqueue(_sim.Tick);
-        if (CanHear(from)) audio.PlayAt(ShotCue(from), from.WorldPosition);
-        if (CanHear(to) && ImpactCue(from) is { } impact) audio.PlayAt(impact, to.WorldPosition);
-        if (to.Owner == _player && from.Owner != _player)
+        // The alert reads the simulation, not the view: an attack on a hidden map sounds too (lot 5b).
+        if (_sim.Get(ev.B) is { } target && target.Owner == _player && _sim.Get(ev.A) is { } attacker && attacker.Owner != _player)
         {
             double now = Time.GetTicksMsec() / 1000.0;
             if (now - _lastAttackAlert > AttackAlertSeconds && audio.Play("alert_attack")) _lastAttackAlert = now;
         }
+        if (!_world.Visuals.TryGetValue(ev.A, out var from) || !_world.Visuals.TryGetValue(ev.B, out var to)) return;
+        if (from.Owner == _player || to.Owner == _player) _combatTicks.Enqueue(_sim.Tick);
+        if (CanHear(from)) audio.PlayAt(ShotCue(from), from.WorldPosition);
+        if (CanHear(to) && ImpactCue(from) is { } impact) audio.PlayAt(impact, to.WorldPosition);
     }
 
     private void OnDeath(AudioManager audio, int id)

@@ -26,6 +26,9 @@ public static class ModelRegistry
         ForestModel.Spec, OreModel.Spec,
         // Orbite (formes provisoires)
         OrbitModels.Dock, OrbitModels.CargoShip, OrbitModels.Fighter, OrbitModels.Frigate, OrbitModels.Regolith, OrbitModels.Asteroid,
+        // Retours d'une carte perdue et satellites (formes provisoires)
+        ReturnModels.LaunchPad, ReturnModels.Constellation, ReturnModels.StationModule, ReturnModels.ReturnCapsule,
+        // Premier Pétale (forme provisoire, lot 6c)
         PetalModel.Spec,
     ];
 

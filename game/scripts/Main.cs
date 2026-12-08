@@ -36,10 +36,11 @@ public sealed partial class Main : Node
         "--profiles A,B           posture éthique des bots, joueur puis adversaire (balanced, virtuous, predator)\n" +
         "--endcheck DOSSIER       partie automatique accélérée jusqu'à la fin (abandon de l'IA à 18 min) :\n" +
         "                         capture l'alerte et le détail du climat, chaque onglet de l'écran de fin et la carte\n" +
-        "--max-age N              âge maximal de la partie (seul 1 est jouable pour l'instant ; un autre âge est refusé)\n" +
-        "--scenario NOM           point de départ : debut, eco, militaire, spatial, fin-age1 (voir ScenarioCatalog)\n" +
-        "--theatre CARTE          carte affichée au départ : ground, orbit (tant que l'orbite n'existe pas : carte de test dessinée\n" +
-        "                         en espace), test (bac à sable : la Terre et une carte de test) ; F6 change de carte\n" +
+        "--max-age N              âge maximal de la partie : 1 (le Projet planétaire gagne) ou 2 (il ouvre l'orbite)\n" +
+        "--scenario NOM           point de départ : debut, eco, militaire, spatial, fin-age1, orbite (âge 2) (voir ScenarioCatalog)\n" +
+        "--theatre CARTE          carte affichée au départ : ground, orbit (vraie partie d'âge 2, départ « orbite » sauf --scenario),\n" +
+        "                         orbit-test (bac à sable : la vraie orbite et des flottes), test (bac à sable : une carte de test) ;\n" +
+        "                         onglets ou F6 pour changer de carte\n" +
         "--load FICHIER|rapide    reprend une partie sauvegardée (rapide = la sauvegarde F5)\n" +
         "--rich                   les deux joueurs démarrent avec 20 000 de chaque ressource (tests ; implicite avec --selftest, qui retire aussi l'IA adverse)\n" +
         "--gallery CLÉ|all|lineup planche de modèles 3D (avec --screenshot : horloge fixe, image reproductible)\n" +
@@ -178,12 +179,15 @@ public sealed partial class Main : Node
             : ParseTeams(teamSpec);
         var seats = teams.Select((t, p) => new SeatOptions(p == 0 ? nation : (p % 2 == 1) == (nation == "usa") ? "china" : "usa", t, p == 0 ? null : level)).ToList();
         var type = System.Enum.TryParse<Kardashev.Sim.MapType>(_args.GetValueOrDefault("map", "continent"), true, out var m) ? m : Kardashev.Sim.MapType.Continent;
+        // --theatre orbit is a real age 2 match: at least age 2, and the "orbite" start unless --scenario says otherwise.
+        bool orbit = _args.GetValueOrDefault("theatre") == MatchScene.OrbitTheatre;
         return new MatchOptions
         {
+            Scenario = orbit ? OrbitScenario : Kardashev.Sim.Scenarios.ScenarioCatalog.Default,
             Seed = ulong.Parse(_args.GetValueOrDefault("seed", "1")),
             Seats = seats,
             MapType = type,
-            MaxAge = MaxAgeArg(),
+            MaxAge = orbit && !_args.ContainsKey("max-age") ? OrbitAge : MaxAgeArg(),
             MapSize = _args.GetValueOrDefault("size", "") switch
             {
                 "medium" => Kardashev.Sim.MapSizes.Medium,
@@ -207,6 +211,7 @@ public sealed partial class Main : Node
             .Select(p => System.Enum.TryParse<Kardashev.Bots.BotProfile>(p, true, out var v) ? v : Kardashev.Bots.BotProfile.Balanced).ToArray();
         if (profiles.Length < 2) profiles = [profiles[0], Kardashev.Bots.BotProfile.Balanced];
         var match = new MatchScene { Name = "Match" };
+        chosen = WithScenarioArg(chosen);
         try { chosen.ToSetup().Validate(); }
         catch (System.ArgumentException e)
         {
@@ -225,7 +230,6 @@ public sealed partial class Main : Node
             FoeResignsAt = _args.TryGetValue("foe-resigns-at", out var r) ? double.Parse(r, System.Globalization.CultureInfo.InvariantCulture) : endcheck ? 18 * 60 : -1,
             Rich = _args.ContainsKey("rich") || _args.ContainsKey("selftest"),
             PassiveFoe = _args.ContainsKey("selftest"),
-            Scenario = _args.ContainsKey("scenario") ? ScenarioArg() : chosen.Scenario,
             Theatre = _args.TryGetValue("theatre", out var theatre) ? theatre : chosen.Theatre,
         });
         Swap(match);

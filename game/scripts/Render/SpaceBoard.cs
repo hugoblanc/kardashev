@@ -82,18 +82,33 @@ public static class SpaceBoard
         return bodies.OrderByDescending(b => b.Tiles).ToList();
     }
 
-    /// <summary>One pixel per tile: deep blue space, bodies lighter, a faint line every ten tiles.</summary>
+    /// <summary>
+    /// One pixel per tile, bright enough to read under the minimap's fog: blue-grey space, a line every ten tiles, the
+    /// orbit lanes around the globe, the globe in blue and the moons in grey.
+    /// </summary>
     public static Image MinimapImage(Map map)
     {
         var img = Image.CreateEmpty(map.Width, map.Height, false, Image.Format.Rgba8);
-        var space = new Color(0.03f, 0.05f, 0.10f);
-        var grid = new Color(0.06f, 0.09f, 0.16f);
-        var body = new Color(0.32f, 0.48f, 0.78f);
+        var space = new Color(0.09f, 0.13f, 0.22f);
+        var grid = new Color(0.14f, 0.2f, 0.32f);
+        var lane = new Color(0.24f, 0.36f, 0.55f);
+        var earth = new Color(0.32f, 0.58f, 0.95f);
+        var moon = new Color(0.62f, 0.63f, 0.66f);
+        var bodies = Bodies(map);
+        var globe = bodies.Count > 0 ? bodies[0] : (Body?)null;
+        var lanes = new[] { OrbitMapGenerator.LowOrbitRadius, OrbitMapGenerator.MediumOrbitRadius, OrbitMapGenerator.GeostationaryRadius };
         for (int y = 0; y < map.Height; y++)
             for (int x = 0; x < map.Width; x++)
             {
                 bool edge = x == 0 || y == 0 || x == map.Width - 1 || y == map.Height - 1;
-                var c = !edge && map.GetTerrain(x, y) != Terrain.Grass ? body : x % 10 == 0 || y % 10 == 0 ? grid : space;
+                var c = x % 10 == 0 || y % 10 == 0 ? grid : space;
+                if (globe is { } g)
+                {
+                    float d = new Vector2(x + 0.5f, y + 0.5f).DistanceTo(g.Centre) * OrbitMapGenerator.EarthRadius / g.Radius;
+                    if (lanes.Any(r => Mathf.Abs(d - r) < 0.7f)) c = lane;
+                }
+                if (!edge && map.GetTerrain(x, y) != Terrain.Grass)
+                    c = globe is { } gl && new Vector2(x + 0.5f, y + 0.5f).DistanceTo(gl.Centre) <= gl.Radius + 1.5f ? earth : moon;
                 img.SetPixel(x, y, c);
             }
         return img;

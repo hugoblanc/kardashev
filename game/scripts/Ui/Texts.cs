@@ -50,6 +50,17 @@ public static class Texts
         ["tank"] = "Lourd, écrase l'infanterie.",
         ["drone"] = "Rapide, vole au-dessus des obstacles, chasse les blindés.",
         ["artillery"] = "Très longue portée, détruit les bâtiments.",
+        // Age 2: the orbit and the ways back to a lost map.
+        ["launch_pad"] = "Lance le Module de station qui rend un Dock orbital si vous avez perdu l'orbite.",
+        ["orbital_dock"] = "Ancre de l'orbite : forme Cargos et vaisseaux, reçoit les matériaux. Tant qu'il tient, vous tenez l'orbite.",
+        ["cargo"] = "Récolte le régolithe et les astéroïdes, construit en orbite. Sans arme.",
+        ["fighter"] = "Rapide et léger, chasse les Cargos.",
+        ["frigate"] = "Lente et blindée, longue portée laser.",
+        ["constellation"] = "Satellites mis en orbite par un lancement. Immobile : une cible à défendre.",
+        ["station_module"] = "Lancé depuis le Pas de tir : rend un Dock orbital achevé si vous avez perdu l'orbite.",
+        ["return_capsule"] = "Lancée depuis le Dock : pose un chantier de Centre de gouvernement et trois ouvriers si vous avez perdu la Terre.",
+        ["regolith"] = "Régolithe lunaire : matériaux à récolter par les Cargos.",
+        ["asteroid"] = "Astéroïde : matériaux à récolter par les Cargos, vite épuisé.",
         ["first_petal"] = "Premier collecteur de l'essaim de Dyson, bâti sur L1. Achevé, il gagne la partie s'il tient 4 minutes.",
     };
 

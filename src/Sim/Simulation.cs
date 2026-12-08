@@ -86,9 +86,8 @@ public sealed partial class Simulation
             var ps = new PlayerState(p, setup.Players[p].Nation, setup.Players[p].Team);
             sim.InitPlayerSystems(ps);
             int percent = setup.StartingResourcesPercent;
-            ps.Food = Fix.FromInt(content.StartingResources.Food * percent / 100);
-            ps.Materials = Fix.FromInt(content.StartingResources.Materials * percent / 100);
-            ps.Credits = Fix.FromInt(content.StartingResources.Credits * percent / 100);
+            foreach (var kind in Cost.Kinds)
+                ps.AddResource(kind, Fix.FromInt(content.StartingResources[kind] * percent / 100));
             sim._players.Add(ps);
 
             var (sx, sy) = gen.Starts[p];

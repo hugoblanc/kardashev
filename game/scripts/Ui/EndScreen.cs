@@ -141,6 +141,7 @@ public sealed partial class EndScreen : Control
         var foes = _sim.Players.Where(p => p.Team != _sim.Players[_player].Team).Select(p => p.Index).ToList();
         bool several = foes.Count > 1;
         bool team = _sim.Players.Count(p => p.Team == _sim.Players[_player].Team) > 1;
+        if (MapsOutcome(foes, several) is { } maps) return maps;
         if (Won)
             return planetary ? (team ? "Le Projet planétaire de votre équipe est achevé : votre civilisation passe au type I." : "Votre Projet planétaire est achevé : votre civilisation passe au type I.")
                 : foes.All(_stats.Resigned.Contains) ? (several ? "Les adversaires ont abandonné la partie." : "L'adversaire a abandonné la partie.")
@@ -357,7 +358,40 @@ public sealed partial class EndScreen : Control
         Row("Part du réchauffement", s => StatChart.Percent(s[^1].Responsibility));
         Row("Cohésion moyenne", s => StatChart.Int(s.Average(x => x.Cohesion)));
         Row("Indice Kardashev atteint", s => StatChart.Index(s.Max(x => x.Kardashev)));
+        if (_sim.Theatres.Count > 1) MapRows(grid);
         return grid;
+    }
+
+    /// <summary>Age 2: the maps each player held at the end, and the losses that put it out (plan, section 7).</summary>
+    private void MapRows(GridContainer grid)
+    {
+        void Row(string label, Func<int, string> value)
+        {
+            grid.AddChild(UiTheme.Label(label, 14, UiTheme.TextDim));
+            foreach (var p in _sim.Players) grid.AddChild(Cell(value(p.Index), UiTheme.Text, false));
+        }
+        Row("Cartes tenues à la fin", p => _sim.Players[p].Defeated ? "aucune" : MapList(_sim.Theatres.Where(t => _sim.Players[p].InTheatre(t.Index)).Select(t => t.Index)));
+        Row("Éliminé par", Elimination);
+    }
+
+    private string MapList(IEnumerable<int> maps) => maps.Any() ? string.Join(", ", maps.Select(t => _sim.Theatres[t].Def.Name)) : "aucune";
+
+    /// <summary>"abandon", or the maps lost in order ("perte de Orbite puis Terre"), or "-" for a player still standing.</summary>
+    private string Elimination(int player)
+    {
+        if (!_sim.Players[player].Defeated) return "-";
+        if (_stats.Resigned.Contains(player)) return "abandon";
+        var lost = _stats.LostMaps(player);
+        return lost.Count == 0 ? "-" : "perte de " + string.Join(" puis ", lost.Select(t => _sim.Theatres[t].Def.Name));
+    }
+
+    /// <summary>A conquest of a match with several maps: every map of the losers fell (no resign).</summary>
+    private string? MapsOutcome(List<int> foes, bool several)
+    {
+        bool resigned = Won ? foes.All(_stats.Resigned.Contains) : _stats.Resigned.Contains(_player);
+        if (_sim.Theatres.Count <= 1 || _sim.Victory == VictoryKind.Planetary || resigned) return null;
+        if (Won) return several ? "Chaque adversaire a perdu toutes ses cartes." : "L'adversaire a perdu toutes ses cartes.";
+        return $"Vous avez perdu toutes vos cartes : {string.Join(" puis ", _stats.LostMaps(_player).Select(t => _sim.Theatres[t].Def.Name))}.";
     }
 
     private static Label Cell(string text, Color color, bool bold)

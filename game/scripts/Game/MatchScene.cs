@@ -41,6 +41,8 @@ public sealed record MatchOptions
     public bool Rich { get; init; }
 
     public const int RichStock = 20000;
+    /// <summary>The age 2 stocks too: the returns to a lost map cost advanced materials, orbital mass and helium-3.</summary>
+    public static Cost RichCost => new(RichStock, RichStock, RichStock, RichStock, RichStock, RichStock, RichStock);
     /// <summary>Test hook (--selftest): no AI on the other seats, the test drives them with plain commands.</summary>
     public bool PassiveFoe { get; init; }
     /// <summary>Starting point (--scenario), see Kardashev.Sim.Scenarios.ScenarioCatalog.</summary>
@@ -79,7 +81,7 @@ public sealed partial class MatchScene : Node3D
     public void Setup(MatchOptions options, Kardashev.Net.Replays.SaveGame? save = null)
     {
         _options = options;
-        var content = options.Rich ? GameContent.CreateDefault(new Cost(MatchOptions.RichStock, MatchOptions.RichStock, MatchOptions.RichStock)) : GameContent.CreateDefault();
+        var content = options.Rich ? GameContent.CreateDefault(MatchOptions.RichCost) : GameContent.CreateDefault();
         _sim = save?.Begin(content) ?? CreateSimulation(options, content);
         Driver = new MatchDriver(_sim, new LocalCommandChannel()) { Speed = options.Speed };
         for (int p = 0; p < options.Seats.Count; p++)

@@ -77,7 +77,7 @@ public sealed partial class Hud
         var rules = _sim.Content.Rules;
         return "Indice Kardashev (échelle de la civilisation)\n" +
                $"Calculé sur les MW produits (formule de Sagan) : {me.EnergyProduced} MW donnent {SystemsInfo.Kardashev(_sim, _player)}.\n" +
-               $"{rules.RequiredMegawatts} MW donnent {SystemsInfo.RequiredIndex(_sim)} : requis pour le Projet planétaire, la victoire par le passage au type I.\n" +
+               $"{rules.RequiredMegawatts} MW donnent {SystemsInfo.RequiredIndex(_sim)} : requis pour le Projet planétaire, le passage au type I" + (SystemsInfo.ProjectOpensOrbit(_sim) ? " qui ouvre l'orbite.\n" : " qui donne la victoire.\n") +
                $"Énergie propre (solaire, fusion) : {me.CleanEnergyPercent} %. À {rules.TransitionCleanPercent} %, le projet coûte {Texts.CostText(rules.TransitionCost)} au lieu de {Texts.CostText(rules.PowerCost)}.";
     }
 
@@ -100,7 +100,7 @@ public sealed partial class Hud
         _topColumn.AddChild(_government);
     }
 
-    private int _systemsTick = -1;
+    private int _systemsTick = -1, _guideTheatre = -1;
 
     private void OpenGovernment()
     {
@@ -157,10 +157,10 @@ public sealed partial class Hud
 
     private void UpdateGuide()
     {
-        _guideStep = ProgressionGuide.Next(_sim, _player);
+        _guideStep = ProgressionGuide.Next(_sim, _player, _input.Theatre);
         _guide.Visible = _guideStep != null && !GuideCovered && !_sim.IsOver;
         if (_guideStep is not { } s) return;
-        _guideHeader.Text = $"PROCHAINE ÉTAPE   ·   Projet planétaire {s.Done}/{s.Total}";
+        _guideHeader.Text = s.Total > 0 ? $"PROCHAINE ÉTAPE   ·   Projet planétaire {s.Done}/{s.Total}" : $"PROCHAINE ÉTAPE   ·   {MapName(s.Map >= 0 ? s.Map : _input.Theatre)}";
         _guideText.Text = s.Text;
         _guideDetail.Text = s.Detail;
         _guide.TooltipText = s.Action switch
@@ -168,16 +168,27 @@ public sealed partial class Hud
             GuideAction.Build => "Clic : choisir un ouvrier et poser le bâtiment",
             GuideAction.SelectBuilding => "Clic : sélectionner le bâtiment",
             GuideAction.OpenGovernment => "Clic : ouvrir le Gouvernement (F4)",
+            GuideAction.ShowMap => $"Clic : afficher la carte « {MapName(s.Map)} »",
             _ => "",
         };
+        if (s.Map >= 0 && s.Map != _input.Theatre && s.Action is GuideAction.Build or GuideAction.SelectBuilding)
+            _guide.TooltipText += $" (sur la carte « {MapName(s.Map)} »)";
         // A wrapped label keeps its old height until the next layout: shrink the card to its content.
         _guide.ResetSize();
         _guide.OffsetLeft = _guide.OffsetRight - 330;
     }
 
+    /// <summary>A step on another map: shown first, the step is followed once the map is on screen (<see cref="UpdateSystemsUi"/>).</summary>
+    private GuideStep? _guideAfterSwitch;
+
     private void FollowGuide()
     {
         if (_guideStep is not { } s) return;
+        if (s.Map >= 0 && s.Map != _input.Theatre && s.Action != GuideAction.None)
+        {
+            if (_showMap?.Invoke(s.Map, null) == true && s.Action != GuideAction.ShowMap) _guideAfterSwitch = s;
+            return;
+        }
         switch (s.Action)
         {
             case GuideAction.OpenGovernment:
@@ -214,9 +225,12 @@ public sealed partial class Hud
             c.Panel.Visible = active && !_government.Visible;
             if (!active) continue;
             string remaining = SystemsInfo.Clock(_sim.PlanetaryTicksRemaining(p.Index));
+            bool orbit = SystemsInfo.ProjectOpensOrbit(_sim);
             c.Text.Text = p.Index == _player
-                ? $"Projet planétaire en cours : victoire dans {remaining}. Défendez votre Centre spatial !"
-                : $"ALERTE : l'adversaire ({Texts.Nation(p.Nation)}) achève son Projet planétaire dans {remaining}. Détruisez son Centre spatial !";
+                ? orbit ? $"Projet planétaire en cours : l'orbite s'ouvre dans {remaining}. Défendez votre Centre spatial !"
+                        : $"Projet planétaire en cours : victoire dans {remaining}. Défendez votre Centre spatial !"
+                : orbit ? $"ALERTE : l'adversaire ({Texts.Nation(p.Nation)}) entre en orbite dans {remaining}. Détruisez son Centre spatial !"
+                        : $"ALERTE : l'adversaire ({Texts.Nation(p.Nation)}) achève son Projet planétaire dans {remaining}. Détruisez son Centre spatial !";
             c.Bar.Value = _sim.PlanetaryProgressPercent(p.Index);
         }
         var running = _sim.Players.Where(Shown).ToList();
@@ -257,9 +271,15 @@ public sealed partial class Hud
         UpdateCountdowns();
         UpdatePetalCountdowns();
         _guide.Visible = _guideStep != null && !GuideCovered && !_sim.IsOver;
-        // The guide scans every entity and the panel restyles its buttons: only when the simulation moved.
-        if (_sim.Tick == _systemsTick) return;
+        if (_guideAfterSwitch is { } pending && pending.Map == _input.Theatre)
+        {
+            _guideAfterSwitch = null;
+            if (_guideStep == pending) FollowGuide();
+        }
+        // The guide scans every entity and the panel restyles its buttons: only when the simulation moved or the map changed.
+        if (_sim.Tick == _systemsTick && _guideTheatre == _input.Theatre) return;
         _systemsTick = _sim.Tick;
+        _guideTheatre = _input.Theatre;
         UpdateGuide();
         if (_government.Visible) _government.Refresh();
     }
@@ -337,6 +357,8 @@ public sealed partial class Hud
         sb.Append("Coût : ").Append(Texts.CostText(_sim.TechCost(_player, tech))).Append("   Durée : ").Append(SystemsInfo.Seconds(tech.ResearchTicks)).Append('\n');
         if (tech.IsLaunch)
             sb.Append($"Satellites en orbite : {SystemsInfo.LaunchCounter(_sim, _sim.Players[_player])} requis pour le Projet planétaire.\n");
+        if (tech.IsLaunch && SystemsInfo.ProjectOpensOrbit(_sim))
+            sb.Append("Si vous tenez l'orbite, chaque lancement y pose une Constellation près de votre Dock.\n");
         if (tech.Key == rules.RequiredTech) sb.Append("Requise pour le Projet planétaire.\n");
         if (SystemsInfo.Researching(_sim, _player, tech.Index) is { } r) sb.Append($"En cours : {(int)(r.Progress * 100)} %\n");
         var blocker = ResearchBlocker(buildings, tech);
@@ -373,7 +395,9 @@ public sealed partial class Hud
     {
         var sb = new StringBuilder();
         sb.Append("Projet planétaire   (touche ").Append(CommandGrid.Label(slot)).Append(")\n");
-        sb.Append($"Victoire : le pays passe au type I de Kardashev au bout de {SystemsInfo.Duration(_sim.Content.Rules.PlanetaryTicks)}.\n");
+        sb.Append(SystemsInfo.ProjectOpensOrbit(_sim)
+            ? $"Le pays passe au type I de Kardashev au bout de {SystemsInfo.Duration(_sim.Content.Rules.PlanetaryTicks)} : l'orbite s'ouvre, avec un Dock orbital, {_sim.Content.OrbitArrivalCargos} Cargos et un stock de départ ({Texts.CostText(_sim.Content.OrbitArrivalStock)}).\n"
+            : $"Victoire : le pays passe au type I de Kardashev au bout de {SystemsInfo.Duration(_sim.Content.Rules.PlanetaryTicks)}.\n");
         foreach (var item in SystemsInfo.PlanetaryChecklist(_sim, _player))
             sb.Append(item.Done ? "  ✓ " : "  ✗ ").Append(item.Label).Append(item.Done || item.Progress.Length == 0 ? "" : $"   ({item.Progress})").Append('\n');
         sb.Append(GovernmentPanel.PlanetaryStatus(_sim, _player));
@@ -410,7 +434,9 @@ public sealed partial class Hud
                 ShowMessage(done.IsUpgrade ? $"Amélioration acquise : {done.Name} ({UpgradeScope(done)})" : $"Recherche terminée : {done.Name}", 0);
                 break;
             case SimEventType.SatelliteLaunched when mine:
-                ShowMessage($"Satellite en orbite : {System.Math.Min(ev.C, _sim.Content.Rules.RequiredLaunches)}/{_sim.Content.Rules.RequiredLaunches}", 0);
+                int orbit = _sim.TheatreIndex(GameContent.OrbitTheatre);
+                if (orbit >= 0 && _sim.Players[_player].InTheatre(orbit)) ShowMessage("Satellite lancé : une Constellation rejoint votre Dock orbital", 0);
+                else ShowMessage($"Satellite en orbite : {System.Math.Min(ev.C, _sim.Content.Rules.RequiredLaunches)}/{_sim.Content.Rules.RequiredLaunches}", 0);
                 break;
             case SimEventType.GeniusReady when mine:
                 ShowMessage($"Votre génie {_sim.GeniusOf(_player)?.Name} est prêt : Gouvernement (F4) pour l'accueillir", 0, OpenGovernment);
@@ -435,7 +461,7 @@ public sealed partial class Hud
                 ShowMessage($"Climat : palier franchi, {tier.Name}. {tier.Description}", 0, null, new Color(1f, 0.75f, 0.4f));
                 break;
             case SimEventType.PlanetaryProjectStarted:
-                if (mine) { ShowMessage($"Projet planétaire lancé : tenez {SystemsInfo.Duration(_sim.Content.Rules.PlanetaryTicks)}", 0); break; }
+                if (mine) { ShowMessage($"Projet planétaire lancé : tenez {SystemsInfo.Duration(_sim.Content.Rules.PlanetaryTicks)}" + (SystemsInfo.ProjectOpensOrbit(_sim) ? " pour ouvrir l'orbite" : ""), 0); break; }
                 if (_sim.AreEnemies(_player, ev.B)) ForeignProjectAlert(ev);
                 break;
             case SimEventType.PlanetaryProjectCancelled:

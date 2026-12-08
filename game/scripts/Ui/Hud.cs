@@ -291,8 +291,8 @@ public sealed partial class Hud : Control
             SetTip(_foodBox, hovered, tips.Food);
             SetTip(_materialsBox, hovered, tips.Materials);
             SetTip(_creditsBox, hovered, tips.Credits);
-            SetTip(_popBox, hovered, tips.Population);
-            SetTip(_energyBox, hovered, tips.Energy);
+            SetTip(_popBox, hovered, MapTip(tips.Population, false));
+            SetTip(_energyBox, hovered, MapTip(tips.Energy, true));
             SetTip(_cohesionBox, hovered, CohesionTip);
             SetTip(_kardashevBox, hovered, KardashevTip);
         }
@@ -306,10 +306,11 @@ public sealed partial class Hud : Control
         _materials.Text = me.Materials.ToIntFloor().ToString();
         _credits.Text = me.Credits.ToIntFloor().ToString();
         UpdateAge2Stocks(me);
-        _pop.Text = $"{me.PopUsed} / {me.PopCap}";
-        _pop.AddThemeColorOverride("font_color", me.PopUsed >= me.PopCap ? UiTheme.Warning : UiTheme.Text);
-        _energy.Text = $"{me.EnergyProduced} / {me.EnergyConsumed} MW";
-        _energy.AddThemeColorOverride("font_color", me.EnergyConsumed > me.EnergyProduced ? UiTheme.Warning : UiTheme.Text);
+        var eco = ShownEconomy;
+        _pop.Text = $"{eco.PopUsed} / {eco.PopCap}";
+        _pop.AddThemeColorOverride("font_color", eco.PopUsed >= eco.PopCap ? UiTheme.Warning : UiTheme.Text);
+        _energy.Text = $"{eco.EnergyProduced} / {eco.EnergyConsumed} MW";
+        _energy.AddThemeColorOverride("font_color", eco.EnergyConsumed > eco.EnergyProduced ? UiTheme.Warning : UiTheme.Text);
         int secs = _sim.Tick / Simulation.TicksPerSecond;
         _clock.Text = $"{secs / 60:00}:{secs % 60:00}";
         _speed.Text = System.Math.Abs(_driver.Speed - 1) > 0.01 ? "x" + _driver.Speed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') : "";
@@ -530,6 +531,7 @@ public sealed partial class Hud : Control
                 if (e.CarryAmount > Kardashev.Sim.Math.Fix.Zero) lines.Add($"Transporte {e.CarryAmount.ToIntFloor()} {Texts.Resource(e.CarryKind)}");
                 if (e.Owner == _player && u.CanBuild) lines.Add("Clic droit sur un chantier : aider   sur un bâtiment endommagé : réparer");
                 lines.Add($"Dégâts {u.Damage}   Portée {SimBridge.ToFloat(u.Range):0.#}   Vision {u.SightTiles}" + (u.EnergyUpkeep > 0 ? $"   Énergie -{u.EnergyUpkeep} MW" : ""));
+                if (Texts.Blurb.TryGetValue(u.Key, out var unitBlurb)) lines.Add(unitBlurb);
                 break;
             case EntityKind.Building:
                 var b = _sim.BuildingDef(e);
@@ -548,6 +550,7 @@ public sealed partial class Hud : Control
                 break;
             default:
                 lines.Add($"Réserve : {e.Amount} {Texts.Resource(_sim.NodeDef(e).Gives)}");
+                if (Texts.Blurb.TryGetValue(_sim.NodeDef(e).Key, out var nodeBlurb)) lines.Add(nodeBlurb);
                 break;
         }
         return string.Join("\n", lines);
@@ -657,8 +660,9 @@ public sealed partial class Hud : Control
                 grid[slot] = new CommandButton(_icons.Get(u.Key, _player), "", slot, ShortCost(u.Cost), TrainTooltip(u, slot), shift => TrainFrom(buildings, u.Index, shift ? 5 : 1))
                 {
                     Blocker = () => !buildings.Any(b => b.IsComplete) ? "Bâtiment en construction" : buildings.All(b => b.ProductionQueue.Count >= Simulation.MaxQueue) ? "File pleine"
-                        : !me.CanAfford(u.Cost) ? "Ressources insuffisantes" : null,
+                        : _sim.DeliveryBlocker(_player, u) ?? (!me.CanAfford(u.Cost) ? "Ressources insuffisantes" : null),
                     Badge = () => buildings.Sum(b => b.ProductionQueue.Count(q => q == u.Index)) is > 0 and var n ? n.ToString() : "",
+                    TooltipSource = u.Delivers != Delivery.None ? () => DeliveryTooltip(u, slot) : null,
                 };
             }
             if (buildings.Count == 1 && buildings[0].ProductionQueue.Count > 0)
@@ -740,6 +744,7 @@ public sealed partial class Hud : Control
 
     private string TrainTooltip(UnitDef u, int slot)
     {
+        if (u.Delivers != Delivery.None) return DeliveryTooltip(u, slot);
         var sb = new StringBuilder();
         sb.Append(u.Name).Append(" (").Append(CommandGrid.Label(slot)).Append(", Maj : 5 d'un coup)\n");
         sb.Append("Coût : ").Append(Texts.CostText(u.Cost)).Append('\n');
@@ -778,10 +783,10 @@ public sealed partial class Hud : Control
                     ShowMessage("Ressources insuffisantes");
                     break;
                 case SimEventType.PopulationCapped when ev.B == _player:
-                    ShowMessage("Population maximale : construisez des logements", 6);
+                    PopulationCapped(_sim.Get(ev.A));
                     break;
                 case SimEventType.BuildingCompleted when ev.B == _player:
-                    if (_sim.Get(ev.A) is { } b) ShowMessage($"Construction terminée : {_sim.BuildingDef(b).Name}", 0);
+                    if (_sim.Get(ev.A) is { } b) BuildingDone(b);
                     break;
                 case SimEventType.Attack:
                     if (_sim.Get(ev.B) is { } target && target.Owner == _player && _sim.Get(ev.A) is { } attacker && attacker.Owner != _player)
@@ -789,9 +794,8 @@ public sealed partial class Hud : Control
                     break;
             }
         }
-        var me = _sim.Players[_player];
-        foreach (var ev in events) HandleSystemsEvent(ev);
-        if (me.EnergyConsumed > me.EnergyProduced) ShowMessage("Déficit d'énergie : la production ralentit", 30);
+        foreach (var ev in events) { HandleSystemsEvent(ev); HandleTheatreEvent(ev); }
+        EnergyDeficits();
     }
 
     public void ShowMessage(string text) => ShowMessage(text, 1.5);

@@ -1,45 +1,158 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using Kardashev.Client.Render;
+using Kardashev.Sim;
+using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 
 namespace Kardashev.Client.Ui;
 
 /// <summary>
-/// The HUD of a match with several maps (lot 5a of plan-technique-age2.md): a provisional button to switch maps,
-/// and attacks on a map not shown. The map tabs and clickable alerts of lot 5b will replace both.
+/// The HUD of a match with several maps (lot 5b of plan-technique-age2.md): the map tabs under the Government button,
+/// clickable alerts from a hidden map that show it and frame the spot, the messages of the maps opened, lost and
+/// regained, and the top bar's population and energy, which are those of the map shown.
 /// </summary>
 public sealed partial class Hud
 {
-    /// <summary>The map switch button, null in a match with a single map (age 1 looks as before).</summary>
-    public Button? TheatreButton { get; private set; }
+    /// <summary>The map tabs, null in a match with a single map (age 1 looks as before).</summary>
+    public TheatreTabs? Tabs { get; private set; }
 
-    /// <summary>Adds the map switch button under the Government button; <paramref name="onPress"/> shows the next map.</summary>
-    public void AddTheatreButton(Action onPress)
+    /// <summary>Shows a map, framed on a point when given; false when it cannot be shown. Set with the tabs.</summary>
+    private Func<int, Vector3?, bool>? _showMap;
+
+    /// <summary>Adds the tabs under the Government button.</summary>
+    public TheatreTabs AddTheatreTabs(Func<int, bool> canShow, Action<int> show, Func<int, Vector3?, bool> showAt)
     {
-        var button = TheatreButton = new Button { Name = "TheatreButton", FocusMode = FocusModeEnum.None };
-        // Same size and place as the Government button above it.
-        button.AddThemeFontSizeOverride("font_size", 14);
-        button.CustomMinimumSize = new Vector2(150, 36);
-        button.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-        button.Pressed += onPress;
-        _leftColumn.AddChild(button);
-        _leftColumn.MoveChild(button, _govButton.GetIndex() + 1);
+        _showMap = showAt;
+        var tabs = Tabs = new TheatreTabs();
+        tabs.Init(_sim, _player, () => _input.Theatre, canShow, show);
+        // A loaded save: the Project done, every map was entered once already.
+        if (_sim.Players[_player].PlanetaryDone && _sim.Tick > 0)
+            for (int t = 0; t < _sim.Theatres.Count; t++) _everEntered[t] = true;
+        _leftColumn.AddChild(tabs);
+        _leftColumn.MoveChild(tabs, _govButton.GetIndex() + 1);
+        return tabs;
     }
 
-    /// <summary>Tooltip of the switch button: the map shown, and the one F6 leads to.</summary>
-    public void SetTheatreButton(string shown, string next)
+    private string MapName(int theatre) => _sim.Theatres[theatre].Def.Name;
+
+    /// <summary>Maps the player entered before (the Earth from the start): a second entry is a return.</summary>
+    private readonly Dictionary<int, bool> _everEntered = new() { [Simulation.Ground] = true };
+
+    /// <summary>Shows the entity's map and frames it: the click of an alert from another map.</summary>
+    private void GoTo(Entity e) => GoTo(e.Theatre, SimBridge.ToWorld(e.Position));
+
+    private void GoTo(int theatre, Vector3 at)
     {
-        if (TheatreButton == null) return;
-        // The name stays in the tooltip: a long map name would widen the whole left column.
-        TheatreButton.Text = "Changer de carte (F6)";
-        TheatreButton.TooltipText = $"Carte affichée : {shown}. Passer à la carte « {next} » (F6) ; chaque carte garde sa caméra et sa sélection.";
+        if (theatre == _input.Theatre) { _input.LastAlert = at; _input.JumpToLastAlert(); return; }
+        _showMap?.Invoke(theatre, at);
     }
 
-    /// <summary>An attack on one of ours: on the map shown, the usual alert; elsewhere, a message naming the map.</summary>
+    private readonly Dictionary<int, Vector3> _hiddenAlertAt = new();
+
+    /// <summary>An attack on one of ours: on the map shown, the usual alert; elsewhere, a clickable message naming the map.</summary>
     private void RaiseAlert(Entity target)
     {
-        if (_input.OnShownMap(target)) RaiseAlert(SimBridge.ToWorld(target.Position));
-        else ShowMessage($"Nous sommes attaqués sur la carte « {_sim.Theatres[target.Theatre].Def.Name} » !  F6 : changer de carte", 20, null, UiTheme.Warning);
+        if (_input.OnShownMap(target)) { RaiseAlert(SimBridge.ToWorld(target.Position)); return; }
+        Tabs?.NoteHit(target.Theatre);
+        int theatre = target.Theatre;
+        // The message repeats at most every 20 s: its click goes to the latest attack on that map.
+        _hiddenAlertAt[theatre] = SimBridge.ToWorld(target.Position);
+        ShowMessage($"Nous sommes attaqués sur la carte « {MapName(theatre)} » !  Clic : y aller", 20, () => GoTo(theatre, _hiddenAlertAt[theatre]), UiTheme.Warning);
     }
+
+    /// <summary>A building of ours is done: on another map, the message says which and leads there.</summary>
+    private void BuildingDone(Entity b)
+    {
+        string text = $"Construction terminée : {_sim.BuildingDef(b).Name}";
+        if (_input.OnShownMap(b)) ShowMessage(text, 0);
+        else ShowMessage($"{text} ({MapName(b.Theatre)}).  Clic : y aller", 0, () => GoTo(b));
+    }
+
+    /// <summary>Maps opened, lost and regained, ours and the others' (the rules announce every entry).</summary>
+    private void HandleTheatreEvent(SimEvent ev)
+    {
+        bool mine = ev.B == _player;
+        switch (ev.Type)
+        {
+            case SimEventType.TheatreOpened:
+                int theatre = ev.C;
+                string map = MapName(theatre);
+                if (!mine)
+                {
+                    // At tick 0 (start "orbite") everyone enters at once: nothing to announce.
+                    if (_sim.AreEnemies(_player, ev.B) && _sim.Tick > 1) ShowMessage($"{Texts.PlayerName(_sim, ev.B, _player)} entre sur la carte « {map} »", 0, null, UiTheme.Warning);
+                    break;
+                }
+                var anchor = _sim.Get(ev.A);
+                bool orbit = _sim.Theatres[theatre].Def.Key == GameContent.OrbitTheatre;
+                // The first entry comes with the Project; a later one is a Station module.
+                string what = !orbit ? "Retour sur Terre : vos ouvriers bâtissent un Centre de gouvernement"
+                    : _everEntered.GetValueOrDefault(theatre) ? "Retour en orbite : votre nouveau Dock orbital est en service"
+                    : "Orbite ouverte : votre Dock orbital et deux Cargos vous attendent";
+                _everEntered[theatre] = true;
+                if (anchor == null || theatre == _input.Theatre) ShowMessage(what, 0, anchor == null ? null : () => GoTo(anchor), UiTheme.Good);
+                else ShowMessage($"{what}.  Clic ou F6 : y aller", 0, () => GoTo(anchor), UiTheme.Good);
+                break;
+            case SimEventType.TheatreLost:
+                string lost = MapName(ev.C);
+                if (mine)
+                    ShowMessage($"Carte « {lost} » perdue : tout ce que vous y aviez est détruit. {TheatreTabs.ReturnHint(_sim.Theatres[ev.C].Def.Key)}", 0, null, UiTheme.Warning);
+                else if (_sim.AreEnemies(_player, ev.B))
+                    ShowMessage($"{Texts.PlayerName(_sim, ev.B, _player)} perd la carte « {lost} »", 0, null, UiTheme.Good);
+                break;
+            case SimEventType.DeliveryFailed when mine:
+                ShowMessage($"{_sim.Content.Units[ev.C].Name} : aucune place pour arriver, remboursé", 0, null, UiTheme.Warning);
+                break;
+        }
+    }
+
+    /// <summary>Each map has its own grid: a deficit on a hidden map names it and leads there.</summary>
+    private void EnergyDeficits()
+    {
+        var me = _sim.Players[_player];
+        for (int t = 0; t < _sim.Theatres.Count; t++)
+        {
+            var eco = me.EconomyIn(t);
+            if (!me.InTheatre(t) || eco.EnergyConsumed <= eco.EnergyProduced) continue;
+            int theatre = t;
+            if (t == _input.Theatre) ShowMessage("Déficit d'énergie : la production ralentit", 30);
+            else ShowMessage($"Déficit d'énergie sur la carte « {MapName(t)} » : la production y ralentit.  Clic : y aller", 30, () => _showMap?.Invoke(theatre, null), UiTheme.Warning);
+        }
+    }
+
+    /// <summary>Housing exists only on Earth: elsewhere the message names the map.</summary>
+    private void PopulationCapped(Entity? building)
+    {
+        if (building == null || building.Theatre == Simulation.Ground) ShowMessage("Population maximale : construisez des logements", 6);
+        else ShowMessage($"Population maximale sur la carte « {MapName(building.Theatre)} »", 6);
+    }
+
+    /// <summary>Hover text of a return to another map: what it brings, where, and why it is refused now.</summary>
+    private string DeliveryTooltip(UnitDef u, int slot)
+    {
+        bool module = u.Delivers == Delivery.StationModule;
+        var sb = new System.Text.StringBuilder();
+        sb.Append(u.Name).Append("   (touche ").Append(CommandGrid.Label(slot)).Append(")\n");
+        if (Texts.Blurb.TryGetValue(u.Key, out var blurb)) sb.Append(blurb).Append('\n');
+        sb.Append("Coût : ").Append(Texts.CostText(u.Cost)).Append("   Durée : ").Append(SystemsInfo.Seconds(u.TrainTicks)).Append('\n');
+        sb.Append(module ? "Arrive dans votre zone de départ de l'orbite." : "Atterrit près de votre coin de départ sur Terre, ou au plus près s'il est occupé.").Append('\n');
+        sb.Append("Une seule à la fois ; remboursé s'il n'y a plus de place à l'arrivée.");
+        if (_sim.DeliveryBlocker(_player, u) is { } why) sb.Append("\nImpossible : ").Append(why);
+        return sb.ToString();
+    }
+
+    /// <summary>Population and power grid of the map shown (section 3.6): the stocks above stay national.</summary>
+    private MapEconomy ShownEconomy => _sim.Players[_player].EconomyIn(_input.Theatre);
+
+    /// <summary>The top bar's population and energy tooltips name the map when the match has several.</summary>
+    private Func<string> MapTip(Func<string> tip, bool energy) => () =>
+    {
+        if (Tabs == null) return tip();
+        var eco = ShownEconomy;
+        string figures = energy ? $"{eco.EnergyProduced} / {eco.EnergyConsumed} MW" : $"{eco.PopUsed} / {eco.PopCap}";
+        string head = $"Carte affichée : {MapName(_input.Theatre)}, {figures}. Chaque carte a sa {(energy ? "production d'énergie" : "population")} ; les stocks sont nationaux.";
+        return _input.Theatre == Simulation.Ground ? head + "\n\n" + tip() : head;
+    };
 }
