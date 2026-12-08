@@ -675,7 +675,8 @@ public sealed partial class Hud : Control
         if (units.Count > 0)
         {
             string a = CommandGrid.Label(CommandGrid.AttackMoveSlot), st = CommandGrid.Label(CommandGrid.StopSlot), p = CommandGrid.Label(CommandGrid.PatrolSlot);
-            if (units.Any(e => _sim.UnitDef(e).Damage > 0))
+            // Medics too: they advance with the army and tend whoever falls (Simulation.Medics.cs).
+            if (units.Any(e => _sim.UnitDef(e).Damage > 0 || _sim.UnitDef(e).Heal > 0))
                 grid[CommandGrid.AttackMoveSlot] = new CommandButton(null, "⌖", CommandGrid.AttackMoveSlot, "", $"Attaque-déplacement ({a} ou A, puis clic) : avance et combat tout ce qui croise sa route\nMaj + clic : enchaîner les points", _ => _input.BeginAttackMove());
             grid[CommandGrid.StopSlot] = new CommandButton(null, "■", CommandGrid.StopSlot, "", $"Arrêter ({st} ou S) : annule aussi les ordres en file", _ => _input.StopSelected());
             grid[CommandGrid.PatrolSlot] = new CommandButton(null, "⇄", CommandGrid.PatrolSlot, "", $"Patrouille ({p} ou P, puis clic) : va-et-vient entre ici et le point, en combattant", _ => _input.BeginPatrol());
@@ -752,7 +753,8 @@ public sealed partial class Hud : Control
         sb.Append("Coût : ").Append(Texts.CostText(u.Cost)).Append('\n');
         sb.Append($"Points de vie {u.Hp}   Dégâts {u.Damage}   Population {u.Pop}\n");
         if (u.EnergyUpkeep > 0) sb.Append($"Consomme {u.EnergyUpkeep} MW\n");
-        if (Texts.Blurb.TryGetValue(u.Key, out var blurb)) sb.Append(blurb);
+        if (Texts.Blurb.TryGetValue(u.Key, out var blurb)) sb.Append(blurb).Append('\n');
+        sb.Append(UnitMatchups.Describe(_sim.Content, u));
         return sb.ToString().TrimEnd();
     }
 
