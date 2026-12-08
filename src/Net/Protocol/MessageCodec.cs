@@ -10,7 +10,7 @@ namespace Kardashev.Net.Protocol;
 public static class MessageCodec
 {
     /// <summary>Bump on any change of the encoding or of the lockstep rules.</summary>
-    public const int ProtocolVersion = 5;
+    public const int ProtocolVersion = 6;
 
     private const int MaxBlobBytes = 16 * 1024 * 1024;
 
@@ -85,6 +85,7 @@ public static class MessageCodec
         w.Write((byte)setup.MapType);
         w.Write((byte)setup.StartingResources);
         w.Write(setup.PlanetaryVictory);
+        w.Write((byte)setup.MaxAge);
         w.Write((byte)setup.Players.Count);
         foreach (var p in setup.Players) { w.Write(p.Nation); w.Write(p.Team); }
         w.Write(setup.Scenario);
@@ -97,6 +98,7 @@ public static class MessageCodec
         var type = r.ReadByte();
         var resources = r.ReadByte();
         bool planetary = r.ReadBoolean();
+        int maxAge = r.ReadByte();
         if (type > (byte)MapType.Highlands || resources > (byte)ResourceLevel.High) throw new InvalidDataException($"Bad map type {type} or resource level {resources}.");
         int count = r.ReadByte();
         var players = new List<PlayerSetup>(count);
@@ -106,7 +108,7 @@ public static class MessageCodec
         var setup = new MatchSetup
         {
             Seed = seed, MapSize = size, MapType = (MapType)type, StartingResources = (ResourceLevel)resources,
-            PlanetaryVictory = planetary, Players = players, Scenario = scenario,
+            PlanetaryVictory = planetary, MaxAge = maxAge, Players = players, Scenario = scenario,
         };
         try { setup.Validate(); }
         catch (ArgumentException e) { throw new InvalidDataException(e.Message); }

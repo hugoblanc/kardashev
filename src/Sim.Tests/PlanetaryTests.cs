@@ -39,6 +39,8 @@ public class PlanetaryTests
     public void Completing_the_planetary_project_wins_the_match()
     {
         var (sim, spaceport) = ReadyForTransition();
+        // The first age is the last one by default: the project ends the match (it will open the orbit above).
+        Assert.Equal(MatchSetup.FirstAge, sim.Setup.MaxAge);
         Assert.Equal(PlanetaryPath.Transition, sim.PlanetaryPathFor(0));
         var materials = sim.Players[0].Materials;
 

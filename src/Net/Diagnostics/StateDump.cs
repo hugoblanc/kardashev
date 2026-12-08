@@ -15,7 +15,7 @@ public static class StateDump
     public static string Write(Simulation sim)
     {
         var sb = new StringBuilder();
-        Line(sb, $"tick={sim.Tick} hash={sim.ComputeHash():x16} climate={sim.ClimateNanoDeg} tier={sim.ClimateTier} over={sim.IsOver} winner={sim.WinningTeam} victory={sim.Victory}");
+        Line(sb, $"tick={sim.Tick} hash={sim.ComputeHash():x16} climate={sim.ClimateNanoDeg} tier={sim.ClimateTier} over={sim.IsOver} winner={sim.WinningTeam} victory={sim.Victory} maxAge={sim.Setup.MaxAge}");
         foreach (var p in sim.Players)
             Line(sb, $"player {p.Index} {p.Nation} team={p.Team} food={p.Food.Raw} materials={p.Materials.Raw} credits={p.Credits.Raw} " +
                      $"cohesion={p.Cohesion.Raw}/{p.CohesionTarget.Raw} riots={p.Rioting} pop={p.PopUsed}/{p.PopCap} energy={p.EnergyProduced}/{p.EnergyConsumed} defeated={p.Defeated} " +

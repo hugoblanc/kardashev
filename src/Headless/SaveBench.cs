@@ -22,7 +22,7 @@ internal static class SaveBench
         // Easy bots by default: their matches last the whole 30 minutes, the worst case for a reload.
         var level = Enum.Parse<BotLevel>(opts.GetValueOrDefault("level", "easy"), ignoreCase: true);
         var content = GameContent.CreateDefault();
-        var setup = new MatchSetup { Seed = seed, Scenario = MatchRunner.Scenario };
+        var setup = new MatchSetup { Seed = seed, Scenario = MatchRunner.Scenario, MaxAge = MatchRunner.MaxAge };
         IBot[] NewBots() => [BotFactory.CreateBot(level, 0, BotProfile.Balanced, seed), BotFactory.CreateBot(level, 1, BotProfile.Balanced, seed)];
 
         var sim = Simulation.Create(setup, content);

@@ -35,12 +35,14 @@ public sealed partial class MatchSetupPanel : PanelContainer
         (MapType.Highlands, "Montagnes et cols", "Une crête entre chaque base voisine, franchie par un col étroit : les combats s'y jouent."),
     ];
     private static readonly (ResourceLevel Level, string Name)[] Stocks = [(ResourceLevel.Low, "Réduites"), (ResourceLevel.Standard, "Standard"), (ResourceLevel.High, "Abondantes")];
+    /// <summary>Index i is age i + 1 (GDD, section 4). Ages above MatchSetup.MaxSupportedAge are shown greyed out.</summary>
+    private static readonly string[] Ages = ["1 - Contemporain", "2 - Planétaire", "3 - Stellaire", "4 - Galactique"];
     private static readonly (double Speed, string Name)[] Speeds = [(0.75, "Lente"), (1.0, "Normale"), (1.5, "Rapide")];
 
     private readonly List<SeatOptions> _seats = new();
     private VBoxContainer _seatRows = null!;
     private Button _addAi = null!;
-    private OptionButton _size = null!, _type = null!, _stock = null!, _speed = null!, _start = null!;
+    private OptionButton _size = null!, _type = null!, _stock = null!, _speed = null!, _start = null!, _maxAge = null!;
     private LineEdit _seed = null!;
     private CheckBox _planetary = null!, _fog = null!;
     private Label _problem = null!;
@@ -97,6 +99,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         MapType = Types[_type.Selected].Type,
         StartingResources = Stocks[_stock.Selected].Level,
         PlanetaryVictory = _planetary.ButtonPressed,
+        MaxAge = _maxAge.Selected + 1,
         RevealMap = !_fog.ButtonPressed,
         Speed = Speeds[_speed.Selected].Speed,
         Scenario = ScenarioCatalog.All[_start.Selected].Key,
@@ -228,6 +231,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         _start = Choice(ScenarioCatalog.All.Select(s => s.Name), 0, 0, i => _start.TooltipText = ScenarioCatalog.All[i].Description);
         _start.TooltipText = ScenarioCatalog.All[0].Description;
         col.AddChild(Row("Point de départ", _start));
+        col.AddChild(Row("Âge maximal", MaxAgeChoice()));
         var conquest = SettingsPanel.Toggle("Victoire par conquête (toujours active)", true, "Détruire le Centre de gouvernement de chaque adversaire.");
         conquest.Disabled = true;
         col.AddChild(conquest);
@@ -236,6 +240,19 @@ public sealed partial class MatchSetupPanel : PanelContainer
         _fog = SettingsPanel.Toggle("Brouillard de guerre", true, "Décoché : toute la carte est visible dès le départ.");
         col.AddChild(_fog);
         return col;
+    }
+
+    /// <summary>Only the playable ages can be picked; the next ones are listed, greyed out, as "bientôt".</summary>
+    private OptionButton MaxAgeChoice()
+    {
+        _maxAge = Choice(Ages.Select((name, i) => i + 1 > MatchSetup.MaxSupportedAge ? $"{name} (bientôt)" : name), 0, 0, null);
+        for (int i = MatchSetup.MaxSupportedAge; i < Ages.Length; i++)
+        {
+            _maxAge.SetItemDisabled(i, true);
+            _maxAge.SetItemTooltip(i, "Bientôt : cet âge n'est pas encore jouable.");
+        }
+        _maxAge.TooltipText = "Dernier âge de la partie : à l'âge 1, le Projet planétaire donne la victoire. Les âges suivants arrivent bientôt.";
+        return _maxAge;
     }
 
     private static Control Row(string label, Control field)
@@ -300,6 +317,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         cfg.SetValue("match", "planetary", o.PlanetaryVictory);
         cfg.SetValue("match", "fog", !o.RevealMap);
         cfg.SetValue("match", "scenario", o.Scenario);
+        cfg.SetValue("match", "max-age", o.MaxAge);
         cfg.Save(SavePath);
     }
 
@@ -330,5 +348,8 @@ public sealed partial class MatchSetupPanel : PanelContainer
         string scenario = cfg.GetValue("match", "scenario", ScenarioCatalog.Default).AsString();
         _start.Selected = Math.Max(0, ScenarioCatalog.All.ToList().FindIndex(s => s.Key == scenario));
         _start.TooltipText = ScenarioCatalog.All[_start.Selected].Description;
+        // An age this build cannot play (a newer build wrote it) falls back to the first one.
+        int maxAge = cfg.GetValue("match", "max-age", MatchSetup.FirstAge).AsInt32();
+        _maxAge.Selected = maxAge >= MatchSetup.FirstAge && maxAge <= MatchSetup.MaxSupportedAge ? maxAge - 1 : 0;
     }
 }

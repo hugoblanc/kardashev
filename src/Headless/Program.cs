@@ -7,6 +7,7 @@ using Kardashev.Sim.Commands;
 // Usage: dotnet run --project src/Headless -c Release -- [--seed N] [--minutes M] [--size S] [--games G] [--quiet]
 //        [--profiles virtuous,predator] (balanced, virtuous or predator; sides swap every other game) [--nations usa,china]
 //        [--scenario debut|eco|militaire|spatial|fin-age1] (starting point, also read by SkirmishTools)
+//        [--max-age N] (last age of the match; only 1 is playable for now, other values are refused)
 // Save and reload timing: --save-bench [--minutes 30] (see SaveBench).
 // Network, replay and desync tools: see NetPlay (--host, --join, --replay, --diff).
 // Skirmish AI, balance and performance tools: see SkirmishTools (--bots, --series, --bench, --fight, --perf).
@@ -26,6 +27,16 @@ if (opts.TryGetValue("scenario", out var scenarioKey))
         return;
     }
     Kardashev.Headless.MatchRunner.Scenario = scenarioKey;
+}
+if (opts.TryGetValue("max-age", out var maxAgeArg))
+{
+    if (Kardashev.Headless.MatchRunner.ParseMaxAge(maxAgeArg, out var maxAgeError) is not int maxAge)
+    {
+        Console.Error.WriteLine(maxAgeError);
+        Environment.ExitCode = 2;
+        return;
+    }
+    Kardashev.Headless.MatchRunner.MaxAge = maxAge;
 }
 if (Kardashev.Headless.SaveBench.Handles(opts))
 {
@@ -92,7 +103,7 @@ static Simulation RunMatch(ulong seed, int minutes, int size, bool quiet, BotPro
 {
     int window = 5 * 60 * Simulation.TicksPerSecond;
     var lastGathered = new long[2];
-    var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = size, Players = [new(nations[0], 0), new(nations[1], 1)], Scenario = Kardashev.Headless.MatchRunner.Scenario });
+    var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = size, Players = [new(nations[0], 0), new(nations[1], 1)], Scenario = Kardashev.Headless.MatchRunner.Scenario, MaxAge = Kardashev.Headless.MatchRunner.MaxAge });
     var bots = new IBot[] { new BasicBot(0, profiles[0]), new BasicBot(1, profiles[1]) };
     var commands = new List<Command>();
     int maxTicks = minutes * 60 * Simulation.TicksPerSecond;

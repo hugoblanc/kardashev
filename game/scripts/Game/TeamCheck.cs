@@ -126,7 +126,7 @@ public sealed partial class TeamCheck : Node
         var o = _match.Options;
         Check(restored.ComputeHash() == Sim.ComputeHash() && options.Seats.SequenceEqual(o.Seats) && options.MapType == o.MapType
               && options.MapSize == o.MapSize && options.StartingResources == o.StartingResources && options.PlanetaryVictory == o.PlanetaryVictory
-              && options.Scenario == o.Scenario && options.Speed == o.Speed && options.RevealMap == o.RevealMap,
+              && options.MaxAge == o.MaxAge && options.Scenario == o.Scenario && options.Speed == o.Speed && options.RevealMap == o.RevealMap,
               $"sauvegarde : {options.Seats.Count} sièges, équipes, niveaux, carte et règles conservés, même empreinte");
         // Every bot has the same level here: a mixed table checks that each level returns to its own seat.
         BotLevel[] levels = [BotLevel.Easy, BotLevel.Normal, BotLevel.Hard];

@@ -46,7 +46,7 @@ public sealed partial class MatchScene
 
 /// <summary>
 /// The client options a save carries. The map (size, type), nations, teams, starting resources,
-/// planetary victory and scenario come from the replay's setup; the save adds who plays each seat.
+/// planetary victory, max age and scenario come from the replay's setup; the save adds who plays each seat.
 /// </summary>
 public static class SaveOptions
 {
@@ -79,6 +79,7 @@ public static class SaveOptions
             MapType = setup.MapType,
             StartingResources = setup.StartingResources,
             PlanetaryVictory = setup.PlanetaryVictory,
+            MaxAge = setup.MaxAge,
             Scenario = setup.Scenario,
             Speed = double.TryParse(o.GetValueOrDefault("speed"), NumberStyles.Float, CultureInfo.InvariantCulture, out var speed) && speed > 0 ? speed : 1.0,
             FoeProfile = Enum.TryParse<BotProfile>(o.GetValueOrDefault("foe-profile"), out var foe) ? foe : BotProfile.Balanced,

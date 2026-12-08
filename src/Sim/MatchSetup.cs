@@ -25,6 +25,10 @@ public sealed record MatchSetup
 {
     public const int MinPlayers = 2;
     public const int MaxPlayers = 8;
+    /// <summary>Age of the first map (contemporary Earth).</summary>
+    public const int FirstAge = 1;
+    /// <summary>Highest <see cref="MaxAge"/> the game can play today; raised when the next age's map exists.</summary>
+    public const int MaxSupportedAge = 1;
 
     public ulong Seed { get; init; } = 1;
     public int MapSize { get; init; } = MapSizes.Small;
@@ -32,6 +36,11 @@ public sealed record MatchSetup
     public ResourceLevel StartingResources { get; init; } = ResourceLevel.Standard;
     /// <summary>When false, nobody can launch the Planetary project: conquest is the only way to win.</summary>
     public bool PlanetaryVictory { get; init; } = true;
+    /// <summary>
+    /// Last age the match can reach. While it is 1, completing the Planetary project wins the match;
+    /// above, it will open the next age's map instead (plan-technique-age2.md, section 3.8).
+    /// </summary>
+    public int MaxAge { get; init; } = FirstAge;
     /// <summary>One entry per player, in player index order. Players sharing a team number are allies.</summary>
     public IReadOnlyList<PlayerSetup> Players { get; init; } = [new("usa", 0), new("china", 1)];
     /// <summary>Key of the starting point (see <see cref="ScenarioCatalog"/>): "debut" is the normal start.</summary>
@@ -44,6 +53,8 @@ public sealed record MatchSetup
             throw new ArgumentException($"{Players.Count} players: a match takes {MinPlayers} to {MaxPlayers}.");
         if (MapSize < MapSizes.MinFor(Players.Count) || MapSize > MapSizes.Huge)
             throw new ArgumentException($"Map size {MapSize} out of range for {Players.Count} players ({MapSizes.MinFor(Players.Count)} to {MapSizes.Huge}).");
+        if (MaxAge < FirstAge || MaxAge > MaxSupportedAge)
+            throw new ArgumentException($"Max age {MaxAge} not supported ({FirstAge} to {MaxSupportedAge}).");
         foreach (var p in Players)
             if (p.Team < 0 || p.Team >= MaxPlayers) throw new ArgumentException($"Team {p.Team} out of range (0 to {MaxPlayers - 1}).");
         int firstTeam = Players[0].Team;

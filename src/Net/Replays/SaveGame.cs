@@ -17,7 +17,8 @@ namespace Kardashev.Net.Replays;
 public sealed class SaveGame
 {
     private const uint Magic = 0x5653444B; // "KDSV"
-    private const int FormatVersion = 1;
+    // 2: the replay inside is format 6 (setup with MaxAge); the header refuses older saves with a French message.
+    private const int FormatVersion = 2;
     private const int MaxOptions = 256;
 
     public required Replay Replay { get; init; }

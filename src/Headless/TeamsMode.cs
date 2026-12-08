@@ -32,7 +32,7 @@ internal static class TeamsMode
 
         MatchSetup SetupFor(ulong s) => new()
         {
-            Seed = s, MapSize = size, MapType = type,
+            Seed = s, MapSize = size, MapType = type, MaxAge = MatchRunner.MaxAge,
             Players = teams.Select((t, p) => new PlayerSetup(MatchRunner.Nations[p % MatchRunner.Nations.Length], t)).ToList(),
         };
 

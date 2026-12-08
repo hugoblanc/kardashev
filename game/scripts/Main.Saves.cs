@@ -4,6 +4,7 @@ using System.IO;
 using Godot;
 using Kardashev.Client.Game;
 using Kardashev.Net.Replays;
+using Kardashev.Sim;
 using Kardashev.Sim.Scenarios;
 
 namespace Kardashev.Client;
@@ -17,6 +18,15 @@ public sealed partial class Main
         if (ScenarioCatalog.Find(key) != null) return key;
         GD.PushWarning($"--scenario {key} inconnu ({ScenarioCatalog.Keys}) : {ScenarioCatalog.Default}");
         return ScenarioCatalog.Default;
+    }
+
+    /// <summary>--max-age: a non-number falls back to the first age; an unsupported age is kept so that StartMatch refuses it.</summary>
+    private int MaxAgeArg()
+    {
+        string value = _args.GetValueOrDefault("max-age", "1");
+        if (int.TryParse(value, out int age)) return age;
+        GD.PushWarning($"--max-age {value} n'est pas un nombre : âge {MatchSetup.FirstAge} utilisé");
+        return MatchSetup.FirstAge;
     }
 
     private void LoadQuickSaveLater() => Callable.From(() =>

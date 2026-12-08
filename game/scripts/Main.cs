@@ -36,6 +36,7 @@ public sealed partial class Main : Node
         "--profiles A,B           posture éthique des bots, joueur puis adversaire (balanced, virtuous, predator)\n" +
         "--endcheck DOSSIER       partie automatique accélérée jusqu'à la fin (abandon de l'IA à 18 min) :\n" +
         "                         capture l'alerte et le détail du climat, chaque onglet de l'écran de fin et la carte\n" +
+        "--max-age N              âge maximal de la partie (seul 1 est jouable pour l'instant ; un autre âge est refusé)\n" +
         "--scenario NOM           point de départ : debut, eco, militaire, spatial, fin-age1 (voir ScenarioCatalog)\n" +
         "--load FICHIER|rapide    reprend une partie sauvegardée (rapide = la sauvegarde F5)\n" +
         "--rich                   les deux joueurs démarrent avec 20 000 de chaque ressource (tests ; implicite avec --selftest, qui retire aussi l'IA adverse)\n" +
@@ -180,6 +181,7 @@ public sealed partial class Main : Node
             Seed = ulong.Parse(_args.GetValueOrDefault("seed", "1")),
             Seats = seats,
             MapType = type,
+            MaxAge = MaxAgeArg(),
             MapSize = _args.GetValueOrDefault("size", "") switch
             {
                 "medium" => Kardashev.Sim.MapSizes.Medium,

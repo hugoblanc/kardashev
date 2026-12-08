@@ -69,13 +69,26 @@ internal static class MatchRunner
 
     /// <summary>Starting point of every match (--scenario), see ScenarioCatalog.</summary>
     public static string Scenario = Kardashev.Sim.Scenarios.ScenarioCatalog.Default;
+    /// <summary>Last age of every match (--max-age), see MatchSetup.MaxAge.</summary>
+    public static int MaxAge = MatchSetup.FirstAge;
+
+    /// <summary>"--max-age N": null with the reason when this build cannot play that age.</summary>
+    public static int? ParseMaxAge(string value, out string? error)
+    {
+        error = null;
+        if (int.TryParse(value, out int age) && age >= MatchSetup.FirstAge && age <= MatchSetup.MaxSupportedAge) return age;
+        error = MatchSetup.MaxSupportedAge == MatchSetup.FirstAge
+            ? $"--max-age {value} non pris en charge : seul l'âge {MatchSetup.FirstAge} est jouable pour l'instant"
+            : $"--max-age {value} non pris en charge : âges {MatchSetup.FirstAge} à {MatchSetup.MaxSupportedAge}";
+        return null;
+    }
 
     public static MatchResult Run(ulong seed, int minutes, int size, string[] botSpecs, Action<Simulation, IBot[]>? perMinute = null)
     {
         var players = new List<PlayerSetup>();
         var nations = Nations;
         for (int p = 0; p < botSpecs.Length; p++) players.Add(new PlayerSetup(nations[p % nations.Length], p));
-        return Run(new MatchSetup { Seed = seed, MapSize = size, Players = players, Scenario = Scenario }, minutes, botSpecs, perMinute);
+        return Run(new MatchSetup { Seed = seed, MapSize = size, Players = players, Scenario = Scenario, MaxAge = MaxAge }, minutes, botSpecs, perMinute);
     }
 
     /// <summary>Any setup (teams, map type): one bot per player, in player order.</summary>

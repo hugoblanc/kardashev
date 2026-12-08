@@ -43,7 +43,10 @@ public sealed class ClientLobby
                     State = ClientLobbyState.Lost;
                     break;
                 case TransportEventKind.Data:
-                    OnMessage(MessageCodec.TryDecode(e.Data));
+                    var message = MessageCodec.TryDecode(e.Data);
+                    // A match we cannot read (an age this build does not play, a damaged setup) must end the wait, not hang it.
+                    if (message == null && e.Data.Length > 0 && e.Data[0] == (byte)MessageType.Start) RefuseMatch();
+                    else OnMessage(message);
                     break;
             }
         }
@@ -58,14 +61,19 @@ public sealed class ClientLobby
                 State = ClientLobbyState.Rejected;
                 break;
             case StartMessage m when !IsValid(m):
-                RejectReason = "L'hôte a envoyé une partie invalide.";
-                State = ClientLobbyState.Rejected;
+                RefuseMatch();
                 break;
             case StartMessage m:
                 Result = new LobbyResult(m.Match, m.Seat, _transport, new Dictionary<int, int> { [Peers.Host] = 0 });
                 State = ClientLobbyState.Started;
                 break;
         }
+    }
+
+    private void RefuseMatch()
+    {
+        RejectReason = "L'hôte a envoyé une partie invalide.";
+        State = ClientLobbyState.Rejected;
     }
 
     private static bool IsValid(StartMessage m)

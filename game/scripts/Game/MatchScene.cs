@@ -24,6 +24,8 @@ public sealed record MatchOptions
     public MapType MapType { get; init; } = MapType.Continent;
     public ResourceLevel StartingResources { get; init; } = ResourceLevel.Standard;
     public bool PlanetaryVictory { get; init; } = true;
+    /// <summary>Last age of the match (--max-age, menu "Âge maximal"), see MatchSetup.MaxAge.</summary>
+    public int MaxAge { get; init; } = MatchSetup.FirstAge;
     /// <summary>A bot also plays the human's side (screenshots, demos).</summary>
     public bool Autoplay { get; init; }
     public double Speed { get; init; } = 1.0;
@@ -46,7 +48,7 @@ public sealed record MatchOptions
 
     public MatchSetup ToSetup() => new()
     {
-        Seed = Seed, MapSize = MapSize, MapType = MapType, StartingResources = StartingResources, PlanetaryVictory = PlanetaryVictory, Scenario = Scenario,
+        Seed = Seed, MapSize = MapSize, MapType = MapType, StartingResources = StartingResources, PlanetaryVictory = PlanetaryVictory, MaxAge = MaxAge, Scenario = Scenario,
         Players = Seats.Select(s => new PlayerSetup(s.Nation, s.Team)).ToList(),
     };
 }

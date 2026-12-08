@@ -59,6 +59,7 @@ public static class NetPlay
             MapSize = int.Parse(opts.GetValueOrDefault("size", "96")),
             Players = Enumerable.Range(0, players).Select(p => new PlayerSetup(p % 2 == 0 ? "usa" : "china", p % 2)).ToList(),
             Scenario = MatchRunner.Scenario,
+            MaxAge = MatchRunner.MaxAge,
         };
         var slots = Enumerable.Range(0, players).Select(p => p < seats ? new PlayerSlot(p, false) : new PlayerSlot(0, true)).ToList();
         int ticks = int.Parse(opts.GetValueOrDefault("minutes", "5")) * 60 * Simulation.TicksPerSecond;
