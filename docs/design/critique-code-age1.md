@@ -30,7 +30,7 @@ Correction :
 - Il a servi tout de suite : la fusion de `main` a apporté `Entity.DropSpot` et trois tampons de `Simulation.WorkSpots.cs`, signalés par le test et traités.
 - `StateDump` (le texte qu'on compare après une désynchronisation) affiche aussi les nouveaux champs, sinon il aurait montré deux états identiques pour deux empreintes différentes.
 
-Effet de bord à connaître : les empreintes changent, donc une sauvegarde F5 faite avant cette fusion est refusée au chargement avec le message « état rechargé différent ».
+Effet de bord à connaître : les empreintes changent, donc une sauvegarde F5 faite avant cette fusion ne peut plus être reprise. Le format des replays passe de 4 à 5 pour qu'elle soit refusée dès la lecture (« Sauvegarde abîmée ou d'un format inconnu ») plutôt qu'après un rejeu complet avec un message qui ferait croire à une désynchronisation.
 Le replay de référence du lot 0 doit être enregistré après cette fusion.
 
 ## 2. Sécurité des fichiers et des messages lus
@@ -41,9 +41,9 @@ Faille corrigée : coût illimité d'un ordre hostile.
 - `OwnUnits` (`Simulation.Commands.cs`) parcourait les identifiants tels quels ; seul l'ordre de déplacement dédoublonnait (`DistinctOwnUnits`, dans `Simulation.Formation.cs`).
 - Un `Interact` ou un `Build` qui nomme 65 535 fois la même unité lançait autant de choix de place et de recherches de chemin (jusqu'à 8 000 cases chacune) sur toutes les machines : plusieurs secondes à plusieurs minutes de gel, provoquées par un seul message de 260 Ko.
 - Même effet avec des milliers d'ordres d'une unité dans le même tick, que la déduplication seule n'arrête pas.
-- Correction : une seule fonction `OwnUnits`, qui dédoublonne et trie par identifiant, et `Simulation.CommandBudgetPerTick = 1000` : un ordre coûte 1 plus le nombre d'unités nommées, et ce qui dépasse le budget d'un joueur dans un tick est ignoré, de la même façon sur toutes les machines. `Resign` n'est jamais coupé.
-- Marge mesurée : un bot Difficile culmine à 69 ordres et 138 points par tick, un bot Facile à 30 et 60 ; un humain qui envoie 200 unités consomme 201 points.
-- Tests : `HostileCommandTests` (une inondation est coupée au budget sans toucher le budget de l'autre joueur ; une unité nommée 500 fois n'est mise en file qu'une fois). `FormationTests.Repeated_ids_count_once` mesurait un temps d'horloge (instable sous charge) avec 30 000 copies, désormais coupées par le budget : il vérifie le dédoublonnage dans le budget, sans chronomètre.
+- Correction : une seule fonction `OwnUnits`, qui dédoublonne et trie par identifiant, et `Simulation.CommandBudgetPerTick = 300` : un ordre coûte 1 plus le nombre d'unités nommées, et ce qui dépasse le budget d'un joueur dans un tick est ignoré, de la même façon sur toutes les machines. `Resign` n'est jamais coupé.
+- Marge mesurée : un bot Difficile culmine entre 134 et 146 points par tick (trois parties complètes), un bot Facile à 60 ; un humain qui envoie toute son armée (population plafonnée à 120) consomme 121 points. Le budget vaut donc environ deux fois le pic légitime.
+- Tests : `HostileCommandTests` (une inondation est coupée au budget sans toucher le budget de l'autre joueur ; elle ne coûte pas plus d'une recherche de chemin par point de budget ; une unité nommée 150 fois n'est mise en file qu'une fois). `FormationTests.Repeated_ids_count_once` mesurait un temps d'horloge (instable sous charge) avec 30 000 copies, désormais coupées par le budget : il vérifie le dédoublonnage dans le budget, sans chronomètre.
 - Changement de comportement assumé : les unités d'un ordre sont traitées par identifiant croissant et non dans l'ordre de la sélection. Les deux sont déterministes ; aucun test ne dépendait de l'ancien ordre.
 
 Points ouverts, non corrigés (faible gravité) :
@@ -97,11 +97,11 @@ Mesures, machine partagée avec une dizaine d'agents (charge moyenne entre 21 et
 
 | Mesure | Avant | Après |
 | --- | --- | --- |
-| `dotnet test Kardashev.slnx`, durée totale | 66 s (Sim 64 s, Net 4 s), 201 tests | 62 s (Sim 60 s, Net 16 s), 223 tests |
+| `dotnet test Kardashev.slnx`, durée totale | 66 s (Sim 64 s, Net 4 s), 201 tests | 30 s (Sim 28 s, Net 5 s), 224 tests, charge 12 ; 62 s sous charge 22 |
 | Test le plus long | `Bots_skip_a_disabled_planetary_victory` 61 s | idem, 32 s à 58 s selon la charge |
 | Deuxième | `Four_bots_in_teams_...` 56 s | 38 s à 51 s selon la charge |
-| `--selftest` 1600 x 900 | 45,4 s, 18,0 s de calcul, 123/123 | 47,3 s, 14,9 s de calcul, 125/125 |
-| `--selftest` 1280 x 720 | 45,1 s, 17,3 s de calcul, 123/123 | 47,0 s, 15,9 s de calcul, 125/125 |
+| `--selftest` 1600 x 900 | 45,4 s, 18,0 s de calcul, 123/123 | 46,2 s, 17,0 s de calcul, 127/127 |
+| `--selftest` 1280 x 720 | 45,1 s, 17,3 s de calcul, 123/123 | 46,5 s, 14,8 s de calcul, 127/127 |
 
 Corrections :
 - `Four_bots_in_teams_are_deterministic_and_spare_their_allies` jouait trois parties de 12 minutes (deux avec les bots, une rejouée) : la deuxième partie avec les bots ne vérifiait que le déterminisme des bots eux-mêmes, déjà couvert par `SkirmishBotTests.Same_seed_gives_the_same_match`. Elle est retirée ; le rejeu du journal d'ordres, qui prouve le déterminisme de la simulation à 4 joueurs, reste. Un tiers du calcul en moins.
@@ -151,5 +151,25 @@ Gênera, à traiter dans le lot 1 ou le lot 8 :
 
 - `dotnet build Kardashev.slnx` et `game/Game.csproj` : 0 avertissement, 0 erreur.
 - `dotnet test Kardashev.slnx` : Sim 188 réussis, 1 ignoré (trace manuelle) ; Net 34 réussis.
-- `--selftest` : 125/125 en 1600 x 900 et en 1280 x 720 ; captures des files d'ordres et de la base regardées.
+- `--selftest` : 127/127 en 1600 x 900 et en 1280 x 720 (dont le test de la ruine de critique-interface) ; captures des files d'ordres et de la base regardées.
 - Revue adverse par un sous-agent : `_sessions/2026-12-07-rts-futuriste-mvp/revue-critique-code.md`, constats et suites ci-dessous.
+
+## Revue adverse
+
+Rapport complet : `_sessions/2026-12-07-rts-futuriste-mvp/revue-critique-code.md`.
+
+Corrigé :
+- Grave : avec un budget de 1 000, un pair hostile envoyait encore 499 déplacements d'une unité par tick, soit 99,5 ms de calcul par tick mesurées sur une carte de 96 cases, pour 50 ms disponibles : toutes les machines tournaient à mi-vitesse. Budget ramené à 300 (deux fois le pic légitime), et un test vérifie qu'une inondation ne coûte pas plus d'une recherche de chemin par point de budget. Résidu : environ 30 ms par tick dans le pire cas, ralentissement borné. Aller plus loin demande de limiter chaque unité à un ordre par tick.
+- Le garde-fou de déterminisme ne voyait plus un `foreach` sur les dictionnaires autorisés : motif rétabli pour les trois.
+- Les exemptions « recalculé à chaque étape » sont expliquées : les ordres lisent la valeur de l'étape précédente, elle-même dérivée de l'état haché, donc un écart y est vu un tick plus tard.
+- Format des replays monté à 5 (voir section 1).
+- `WorldOverlay.SeenPosition` retombait sur la vraie position d'une cible jamais vue : aucune ligne n'est tracée vers une unité cachée.
+
+Écarté :
+- « `ApplyDelete` compte deux fois une unité nommée deux fois » : faux, `Get` renvoie `null` pour une entité déjà à zéro point de vie, la deuxième copie est ignorée.
+
+Laissé, faible gravité :
+- Le test de couverture ne change que `TargetPos` dans un `QueuedOrder` : un champ ajouté plus tard à ce type et oublié passerait.
+- Le test de lecture seule ne vise que les méthodes publiques `Set*`, et `GameContent` expose encore des tableaux modifiables (antérieur à cette branche).
+- Un pair hostile peut envoyer jusqu'à 16 Mo d'ordres par tick, décodés, relayés par l'hôte et enregistrés dans le replay avant que le budget ne coupe : à borner dans `InputBuffer` (lot réseau).
+- Le test à quatre bots ne vérifie plus que les bots en équipes sont eux-mêmes déterministes ; le test cité pour cela joue à deux, sans équipes.

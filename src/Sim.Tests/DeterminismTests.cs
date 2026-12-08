@@ -78,6 +78,7 @@ public class DeterminismTests
             (@"\bnew\s+Random\b|\bSystem\.Random\b", "System.Random is not stable across runtimes"),
             (@"\bDateTime\b|\bStopwatch\b|\bEnvironment\.TickCount", "wall-clock time differs between machines"),
             (@"\bHashSet<|\bDictionary<|\bToHashSet\b|\bToDictionary\b|\.Keys\b|\.Values\b", "hash-ordered iteration (iterate a List; a lookup-only dictionary goes in the allowed list below)"),
+            (@"\bforeach\s*\([^)]*\bin\s+(_byId|_byKey|_gatherers)\b", "the allowed dictionaries are for lookups, never iteration"),
             (@"\bParallel\.|\bTask\b|\basync\b|\bThread\b|\block\s*\(", "threads change ordering"),
             (@"\.GetHashCode\(", "string hash codes are randomized per process"),
             (@"\bToLower\b|\bToUpper\b|\bstring\.Compare\b|\bCurrentCulture\b|\bEnvironment\.", "depends on the machine's culture or environment"),

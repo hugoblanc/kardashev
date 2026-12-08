@@ -13,10 +13,11 @@ public sealed partial class Simulation
 
     /// <summary>
     /// What one player's commands may cost in one tick: one per command plus one per unit named.
-    /// Hard bots peak near 140 and a human far below; beyond, a hostile peer flooding orders (each
-    /// one a path search on every machine) is cut here, the same way everywhere.
+    /// Hard bots peak near 146 and a human ordering a whole army (population 120) at 121: about twice
+    /// that. Beyond, a hostile peer flooding orders (each one a path search on every machine) is cut
+    /// here, the same way everywhere.
     /// </summary>
-    public const int CommandBudgetPerTick = 1000;
+    public const int CommandBudgetPerTick = 300;
     private int[] _commandBudget = [];
 
     private void ApplyCommands(System.Collections.Generic.IReadOnlyList<Command> commands)

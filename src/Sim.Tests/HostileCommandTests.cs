@@ -28,6 +28,22 @@ public class HostileCommandTests
         Assert.Equal(Fix.FromInt(30), other.TargetPos.X); // the other player's budget is its own
     }
 
+    /// <summary>What the commands that pass the budget cost: one path search per unit ordered, no more.</summary>
+    [Fact]
+    public void A_flood_costs_at_most_one_path_search_per_budget_point()
+    {
+        var sim = TestUtil.NewMatch();
+        var worker = sim.UnitsOf(0, "worker")[0];
+        var flood = Enumerable.Range(0, 5000)
+            .Select(i => Command.Move(0, [worker.Id], new FixVec2(Fix.FromInt(10 + i % 70), Fix.FromInt(20 + i % 50))))
+            .ToList();
+        long before = sim.PathStats.Searches;
+
+        sim.Step(flood);
+
+        Assert.InRange(sim.PathStats.Searches - before, 1, Simulation.CommandBudgetPerTick / 2 + sim.Entities.Count(e => e.Kind == EntityKind.Unit));
+    }
+
     [Fact]
     public void A_unit_named_many_times_in_one_command_is_ordered_once()
     {

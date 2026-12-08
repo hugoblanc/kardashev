@@ -192,8 +192,8 @@ public sealed partial class WorldOverlay : Control
                 Vector3 pos;
                 if (q.Type == Kardashev.Sim.Commands.CommandType.Interact)
                 {
-                    if (_sim.Get(q.TargetId) is not { } t) continue;
-                    pos = SeenPosition(t);
+                    if (_sim.Get(q.TargetId) is not { } t || SeenPosition(t) is not { } seen) continue;
+                    pos = seen;
                 }
                 else pos = SimBridge.ToWorld(q.TargetPos);
                 var color = QueuedColor(q);
@@ -212,15 +212,15 @@ public sealed partial class WorldOverlay : Control
             case OrderKind.AttackMove: return (SimBridge.ToWorld(u.TargetPos), WorldView.EnemyColor);
             case OrderKind.Idle: return null;
         }
-        if (_sim.Get(u.TargetId) is not { } t) return null;
-        return (SeenPosition(t), u.Order == OrderKind.Attack ? WorldView.EnemyColor : WorldView.NeutralColor);
+        if (_sim.Get(u.TargetId) is not { } t || SeenPosition(t) is not { } seen) return null;
+        return (seen, u.Order == OrderKind.Attack ? WorldView.EnemyColor : WorldView.NeutralColor);
     }
 
-    /// <summary>A target hidden by the fog is drawn where it was last seen, never where it really is.</summary>
-    private Vector3 SeenPosition(Entity t) =>
-        !_world.Fog.InSight(t) && _world.Visuals.TryGetValue(t.Id, out var v)
-            ? new Vector3(v.Root.Position.X, 0, v.Root.Position.Z)
-            : SimBridge.ToWorld(t.Position);
+    /// <summary>Where to draw a target: a remembered building where it was seen, nothing for a unit hidden by the fog.</summary>
+    private Vector3? SeenPosition(Entity t) =>
+        _world.Fog.InSight(t) ? SimBridge.ToWorld(t.Position)
+        : _world.Visuals.TryGetValue(t.Id, out var v) && v.Root.Visible ? new Vector3(v.Root.Position.X, 0, v.Root.Position.Z)
+        : null;
 
     private Color QueuedColor(QueuedOrder q) => q.Type switch
     {

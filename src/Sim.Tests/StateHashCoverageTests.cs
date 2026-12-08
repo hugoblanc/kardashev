@@ -39,6 +39,8 @@ public class StateHashCoverageTests
         ["_scenarioEvents"] = "output announced on the first step, never read back",
     };
 
+    // "Recomputed every step": from hashed state, after the commands. Commands read the previous step's
+    // value, itself derived from hashed state, so a divergence there still shows, one tick later.
     private static readonly Dictionary<string, string> NotHashedPlayer = new()
     {
         ["Index"] = "constant", ["Nation"] = "constant, from the setup", ["Team"] = "constant, from the setup",
@@ -47,7 +49,8 @@ public class StateHashCoverageTests
         ["EnergyProduced"] = "recomputed every step", ["EnergyConsumed"] = "recomputed every step",
         ["EnergyFossil"] = "recomputed every step", ["EnergyRenewable"] = "recomputed every step",
         ["EnergyFusion"] = "recomputed every step", ["Home"] = "recomputed every step",
-        ["ModifierTotals"] = "recomputed every step", ["BuildingTotals"] = "recomputed every step",
+        ["ModifierTotals"] = "recomputed every step",
+        ["BuildingTotals"] = "recomputed every step",
     };
 
     [Fact]
