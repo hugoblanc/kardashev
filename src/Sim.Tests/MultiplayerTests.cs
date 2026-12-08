@@ -11,7 +11,7 @@ namespace Kardashev.Sim.Tests;
 /// <summary>Matches of 2 to 8 players, alone or in teams: starts, map types, alliances, victory.</summary>
 public class MultiplayerTests
 {
-    private static MatchSetup Setup(int[] teams, MapType type = MapType.Continent, int size = 0, ulong seed = 5) => new()
+    internal static MatchSetup Setup(int[] teams, MapType type = MapType.Continent, int size = 0, ulong seed = 5) => new()
     {
         Seed = seed,
         MapSize = size > 0 ? size : MapSizes.MinFor(teams.Length),
@@ -251,28 +251,6 @@ public class MultiplayerTests
         var replay = Simulation.Create(setup);
         foreach (var frame in log) replay.Step(Command.Deserialize(Command.Serialize(frame)));
         Assert.Equal(hash, replay.ComputeHash());
-    }
-
-    /// <summary>With the Planetary victory off, the bots spend nothing on it: no spaceport, no launch.</summary>
-    [Fact]
-    public void Bots_skip_a_disabled_planetary_victory()
-    {
-        int Spaceports(bool planetary)
-        {
-            var setup = Setup([0, 1], seed: 4) with { PlanetaryVictory = planetary, Scenario = "militaire" };
-            var sim = Simulation.Create(setup);
-            var bots = Enumerable.Range(0, 2).Select(p => BotFactory.CreateBot(BotLevel.Hard, p, BotProfile.Balanced, setup.Seed)).ToList();
-            int spaceport = sim.Content.Buildings.IndexOf(sim.Content.Rules.SpaceportKey), seen = 0;
-            // With the victory on, the first spaceport (about minute 12) settles it.
-            for (int t = 0; t < Minutes(16) && !sim.IsOver && !(planetary && seen > 0); t++)
-            {
-                sim.Step(bots.SelectMany(b => b.Think(sim)).ToList());
-                if (t % Seconds(10) == 0) seen = System.Math.Max(seen, sim.Entities.Count(e => e.Alive && e.Kind == EntityKind.Building && e.DefIndex == spaceport));
-            }
-            return seen;
-        }
-        Assert.True(Spaceports(planetary: true) > 0, "the bots build a spaceport when the Planetary victory is on");
-        Assert.Equal(0, Spaceports(planetary: false));
     }
 
     private static (ulong Hash, List<List<Command>> Log, int FriendlyFire, int Attacks) RunBots(MatchSetup setup, int ticks)

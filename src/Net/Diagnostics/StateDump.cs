@@ -45,7 +45,5 @@ public static class StateDump
         return diffs;
     }
 
-    public static string? FirstDifference(string a, string b) => Diff(a, b, 1).FirstOrDefault();
-
     private static void Line(StringBuilder sb, string text) => sb.Append(text).Append('\n');
 }

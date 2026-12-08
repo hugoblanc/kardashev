@@ -56,6 +56,4 @@ public sealed class Map
                 if (InBounds(x + dx, y + dy) && GetOccupant(x + dx, y + dy) == entityId)
                     SetOccupant(x + dx, y + dy, 0);
     }
-
-    public ReadOnlySpan<Terrain> TerrainSpan => _terrain;
 }
