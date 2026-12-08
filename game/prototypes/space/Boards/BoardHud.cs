@@ -29,6 +29,24 @@ public sealed partial class BoardHud : CanvasLayer
     private TextureRect _fade = null!;
     private float _fadeLeft, _fadeTotal, _fadeScale;
     private int _styledTab = -1;
+    private readonly bool _mapTabs;
+    private readonly string _header;
+    private readonly float _captionWidth;
+
+    /// <summary>Without map tabs (a single-board mock-up), the right column is <see cref="Side"/>, filled by the caller.</summary>
+    public BoardHud(bool mapTabs = true, string header = "Maquette - chaque âge est un plateau RTS", float captionWidth = 500)
+    {
+        _captionWidth = captionWidth;
+        _mapTabs = mapTabs;
+        _header = header;
+    }
+
+    public BoardHud() : this(true) { }
+
+    public VBoxContainer Side { get; } = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+
+    /// <summary>Right-hand text of the top bar, when the mock-up does not show the four maps' elimination rule.</summary>
+    public string? Status { get; set; }
 
     public override void _Ready()
     {
@@ -62,11 +80,11 @@ public sealed partial class BoardHud : CanvasLayer
         var tabsPanel = Panel(right);
         tabsPanel.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
         tabsPanel.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
-        var tabs = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        var tabs = _mapTabs ? new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore } : Side;
         tabs.AddThemeConstantOverride("separation", 5);
         tabsPanel.AddChild(tabs);
-        tabs.AddChild(UiTheme.Label("Cartes de la partie", 13, UiTheme.TextDim, bold: true));
-        for (int i = 0; i < MapNames.Length; i++)
+        if (_mapTabs) tabs.AddChild(UiTheme.Label("Cartes de la partie", 13, UiTheme.TextDim, bold: true));
+        for (int i = 0; i < (_mapTabs ? MapNames.Length : 0); i++)
         {
             int index = i;
             var tab = new Button { Text = $"{i + 1}  {MapNames[i]}", Alignment = HorizontalAlignment.Left, CustomMinimumSize = new Vector2(300, 34), FocusMode = Control.FocusModeEnum.None };
@@ -91,11 +109,11 @@ public sealed partial class BoardHud : CanvasLayer
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 3);
         caption.AddChild(box);
-        box.AddChild(UiTheme.Label("Maquette - chaque âge est un plateau RTS", 13, UiTheme.TextDim, bold: true));
+        box.AddChild(UiTheme.Label(_header, 13, UiTheme.TextDim, bold: true));
         box.AddChild(_stage = UiTheme.Label("", 19, UiTheme.Text, bold: true));
         _body = UiTheme.Label("", 14, UiTheme.Text);
         _body.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _body.CustomMinimumSize = new Vector2(500, 0);
+        _body.CustomMinimumSize = new Vector2(_captionWidth, 0);
         box.AddChild(_body);
 
         // Bottom: minimap on the left, selection and its commands in the middle, controls on the right.
@@ -198,9 +216,9 @@ public sealed partial class BoardHud : CanvasLayer
         }
 
         int maps = all.Count(b => b.Presence.Contains(1));
-        _elimination.Text = maps > 0
+        _elimination.Text = Status ?? (maps > 0
             ? $"Chine : présente sur {maps} carte{(maps > 1 ? "s" : "")} - pour l'éliminer, la battre sur chacune"
-            : "Chine éliminée";
+            : "Chine éliminée");
 
         for (int i = 0; i < _tabs.Count; i++)
         {
@@ -236,7 +254,7 @@ public sealed partial class BoardHud : CanvasLayer
             int others = selected.Count - ships;
             string ship = board.ShipName;
             _selection.Text = ships > 0
-                ? $"{ships} {ship}{(ships > 1 ? "s" : "")} sélectionné{(ship == "frégate" ? "e" : "")}{(ships > 1 ? "s" : "")}  ·  coque {selected.Average(c => c.Health) * 100:0} %"
+                ? $"{ships} {ship}{(ships > 1 ? "s" : "")} sélectionné{(ship.EndsWith('e') ? "e" : "")}{(ships > 1 ? "s" : "")}  ·  coque {selected.Average(c => c.Health) * 100:0} %"
                 : $"{others} vaisseau{(others > 1 ? "x" : "")} de récolte sélectionné{(others > 1 ? "s" : "")}";
         }
         Mini.Board = board;

@@ -88,18 +88,18 @@ public sealed partial class BoardProto : Node
     private void Script()
     {
         var solar = (SolarBoard)_boards[2];
-        var fleetAt = SolarBoard.MarsAt + new Vector3(10.6f, 0, 8.6f);
+        var fleetAt = SolarBoard.TourFleetAt + new Vector3(2.6f, 0, 2.6f);
         At(0, () =>
         {
             solar.Cam.LookAtPoint(new Vector3(114, 0, 116));
             solar.Cam.SetZoom(165);
         });
         Caption(0, "Âge 3 - le système solaire est un plateau",
-            "Même caméra que l'âge 1 (inclinaison 55°, molette, bords d'écran) et même logique : des bases sur les planètes, des récolteurs, des flottes. " +
+            "Même caméra que l'âge 1 (inclinaison 55°, molette, bords d'écran) et même logique : une base par joueur (la Forge stellaire), des récolteurs, des flottes. " +
             "Les planètes ne tournent pas, une carte doit rester immobile pour être jouable, et les distances sont compressées.");
         Move(2.8, 4.0, 2, fleetAt + new Vector3(0, 0, 2), 48);
         Caption(3.6, "Sélection au cadre, comme à l'âge 1",
-            "Neuf frégates prises d'un cadre : anneaux de sélection, panneau du bas et ordres sont ceux du jeu actuel.");
+            "Neuf corvettes prises d'un cadre : anneaux de sélection, panneau du bas et ordres sont ceux du jeu actuel.");
         At(4.2, () =>
         {
             var pts = solar.Crafts.Where(c => c.Team == 0 && c.Role == CraftRole.Warship).Select(c => solar.Cam.Camera.UnprojectPosition(c.Position)).ToList();
@@ -116,9 +116,9 @@ public sealed partial class BoardProto : Node
         Caption(11, "Combat devant Jupiter",
             "Même règle qu'au sol : portée, cadence de tir, points de structure. L'onglet « Système solaire » signale le combat même quand on regarde une autre carte.");
         At(14.0, () => solar.SelectInRect(new Rect2()));
-        Move(14.0, 15.4, 2, SolarBoard.FirstDeposit.Lerp(SolarBoard.MarsAt, 0.45f), 40);
+        Move(14.0, 15.4, 2, SolarBoard.FirstDeposit.Lerp(SolarBoard.HomeForge, 0.45f), 40);
         Caption(14, "Récolte dans la ceinture d'astéroïdes",
-            "Les récolteurs font la navette entre les gisements (lueur orange) et la station de Mars, comme les ouvriers entre le minerai et le QG. La ressource change, le geste reste.");
+            "Les Essaims de construction font la navette entre les gisements (lueur violette) et la Forge stellaire, comme les ouvriers entre le minerai et le QG. La ressource change, le geste reste.");
         Move(17.0, 18.2, 2, SolarBoard.EarthAt + new Vector3(0, 0, 3), 34);
         Caption(17, "Descendre sur une planète",
             "Double-clic sur le cercle doré de la Terre (ou onglet 2) : on plonge dans la carte de l'âge 2, qui a continué de tourner pendant ce temps.");
