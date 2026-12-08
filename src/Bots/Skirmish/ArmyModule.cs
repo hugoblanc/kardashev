@@ -88,8 +88,8 @@ internal sealed class ArmyModule
             double total = CombatModel.Total(have) + 1;
             foreach (var key in def.Trains)
             {
-                // Ways back to a lost map are the orbit module's call, not army production.
-                if (c.Sim.Content.Units[key].Delivers != Delivery.None) continue;
+                // Ways back to a lost map are the orbit module's call, not army production; a unit of another map is not the Earth's army.
+                if (c.Sim.Content.Units[key] is { Delivers: not Delivery.None } or { Theatre: not GameContent.GroundTheatre }) continue;
                 double gap;
                 if (key == GameContent.MedicKey)
                 {

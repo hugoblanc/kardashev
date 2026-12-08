@@ -123,6 +123,13 @@ internal sealed class BotContext
     /// </summary>
     public Entity? OnEarth(int id) => Sim.Get(id) is { Theatre: Simulation.Ground } e ? e : null;
 
+    /// <summary>
+    /// The last age the bots play (plan-technique-age3.md, lot 7a): the Earth and the orbit. A map of a later age (the
+    /// solar system) never enters a list, since every list and lookup names its map by index; its buildings and units
+    /// never enter a choice either, so a match of age 1 or 2 plays the same once the content of age 3 is there.
+    /// </summary>
+    public const int LastAge = 2;
+
     // Counting ------------------------------------------------------------------------------------
 
     public int CountBuildings(string key, bool completeOnly = false)
