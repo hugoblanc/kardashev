@@ -6,8 +6,8 @@ using Kardashev.Sim.Commands;
 // Headless bot-vs-bot matches: the fast feedback loop for engine, balance and AI work.
 // Usage: dotnet run --project src/Headless -c Release -- [--seed N] [--minutes M] [--size S] [--games G] [--quiet]
 //        [--profiles virtuous,predator] (balanced, virtuous or predator; sides swap every other game) [--nations usa,china]
-//        [--scenario debut|eco|militaire|spatial|fin-age1] (starting point, also read by SkirmishTools)
-//        [--max-age N] (last age of the match, 1 or 2; beyond 1, two players at most, and --scenario orbite starts in orbit)
+//        [--scenario debut|eco|militaire|spatial|fin-age1|orbite|systeme] (starting point, also read by SkirmishTools)
+//        [--max-age N] (last age of the match, 1 to 3; --scenario orbite needs 2 and starts in orbit, systeme needs 3 and starts in the solar system)
 // Save and reload timing: --save-bench [--minutes 30] (see SaveBench).
 // Network, replay and desync tools: see NetPlay (--host, --join, --replay, --diff).
 // Skirmish AI, balance and performance tools: see SkirmishTools (--bots, --series, --bench, --fight, --perf).
@@ -167,5 +167,6 @@ static void PrintStatus(Simulation sim)
         if (p.Age >= 2)
             Console.WriteLine($"      age2: calcul={p.Compute.ToIntFloor()} matav={p.AdvancedMaterials.ToIntFloor()} masse={p.OrbitalMass.ToIntFloor()} he3={p.Helium3.ToIntFloor()} " +
                               $"thermal={sim.ThermalLoad(p.Index)}m°/min maps={p.EnteredTheatres}");
+        if (sim.Theatres.Count > 2) Kardashev.Headless.SystemReport.PrintStatus(sim, p);
     }
 }

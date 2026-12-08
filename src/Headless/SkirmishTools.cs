@@ -9,7 +9,7 @@ namespace Kardashev.Headless;
 ///   --series easy,normal,hard --games G               every pairing of the levels, G seeds each, sides alternated
 ///   --bench [--budget B]                              combat bench at equal cost, counters, siege times
 ///   --fight "tank 3-10 infantry 21"                   one fight per count of the first unit (add "noswap" or "swap" for one side only)
-///   --perf [--seed N --minutes M]                     tick cost: 4 Hard bots free for all (2 then 8 beyond age 1), a 4 x 120 population brawl, two full maps
+///   --perf [--seed N --minutes M]                     tick cost: 4 Hard bots free for all (2 then 8 beyond age 1, and 8 on three maps at age 3), a 4 x 120 population brawl, two full maps
 ///   --nations usa,usa                                 nation per seat (default usa,china repeated; nations have different bonuses)
 ///   --peaceful                                        skirmish bots never attack: long matches that show the economy once the map runs dry
 /// Every mode follows --max-age and --scenario (see Program).
@@ -53,5 +53,8 @@ internal static class SkirmishTools
         SeriesMode.PrintArmies(bots.Distinct(), results);
         Console.WriteLine();
         SeriesMode.PrintMaterials(bots.Distinct(), results);
+        if (!SystemReport.HasSystem(results)) return;
+        Console.WriteLine();
+        SystemReport.PrintLevels(bots.Distinct(), results);
     }
 }
