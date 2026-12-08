@@ -44,7 +44,7 @@ public sealed partial class Simulation
         var genius = GeniusOf(p);
         if (genius == null || !p.GeniusHosted) return;
         AddModifiers(p, genius.Modifiers, p.GeniusHostedTick);
-        if (genius.SignatureLaunches > 0 && p.Launches >= genius.SignatureLaunches)
+        if (genius.SignatureInService(p.Launches, p.Age))
             AddModifiers(p, genius.SignatureModifiers, p.GeniusHostedTick);
     }
 

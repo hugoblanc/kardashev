@@ -46,6 +46,8 @@ public sealed partial class CommandButton : Button
         };
         CustomMinimumSize = CommandGrid.ButtonSize;
         TooltipText = tooltip;
+        cost = FitCost(cost);
+        float iconBottom = cost.Length == 0 ? -4 : cost.Contains('\n') ? -30 : -16;
         FocusMode = FocusModeEnum.None;
         ClipContents = true;
         Pressed += () => OnUse(Input.IsKeyPressed(Key.Shift));
@@ -54,7 +56,7 @@ public sealed partial class CommandButton : Button
         {
             art.MouseFilter = MouseFilterEnum.Ignore;
             art.SetAnchorsPreset(LayoutPreset.FullRect);
-            art.OffsetLeft = 5; art.OffsetRight = -5; art.OffsetTop = 3; art.OffsetBottom = cost.Length > 0 ? -16 : -4;
+            art.OffsetLeft = 5; art.OffsetRight = -5; art.OffsetTop = 3; art.OffsetBottom = iconBottom;
             AddChild(art);
         }
         else if (icon != null)
@@ -65,7 +67,7 @@ public sealed partial class CommandButton : Button
                 MouseFilter = MouseFilterEnum.Ignore,
             };
             tr.SetAnchorsPreset(LayoutPreset.FullRect);
-            tr.OffsetLeft = 5; tr.OffsetRight = -5; tr.OffsetTop = 3; tr.OffsetBottom = cost.Length > 0 ? -16 : -4;
+            tr.OffsetLeft = 5; tr.OffsetRight = -5; tr.OffsetTop = 3; tr.OffsetBottom = iconBottom;
             AddChild(tr);
         }
         else
@@ -100,7 +102,7 @@ public sealed partial class CommandButton : Button
         _cost.AddThemeFontSizeOverride("normal_font_size", 13);
         _cost.AddThemeFontOverride("normal_font", UiTheme.Bold);
         _cost.SetAnchorsPreset(LayoutPreset.BottomWide);
-        _cost.OffsetTop = -17;
+        _cost.OffsetTop = cost.Contains('\n') ? -32 : -17;
         _cost.OffsetBottom = 0;
         _cost.MouseFilter = MouseFilterEnum.Ignore;
         AddChild(_cost);
@@ -185,4 +187,20 @@ public sealed partial class CommandButton : Button
 
     /// <summary>The text the tooltip shows right now (also read by the self-test).</summary>
     public string CurrentTooltip => _GetTooltip(Vector2.Zero);
+
+    /// <summary>Most characters a one-row cost line holds at the minimum text size: "100 100 50" fits, "400 1200 600" does not.</summary>
+    private const int CostCharsPerRow = 10;
+
+    /// <summary>
+    /// A cost too long for the button (the Premier Pétale's) goes on two rows instead of being cut at both ends.
+    /// Each amount is one coloured part without spaces, so the rows split between parts.
+    /// </summary>
+    public static string FitCost(string cost)
+    {
+        if (System.Text.RegularExpressions.Regex.Replace(cost, @"\[[^\]]*\]", "").Length <= CostCharsPerRow) return cost;
+        var parts = cost.Split(' ');
+        if (parts.Length < 2) return cost;
+        int half = (parts.Length + 1) / 2;
+        return string.Join(" ", parts[..half]) + "\n" + string.Join(" ", parts[half..]);
+    }
 }

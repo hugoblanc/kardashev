@@ -172,9 +172,13 @@ public sealed partial class GameContent
         {
             Key = "china_genius", Name = RealWorldNames.ChinaGeniusName, Title = RealWorldNames.ChinaGeniusTitle,
             Inspiration = RealWorldNames.ChinaGeniusInspiration,
-            Description = "Batteries de réseau : Parcs solaires +25 % de MW et -15 % de coût, véhicules -30 % de consommation.",
+            Description = "Batteries de réseau : Parcs solaires +25 % de MW et -15 % de coût, véhicules -30 % de consommation. Dès l'orbite ouverte (âge 2), ses batteries s'exportent : +2 Crédits/s.",
             HostCost = new(0, 0, 250), Accelerator = GeniusCondition.ThreeRenewableParks,
             Modifiers = [new(Stat.RenewableOutput, 25), new(Stat.RenewableCost, -15), new(Stat.VehicleUpkeep, -30)],
+            // The age 2 counterpart of the American Constellation (+3 Credits/s): from the orbit on, Credits buy Advanced
+            // materials (Nanofabrique), so without it the United States dominate age 2. Measurements: critique-gameplay-age2.md.
+            SignatureAge = 2,
+            SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 200)],
         });
     }
 

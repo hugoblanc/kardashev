@@ -8,8 +8,9 @@ namespace Kardashev.Client.Ui;
 public static class StockStyle
 {
     public static readonly Color Compute = new(0.45f, 0.85f, 0.95f);
-    public static readonly Color AdvancedMaterials = new(0.75f, 0.70f, 0.95f);
-    public static readonly Color OrbitalMass = new(0.55f, 0.70f, 1.00f);
+    // Purple and azure, far enough apart to tell "30 40" (a Cargo) in a cost line: lavender and periwinkle were not.
+    public static readonly Color AdvancedMaterials = new(0.80f, 0.58f, 1.00f);
+    public static readonly Color OrbitalMass = new(0.42f, 0.70f, 1.00f);
     public static readonly Color Helium3 = new(0.95f, 0.55f, 0.80f);
 
     /// <summary>Label of the top bar: "Nourriture", "Hélium-3".</summary>
