@@ -115,6 +115,8 @@ public sealed partial class SelfTest
         var alert = Message("Terre : nous sommes attaqués");
         Check(_match.Views.Current == solar && alert != null && tabs.StateOf(earth) == "attaquée !",
               "système affiché, Terre attaquée : l'alerte commence par le nom de la carte, l'onglet s'allume");
+        int attackMessages = FindControls(Hud, c => c is Label l && l.Text.Contains("nous sommes attaqués") && !l.GetParent().IsQueuedForDeletion()).Count;
+        Check(attackMessages == 1, $"une seule alerte d'attaque à l'écran, pas deux formulations empilées ({attackMessages})");
         LayoutCheck("âge 3, alerte");
         Save(Shot("age3-client-alerte"));
     }

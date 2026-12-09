@@ -66,10 +66,10 @@ internal sealed partial class SolarModule
         Expand(c, p);
         BuildSubstrate(c, p);
         BuildStation(c, p);
-        Upgrade(c, p);
         BuildYard(c);
         BuildLances(c, p);
         BuildFleet(c, p, pursuit);
+        Upgrade(c, p);
         Steer(c, p, pursuit);
     }
 

@@ -110,9 +110,9 @@ public sealed partial class TheatreTabs : VBoxContainer
         {
             var tab = _tabs[t];
             bool shown = t == _shown(), held = me.InTheatre(t), open = _canShow(t), attacked = held && UnderAttack(t);
-            string state = shown ? "affichée" : attacked ? "attaquée !" : !open ? "verrouillée" : held || _sim.IsSandbox || me.Defeated || _sim.IsOver ? "" : "perdue";
-            if (shown && !held && !_sim.IsSandbox && !me.Defeated && !_sim.IsOver) state = "perdue, affichée";
-            state = Agreed(state, t);
+            string e = Ending(t);
+            string state = shown ? $"affiché{e}" : attacked ? $"attaqué{e} !" : !open ? $"verrouillé{e}" : held || _sim.IsSandbox || me.Defeated || _sim.IsOver ? "" : $"perdu{e}";
+            if (shown && !held && !_sim.IsSandbox && !me.Defeated && !_sim.IsOver) state = $"perdu{e}, affiché{e}";
             tab.State.Text = state;
             tab.State.AddThemeColorOverride("font_color", attacked ? UiTheme.Warning : state.StartsWith("perdu") ? new Color(1f, 0.7f, 0.6f) : shown ? UiTheme.Accent : UiTheme.TextDim);
             tab.State.Visible = state.Length > 0;
@@ -126,9 +126,8 @@ public sealed partial class TheatreTabs : VBoxContainer
         }
     }
 
-    /// <summary>The state words agree with the map's name: « Système solaire » is masculine, the Earth and the orbit feminine.</summary>
-    private string Agreed(string state, int theatre) =>
-        _sim.Theatres[theatre].Def.Key == GameContent.SolarTheatre ? state.Replace("ée", "é").Replace("perdue", "perdu") : state;
+    /// <summary>Feminine ending of the words about a map: « Système solaire » is masculine, the Earth and the orbit feminine.</summary>
+    private string Ending(int theatre) => _sim.Theatres[theatre].Def.Key == GameContent.SolarTheatre ? "" : "e";
 
     /// <summary>Civilisations holding the map: entering a map is announced to every player, so this reveals nothing.</summary>
     private void UpdateDots(HBoxContainer dots, int theatre)
@@ -149,11 +148,12 @@ public sealed partial class TheatreTabs : VBoxContainer
         var def = _sim.Theatres[theatre].Def;
         var holders = _sim.Players.Where(p => !p.Defeated && p.InTheatre(theatre)).Select(p => Texts.PlayerName(_sim, p.Index, _player)).ToList();
         string who = holders.Count > 0 ? $"Présents : {string.Join(", ", holders)}." : "Personne n'y est encore.";
-        if (!open) return $"{def.Name} : verrouillée.\n{UnlockHint(def.Key)}\n{who}";
+        string e = Ending(theatre), pronoun = e == "" ? "le" : "la";
+        if (!open) return $"{def.Name} : verrouillé{e}.\n{UnlockHint(def.Key)}\n{who}";
         string anchor = _sim.Content.Buildings.Contains(def.AnchorBuilding) ? _sim.Content.Buildings[def.AnchorBuilding].Name : "ancre";
         string state = held || _sim.IsSandbox
-            ? $"Vous la tenez tant que votre {anchor} tient."
-            : $"Perdue : vous n'y avez plus de {anchor}. {ReturnHint(_sim, _player, def.Key)}";
+            ? $"Vous {pronoun} tenez tant que votre {anchor} tient."
+            : $"Perdu{e} : vous n'y avez plus de {anchor}. {ReturnHint(_sim, _player, def.Key)}";
         var eco = _sim.Players[_player].EconomyIn(theatre);
         string figures = held ? $"\nPopulation {eco.PopUsed} / {eco.PopCap}   Énergie {eco.EnergyProduced} / {eco.EnergyConsumed} MW" : "";
         return $"{def.Name}   (clic ou F6 : changer de carte)\n{state}\n{who}{figures}";
@@ -182,9 +182,9 @@ public sealed partial class TheatreTabs : VBoxContainer
             GameContent.OrbitTheatre when system => $"Pour y revenir : {shuttle}.",
             GameContent.OrbitTheatre => $"Pour y revenir : {module}.",
             GameContent.SolarTheatre when orbit || !earth => "Pour y revenir : une Graine d'essaim (Dock orbital).",
-            GameContent.SolarTheatre => "Pour y revenir : Module de station (Pas de tir, sur Terre), puis Graine d'essaim (Dock orbital).",
+            GameContent.SolarTheatre => $"Pour y revenir : {module}, puis une Graine d'essaim (Dock orbital).",
             _ when orbit || !system => "Pour y revenir : une Capsule de retour (Dock orbital).",
-            _ => "Pour y revenir : Navette de retour (Forge stellaire), puis Capsule de retour (Dock orbital).",
+            _ => $"Pour y revenir : {shuttle}, puis une Capsule de retour (Dock orbital).",
         };
     }
 }

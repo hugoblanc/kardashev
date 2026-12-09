@@ -16,6 +16,8 @@ public sealed partial class GameContent
     public const string CargoKey = "cargo";
     public const string ConstellationKey = "constellation";
     public const string LaunchPadKey = "launch_pad";
+    public const string StationModuleKey = "station_module";
+    public const string ReturnCapsuleKey = "return_capsule";
 
     /// <summary>Workers that land with a Return capsule, beside its Centre de gouvernement site.</summary>
     public int CapsuleWorkers { get; init; } = 3;
@@ -34,7 +36,7 @@ public sealed partial class GameContent
         {
             Key = OrbitalDockKey, Name = "Dock orbital", Theatre = OrbitTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 400, OrbitalMass: 600), Hp = 4000,
             Size = World.OrbitMapGenerator.DockSize, BuildTicks = Seconds(90), PopProvided = 10,
-            Trains = [CargoKey, FighterKey, FrigateKey, TorpedoKey, "return_capsule", SwarmSeedKey], DropOff = [ResourceKind.AdvancedMaterials, ResourceKind.Helium3], SightTiles = 12,
+            Trains = [CargoKey, FighterKey, FrigateKey, TorpedoKey, ReturnCapsuleKey, SwarmSeedKey], DropOff = [ResourceKind.AdvancedMaterials, ResourceKind.Helium3], SightTiles = 12,
         });
 
         c.Add(new ResourceNodeDef { Key = "regolith", Name = "Régolithe lunaire", Kind = NodeKind.Ore, Gives = ResourceKind.Helium3, Amount = 800, MaxGatherers = 3 });
@@ -58,18 +60,18 @@ public sealed partial class GameContent
         });
         c.Add(new UnitDef
         {
-            Key = "station_module", Name = "Module de station", Cost = new(0, 0, 0, AdvancedMaterials: 300, OrbitalMass: 400), Hp = 1, Armor = ArmorClass.Civilian,
+            Key = StationModuleKey, Name = "Module de station", Cost = new(0, 0, 0, AdvancedMaterials: 300, OrbitalMass: 400), Hp = 1, Armor = ArmorClass.Civilian,
             Speed = Fix.Zero, Pop = 0, TrainTicks = Seconds(120), Delivers = Delivery.StationModule,
         });
         c.Add(new UnitDef
         {
-            Key = "return_capsule", Name = "Capsule de retour", Theatre = OrbitTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 400, Helium3: 100), Hp = 1, Armor = ArmorClass.Civilian,
+            Key = ReturnCapsuleKey, Name = "Capsule de retour", Theatre = OrbitTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 400, Helium3: 100), Hp = 1, Armor = ArmorClass.Civilian,
             Speed = Fix.Zero, Pop = 0, TrainTicks = Seconds(90), Delivers = Delivery.ReturnCapsule,
         });
         c.Add(new BuildingDef
         {
             Key = LaunchPadKey, Name = "Pas de tir", Cost = new(0, 0, 300, AdvancedMaterials: 300), Hp = 1500, Size = 3, BuildTicks = Seconds(75),
-            RequiresBuildings = ["spaceport"], Trains = ["station_module"], Age = 2, EnergyDelta = -20,
+            RequiresBuildings = ["spaceport"], Trains = [StationModuleKey], Age = 2, EnergyDelta = -20,
             ConsumesPerMinute = new(0, 0, 0, AdvancedMaterials: LaunchPadMassPerMinute), ProducesPerMinute = new(0, 0, 0, OrbitalMass: LaunchPadMassPerMinute),
         });
     }

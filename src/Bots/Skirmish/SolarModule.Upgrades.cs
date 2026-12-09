@@ -12,12 +12,12 @@ namespace Kardashev.Bots.Skirmish;
 /// </summary>
 internal sealed partial class SolarModule
 {
-    /// <summary>One upgrade per think, on an idle complete building of the system, paid from what the other purchases leave.</summary>
+    /// <summary>One upgrade per think, on an idle complete building of the system, paid from what the yard, the Lances and the fleet leave.</summary>
     private void Upgrade(BotContext c, SolarProfile p)
     {
         if (!p.Upgrades || CompleteSegments < EconomyFirst) return;
         var wanted = WantedSide(c);
-        for (int pass = 0; pass < 2; pass++)
+        for (int pass = 0; pass < (wanted == EthicsTag.Neutral ? 1 : 2); pass++)
             foreach (var b in _buildings)
             {
                 if (!b.IsComplete || b.ResearchQueue.Count > 0) continue;
@@ -37,13 +37,13 @@ internal sealed partial class SolarModule
     }
 
     /// <summary>
-    /// A Cohesion loss that would take the target under the strike threshold: the buildings that stop would cost more than
-    /// the upgrade brings, the more so as the Flux it adds mostly sleeps (critique-gameplay-age3.md).
+    /// A Cohesion loss that would take the target under the strike threshold, counted on the planning target (research
+    /// under way, climate tiers to come) so that two predatory upgrades are not each judged on the same target.
     /// </summary>
     private static bool BringsStrikes(BotContext c, TechDef tech)
     {
         double loss = SystemValuation.CohesionPoints(tech.Modifiers);
-        return loss < 0 && c.Me.CohesionTarget.ToIntFloor() + loss < c.Sim.Content.Rules.StrikesBelow;
+        return loss < 0 && SystemValuation.PlanningTarget(c) + loss < c.Sim.Content.Rules.StrikesBelow;
     }
 
     private static EthicsTag WantedSide(BotContext c) => c.Stance switch

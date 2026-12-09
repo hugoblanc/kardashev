@@ -156,6 +156,55 @@ public class BotSolarTests(ITestOutputHelper output)
         Assert.NotNull(sim.FindGreatBeam(0));
     }
 
+    private static Simulation RichSystemStart()
+    {
+        var sim = SystemStart();
+        var me = sim.Players[0];
+        me.AdvancedMaterials = Fix.FromInt(20000); me.Flux = Fix.FromInt(20000); me.Compute = Fix.FromInt(5000);
+        me.OrbitalMass = Fix.FromInt(5000); me.Helium3 = Fix.FromInt(5000);
+        return sim;
+    }
+
+    private static TechDef? SystemUpgrade(Simulation s, Command c) =>
+        c.Type == CommandType.Research && s.Content.Techs[c.DefIndex] is { Age: 3, IsUpgrade: true } tech ? tech : null;
+
+    /// <summary>Once the economy stands, a Balanced bot buys the neutral upgrades of the system's buildings, and only those.</summary>
+    [Fact]
+    public void A_balanced_bot_buys_the_neutral_system_upgrades()
+    {
+        var sim = RichSystemStart();
+        var bought = new List<string>();
+        Play(sim, [BotFactory.CreateBot(BotLevel.Hard, 0), null], 12 * 60, _ => bought.Count >= 2, (s, c) =>
+        {
+            if (SystemUpgrade(s, c) is not { } tech) return;
+            Assert.Equal(EthicsTag.Neutral, tech.Tag);
+            bought.Add(tech.Key);
+        });
+        output.WriteLine($"upgrades: {string.Join(", ", bought)}");
+        Assert.True(bought.Count >= 2, "two neutral upgrades of the system bought");
+    }
+
+    /// <summary>
+    /// A Predator bot takes its side of the upgrades only when the Cohesion lost, added to the research under way, keeps
+    /// its target at or above the strike threshold.
+    /// </summary>
+    [Fact]
+    public void A_predator_bot_buys_no_upgrade_that_brings_strikes()
+    {
+        var sim = RichSystemStart();
+        int predatory = 0;
+        Play(sim, [BotFactory.CreateBot(BotLevel.Hard, 0, BotProfile.Predator), null], 15 * 60, watch: (s, c) =>
+        {
+            if (SystemUpgrade(s, c) is not { Tag: EthicsTag.Predatory } tech) return;
+            double target = s.Players[0].CohesionTarget.ToIntFloor() + Bots.Skirmish.SystemValuation.CohesionPoints(tech.Modifiers);
+            foreach (var b in s.Entities.Where(e => e.Alive && e.Owner == 0 && e.Kind == EntityKind.Building))
+                foreach (int t in b.ResearchQueue) target += Bots.Skirmish.SystemValuation.CohesionPoints(s.Content.Techs[t].Modifiers);
+            Assert.True(target >= s.Content.Rules.StrikesBelow, $"{tech.Key} started with a planned Cohesion target of {target}");
+            predatory++;
+        });
+        output.WriteLine($"predatory upgrades started: {predatory}");
+    }
+
     /// <summary>System lost and no Compute in stock: the bot asks its Earth for a Datacité, which makes the Compute of the Swarm seed.</summary>
     [Fact]
     public void A_bot_that_lost_the_system_without_compute_wants_a_datacity()

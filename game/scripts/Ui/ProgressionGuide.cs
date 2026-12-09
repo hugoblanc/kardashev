@@ -263,7 +263,7 @@ public static class ProgressionGuide
     private static GuideStep BackToOrbit(Simulation sim, int player, MapStep step)
     {
         const string pad = GameContent.LaunchPadKey;
-        var module = sim.Content.Units["station_module"];
+        var module = sim.Content.Units[GameContent.StationModuleKey];
         if (Training(sim, player, module.Index) is { } running)
             return step($"Module de station en route : {running.Percent} %", "Il rend un Dock orbital dans votre zone de départ de l'orbite.", GuideAction.SelectBuilding, pad, Simulation.Ground);
         if (SystemsInfo.OwnBuilding(sim, player, pad, complete: true) != null)
@@ -294,7 +294,7 @@ public static class ProgressionGuide
 
     private static GuideStep BackToEarth(Simulation sim, int player, int orbit, MapStep step)
     {
-        var capsule = sim.Content.Units["return_capsule"];
+        var capsule = sim.Content.Units[GameContent.ReturnCapsuleKey];
         if (Training(sim, player, capsule.Index) is { } running)
             return step($"Capsule de retour en route : {running.Percent} %", "Elle pose un chantier de Centre de gouvernement et trois ouvriers sur Terre.", GuideAction.SelectBuilding, GameContent.OrbitalDockKey, orbit);
         return step("Terre perdue : lancez une Capsule de retour au Dock", $"Coût : {Texts.CostText(sim.UnitCost(player, capsule))}. Un chantier de Centre de gouvernement et trois ouvriers près de votre ancien départ.", GuideAction.SelectBuilding, GameContent.OrbitalDockKey, orbit);

@@ -180,4 +180,21 @@ public sealed partial class Hud
         string head = $"Carte affichée : {MapName(_input.Theatre)}, {figures}. Chaque carte a sa {(energy ? "production d'énergie" : "population")} ; les stocks sont nationaux.";
         return _input.Theatre == Simulation.Ground ? head + "\n\n" + tip() : head;
     };
+
+    /// <summary>
+    /// One attack message per map, whether the map is shown or not: switching maps during a fight replaces the "shown"
+    /// wording of the alert by the "elsewhere" one instead of stacking both.
+    /// </summary>
+    private static string AttackKey(string? map) => "attaque:" + map;
+
+    /// <summary>The message of this key still on screen, if any.</summary>
+    private Node? Keyed(string key)
+    {
+        foreach (var m in _messages.GetChildren())
+            if (!m.IsQueuedForDeletion() && m.HasMeta("key") && (string)m.GetMeta("key") == key) return m;
+        return null;
+    }
+
+    /// <summary>How many events the message of this key still on screen stands for (0 if none): repeats are counted, not stacked.</summary>
+    private int OnScreen(string key) => Keyed(key) is { } m ? (int)m.GetMeta("count") : 0;
 }
