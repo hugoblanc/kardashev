@@ -40,8 +40,8 @@ public class ReferenceReplayTests
             [(BotLevel.Hard, BotProfile.Balanced), (BotLevel.Hard, BotProfile.Predator), (BotLevel.Normal, BotProfile.Virtuous), (BotLevel.Basic, BotProfile.Balanced)], 16),
         new("1v1-militaire-seed5", new MatchSetup { Seed = 5, Scenario = "militaire", MapSize = MapSizes.Medium },
             [(BotLevel.Hard, BotProfile.Virtuous), (BotLevel.Normal, BotProfile.Predator)], 10),
-        // Age 2 guard: Petal victory at 23m09, after p1 loses the Earth, lands a Capsule (20m42) and loses it again.
-        new("1v1-orbite-seed5", new MatchSetup { Seed = 5, Scenario = "orbite", MaxAge = 2 },
+        // Age 2 guard: Petal victory at 22m08 on the seeded orbit (lot E1), after a player loses the Earth and lands a Capsule back.
+        new("1v1-orbite-seed28", new MatchSetup { Seed = 28, Scenario = "orbite", MaxAge = 2 },
             [(BotLevel.Normal, BotProfile.Balanced), (BotLevel.Normal, BotProfile.Balanced)], 30, VictoryKind.Petal, EarthReturn: true),
         // Age 3 guard (lot 10): from the open system, the Grand Faisceau ends the match.
         new("1v1-systeme-seed5", new MatchSetup { Seed = 5, Scenario = "systeme", MaxAge = 3 },
@@ -70,7 +70,7 @@ public class ReferenceReplayTests
     public class Age2
     {
         [Theory]
-        [InlineData("1v1-orbite-seed5")]
+        [InlineData("1v1-orbite-seed28")]
         public void Reference_match_replays_with_identical_hashes(string name) => Replay(name);
     }
 
