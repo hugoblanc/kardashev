@@ -194,4 +194,18 @@ public class BotSolarTests(ITestOutputHelper output)
         Assert.True(Count(GameContent.SolarSailKey) >= 1, "Voiles for raids");
         Assert.True(Count(GameContent.BeamLanceKey) >= 1, "a Lance-faisceau");
     }
+
+    /// <summary>Enemy ships at the door before the bot has a yard: nothing to train against them yet, and nothing breaks.</summary>
+    [Theory]
+    [InlineData(BotLevel.Normal)]
+    [InlineData(BotLevel.Hard)]
+    public void Enemy_ships_before_any_yard_break_nothing(BotLevel level)
+    {
+        var sim = SystemStart();
+        var forge = sim.Entities.First(e => e.Owner == 0 && e.Theatre == Solar(sim) && e.Kind == EntityKind.Building);
+        for (int i = 0; i < 3; i++)
+            sim.SpawnUnit(sim.Content.Units.IndexOf(GameContent.CorvetteKey), 1, FixVec2.TileCenter(forge.TileX + 8 + i, forge.TileY + 8), Solar(sim));
+        Play(sim, [BotFactory.CreateBot(level, 0), null], 60);
+        Assert.DoesNotContain(sim.Entities, e => e.Alive && e.Owner == 0 && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.StellarYardKey);
+    }
 }

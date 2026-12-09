@@ -115,6 +115,8 @@ internal sealed partial class SolarModule
     private double[] WantedShares(BotContext c, UnitDef[] ships)
     {
         var wanted = new double[ships.Length];
+        // No yard yet: only the roles (none of them is a line ship) may be trained.
+        if (ships.Length == 0) return wanted;
         double sum = 0;
         foreach (var e in _enemyFleet)
         {
