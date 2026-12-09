@@ -149,6 +149,7 @@ public sealed partial class Simulation
     public bool MeetsRequirements(int player, BuildingDef def)
     {
         if (def.Age > _players[player].Age) return false;
+        if (def.Key == GameContent.GreatBeamKey && GreatBeamRequirement(player) != null) return false;
         foreach (var req in def.RequiresBuildings)
             if (!HasCompletedBuilding(player, req)) return false;
         return def.RequiresTech == null || HasTech(player, def.RequiresTech);
@@ -446,6 +447,14 @@ public enum SimEventType : byte
     PetalCompleted,
     /// <summary>A = the medic, B = the soldier it healed.</summary>
     Healed,
+    /// <summary>A = the Grand Faisceau site on the capture ring, B = player. Every player is told.</summary>
+    GreatBeamStarted,
+    /// <summary>A = the complete Grand Faisceau, B = player. Its countdown to the victory starts; every player is told.</summary>
+    GreatBeamCountdownStarted,
+    /// <summary>A = the destroyed Grand Faisceau, B = player. The countdown is lost.</summary>
+    GreatBeamCancelled,
+    /// <summary>A = the Grand Faisceau, B = player. Wins the match (MatchOver follows).</summary>
+    GreatBeamCompleted,
 }
 
 /// <summary>

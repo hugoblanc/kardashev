@@ -24,6 +24,7 @@ public sealed partial class Simulation
             AddCohesionFromBuildings(p);
             ApplyNewHealthUpgrades(p);
         }
+        ApplyLightShade();
     }
 
     /// <summary>
@@ -73,6 +74,7 @@ public sealed partial class Simulation
         AddModifiers(p, genius.Modifiers, p.GeniusHostedTick);
         if (genius.SignatureInService(p.Launches, p.Age))
             AddModifiers(p, genius.SignatureModifiers, p.GeniusHostedTick);
+        if (p.Age >= 3) AddModifiers(p, genius.Age3Modifiers, p.GeniusHostedTick);
     }
 
     /// <summary>A united country works and defends itself better; a divided one drags its feet.</summary>
@@ -116,7 +118,8 @@ public sealed partial class Simulation
     {
         var p = _players[player];
         var cost = def.Source == EnergySource.Renewable ? p.Scale(Stat.RenewableCost, def.Cost) : def.Cost;
-        return cost.Percent(System.Math.Max(0, 100 + p.Modifier(Stat.BuildingCost) + p.BuildingModifier(def.Index, Stat.BuildingCost)));
+        cost = cost.Percent(System.Math.Max(0, 100 + p.Modifier(Stat.BuildingCost) + p.BuildingModifier(def.Index, Stat.BuildingCost)));
+        return def.Key == GameContent.GreatBeamKey && GreatBeamPathFor(player) == GreatBeamPath.Conquest ? cost.Percent(Content.GreatBeamConquestPercent) : cost;
     }
 
     /// <summary>Price of a unit for this player: the unit cost modifiers, global and of its key.</summary>

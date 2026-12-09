@@ -67,6 +67,13 @@ public enum Stat : byte
     /// complete buildings of that type, at most <see cref="SystemRules.CohesionFromBuildingsMax"/> (flat, not a percentage).
     /// </summary>
     CohesionPerBuildings,
+    /// <summary>
+    /// Added to the <see cref="FluxYield"/> of every other player holding the solar system, the strongest only, never
+    /// cumulated (the Light curtain's shade, age 3, lot 6c): one curtain is enough, two do not darken twice.
+    /// </summary>
+    OthersFluxYield,
+    /// <summary>Helium-3 the player's gatherers bring back from a deposit (the Station d'écopage's upgrades, age 3).</summary>
+    Helium3Gather,
 }
 
 /// <summary>
@@ -135,7 +142,8 @@ public sealed class GeniusDef
     public required string Name { get; init; }
     public required string Title { get; init; }
     public required string Inspiration { get; init; }
-    public required string Description { get; init; }
+    /// <summary>Settable by the content of a later age, which adds the sentence of its own effect (GameContent.Age3Techs.cs).</summary>
+    public string Description { get; internal set; } = "";
     public required Cost HostCost { get; init; }
     /// <summary>Doubles the emergence speed while true.</summary>
     public GeniusCondition Accelerator { get; init; }
@@ -146,6 +154,11 @@ public sealed class GeniusDef
     /// <summary>Age from which the signature is in service without any launch (0 = none).</summary>
     public int SignatureAge { get; init; }
     public Modifier[] SignatureModifiers { get; init; } = [];
+    /// <summary>
+    /// Effects of a hosted genius once the player reached age 3 (design-age3-stellaire.md, section 8), set by the age 3
+    /// content after the age 1 definition, as the Chinese genius gained its age 2 signature.
+    /// </summary>
+    public Modifier[] Age3Modifiers { get; internal set; } = [];
 
     /// <summary>Whether the signature effects apply to a hosted genius: enough launches, or the age reached.</summary>
     public bool SignatureInService(int launches, int age) =>

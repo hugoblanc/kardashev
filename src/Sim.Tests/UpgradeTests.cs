@@ -20,15 +20,15 @@ public class UpgradeTests
         var all = c.Techs.All.SelectMany(t => t.Modifiers)
             .Concat(c.Nations.All.SelectMany(n => n.Modifiers))
             .Concat(c.Decrees.All.SelectMany(d => d.Options.SelectMany(o => o.Modifiers)))
-            .Concat(c.Geniuses.All.SelectMany(g => g.Modifiers.Concat(g.SignatureModifiers)))
+            .Concat(c.Geniuses.All.SelectMany(g => g.Modifiers.Concat(g.SignatureModifiers).Concat(g.Age3Modifiers)))
             .Concat(c.ClimateTiers.SelectMany(t => t.Modifiers));
         foreach (var m in all)
         {
             bool buildingOnly = m.Stat is Stat.BuildingEnergy or Stat.BuildingPop or Stat.BuildingOutput or Stat.BuildingInput
                 or Stat.BuildingRange or Stat.BuildingDamage or Stat.CohesionPerBuildings;
-            // Emissions and building prices may be national or scoped to one building type.
-            bool buildingMay = buildingOnly || m.Stat is Stat.Emissions or Stat.BuildingCost;
-            bool unitMay = m.Stat is Stat.UnitCost or Stat.UnitHealth;
+            // Emissions, building prices and production speed may be national or scoped to one building type.
+            bool buildingMay = buildingOnly || m.Stat is Stat.Emissions or Stat.BuildingCost or Stat.UnitProductionSpeed;
+            bool unitMay = m.Stat is Stat.UnitCost or Stat.UnitHealth or Stat.GatherRate;
             Assert.True(buildingMay || m.Building == null, $"{m.Stat} does not read a building key");
             Assert.True(!buildingOnly || m.Building != null, $"{m.Stat} needs a building key");
             Assert.True(unitMay || m.Unit == null, $"{m.Stat} does not read a unit key");
@@ -43,14 +43,19 @@ public class UpgradeTests
     {
         var c = GameContent.CreateDefault();
         var byBuilding = c.Techs.All.Where(t => t.IsUpgrade).GroupBy(t => t.Building).ToList();
-        // Nine of age 1, five of age 2 (the Dock and the four age 2 buildings of the Earth, lot 6c).
+        // Nine of age 1, five of age 2 (the Dock and the four age 2 buildings of the Earth, lot 6c), and every age 3
+        // building but the Grand Faisceau (design-age3-stellaire.md, section 4; the fleet's two when lot 6b is there).
         Assert.Equal(9, byBuilding.Count(g => g.All(t => t.Age == 1)));
-        Assert.Equal(14, byBuilding.Count);
+        Assert.Equal(5, byBuilding.Count(g => g.All(t => t.Age == 2)));
+        var age3 = c.Buildings.All.Where(b => b.Age == 3 && b.Key != GameContent.GreatBeamKey).Select(b => b.Key).Order();
+        Assert.Equal(age3, byBuilding.Where(g => g.All(t => t.Age == 3)).Select(g => g.Key).Order());
         foreach (var g in byBuilding)
         {
             Assert.InRange(g.Count(), 2, 3);
             Assert.True(c.Buildings.Contains(g.Key));
-            Assert.Single(g, t => t.Excludes != null);
+            // A defense has no natural ethical path: the Lance-faisceau's two upgrades are both neutral.
+            if (g.Key == "beam_lance") Assert.All(g, t => Assert.Equal(EthicsTag.Neutral, t.Tag));
+            else Assert.Single(g, t => t.Excludes != null);
         }
         foreach (var t in c.Techs.All)
         {

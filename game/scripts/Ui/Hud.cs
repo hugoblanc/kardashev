@@ -552,6 +552,7 @@ public sealed partial class Hud : Control
                 if (Texts.Blurb.TryGetValue(b.Key, out var blurb)) lines.Add(blurb);
                 if (e.Owner == _player && e.IsComplete && b.DrawsLargestStock) lines.Add(DrawingNow(b));
                 else if (e.Owner == _player && e.IsComplete && b.ConsumesPerMinute.Flux > 0 && !_sim.ConverterFed(_player, b)) lines.Add("À l'arrêt : plus de Flux");
+                if (e.Owner == _player && e.IsComplete && Age3BuildingLine(b) is { } age3) lines.Add(age3);
                 if (e.Owner == _player && e.IsComplete && b.Trains.Length > 0)
                     lines.Add($"Clic droit : point de ralliement (sur une ressource, les {Gatherers(e.Theatre)} iront la récolter)");
                 break;
@@ -653,10 +654,12 @@ public sealed partial class Hud : Control
                 if (!OnBuildPage(d)) continue;
                 if (!CommandGrid.SlotOf.TryGetValue(d.Key, out int slot) || grid[slot] != null) continue;
                 var cost = _sim.BuildingCost(_player, d);
-                bool petal = d.Key == GameContent.PetalKey;
-                grid[slot] = new CommandButton(_icons.Get(d.Key, _player), "", slot, ShortCost(cost), BuildTooltip(d, slot), _ => { if (petal) _input.BuildPetal(d.Index); else _input.StartBuild(d.Index); })
+                bool petal = d.Key == GameContent.PetalKey, beam = d.Key == GameContent.GreatBeamKey;
+                grid[slot] = new CommandButton(_icons.Get(d.Key, _player), "", slot, ShortCost(cost), BuildTooltip(d, slot),
+                    _ => { if (petal) _input.BuildPetal(d.Index); else if (beam) _input.BuildGreatBeam(d.Index); else _input.StartBuild(d.Index); })
                 {
-                    Blocker = () => petal && _sim.PetalBlocker(_player) is { } why ? why : !_sim.MeetsRequirements(_player, d) ? MissingRequirement(d)
+                    Blocker = () => petal && _sim.PetalBlocker(_player) is { } why ? why : beam && _sim.GreatBeamBlocker(_player) is { } notYet ? notYet
+                        : !_sim.MeetsRequirements(_player, d) ? MissingRequirement(d)
                         : !me.CanAfford(cost) ? "Ressources insuffisantes" : null,
                 };
             }
@@ -744,6 +747,7 @@ public sealed partial class Hud : Control
         if (energy != 0) sb.Append(energy > 0 ? $"Énergie : produit {energy} MW\n" : $"Énergie : consomme {-energy} MW\n");
         if (d.CreditsPerSecond > 0) sb.Append($"Crédits : +{d.CreditsPerSecond}/s\n");
         if (d.FluxPerMinute > 0) sb.Append($"Flux : +{d.FluxPerMinute}/min\n");
+        if (d.Key == GameContent.GreatBeamKey) sb.Append(GreatBeamRules()).Append('\n');
         if (d.DropOff.Length > 0 && d.Theatre == GameContent.SolarTheatre) sb.Append($"Dépôt : {string.Join(" et ", d.DropOff.Select(StockStyle.Lower))}\n");
         if (d.FuelCentiPerSecond > 0) sb.Append($"Combustible : -{Texts.Number(d.FuelCentiPerSecond / 100.0)} Crédit/s\n");
         if (d.PopProvided > 0) sb.Append($"Population : +{d.PopProvided}\n");

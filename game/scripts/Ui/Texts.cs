@@ -79,6 +79,7 @@ public static class Texts
         ["swarm_segment"] = "Collecteur de Dyson, sur vos emplacements de l'anneau : du Flux en continu et 1 % du Soleil capté. Fragile.",
         ["swarm_seed"] = "Lancée depuis le Dock : rend une Forge stellaire, deux Essaims et un stock si vous avez perdu le système.",
         ["return_shuttle"] = "Lancée depuis la Forge stellaire : rend un Dock orbital achevé si vous avez perdu l'orbite.",
+        ["great_beam"] = "Merveille de l'âge 3 : un laser géant pousse une sonde vers une autre étoile. Achevé, il gagne au bout de son décompte.",
     };
 
     /// <summary>A map's name where room is short (end screen columns): "Orbite" for "Orbite terrestre".</summary>
@@ -86,6 +87,15 @@ public static class Texts
     {
         GameContent.OrbitTheatre => "Orbite",
         GameContent.SolarTheatre => "Système",
+        _ => map.Name,
+    };
+
+    /// <summary>A map in a sentence: "la Terre", "l'orbite", "le système solaire".</summary>
+    public static string MapWithArticle(TheatreDef map) => map.Key switch
+    {
+        GameContent.GroundTheatre => "la Terre",
+        GameContent.OrbitTheatre => "l'orbite",
+        GameContent.SolarTheatre => "le système solaire",
         _ => map.Name,
     };
 

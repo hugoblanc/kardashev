@@ -87,6 +87,7 @@ public sealed partial class Simulation
         var p = _players[worker.Owner];
         var amount = p.Scale(Stat.GatherRate, def.GatherRate);
         if (def.Theatre == GameContent.OrbitTheatre) amount = p.Scale(Stat.OrbitalGather, amount);
+        amount = Age3GatherAmount(p, def, source, amount);
         if (source.Kind != EntityKind.Building)
             return NodeDef(source).Gives == ResourceKind.Materials ? p.Scale(Stat.MaterialsGather, amount) : amount;
         if (source.IsOnStrike(Tick)) return Fix.Zero;

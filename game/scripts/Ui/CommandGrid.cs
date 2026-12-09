@@ -72,6 +72,8 @@ public static class CommandGrid
         ["swarm_seed"] = 7, ["return_shuttle"] = 8,
         // The system's economy (age 3, lot 6a): on the Essaim's row 1 after the Segment, the Station where the Earth has its mine (E).
         ["scoop_station"] = 2, ["compute_substrate"] = 3,
+        // The Grand Faisceau (age 3, lot 6c): T, after the Substrat, on the Essaim's row 1.
+        ["great_beam"] = 4,
     };
 
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>

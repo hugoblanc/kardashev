@@ -1,0 +1,240 @@
+using System.Linq;
+using Kardashev.Sim.Commands;
+using Kardashev.Sim.Content;
+using Kardashev.Sim.Entities;
+using Kardashev.Sim.Math;
+using Kardashev.Sim.World;
+using static Kardashev.Sim.Tests.SystemsTestUtil;
+
+namespace Kardashev.Sim.Tests;
+
+/// <summary>
+/// The age 3 upgrades and geniuses (plan-technique-age3.md, lot 6c; design-age3-stellaire.md, sections 4 and 8):
+/// exclusive choices, the Light curtain's shade, the Essaim's upgrades, the Station's Helium-3, the Substrat's Compute,
+/// the Chantier's production speed, and each genius's age 3 effect.
+/// </summary>
+public class Age3TechsTests
+{
+    private static (Simulation Sim, int Solar) Solar(GameContent? content = null)
+    {
+        var sim = Simulation.CreateSandbox(2, 64, content);
+        int solar = sim.SandboxAddSolar(swarms: 1);
+        sim.SandboxCompletePetal(0);
+        sim.SandboxCompletePetal(1);
+        return (sim, solar);
+    }
+
+    private static Entity Forge(Simulation sim, int player) =>
+        sim.Entities.Single(e => e.Alive && e.Owner == player && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.StellarForgeKey);
+
+    private static void RaiseSegments(Simulation sim, int solar, int player, int count)
+    {
+        foreach (var s in sim.Theatres[solar].Sites.Where(s => s.Kind == SiteKind.SwarmSegment && s.Seat == player).Take(count))
+            sim.SandboxSpawnBuilding(GameContent.SwarmSegmentKey, player, s.TileX, s.TileY, solar);
+    }
+
+    // Segments ---------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void The_light_curtain_shades_the_others_not_itself_and_two_do_not_add_up()
+    {
+        var (sim, solar) = Solar();
+        RaiseSegments(sim, solar, 0, 1);
+        RaiseSegments(sim, solar, 1, 1);
+        sim.Players[0].Flux = Fix.Zero;
+        sim.Players[1].Flux = Fix.Zero;
+        sim.SandboxStrike(Forge(sim, 0), Minutes(10));
+        sim.SandboxStrike(Forge(sim, 1), Minutes(10));
+
+        sim.GrantTech(0, GameContent.LightCurtainKey);
+        sim.Run(Minutes(1));
+        // One Segment: 60 a minute; the curtain's owner +40 %, the other -10 %.
+        Assert.InRange(sim.Players[0].Flux.ToDoubleForDisplay(), 83.9, 84.1);
+        Assert.InRange(sim.Players[1].Flux.ToDoubleForDisplay(), 53.9, 54.1);
+        Assert.Equal(-10, sim.LightShade(1));
+        Assert.Equal(0, sim.LightShade(0));
+
+        // Both curtains: each in the other's shade, once.
+        sim.GrantTech(1, GameContent.LightCurtainKey);
+        sim.Run(1);
+        Assert.Equal(30, sim.Players[0].Modifier(Stat.FluxYield));
+        Assert.Equal(30, sim.Players[1].Modifier(Stat.FluxYield));
+    }
+
+    [Fact]
+    public void A_player_out_of_the_system_casts_no_shade()
+    {
+        var (sim, _) = Solar();
+        sim.GrantTech(0, GameContent.LightCurtainKey);
+        sim.Run(1);
+        Assert.Equal(-10, sim.LightShade(1));
+        sim.Run(2, Command.Delete(0, [Forge(sim, 0).Id]));
+        Assert.Equal(0, sim.LightShade(1));
+        Assert.Equal(0, sim.Players[1].Modifier(Stat.FluxYield));
+    }
+
+    [Fact]
+    public void Inclined_orbits_and_the_light_curtain_exclude_each_other()
+    {
+        var (sim, solar) = Solar();
+        RaiseSegments(sim, solar, 0, 10);
+        var segment = sim.Entities.First(e => e.Owner == 0 && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.SwarmSegmentKey);
+        sim.GrantTech(0, "segment_inclined");
+        Assert.Equal("Incompatible avec Orbites inclinées", sim.ResearchBlocker(0, segment, sim.Content.Techs[GameContent.LightCurtainKey]));
+        sim.Run(1);
+        // +10 % of Flux, and +1 Cohesion target per 5 Segments standing.
+        Assert.Equal(10, sim.Players[0].Modifier(Stat.FluxYield));
+        Assert.Equal(2, sim.Players[0].Modifier(Stat.CohesionTarget));
+    }
+
+    [Fact]
+    public void Self_cleaning_mirrors_raise_the_flux_of_a_segment_by_a_fifth()
+    {
+        var (sim, solar) = Solar();
+        RaiseSegments(sim, solar, 0, 1);
+        sim.SandboxStrike(Forge(sim, 0), Minutes(10));
+        sim.Players[0].Flux = Fix.Zero;
+        sim.GrantTech(0, "segment_mirrors");
+        sim.Run(Minutes(1));
+        Assert.InRange(sim.Players[0].Flux.ToDoubleForDisplay(), 71.9, 72.1);
+    }
+
+    // Forge, Station, Substrat ------------------------------------------------------------------------------
+
+    [Fact]
+    public void The_forge_upgrades_change_the_price_health_and_gathering_of_the_construction_swarms()
+    {
+        var (sim, _) = Solar();
+        var swarm = sim.Content.Units[GameContent.ConstructionSwarmKey];
+        var out0 = sim.UnitsOf(0, GameContent.ConstructionSwarmKey).Single();
+        var node = sim.Entities.First(e => e.Kind == EntityKind.ResourceNode);
+        var amount = Fix.FromInt(10);
+
+        sim.GrantTech(0, "forge_foundry");
+        sim.Run(1);
+        Assert.Equal(Fix.FromInt(12), sim.Age3GatherAmount(sim.Players[0], swarm, node, amount));
+        Assert.Equal(amount, sim.Age3GatherAmount(sim.Players[1], swarm, node, amount));
+
+        sim.GrantTech(0, "forge_disposable");
+        sim.Run(2);
+        Assert.Equal(new Cost(0, 0, 0, AdvancedMaterials: 36), sim.UnitCost(0, swarm));
+        Assert.Equal(56, sim.UnitMaxHp(0, swarm));
+        Assert.Equal(56, out0.Hp); // the Essaims already out follow, as with every hit point upgrade
+        Assert.Equal("Incompatible avec Main-d'oeuvre jetable", sim.ResearchBlocker(0, Forge(sim, 0), sim.Content.Techs["forge_recycling"]));
+
+        sim.GrantTech(1, "forge_recycling");
+        sim.Run(1);
+        Assert.Equal(new Cost(0, 0, 0, AdvancedMaterials: 48), sim.UnitCost(1, swarm));
+        Assert.Equal(swarm.Hp, sim.UnitMaxHp(1, swarm));
+    }
+
+    [Fact]
+    public void Deep_scooping_raises_the_helium_brought_back_and_not_the_rest()
+    {
+        var (sim, _) = Solar();
+        var swarm = sim.Content.Units[GameContent.ConstructionSwarmKey];
+        var helium = sim.Entities.First(e => e.Kind == EntityKind.ResourceNode && e.Theatre > 0 && sim.Content.Nodes[e.DefIndex].Gives == ResourceKind.Helium3);
+        var belt = sim.Entities.First(e => e.Kind == EntityKind.ResourceNode && sim.Content.Nodes[e.DefIndex].Key == SolarMapGenerator.BeltNode);
+        var amount = Fix.FromInt(10);
+        sim.GrantTech(0, "scoop_deep");
+        sim.Run(1);
+        Assert.Equal(Fix.FromInt(15), sim.Age3GatherAmount(sim.Players[0], swarm, helium, amount));
+        Assert.Equal(amount, sim.Age3GatherAmount(sim.Players[0], swarm, belt, amount));
+    }
+
+    [Fact]
+    public void Servant_copies_double_the_compute_of_a_substrate()
+    {
+        var (sim, solar) = Solar();
+        var forge = Forge(sim, 0);
+        Entity? substrate = null;
+        for (int dx = 6; dx < 20 && substrate == null; dx++) substrate = sim.SandboxSpawnBuilding(GameContent.ComputeSubstrateKey, 0, forge.TileX + dx, forge.TileY, solar);
+        Assert.NotNull(substrate);
+        sim.Players[0].Flux = Fix.FromInt(1000);
+        sim.Players[0].Compute = Fix.Zero;
+        sim.GrantTech(0, "substrate_copies");
+        sim.Run(Minutes(1));
+        Assert.InRange(sim.Players[0].Compute.ToDoubleForDisplay(), 119.0, 120.1);
+        Assert.True(sim.Players[0].Modifier(Stat.CohesionTarget) <= -6);
+    }
+
+    /// <summary>The Coques modulaires' mechanism: a production speed scoped to one building type, here put on the Forge.</summary>
+    [Fact]
+    public void A_production_speed_scoped_to_a_building_speeds_only_that_building()
+    {
+        var content = GameContent.CreateDefault();
+        content.Add(new TechDef
+        {
+            Key = "test_fast_forge", Name = "Test", Description = "", Cost = Cost.None, ResearchTicks = 1, Building = GameContent.StellarForgeKey, Age = 3,
+            Modifiers = [new(Stat.UnitProductionSpeed, 100, Building: GameContent.StellarForgeKey)],
+        });
+        var (sim, _) = Solar(content);
+        var swarm = content.Units[GameContent.ConstructionSwarmKey];
+        sim.GrantTech(0, "test_fast_forge");
+        sim.Run(1);
+        Assert.Equal(200, Simulation.ProductionPercent(sim.Players[0], content.Buildings[GameContent.StellarForgeKey], swarm));
+        Assert.Equal(100, Simulation.ProductionPercent(sim.Players[0], content.Buildings["hq"], content.Units[GameContent.WorkerKey]));
+        Assert.Equal(100, Simulation.ProductionPercent(sim.Players[1], content.Buildings[GameContent.StellarForgeKey], swarm));
+
+        sim.Give(0, swarm.Cost);
+        sim.Give(1, swarm.Cost);
+        sim.Run(1, Command.Train(0, Forge(sim, 0).Id, swarm.Index), Command.Train(1, Forge(sim, 1).Id, swarm.Index));
+        sim.Run(swarm.TrainTicks / 2 + Seconds(1));
+        Assert.Equal(2, sim.UnitsOf(0, GameContent.ConstructionSwarmKey).Count);
+        Assert.Single(sim.UnitsOf(1, GameContent.ConstructionSwarmKey));
+    }
+
+    /// <summary>The fleet's upgrades exist only with lot 6b's Chantier and Lance-faisceau; this checks their content once they do.</summary>
+    [Fact]
+    public void The_fleet_upgrades_target_the_ships_of_the_yard_and_the_lance()
+    {
+        var c = GameContent.CreateDefault();
+        Assert.Equal(c.Buildings.Contains("stellar_yard"), c.Techs.Contains("yard_modular"));
+        Assert.Equal(c.Buildings.Contains("beam_lance"), c.Techs.Contains("lance_optics"));
+        if (c.Buildings.Contains("stellar_yard"))
+        {
+            var ships = c.Buildings["stellar_yard"].Trains;
+            Assert.Equal(ships.Order(), c.Techs["yard_volunteers"].Modifiers.Where(m => m.Unit != null).Select(m => m.Unit!).Order());
+            Assert.Equal(ships.Order(), c.Techs["yard_contract"].Modifiers.Where(m => m.Unit != null).Select(m => m.Unit!).Order());
+        }
+        if (c.Buildings.Contains("beam_lance"))
+            Assert.Contains(c.Techs["lance_aim"].Modifiers, m => m.Against == ArmorClass.Ship);
+    }
+
+    // Geniuses ----------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Each_genius_gains_its_age_3_effect_at_age_3_only()
+    {
+        var sim = Simulation.CreateSandbox(2, 64);
+        sim.SandboxAddSolar(swarms: 0);
+        var china = sim.Content.Geniuses["china_genius"];
+        var usa = sim.Content.Geniuses["usa_genius"];
+        var segment = sim.Content.Buildings[GameContent.SwarmSegmentKey];
+        var shuttle = sim.Content.Units[GameContent.ReturnShuttleKey];
+        Host(sim, 0, china);
+        Host(sim, 1, usa);
+        sim.SandboxCompletePlanetary(0);
+        sim.SandboxCompletePlanetary(1);
+        sim.Run(1);
+        Assert.Equal(segment.Cost, sim.BuildingCost(0, segment));
+        Assert.Equal(shuttle.Cost, sim.UnitCost(1, shuttle));
+
+        sim.SandboxCompletePetal(0);
+        sim.SandboxCompletePetal(1);
+        sim.Run(1);
+        Assert.Equal(new Cost(0, 0, 0, AdvancedMaterials: 127), sim.BuildingCost(0, segment));
+        Assert.Equal(new Cost(0, 0, 0, Flux: 112), sim.UnitCost(1, shuttle));
+        Assert.Equal(segment.Cost, sim.BuildingCost(1, segment));
+        Assert.Contains("Âge 3", china.Description);
+        Assert.Contains("Âge 3", usa.Description);
+    }
+
+    private static void Host(Simulation sim, int player, GeniusDef genius)
+    {
+        var p = sim.Players[player];
+        p.NationIndex = sim.Content.Nations.All.First(n => n.Genius == genius.Key).Index;
+        p.GeniusHosted = true;
+        p.GeniusHostedTick = sim.Tick;
+    }
+}

@@ -140,6 +140,7 @@ public sealed partial class EndScreen : Control
     {
         if (_sim.WinningTeam < 0) return "Aucune civilisation ne reste debout.";
         if (_sim.Victory == VictoryKind.Petal) return PetalOutcome();
+        if (_sim.Victory == VictoryKind.GreatBeam) return GreatBeamOutcome();
         bool planetary = _sim.Victory == VictoryKind.Planetary;
         var foes = _sim.Players.Where(p => p.Team != _sim.Players[_player].Team).Select(p => p.Index).ToList();
         bool several = foes.Count > 1;
@@ -160,6 +161,14 @@ public sealed partial class EndScreen : Control
         bool several = _sim.Players.Count(p => p.Team != _sim.Players[_player].Team) > 1;
         if (Won) return team ? "Le Premier Pétale de votre équipe a tenu : l'essaim de Dyson est lancé." : "Votre Premier Pétale a tenu : l'essaim de Dyson est lancé.";
         return several ? "Un adversaire a lancé l'essaim de Dyson avec son Premier Pétale." : "L'adversaire a lancé l'essaim de Dyson avec son Premier Pétale.";
+    }
+
+    private string GreatBeamOutcome()
+    {
+        bool team = _sim.Players.Count(p => p.Team == _sim.Players[_player].Team) > 1;
+        bool several = _sim.Players.Count(p => p.Team != _sim.Players[_player].Team) > 1;
+        if (Won) return team ? "Le Grand Faisceau de votre équipe a tenu : la première sonde part vers une autre étoile." : "Votre Grand Faisceau a tenu : la première sonde part vers une autre étoile.";
+        return several ? "Un adversaire a lancé la première sonde vers une autre étoile avec son Grand Faisceau." : "L'adversaire a lancé la première sonde vers une autre étoile avec son Grand Faisceau.";
     }
 
     /// <summary>Teams against each other, the local player's team first: "États-Unis (vous) et Chine 2  contre  ...".</summary>
@@ -399,7 +408,7 @@ public sealed partial class EndScreen : Control
     private string? MapsOutcome(List<int> foes, bool several)
     {
         bool resigned = Won ? foes.All(_stats.Resigned.Contains) : _stats.Resigned.Contains(_player);
-        if (_sim.Theatres.Count <= 1 || _sim.Victory == VictoryKind.Planetary || resigned) return null;
+        if (_sim.Theatres.Count <= 1 || _sim.Victory is VictoryKind.Planetary or VictoryKind.GreatBeam || resigned) return null;
         if (Won) return several ? "Chaque adversaire a perdu toutes ses cartes." : "L'adversaire a perdu toutes ses cartes.";
         return $"Vous avez perdu toutes vos cartes : {string.Join(" puis ", _stats.LostMaps(_player).Select(t => _sim.Theatres[t].Def.Name))}.";
     }
