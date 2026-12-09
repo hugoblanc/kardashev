@@ -260,6 +260,8 @@ public class SolarOpeningTests
         Assert.True(sim.Theatres[orbit].StartZones[0].Area.Overlaps(dock.TileX, dock.TileY, sim.BuildingDef(dock).Size));
         Assert.Single(events, e => e.Type == SimEventType.TheatreOpened && e.B == 0 && e.A == dock.Id);
         Assert.True(sim.Players[0].InTheatre(solar));
+        // The Dock alone, unlike the Swarm seed's Forge: no Cargo lands with it.
+        Assert.DoesNotContain(sim.Entities, e => e.Alive && e.Owner == 0 && e.Theatre == orbit && e.Kind == EntityKind.Unit);
     }
 
     [Fact]
