@@ -45,7 +45,7 @@ Aucun : toutes les parties de bots finissent ou vont au bout des 40 minutes, le 
 | Constat | État |
 | --- | --- |
 | Onglet « Système solaire » et son infobulle accordés au féminin (« perdue, affichée », « verrouillée », « Vous la tenez ») | corrigé : « perdu, affiché », « verrouillé », « Vous le tenez » |
-| Messages de carte perdue sur deux longues lignes, par-dessus l'étiquette « Votre Grand Faisceau » | raccourcis (« pour reprendre l'orbite » retiré), contrôlé en 1600x900 et 1280x720 ; la vraie correction est la largeur des messages (section 8, point 8) |
+| Messages de carte perdue sur deux longues lignes, par-dessus l'étiquette « Votre Grand Faisceau » | raccourcis (« pour reprendre l'orbite » retiré) et coupés avant « puis » sur deux lignes, contrôlé en 1600x900 et 1280x720 ; la vraie correction est la largeur des messages (section 8, point 8) |
 | Capture `age3-client-systeme-perdu` prise avant que l'onglet soit redessiné (rafraîchi 5 fois par seconde) : elle montrait « affiché » au lieu de « perdu, affiché » | corrigé : le selftest attend l'onglet, contrôle l'accord au masculin, puis deux images avant la capture |
 | Aide en ligne de commande du client (`--max-age`, `--scenario`) muette sur l'âge 3 et le départ « systeme » | corrigé |
 | « Décompte du Grand Faisceau arrêté » dit deux fois (bandeau et message) | laissé : le message sert de secours quand le panneau F4 cache le bandeau ; à rapprocher de la décision 74, ouverte |
@@ -89,7 +89,7 @@ Captures : `critique-age3-segments-avant-1600.png` et `-1280.png`, `critique-age
 ### 4.3 Messages par-dessus l'étiquette du Grand Faisceau
 
 La caméra d'entrée dans le système place l'emplacement du Grand Faisceau en bas à droite, à la hauteur de la pile de messages.
-Le message « Terre perdue » faisait 820 px de large en 1600x900 et recouvrait l'étiquette (`critique-age3-cartes-perdues-avant-1600.png`) ; raccourci (« pour reprendre l'orbite » retiré : « Pour y revenir : une Navette de retour (Forge stellaire), puis une Capsule de retour (Dock orbital). »), il est moins large (`critique-age3-cartes-perdues-apres-1600.png`, `-1280.png`).
+Le message « Terre perdue » faisait 820 px de large en 1600x900 et recouvrait l'étiquette (`critique-age3-cartes-perdues-avant-1600.png`) ; raccourci (« pour reprendre l'orbite » retiré) et coupé avant « puis » (« Pour y revenir : une Navette de retour (Forge stellaire), » puis, à la ligne, « puis une Capsule de retour (Dock orbital). »), il s'arrête avant l'étiquette (`critique-age3-cartes-perdues-apres-1600.png`, `-1280.png`).
 Le cas du système perdu (« un Module de station (Pas de tir, sur Terre), puis une Graine d'essaim (Dock orbital) ») est raccourci de la même façon.
 Une vraie garantie demanderait de limiter la largeur des messages (retour à la ligne automatique) : `Hud.ShowMessage` est partagé par tous les âges, je ne l'ai pas fait sans le voir sur toutes les captures.
 
@@ -227,7 +227,7 @@ Rien de bloquant ; six constats importants et des mineurs, tous traités ainsi :
 | I-5 : chiffres pris dans le mauvais dossier (merveille à 4, perf), flotte au chantier présentée comme un gain, conquêtes non significatives | corrigé : tous les chiffres viennent de `revue/` (ou du dossier cité), la ligne de flotte est retirée, la conclusion dit « pas d'effet mesurable » |
 | I-6 : décision 69 appliquée en partie sans le dire | corrigé : sections 1 et 8 (point 2) ; la ligne 69 de `decisions-reveil.md` est à mettre à jour par l'intégrateur |
 | M-1, M-2 : infobulle de l'onglet au féminin, accord par remplacement de chaînes | corrigé : une terminaison par carte (`TheatreTabs.Ending`), mots écrits en entier, infobulle comprise |
-| M-3 : `ReturnHint` sans articles et en doublon des constantes | corrigé : constantes et articles rétablis ; « pour reprendre l'orbite » reste retiré pour la largeur |
+| M-3 : `ReturnHint` sans articles et en doublon des constantes | corrigé : constantes et articles rétablis ; avec eux, le message touchait de nouveau l'étiquette du Grand Faisceau en 1280x720, donc les deux indices en deux étapes passent à la ligne avant « puis » ; « pour reprendre l'orbite » reste retiré |
 | M-4 : commentaire trompeur du selftest | corrigé (deux images avant la capture) |
 | M-5 : pas de test des achats des bots ni de la déduplication | corrigé en partie : deux tests de bots et le contrôle d'alerte ; le « (x2) » des constructions reste vu sur capture seulement |
 | M-6 : second passage inutile pour un bot équilibré, filtre non partagé, helpers dans `Hud.cs` | corrigé : un seul passage, `Keyed` partagé, helpers déplacés dans `Hud.Theatres.cs` ; le compteur « (x3) » ne compte que ce qui finit pendant la vie du message, c'est voulu |

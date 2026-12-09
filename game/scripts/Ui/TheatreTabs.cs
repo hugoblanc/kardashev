@@ -168,7 +168,7 @@ public sealed partial class TheatreTabs : VBoxContainer
     /// How to come back to a lost map (section 3.7 of the age 2 plan, section 2.2 of the age 3 design), from the maps the
     /// player still holds: the orbit by a Station module from the Earth or a Return shuttle from the system; the system
     /// by a Swarm seed from the orbit; the Earth by a Return capsule from the orbit. A player left with the system alone
-    /// takes the orbit back first.
+    /// takes the orbit back first. The two-step hints break before « puis »: on one line the message reached the Great Beam label at 1280x720.
     /// </summary>
     public static string ReturnHint(Simulation sim, int player, string theatreKey)
     {
@@ -182,9 +182,9 @@ public sealed partial class TheatreTabs : VBoxContainer
             GameContent.OrbitTheatre when system => $"Pour y revenir : {shuttle}.",
             GameContent.OrbitTheatre => $"Pour y revenir : {module}.",
             GameContent.SolarTheatre when orbit || !earth => "Pour y revenir : une Graine d'essaim (Dock orbital).",
-            GameContent.SolarTheatre => $"Pour y revenir : {module}, puis une Graine d'essaim (Dock orbital).",
+            GameContent.SolarTheatre => $"Pour y revenir : {module},\npuis une Graine d'essaim (Dock orbital).",
             _ when orbit || !system => "Pour y revenir : une Capsule de retour (Dock orbital).",
-            _ => $"Pour y revenir : {shuttle}, puis une Capsule de retour (Dock orbital).",
+            _ => $"Pour y revenir : {shuttle},\npuis une Capsule de retour (Dock orbital).",
         };
     }
 }
