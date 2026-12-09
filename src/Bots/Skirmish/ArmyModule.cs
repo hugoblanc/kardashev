@@ -124,7 +124,7 @@ internal sealed class ArmyModule
         return n;
     }
 
-    private static int ArmyPop(BotContext c, System.Collections.Generic.List<Entity> army)
+    internal static int ArmyPop(BotContext c, System.Collections.Generic.List<Entity> army)
     {
         int pop = 0;
         foreach (var u in army) pop += c.Sim.UnitDef(u).Pop;

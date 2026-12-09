@@ -20,7 +20,7 @@ public sealed partial class GameContent
     public Cost StartingResources { get; init; } = new(300, 300, 200);
     /// <summary>
     /// Population ceiling of each player on each map, whatever the housing (decision 80: 500 from the start). Measured
-    /// with --perf-pop and --perf (rapport-lotE3.md); the command budget and the network bounds are sized from it.
+    /// with --perf-pop and --perf (Headless) and --perf-units (client); the command budget and the network bounds are sized from it.
     /// </summary>
     public const int DefaultPopulationHardCap = 500;
     public int PopulationHardCap { get; init; } = DefaultPopulationHardCap;

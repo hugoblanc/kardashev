@@ -34,15 +34,17 @@ public class PopulationCapTests
     }
 
     [Fact]
-    public void A_whole_army_at_the_cap_obeys_one_order()
+    public void A_whole_army_at_the_cap_obeys_two_orders_in_one_tick()
     {
         var sim = Simulation.CreateSandbox(mapSize: 128);
         var army = Enumerable.Range(0, sim.Content.PopulationHardCap).Select(i => sim.SandboxSpawnUnit("infantry", 0, Spot(i)).Id).ToArray();
-        Assert.True(1 + army.Length <= Simulation.CommandBudgetPerTick);
 
-        sim.Run(1, Command.Move(0, army, new FixVec2(Fix.FromInt(100), Fix.FromInt(100))));
+        // A move then a change of mind in the same tick (a double click, a script): the second order must not be dropped.
+        sim.Run(1, Command.Move(0, army, new FixVec2(Fix.FromInt(100), Fix.FromInt(100))), Command.Stop(0, army));
+        Assert.All(army, id => Assert.Equal(OrderKind.Idle, sim.Get(id)!.Order));
 
-        Assert.All(army, id => Assert.Equal(OrderKind.Move, sim.Get(id)!.Order));
+        sim.Run(1, Command.Stop(0, army), Command.AttackMove(0, army, new FixVec2(Fix.FromInt(100), Fix.FromInt(100))));
+        Assert.All(army, id => Assert.Equal(OrderKind.AttackMove, sim.Get(id)!.Order));
     }
 
     private static FixVec2 Spot(int i) => new(Fix.FromInt(10 + i % 40) + Fix.Half, Fix.FromInt(70 + i / 40) + Fix.Half);

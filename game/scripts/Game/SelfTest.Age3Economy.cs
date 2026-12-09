@@ -55,6 +55,11 @@ public sealed partial class SelfTest
                     $"Terre : le Flux en pénurie prend la place de « Autres stocks », en rouge ({Hud.OthersBox})");
         await Settled();
         Save(Shot("e3-penurie-vue-de-terre"));
+        // A building in hand that the stocks cannot pay: its reason comes first, before the guide's.
+        In.StartBuild(Sim.Content.Buildings.IndexOf("housing"));
+        await Until(() => Hud.StockTip(ResourceKind.Materials).StartsWith("Bloque : Quartier résidentiel à poser : il manque"), 90,
+                    $"barre du haut : le bâtiment en main trop cher met ses Matériaux en rouge ({Hud.StockTip(ResourceKind.Materials)})");
+        In.CancelMode();
         Click(Hud.Tabs!.TabButton(solar).GetGlobalRect().GetCenter());
         await Until(() => _match.Views.Current == solar, 20, "retour au système");
         await Until(() => !_match.Settling, 200);

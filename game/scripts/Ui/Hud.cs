@@ -300,6 +300,7 @@ public sealed partial class Hud : Control
             if (SystemsInfo.HasSolarSystem(_sim)) SetTip(_laterStocks[ResourceKind.Flux].Box, hovered, () => ShortageTip(ResourceKind.Flux, tips.Flux()));
             foreach (var kind in LaterKinds)
                 if (kind != ResourceKind.Flux || !SystemsInfo.HasSolarSystem(_sim)) SetTip(_laterStocks[kind].Box, hovered, () => ShortageTip(kind, LaterTip(kind, SystemsInfo.HasSolarSystem(_sim))));
+            if (_othersBox.Visible) SetTip(_othersBox, hovered, OthersTip);
         }
         FadeMessages(delta);
     }

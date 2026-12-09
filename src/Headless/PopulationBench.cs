@@ -40,7 +40,34 @@ internal static class PopulationBench
                 Console.WriteLine($"== {seats} armées de {budget} de population, carte {map}, {Seconds} s");
                 Fight(seed, seats, map, pattern, budget);
             }
+        Flood(seed, budget);
     }
+
+    /// <summary>
+    /// The worst a hostile peer can impose: every tick, two orders to its whole army of infantry (the command budget),
+    /// so one path search per unit and per order on every machine.
+    /// </summary>
+    private static void Flood(ulong seed, int budget)
+    {
+        Console.WriteLine($"== Inondation : un joueur réordonne ses {budget} fantassins deux fois par tick, {FloodTicks} ticks, carte ground");
+        var sim = Simulation.CreateSandbox(2, MapSizes.MinFor(2), seed: seed);
+        var starts = Starts(sim, Simulation.Ground, 2);
+        var ids = Spawn(sim, Simulation.Ground, 0, starts[0], ["infantry"], budget).ToArray();
+        var times = new List<double>();
+        var sw = new Stopwatch();
+        long searches = sim.PathStats.Searches;
+        for (int t = 0; t < FloodTicks; t++)
+        {
+            var orders = new List<Command> { Command.Move(0, ids, starts[1]), Command.Move(0, ids, starts[t % 2 == 0 ? 0 : 1]) };
+            sw.Restart();
+            sim.Step(orders);
+            times.Add(sw.Elapsed.TotalMilliseconds);
+        }
+        PerfMode.Report("simulation", times);
+        Console.WriteLine($"   A* : {(sim.PathStats.Searches - searches) / FloodTicks} recherches par tick (budget d'ordres {Simulation.CommandBudgetPerTick} points)");
+    }
+
+    private const int FloodTicks = 200;
 
     private static void Fight(ulong seed, int seats, string mapKey, string[] pattern, int budget, int ticks = Seconds * Simulation.TicksPerSecond)
     {
@@ -71,7 +98,7 @@ internal static class PopulationBench
             sw.Restart();
             sim.Step(t == 0 ? commands : []);
             times.Add(sw.Elapsed.TotalMilliseconds);
-            if (t > 0 && Alive() < before) fighting.Add(sw.Elapsed.TotalMilliseconds);
+            if (t > 0 && Alive() < before) fighting.Add(times[^1]);
             if (t == 0) (firstSearches, firstExpanded) = (sim.PathStats.Searches - searches, sim.PathStats.Expanded - expanded);
         }
         Console.WriteLine($"   ordre à toute l'armée (premier tick) : {times[0]:0.0} ms, {firstSearches} recherches A*, {firstExpanded / System.Math.Max(1, firstSearches)} cases explorées en moyenne");

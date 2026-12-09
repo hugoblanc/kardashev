@@ -16,6 +16,8 @@ public sealed class StockShortages
 {
     /// <summary>How long a refused order keeps its stocks in red.</summary>
     private const int RefusalTicks = 8 * Simulation.TicksPerSecond;
+    /// <summary>How long after it was sent a refusal is put on the last order (the network delays it a few ticks); later, it is someone else's (a repair).</summary>
+    private const int ReplyTicks = 2 * Simulation.TicksPerSecond;
 
     private readonly Simulation _sim;
     private readonly int _player;
@@ -49,12 +51,14 @@ public sealed class StockShortages
         if (order is var (cost, name)) _lastOrder = (cost, name, _sim.Tick);
     }
 
-    /// <summary>A refusal for want of stock: the stocks the last order lacked stay in red for a few seconds.</summary>
+    /// <summary>A refusal for want of stock soon after a paid order: the stocks that order lacked stay in red for a few seconds.</summary>
     public void Read(List<SimEvent> events)
     {
         foreach (var ev in events)
         {
-            if (ev.Type != SimEventType.NotEnoughResources || ev.B != _player || _lastOrder is not var (cost, name, _)) continue;
+            if (ev.Type != SimEventType.NotEnoughResources || ev.B != _player || _lastOrder is not var (cost, name, sent)) continue;
+            _lastOrder = null;
+            if (_sim.Tick - sent > ReplyTicks) continue;
             var me = _sim.Players[_player];
             foreach (var k in Cost.Kinds)
                 if (cost[k] - me.Get(k).ToIntFloor() is > 0 and var lacking)

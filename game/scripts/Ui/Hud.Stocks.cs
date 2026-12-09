@@ -37,7 +37,8 @@ public sealed partial class Hud
     /// <summary>
     /// The stocks spent on a map at an age, in their order in the top bar. The Earth: what its buildings and its army
     /// cost, plus the Advanced materials of its age 2 buildings. The orbit and the system: what their ships and buildings
-    /// cost. What a map only makes for another one (Compute and Orbital mass on the Earth) is not in its list.
+    /// cost. The Earth makes the Compute and the Orbital mass mostly for the orbit: they stay behind "Autres stocks"
+    /// there, even if a few upgrades and the Station module spend them (in red when they block one).
     /// </summary>
     public static ResourceKind[] MapStocks(string map, bool age2) => map switch
     {
@@ -86,8 +87,6 @@ public sealed partial class Hud
     private string ShortageTip(ResourceKind k, string tip) =>
         _blocking.TryGetValue(k, out var why) ? $"Bloque : {why}.\n{tip}" : tip;
 
-    /// <summary>The stocks in red and why, for the self-test.</summary>
-    public IReadOnlyDictionary<ResourceKind, string> ShortStocks => _blocking;
 
     /// <summary>Where each stock comes from and what it pays: the age 3 sources only in a match that has the solar system.</summary>
     private string LaterTip(ResourceKind kind, bool solar)
@@ -140,7 +139,7 @@ public sealed partial class Hud
     public string StockText(ResourceKind kind) => StockBox(kind) is var (value, box) && box.Visible ? value.Text : "";
 
     /// <summary>The "Autres stocks" box: its name (or the hidden stock in shortage it shows), its value and its tooltip, for the self-test.</summary>
-    public (string Name, string Value, string Tip) OthersBox => _othersBox.Visible ? (_othersName.Text, _othersValue.Text, _othersBox.TooltipText) : ("", "", "");
+    public (string Name, string Value, string Tip) OthersBox => _othersBox.Visible ? (_othersName.Text, _othersValue.Text, OthersTip()) : ("", "", "");
 
     /// <summary>True when the value of this stock is drawn in red, wherever it shows: for the self-test.</summary>
     public bool StockInRed(ResourceKind kind)
@@ -208,25 +207,34 @@ public sealed partial class Hud
         _othersValue.Text = shown is { } v ? me.Get(v).ToIntFloor().ToString() : "";
         _othersDot.BgColor = shown is { } c ? StockStyle.Color(c) : UiTheme.TextDim;
         Shortage(_othersValue, shown != null, UiTheme.TextDim, pulse);
-        var lines = new List<string> { "Stocks qui ne se dépensent pas sur cette carte :" };
+    }
+
+    /// <summary>The "Autres stocks" tooltip: each stock with its amount, where it is spent, and what it blocks.</summary>
+    private string OthersTip()
+    {
+        var me = _sim.Players[_player];
+        var lines = new List<string> { "Stocks surtout utiles sur une autre carte :" };
         foreach (var k in _otherStocks)
         {
             string where = string.Join(", ", SpentOn(k));
             lines.Add($"{StockStyle.Title(k)} : {Texts.Count(me.Get(k).ToIntFloor())}" + (where.Length > 0 ? $", sert {where}" : "")
                       + (_blocking.TryGetValue(k, out var why) ? $"\n   Bloque : {why}" : ""));
         }
-        string tip = string.Join("\n", lines);
-        if (tip != _othersBox.TooltipText) SetTip(_othersBox, GetViewport().GuiGetHoveredControl(), () => tip);
+        return string.Join("\n", lines);
     }
 
     /// <summary>Where a stock is spent ("sur Terre", "en orbite", "dans le système"), among the maps of the match.</summary>
     private IEnumerable<string> SpentOn(ResourceKind k) =>
-        _sim.Theatres.Where(t => MapStocks(t.Def.Key, age2: true).Contains(k)).Select(t => t.Def.Key switch
-        {
-            GameContent.OrbitTheatre => "en orbite",
-            GameContent.SolarTheatre => "dans le système",
-            _ => "sur Terre",
-        });
+        _sim.Theatres.Where(t => MapStocks(t.Def.Key, age2: true).Contains(k) || t.Def.Key == GameContent.GroundTheatre && SpentOnEarthToo(k))
+            .Select(t => t.Def.Key switch
+            {
+                GameContent.OrbitTheatre => "en orbite",
+                GameContent.SolarTheatre => "dans le système",
+                _ => "sur Terre",
+            });
+
+    /// <summary>Made on the Earth for the orbit, but also spent there: upgrades of the age 2 buildings, the Station module.</summary>
+    private static bool SpentOnEarthToo(ResourceKind k) => k is ResourceKind.Compute or ResourceKind.OrbitalMass;
 
     /// <summary>
     /// Puts the boxes in the order of the map shown, four to a row: its stocks first (<see cref="MapStocks"/>), then the
@@ -250,7 +258,6 @@ public sealed partial class Hud
         for (int i = 0; i < order.Count; i++) _stockGrid.MoveChild(order[i], i);
         foreach (var c in _stockGrid.GetChildren().OfType<Control>()) c.Visible = shown.Contains(c);
     }
-
 
     // Second build page ----------------------------------------------------------------------------------
 
