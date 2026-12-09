@@ -18,12 +18,20 @@ public sealed partial class GameContent
     public const string StellarForgeKey = "stellar_forge";
     public const string ConstructionSwarmKey = "construction_swarm";
     public const string SwarmSegmentKey = "swarm_segment";
-    /// <summary>The wonder of age 3 (lot 6c); its slots exist from lot 3, and no other building may cover them.</summary>
+    /// <summary>The system's scout (lot E1): cheap, fast and far-sighted, unarmed.</summary>
+    public const string SolarProbeKey = "solar_probe";
+    /// <summary>The wonder of age 3 (lot 6c), anywhere in the capture disk since lot E1.</summary>
     public const string GreatBeamKey = "great_beam";
     /// <summary>The way back to a lost solar system, trained at the Dock (lot 4).</summary>
     public const string SwarmSeedKey = "swarm_seed";
     /// <summary>The way back from the solar system to a lost orbit, trained at the Forge (lot 4).</summary>
     public const string ReturnShuttleKey = "return_shuttle";
+
+    /// <summary>A Segment on the capture disk's inner edge yields this percent of its Flux, on the outer edge <see cref="SegmentFarYieldPercent"/>.</summary>
+    public int SegmentNearYieldPercent { get; init; } = 150;
+    public int SegmentFarYieldPercent { get; init; } = 60;
+    /// <summary>Free tiles between two Segments, whoever owns them (Simulation.Capture.cs).</summary>
+    public int SegmentSpacing { get; init; } = 2;
 
     private static void AddAge3Solar(GameContent c)
     {
@@ -34,20 +42,28 @@ public sealed partial class GameContent
             CarryCapacity = 20, GatherRate = Fix.Ratio(1, 10), TrainTicks = Seconds(15), SightTiles = 9,
         });
 
+        c.Add(new UnitDef
+        {
+            Key = SolarProbeKey, Name = "Sonde solaire", Theatre = SolarTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 20, Flux: 20), Hp = 50,
+            Armor = ArmorClass.Civilian, Speed = TilesPerSecond(800), Radius = Fix.Cents(35), Damage = 0, TrainTicks = Seconds(12), SightTiles = 14,
+        });
+
         c.Add(new BuildingDef
         {
             // The only source of population of the map, like the Dock in orbit; 30 Flux a minute, like the Centre de
             // gouvernement's credit a second, so that a lone Forge always pays its way back (design, section 2.2).
             Key = StellarForgeKey, Name = "Forge stellaire", Theatre = SolarTheatre, Age = 3,
             Cost = new(0, 0, 0, AdvancedMaterials: 300, Flux: 700), Hp = 6000, Size = SolarMapGenerator.ForgeSize, BuildTicks = Seconds(90),
-            PopProvided = 10, FluxPerMinute = 30, Trains = [ConstructionSwarmKey, ReturnShuttleKey],
+            PopProvided = 10, FluxPerMinute = 30, Trains = [ConstructionSwarmKey, SolarProbeKey, ReturnShuttleKey],
             DropOff = [ResourceKind.AdvancedMaterials, ResourceKind.Helium3], SightTiles = 12,
+            Damage = AnchorDamage, Range = Fix.FromInt(AnchorRange), AttackCooldownTicks = AnchorCooldownTicks,
         });
         c.Add(new BuildingDef
         {
-            // Few hit points: the Segments are what raiders go for (design, section 5).
+            // Few hit points: the Segments are what raiders go for (design, section 5). Anywhere in the capture disk, more
+            // Flux nearer the Sun (Simulation.Capture.cs).
             Key = SwarmSegmentKey, Name = "Segment d'essaim", Theatre = SolarTheatre, Age = 3,
-            Cost = new(0, 0, 0, AdvancedMaterials: 150), Hp = 250, Size = SolarMapGenerator.SegmentSiteSize, BuildTicks = Seconds(20),
+            Cost = new(0, 0, 0, AdvancedMaterials: 150), Hp = 250, Size = SolarMapGenerator.SegmentSize, BuildTicks = Seconds(20),
             FluxPerMinute = 60, SightTiles = 5,
         });
 

@@ -32,7 +32,9 @@ public class OrbitFleetTests
     {
         var (sim, orbit) = Orbit();
         var (da, db) = (sim.Content.Units[a], sim.Content.Units[b]);
-        int x = 118, y = OrbitMapGenerator.AxisY - 42;
+        var hub = sim.Theatres[orbit].Hub;
+        var (cx, cy) = SpaceTestUtil.OpenSpot(sim, orbit, 18, hub.X + 70, hub.Y);
+        int x = cx - 5, y = cy - 14;
         var fleetA = Enumerable.Range(0, budget / Price(da)).Select(i => sim.SandboxSpawnUnit(a, 0, At(x + i % 5 * 2, y + i / 5 * 2), orbit)).ToList();
         var fleetB = Enumerable.Range(0, budget / Price(db)).Select(i => sim.SandboxSpawnUnit(b, 1, At(x + i % 5 * 2, y + 22 + i / 5 * 2), orbit)).ToList();
         for (int t = 0; t < 120 * Second && fleetA.Any(u => u.Alive) && fleetB.Any(u => u.Alive); t++)
@@ -108,7 +110,9 @@ public class OrbitFleetTests
     public void A_defence_platform_shoots_ten_tiles_away_and_beats_a_lone_fighter()
     {
         var (sim, orbit) = Orbit();
-        int x = 118, y = OrbitMapGenerator.AxisY - 42;
+        var hub = sim.Theatres[orbit].Hub;
+        var (cx, cy) = SpaceTestUtil.OpenSpot(sim, orbit, 15, hub.X + 70, hub.Y);
+        int x = cx - 1, y = cy - 1;
         var platform = sim.SandboxSpawnBuilding(GameContent.DefensePlatformKey, 0, x, y, orbit)!;
         // A Cargo (unarmed) parked 9 tiles beyond the platform's edge: inside its reach of 10.
         var edge = platform.Position.X + Fix.Ratio(sim.BuildingDef(platform).Size, 2);

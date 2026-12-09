@@ -46,7 +46,7 @@ public sealed partial class GameContent
         {
             Key = GreatBeamKey, Name = "Grand Faisceau", Theatre = SolarTheatre, Age = 3,
             Cost = new(0, 0, 0, Compute: 600, AdvancedMaterials: 1500, Flux: 2000), Hp = 6000,
-            Size = SolarMapGenerator.GreatBeamSiteSize, BuildTicks = Seconds(180), SightTiles = 10,
+            Size = SolarMapGenerator.GreatBeamSize, BuildTicks = Seconds(180), SightTiles = 10,
         });
 
     private static void Upgrade3(GameContent c, string building, string key, string name, EthicsTag tag, string description,

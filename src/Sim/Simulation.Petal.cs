@@ -58,39 +58,21 @@ public sealed partial class Simulation
     public int PetalProgressPercent(int player) => _players[player].PetalTicksDone * 100 / Content.PetalCountdownTicks;
 
     /// <summary>
-    /// Marked slots kept for one seat and one building: the First Petal on L1, the Swarm segments and the Great Beam on
-    /// the capture ring of the solar system (plan-technique-age3.md, section 3.3).
-    /// </summary>
-    private static readonly (SiteKind Kind, string Building)[] SeatedSites =
-    [
-        (SiteKind.LagrangePetal, GameContent.PetalKey),
-        (SiteKind.SwarmSegment, GameContent.SwarmSegmentKey),
-        (SiteKind.GreatBeam, GameContent.GreatBeamKey),
-    ];
-
-    /// <summary>
-    /// The marked slots are kept for what the design puts there: a building with a seated slot goes only exactly on one
-    /// of its player's slots, and no other building covers any slot but the geostationary ones (so nobody walls in the
-    /// slot of another). The geostationary slots of the orbit are not reserved.
+    /// The marked slots are kept for what the design puts there: the First Petal goes only exactly on its player's L1
+    /// slot, and no other building covers any slot but the geostationary ones (so nobody walls in the slot of another).
+    /// The geostationary slots of the orbit are not reserved.
     /// </summary>
     private static bool SiteAllows(int player, Theatre t, BuildingDef def, int tileX, int tileY)
     {
-        if (SeatedKind(def.Key) is { } kind)
+        if (def.Key == GameContent.PetalKey)
         {
             foreach (var s in t.Sites)
-                if (s.Kind == kind && s.Seat == player && s.TileX == tileX && s.TileY == tileY) return true;
+                if (s.Kind == SiteKind.LagrangePetal && s.Seat == player && s.TileX == tileX && s.TileY == tileY) return true;
             return false;
         }
         foreach (var s in t.Sites)
             if (s.Kind != SiteKind.Geostationary && new TileRect(s.TileX, s.TileY, s.Size, s.Size).Overlaps(tileX, tileY, def.Size)) return false;
         return true;
-    }
-
-    private static SiteKind? SeatedKind(string building)
-    {
-        foreach (var (kind, key) in SeatedSites)
-            if (key == building) return kind;
-        return null;
     }
 
     /// <summary>A Petal site went up: every player hears of it, as the design wants the passage to type II seen by all.</summary>

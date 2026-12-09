@@ -27,7 +27,7 @@ public sealed partial class Simulation
                 var income = Fix.Ratio(def.CreditsPerSecond, TicksPerSecond) * player.EconomyIn(b.Theatre).EnergyRatio;
                 player.Credits += def.IsHeadquarters ? income : player.Scale(Stat.BusinessIncome, income);
             }
-            if (def.FluxPerMinute > 0 && Tick % TicksPerSecond == 0) player.Flux += FluxPerSecond(player, def);
+            if (def.FluxPerMinute > 0 && Tick % TicksPerSecond == 0) player.Flux += FluxPerSecond(b);
 
             if (b.ProductionQueue.Count > 0 && !player.Rioting) UpdateProduction(b, player);
             if (b.ResearchQueue.Count > 0) UpdateResearch(b, player);
@@ -81,8 +81,9 @@ public sealed partial class Simulation
     /// add up exactly (a twentieth of 0.5 is not a whole number of fixed-point steps): five minutes of a lone Forge buy
     /// the 150 Flux of a Navette, not 149.96.
     /// </summary>
-    public static Fix FluxPerSecond(PlayerState player, BuildingDef def) =>
-        Fix.Ratio(def.FluxPerMinute * player.Percent(Stat.FluxYield), 100 * 60);
+    /// <param name="sitePercent">The building's yield where it stands (<see cref="SegmentYieldPercent"/>), 100 by default.</param>
+    public static Fix FluxPerSecond(PlayerState player, BuildingDef def, int sitePercent = 100) =>
+        Fix.Ratio((long)def.FluxPerMinute * player.Percent(Stat.FluxYield) * sitePercent, 100 * 100 * 60);
 
     /// <summary>Combat units also follow the military production upgrades; workers do not.</summary>
     private static int MilitaryPercent(PlayerState player, UnitDef unit) =>

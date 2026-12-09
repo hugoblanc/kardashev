@@ -255,13 +255,7 @@ public class BotSolarTests(ITestOutputHelper output)
     }
 
     /// <summary>Complete Segments on the player's free slots until <paramref name="count"/> stand.</summary>
-    private static void RaiseSegments(Simulation sim, int player, int count)
-    {
-        int solar = Solar(sim), def = sim.Content.Buildings.IndexOf(GameContent.SwarmSegmentKey);
-        foreach (var s in sim.Theatres[solar].Sites.Where(s => s.Kind == SiteKind.SwarmSegment && s.Seat == player))
-            if (sim.StandingSegments(player) < count && sim.CanPlaceBuilding(solar, def, s.TileX, s.TileY))
-                sim.SpawnBuilding(def, player, s.TileX, s.TileY, complete: true, solar);
-    }
+    private static void RaiseSegments(Simulation sim, int player, int count) => sim.RaiseSegments(player, count);
 
     /// <summary>
     /// An enemy Great Beam counting down wins the match in 5 minutes: the bot's fleet leaves everything for it, even two
@@ -275,7 +269,7 @@ public class BotSolarTests(ITestOutputHelper output)
         var sim = SystemStart();
         int solar = Solar(sim);
         RaiseSegments(sim, 1, 20);
-        var site = sim.GreatBeamSite(1)!.Value;
+        var site = sim.CaptureSpot(1, GameContent.GreatBeamKey);
         var beam = sim.SpawnBuilding(sim.Content.Buildings.IndexOf(GameContent.GreatBeamKey), 1, site.TileX, site.TileY, complete: true, solar);
         sim.Step([]);
         Assert.True(sim.Players[1].GreatBeamActive);

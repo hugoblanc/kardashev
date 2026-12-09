@@ -3,6 +3,7 @@ using System.Linq;
 using Kardashev.Sim.Commands;
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
+using Kardashev.Sim.Math;
 using Kardashev.Sim.Scenarios;
 using Kardashev.Sim.World;
 using static Kardashev.Sim.Tests.SystemsTestUtil;
@@ -27,14 +28,18 @@ public class PetalTests
     // L1 slots -----------------------------------------------------------------------------------------
 
     [Fact]
-    public void Each_player_has_its_petal_slot_at_l1_at_equal_distance_of_both_docks()
+    public void Each_player_has_its_petal_slot_at_l1_between_the_globe_and_a_moon()
     {
         var sim = Orbit();
+        var theatre = sim.Theatres[OrbitIndex(sim)];
         var a = sim.PetalSite(0)!.Value;
         var b = sim.PetalSite(1)!.Value;
-        Assert.Equal(a.TileX, b.TileX);
-        Assert.Equal(OrbitMapGenerator.MirrorY(a.TileY, a.Size), b.TileY);
-        Assert.InRange(a.TileX, OrbitMapGenerator.EarthX + OrbitMapGenerator.GeostationaryRadius, OrbitMapGenerator.MoonX - OrbitMapGenerator.MoonRadius);
+        int side = theatre.Map.Width;
+        // The duel's second seat is the first one turned half a turn, tile for tile.
+        Assert.Equal((side - a.TileX - a.Size, side - a.TileY - a.Size), (b.TileX, b.TileY));
+        var hub = FixVec2.FromInts(theatre.Hub.X, theatre.Hub.Y);
+        var centre = new FixVec2(Fix.FromInt(a.TileX) + Fix.Ratio(a.Size, 2), Fix.FromInt(a.TileY) + Fix.Ratio(a.Size, 2));
+        Assert.True(FixVec2.Distance(centre, hub) > Fix.FromInt(OrbitMapGenerator.GeostationaryRadius), "beyond the geostationary ring");
         Assert.Null(Simulation.Create(new MatchSetup { Seed = 7 }).PetalSite(0));
     }
 
@@ -48,14 +53,15 @@ public class PetalTests
         Assert.True(sim.CanBuildAt(0, orbit, petal, mine.TileX, mine.TileY));
         Assert.False(sim.CanBuildAt(0, orbit, petal, mine.TileX + 1, mine.TileY));
         Assert.False(sim.CanBuildAt(0, orbit, petal, theirs.TileX, theirs.TileY));
-        Assert.False(sim.CanBuildAt(0, orbit, petal, 120, 40));
+        var (ox, oy) = SpaceTestUtil.OpenSpot(sim, orbit, 4, mine.TileX + 20, mine.TileY);
+        Assert.False(sim.CanBuildAt(0, orbit, petal, ox, oy));
 
         // A Dock may not wall in a slot, neither a Petal slot nor the centre kept for the Sunshade.
         int dock = sim.Content.Buildings.IndexOf(GameContent.OrbitalDockKey);
-        var centre = sim.Theatres[orbit].Sites.Single(s => s.Kind == SiteKind.LagrangeCentre);
+        var centre = sim.Theatres[orbit].Sites.First(s => s.Kind == SiteKind.LagrangeCentre);
         Assert.False(sim.CanBuildAt(0, orbit, dock, theirs.TileX - 1, theirs.TileY - 1));
         Assert.False(sim.CanBuildAt(0, orbit, dock, centre.TileX, centre.TileY));
-        Assert.True(sim.CanBuildAt(0, orbit, dock, 120, 40));
+        Assert.True(sim.CanBuildAt(0, orbit, dock, ox - 2, oy - 2));
     }
 
     [Fact]

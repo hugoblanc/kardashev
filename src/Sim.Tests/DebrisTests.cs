@@ -23,6 +23,13 @@ public class DebrisTests
         return (sim, sim.SandboxAddOrbit(cargos: 0));
     }
 
+    /// <summary>The middle of a stretch of open space of the orbit, 33 tiles across, out of every zone and site: the fights below take place around it.</summary>
+    private static (int X, int Y) Open(Simulation sim, int orbit)
+    {
+        var hub = sim.Theatres[orbit].Hub;
+        return SpaceTestUtil.OpenSpot(sim, orbit, 16, hub.X + 70, hub.Y);
+    }
+
     /// <summary>A one-hit-point enemy frigate at (x, y), shot down by a fighter of player 0 placed beside it.</summary>
     private static Entity ShootDownFrigate(Simulation sim, int orbit, int x, int y)
     {
@@ -37,7 +44,8 @@ public class DebrisTests
     public void A_ship_destroyed_in_orbit_leaves_a_field_where_it_died_which_fades_away()
     {
         var (sim, orbit) = Orbit();
-        var frigate = ShootDownFrigate(sim, orbit, 120, 40);
+        var o = Open(sim, orbit);
+        var frigate = ShootDownFrigate(sim, orbit, o.X, o.Y);
         var where = frigate.Position;
         sim.Run(2 * Second);
         Assert.False(frigate.Alive);
@@ -61,13 +69,14 @@ public class DebrisTests
     public void A_field_wears_down_the_units_inside_but_not_the_buildings_and_its_losses_leave_no_new_field()
     {
         var (sim, orbit) = Orbit();
-        ShootDownFrigate(sim, orbit, 120, 40);
+        var o = Open(sim, orbit);
+        ShootDownFrigate(sim, orbit, o.X, o.Y);
         sim.Run(2 * Second);
         var field = Assert.Single(sim.Debris);
 
         var parked = sim.SandboxSpawnUnit(GameContent.FrigateKey, 0, field.Position, orbit);
-        var platform = sim.SandboxSpawnBuilding(GameContent.DefensePlatformKey, 0, 119, 39, orbit);
-        var outside = sim.SandboxSpawnUnit(GameContent.FrigateKey, 0, At(120, 50), orbit);
+        var platform = sim.SandboxSpawnBuilding(GameContent.DefensePlatformKey, 0, o.X - 1, o.Y - 1, orbit);
+        var outside = sim.SandboxSpawnUnit(GameContent.FrigateKey, 0, At(o.X, o.Y + 10), orbit);
         var doomed = sim.SandboxSpawnUnit(GameContent.FighterKey, 0, field.Position, orbit);
         doomed.Hp = 1;
         int hp = parked.Hp;
@@ -86,9 +95,10 @@ public class DebrisTests
     public void A_destroyed_orbital_building_leaves_the_heaviest_field()
     {
         var (sim, orbit) = Orbit();
-        var platform = sim.SandboxSpawnBuilding(GameContent.DefensePlatformKey, 1, 118, 40, orbit)!;
+        var o = Open(sim, orbit);
+        var platform = sim.SandboxSpawnBuilding(GameContent.DefensePlatformKey, 1, o.X - 2, o.Y, orbit)!;
         platform.Hp = 1;
-        var torpedo = sim.SandboxSpawnUnit(GameContent.TorpedoKey, 0, At(124, 41), orbit);
+        var torpedo = sim.SandboxSpawnUnit(GameContent.TorpedoKey, 0, At(o.X + 4, o.Y + 1), orbit);
         sim.Run(5 * Second, Command.Interact(0, [torpedo.Id], platform.Id));
         Assert.False(platform.Alive);
         var field = Assert.Single(sim.Debris);
@@ -100,7 +110,8 @@ public class DebrisTests
     public void Shielded_and_immobile_units_are_spared_by_debris()
     {
         var (sim, orbit) = Orbit();
-        ShootDownFrigate(sim, orbit, 120, 40);
+        var o = Open(sim, orbit);
+        ShootDownFrigate(sim, orbit, o.X, o.Y);
         sim.Run(2 * Second);
         var field = Assert.Single(sim.Debris);
         var shielded = sim.SandboxSpawnUnit(GameContent.FrigateKey, 0, field.Position, orbit);
@@ -118,9 +129,11 @@ public class DebrisTests
     public void Losses_in_the_low_orbit_leave_denser_fields_that_last_longer()
     {
         var (sim, orbit) = Orbit();
-        int x = OrbitMapGenerator.EarthX + OrbitMapGenerator.LowOrbitRadius, y = OrbitMapGenerator.AxisY;
+        var hub = sim.Theatres[orbit].Hub;
+        int x = hub.X + OrbitMapGenerator.LowOrbitRadius, y = hub.Y;
         Assert.True(sim.InDenseDebrisZone(orbit, At(x, y)));
-        Assert.False(sim.InDenseDebrisZone(orbit, At(120, 40)));
+        var far = sim.Theatres[orbit].StartZones[0];
+        Assert.False(sim.InDenseDebrisZone(orbit, At(far.AnchorX, far.AnchorY)));
         ShootDownFrigate(sim, orbit, x, y);
         sim.Run(2 * Second);
         var field = Assert.Single(sim.Debris);
@@ -132,9 +145,10 @@ public class DebrisTests
     public void Losses_in_the_same_spot_pile_into_one_field_up_to_its_limit()
     {
         var (sim, orbit) = Orbit();
+        var o = Open(sim, orbit);
         for (int i = 0; i < 6; i++)
         {
-            ShootDownFrigate(sim, orbit, 120, 40);
+            ShootDownFrigate(sim, orbit, o.X, o.Y);
             sim.Run(2 * Second);
         }
         var field = Assert.Single(sim.Debris);
@@ -145,10 +159,11 @@ public class DebrisTests
     public void The_debris_counter_stops_at_its_maximum_however_many_ships_are_lost()
     {
         var (sim, orbit) = Orbit();
+        var o = Open(sim, orbit);
         var frigates = new List<Entity>();
         for (int i = 0; i < 4; i++)
             for (int j = 0; j < 4; j++)
-                frigates.Add(ShootDownFrigate(sim, orbit, 100 + 8 * i, 20 + 8 * j));
+                frigates.Add(ShootDownFrigate(sim, orbit, o.X - 12 + 8 * i, o.Y - 12 + 8 * j));
         sim.Run(3 * Second);
         Assert.All(frigates, f => Assert.False(f.Alive));
 
@@ -176,8 +191,9 @@ public class DebrisTests
         ulong Play()
         {
             var (sim, orbit) = Orbit();
-            for (int i = 0; i < 3; i++) ShootDownFrigate(sim, orbit, 110 + 6 * i, 40);
-            var victim = sim.SandboxSpawnUnit(GameContent.CargoKey, 1, At(110, 40), orbit);
+            var o = Open(sim, orbit);
+            for (int i = 0; i < 3; i++) ShootDownFrigate(sim, orbit, o.X - 10 + 6 * i, o.Y);
+            var victim = sim.SandboxSpawnUnit(GameContent.CargoKey, 1, At(o.X - 10, o.Y), orbit);
             sim.Run(30 * Second);
             Assert.NotEmpty(sim.Debris);
             Assert.True(victim.Hp < sim.UnitDef(victim).Hp);

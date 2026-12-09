@@ -63,7 +63,10 @@ internal sealed partial class OrbitModule
         Fortify(c, p);
         BuildFleet(c, p, pursuit);
         Steer(c, p, pursuit);
+        _scout.Think(c, _orbit, Home(), _cargos.Count, OrbitPopFree(c));
     }
+
+    private readonly Scout _scout = new(GameContent.OrbitalProbeKey);
 
     private void Refresh(BotContext c)
     {

@@ -10,7 +10,7 @@ namespace Kardashev.Bots.Skirmish;
 
 /// <summary>
 /// The solar system (plan-technique-age3.md, lot 7b), on the model of <see cref="OrbitModule"/>: Essaims that mine the belt
-/// and the planets, Segments on the bot's own slots of the capture ring, Substrats de calcul and a Station d'écopage, more
+/// and the planets, Segments in the capture disk around the Sun, Substrats de calcul and a Station d'écopage, more
 /// Forges for population, a fleet that guards the ring and strikes enemy Forges (<c>SolarModule.Fleet.cs</c>), the Great
 /// Beam (<see cref="GreatBeamModule"/>), and the ways back: a Swarm seed from a Dock when the system is lost, a Return
 /// shuttle from a Forge when the orbit is. It keeps its own lists of the system, so every order it gives names
@@ -62,7 +62,7 @@ internal sealed partial class SolarModule
         StaffSites(c);
         RaiseSegments(c, p);
         // Right after the 20th Segment, before the system spends on anything else.
-        _beam.Think(c, this);
+        _beam.Think(c, this, Home());
         Expand(c, p);
         BuildSubstrate(c, p);
         BuildStation(c, p);
@@ -71,7 +71,10 @@ internal sealed partial class SolarModule
         BuildFleet(c, p, pursuit);
         Upgrade(c, p);
         Steer(c, p, pursuit);
+        _scout.Think(c, _solar, Home(), _swarms.Count, PopFree(c));
     }
+
+    private readonly Scout _scout = new(GameContent.SolarProbeKey);
 
     private void Refresh(BotContext c)
     {
@@ -337,8 +340,8 @@ internal sealed partial class SolarModule
     }
 
     /// <summary>
-    /// Segments on the bot's own slots of the capture ring (the simulation lets no one else build there), the nearest to
-    /// its Forge first, a few sites at a time, up to the level's count.
+    /// Segments in the capture disk (lot E1), on the best free spot of the bot's side of the Sun (<see cref="CaptureSpot"/>),
+    /// a few sites at a time, up to the level's count.
     /// </summary>
     private void RaiseSegments(BotContext c, SolarProfile p)
     {
@@ -347,26 +350,46 @@ internal sealed partial class SolarModule
         if (segments >= p.Segments || rising >= p.SegmentSites || Home() is not { } home) return;
         var cost = c.Sim.BuildingCost(c.Player, def);
         if (!Affordable(c, cost)) { c.Reserve(cost); return; }
-        var site = NearestFreeSite(c, SiteKind.SwarmSegment, def, home.Position);
-        if (site == null || FreeSwarm(c, FixVec2.TileCenter(site.Value.TileX, site.Value.TileY)) is not { } builder) return;
-        c.Issue(Command.Build(c.Player, [builder.Id], def.Index, site.Value.TileX, site.Value.TileY));
+        if (CaptureSpot(c, def, home.Position) is not { } spot || FreeSwarm(c, FixVec2.TileCenter(spot.X, spot.Y)) is not { } builder) return;
+        c.Issue(Command.Build(c.Player, [builder.Id], def.Index, spot.X, spot.Y));
         c.Reserve(cost);
     }
 
-    /// <summary>The bot's own marked slot of that kind nearest to <paramref name="from"/>, free and out of danger; null when none.</summary>
-    public TheatreSite? NearestFreeSite(BotContext c, SiteKind kind, BuildingDef def, FixVec2 from)
+    /// <summary>
+    /// The free spot of the capture disk for this building that yields the most, the nearest the Sun, on the bot's side of
+    /// it (within a quarter turn of the direction of <paramref name="home"/>), the nearest that direction first, out of
+    /// danger; null when none. It reads the disk from the map like any spot, not from a list of slots.
+    /// </summary>
+    public (int X, int Y)? CaptureSpot(BotContext c, BuildingDef def, FixVec2 home)
     {
-        TheatreSite? best = null;
-        long bestD = long.MaxValue;
-        foreach (var s in c.Sim.Theatres[_solar].Sites)
+        var t = c.Sim.Theatres[_solar];
+        if (t.Solar is not { } disk) return null;
+        double hx = t.Hub.X, hy = t.Hub.Y, half = def.Size / 2.0;
+        double facing = System.Math.Atan2(home.Y.ToDoubleForDisplay() - hy, home.X.ToDoubleForDisplay() - hx);
+        for (int r = disk.CaptureInner + 1; r < disk.CaptureOuter; r++)
         {
-            if (s.Kind != kind || s.Seat != c.Player || !c.Sim.CanBuildAt(c.Player, _solar, def.Index, s.TileX, s.TileY)) continue;
-            var at = FixVec2.TileCenter(s.TileX, s.TileY);
-            if (Dangerous(at)) continue;
-            long d = BotContext.Dist2(at, from);
-            if (d < bestD) { bestD = d; best = s; }
+            (int X, int Y)? best = null;
+            double bestTurn = double.MaxValue;
+            int steps = (int)(System.Math.PI * r);
+            for (int i = -steps / 2; i <= steps / 2; i++)
+            {
+                double turn = System.Math.PI * i / steps, a = facing + turn;
+                int x = (int)System.Math.Round(hx + r * System.Math.Cos(a) - half), y = (int)System.Math.Round(hy + r * System.Math.Sin(a) - half);
+                if (System.Math.Abs(turn) >= bestTurn || !c.Sim.CanBuildAt(c.Player, _solar, def.Index, x, y)) continue;
+                if (Dangerous(FixVec2.TileCenter(x, y))) continue;
+                best = (x, y);
+                bestTurn = System.Math.Abs(turn);
+            }
+            if (best != null) return best;
         }
-        return best;
+        return null;
+    }
+
+    /// <summary>The Sun's centre, the middle of the capture disk.</summary>
+    private FixVec2 Sun(BotContext c)
+    {
+        var hub = c.Sim.Theatres[_solar].Hub;
+        return FixVec2.FromInts(hub.X, hub.Y);
     }
 
     /// <summary>One more Forge when the population runs short, between the home Forge and the nearest deposit: a closer drop-off too.</summary>

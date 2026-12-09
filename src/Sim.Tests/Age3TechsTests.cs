@@ -27,10 +27,14 @@ public class Age3TechsTests
     private static Entity Forge(Simulation sim, int player) =>
         sim.Entities.Single(e => e.Alive && e.Owner == player && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.StellarForgeKey);
 
-    private static void RaiseSegments(Simulation sim, int solar, int player, int count)
+    private static void RaiseSegments(Simulation sim, int solar, int player, int count) => sim.RaiseSegments(player, sim.StandingSegments(player) + count);
+
+    /// <summary>The Flux a minute of the player's Segments before any modifier: 60 each, times the yield of its place in the capture disk.</summary>
+    private static double SegmentsMinute(Simulation sim, int player)
     {
-        foreach (var s in sim.Theatres[solar].Sites.Where(s => s.Kind == SiteKind.SwarmSegment && s.Seat == player).Take(count))
-            sim.SandboxSpawnBuilding(GameContent.SwarmSegmentKey, player, s.TileX, s.TileY, solar);
+        int solar = sim.TheatreIndex(GameContent.SolarTheatre);
+        return sim.Entities.Where(e => e.Alive && e.Owner == player && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.SwarmSegmentKey)
+            .Sum(e => 60.0 * sim.SegmentYieldPercent(solar, sim.BuildingDef(e), e.TileX, e.TileY) / 100);
     }
 
     // Segments ---------------------------------------------------------------------------------------------
@@ -48,9 +52,9 @@ public class Age3TechsTests
 
         sim.GrantTech(0, GameContent.LightCurtainKey);
         sim.Run(Minutes(1));
-        // One Segment: 60 a minute; the curtain's owner +40 %, the other -10 %.
-        Assert.InRange(sim.Players[0].Flux.ToDoubleForDisplay(), 83.9, 84.1);
-        Assert.InRange(sim.Players[1].Flux.ToDoubleForDisplay(), 53.9, 54.1);
+        // One Segment: 60 a minute times the yield of its place; the curtain's owner +40 %, the other -10 %.
+        Assert.InRange(sim.Players[0].Flux.ToDoubleForDisplay(), SegmentsMinute(sim, 0) * 1.4 - 0.1, SegmentsMinute(sim, 0) * 1.4 + 0.1);
+        Assert.InRange(sim.Players[1].Flux.ToDoubleForDisplay(), SegmentsMinute(sim, 1) * 0.9 - 0.1, SegmentsMinute(sim, 1) * 0.9 + 0.1);
         Assert.Equal(-10, sim.LightShade(1));
         Assert.Equal(0, sim.LightShade(0));
 
@@ -116,7 +120,7 @@ public class Age3TechsTests
         sim.Players[0].Flux = Fix.Zero;
         sim.GrantTech(0, "segment_mirrors");
         sim.Run(Minutes(1));
-        Assert.InRange(sim.Players[0].Flux.ToDoubleForDisplay(), 71.9, 72.1);
+        Assert.InRange(sim.Players[0].Flux.ToDoubleForDisplay(), SegmentsMinute(sim, 0) * 1.2 - 0.1, SegmentsMinute(sim, 0) * 1.2 + 0.1);
     }
 
     // Forge, Station, Substrat ------------------------------------------------------------------------------

@@ -3,14 +3,13 @@ using Kardashev.Sim.Commands;
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 using Kardashev.Sim.Math;
-using Kardashev.Sim.World;
 
 namespace Kardashev.Bots.Skirmish;
 
 /// <summary>
 /// The Great Beam (design-age3-stellaire.md, section 6.2), the wonder of age 3, on the model of <see cref="PetalModule"/>:
-/// laid on the bot's own slot as soon as the simulation allows it (<see cref="Kardashev.Sim.Simulation.GreatBeamBlocker"/>:
-/// 20 Segments standing, the system held, the slot free), its price (Arche or Conquest way, <see cref="Kardashev.Sim.Simulation.BuildingCost"/>)
+/// laid on the best free spot of the capture disk on the bot's side (<see cref="SolarModule.CaptureSpot"/>) as soon as the
+/// simulation allows it (<see cref="Kardashev.Sim.Simulation.GreatBeamBlocker"/>: 20 Segments standing, the system held), its price (Arche or Conquest way, <see cref="Kardashev.Sim.Simulation.BuildingCost"/>)
 /// saved for from then on before the orbit and the rest of the system (not the Earth's construction, which thinks
 /// first); and an enemy one, rising or counting down, is the first target of the fleet.
 /// </summary>
@@ -25,13 +24,14 @@ internal sealed class GreatBeamModule
     }
 
     /// <summary>Lays the Grand Faisceau once its price, kept aside since <see cref="SolarModule.SaveForSolar"/>, is in stock.</summary>
-    public void Think(BotContext c, SolarModule solar)
+    public void Think(BotContext c, SolarModule solar, Entity? home)
     {
-        if (Wanted(c) is not { } def || c.Sim.GreatBeamSite(c.Player) is not { } site) return;
+        if (Wanted(c) is not { } def || home is null) return;
         if (!c.Me.CanAfford(c.Sim.BuildingCost(c.Player, def))) return;
-        if (solar.FreeSwarm(c, FixVec2.TileCenter(site.TileX, site.TileY)) is not { } builder) return;
+        if (solar.CaptureSpot(c, def, home.Position) is not { } spot) return;
+        if (solar.FreeSwarm(c, FixVec2.TileCenter(spot.X, spot.Y)) is not { } builder) return;
         // Its site is then staffed like any other of the system (SolarModule.StaffSites).
-        c.Issue(Command.Build(c.Player, [builder.Id], def.Index, site.TileX, site.TileY));
+        c.Issue(Command.Build(c.Player, [builder.Id], def.Index, spot.X, spot.Y));
     }
 
     /// <summary>An enemy Great Beam among these enemy buildings of the system, counting down first, then rising; null when none.</summary>

@@ -1,7 +1,6 @@
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 using Kardashev.Sim.Math;
-using Kardashev.Sim.World;
 
 namespace Kardashev.Sim;
 
@@ -10,8 +9,8 @@ public enum GreatBeamPath : byte { Arche, Conquest }
 
 /// <summary>
 /// The Grand Faisceau (design-age3-stellaire.md, section 6.2; plan-technique-age3.md, lot 6c), the wonder of age 3, on
-/// the model of the First Petal (Simulation.Petal.cs). Construction swarms raise it on the player's own slot of the
-/// capture ring, once 20 of its Segments stand. Its site warns every player; once complete it counts down for 5 minutes,
+/// the model of the First Petal (Simulation.Petal.cs). Construction swarms raise it anywhere in the capture disk around
+/// the Sun (Simulation.Capture.cs, lot E1), once 20 of its Segments stand. Its site warns every player; once complete it counts down for 5 minutes,
 /// seen by all, and wins the match at the end. Destroying it cancels everything.
 /// The countdown only runs while the player holds every map its age opened (the Earth, the orbit and the system): an
 /// opponent stops it from the Earth or the orbit without entering the system, and it resumes where it was when the
@@ -20,16 +19,6 @@ public enum GreatBeamPath : byte { Arche, Conquest }
 /// </summary>
 public sealed partial class Simulation
 {
-    /// <summary>The slot of this player on the capture ring where its Grand Faisceau must stand; null without a system.</summary>
-    public TheatreSite? GreatBeamSite(int player)
-    {
-        int solar = TheatreIndex(GameContent.SolarTheatre);
-        if (solar < 0) return null;
-        foreach (var s in _theatres[solar].Sites)
-            if (s.Kind == SiteKind.GreatBeam && s.Seat == player) return s;
-        return null;
-    }
-
     /// <summary>Complete Swarm segments of the player: 1 % of the Sun captured each.</summary>
     public int StandingSegments(int player)
     {
@@ -60,13 +49,11 @@ public sealed partial class Simulation
     {
         var p = _players[player];
         int solar = TheatreIndex(GameContent.SolarTheatre);
-        if (solar < 0 || GreatBeamSite(player) is not { } site) return "Pas de système solaire dans cette partie";
+        if (solar < 0) return "Pas de système solaire dans cette partie";
         if (p.Age < 3) return "Premier Pétale achevé requis";
         if (!p.InTheatre(solar)) return "Il faut tenir le système solaire";
         if (FindGreatBeam(player) is { } beam) return beam.IsComplete ? "Grand Faisceau déjà achevé" : "Grand Faisceau déjà en chantier";
-        if (GreatBeamRequirement(player) is { } why) return why;
-        if (!_theatres[solar].Map.CanPlace(site.TileX, site.TileY, site.Size)) return "Votre emplacement du Grand Faisceau est occupé";
-        return null;
+        return GreatBeamRequirement(player);
     }
 
     /// <summary>The player's Grand Faisceau, complete or not, or null.</summary>
@@ -127,8 +114,8 @@ public sealed partial class Simulation
 
     private void StartGreatBeamCountdown(PlayerState p)
     {
-        // A free slot holds no Grand Faisceau: no need to scan every entity each tick.
-        if (GreatBeamSite(p.Index) is not { } site || _theatres[TheatreIndex(GameContent.SolarTheatre)].Map.CanPlace(site.TileX, site.TileY, site.Size)) return;
+        // Once a second is enough to notice a Grand Faisceau completed: no need to scan every entity each tick.
+        if (Tick % TicksPerSecond != 0) return;
         var beam = FindGreatBeam(p.Index);
         if (beam == null || !beam.IsComplete) return;
         p.GreatBeamId = beam.Id;

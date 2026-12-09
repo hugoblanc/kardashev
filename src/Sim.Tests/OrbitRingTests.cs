@@ -11,13 +11,15 @@ using static Kardashev.Sim.Tests.SystemsTestUtil;
 namespace Kardashev.Sim.Tests;
 
 /// <summary>
-/// The orbit from three players on (finitions de l'âge 2): a ring around the globe, one Dock and one Petal slot per
-/// player, symmetric by rotation; and the opening, the returns and the Petal in matches of three, four and 2v2.
+/// The orbit generated from the match's seed (lot E1): one Dock and one Petal slot per player, the same kit for every
+/// seat turned around the globe, seats by team; a map that changes with the seed and grows with the Earth's size; and
+/// the opening, the returns and the Petal in matches of three, four and 2v2.
 /// </summary>
 public class OrbitRingTests
 {
     public static TheoryData<int[]> Seatings => new()
     {
+        new[] { 0, 1 },
         new[] { 0, 1, 2 },
         new[] { 0, 1, 2, 3 },
         new[] { 0, 1, 0, 1 },
@@ -28,63 +30,141 @@ public class OrbitRingTests
     };
 
     private static FixVec2 Centre(int x, int y, int size) => new(Fix.FromInt(x) + Fix.Ratio(size, 2), Fix.FromInt(y) + Fix.Ratio(size, 2));
-    private static readonly FixVec2 Globe = new(Fix.FromInt(OrbitMapGenerator.RingCentre), Fix.FromInt(OrbitMapGenerator.RingCentre));
+    private static FixVec2 Globe(TheatreLayout layout) => FixVec2.FromInts(layout.Hub.X, layout.Hub.Y);
+
+    public static TheatreLayout Generate(int[] teams, ulong seed = 1, int? size = null) =>
+        OrbitMapGenerator.Generate(teams, seed, size ?? MapSizes.MinFor(teams.Length));
 
     [Theory]
     [MemberData(nameof(Seatings))]
     public void Every_player_gets_a_dock_and_a_petal_slot_at_the_same_distances(int[] teams)
     {
-        var layout = OrbitMapGenerator.Generate(teams);
+        foreach (ulong seed in new ulong[] { 1, 2, 3 })
+        {
+            var layout = Generate(teams, seed);
+            var map = layout.Map;
+            int n = teams.Length;
+            Assert.Equal(n, layout.StartZones.Count);
+            Assert.Equal(Enumerable.Range(0, n), layout.Sites.Where(s => s.Kind == SiteKind.LagrangePetal).Select(s => s.Seat).Order());
+            Assert.Equal(n, layout.Sites.Count(s => s.Kind == SiteKind.LagrangeCentre));
+            Assert.Equal(4 * n, layout.Sites.Count(s => s.Kind == SiteKind.Geostationary));
+            Assert.Equal((map.Width / 2, map.Height / 2), layout.Hub);
+            Assert.Equal(Terrain.Rock, map.GetTerrain(layout.Hub.X, layout.Hub.Y));
+            Assert.Equal(0, layout.Nodes.Count % n);
+
+            // Free tiles everywhere they are needed, nothing on top of anything else.
+            Assert.All(layout.Sites, s => Assert.True(map.CanPlace(s.TileX, s.TileY, s.Size), $"{s.Kind} at {s.TileX},{s.TileY}"));
+            Assert.All(layout.Nodes, n => Assert.Equal(Terrain.Grass, map.GetTerrain(n.X, n.Y)));
+            Assert.Equal(layout.Nodes.Count, layout.Nodes.Select(n => (n.X, n.Y)).Distinct().Count());
+            for (int i = 0; i < layout.Sites.Count; i++)
+                for (int j = i + 1; j < layout.Sites.Count; j++)
+                {
+                    var (a, b) = (layout.Sites[i], layout.Sites[j]);
+                    Assert.False(new TileRect(a.TileX, a.TileY, a.Size, a.Size).Overlaps(b.TileX, b.TileY, b.Size), $"{a} overlaps {b}");
+                }
+            Assert.All(layout.Sites, s => Assert.DoesNotContain(layout.StartZones, z => z.Area.Overlaps(s.TileX, s.TileY, s.Size)));
+            for (int i = 0; i < n; i++)
+                for (int j = i + 1; j < n; j++)
+                {
+                    var b = layout.StartZones[j].Area;
+                    Assert.False(layout.StartZones[i].Area.Overlaps(b.X, b.Y, b.Width), $"zones {i} and {j} overlap");
+                }
+            Assert.All(layout.StartZones, z => Assert.True(map.CanPlace(z.AnchorX - 1, z.AnchorY - 1, OrbitMapGenerator.DockSize + 2)));
+
+            // Every Dock as far from the globe, every Petal as far from its own Dock, to a tile or two.
+            var dockRadii = layout.StartZones.Select(z => FixVec2.Distance(Centre(z.AnchorX, z.AnchorY, OrbitMapGenerator.DockSize), Globe(layout))).ToList();
+            Assert.True(dockRadii.Max() - dockRadii.Min() <= Fix.One, string.Join(", ", dockRadii));
+            var toPetal = Enumerable.Range(0, n).Select(p => DockToPetal(layout, p)).ToList();
+            Assert.True(toPetal.Max() - toPetal.Min() <= Fix.FromInt(2), string.Join(", ", toPetal));
+        }
+    }
+
+    /// <summary>
+    /// Decision 79: every player arrives on its own zone, far from the others. Two Docks stand at least a fifth of the
+    /// map's side apart, and every Dock and resource lies on one piece of open space.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Seatings))]
+    public void Every_dock_arrives_far_from_the_others_on_one_piece_of_open_space(int[] teams)
+    {
+        var layout = Generate(teams, seed: 5);
+        var docks = layout.StartZones.Select(z => Centre(z.AnchorX, z.AnchorY, OrbitMapGenerator.DockSize)).ToList();
+        for (int i = 0; i < docks.Count; i++)
+            for (int j = i + 1; j < docks.Count; j++)
+                Assert.True(FixVec2.Distance(docks[i], docks[j]) > Fix.FromInt(layout.Map.Width / 5), $"docks {i} and {j}: {FixVec2.Distance(docks[i], docks[j])}");
+        var reached = Flood(layout.Map, layout.StartZones[0].AnchorX - 1, layout.StartZones[0].AnchorY);
+        Assert.All(layout.StartZones, z => Assert.Contains((z.AnchorX - 1, z.AnchorY), reached));
+        Assert.All(layout.Nodes, n => Assert.True(reached.Contains((n.X + 1, n.Y)) || reached.Contains((n.X - 1, n.Y)) || reached.Contains((n.X, n.Y + 1)) || reached.Contains((n.X, n.Y - 1)), $"{n.NodeKey} at {n.X},{n.Y}"));
+    }
+
+    public static HashSet<(int, int)> Flood(Map map, int x, int y)
+    {
+        var seen = new HashSet<(int, int)> { (x, y) };
+        var todo = new Queue<(int X, int Y)>([(x, y)]);
+        while (todo.Count > 0)
+        {
+            var (cx, cy) = todo.Dequeue();
+            foreach (var (nx, ny) in new[] { (cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1) })
+                if (map.IsWalkable(nx, ny) && seen.Add((nx, ny))) todo.Enqueue((nx, ny));
+        }
+        return seen;
+    }
+
+    /// <summary>The same seed lays the same orbit; another seed another one; and the orbit follows the Earth's size from the menu.</summary>
+    [Fact]
+    public void The_orbit_changes_with_the_seed_and_grows_with_the_earth()
+    {
+        int[] duel = [0, 1];
+        var a = Generate(duel, 1);
+        Assert.Equal(a.Nodes, Generate(duel, 1).Nodes);
+        Assert.Equal(a.StartZones, Generate(duel, 1).StartZones);
+        foreach (ulong seed in new ulong[] { 2, 3, 4 })
+        {
+            var b = Generate(duel, seed);
+            Assert.NotEqual(a.StartZones, b.StartZones);
+            Assert.NotEqual(a.Nodes, b.Nodes);
+        }
+        // Medium Earth: at least one and a half times the 220 x 200 of lot 3, on each side.
+        Assert.True(Generate(duel, 1, MapSizes.Medium).Map.Width * 2 >= 220 * 3);
+        Assert.True(Generate(duel, 1, MapSizes.Large).Map.Width > Generate(duel, 1, MapSizes.Medium).Map.Width);
+        Assert.True(Generate(duel, 1, MapSizes.Medium).Map.Width > a.Map.Width);
+    }
+
+    /// <summary>At two and four players the copies are exact turns of the map, tile for tile: the terrain too.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void At_two_and_four_players_the_orbit_is_an_exact_turn_of_itself(int players)
+    {
+        var layout = Generate(Enumerable.Range(0, players).ToArray(), seed: 9);
         var map = layout.Map;
-        int n = teams.Length;
-        Assert.Equal(n, layout.StartZones.Count);
-        Assert.Equal(Enumerable.Range(0, n), layout.Sites.Where(s => s.Kind == SiteKind.LagrangePetal).Select(s => s.Seat).Order());
-        Assert.Equal(n, layout.Sites.Count(s => s.Kind == SiteKind.LagrangeCentre));
-        Assert.Equal(4 * n, layout.Sites.Count(s => s.Kind == SiteKind.Geostationary));
-        Assert.Equal((OrbitMapGenerator.RingCentre, OrbitMapGenerator.RingCentre), layout.Hub);
-
-        // Free tiles everywhere they are needed, nothing on top of anything else.
-        Assert.All(layout.Sites, s => Assert.True(map.CanPlace(s.TileX, s.TileY, s.Size), $"{s.Kind} at {s.TileX},{s.TileY}"));
-        Assert.All(layout.Nodes, n => Assert.Equal(Terrain.Grass, map.GetTerrain(n.X, n.Y)));
-        Assert.Equal(layout.Nodes.Count, layout.Nodes.Select(n => (n.X, n.Y)).Distinct().Count());
-        for (int i = 0; i < layout.Sites.Count; i++)
-            for (int j = i + 1; j < layout.Sites.Count; j++)
+        int s = map.Width;
+        (int, int) Turn(int x, int y) => players == 2 ? (s - 1 - x, s - 1 - y) : (s - 1 - y, x);
+        for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
             {
-                var (a, b) = (layout.Sites[i], layout.Sites[j]);
-                Assert.False(new TileRect(a.TileX, a.TileY, a.Size, a.Size).Overlaps(b.TileX, b.TileY, b.Size), $"{a} overlaps {b}");
+                var (tx, ty) = Turn(x, y);
+                Assert.Equal(map.GetTerrain(x, y), map.GetTerrain(tx, ty));
             }
-        Assert.All(layout.Sites, s => Assert.DoesNotContain(layout.StartZones, z => z.Area.Overlaps(s.TileX, s.TileY, s.Size)));
-        for (int i = 0; i < n; i++)
-            for (int j = i + 1; j < n; j++)
-            {
-                var b = layout.StartZones[j].Area;
-                Assert.False(layout.StartZones[i].Area.Overlaps(b.X, b.Y, b.Width), $"zones {i} and {j} overlap");
-            }
-        Assert.All(layout.StartZones, z => Assert.True(map.CanPlace(z.AnchorX - 1, z.AnchorY - 1, OrbitMapGenerator.DockSize + 2)));
-
-        // Every Dock as far from the globe, every Petal as far from its own Dock, to a tile.
-        var dockRadii = layout.StartZones.Select(z => FixVec2.Distance(Centre(z.AnchorX, z.AnchorY, OrbitMapGenerator.DockSize), Globe)).ToList();
-        Assert.True(dockRadii.Max() - dockRadii.Min() <= Fix.One, string.Join(", ", dockRadii));
-        var toPetal = Enumerable.Range(0, n).Select(p => DockToPetal(layout, p)).ToList();
-        Assert.True(toPetal.Max() - toPetal.Min() <= Fix.FromInt(2), string.Join(", ", toPetal));
+        var nodes = layout.Nodes.Select(n => (n.NodeKey, n.X, n.Y)).ToHashSet();
+        Assert.All(layout.Nodes, n => { var (tx, ty) = Turn(n.X, n.Y); Assert.Contains((n.NodeKey, tx, ty), nodes); });
     }
 
     /// <summary>
     /// Through the path search the ships use, each Dock reaches its own Petal in the same time, and each team has the
-    /// same walks to the nearest enemy Petal (in 2v2, one ally's Petal stands between the allies, the other's faces
-    /// the enemy). The grid's eight directions make a walk at 22.5 degrees 8 % longer than along an axis: the walks
-    /// match to 3 % at four and eight players, whose slots follow the axes and diagonals; otherwise to 14 %, five tiles
-    /// out of forty, with the rounding of footprints to tiles (a few seconds of a Cargo, for a four-minute Petal). The Earth's
-    /// map has the same limit beyond three players (MapGenerator.SlotAngles).
+    /// same walks to the nearest enemy Petal. Exact at two and four players, whose copies are exact turns of the grid.
+    /// Otherwise the grid's eight directions make a walk at 22.5 degrees 8 % longer than along an axis: the walks match
+    /// to 14 % with the rounding of footprints to tiles (a few seconds of a Cargo, for a four-minute Petal). The Earth's
+    /// map has the same limit beyond three players (MapGenerator.SlotAngles); the headless --fairness measures it.
     /// </summary>
     [Theory]
     [MemberData(nameof(Seatings))]
     public void Every_player_walks_as_far_to_its_petal_and_each_team_as_far_to_the_enemy_petals(int[] teams)
     {
-        var layout = OrbitMapGenerator.Generate(teams);
-        var budget = new GameContent().Theatres[GameContent.OrbitTheatre].PathSearchBudget;
+        var layout = Generate(teams);
+        var budget = Theatre.SearchBudget(new GameContent().Theatres[GameContent.OrbitTheatre], layout.Map);
         int n = teams.Length;
-        int tolerance = n is 4 or 8 ? 103 : 114;
+        int tolerance = n is 2 or 4 ? 100 : 114;
         var own = new List<Fix>();
         var enemy = new Dictionary<int, List<Fix>>();
         for (int p = 0; p < n; p++)
@@ -106,45 +186,36 @@ public class OrbitRingTests
     [Fact]
     public void Allies_sit_side_by_side_on_the_ring()
     {
-        var layout = OrbitMapGenerator.Generate([0, 1, 0, 1]);
+        var layout = Generate([0, 1, 0, 1]);
         Fix Gap(int a, int b) => FixVec2.Distance(Centre(layout.StartZones[a].AnchorX, layout.StartZones[a].AnchorY, 5), Centre(layout.StartZones[b].AnchorX, layout.StartZones[b].AnchorY, 5));
         // Players 0 and 2 are a team: neighbours, a quarter turn apart; players 0 and 1 face each other across the globe.
         Assert.True(Gap(0, 2) < Gap(0, 1));
     }
 
-    [Fact]
-    public void Two_players_keep_the_duel_map()
-    {
-        var duel = OrbitMapGenerator.Generate();
-        var two = OrbitMapGenerator.Generate([0, 1]);
-        Assert.Equal((duel.Map.Width, duel.Map.Height), (two.Map.Width, two.Map.Height));
-        Assert.Equal(duel.StartZones, two.StartZones);
-        Assert.Equal(duel.Sites, two.Sites);
-        Assert.Equal(duel.Nodes, two.Nodes);
-        Assert.Equal((OrbitMapGenerator.EarthX, OrbitMapGenerator.AxisY), two.Hub);
-    }
-
-    /// <summary>The ring map's worst search stays under the budget the duel map set (sweep over the four-player ring).</summary>
+    /// <summary>The worst search of a sweep over the map stays under two thirds of the theatre's budget, grown with the map.</summary>
     [Theory]
-    [InlineData(3)]
-    [InlineData(4)]
-    [InlineData(8)]
-    public void Ship_paths_across_the_ring_stay_within_the_budget(int players)
+    [InlineData(2, MapSizes.Huge)]
+    [InlineData(3, MapSizes.Small)]
+    [InlineData(4, MapSizes.Medium)]
+    [InlineData(8, MapSizes.Large)]
+    public void Ship_paths_across_the_ring_stay_within_the_budget(int players, int size)
     {
-        var map = OrbitMapGenerator.Generate(Enumerable.Range(0, players).ToArray()).Map;
+        var layout = Generate(Enumerable.Range(0, players).ToArray(), size: size);
+        var map = layout.Map;
         var def = new GameContent().Theatres[GameContent.OrbitTheatre];
+        int budget = Theatre.SearchBudget(def, map);
         long worst = 0;
         string at = "";
         for (int sx = 4; sx < map.Width; sx += 47)
             for (int sy = 4; sy < map.Height; sy += 47)
-                foreach (var (gx, gy) in new[] { (map.Width - 1 - sx, map.Height - 1 - sy), (OrbitMapGenerator.RingCentre, OrbitMapGenerator.RingCentre) })
+                foreach (var (gx, gy) in new[] { (map.Width - 1 - sx, map.Height - 1 - sy), layout.Hub })
                 {
                     if (!map.IsWalkable(sx, sy)) continue;
-                    var pf = new Pathfinder(map, def.PathSearchBudget, def.BlockedGoalRings);
+                    var pf = new Pathfinder(map, budget, def.BlockedGoalRings);
                     pf.FindPath(sx, sy, gx, gy);
                     if (pf.Expanded > worst) { worst = pf.Expanded; at = $"{sx},{sy} to {gx},{gy}"; }
                 }
-        Assert.True(worst * 3 / 2 < def.PathSearchBudget, $"worst {worst} nodes, {at}");
+        Assert.True(worst * 3 / 2 < budget, $"worst {worst} nodes of {budget}, {at}");
     }
 
     private static TheatreSite PetalOf(TheatreLayout layout, int seat) => layout.Sites.Single(s => s.Kind == SiteKind.LagrangePetal && s.Seat == seat);

@@ -13,7 +13,7 @@ namespace Kardashev.Headless;
 ///   --bots normal | easy,hard,...                 one level for every seat, or one per seat
 ///   --games G --seed N --minutes M               G matches on seeds N..N+G-1
 ///   --nations usa,china,...                       nation per seat (default usa,china repeated)
-///   --fairness                                    only the start check, on G seeds, without playing
+///   --fairness                                    only the start check, on G seeds, without playing (orbit and system too with --max-age)
 /// </summary>
 internal static class TeamsMode
 {
@@ -39,6 +39,8 @@ internal static class TeamsMode
 
         Console.WriteLine($"== {teams.Count} joueurs, équipes {string.Join(" ", teams)}, carte {type} {size}x{size}");
         for (int g = 0; g < games; g++) PrintFairness(Simulation.Create(SetupFor(seed + (ulong)g)));
+        if (FairnessSpreads.Count > 0)
+            Console.WriteLine($"== écart le plus grand entre départs, orbite et système, sur {games} graines : {FairnessSpreads.Max()} (cases, ou gisements pour « à 30 », hors « ennemi » en équipes ; moyenne des pires {FairnessSpreads.Average():0.0})");
         if (opts.ContainsKey("fairness")) return;
 
         var results = new MatchResult[games];
@@ -120,42 +122,94 @@ internal static class TeamsMode
             Console.WriteLine($"   p{p.Index} équipe {p.Team} QG ({hq.TileX},{hq.TileY})  minerai {ore,3}  forêt {forest,3}  centre {Text(centre),4}  ennemi {Text(Nearest(true)),4}" +
                               (ally < 0 ? "" : $"  allié {Text(ally),4}"));
         }
+        if (sim.TheatreIndex(GameContent.OrbitTheatre) >= 0) PrintOrbitFairness(sim);
         if (sim.TheatreIndex(GameContent.SolarTheatre) >= 0) PrintSystemFairness(sim);
     }
 
     /// <summary>
-    /// The solar system's starts (lot 10): each seat's neighbours on the ring (allies must sit side by side), its
-    /// Segment slots and their mean distance to its Forge, the walk from its Forge to the nearest deposit of each kind,
-    /// and from its Great Beam slot and its Forge to the nearest enemy Forge. Equal columns mean fair sectors.
+    /// The orbit's starts (lot E1): from each Dock, the walk to the nearest asteroid and regolith, the resources within 30
+    /// tiles on foot, the walk to its Petal slot, to the globe's edge and to the nearest enemy Dock. Equal columns mean fair starts.
+    /// </summary>
+    private static void PrintOrbitFairness(Simulation sim)
+    {
+        int orbit = sim.TheatreIndex(GameContent.OrbitTheatre);
+        var theatre = sim.Theatres[orbit];
+        Console.WriteLine($"   orbite {theatre.Map.Width}x{theatre.Map.Height} : marche du Dock à l'astéroïde et au régolithe le plus proche, gisements à 30 cases, " +
+                          "au Pétale, au globe, au Dock ennemi le plus proche");
+        PrintRows(sim, orbit, OrbitMapGenerator.DockSize, ["astéroïde", "régolithe", "à 30", "Pétale", "globe", "ennemi"], (p, dist) =>
+        {
+            var petal = sim.PetalSite(p)!.Value;
+            return
+            [
+                Deposit(sim, orbit, dist, "asteroid"), Deposit(sim, orbit, dist, "regolith"), Within(sim, orbit, dist, 30),
+                NearestTo(sim, orbit, dist, petal.TileX + 1, petal.TileY + 1), ToDisk(theatre, dist, OrbitMapGenerator.EarthRadius + 2),
+                EnemyAnchor(sim, orbit, p, dist, OrbitMapGenerator.DockSize),
+            ];
+        });
+    }
+
+    /// <summary>
+    /// The solar system's starts (lot E1): from each Forge, the walk to the nearest deposit of each kind, the deposits within
+    /// 30 tiles on foot, the walk to the capture disk and to the nearest enemy Forge. Equal columns mean fair starts.
     /// </summary>
     private static void PrintSystemFairness(Simulation sim)
     {
         int solar = sim.TheatreIndex(GameContent.SolarTheatre);
         var theatre = sim.Theatres[solar];
-        var forges = sim.Players.Select(p => theatre.StartZones[p.Index]).ToArray();
-        (double X, double Y) Centre(int p) => (forges[p].AnchorX + SolarMapGenerator.ForgeSize / 2.0, forges[p].AnchorY + SolarMapGenerator.ForgeSize / 2.0);
-        var ring = sim.Players.Select(p => p.Index)
-            .OrderBy(p => (Math.Atan2(Centre(p).Y - SolarMapGenerator.Centre, Centre(p).X - SolarMapGenerator.Centre) + 2 * Math.PI) % (2 * Math.PI)).ToList();
-        var nodes = sim.Entities.Where(e => e.Kind == EntityKind.ResourceNode && e.Theatre == solar).ToList();
-        Console.WriteLine("   système : voisins sur l'anneau ; emplacements de Segment (distance moyenne à la Forge) ; marche de la Forge au gisement le plus proche " +
-                          "(ceinture, planète, hélium) ; du Faisceau et de la Forge à la Forge ennemie la plus proche");
+        var disk = theatre.Solar!;
+        Console.WriteLine($"   système {theatre.Map.Width}x{theatre.Map.Height}, disque de captage {disk.CaptureInner}-{disk.CaptureOuter} : marche de la Forge " +
+                          "au gisement le plus proche (ceinture, planète, hélium), gisements à 30 cases, au disque, à la Forge ennemie la plus proche");
+        PrintRows(sim, solar, SolarMapGenerator.ForgeSize, ["ceinture", "planète", "hélium", "à 30", "disque", "ennemi"], (p, dist) =>
+        [
+            Deposit(sim, solar, dist, SolarMapGenerator.BeltNode), Deposit(sim, solar, dist, SolarMapGenerator.PlanetNode),
+            Deposit(sim, solar, dist, SolarMapGenerator.HeliumNode), Within(sim, solar, dist, 30),
+            ToDisk(theatre, dist, disk.CaptureOuter), EnemyAnchor(sim, solar, p, dist, SolarMapGenerator.ForgeSize),
+        ]);
+    }
+
+    /// <summary>One row of figures per player, walked from its start zone's anchor, then the spread of each column (max - min).</summary>
+    private static void PrintRows(Simulation sim, int theatre, int anchorSize, string[] columns, Func<int, int[], int[]> row)
+    {
+        var rows = new List<int[]>();
         foreach (var p in sim.Players)
         {
-            int k = ring.IndexOf(p.Index), n = ring.Count;
-            string Neighbour(int o) => $"p{o}{(sim.AreEnemies(p.Index, o) ? " ennemi" : " allié")}";
-            var dist = Walk(sim, solar, forges[p.Index].AnchorX, forges[p.Index].AnchorY, SolarMapGenerator.ForgeSize);
-            var slots = theatre.Sites.Where(s => s.Kind == SiteKind.SwarmSegment && s.Seat == p.Index).ToList();
-            double slotDistance = slots.Average(s => Math.Sqrt(Math.Pow(s.TileX + 1 - Centre(p.Index).X, 2) + Math.Pow(s.TileY + 1 - Centre(p.Index).Y, 2)));
-            int Deposit(string key) => nodes.Where(e => sim.NodeDef(e).Key == key).Select(e => NearestTo(sim, solar, dist, e.TileX, e.TileY)).DefaultIfEmpty(int.MaxValue).Min();
-            var enemies = sim.Players.Where(o => sim.AreEnemies(p.Index, o.Index)).Select(o => forges[o.Index]).ToList();
-            var beam = theatre.Sites.Single(s => s.Kind == SiteKind.GreatBeam && s.Seat == p.Index);
-            var fromBeam = Walk(sim, solar, beam.TileX, beam.TileY, beam.Size);
-            int beamToEnemy = enemies.Select(z => NearestTo(sim, solar, fromBeam, z.AnchorX + 2, z.AnchorY + 2)).DefaultIfEmpty(int.MaxValue).Min();
-            int forgeToEnemy = enemies.Select(z => NearestTo(sim, solar, dist, z.AnchorX + 2, z.AnchorY + 2)).DefaultIfEmpty(int.MaxValue).Min();
-            Console.WriteLine($"   p{p.Index} voisins {Neighbour(ring[(k + n - 1) % n]),-10} / {Neighbour(ring[(k + 1) % n]),-10}  Segments {slots.Count} ({slotDistance:0.0} cases)  " +
-                              $"ceinture {Text(Deposit(SolarMapGenerator.BeltNode)),3}  planète {Text(Deposit(SolarMapGenerator.PlanetNode)),3}  hélium {Text(Deposit(SolarMapGenerator.HeliumNode)),3}  " +
-                              $"Faisceau-ennemi {Text(beamToEnemy),3}  Forge-ennemi {Text(forgeToEnemy),3}");
+            var zone = sim.Theatres[theatre].StartZones[p.Index];
+            var figures = row(p.Index, Walk(sim, theatre, zone.AnchorX, zone.AnchorY, anchorSize));
+            rows.Add(figures);
+            Console.WriteLine($"   p{p.Index} ({zone.AnchorX},{zone.AnchorY})  " + string.Join("  ", columns.Select((c, i) => $"{c} {Text(figures[i]),3}")));
         }
+        var spread = columns.Select((_, i) => rows.Max(r => r[i]) - rows.Min(r => r[i])).ToArray();
+        Console.WriteLine("   écart  " + string.Join("  ", columns.Select((c, i) => $"{c} {spread[i],3}")));
+        // In teams, a seat between two allies is farther from the enemy by design (allies side by side): that column is no measure of fairness there.
+        bool teams = sim.Players.GroupBy(p => p.Team).Any(g => g.Count() > 1);
+        FairnessSpreads.Add(spread.Where((_, i) => !(teams && columns[i] == "ennemi")).Max());
+    }
+
+    /// <summary>Largest spread of every table printed by this run: the line that sums up the fairness of all seeds.</summary>
+    private static readonly List<int> FairnessSpreads = new();
+
+    private static int Deposit(Simulation sim, int theatre, int[] dist, string key) =>
+        sim.Entities.Where(e => e.Kind == EntityKind.ResourceNode && e.Theatre == theatre && sim.NodeDef(e).Key == key)
+            .Select(e => NearestTo(sim, theatre, dist, e.TileX, e.TileY)).DefaultIfEmpty(int.MaxValue).Min();
+
+    private static int Within(Simulation sim, int theatre, int[] dist, int tiles) =>
+        sim.Entities.Count(e => e.Kind == EntityKind.ResourceNode && e.Theatre == theatre && NearestTo(sim, theatre, dist, e.TileX, e.TileY) <= tiles);
+
+    private static int EnemyAnchor(Simulation sim, int theatre, int player, int[] dist, int size) =>
+        sim.Players.Where(o => sim.AreEnemies(player, o.Index)).Select(o => sim.Theatres[theatre].StartZones[o.Index])
+            .Select(z => NearestTo(sim, theatre, dist, z.AnchorX + size / 2, z.AnchorY + size / 2)).DefaultIfEmpty(int.MaxValue).Min();
+
+    /// <summary>Walk to the nearest tile whose centre lies within <paramref name="radius"/> of the map's hub (the capture disk, the globe's edge).</summary>
+    private static int ToDisk(Theatre theatre, int[] dist, int radius)
+    {
+        int best = int.MaxValue, w = theatre.Map.Width;
+        for (int y = 0; y < theatre.Map.Height; y++)
+            for (int x = 0; x < w; x++)
+            {
+                long dx = 2 * (x - theatre.Hub.X) + 1, dy = 2 * (y - theatre.Hub.Y) + 1;
+                if (dx * dx + dy * dy <= 4L * radius * radius) best = Math.Min(best, dist[y * w + x]);
+            }
+        return best;
     }
 
     private static string Text(int d) => d == int.MaxValue ? "∞" : d.ToString();

@@ -27,8 +27,15 @@ public class SolarFleetTests
 
     private static int Price(UnitDef d) => d.Cost.AdvancedMaterials + d.Cost.Flux + d.Cost.Helium3 + d.Cost.Compute;
 
+    /// <summary>The top-left corner of the arena: open space toward the system's north-west corner, far from the Sun and out of every Forge's reach.</summary>
+    private static (int X, int Y) Arena(Simulation sim, int solar)
+    {
+        var (cx, cy) = SpaceTestUtil.OpenSpot(sim, solar, 22, 30, 29);
+        return (cx - 5, cy - 17);
+    }
+
     /// <summary>
-    /// Two fleets of the same total price meet in open space, in the empty north-west corner of the system, far from
+    /// Two fleets of the same total price meet in open space, toward the north-west corner of the system, far from
     /// the Sun (so the Voile is at its plain speed); returns the price left on each side after the fight. 2,100 buys a
     /// whole number of each ship of the triangle (15 Corvettes, 21 Nuées, 10 Frégates).
     /// </summary>
@@ -36,7 +43,7 @@ public class SolarFleetTests
     {
         var (sim, solar) = Solar(content);
         var (da, db) = (sim.Content.Units[a], sim.Content.Units[b]);
-        int x = 30, y = 12;
+        var (x, y) = Arena(sim, solar);
         const int budget = 2100;
         var fleetA = Enumerable.Range(0, budget / Price(da)).Select(i => sim.SandboxSpawnUnit(a, 0, At(x + i % 5 * 2, y + i / 5 * 2), solar)).ToList();
         var fleetB = Enumerable.Range(0, budget / Price(db)).Select(i => sim.SandboxSpawnUnit(b, 1, At(x + i % 5 * 2, y + 22 + i / 5 * 2), solar)).ToList();
@@ -82,18 +89,30 @@ public class SolarFleetTests
         return nv * pv / (double)(nc * pc);
     }
 
+    /// <summary>
+    /// Over both sides and the eight phases of target acquisition (a unit looks for a target when the tick plus its Id
+    /// is a multiple of 8): a fight of a few ships turns on who picks first, which the number of entities on the map
+    /// shifts, so one phase alone measures the map rather than the ships.
+    /// </summary>
     private static bool Wins(string a, int na, string b, int nb)
     {
-        var (a1, b1) = Fight(a, na, b, nb, swap: false);
-        var (a2, b2) = Fight(a, na, b, nb, swap: true);
-        return a1 + a2 > b1 + b2;
+        long left = 0;
+        for (int phase = 0; phase < 8; phase++)
+            foreach (bool swap in new[] { false, true })
+            {
+                var (la, lb) = Fight(a, na, b, nb, swap, phase);
+                left += la - lb;
+            }
+        return left > 0;
     }
 
     /// <summary>One fight of <paramref name="na"/> A against <paramref name="nb"/> B; the price left on each side, damage counted.</summary>
-    private static (int LeftA, int LeftB) Fight(string a, int na, string b, int nb, bool swap)
+    private static (int LeftA, int LeftB) Fight(string a, int na, string b, int nb, bool swap, int phase)
     {
         var (sim, solar) = Solar();
-        int x = 30, ya = swap ? 34 : 12, yb = swap ? 12 : 34;
+        sim.Run(phase);
+        var (x, y) = Arena(sim, solar);
+        int ya = swap ? y + 22 : y, yb = swap ? y : y + 22;
         var fleetA = Enumerable.Range(0, na).Select(i => sim.SandboxSpawnUnit(a, 0, At(x + i % 5 * 2, ya + i / 5 * 2), solar)).ToList();
         var fleetB = Enumerable.Range(0, nb).Select(i => sim.SandboxSpawnUnit(b, 1, At(x + i % 5 * 2, yb + i / 5 * 2), solar)).ToList();
         for (int t = 0; t < Seconds(120) && fleetA.Any(u => u.Alive) && fleetB.Any(u => u.Alive); t++)
@@ -177,10 +196,16 @@ public class SolarFleetTests
             Assert.Equal(solar, Assert.Single(sim.UnitsOf(0, key)).Theatre);
     }
 
-    /// <summary>Ticks a unit takes to cross ten tiles from <paramref name="from"/>, straight across open space.</summary>
-    private static int CrossTen(string key, (int X, int Y) from)
+    /// <summary>
+    /// Ticks a unit takes to cross ten tiles southward from the open spot nearest (dx, dy) tiles off the Sun's centre,
+    /// straight across open space.
+    /// </summary>
+    private static int CrossTen(string key, (int X, int Y) offset)
     {
         var (sim, solar) = Solar();
+        var hub = sim.Theatres[solar].Hub;
+        var (sx, sy) = SpaceTestUtil.OpenSpot(sim, solar, 6, hub.X + offset.X, hub.Y + offset.Y + 5);
+        var from = (X: sx, Y: sy - 5);
         var unit = sim.SandboxSpawnUnit(key, 0, At(from.X, from.Y), solar);
         var goal = At(from.X, from.Y + 10);
         sim.Step([Command.Move(0, [unit.Id], goal)]);
@@ -193,13 +218,12 @@ public class SolarFleetTests
     [Fact]
     public void A_sail_goes_half_again_as_fast_within_sixty_tiles_of_the_sun()
     {
-        int c = SolarMapGenerator.Centre;
-        // About 50 tiles from the Sun's centre (from 53 to 46), then about 90 (from 92 to 85).
-        int near = CrossTen(GameContent.SolarSailKey, (c - 35, c - 40));
-        int far = CrossTen(GameContent.SolarSailKey, (c - 65, c - 65));
+        // About 45 tiles from the Sun's centre, then about 90.
+        int near = CrossTen(GameContent.SolarSailKey, (-30, -35));
+        int far = CrossTen(GameContent.SolarSailKey, (-65, -65));
         Assert.True(near * 3 <= far * 2 + 3, $"near the Sun {near} ticks, far {far}");
         // Every other ship keeps its speed wherever it is.
-        Assert.Equal(CrossTen(GameContent.CorvetteKey, (c - 35, c - 40)), CrossTen(GameContent.CorvetteKey, (c - 65, c - 65)));
+        Assert.Equal(CrossTen(GameContent.CorvetteKey, (-30, -35)), CrossTen(GameContent.CorvetteKey, (-65, -65)));
     }
 
     [Fact]

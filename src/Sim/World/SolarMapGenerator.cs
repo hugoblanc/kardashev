@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kardashev.Sim.Core;
 using Kardashev.Sim.Math;
 
 namespace Kardashev.Sim.World;
@@ -10,243 +11,161 @@ public enum SolarBodyKind : byte { Sun, Rocky, Giant, Moon }
 public readonly record struct SolarBody(SolarBodyKind Kind, FixVec2 Centre, int Radius, int Gap);
 
 /// <summary>
-/// The inner solar system, the map of age 3 (docs/design/design-age3-stellaire.md, section 1), fixed and without
-/// randomness like the orbit. The Sun in the middle; around it the capture ring, where each seat owns an arc of
-/// Segment slots and the Great Beam slot at the edge of its arc that faces an enemy neighbour; each seat's Stellar
-/// Forge just beyond its arc; in every gap between two neighbouring seats a rocky planet and a gas giant with two
-/// moons; the asteroid belt in front of each seat. Symmetric by rotation for every count of players from two to eight:
-/// at two, a half turn (Hugo, 8 December 2026), so the two Great Beams stand on either side of the Sun.
-/// Terrain is read in space terms: Grass is open space, Rock the bodies and the map's edge.
-/// All figures are provisional, to tune once ships fly on it (lots 6a to 6c of plan-technique-age3.md).
+/// The inner solar system, the map of age 3 (docs/design/design-age3-stellaire.md, section 1), drawn from the match's
+/// seed (lot E1, conception-cartes-age2-age3.md). The Sun in the middle, inside the capture disk where the Swarm segments
+/// stand freely, anywhere, the nearer the Sun the more Flux (Simulation.SegmentYieldPercent), and the Great Beam with
+/// them. Each seat's Stellar Forge far out on a ring, in its own start zone, with a cluster of asteroids beside it and its
+/// share of the asteroid belt in front. In every gap between two neighbouring seats a rocky planet with its ore and a gas
+/// giant with its moons and Helium-3, at distances and angles that change from one seed to the next, never in line.
+/// Every seat gets the same kit, turned (<see cref="SeatRotation"/>), seated by team (allies side by side).
+/// Its own random stream from the seed, like the orbit. Terrain is read in space terms: Grass is open space, Rock the bodies.
 /// </summary>
 public static class SolarMapGenerator
 {
-    /// <summary>Side of the square map, in tiles; the Sun's centre is the map's centre, a tile corner.</summary>
-    public const int Size = 240;
-    public const int Centre = Size / 2;
     public const int SunRadius = 12;
-    /// <summary>The capture ring, between these distances from the Sun's centre: every Segment slot stands inside it.</summary>
-    public const int RingInner = 16;
-    public const int RingOuter = 32;
+    /// <summary>The capture disk starts here, a few tiles off the Sun's surface, so that ships can pass between them.</summary>
+    public const int CaptureInner = SunRadius + 3;
     public const int ForgeSize = 5;
-    /// <summary>Distance from the Sun's centre to each Forge's centre, just beyond its arc of the ring.</summary>
-    public const int ForgeDistance = 42;
-    /// <summary>Side of each start zone, centred on its Forge: at eight players it clears the ring and the neighbouring zones.</summary>
-    public const int ZoneSize = 12;
-    public const int SegmentSiteSize = 2;
-    public const int GreatBeamSiteSize = 4;
-    public const int SegmentsPerSeat = 20;
-    public const int RockyDistance = 56;
-    public const int RockyRadius = 3;
-    public const int BeltDistance = 75;
-    public const int GiantDistance = 95;
-    public const int GiantRadius = 7;
-    public const int MoonRadius = 1;
-
-    private const long FullTurn = 360_000;
-    /// <summary>Seat 0 sits north of the Sun, like player 0 of the other maps; the next seats follow clockwise on screen.</summary>
-    private const long FirstSeatAngle = 270_000;
-    /// <summary>Thousandths of a degree in one radian, to turn a length along a circle into an angle with integers.</summary>
-    private const long MilliDegreesPerRadian = 57_296;
-
-    /// <summary>
-    /// The Segment slots of one seat, in its own frame: a row at each distance from the Sun (tenths of a tile), and
-    /// along it each slot's offset from the seat's axis (tenths of a tile, positive toward its Great Beam). Rows three
-    /// and a half tiles apart, slots three tiles apart along them: neighbours may touch but never overlap, and the outer rows
-    /// step away from the Great Beam's edge so that it fits beside them at eight players with a free lane between arcs.
-    /// </summary>
-    private static readonly (int Radius, int[] Offsets)[] SegmentRows =
-    [
-        (170, [-30, 0, 30]),
-        (205, [-45, -15, 15, 45]),
-        (240, [-70, -40, -10, 20, 50]),
-        (275, [-75, -45, -15, 15]),
-        (310, [-75, -45, -15, 15]),
-    ];
-
-    /// <summary>The Great Beam slot: its distance from the Sun, and how far back from the edge of its seat's arc (tenths of a tile).</summary>
-    private const int BeamRadius = 290;
-    private const int BeamFromEdge = 40;
-
-    /// <summary>Three asteroids, in the frame of their seat's ray (along it, then aside), as on the orbit.</summary>
-    private static readonly (int Along, int Aside)[] AsteroidCluster = [(0, 0), (2, -2), (-1, 2)];
-    /// <summary>Ore around a rocky planet, two on each neighbour's side, in the gap's frame.</summary>
-    private static readonly (int Along, int Aside)[] PlanetOre = [(2, 5), (-2, 5), (2, -5), (-2, -5)];
-    /// <summary>A moon of the giant on each neighbour's side, a little toward the Sun, in the gap's frame (aside for the side of smaller angles).</summary>
-    private const int MoonAlong = -2, MoonAside = 10;
-    /// <summary>Helium-3 by each moon, toward the Sun, in the gap's frame for the moon on the side of smaller angles; mirrored for the other.</summary>
-    private static readonly (int Along, int Aside)[] HeliumCluster = [(-5, 10), (-5, 12), (-4, 8)];
+    /// <summary>Side of each start zone, centred on its Forge.</summary>
+    public const int ZoneSize = 20;
+    public const int SegmentSize = 2;
+    public const int GreatBeamSize = 4;
 
     public const string BeltNode = "belt_asteroid";
     public const string PlanetNode = "planet_ore";
     public const string HeliumNode = "helium_cloud";
 
-    /// <summary>The system for these players (their team numbers, in player order), two to eight; allies sit side by side.</summary>
-    public static TheatreLayout Generate(IReadOnlyList<int> teams)
-    {
-        int n = teams.Count;
-        var bodies = Bodies(n);
-        var map = new Map(Size, Size);
-        for (int y = 0; y < Size; y++)
-            for (int x = 0; x < Size; x++)
-                if (IsSolid(x, y, bodies)) map.SetTerrain(x, y, Terrain.Rock);
+    /// <summary>Mixed into the seed so that the system draws from a stream of its own ("solar" in ASCII).</summary>
+    private const ulong Stream = 0x736F6C6172UL;
 
+    /// <summary>Side of the square map for the Earth's size chosen in the menu: 240 tiles for a small Earth (lot 3's), 304, 368 and 464 beyond.</summary>
+    public static int SideFor(int mapSize) => 2 * System.Math.Max(mapSize, MapSizes.Small) + 48;
+
+    /// <summary>
+    /// Outer radius of the capture disk: 32 tiles in a duel, as the ring of lot 3, and wider with every player, so that
+    /// each one keeps room for about forty Segments at the minimum spacing (Simulation.SegmentSpacing).
+    /// </summary>
+    public static int CaptureOuterFor(int players) => Fix.Sqrt(Fix.FromInt(32 * 32 + 200 * (players - 2))).ToIntRound();
+
+    /// <summary>The system for these players (their team numbers, in player order), from the match's seed and Earth size.</summary>
+    public static TheatreLayout Generate(IReadOnlyList<int> teams, ulong seed, int mapSize)
+    {
+        var rng = new DetRandom(seed ^ Stream);
+        var turn = new SeatRotation(SideFor(mapSize), teams.Count);
         var seats = MapGenerator.SeatsByTeam(teams);
-        var zones = new StartZone[n];
-        var nodes = new List<NodeSpot>();
-        var sites = new List<TheatreSite>();
-        // In a duel, seat 1 and gap 1 are seat 0 and gap 0 turned by exactly half a turn, tile for tile: rounding each
-        // point on its own would round a whole number of tiles one way on one side and the other way on the other.
-        int drawn = n == 2 ? 1 : n;
-        for (int k = 0; k < drawn; k++)
-        {
-            zones[seats[k]] = Seat(k, n, seats[k], BeamSide(teams, seats, k), sites, nodes);
-            foreach (var body in bodies)
-                if (body.Gap == k) AddDeposits(body, n, nodes);
-        }
-        if (n == 2)
-        {
-            var z = zones[seats[0]];
-            var (ax, ay) = HalfTurn(z.AnchorX, z.AnchorY, ForgeSize);
-            var (zx, zy) = HalfTurn(z.Area.X, z.Area.Y, ZoneSize);
-            zones[seats[1]] = new StartZone(new TileRect(zx, zy, ZoneSize, ZoneSize), ax, ay);
-            foreach (var site in sites.ToArray())
-            {
-                var (x, y) = HalfTurn(site.TileX, site.TileY, site.Size);
-                sites.Add(site with { TileX = x, TileY = y, Seat = seats[1] });
-            }
-            foreach (var node in nodes.ToArray())
-            {
-                var (x, y) = HalfTurn(node.X, node.Y, 1);
-                nodes.Add(node with { X = x, Y = y });
-            }
-        }
-        return new TheatreLayout(map, nodes, zones, sites, (Centre, Centre));
+        for (int attempt = 0; attempt < 500; attempt++)
+            if (Lay(Draw(rng, turn), turn, seats) is { } layout) return layout;
+        throw new System.InvalidOperationException($"No solar system fits {teams.Count} players on {turn.Side} tiles.");
     }
 
-    /// <summary>Seat slot k: its Segment slots and Great Beam slot, its share of the belt; returns its start zone.</summary>
-    private static StartZone Seat(int k, int n, int seat, int side, List<TheatreSite> sites, List<NodeSpot> nodes)
+    /// <summary>What a seed draws for slot 0 and the gap after it, in map coordinates; every other slot is a turned copy.</summary>
+    private sealed record Kit(FixVec2 Forge, int BeltRadius, List<SolarBody> Bodies, List<(string Key, FixVec2 At, bool Home)> Nodes);
+
+    private static Kit Draw(DetRandom rng, SeatRotation turn)
     {
-        long axis = SeatAngle(k, n);
-        foreach (var (radius, offsets) in SegmentRows)
-            foreach (int offset in offsets)
-                sites.Add(Site(SiteKind.SwarmSegment, Polar(axis + side * offset * MilliDegreesPerRadian / radius, radius), SegmentSiteSize, seat));
-        long edge = FullTurn / (2 * n) - BeamFromEdge * MilliDegreesPerRadian / BeamRadius;
-        sites.Add(Site(SiteKind.GreatBeam, Polar(axis + side * edge, BeamRadius), GreatBeamSiteSize, seat));
-        // Three clusters in front of the seat, spread over 0.55 of half its arc, as in the mock-up.
-        long spread = 99_000 / n;
-        for (int f = -1; f <= 1; f++)
+        var c = turn.Centre;
+        int n = turn.Count, reach = turn.Side / 2 - 8, capture = CaptureOuterFor(n);
+        long axis = rng.Next(360) * 1000L, half = SeatRotation.FullTurn / (2 * n), gap = axis + half;
+        int forgeDistance = System.Math.Max(capture + 30, reach * rng.Range(66, 79) / 100);
+        var forge = SeatRotation.Polar(c, axis, forgeDistance);
+        int belt = rng.Range(capture + 14, forgeDistance - 13);
+
+        var nodes = new List<(string, FixVec2, bool)>();
+        Cluster(nodes, BeltNode, SeatRotation.Polar(forge, rng.Next(360) * 1000L, rng.Range(10, 14)), rng.Next(360) * 1000L, 3, home: true);
+        for (int i = 0; i < 3; i++)
         {
-            long at = axis + f * spread;
-            var cluster = Polar(at, BeltDistance * 10);
-            foreach (var (a, b) in AsteroidCluster) nodes.Add(Node(BeltNode, Along(cluster, at, a, b)));
+            long at = axis + half * rng.Range(-75, 76) / 100;
+            Cluster(nodes, BeltNode, SeatRotation.Polar(c, at, belt + rng.Range(-3, 4)), at, 3, home: false);
         }
-        return StartZoneAt(Polar(axis, ForgeDistance * 10));
+
+        var bodies = new List<SolarBody>();
+        long rockyAngle = gap + half * rng.Range(-45, 46) / 100;
+        int rockyRadius = rng.Range(3, 6);
+        var rocky = SeatRotation.Polar(c, rockyAngle, rng.Range(capture + 10, forgeDistance - 4));
+        bodies.Add(new SolarBody(SolarBodyKind.Rocky, rocky, rockyRadius, 0));
+        foreach (var (a, b) in PlanetOre) nodes.Add((PlanetNode, SeatRotation.Along(rocky, rockyAngle, a, b * (rockyRadius + 2) / System.Math.Abs(b)), false));
+
+        long giantAngle = gap + half * rng.Range(-45, 46) / 100;
+        int giantRadius = rng.Range(6, 10);
+        var giant = SeatRotation.Polar(c, giantAngle, rng.Range(forgeDistance - 12, reach - giantRadius - 4));
+        bodies.Add(new SolarBody(SolarBodyKind.Giant, giant, giantRadius, 0));
+        int moons = rng.Range(1, 3), moonSide = rng.Chance(50) ? 1 : -1;
+        for (int m = 0; m < moons; m++)
+            bodies.Add(new SolarBody(SolarBodyKind.Moon, SeatRotation.Along(giant, giantAngle, rng.Range(-4, 3), (m == 0 ? moonSide : -moonSide) * (giantRadius + 4)), 1, 0));
+        // Helium-3 on both flanks of the giant, toward the Sun: one field for each neighbouring seat.
+        foreach (int s in new[] { 1, -1 })
+            foreach (var (a, b) in HeliumCluster) nodes.Add((HeliumNode, SeatRotation.Along(giant, giantAngle, -(giantRadius + a), s * b), false));
+        return new Kit(forge, belt, bodies, nodes);
     }
 
-    /// <summary>Ore around a rocky planet, Helium-3 by each moon of a giant: the same on both neighbours' sides.</summary>
-    private static void AddDeposits(SolarBody body, int n, List<NodeSpot> nodes)
+    private static void Cluster(List<(string, FixVec2, bool)> nodes, string key, FixVec2 at, long angle, int count, bool home)
     {
-        long gap = GapAngle(body.Gap, n);
-        if (body.Kind == SolarBodyKind.Rocky)
-            foreach (var (a, b) in PlanetOre) nodes.Add(Node(PlanetNode, Along(body.Centre, gap, a, b)));
-        if (body.Kind == SolarBodyKind.Giant)
-            foreach (int s in new[] { 1, -1 })
-                foreach (var (a, b) in HeliumCluster) nodes.Add(Node(HeliumNode, Along(body.Centre, gap, a, s * b)));
+        for (int i = 0; i < count; i++) nodes.Add((key, SeatRotation.Along(at, angle, ClusterShape[i].Along, ClusterShape[i].Aside), home));
     }
 
-    /// <summary>Top-left tile of a footprint of <paramref name="size"/> turned half a turn around the Sun's centre.</summary>
-    public static (int X, int Y) HalfTurn(int x, int y, int size) => (Size - x - size, Size - y - size);
-
-    /// <summary>
-    /// The Sun, then in each gap k (between seat slots k and k + 1) a rocky planet and a gas giant flanked by two moons,
-    /// for the map and for the client that draws it. Unrounded centres: each gap holds the same disks, turned; in a
-    /// duel the second gap is the first one turned exactly half a turn.
-    /// </summary>
-    public static List<SolarBody> Bodies(int players)
+    /// <summary>Turns the kit to every slot and checks it: null when two things overlap, or anything but space stands in the capture disk.</summary>
+    private static TheatreLayout? Lay(Kit kit, SeatRotation turn, List<int> seats)
     {
-        var sun = new FixVec2(Fix.FromInt(Centre), Fix.FromInt(Centre));
+        int n = turn.Count, side = turn.Side, capture = CaptureOuterFor(n);
+        var sun = turn.Centre;
         var bodies = new List<SolarBody> { new(SolarBodyKind.Sun, sun, SunRadius, -1) };
-        for (int k = 0; k < (players == 2 ? 1 : players); k++)
+        for (int k = 0; k < n; k++)
+            foreach (var b in kit.Bodies)
+                bodies.Add(b with { Centre = turn.Turn(b.Centre, k), Gap = k });
+        // Bodies keep clear of the capture disk, of each other and of the map's edge.
+        for (int i = 1; i < bodies.Count; i++)
         {
-            long gap = GapAngle(k, players);
-            bodies.Add(new SolarBody(SolarBodyKind.Rocky, Polar(gap, RockyDistance * 10), RockyRadius, k));
-            var giant = Polar(gap, GiantDistance * 10);
-            bodies.Add(new SolarBody(SolarBodyKind.Giant, giant, GiantRadius, k));
-            foreach (int s in new[] { 1, -1 })
-                bodies.Add(new SolarBody(SolarBodyKind.Moon, Along(giant, gap, MoonAlong, s * MoonAside), MoonRadius, k));
+            var b = bodies[i];
+            if (FixVec2.Distance(b.Centre, sun) < Fix.FromInt(capture + b.Radius + 6)) return null;
+            if (b.Centre.X < Fix.FromInt(b.Radius + 4) || b.Centre.Y < Fix.FromInt(b.Radius + 4)
+                || b.Centre.X > Fix.FromInt(side - b.Radius - 4) || b.Centre.Y > Fix.FromInt(side - b.Radius - 4)) return null;
+            for (int j = 1; j < i; j++)
+                if (FixVec2.Distance(b.Centre, bodies[j].Centre) < Fix.FromInt(b.Radius + bodies[j].Radius + 3)) return null;
         }
-        if (players == 2)
-            foreach (var b in bodies.GetRange(1, bodies.Count - 1))
-                bodies.Add(b with { Centre = new FixVec2(sun.X * 2 - b.Centre.X, sun.Y * 2 - b.Centre.Y), Gap = 1 });
-        return bodies;
+
+        var map = new Map(side, side);
+        for (int y = 0; y < side; y++)
+            for (int x = 0; x < side; x++)
+                if (IsSolid(x, y, side, bodies)) map.SetTerrain(x, y, Terrain.Rock);
+
+        var check = new LayoutCheck(map);
+        var zones = new StartZone[n];
+        for (int k = 0; k < n; k++)
+        {
+            var (fx, fy) = turn.Footprint(kit.Forge, ForgeSize, k);
+            var (zx, zy) = turn.Footprint(kit.Forge, ZoneSize, k);
+            zones[seats[k]] = new StartZone(new TileRect(zx, zy, ZoneSize, ZoneSize), fx, fy);
+            if (!check.Claim(zx, zy, ZoneSize, ZoneSize, k)) return null;
+        }
+        var nodes = new List<NodeSpot>();
+        for (int k = 0; k < n; k++)
+            foreach (var (key, at, home) in kit.Nodes)
+            {
+                var (x, y) = turn.Footprint(at, 1, k);
+                var zone = zones[seats[k]];
+                if (FixVec2.DistanceSquared(FixVec2.TileCenter(x, y), sun) <= Fix.FromInt((capture + 3) * (capture + 3))) return null;
+                if (!check.Node(x, y, home ? k : -1, zone.AnchorX, zone.AnchorY, ForgeSize)) return null;
+                nodes.Add(new NodeSpot(key, x, y));
+            }
+        var geometry = new SolarGeometry(bodies, CaptureInner, capture, kit.BeltRadius);
+        return new TheatreLayout(map, nodes, zones, [], (side / 2, side / 2), geometry);
     }
 
-    /// <summary>Angle of seat slot k's axis, in thousandths of a degree.</summary>
-    public static long SeatAngle(int k, int n) => FirstSeatAngle + k * FullTurn / n;
-
-    /// <summary>Angle of gap k, halfway between seat slots k and k + 1.</summary>
-    public static long GapAngle(int k, int n) => FirstSeatAngle + (2 * k + 1) * FullTurn / (2 * n);
-
-    /// <summary>
-    /// Which edge of its arc seat slot k turns its Great Beam to: +1 toward slot k + 1, -1 toward slot k - 1. Toward
-    /// an enemy neighbour, the next one first; toward the next one when both are allies. At two, both face the next
-    /// seat, which is a half turn, so the two Beams stand on either side of the Sun.
-    /// </summary>
-    private static int BeamSide(IReadOnlyList<int> teams, List<int> seats, int k)
+    /// <summary>The map's border and every body. The Sun is centred on a tile corner and computed in half tiles, exact under every turn.</summary>
+    private static bool IsSolid(int x, int y, int side, List<SolarBody> bodies)
     {
-        int n = seats.Count, team = teams[seats[k]];
-        bool nextEnemy = teams[seats[(k + 1) % n]] != team, previousEnemy = teams[seats[(k + n - 1) % n]] != team;
-        return nextEnemy || !previousEnemy ? 1 : -1;
-    }
-
-    /// <summary>The point at this angle and distance from the Sun's centre (tenths of a tile), in tiles, unrounded.</summary>
-    private static FixVec2 Polar(long angle, int tenths) => new(
-        Fix.FromInt(Centre) + FixTrig.Cos(angle) * tenths / 10,
-        Fix.FromInt(Centre) + FixTrig.Sin(angle) * tenths / 10);
-
-    /// <summary>
-    /// The point <paramref name="along"/> tiles further out on the ray at <paramref name="angle"/>, and <paramref name="aside"/>
-    /// tiles to the side of smaller angles, as on the orbit (OrbitMapGenerator).
-    /// </summary>
-    private static FixVec2 Along(FixVec2 from, long angle, int along, int aside)
-    {
-        Fix cos = FixTrig.Cos(angle), sin = FixTrig.Sin(angle);
-        return new FixVec2(from.X + cos * along + sin * aside, from.Y + sin * along - cos * aside);
-    }
-
-    /// <summary>Top-left tile of the footprint of <paramref name="size"/> whose centre is nearest to <paramref name="centre"/>.</summary>
-    private static (int X, int Y) Footprint(FixVec2 centre, int size) =>
-        ((centre.X - Fix.Ratio(size, 2)).ToIntRound(), (centre.Y - Fix.Ratio(size, 2)).ToIntRound());
-
-    private static NodeSpot Node(string key, FixVec2 at)
-    {
-        var (x, y) = Footprint(at, 1);
-        return new NodeSpot(key, x, y);
-    }
-
-    private static TheatreSite Site(SiteKind kind, FixVec2 centre, int size, int seat)
-    {
-        var (x, y) = Footprint(centre, size);
-        return new TheatreSite(kind, x, y, size, seat);
-    }
-
-    private static StartZone StartZoneAt(FixVec2 forge)
-    {
-        var (x, y) = Footprint(forge, ForgeSize);
-        var (zx, zy) = Footprint(forge, ZoneSize);
-        return new StartZone(new TileRect(zx, zy, ZoneSize, ZoneSize), x, y);
-    }
-
-    /// <summary>The map's border and every body. The Sun is centred on a tile corner and computed in half tiles, exact under every quarter turn.</summary>
-    private static bool IsSolid(int x, int y, List<SolarBody> bodies)
-    {
-        if (x == 0 || y == 0 || x == Size - 1 || y == Size - 1) return true;
-        long dx = 2 * x + 1 - 2 * Centre, dy = 2 * y + 1 - 2 * Centre;
+        if (x == 0 || y == 0 || x == side - 1 || y == side - 1) return true;
+        long dx = 2 * x + 1 - side, dy = 2 * y + 1 - side;
         if (dx * dx + dy * dy <= 4L * SunRadius * SunRadius) return true;
-        var tile = FixVec2.TileCenter(x, y);
         foreach (var b in bodies)
-            if (b.Kind != SolarBodyKind.Sun && FixVec2.DistanceSquared(tile, b.Centre) <= Fix.FromInt(b.Radius * b.Radius)) return true;
+            if (b.Kind != SolarBodyKind.Sun && SeatRotation.InDisk(x, y, b.Centre, b.Radius)) return true;
         return false;
     }
+
+    /// <summary>Ore around a rocky planet, two on each neighbour's side, in the gap's frame (the aside is pushed past the radius).</summary>
+    private static readonly (int Along, int Aside)[] PlanetOre = [(2, 1), (-2, 1), (2, -1), (-2, -1)];
+    /// <summary>Helium-3 on a flank of a giant: how far toward the Sun past its radius, and how far aside.</summary>
+    private static readonly (int Along, int Aside)[] HeliumCluster = [(2, 3), (3, 5), (2, 7)];
+    /// <summary>Up to six resources of a cluster, in its own frame.</summary>
+    private static readonly (int Along, int Aside)[] ClusterShape = [(0, 0), (2, -2), (-1, 2), (2, 1), (-2, -1), (0, 3)];
 }

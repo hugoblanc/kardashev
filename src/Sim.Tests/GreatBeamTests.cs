@@ -26,17 +26,11 @@ public class GreatBeamTests
         sim.Entities.Single(e => e.Alive && e.Owner == player && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == key);
 
     /// <summary>Complete Segments on the player's free slots until <paramref name="count"/> stand.</summary>
-    private static void RaiseSegments(Simulation sim, int player, int count)
-    {
-        int solar = Solar(sim), def = sim.Content.Buildings.IndexOf(GameContent.SwarmSegmentKey);
-        foreach (var s in sim.Theatres[solar].Sites.Where(s => s.Kind == SiteKind.SwarmSegment && s.Seat == player))
-            if (sim.StandingSegments(player) < count && sim.CanPlaceBuilding(solar, def, s.TileX, s.TileY))
-                sim.SpawnBuilding(def, player, s.TileX, s.TileY, complete: true, solar);
-    }
+    private static void RaiseSegments(Simulation sim, int player, int count) => sim.RaiseSegments(player, count);
 
     private static Entity RaiseBeam(Simulation sim, int player)
     {
-        var site = sim.GreatBeamSite(player)!.Value;
+        var site = sim.CaptureSpot(player, GameContent.GreatBeamKey);
         return sim.SpawnBuilding(BeamDef(sim), player, site.TileX, site.TileY, complete: true, Solar(sim));
     }
 
@@ -44,23 +38,27 @@ public class GreatBeamTests
         sim.UnitsOf(player, GameContent.ConstructionSwarmKey).Select(e => e.Id).ToArray();
 
     [Fact]
-    public void The_great_beam_needs_twenty_segments_and_goes_only_on_its_own_slot()
+    public void The_great_beam_needs_twenty_segments_and_goes_only_in_the_capture_disk()
     {
         var sim = SystemStart();
-        var site = sim.GreatBeamSite(0)!.Value;
-        var foeSite = sim.GreatBeamSite(1)!.Value;
         var def = sim.Content.Buildings[GameContent.GreatBeamKey];
         sim.Give(0, sim.BuildingCost(0, def));
         RaiseSegments(sim, 0, 19);
+        var site = sim.CaptureSpot(0, GameContent.GreatBeamKey);
         Assert.Equal("20 Segments d'essaim debout requis (19/20)", sim.GreatBeamBlocker(0));
         Assert.False(sim.MeetsRequirements(0, def));
         sim.Run(2, Command.Build(0, Swarms(sim, 0), def.Index, site.TileX, site.TileY));
         Assert.Null(sim.FindGreatBeam(0));
 
         RaiseSegments(sim, 0, 20);
+        site = sim.CaptureSpot(0, GameContent.GreatBeamKey);
         Assert.Null(sim.GreatBeamBlocker(0));
-        // The opponent's slot is never ours, even with every Segment standing.
-        sim.Run(2, Command.Build(0, Swarms(sim, 0), def.Index, foeSite.TileX, foeSite.TileY));
+        // Out of the capture disk, beside the player's own Forge, never, even with every Segment standing.
+        var forge = Building(sim, 0, GameContent.StellarForgeKey);
+        var (ox, oy) = SpaceTestUtil.OpenSpot(sim, Solar(sim), 3, forge.TileX - 10, forge.TileY);
+        Assert.True(sim.CanPlaceBuilding(Solar(sim), def.Index, ox - 2, oy - 2));
+        Assert.False(sim.CanBuildAt(0, Solar(sim), def.Index, ox - 2, oy - 2));
+        sim.Run(2, Command.Build(0, Swarms(sim, 0), def.Index, ox - 2, oy - 2));
         Assert.Null(sim.FindGreatBeam(0));
 
         var events = sim.RunCollect(2, Command.Build(0, Swarms(sim, 0), def.Index, site.TileX, site.TileY));
@@ -205,7 +203,6 @@ public class GreatBeamTests
     public void Nothing_of_the_great_beam_runs_before_age_3()
     {
         var sim = Simulation.Create(new MatchSetup { Seed = 7, MaxAge = 2, Scenario = ScenarioCatalog.Orbit.Key });
-        Assert.Null(sim.GreatBeamSite(0));
         Assert.Equal("Pas de système solaire dans cette partie", sim.GreatBeamBlocker(0));
         Assert.False(sim.MeetsRequirements(0, sim.Content.Buildings[GameContent.GreatBeamKey]));
     }
@@ -217,7 +214,7 @@ public class GreatBeamTests
         {
             var sim = SystemStart(11);
             RaiseSegments(sim, 0, 20);
-            var site = sim.GreatBeamSite(0)!.Value;
+            var site = sim.CaptureSpot(0, GameContent.GreatBeamKey);
             sim.Give(0, sim.BuildingCost(0, sim.Content.Buildings[GameContent.GreatBeamKey]));
             sim.Step([Command.Build(0, Swarms(sim, 0), BeamDef(sim), site.TileX, site.TileY)]);
             for (int t = 0; t < Minutes(12) && !sim.IsOver; t++) sim.Step([]);

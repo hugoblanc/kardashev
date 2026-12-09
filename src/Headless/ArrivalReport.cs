@@ -1,0 +1,78 @@
+using Kardashev.Bots;
+using Kardashev.Sim;
+using Kardashev.Sim.Commands;
+using Kardashev.Sim.Content;
+
+namespace Kardashev.Headless;
+
+/// <summary>
+/// Who arrives first on the orbit and in the solar system, and does it win (decision 79, lot E1):
+///   --arrivals [--games G] [--minutes M] [--bots hard,hard] [--scenario spatial --max-age 3] [--peaceful]
+/// (--peaceful: no army on the Earth, so that the race to space decides, not a conquest on the ground)
+/// Duels on seeds 1 to G, sides as given. For each map: the minute the first and the second player arrive, the gap
+/// between them, and how often the first one wins the match; a player who never arrives counts as never.
+/// </summary>
+internal static class ArrivalReport
+{
+    public static bool Handles(Dictionary<string, string> opts) => opts.ContainsKey("arrivals");
+
+    public static void Run(Dictionary<string, string> opts)
+    {
+        MatchRunner.Peaceful = opts.ContainsKey("peaceful");
+        int games = int.Parse(opts.GetValueOrDefault("games", "10"));
+        int minutes = int.Parse(opts.GetValueOrDefault("minutes", "45"));
+        var specs = opts.GetValueOrDefault("bots", "hard,hard").Split(',');
+        string[] maps = [GameContent.OrbitTheatre, GameContent.SolarTheatre];
+        var rows = new List<(string Map, int First, int Second, bool FirstWon, bool Decided)>();
+        Console.WriteLine($"== arrivées : {games} duels {string.Join(" contre ", specs)}, départ {MatchRunner.Scenario}, âge max {MatchRunner.MaxAge}, {minutes} min");
+        for (int g = 0; g < games; g++)
+        {
+            ulong seed = (ulong)g + 1;
+            var sim = Simulation.Create(new MatchSetup { Seed = seed, Scenario = MatchRunner.Scenario, MaxAge = MatchRunner.MaxAge });
+            var bots = specs.Select((s, p) => MatchRunner.CreateBot(s, p, seed)).ToArray();
+            var arrived = new Dictionary<(int Theatre, int Player), int>();
+            var commands = new List<Command>();
+            while (!sim.IsOver && sim.Tick < minutes * 60 * Simulation.TicksPerSecond)
+            {
+                commands.Clear();
+                foreach (var bot in bots) commands.AddRange(bot.Think(sim));
+                sim.Step(commands);
+                foreach (var ev in sim.Events)
+                    if (ev.Type == SimEventType.TheatreOpened && ev.C != Simulation.Ground) arrived.TryAdd((ev.C, ev.B), sim.Tick);
+            }
+            var line = new List<string>();
+            foreach (var key in maps)
+            {
+                int t = sim.TheatreIndex(key);
+                if (t < 0) continue;
+                var times = Enumerable.Range(0, 2).Select(p => arrived.TryGetValue((t, p), out int at) ? at : int.MaxValue).ToArray();
+                if (times.All(x => x == int.MaxValue)) { line.Add($"{key} personne"); continue; }
+                int first = times[0] <= times[1] ? 0 : 1;
+                bool decided = sim.IsOver && sim.WinningTeam >= 0;
+                bool won = decided && sim.WinningTeam == sim.Players[first].Team;
+                rows.Add((key, times[first], times[1 - first], won, decided));
+                line.Add($"{key} p{first} {Minute(times[first])} puis {Minute(times[1 - first])}");
+            }
+            string end = sim.IsOver ? $"gagnant équipe {sim.WinningTeam} ({sim.Victory}) à {sim.Tick / (60 * Simulation.TicksPerSecond)} min" : "pas de fin";
+            Console.WriteLine($"   graine {seed} : {string.Join(" ; ", line)} ; {end}");
+        }
+        foreach (var key in maps)
+        {
+            var r = rows.Where(x => x.Map == key).ToList();
+            if (r.Count == 0) continue;
+            var both = r.Where(x => x.Second != int.MaxValue).ToList();
+            var decided = r.Where(x => x.Decided).ToList();
+            Console.WriteLine($"== {key} : {r.Count} parties avec une arrivée ; premier arrivé à {Avg(r.Select(x => x.First))} min en moyenne, "
+                + $"second à {Avg(both.Select(x => x.Second))} min ({both.Count} parties où les deux arrivent), écart moyen {Avg(both.Select(x => x.Second - x.First))} min ; "
+                + $"le premier arrivé gagne {decided.Count(x => x.FirstWon)} parties décidées sur {decided.Count}");
+        }
+    }
+
+    private static string Minute(int tick) => tick == int.MaxValue ? "jamais" : $"{tick / (60.0 * Simulation.TicksPerSecond):0.0}";
+
+    private static string Avg(IEnumerable<int> ticks)
+    {
+        var list = ticks.ToList();
+        return list.Count == 0 ? "-" : $"{list.Average() / (60.0 * Simulation.TicksPerSecond):0.0}";
+    }
+}

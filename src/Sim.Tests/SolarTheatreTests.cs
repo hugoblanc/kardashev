@@ -26,8 +26,6 @@ public class SolarTheatreTests
     private static Entity Forge(Simulation sim, int player) =>
         sim.Entities.Single(e => e.Alive && e.Owner == player && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.StellarForgeKey);
 
-    private static TheatreSite SlotOf(Simulation sim, int solar, int seat, int index = 0) =>
-        sim.Theatres[solar].Sites.Where(s => s.Kind == SiteKind.SwarmSegment && s.Seat == seat).ElementAt(index);
 
     [Fact]
     public void Only_a_match_of_age_3_has_the_solar_system()
@@ -105,7 +103,7 @@ public class SolarTheatreTests
     }
 
     [Fact]
-    public void The_forge_makes_30_flux_a_minute_and_each_segment_60()
+    public void The_forge_makes_30_flux_a_minute_and_each_segment_60_times_the_yield_of_its_place()
     {
         var (sim, solar) = Solar(swarms: 0);
         sim.Run(7); // any phase: the Flux comes once a second, a minute holds sixty of them
@@ -113,13 +111,19 @@ public class SolarTheatreTests
         sim.Run(Minutes(1));
         Assert.Equal(start + Fix.FromInt(30), sim.Players[0].Flux);
 
-        var slot = SlotOf(sim, solar, 0);
-        Assert.NotNull(sim.SandboxSpawnBuilding(GameContent.SwarmSegmentKey, 0, slot.TileX, slot.TileY, solar));
-        var second = SlotOf(sim, solar, 0, 5);
-        Assert.NotNull(sim.SandboxSpawnBuilding(GameContent.SwarmSegmentKey, 0, second.TileX, second.TileY, solar));
+        // One Segment on the disk's inner edge, one on its outer edge: 60 a minute each, times the yield of its place.
+        var disk = sim.Theatres[solar].Solar!;
+        var (hx, hy) = sim.Theatres[solar].Hub;
+        var near = sim.SandboxSpawnBuilding(GameContent.SwarmSegmentKey, 0, hx - 1, hy - disk.CaptureInner - 2, solar)!;
+        var far = sim.SandboxSpawnBuilding(GameContent.SwarmSegmentKey, 0, hx - 1, hy + disk.CaptureOuter - 1, solar)!;
+        var def = sim.Content.Buildings[GameContent.SwarmSegmentKey];
+        int nearPercent = sim.SegmentYieldPercent(solar, def, near.TileX, near.TileY), farPercent = sim.SegmentYieldPercent(solar, def, far.TileX, far.TileY);
+        Assert.InRange(nearPercent, sim.Content.SegmentNearYieldPercent - 5, sim.Content.SegmentNearYieldPercent);
+        Assert.InRange(farPercent, sim.Content.SegmentFarYieldPercent, sim.Content.SegmentFarYieldPercent + 5);
         start = sim.Players[0].Flux;
         sim.Run(Minutes(1));
-        Assert.Equal(start + Fix.FromInt(30 + 2 * 60), sim.Players[0].Flux);
+        Assert.Equal(start + Fix.FromInt(30) + (sim.FluxPerSecond(near) + sim.FluxPerSecond(far)) * 60, sim.Players[0].Flux);
+        Assert.Equal(Fix.FromInt(30 + 60 * (nearPercent + farPercent) / 100).ToIntRound(), (sim.Players[0].Flux - start).ToIntRound());
     }
 
     [Fact]
@@ -135,13 +139,13 @@ public class SolarTheatreTests
     }
 
     [Fact]
-    public void A_swarm_raises_a_segment_on_its_own_slot_paid_in_advanced_materials_only()
+    public void A_swarm_raises_a_segment_in_the_capture_disk_paid_in_advanced_materials_only()
     {
         var (sim, solar) = Solar(swarms: 1);
         var swarm = sim.UnitsOf(0, GameContent.ConstructionSwarmKey).Single();
         var segment = sim.Content.Buildings[GameContent.SwarmSegmentKey];
         sim.Give(0, new Cost(0, 0, 0, AdvancedMaterials: segment.Cost.AdvancedMaterials));
-        var slot = SlotOf(sim, solar, 0);
+        var slot = sim.CaptureSpot(0, GameContent.SwarmSegmentKey);
 
         sim.Step([Command.Build(0, [swarm.Id], segment.Index, slot.TileX, slot.TileY)]);
         Assert.Equal(Fix.Zero, sim.Players[0].AdvancedMaterials);
@@ -152,31 +156,40 @@ public class SolarTheatreTests
         Assert.Equal((0, solar, slot.TileX, slot.TileY), (built.Owner, built.Theatre, built.TileX, built.TileY));
     }
 
+    /// <summary>
+    /// Lot E1: a Segment stands anywhere in the capture disk, whoever's side, but nowhere else, and never within
+    /// <see cref="GameContent.SegmentSpacing"/> tiles of another Segment, the opponent's included. The Great Beam too
+    /// stands only in the disk; nothing of the Earth stands in the system.
+    /// </summary>
     [Fact]
-    public void A_segment_off_its_own_slots_is_refused_and_no_other_building_covers_a_slot()
+    public void A_segment_stands_only_in_the_capture_disk_and_apart_from_every_other_segment()
     {
         var (sim, solar) = Solar(swarms: 1);
         var swarm = sim.UnitsOf(0, GameContent.ConstructionSwarmKey).Single();
         var segment = sim.Content.Buildings[GameContent.SwarmSegmentKey];
-        var forge = sim.Content.Buildings[GameContent.StellarForgeKey];
-        var mine = SlotOf(sim, solar, 0);
-        var theirs = SlotOf(sim, solar, 1);
-        var beam = sim.Theatres[solar].Sites.Single(s => s.Kind == SiteKind.GreatBeam && s.Seat == 0);
+        var beam = sim.Content.Buildings[GameContent.GreatBeamKey];
+        var disk = sim.Theatres[solar].Solar!;
+        var (hx, hy) = sim.Theatres[solar].Hub;
+        int x = hx - 1, y = hy - disk.CaptureInner - 6;
 
-        Assert.True(sim.CanBuildAt(0, solar, segment.Index, mine.TileX, mine.TileY));
-        Assert.False(sim.CanBuildAt(0, solar, segment.Index, theirs.TileX, theirs.TileY), "another player's slot");
-        Assert.False(sim.CanBuildAt(0, solar, segment.Index, mine.TileX + 1, mine.TileY), "off its slot by a tile");
-        Assert.False(sim.CanBuildAt(0, solar, segment.Index, SolarMapGenerator.Centre, SolarMapGenerator.Centre - 40), "open space");
-        Assert.False(sim.CanBuildAt(0, solar, segment.Index, beam.TileX, beam.TileY), "the Great Beam slot");
-        Assert.False(sim.CanBuildAt(0, solar, forge.Index, mine.TileX - 1, mine.TileY - 1), "a Forge over a Segment slot");
-        Assert.False(sim.CanBuildAt(0, solar, forge.Index, beam.TileX, beam.TileY), "a Forge over the Great Beam slot");
-        Assert.False(sim.CanBuildAt(0, solar, sim.Content.Buildings["housing"].Index, mine.TileX, mine.TileY), "an Earth building");
+        Assert.True(sim.CanBuildAt(0, solar, segment.Index, x, y));
+        Assert.True(sim.CanBuildAt(1, solar, segment.Index, x, y), "no seat owns a part of the disk");
+        Assert.True(sim.CanBuildAt(0, solar, beam.Index, x, y));
+        Assert.False(sim.CanBuildAt(0, solar, segment.Index, hx - 1, hy - disk.CaptureOuter - 4), "beyond the disk");
+        Assert.False(sim.CanBuildAt(0, solar, beam.Index, hx - 2, hy - disk.CaptureOuter - 6), "the Great Beam beyond the disk");
+        Assert.False(sim.CanBuildAt(0, solar, sim.Content.Buildings["housing"].Index, x, y), "an Earth building");
+
+        Assert.NotNull(sim.SandboxSpawnBuilding(GameContent.SwarmSegmentKey, 1, x, y, solar));
+        int gap = sim.Content.SegmentSpacing, size = segment.Size;
+        Assert.False(sim.CanBuildAt(0, solar, segment.Index, x + size + gap - 1, y), "too close to the opponent's Segment");
+        Assert.False(sim.CanBuildAt(1, solar, segment.Index, x, y + size + gap - 1), "too close to one's own Segment");
+        Assert.True(sim.CanBuildAt(0, solar, segment.Index, x + size + gap, y), "far enough");
 
         // The refused order is ignored before anything is paid.
         sim.Give(0, new Cost(0, 0, 0, AdvancedMaterials: 1000));
-        sim.Run(Seconds(5), Command.Build(0, [swarm.Id], segment.Index, theirs.TileX, theirs.TileY));
+        sim.Run(Seconds(5), Command.Build(0, [swarm.Id], segment.Index, x + size, y));
         Assert.Equal(Fix.FromInt(1000), sim.Players[0].AdvancedMaterials);
-        Assert.DoesNotContain(sim.Entities, e => e.Kind == EntityKind.Building && e.DefIndex == segment.Index);
+        Assert.DoesNotContain(sim.Entities, e => e.Kind == EntityKind.Building && e.DefIndex == segment.Index && e.Owner == 0);
     }
 
     [Fact]
@@ -186,7 +199,7 @@ public class SolarTheatreTests
         var forge = Forge(sim, 0);
         var swarm = sim.Content.Units[GameContent.ConstructionSwarmKey];
         Assert.Equal(new Cost(0, 0, 0, AdvancedMaterials: swarm.Cost.AdvancedMaterials), swarm.Cost);
-        Assert.Equal([GameContent.ConstructionSwarmKey, GameContent.ReturnShuttleKey], sim.BuildingDef(forge).Trains);
+        Assert.Equal([GameContent.ConstructionSwarmKey, GameContent.SolarProbeKey, GameContent.ReturnShuttleKey], sim.BuildingDef(forge).Trains);
         sim.Give(0, new Cost(0, 0, 0, AdvancedMaterials: 1000, Helium3: 1000, Flux: 1000));
 
         sim.Run(Seconds(40), Command.Train(0, forge.Id, swarm.Index), Command.Train(0, forge.Id, sim.Content.Units.IndexOf(GameContent.CorvetteKey)));
@@ -201,9 +214,9 @@ public class SolarTheatreTests
     {
         var (sim, solar) = Solar(swarms: 0);
         var map = sim.Theatres[solar].Map;
-        int c = SolarMapGenerator.Centre;
-        var frigate = sim.SandboxSpawnUnit(GameContent.StellarFrigateKey, 0, new FixVec2(Fix.FromInt(c) + Fix.Half, Fix.FromInt(c - 34)), solar);
-        var goal = new FixVec2(Fix.FromInt(c) + Fix.Half, Fix.FromInt(c + 34));
+        var (c, cy) = sim.Theatres[solar].Hub;
+        var frigate = sim.SandboxSpawnUnit(GameContent.StellarFrigateKey, 0, new FixVec2(Fix.FromInt(c) + Fix.Half, Fix.FromInt(cy - 34)), solar);
+        var goal = new FixVec2(Fix.FromInt(c) + Fix.Half, Fix.FromInt(cy + 34));
 
         sim.Step([Command.Move(0, [frigate.Id], goal)]);
         int ticks = 0;
@@ -214,7 +227,7 @@ public class SolarTheatreTests
         }
 
         Assert.Equal(goal, frigate.Position);
-        // Straight across would be 68 tiles; round the Sun and the ring is longer.
+        // Straight across would be 68 tiles; round the Sun is longer.
         Assert.True(Fix.FromInt(ticks) * sim.UnitDef(frigate).Speed > Fix.FromInt(75), "the frigate went round, not through");
     }
 

@@ -89,7 +89,7 @@ internal sealed partial class SolarModule
     {
         if (!c.Sim.Content.Buildings.Contains(GameContent.BeamLanceKey) || Count(c, GameContent.BeamLanceKey) >= p.Lances
             || CompleteSegments < 2 * EconomyFirst || Home() is not { } home) return;
-        var sun = FixVec2.TileCenter(SolarMapGenerator.Centre, SolarMapGenerator.Centre);
+        var sun = Sun(c);
         PlaceNear(c, GameContent.BeamLanceKey, BotContext.Toward(home.Position, sun, 9), 0);
     }
 }

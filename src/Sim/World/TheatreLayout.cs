@@ -23,10 +23,6 @@ public enum SiteKind : byte
     LagrangeCentre,
     /// <summary>One per player at L1, on its side of the axis: the First Petal yard (lot 6c).</summary>
     LagrangePetal,
-    /// <summary>A slot of the solar system's capture ring, marked for one seat: the only places for its Swarm segments (age 3).</summary>
-    SwarmSegment,
-    /// <summary>One per seat on the capture ring, at the edge of its arc facing an enemy: the Great Beam yard (age 3).</summary>
-    GreatBeam,
 }
 
 /// <summary>A marked building slot of a map. <see cref="Seat"/> is the player it is meant for, -1 when open to all.</summary>
@@ -37,11 +33,20 @@ public readonly record struct NodeSpot(string NodeKey, int X, int Y);
 
 /// <summary>
 /// Everything a map generator gives: terrain, resources, start zones (one per player, in player order), marked
-/// sites, and the tile at the centre of its main body (the globe of the orbit), around which debris gather.
+/// sites, and the tile at the centre of its main body (the globe of the orbit, the Sun), around which debris gather.
+/// The solar system adds its <see cref="SolarGeometry"/>.
 /// </summary>
 public sealed record TheatreLayout(
     Map Map,
     IReadOnlyList<NodeSpot> Nodes,
     IReadOnlyList<StartZone> StartZones,
     IReadOnlyList<TheatreSite> Sites,
-    (int X, int Y) Hub);
+    (int X, int Y) Hub,
+    SolarGeometry? Solar = null);
+
+/// <summary>
+/// The solar system's shape (lot E1): its bodies, and the capture disk around the Sun where the Swarm segments and the
+/// Great Beam stand, between <see cref="CaptureInner"/> and <see cref="CaptureOuter"/> tiles from the Sun's centre.
+/// <see cref="BeltRadius"/> is the middle of the asteroid belt, drawn as scenery; its deposits are entities.
+/// </summary>
+public sealed record SolarGeometry(IReadOnlyList<SolarBody> Bodies, int CaptureInner, int CaptureOuter, int BeltRadius);

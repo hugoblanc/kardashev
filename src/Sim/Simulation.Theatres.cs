@@ -25,8 +25,8 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// Adds a map beyond the Earth with its resources, laid out by its generator. Setup only, like every theatre:
-    /// no generator draws from the match's random generator. Opening it to a player is <see cref="OpenTheatre"/>.
+    /// Adds a map beyond the Earth with its resources, laid out by its generator from the match's seed and Earth size.
+    /// Setup only, like every theatre: each generator draws from a stream of its own, never from the match's random generator. Opening it to a player is <see cref="OpenTheatre"/>.
     /// </summary>
     internal Theatre AddTheatreFor(TheatreDef def)
     {
@@ -35,8 +35,8 @@ public sealed partial class Simulation
         foreach (var p in _players) teams.Add(p.Team);
         var layout = def.Generator switch
         {
-            TheatreGenerator.Orbit => OrbitMapGenerator.Generate(teams),
-            TheatreGenerator.Solar => SolarMapGenerator.Generate(teams),
+            TheatreGenerator.Orbit => OrbitMapGenerator.Generate(teams, Setup.Seed, Setup.MapSize),
+            TheatreGenerator.Solar => SolarMapGenerator.Generate(teams, Setup.Seed, Setup.MapSize),
             _ => throw new System.NotSupportedException($"No generator for the {def.Key} theatre ({def.Generator})."),
         };
         var theatre = AddTheatre(def, layout.Map, layout);
@@ -279,6 +279,7 @@ public sealed partial class Simulation
         return def.Theatre == t.Def.Key
             && t.Map.CanPlace(tileX, tileY, def.Size)
             && !t.InOtherStartZone(player, tileX, tileY, def.Size)
-            && SiteAllows(player, t, def, tileX, tileY);
+            && SiteAllows(player, t, def, tileX, tileY)
+            && CaptureAllows(t, def, tileX, tileY);
     }
 }

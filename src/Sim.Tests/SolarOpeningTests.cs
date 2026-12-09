@@ -322,7 +322,7 @@ public class SolarOpeningTests
         sim.RunCollect(1, Command.Train(0, forge.Id, swarm.Index));
         Until(sim, () => sim.UnitsOf(0, GameContent.ConstructionSwarmKey).Count == 1, swarm.TrainTicks + Seconds(2));
         var built = sim.UnitsOf(0, GameContent.ConstructionSwarmKey).Single();
-        var slot = sim.Theatres[solar].Sites.First(s => s.Kind == SiteKind.SwarmSegment && s.Seat == 0);
+        var slot = sim.CaptureSpot(0, GameContent.SwarmSegmentKey);
         sim.RunCollect(1, Command.Build(0, [built.Id], segment.Index, slot.TileX, slot.TileY));
         Assert.Equal(Fix.Zero, sim.Players[0].AdvancedMaterials);
         Until(sim, () => sim.Entities.Any(e => e.Alive && e.DefIndex == segment.Index && e.Kind == EntityKind.Building && e.IsComplete), segment.BuildTicks + Minutes(1));
@@ -333,14 +333,15 @@ public class SolarOpeningTests
     public void A_player_reduced_to_the_system_with_a_segment_pays_its_shuttle()
     {
         var (sim, forge) = LoneForge();
-        var slot = sim.Theatres[SolarIndex(sim)].Sites.First(s => s.Kind == SiteKind.SwarmSegment && s.Seat == 0);
-        Assert.NotNull(sim.SpawnBuilding(sim.Content.Buildings.IndexOf(GameContent.SwarmSegmentKey), 0, slot.TileX, slot.TileY, complete: true, SolarIndex(sim)));
+        var slot = sim.CaptureSpot(0, GameContent.SwarmSegmentKey);
+        var segment = sim.SpawnBuilding(sim.Content.Buildings.IndexOf(GameContent.SwarmSegmentKey), 0, slot.TileX, slot.TileY, complete: true, SolarIndex(sim));
         var shuttle = sim.Content.Units[GameContent.ReturnShuttleKey];
         int start = sim.Tick;
-        while (forge.ProductionQueue.Count == 0 && sim.Tick - start < Minutes(3))
+        while (forge.ProductionQueue.Count == 0 && sim.Tick - start < Minutes(4))
             sim.Step(sim.Players[0].CanAfford(shuttle.Cost) ? [Command.Train(0, forge.Id, shuttle.Index)] : []);
-        // 90 Flux a minute: 150 in a hundred seconds.
-        Assert.InRange(sim.Tick - start, Seconds(98), Seconds(102));
+        // The Forge's 30 Flux a minute and the Segment's, whatever its place in the disk gives: 150 Flux, to a second or two.
+        int seconds = (Fix.FromInt(shuttle.Cost.Flux) / (sim.FluxPerSecond(forge) + sim.FluxPerSecond(segment))).ToIntFloor();
+        Assert.InRange(sim.Tick - start, Seconds(seconds - 2), Seconds(seconds + 2));
         Until(sim, () => sim.Players[0].InTheatre(OrbitIndex(sim)), shuttle.TrainTicks + Seconds(2));
         Assert.True(sim.Players[0].InTheatre(OrbitIndex(sim)));
     }
@@ -357,14 +358,13 @@ public class SolarOpeningTests
         int Hundredths() => (sim.KardashevIndex(0) * 100).ToIntRound();
         Assert.Equal(67, Hundredths()); // the 20 MW of a Centre de gouvernement, as before
 
-        var slots = sim.Theatres[solar].Sites.Where(s => s.Kind == SiteKind.SwarmSegment && s.Seat == 0).ToList();
         var segment = sim.Content.Buildings.IndexOf(GameContent.SwarmSegmentKey);
-        var site = sim.SpawnBuilding(segment, 0, slots[0].TileX, slots[0].TileY, complete: false, solar);
+        var first = sim.CaptureSpot(0, GameContent.SwarmSegmentKey);
+        var site = sim.SpawnBuilding(segment, 0, first.TileX, first.TileY, complete: false, solar);
         Assert.Equal(67, Hundredths()); // a site captures nothing yet
         site.IsComplete = true;
         Assert.Equal(186, Hundredths());
-        foreach (var s in slots.Skip(1)) sim.SpawnBuilding(segment, 0, s.TileX, s.TileY, complete: true, solar);
-        Assert.Equal(20, slots.Count);
+        sim.RaiseSegments(0, 20);
         Assert.Equal(199, Hundredths());
         Assert.Equal(67, (sim.KardashevIndex(1) * 100).ToIntRound()); // the other player has none
         // Twenty-seven Segments, the type II of Sagan (10^26 W): more than one seat's slots, read from the scale.

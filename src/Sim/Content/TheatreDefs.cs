@@ -46,7 +46,7 @@ public sealed class TheatreDef
     public int Index { get; internal set; }
 }
 
-/// <summary>Generator of a theatre's map: the Earth from the setup, the orbit and the solar system without randomness.</summary>
+/// <summary>Generator of a theatre's map: the Earth, the orbit and the solar system, each from the match's seed and Earth size.</summary>
 public enum TheatreGenerator : byte { Ground, Orbit, Solar }
 
 public sealed partial class GameContent
@@ -62,9 +62,10 @@ public sealed partial class GameContent
     {
         var r = new Registry<TheatreDef>();
         AddTheatre(r, new TheatreDef { Key = GroundTheatre, Name = "Terre", Age = 1, AnchorBuilding = "hq" });
-        // A sweep over 44 000 start and goal pairs expanded at most 10 742 nodes (a corner to behind the Moon),
-        // above the Earth's 8 000: a search that gives up halfway would leave a fleet stuck on the near side.
-        // The budget is twice that; a goal inside the globe (radius 20) is moved to its edge first (OrbitTheatreTests).
+        // A sweep over 44 000 start and goal pairs expanded at most 10 742 nodes on the 220 x 200 orbit of lot 3 (a corner to
+        // behind the Moon), above the Earth's 8 000: a search that gives up halfway would leave a fleet stuck on the near side.
+        // The budget is twice that, grown with the map's area past 240 x 240 (Theatre.SearchBudget); a goal inside the globe
+        // (radius 20) is moved to its edge first (OrbitTheatreTests).
         AddTheatre(r, new TheatreDef
         {
             Key = OrbitTheatre, Name = "Orbite terrestre", Age = 2, AnchorBuilding = OrbitalDockKey,
@@ -78,7 +79,7 @@ public sealed partial class GameContent
             DenseDebrisRadius = (World.OrbitMapGenerator.LowOrbitRadius + World.OrbitMapGenerator.MediumOrbitRadius) / 2,
         });
         // The solar system (plan-technique-age3.md, lot 3). A sweep of the map at 2, 3, 4 and 8 players expands at most
-        // 13 100 nodes, corner to corner around the Sun (SolarMapTests); the orbit's 22 000 keeps a third in hand.
+        // 13 100 nodes, corner to corner around the Sun (SolarMapTests); the orbit's 22 000 keeps a third in hand, and grows with the map.
         AddTheatre(r, new TheatreDef
         {
             Key = SolarTheatre, Name = "Système solaire", Age = 3, AnchorBuilding = StellarForgeKey,

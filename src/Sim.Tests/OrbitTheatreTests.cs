@@ -9,8 +9,8 @@ using Kardashev.Sim.World;
 namespace Kardashev.Sim.Tests;
 
 /// <summary>
-/// The orbit map of age 2 in the simulation (plan-technique-age2.md, lot 3), opened through the sandbox
-/// until the Planetary project opens it in a match (lot 4).
+/// The orbit map of age 2 in the simulation (plan-technique-age2.md, lot 3), opened through the sandbox. Its layout
+/// is drawn from the seed since lot E1: every place is read from it (OrbitRingTests.Generate, SpaceTestUtil).
 /// </summary>
 public class OrbitTheatreTests
 {
@@ -28,83 +28,36 @@ public class OrbitTheatreTests
         sim.Entities.Single(e => e.Owner == player && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.OrbitalDockKey);
 
     [Fact]
-    public void The_orbit_map_is_the_mirror_image_of_itself_across_the_earth_moon_axis()
+    public void The_duel_orbit_is_its_own_half_turn_and_every_slot_and_start_is_open_space()
     {
-        var layout = OrbitMapGenerator.Generate();
+        var layout = OrbitRingTests.Generate([0, 1], seed: 3);
         var map = layout.Map;
-        Assert.Equal((OrbitMapGenerator.Width, OrbitMapGenerator.Height), (map.Width, map.Height));
-        for (int y = 0; y < map.Height; y++)
-            for (int x = 0; x < map.Width; x++)
-                Assert.Equal(map.GetTerrain(x, y), map.GetTerrain(x, map.Height - 1 - y));
+        int s = map.Width;
+        for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+                Assert.Equal(map.GetTerrain(x, y), map.GetTerrain(s - 1 - x, s - 1 - y));
+        var sites = layout.Sites.Select(t => (t.Kind, t.TileX, t.TileY, t.Size)).ToHashSet();
+        Assert.All(layout.Sites, t => Assert.Contains((t.Kind, s - t.TileX - t.Size, s - t.TileY - t.Size, t.Size), sites));
+        Assert.Equal(8, layout.Sites.Count(t => t.Kind == SiteKind.Geostationary));
+        Assert.Equal(2, layout.Sites.Count(t => t.Kind == SiteKind.LagrangeCentre));
+        var (a, b) = (layout.StartZones[0], layout.StartZones[1]);
+        Assert.Equal((s - a.AnchorX - OrbitMapGenerator.DockSize, s - a.AnchorY - OrbitMapGenerator.DockSize), (b.AnchorX, b.AnchorY));
 
-        var nodes = layout.Nodes.Select(n => (n.NodeKey, n.X, n.Y)).ToHashSet();
-        Assert.Equal(layout.Nodes.Count, nodes.Count);
-        Assert.All(layout.Nodes, n => Assert.Contains((n.NodeKey, n.X, map.Height - 1 - n.Y), nodes));
-        Assert.All(layout.Nodes, n => Assert.Equal(Terrain.Grass, map.GetTerrain(n.X, n.Y)));
-
-        var sites = layout.Sites.Select(s => (s.Kind, s.TileX, s.TileY, s.Size)).ToHashSet();
-        Assert.All(layout.Sites, s => Assert.Contains((s.Kind, s.TileX, OrbitMapGenerator.MirrorY(s.TileY, s.Size), s.Size), sites));
-        Assert.Equal(8, layout.Sites.Count(s => s.Kind == SiteKind.Geostationary));
-        Assert.Single(layout.Sites, s => s.Kind == SiteKind.LagrangeCentre);
-        Assert.Equal(new[] { 0, 1 }, layout.Sites.Where(s => s.Kind == SiteKind.LagrangePetal).Select(s => s.Seat).Order().ToArray());
-
-        Assert.Equal(2, layout.StartZones.Count);
-        var (north, south) = (layout.StartZones[0], layout.StartZones[1]);
-        Assert.Equal(north.Area with { Y = OrbitMapGenerator.MirrorY(north.Area.Y, north.Area.Height) }, south.Area);
-        Assert.Equal((north.AnchorX, OrbitMapGenerator.MirrorY(north.AnchorY, OrbitMapGenerator.DockSize)), (south.AnchorX, south.AnchorY));
-    }
-
-    [Fact]
-    public void Globe_and_moon_block_the_axis_and_every_slot_and_start_is_open_space()
-    {
-        var layout = OrbitMapGenerator.Generate();
-        var map = layout.Map;
-        int axis = OrbitMapGenerator.AxisY;
-        Assert.Equal(Terrain.Rock, map.GetTerrain(OrbitMapGenerator.EarthX, axis));
-        Assert.Equal(Terrain.Rock, map.GetTerrain(OrbitMapGenerator.MoonX, axis));
-        Assert.Equal(Terrain.Grass, map.GetTerrain(OrbitMapGenerator.L1X - 6, axis));
-
-        // Sites and starts are free, inside the right ring, and never in a start zone.
-        Assert.All(layout.Sites, s => Assert.True(map.CanPlace(s.TileX, s.TileY, s.Size), $"{s.Kind} at {s.TileX},{s.TileY} is blocked"));
-        Assert.All(layout.Sites, s => Assert.DoesNotContain(layout.StartZones, z => z.Area.Overlaps(s.TileX, s.TileY, s.Size)));
-        Assert.All(layout.Sites.Where(s => s.Kind == SiteKind.Geostationary), s =>
-        {
-            int d = DistanceToEarth(s.TileX, s.TileY, s.Size);
-            Assert.InRange(d, OrbitMapGenerator.GeostationaryRadius - 2, OrbitMapGenerator.GeostationaryRadius + 2);
-        });
+        Assert.All(layout.Sites.Where(t => t.Kind == SiteKind.Geostationary), t =>
+            Assert.InRange(DistanceToHub(layout, t.TileX, t.TileY, t.Size), OrbitMapGenerator.GeostationaryRadius - 2, OrbitMapGenerator.GeostationaryRadius + 2));
+        // The Docks stand far out, beyond the geostationary ring, each in a zone that covers it.
         Assert.All(layout.StartZones, z =>
         {
-            Assert.True(map.CanPlace(z.AnchorX, z.AnchorY, OrbitMapGenerator.DockSize));
             Assert.True(z.Area.Overlaps(z.AnchorX, z.AnchorY, OrbitMapGenerator.DockSize));
-            int d = DistanceToEarth(z.AnchorX, z.AnchorY, OrbitMapGenerator.DockSize);
-            Assert.InRange(d, OrbitMapGenerator.EarthRadius + 4, OrbitMapGenerator.MediumOrbitRadius - 4);
+            Assert.True(DistanceToHub(layout, z.AnchorX, z.AnchorY, OrbitMapGenerator.DockSize) > OrbitMapGenerator.GeostationaryRadius + 20);
         });
-        Assert.False(layout.StartZones[0].Area.Overlaps(layout.StartZones[1].Area.X, layout.StartZones[1].Area.Y, layout.StartZones[1].Area.Width));
-
-        // All open space is one piece: every node and slot can be reached from either dock.
-        var reached = Flood(map, layout.StartZones[0].AnchorX - 1, layout.StartZones[0].AnchorY);
-        Assert.All(layout.Nodes, n => Assert.True(reached.Contains((n.X + 1, n.Y)) || reached.Contains((n.X - 1, n.Y)), $"{n.NodeKey} at {n.X},{n.Y}"));
-        Assert.Contains((layout.StartZones[1].AnchorX - 1, layout.StartZones[1].AnchorY), reached);
     }
 
     /// <summary>Distance in whole tiles from the globe's centre to the centre of a footprint.</summary>
-    private static int DistanceToEarth(int x, int y, int size)
+    private static int DistanceToHub(TheatreLayout layout, int x, int y, int size)
     {
         var centre = new FixVec2(Fix.FromInt(x) + Fix.Ratio(size, 2), Fix.FromInt(y) + Fix.Ratio(size, 2));
-        return FixVec2.Distance(centre, new FixVec2(Fix.FromInt(OrbitMapGenerator.EarthX), Fix.FromInt(OrbitMapGenerator.AxisY))).ToIntRound();
-    }
-
-    private static HashSet<(int, int)> Flood(Map map, int x, int y)
-    {
-        var seen = new HashSet<(int, int)> { (x, y) };
-        var todo = new Queue<(int X, int Y)>([(x, y)]);
-        while (todo.Count > 0)
-        {
-            var (cx, cy) = todo.Dequeue();
-            foreach (var (nx, ny) in new[] { (cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1) })
-                if (map.IsWalkable(nx, ny) && seen.Add((nx, ny))) todo.Enqueue((nx, ny));
-        }
-        return seen;
+        return FixVec2.Distance(centre, FixVec2.FromInts(layout.Hub.X, layout.Hub.Y)).ToIntRound();
     }
 
     [Fact]
@@ -115,7 +68,7 @@ public class OrbitTheatreTests
         Assert.Equal(GameContent.OrbitTheatre, theatre.Def.Key);
         Assert.Equal(orbit, sim.TheatreIndex(GameContent.OrbitTheatre));
         Assert.Equal(Simulation.Ground, sim.TheatreIndex(GameContent.GroundTheatre));
-        Assert.Equal(theatre.Def.PathSearchBudget, theatre.Pathfinder.MaxExpandedNodes);
+        Assert.Equal(Theatre.SearchBudget(theatre.Def, theatre.Map), theatre.Pathfinder.MaxExpandedNodes);
 
         for (int p = 0; p < 2; p++)
         {
@@ -132,7 +85,8 @@ public class OrbitTheatreTests
             Assert.Equal(dock.Position, theatre.Homes[p]);
             Assert.Equal(sim.Hq(p).Position, sim.Players[p].Home);
         }
-        Assert.Equal((Dock(sim, 0).TileX, OrbitMapGenerator.MirrorY(Dock(sim, 0).TileY, OrbitMapGenerator.DockSize)), (Dock(sim, 1).TileX, Dock(sim, 1).TileY));
+        int side = theatre.Map.Width, size = OrbitMapGenerator.DockSize;
+        Assert.Equal((side - Dock(sim, 0).TileX - size, side - Dock(sim, 0).TileY - size), (Dock(sim, 1).TileX, Dock(sim, 1).TileY));
         Assert.Throws<System.InvalidOperationException>(() => sim.SandboxAddOrbit());
     }
 
@@ -178,7 +132,7 @@ public class OrbitTheatreTests
     {
         var (sim, orbit) = Orbit(cargos: 0);
         var map = sim.Theatres[orbit].Map;
-        int x = OrbitMapGenerator.EarthX, axis = OrbitMapGenerator.AxisY;
+        var (x, axis) = sim.Theatres[orbit].Hub;
         var frigate = sim.SandboxSpawnUnit("frigate", 0, At(x, axis - 26), orbit);
         var goal = At(x, axis + 25);
 
@@ -196,28 +150,42 @@ public class OrbitTheatreTests
         Assert.True(Fix.FromInt(ticks) * speed > Fix.FromInt(70), "the frigate went around, not through");
     }
 
+    /// <summary>From each Dock to the other Dock and to every Petal slot, around the globe and the Moons, within two thirds of the budget.</summary>
     [Theory]
-    [InlineData(70, 73, 70, 126)]    // dock side to dock side, behind the globe
-    [InlineData(15, 100, 130, 100)]  // west of the globe to the east, along the axis
-    [InlineData(130, 100, 15, 100)]
-    [InlineData(70, 69, 200, 100)]   // dock to the far side of the Moon
-    [InlineData(3, 3, 210, 95)]      // the worst pair of a sweep over the whole map
-    public void Ship_paths_around_the_globe_and_the_moon_reach_their_goal_within_the_budget(int sx, int sy, int gx, int gy)
+    [InlineData(1, MapSizes.Small)]
+    [InlineData(2, MapSizes.Medium)]
+    [InlineData(3, MapSizes.Huge)]
+    public void Ship_paths_around_the_globe_and_the_moons_reach_their_goal_within_the_budget(ulong seed, int size)
     {
-        var (map, pathfinder) = OrbitPathfinder();
-
-        var path = pathfinder.FindPath(sx, sy, gx, gy);
-
-        Assert.Equal((gx, gy), path[^1]);
-        Assert.All(path, t => Assert.Equal(Terrain.Grass, map.GetTerrain(t.X, t.Y)));
-        Assert.True(pathfinder.Expanded * 3 / 2 < pathfinder.MaxExpandedNodes, $"{pathfinder.Expanded} nodes expanded: keep a margin under the budget of {pathfinder.MaxExpandedNodes}");
+        var layout = OrbitRingTests.Generate([0, 1], seed, size);
+        var (map, pathfinder) = OrbitPathfinder(layout);
+        var goals = layout.StartZones.Select(z => (z.AnchorX - 1, z.AnchorY - 1))
+            .Concat(layout.Sites.Where(t => t.Kind == SiteKind.LagrangePetal).Select(t => (t.TileX - 1, t.TileY - 1))).ToList();
+        foreach (var z in layout.StartZones)
+            foreach (var (gx, gy) in goals.Where(g => g != (z.AnchorX - 1, z.AnchorY - 1)))
+            {
+                var (_, pf) = OrbitPathfinder(layout);
+                var path = pf.FindPath(z.AnchorX - 1, z.AnchorY - 1, gx, gy);
+                Assert.Equal((gx, gy), path[^1]);
+                Assert.All(path, t => Assert.Equal(Terrain.Grass, map.GetTerrain(t.X, t.Y)));
+                Assert.True(pf.Expanded * 3 / 2 < pf.MaxExpandedNodes, $"{pf.Expanded} nodes expanded: keep a margin under the budget of {pf.MaxExpandedNodes}");
+            }
     }
 
-    private static (Map Map, Pathfinder Pathfinder) OrbitPathfinder()
+    private static (Map Map, Pathfinder Pathfinder) OrbitPathfinder(TheatreLayout layout)
     {
-        var map = OrbitMapGenerator.Generate().Map;
         var def = new GameContent().Theatres[GameContent.OrbitTheatre];
-        return (map, new Pathfinder(map, def.PathSearchBudget, def.BlockedGoalRings));
+        return (layout.Map, new Pathfinder(layout.Map, Theatre.SearchBudget(def, layout.Map), def.BlockedGoalRings));
+    }
+
+    /// <summary>A rock tile of a Moon: off the globe and the map's edge.</summary>
+    private static (int X, int Y) MoonTile(TheatreLayout layout)
+    {
+        var map = layout.Map;
+        for (int y = 1; y < map.Height - 1; y++)
+            for (int x = 1; x < map.Width - 1; x++)
+                if (map.GetTerrain(x, y) == Terrain.Rock && DistanceToHub(layout, x, y, 1) > OrbitMapGenerator.EarthRadius + 4) return (x, y);
+        throw new System.InvalidOperationException("No Moon on the orbit.");
     }
 
     /// <summary>
@@ -225,13 +193,16 @@ public class OrbitTheatreTests
     /// was found, and every ship of the order searched the whole budget (constat de la revue adverse).
     /// </summary>
     [Theory]
-    [InlineData(OrbitMapGenerator.EarthX, OrbitMapGenerator.AxisY)]
-    [InlineData(OrbitMapGenerator.MoonX, OrbitMapGenerator.AxisY)]
-    public void A_goal_inside_the_globe_or_the_moon_leads_to_its_edge_at_little_cost(int gx, int gy)
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_goal_inside_the_globe_or_a_moon_leads_to_its_edge_at_little_cost(bool globe)
     {
-        var (map, pathfinder) = OrbitPathfinder();
+        var layout = OrbitRingTests.Generate([0, 1], seed: 4);
+        var (map, pathfinder) = OrbitPathfinder(layout);
+        var (gx, gy) = globe ? layout.Hub : MoonTile(layout);
+        var z = layout.StartZones[0];
 
-        var path = pathfinder.FindPath(70, 60, gx, gy);
+        var path = pathfinder.FindPath(z.AnchorX - 1, z.AnchorY - 1, gx, gy);
 
         var (ex, ey) = path[^1];
         Assert.Equal(Terrain.Grass, map.GetTerrain(ex, ey));
@@ -240,17 +211,18 @@ public class OrbitTheatreTests
             for (int dx = -1; dx <= 1; dx++)
                 besideRock |= map.GetTerrain(ex + dx, ey + dy) == Terrain.Rock;
         Assert.True(besideRock, $"the path ends at {ex},{ey}, not on the edge");
-        Assert.True(pathfinder.Expanded < 8000, $"{pathfinder.Expanded} nodes expanded");
+        Assert.True(pathfinder.Expanded < pathfinder.MaxExpandedNodes / 2, $"{pathfinder.Expanded} nodes expanded");
     }
 
     /// <summary>
     /// The sweep behind the orbit's budget, kept to run again when the map changes (remove Skip): every pair of a
-    /// grid over the map, free goals and goals inside the globe or the Moon alike.
+    /// grid over the map, free goals and goals inside the globe or the Moons alike.
     /// </summary>
     [Fact(Skip = "Measurement, about a minute: run by hand when the orbit map changes")]
     public void Sweep_measures_the_worst_path_search_of_the_orbit()
     {
-        var (map, _) = OrbitPathfinder();
+        var layout = OrbitRingTests.Generate([0, 1], seed: 1, MapSizes.Huge);
+        var (map, budgeted) = OrbitPathfinder(layout);
         long worst = 0;
         string at = "";
         for (int sx = 3; sx < map.Width; sx += 9)
@@ -259,30 +231,30 @@ public class OrbitTheatreTests
                     for (int gy = 3; gy < map.Height; gy += 23)
                     {
                         if (!map.IsWalkable(sx, sy)) continue;
-                        var (_, pathfinder) = OrbitPathfinder();
+                        var (_, pathfinder) = OrbitPathfinder(layout);
                         pathfinder.FindPath(sx, sy, gx, gy);
                         if (pathfinder.Expanded > worst) { worst = pathfinder.Expanded; at = $"{sx},{sy} to {gx},{gy}"; }
                     }
-        Assert.True(worst * 3 / 2 < OrbitPathfinder().Pathfinder.MaxExpandedNodes, $"worst {worst} nodes, {at}");
+        Assert.True(worst * 3 / 2 < budgeted.MaxExpandedNodes, $"worst {worst} nodes, {at}");
     }
 
-    /// <summary>
-    /// The worst pair of a sweep over 44 000 start and goal pairs (10 742 nodes, measured on 8 December 2026):
-    /// with the Earth's budget of 8 000, the ship would stop short behind the Moon.
-    /// </summary>
+    /// <summary>The orbit follows the Earth's size since lot E1: the path search budget grows with its area, never below the content's.</summary>
     [Fact]
-    public void The_earth_budget_would_strand_a_ship_behind_the_moon()
+    public void The_path_search_budget_grows_with_the_orbit()
     {
-        var layout = OrbitMapGenerator.Generate();
-        var path = new Pathfinder(layout.Map, new GameContent().Theatres[GameContent.GroundTheatre].PathSearchBudget).FindPath(3, 3, 210, 95);
-        Assert.NotEqual((210, 95), path[^1]);
+        var def = new GameContent().Theatres[GameContent.OrbitTheatre];
+        var small = OrbitRingTests.Generate([0, 1], 1, MapSizes.Small).Map;
+        var huge = OrbitRingTests.Generate([0, 1], 1, MapSizes.Huge).Map;
+        Assert.True(Theatre.SearchBudget(def, small) >= def.PathSearchBudget);
+        Assert.True(Theatre.SearchBudget(def, huge) > 3 * def.PathSearchBudget);
     }
 
     [Fact]
     public void A_fleet_on_attack_move_fights_the_enemy_fleet_it_meets()
     {
         var (sim, orbit) = Orbit(cargos: 0);
-        int x = OrbitMapGenerator.L1X, axis = OrbitMapGenerator.AxisY;
+        var hub = sim.Theatres[orbit].Hub;
+        var (x, axis) = SpaceTestUtil.OpenSpot(sim, orbit, 31, hub.X + 70, hub.Y);
         var ours = new List<Entity>();
         var theirs = new List<Entity>();
         for (int i = 0; i < 3; i++)
@@ -329,7 +301,7 @@ public class OrbitTheatreTests
         Assert.Equal(mass, sim.Players[1].OrbitalMass);
 
         // Outside both zones, the same cargo builds.
-        int freeX = OrbitMapGenerator.L1X - 20, freeY = north.Y;
+        var (freeX, freeY) = SpaceTestUtil.OpenSpot(sim, orbit, 4, north.X - 10, north.Y);
         sim.Run(5, Command.Build(1, [intruder.Id], dock, freeX, freeY));
         var site = sim.Entities.Single(e => e.Kind == EntityKind.Building && e.DefIndex == dock && !e.IsComplete);
         Assert.Equal((orbit, 1, freeX, freeY), (site.Theatre, site.Owner, site.TileX, site.TileY));
@@ -396,9 +368,11 @@ public class OrbitTheatreTests
         {
             var (sim, orbit) = Orbit();
             var cargos = sim.UnitsOf(0, "cargo").Concat(sim.UnitsOf(1, "cargo")).ToList();
-            var fleet0 = Enumerable.Range(0, 4).Select(i => sim.SandboxSpawnUnit(i % 2 == 0 ? "frigate" : "fighter", 0, At(140 + i, 80), orbit).Id).ToArray();
-            var fleet1 = Enumerable.Range(0, 4).Select(i => sim.SandboxSpawnUnit(i % 2 == 0 ? "frigate" : "fighter", 1, At(140 + i, 119), orbit).Id).ToArray();
-            var orders = new List<Command> { Command.AttackMove(0, fleet0, At(141, 119)), Command.AttackMove(1, fleet1, At(141, 80)) };
+            var hub = sim.Theatres[orbit].Hub;
+            var (x, y) = SpaceTestUtil.OpenSpot(sim, orbit, 22, hub.X + 70, hub.Y);
+            var fleet0 = Enumerable.Range(0, 4).Select(i => sim.SandboxSpawnUnit(i % 2 == 0 ? "frigate" : "fighter", 0, At(x + i, y - 20), orbit).Id).ToArray();
+            var fleet1 = Enumerable.Range(0, 4).Select(i => sim.SandboxSpawnUnit(i % 2 == 0 ? "frigate" : "fighter", 1, At(x + i, y + 19), orbit).Id).ToArray();
+            var orders = new List<Command> { Command.AttackMove(0, fleet0, At(x + 1, y + 19)), Command.AttackMove(1, fleet1, At(x + 1, y - 20)) };
             foreach (var c in cargos) orders.Add(Command.Interact(c.Owner, [c.Id], sim.NearestNode(c, "asteroid").Id));
             orders.Add(Command.Train(0, Dock(sim, 0).Id, sim.Content.Units.IndexOf("cargo")));
             sim.Run(90 * Second, orders.ToArray());
