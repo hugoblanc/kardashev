@@ -61,7 +61,7 @@ internal sealed partial class SolarModule
         Gather(c, p);
         StaffSites(c);
         RaiseSegments(c, p);
-        // Right after the Segments: from the 20th, its price is kept away from everything else of the system.
+        // Right after the 20th Segment, before the system spends on anything else.
         _beam.Think(c, this);
         Expand(c, p);
         BuildSubstrate(c, p);
@@ -138,11 +138,12 @@ internal sealed partial class SolarModule
 
     /// <summary>
     /// Called right after the Earth's construction (which sets the reserve anew): the systems, the economy and the orbit
-    /// that think next leave the Swarm seed's price alone, so that tight stocks still pay it.
+    /// that think next leave alone the price of the Swarm seed, or of the Grand Faisceau, so that tight stocks still pay it.
     /// </summary>
-    public static void SaveForSeed(BotContext c)
+    public static void SaveForSolar(BotContext c)
     {
         if (WantedSeed(c) is { } seed) c.Reserve(c.Price(seed));
+        else if (GreatBeamModule.Wanted(c) is { } beam) c.Reserve(c.Sim.BuildingCost(c.Player, beam));
     }
 
     /// <summary>The system is lost while the orbit holds: a Swarm seed from an idle Dock, with the stock kept aside since <see cref="SaveForSeed"/>.</summary>
@@ -171,20 +172,31 @@ internal sealed partial class SolarModule
     }
 
     /// <summary>
-    /// What the system needs on the Earth: a Datacité for the Compute of a Swarm seed, once the system is lost and nothing
-    /// else makes Compute (the Substrats fell with it). Null otherwise, and always in a match without the system.
+    /// What the system needs on the Earth: a Datacité for Compute, which the system makes only with Substrats. Wanted for
+    /// a Swarm seed once the system is lost, and for the Grand Faisceau once 15 Segments stand. Null otherwise, and
+    /// always in a match without the system.
     /// </summary>
     public static string? EarthWish(Simulation sim, int player)
     {
         var me = sim.Players[player];
         int solar = sim.TheatreIndex(GameContent.SolarTheatre);
-        if (solar < 0 || !me.PetalDone || me.InTheatre(solar) || !me.InTheatre(Simulation.Ground)) return null;
-        var seed = sim.Content.Units[GameContent.SwarmSeedKey];
-        if (me.Compute >= Fix.FromInt(sim.UnitCost(player, seed).Compute)) return null;
+        if (solar < 0 || !me.PetalDone || !me.InTheatre(Simulation.Ground)) return null;
+        if (ComputeWanted(sim, player, solar) is not { } wanted || me.Compute >= Fix.FromInt(wanted)) return null;
         int datacity = sim.Content.Buildings.IndexOf(GameContent.DatacityKey);
         foreach (var e in sim.Entities)
             if (e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.Theatre == Simulation.Ground && e.DefIndex == datacity) return null;
         return GameContent.DatacityKey;
+    }
+
+    /// <summary>Segments standing from which the Earth prepares the Compute of the Grand Faisceau (it asks 20).</summary>
+    private const int BeamComputeSegments = 15;
+
+    private static int? ComputeWanted(Simulation sim, int player, int solar)
+    {
+        if (!sim.Players[player].InTheatre(solar)) return sim.UnitCost(player, sim.Content.Units[GameContent.SwarmSeedKey]).Compute;
+        if (!sim.Content.Buildings.Contains(GameContent.GreatBeamKey) || sim.FindGreatBeam(player) != null) return null;
+        if (sim.StandingSegments(player) < BeamComputeSegments) return null;
+        return sim.BuildingCost(player, sim.Content.Buildings[GameContent.GreatBeamKey]).Compute;
     }
 
     // Economy ------------------------------------------------------------------------------------------------

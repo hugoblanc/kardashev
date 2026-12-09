@@ -131,19 +131,13 @@ public class BotSolarTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// The Great Beam of lot 6c, stood in by a building on its slots when the content does not have it yet: the bot lays its
-    /// site only once 20 of its Segments stand finished, and does lay it then (stocks given, so the test does not wait on mining).
+    /// The Great Beam of lot 6c: the bot lays its site only once 20 of its Segments stand finished, and does lay it then
+    /// (stocks given, so the test does not wait on mining).
     /// </summary>
     [Fact]
     public void A_bot_lays_the_great_beam_only_once_twenty_segments_stand()
     {
         var content = GameContent.CreateDefault();
-        if (!content.Buildings.Contains(GameContent.GreatBeamKey))
-            content.Add(new BuildingDef
-            {
-                Key = GameContent.GreatBeamKey, Name = "Grand Faisceau de test", Theatre = GameContent.SolarTheatre, Age = 3,
-                Cost = new(0, 0, 0, AdvancedMaterials: 500, Flux: 500), Hp = 3000, Size = SolarMapGenerator.GreatBeamSiteSize, BuildTicks = 60 * Simulation.TicksPerSecond,
-            });
         var sim = SystemStart(content);
         var me = sim.Players[0];
         me.AdvancedMaterials = Fix.FromInt(20000); me.Flux = Fix.FromInt(20000); me.Compute = Fix.FromInt(5000);
@@ -207,5 +201,55 @@ public class BotSolarTests(ITestOutputHelper output)
             sim.SpawnUnit(sim.Content.Units.IndexOf(GameContent.CorvetteKey), 1, FixVec2.TileCenter(forge.TileX + 8 + i, forge.TileY + 8), Solar(sim));
         Play(sim, [BotFactory.CreateBot(level, 0), null], 60);
         Assert.DoesNotContain(sim.Entities, e => e.Alive && e.Owner == 0 && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.StellarYardKey);
+    }
+
+    /// <summary>Complete Segments on the player's free slots until <paramref name="count"/> stand.</summary>
+    private static void RaiseSegments(Simulation sim, int player, int count)
+    {
+        int solar = Solar(sim), def = sim.Content.Buildings.IndexOf(GameContent.SwarmSegmentKey);
+        foreach (var s in sim.Theatres[solar].Sites.Where(s => s.Kind == SiteKind.SwarmSegment && s.Seat == player))
+            if (sim.StandingSegments(player) < count && sim.CanPlaceBuilding(solar, def, s.TileX, s.TileY))
+                sim.SpawnBuilding(def, player, s.TileX, s.TileY, complete: true, solar);
+    }
+
+    /// <summary>
+    /// An enemy Great Beam counting down wins the match in 5 minutes: the bot's fleet leaves everything for it, and an
+    /// age 3 match between bots ends.
+    /// </summary>
+    [Theory]
+    [InlineData(BotLevel.Normal)]
+    [InlineData(BotLevel.Hard)]
+    public void A_bot_fleet_strikes_an_enemy_great_beam_in_countdown(BotLevel level)
+    {
+        var sim = SystemStart();
+        int solar = Solar(sim);
+        RaiseSegments(sim, 1, 20);
+        var site = sim.GreatBeamSite(1)!.Value;
+        var beam = sim.SpawnBuilding(sim.Content.Buildings.IndexOf(GameContent.GreatBeamKey), 1, site.TileX, site.TileY, complete: true, solar);
+        sim.Step([]);
+        Assert.True(sim.Players[1].GreatBeamActive);
+        var forge = sim.Entities.First(e => e.Owner == 0 && e.Theatre == solar && e.Kind == EntityKind.Building);
+        int corvette = sim.Content.Units.IndexOf(GameContent.CorvetteKey);
+        for (int i = 0; i < 4; i++) sim.SpawnUnit(corvette, 0, FixVec2.TileCenter(forge.TileX + 4 + i, forge.TileY + 4), solar);
+        bool struck = false;
+        Play(sim, [BotFactory.CreateBot(level, 0), null], 30, _ => struck, (s, c) =>
+        {
+            if (c.Type is CommandType.AttackMove or CommandType.Interact && c.Units.Any(id => s.Get(id) is { } u && u.DefIndex == corvette)
+                && (c.TargetId == beam.Id || FixVec2.DistanceSquared(c.TargetPos, beam.Position) < Fix.FromInt(64)))
+                struck = true;
+        });
+        Assert.True(struck, "the fleet is sent onto the enemy Great Beam");
+    }
+
+    /// <summary>15 Segments stand and no Compute for the Great Beam: the bot asks its Earth for a Datacité.</summary>
+    [Fact]
+    public void A_bot_near_twenty_segments_wants_a_datacity_for_the_great_beam()
+    {
+        var sim = SystemStart();
+        sim.Players[0].Compute = Fix.Zero;
+        RaiseSegments(sim, 0, 14);
+        Assert.Null(Bots.Skirmish.SolarModule.EarthWish(sim, 0));
+        RaiseSegments(sim, 0, 15);
+        Assert.Equal(GameContent.DatacityKey, Bots.Skirmish.SolarModule.EarthWish(sim, 0));
     }
 }
