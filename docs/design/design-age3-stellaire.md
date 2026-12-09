@@ -25,6 +25,13 @@ Version 2 du même jour, après la revue adverse `_sessions/2026-12-07-rts-futur
 
 Version 3 du même jour : plateau validé par Hugo sur les captures de la maquette, avec deux ajustements (duel symétrique par demi-tour, 20 emplacements de Segment par joueur) ; les rayons de la section 1.1 sont ceux de la carte du lot 3 (`src/Sim/World/SolarMapGenerator.cs`).
 
+Version 4, lot E1 (9 décembre 2026) : la carte est tirée de la graine de la partie et sa taille suit celle de la Terre choisie au menu (240, 304, 368 ou 464 cases de côté).
+Planètes, géantes, lunes et ceinture changent de place et de taille d'une graine à l'autre ; l'équité vient de la rotation des sièges (chaque secteur est l'image d'un autre) et se mesure avec `--fairness --max-age 3`.
+Plus de zones colorées, d'emplacements de Segment ni de noms de planètes : Segments et Grand Faisceau se posent où l'on veut dans le disque de captage (rayon 15 à 32 en duel, plus large avec chaque joueur), à 2 cases au moins de tout autre Segment.
+Un Segment rend de 150 % de son Flux au bord intérieur à 60 % au bord extérieur.
+Chaque joueur arrive sur sa propre zone éloignée, cachée par le brouillard ; sa Forge tire sur les ennemis à portée (décision 79) et forme une Sonde, rapide et sans arme, pour explorer.
+Les lignes du tableau ci-dessous qui parlent d'arcs, d'emplacements et de noms décrivent la carte fixe des versions 1 à 3.
+
 ## 1. La carte du système solaire
 
 ### 1.1 Le plateau

@@ -154,7 +154,7 @@ public sealed class ResourceTips
         sb.Append($"Bilan : {Texts.Signed(made - burnt)}/min");
         if (idle > 0) sb.Append($"\n{idle} Substrat(s) à l'arrêt, faute de Flux.");
         if (striking > 0) sb.Append($"\n{striking} bâtiment(s) en grève : ni Flux ni calcul.");
-        sb.Append("\nPour en gagner plus : des Segments d'essaim sur vos emplacements de l'anneau de captage.\n");
+        sb.Append("\nPour en gagner plus : des Segments d'essaim dans le disque de captage, d'autant plus près du Soleil.\n");
         sb.Append("Paie la Forge stellaire, les bâtiments du système hors Segments, et la Navette de retour.");
         return sb.ToString();
     }

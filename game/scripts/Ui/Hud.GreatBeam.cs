@@ -94,7 +94,7 @@ public sealed partial class Hud
         string path = arche ? $"Voie de l'Arche (Cohésion au moins {c.GreatBeamArcheCohesion}, aucun Rideau de lumière)"
             : $"Voie de la Conquête : +{c.GreatBeamConquestPercent - 100} % (Cohésion sous {c.GreatBeamArcheCohesion} ou Rideau de lumière)";
         return $"{(standing >= c.GreatBeamSegments ? "✓" : "✗")} {c.GreatBeamSegments} Segments d'essaim debout ({standing}/{c.GreatBeamSegments})\n"
-            + $"Sur votre emplacement de l'anneau de captage, face à l'adversaire.\n{path}.\n"
+            + $"Où vous voulez dans le disque de captage, autour du Soleil.\n{path}.\n"
             + $"Décompte : {SystemsInfo.Duration(c.GreatBeamCountdownTicks)}, arrêté tant que vous ne tenez pas toutes vos cartes ; détruit, tout est perdu.";
     }
 
@@ -117,7 +117,7 @@ public sealed partial class Hud
         switch (ev.Type)
         {
             case SimEventType.GreatBeamStarted:
-                if (mine) ShowMessage("Chantier du Grand Faisceau ouvert sur l'anneau de captage : vos Essaims le bâtissent", 0);
+                if (mine) ShowMessage("Chantier du Grand Faisceau ouvert dans le disque de captage : vos Essaims le bâtissent", 0);
                 else PetalAlert(ev, $"ALERTE : l'adversaire ({nation}) bâtit son Grand Faisceau dans le système solaire. Clic ou Origine : y aller");
                 break;
             case SimEventType.GreatBeamCountdownStarted:

@@ -43,14 +43,24 @@ public sealed partial class SelfTest
         Save(Shot("age3-faisceau-a-batir"));
 
         Click(Hud.GuideCard.GetGlobalRect().GetCenter());
-        await Until(() => Sim.FindGreatBeam(me) != null, 120, "clic sur le guide : chantier du Grand Faisceau");
-        var site = Sim.GreatBeamSite(me)!.Value;
-        var beam = Sim.FindGreatBeam(me);
-        Check(beam != null && beam.TileX == site.TileX && beam.TileY == site.TileY
-              && Own(e => e.Theatre == solar && e.Kind == EntityKind.Unit && Sim.UnitDef(e).CanBuild).Any(e => e.Order == OrderKind.Build),
-              "clic sur le guide : un Essaim part bâtir le Grand Faisceau sur notre emplacement de l'anneau");
-        if (beam == null) return;
+        await Frames(3);
         var def = Sim.Content.Buildings[GameContent.GreatBeamKey];
+        Check(In.Mode == InputMode.Build && In.BuildDef == def.Index, $"clic sur le guide : l'empreinte du Grand Faisceau à poser ({In.Mode})");
+        // Anywhere in the capture disk (lot E1): on our side of the Sun.
+        var site = CaptureSpot(solar, me, GameContent.GreatBeamKey);
+        float centre = def.Size / 2f;
+        _match.Camera.JumpTo(new Godot.Vector3(site.X + centre, 0, site.Y + centre));
+        await Frames(5);
+        var at = Ground(site.X + centre, site.Y + centre);
+        Move(at);
+        await Frames(5);
+        Click(at);
+        await Until(() => Sim.FindGreatBeam(me) != null, 120, "clic dans le disque : chantier du Grand Faisceau");
+        var beam = Sim.FindGreatBeam(me);
+        Check(beam != null && System.Math.Abs(beam.TileX - site.X) <= 1 && System.Math.Abs(beam.TileY - site.Y) <= 1
+              && Own(e => e.Theatre == solar && e.Kind == EntityKind.Unit && Sim.UnitDef(e).CanBuild).Any(e => e.Order == OrderKind.Build),
+              "clic dans le disque de captage : un Essaim part bâtir le Grand Faisceau là où on l'a posé");
+        if (beam == null) return;
         _match.Driver.Speed = 10;
         await Until(() => beam.BuildProgress.ToIntFloor() * 3 > def.BuildTicks, 3000, "Grand Faisceau au tiers");
         _match.Driver.Speed = 1;
@@ -98,16 +108,16 @@ public sealed partial class SelfTest
         await Until(() => Swarms().Length >= 6, 3000, "quatre Essaims de plus à la Forge");
         var swarms = Swarms();
 
-        // A Segment on every slot first (Advanced materials only); their Flux then pays the chain, laid on free ground
-        // beside the Forge, each footprint clear of the ones already chosen.
+        // The twenty Segments first, in the capture disk on our side of the Sun (Advanced materials only); their Flux then
+        // pays the chain, laid on free ground beside the Forge, each footprint clear of the ones already chosen.
         int segment = Sim.Content.Buildings.IndexOf(GameContent.SwarmSegmentKey);
-        var slots = Sim.Theatres[solar].Sites.Where(s => s.Kind == SiteKind.SwarmSegment && s.Seat == me).ToList();
+        var slots = CaptureSpots(solar, me, GameContent.SwarmSegmentKey, Sim.Content.GreatBeamSegments);
         for (int i = 0; i < slots.Count; i++)
         {
-            var order = Command.Build(me, swarms, segment, slots[i].TileX, slots[i].TileY);
+            var order = Command.Build(me, swarms, segment, slots[i].X, slots[i].Y);
             Submit(i == 0 ? order : order.AsQueued());
         }
-        await Until(() => Sim.StandingSegments(me) >= Sim.Content.GreatBeamSegments, 3000, "un Segment sur chaque emplacement");
+        await Until(() => Sim.StandingSegments(me) >= Sim.Content.GreatBeamSegments, 3000, "les vingt Segments dans le disque de captage");
         var chain = Ui.ProgressionGuide.SystemChain.Where(c => Sim.Content.Buildings.Contains(c.Key)).Select(c => Sim.Content.Buildings[c.Key]).ToList();
         int chainFlux = chain.Sum(d => Sim.BuildingCost(me, d).Flux);
         await Until(() => Me.Flux.ToIntFloor() >= chainFlux, 3000, "le Flux de la chaîne du système");

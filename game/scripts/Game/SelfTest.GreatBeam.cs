@@ -21,8 +21,7 @@ public sealed partial class SelfTest
         int me = MatchScene.LocalPlayer;
         int orbit = Sim.TheatreIndex(GameContent.OrbitTheatre);
         Sim.SandboxCompletePetal(me);
-        foreach (var s in Sim.Theatres[solar].Sites.Where(s => s.Kind == SiteKind.SwarmSegment && s.Seat == me))
-            Sim.SandboxSpawnBuilding(GameContent.SwarmSegmentKey, me, s.TileX, s.TileY, solar);
+        RaiseSegments(solar, me, Sim.Content.GreatBeamSegments);
         var def = Sim.Content.Buildings[GameContent.GreatBeamKey];
         // A margin of Flux: the Substrat of the economy check above burns some every tick.
         Sim.SandboxGive(me, Sim.BuildingCost(me, def));
@@ -37,11 +36,21 @@ public sealed partial class SelfTest
         Check(button != null && !button.Disabled && button.CurrentTooltip.Contains("Grand Faisceau") && button.CurrentTooltip.Contains("(20/20)") && button.CurrentTooltip.Contains("Voie de l'Arche"),
               $"Essaim : Grand Faisceau en {CommandGrid.Label(slot)}, actif avec 20 Segments, voie et décompte en infobulle ({swarms.Length} Essaims, {button?.Disabled}, {button?.CurrentTooltip.Replace("\n", " / ")}, {Sim.GreatBeamBlocker(me)})");
         Key(CommandGrid.PhysicalKeys[slot]);
-        await Until(() => Sim.FindGreatBeam(me) != null, 120, "touche du Grand Faisceau : chantier posé");
-        var site = Sim.GreatBeamSite(me)!.Value;
+        await Frames(2);
+        Check(In.Mode == InputMode.Build && In.BuildDef == def.Index, $"touche du Grand Faisceau : son empreinte à poser ({In.Mode})");
+        // Anywhere in the capture disk (lot E1): on our side of the Sun, where the camera looks.
+        var site = CaptureSpot(solar, me, GameContent.GreatBeamKey);
+        float centre = def.Size / 2f;
+        _match.Camera.JumpTo(new Godot.Vector3(site.X + centre, 0, site.Y + centre));
+        await Frames(5);
+        var at = Ground(site.X + centre, site.Y + centre);
+        Move(at);
+        await Frames(5);
+        Click(at);
+        await Until(() => Sim.FindGreatBeam(me) != null, 120, "clic dans le disque de captage : chantier posé");
         var beam = Sim.FindGreatBeam(me);
-        Check(beam != null && beam.TileX == site.TileX && beam.TileY == site.TileY && swarms.All(id => Sim.Get(id)?.Order == OrderKind.Build),
-              "touche du Grand Faisceau : les Essaims partent le bâtir sur notre emplacement de l'anneau");
+        Check(beam != null && System.Math.Abs(beam.TileX - site.X) <= 1 && System.Math.Abs(beam.TileY - site.Y) <= 1 && swarms.All(id => Sim.Get(id)?.Order == OrderKind.Build),
+              $"clic dans le disque de captage : les Essaims partent bâtir le Grand Faisceau là où on l'a posé ({beam?.TileX},{beam?.TileY} pour {site.X},{site.Y})");
         if (beam == null) return;
 
         _match.Driver.Speed = 10;

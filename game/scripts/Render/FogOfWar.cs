@@ -22,7 +22,6 @@ public sealed partial class FogOfWar : Node3D
     private Simulation _sim = null!;
     private int _player;
     private int _theatre;
-    private bool _charted;
     private byte[] _state = null!;
     private float[] _shown = null!;
     private Image _image = null!;
@@ -42,9 +41,8 @@ public sealed partial class FogOfWar : Node3D
         _theatre = theatre;
         int w = Map.Width, h = Map.Height;
         _state = new byte[w * h];
-        // The solar system is charted before anyone gets there: its never-seen tiles are shaded like explored ones, so that
-        // the board reads as on the mock-up. Display only: they stay unexplored for deposits, ghosts and the minimap.
-        _charted = sim.Theatres[theatre].Def.Generator == Kardashev.Sim.Content.TheatreGenerator.Solar;
+        // Every map starts black, its scenery included, the orbit and the solar system like the Earth (decision 78): a
+        // player arriving there sees only what its own ships and buildings see.
         _shown = new float[w * h];
         _image = Image.CreateEmpty(w, h, false, Image.Format.L8);
         Texture = ImageTexture.CreateFromImage(_image);
@@ -105,7 +103,7 @@ public sealed partial class FogOfWar : Node3D
         Upload();
     }
 
-    private float Target(byte s) => Disabled ? 1f : s switch { VisibleState => 1f, Explored => 0.5f, _ => _charted ? 0.5f : 0f };
+    private float Target(byte s) => Disabled ? 1f : s switch { VisibleState => 1f, Explored => 0.5f, _ => 0f };
 
     private void Recompute()
     {

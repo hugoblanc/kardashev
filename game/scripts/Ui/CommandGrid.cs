@@ -70,6 +70,9 @@ public static class CommandGrid
         // Returns between the orbit and the system (age 3, lot 4): the Graine at the Dock's free S, beside the Capsule (D);
         // the Navette at the Forge's D, the key of the Capsule, the other way back from a map.
         ["swarm_seed"] = 7, ["return_shuttle"] = 8,
+        // The scouts (lot E1): on B at the Dock and the Forge, the one key left free by their production, research and
+        // cancel buttons (H selects the Centre de gouvernement).
+        ["orbital_probe"] = 16, ["solar_probe"] = 16,
         // The system's economy (age 3, lot 6a): on the Essaim's row 1 after the Segment, the Station where the Earth has its mine (E).
         ["scoop_station"] = 2, ["compute_substrate"] = 3,
         // The Grand Faisceau (age 3, lot 6c): T, after the Substrat, on the Essaim's row 1.

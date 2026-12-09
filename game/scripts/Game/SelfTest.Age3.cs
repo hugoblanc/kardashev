@@ -37,12 +37,12 @@ public sealed partial class SelfTest
         LayoutCheck("système solaire");
         Check(Visuals(views.View).All(id => Sim.Get(id) is not { } e || e.Theatre == solar), "la vue du système ne dessine que ses entités");
 
-        var fleet = Own(e => e.Kind == EntityKind.Unit && e.Theatre == solar && !Sim.UnitDef(e).CanGather).ToList();
+        var watcher = WatchProbe(solar);
+        var fleet = Own(e => e.Kind == EntityKind.Unit && e.Theatre == solar && !Sim.UnitDef(e).CanGather && e != watcher).ToList();
         var orbitFleet = Own(e => e.Kind == EntityKind.Unit && e.Theatre == orbit && In.IsMilitary(e)).ToList();
         var soldiers = Own(e => e.Kind == EntityKind.Unit && e.Theatre == earth && In.IsMilitary(e)).ToList();
         var centre = fleet.Aggregate(Vector3.Zero, (a, u) => a + SimBridge.ToWorld(u.Position)) / fleet.Count;
-        var groundFoe = Sim.Entities.Where(e => e.Alive && e.Owner == 1 && e.Kind == EntityKind.Unit && e.Theatre == earth)
-            .OrderBy(e => SimBridge.ToWorld(e.Position).DistanceTo(centre)).First();
+        var groundFoe = GroundFoeNear(watcher, centre);
         var solarFoes = Sim.Entities.Where(e => e.Alive && e.Owner == 1 && e.Theatre == solar && e.Kind != EntityKind.ResourceNode).ToList();
         Check(views.View.Fog.IsVisible(groundFoe.Position.TileX, groundFoe.Position.TileY) && !views.View.Fog.CanSee(groundFoe) && !views.View.Visuals.ContainsKey(groundFoe.Id),
               "brouillard : un ennemi de la Terre posé sur une case vue du système n'y apparaît pas");
@@ -51,7 +51,7 @@ public sealed partial class SelfTest
               $"brouillard : les vaisseaux et la Forge ennemis hors de vue restent cachés ({solarFoes.Count})");
         await Frames(10);
         Save(Shot("age3-rendu-systeme"));
-        await WholeBoard();
+        await WholeBoard(solar);
 
         await SegmentGhost(solar);
         await Age3Economy(solar);
@@ -100,7 +100,10 @@ public sealed partial class SelfTest
         await Age3GreatBeam(solar);
     }
 
-    /// <summary>The system's board, read from the real map: one square per slot, the four planets of a duel named, the Earth, and its minimap.</summary>
+    /// <summary>
+    /// The system's board, read from the real map (lot E1): the Sun at the map's hub, the capture disk's two edges, and
+    /// no name nor colour of a player anywhere, since the start zones lie under the fog; its minimap.
+    /// </summary>
     private void SolarBoardChecks(int solar)
     {
         var world = _match.World;
@@ -108,39 +111,35 @@ public sealed partial class SelfTest
         Check(board != null && world.GetNodeOrNull("SpaceBoard") == null && world.GetNodeOrNull("Terrain") == null,
               "système : dessiné par le plateau du système, ni en terrain ni en orbite");
         if (board == null) return;
-        var sites = Sim.Theatres[solar].Sites;
-        int segments = board.GetChildren().Count(n => n.Name.ToString().StartsWith($"Site{SiteKind.SwarmSegment}"));
-        int beams = board.GetChildren().Count(n => n.Name.ToString().StartsWith($"Site{SiteKind.GreatBeam}"));
-        Check(segments == sites.Count(s => s.Kind == SiteKind.SwarmSegment) && segments == 2 * SolarMapGenerator.SegmentsPerSeat && beams == 2,
-              $"système : un emplacement dessiné par emplacement de la carte ({segments} Segments, {beams} Grands Faisceaux)");
+        var t = Sim.Theatres[solar];
+        var sun = board.GetNodeOrNull<Node3D>("Sun");
+        Check(sun != null && sun.Position.IsEqualApprox(new Vector3(t.Hub.X, 0, t.Hub.Y)) && board.GetNodeOrNull("CaptureInner") != null && board.GetNodeOrNull("CaptureOuter") != null,
+              "système : le Soleil au centre de la carte et les deux bords du disque de captage");
         var labels = board.FindChildren("*", "Label3D", true, false).Cast<Label3D>().Select(l => l.Text).ToList();
-        string[] named = ["Mars", "Jupiter", "Vénus", "Saturne", "Terre", "Vous", "Votre Grand Faisceau", "Ceinture d'astéroïdes"];
-        Check(named.All(labels.Contains), $"système : planètes, Terre, joueur et Grand Faisceau nommés ({string.Join(", ", labels)})");
-        Check(board.GetNodeOrNull("Sun") != null && board.GetNodeOrNull("Earth") != null, "système : le Soleil et la Terre en repère");
+        Check(labels.Count == 0, $"système : ni nom de planète ni nom de joueur sur le plateau ({string.Join(", ", labels)})");
 
         var image = world.MinimapImage();
-        var sun = image.GetPixel(SolarMapGenerator.Centre, SolarMapGenerator.Centre);
-        var slot = sites.First(s => s.Kind == SiteKind.SwarmSegment && s.Seat == MatchScene.LocalPlayer);
-        var theirs = sites.First(s => s.Kind == SiteKind.SwarmSegment && s.Seat == 1);
-        var own = image.GetPixel(slot.TileX, slot.TileY);
-        var foe = image.GetPixel(theirs.TileX, theirs.TileY);
-        var beside = image.GetPixel(slot.TileX + slot.Size, slot.TileY + slot.Size + 1);
-        // Seat 0 is blue and seat 1 red (Palette.Team): each slot is drawn in its own seat's hue, apart from the ring around it.
-        Check(sun.R > 0.9f && sun.G > 0.6f && sun.B < 0.5f && own.B > own.R + 0.2f && foe.R > foe.B + 0.2f && !own.IsEqualApprox(beside),
-              $"mini-carte du système : le Soleil au centre ({sun}), nos emplacements en bleu ({own}), les siens en rouge ({foe})");
+        var disk = t.Solar!;
+        var core = image.GetPixel(t.Hub.X, t.Hub.Y);
+        var near = image.GetPixel(t.Hub.X, t.Hub.Y - disk.CaptureInner - 1);
+        var far = image.GetPixel(t.Hub.X, t.Hub.Y - disk.CaptureOuter + 1);
+        Check(core.R > 0.9f && core.G > 0.6f && core.B < 0.5f && near.R > near.B && near.R > far.R,
+              $"mini-carte du système : le Soleil au centre ({core}), le disque de captage plus doré près du Soleil ({near}) qu'au bord ({far})");
     }
 
-    /// <summary>The widest zoom on the Sun takes in the planets and the belt, as on the mock-up; then back to the first framing.</summary>
-    private async Task WholeBoard()
+    /// <summary>The widest zoom on the Sun takes in the whole capture disk, as on the mock-up; then back to the first framing.</summary>
+    private async Task WholeBoard(int solar)
     {
         var cam = _match.Camera;
         var (focus, distance) = (cam.Focus, cam.Distance);
-        cam.LookAtPoint(new Vector3(SolarMapGenerator.Centre, 0, SolarMapGenerator.Centre + 18));
+        var t = Sim.Theatres[solar];
+        cam.LookAtPoint(new Vector3(t.Hub.X, 0, t.Hub.Y + 18));
         cam.SetZoom(cam.MaxDistance);
         await Frames(10);
-        var giant = Kardashev.Sim.World.SolarMapGenerator.Bodies(2).Where(b => b.Kind == SolarBodyKind.Giant).Select(b => cam.Camera.UnprojectPosition(SimBridge.ToWorld(b.Centre))).ToList();
+        int r = t.Solar!.CaptureOuter;
+        var edges = new[] { (r, 0), (-r, 0), (0, r), (0, -r) }.Select(d => cam.Camera.UnprojectPosition(new Vector3(t.Hub.X + d.Item1, 0, t.Hub.Y + d.Item2))).ToList();
         var rect = GetViewport().GetVisibleRect();
-        Check(giant.Count == 2 && giant.All(rect.HasPoint), "système : le zoom le plus large montre les géantes des deux écarts");
+        Check(edges.All(rect.HasPoint), "système : le zoom le plus large montre tout le disque de captage");
         Save(Shot("age3-rendu-systeme-entier"));
         cam.LookAtPoint(focus);
         cam.SetZoom(distance);
@@ -148,8 +147,8 @@ public sealed partial class SelfTest
     }
 
     /// <summary>
-    /// A Segment's ghost, with a Construction swarm selected: accepted on one of our slots, refused on the other player's
-    /// and one tile off ours, though both are free: the rule's refusal, not the fog's.
+    /// A Segment's ghost, with a Construction swarm selected: accepted in the capture disk on our side, refused beyond
+    /// the disk and right beside a Segment already standing, though both spots are free: the rule's refusal, not the fog's.
     /// </summary>
     private async Task SegmentGhost(int solar)
     {
@@ -159,18 +158,38 @@ public sealed partial class SelfTest
         int segment = Sim.Content.Buildings.IndexOf(GameContent.SwarmSegmentKey);
         Slot(Kardashev.Client.Ui.CommandGrid.SlotOf[GameContent.SwarmSegmentKey])?.OnUse(false);
         bool offered = In.BuildDef == segment;
-        var sites = Sim.Theatres[solar].Sites.Where(s => s.Kind == SiteKind.SwarmSegment).ToList();
-        var forge = Own(e => e.Theatre == solar && e.Kind == EntityKind.Building).First().Position;
-        var mine = sites.Where(s => s.Seat == MatchScene.LocalPlayer).MinBy(s => (Kardashev.Sim.Math.FixVec2.TileCenter(s.TileX, s.TileY) - forge).LengthSquared().Raw);
-        var theirs = sites.First(s => s.Seat == 1);
-        int size = mine.Size;
-        bool own = In.CanPlaceHere(mine.TileX, mine.TileY, size);
-        bool foe = Sim.CanBuildAt(MatchScene.LocalPlayer, solar, segment, theirs.TileX, theirs.TileY) || In.CanPlaceHere(theirs.TileX, theirs.TileY, size);
-        bool off = Sim.CanBuildAt(MatchScene.LocalPlayer, solar, segment, mine.TileX + 1, mine.TileY) || In.CanPlaceHere(mine.TileX + 1, mine.TileY, size);
+        var t = Sim.Theatres[solar];
+        int me = MatchScene.LocalPlayer, size = Sim.Content.Buildings[segment].Size;
+        var mine = CaptureSpot(solar, me, GameContent.SwarmSegmentKey);
+        await Explore(solar, mine.X, mine.Y, size);
+        bool own = In.CanPlaceHere(mine.X, mine.Y, size);
+        // Beyond the disk, on the same ray from the Sun: open space all the same.
+        var ray = new Vector2(mine.X + 1 - t.Hub.X, mine.Y + 1 - t.Hub.Y).Normalized() * (t.Solar!.CaptureOuter + 5);
+        var (ox, oy) = ((int)(t.Hub.X + ray.X), (int)(t.Hub.Y + ray.Y));
+        bool beyond = t.Map.CanPlace(ox, oy, size) && !Sim.CanBuildAt(me, solar, segment, ox, oy) && !In.CanPlaceHere(ox, oy, size);
+        // Beside a Segment of the opponent's, closer than the spacing.
+        var standing = Sim.SandboxSpawnBuilding(GameContent.SwarmSegmentKey, 1, mine.X, mine.Y, solar);
+        bool crowded = standing != null && !Sim.CanBuildAt(me, solar, segment, mine.X + size + 1, mine.Y) && !In.CanPlaceHere(mine.X + size + 1, mine.Y, size);
+        if (standing != null) Submit(Kardashev.Sim.Commands.Command.Delete(1, [standing.Id]));
+        bool foe = !beyond, off = !crowded;
         In.CancelMode();
         In.Select([]);
+        await Ticks(2);
         await Frames(2);
-        Check(offered && own && !foe && !off, $"Segment : proposé par l'Essaim ({offered}), accepté sur notre emplacement ({own}), refusé sur celui de l'adversaire ({!foe}) et à côté du nôtre ({!off})");
+        Check(offered && own && !foe && !off, $"Segment : proposé par l'Essaim ({offered}), accepté dans le disque de captage ({own}), refusé au-delà du disque ({!foe}) et collé à un autre Segment ({!off})");
+    }
+
+    /// <summary>
+    /// The fog starts black (decision 78) and one builds only on explored tiles: our sandbox probe flies over this
+    /// square first, as a player scouts the capture disk before laying a Segment there.
+    /// </summary>
+    private async Task Explore(int theatre, int x, int y, int size)
+    {
+        var fog = _match.Views.Views[theatre].Fog;
+        bool Seen() => Enumerable.Range(0, size * size).All(i => fog.IsExplored(x + i % size, y + i / size));
+        if (Seen() || WatchProbe(theatre) is not { } probe) return;
+        Submit(Kardashev.Sim.Commands.Command.Move(MatchScene.LocalPlayer, [probe.Id], Kardashev.Sim.Math.FixVec2.TileCenter(x, y)));
+        await Until(Seen, 900, "la sonde explore le disque de captage");
     }
 
     /// <summary>

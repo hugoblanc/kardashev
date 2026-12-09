@@ -52,7 +52,8 @@ public sealed partial class GuideShots : Node
         var home = dock != null ? SimBridge.ToWorld(dock.Position) : cam.Focus;
         cam.MaxDistance = Mathf.Max(cam.MaxDistance, 200);
         await Shot("orbite-carte.png", new Vector3(size.X * 0.5f, 0, size.Y * 0.5f), 175);
-        await Shot("orbite-l1.png", new Vector3(Sim.World.OrbitMapGenerator.L1X, 0, Sim.World.OrbitMapGenerator.AxisY), 42);
+        var petal = _match.Sim.PetalSite(MatchScene.LocalPlayer);
+        await Shot("orbite-l1.png", petal is { } l1 ? new Vector3(l1.TileX + l1.Size / 2f, 0, l1.TileY + l1.Size / 2f) : home, 42);
         await Shot("orbite-dock.png", home, 30);
         GD.Print("GUIDESHOTS OK");
         GetTree().Quit();

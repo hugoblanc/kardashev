@@ -225,9 +225,9 @@ public static class GuideBook
             [
                 new("systeme", "Le système solaire",
                 [
-                    "Le Premier Pétale achevé vous ouvre le système : le Soleil au centre, l'anneau de captage autour, puis les planètes, la ceinture et les géantes.",
-                    "Chaque joueur y reçoit une Forge stellaire et deux Essaims de construction dans son secteur ; un adversaire n'y entre qu'avec son propre Pétale.",
-                    $"Sur l'anneau, face à votre secteur : vos {SolarMapGenerator.SegmentsPerSeat} emplacements de Segment et celui de votre Grand Faisceau.",
+                    "Le Premier Pétale achevé vous ouvre le système : le Soleil au centre, le disque de captage autour, puis les planètes, la ceinture et les géantes, placées autrement à chaque partie.",
+                    "Chaque joueur y arrive avec une Forge stellaire et deux Essaims de construction, loin des autres et dans le noir : envoyez une Sonde solaire voir le système.",
+                    $"Segments et Grand Faisceau se posent où vous voulez dans le disque de captage, à {Content.SegmentSpacing} cases au moins de tout autre Segment : plus près du Soleil, plus de Flux ({Content.SegmentNearYieldPercent} % au bord intérieur, {Content.SegmentFarYieldPercent} % au bord extérieur).",
                 ], a => GuideVisuals.Picture(a, "systeme")),
                 new("forge", "Forge et Essaims",
                 [
@@ -237,9 +237,9 @@ public static class GuideBook
                 ], a => GuideVisuals.Picture(a, "forge")),
                 new("segments", "Segments et part du Soleil",
                 [
-                    $"Un Segment d'essaim ne se bâtit que sur vos emplacements de l'anneau. Chacun donne {segment.FluxPerMinute} Flux par minute et {SystemsInfo.SunPercentPerSegment} % du Soleil capté.",
+                    $"Un Segment d'essaim se bâtit dans le disque de captage, où vous voulez. Il donne {segment.FluxPerMinute * Content.SegmentNearYieldPercent / 100} Flux par minute au bord intérieur, {segment.FluxPerMinute * Content.SegmentFarYieldPercent / 100} au bord extérieur, et {SystemsInfo.SunPercentPerSegment} % du Soleil capté.",
                     "La part du Soleil, en haut de l'écran, fait monter l'indice Kardashev au-delà du type I.",
-                    "Les Segments sont fragiles : les Voiles adverses viennent les raser. Gardez une flotte sur l'anneau.",
+                    "Les Segments sont fragiles : les Voiles adverses viennent les raser. Gardez une flotte dans le disque.",
                 ], a => GuideVisuals.Picture(a, "segments")),
                 new("ressources3", "L'économie du système",
                 [
@@ -253,7 +253,7 @@ public static class GuideBook
                 ], a => GuideVisuals.Upgrades(Content, GameContent.SwarmSegmentKey)),
                 new("faisceau-chantier", "Bâtir le Grand Faisceau",
                 [
-                    $"Avec {beamSegments} Segments debout, cliquez sur la carte « Prochaine étape » : vos Essaims le bâtissent sur votre emplacement de l'anneau.",
+                    $"Avec {beamSegments} Segments debout, cliquez sur la carte « Prochaine étape », puis posez-le dans le disque de captage : vos Essaims le bâtissent.",
                     $"Voie de l'Arche (Cohésion au moins {Content.GreatBeamArcheCohesion}, aucun {curtain}) : {Texts.CostText(beam.Cost)}. Voie de la Conquête : +{Content.GreatBeamConquestPercent - 100} %.",
                     $"Le décompte de {beamTime} commence à l'achèvement, vu de tous les joueurs.",
                 ], a => GuideVisuals.Picture(a, "faisceau-chantier")),
@@ -328,9 +328,9 @@ public static class GuideBook
             new("Bouclier d'arrivée", $"{shield} secondes d'invulnérabilité pour l'ancre ou le chantier qui arrive sur une carte perdue ; les ouvriers ne sont pas protégés.", "lex-bouclier"),
             new("Plateforme de défense", "Tourelle orbitale bâtie par les Cargos : sa portée dépasse celle de tous les vaisseaux.", "unit-defense_platform"),
             new("Flux", "La lumière du Soleil captée par vos Segments et votre Forge : la monnaie du système solaire. Rien d'autre n'en produit.", null, GameContent.SwarmSegmentKey),
-            new("Segment d'essaim", $"Collecteur de Dyson posé sur un emplacement de l'anneau : {segment.FluxPerMinute} Flux par minute et {SystemsInfo.SunPercentPerSegment} % du Soleil. Fragile.", "lex-segment"),
+            new("Segment d'essaim", $"Collecteur de Dyson posé dans le disque de captage : jusqu'à {segment.FluxPerMinute * Content.SegmentNearYieldPercent / 100} Flux par minute près du Soleil et {SystemsInfo.SunPercentPerSegment} % du Soleil. Fragile.", "lex-segment"),
             new("Part du Soleil", $"« Soleil capté » en haut de l'écran : {SystemsInfo.SunPercentPerSegment} % par Segment debout. Elle porte l'indice Kardashev au-delà du type I.", "lex-soleil"),
-            new("Anneau de captage", "Le cercle autour du Soleil où chaque joueur a ses emplacements de Segment et de Grand Faisceau, face à son secteur.", "lex-anneau"),
+            new("Disque de captage", "Le disque autour du Soleil où se posent Segments et Grand Faisceau, à qui veut : plus près du Soleil, plus de Flux.", "lex-anneau"),
             new("Forge stellaire", "L'ancre du système : elle forme les Essaims et la Navette de retour. La dernière perdue, le système est perdu.", "lex-forge"),
             new("Essaim de construction", "L'ouvrier du système : il récolte la ceinture, les planètes et les géantes, et bâtit Segments et bâtiments.", "lex-essaim"),
             new("Substrat de calcul", "Bâtiment du système : change le Flux en Calcul, sans passer par l'énergie de la Terre.", null, GameContent.ComputeSubstrateKey),

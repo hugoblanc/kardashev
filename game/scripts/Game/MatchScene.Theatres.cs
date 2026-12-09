@@ -67,8 +67,9 @@ public sealed partial class MatchScene
     /// and Cargos (SandboxAddOrbit, lot 3), or an empty test map drawn as terrain; with --theatre solar, the orbit and
     /// then the solar system with its Forges and Swarms (SandboxAddSolar, lot 3 of age 3). Each side gets a few warships
     /// on each map but the Earth, far apart; on the Earth, an enemy stands on the tiles the player's fleet sees on the map
-    /// shown, so the fog of each map is checked against the other. With the system, the Earth is 160 tiles wide: its
-    /// Forges stand beyond tile 96.
+    /// shown, so the fog of each map is checked against the other. The space anchors stand far out on maps wider than
+    /// the Earth (lot E1): an own probe on the map shown watches an open tile that the Earth also has, and the enemy
+    /// stands on that tile of the Earth.
     /// </summary>
     private Simulation CreateTheatreSandbox(MatchOptions o, GameContent content)
     {
@@ -101,16 +102,60 @@ public sealed partial class MatchScene
             own = DockTile(sim, t, LocalPlayer);
         }
         _sandboxTheatre = t;
-        sim.SandboxSpawnUnit("infantry", 1, At(Math.Min(own.X + 7, size - 6), Math.Min(own.Y + 6, size - 6)));
+        var watch = (X: Math.Min(own.X + 7, size - 6), Y: Math.Min(own.Y + 6, size - 6));
+        if (o.Theatre != TestTheatre)
+        {
+            watch = WatchTile(sim, t, size);
+            sim.SandboxSpawnUnit(SandboxProbe(sim, t), LocalPlayer, At(watch.X, watch.Y), t);
+        }
+        sim.SandboxSpawnUnit("infantry", 1, At(watch.X, watch.Y));
         return sim;
     }
 
-    /// <summary>Four light and two heavy units of ours beside our anchor, four light enemy ones beside theirs.</summary>
+    /// <summary>The probe our side keeps on a space map of the sandbox, to watch the tile of <see cref="WatchTile"/>.</summary>
+    public static string SandboxProbe(Simulation sim, int theatre) =>
+        sim.Theatres[theatre].Def.Key == GameContent.SolarTheatre ? GameContent.SolarProbeKey : GameContent.OrbitalProbeKey;
+
+    /// <summary>
+    /// An open tile of a space map inside the Earth's bounds, nearest the Earth's centre, out of reach of the enemy
+    /// anchor's guns: our probe watches it there, and an enemy stands on the same tile of the Earth.
+    /// </summary>
+    private static (int X, int Y) WatchTile(Simulation sim, int theatre, int earthSize)
+    {
+        var map = sim.Theatres[theatre].Map;
+        var foe = DockTile(sim, theatre, 1);
+        int c = earthSize / 2, reach = GameContent.AnchorRange + 6;
+        for (int r = 0; r < c - 6; r++)
+            for (int dy = -r; dy <= r; dy++)
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r) continue;
+                    int x = c + dx, y = c + dy;
+                    if ((x - foe.X) * (x - foe.X) + (y - foe.Y) * (y - foe.Y) <= reach * reach) continue;
+                    if (OpenAround(map, x, y)) return (x, y);
+                }
+        return (c, c);
+    }
+
+    private static bool OpenAround(Kardashev.Sim.World.Map map, int x, int y)
+    {
+        for (int dy = -2; dy <= 2; dy++)
+            for (int dx = -2; dx <= 2; dx++)
+                if (!map.InBounds(x + dx, y + dy) || !map.IsWalkable(x + dx, y + dy)) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Four light and two heavy units of ours beside our anchor, on its side toward the map's centre (space anchors stand
+    /// near the edge) and clear of the workers it spawned; four light enemy ones beside theirs.
+    /// </summary>
     private static void SpawnFleets(Simulation sim, int theatre, (int X, int Y) own, (int X, int Y) foe, string light, string heavy)
     {
         static FixVec2 At(int x, int y) => FixVec2.TileCenter(x, y);
-        for (int i = 0; i < 4; i++) sim.SandboxSpawnUnit(light, LocalPlayer, At(own.X + 6 + i, own.Y + 5), theatre);
-        for (int i = 0; i < 2; i++) sim.SandboxSpawnUnit(heavy, LocalPlayer, At(own.X + 6 + 2 * i, own.Y + 7), theatre);
+        var map = sim.Theatres[theatre].Map;
+        int sx = own.X < map.Width / 2 ? 1 : -1, sy = own.Y < map.Height / 2 ? 1 : -1;
+        for (int i = 0; i < 4; i++) sim.SandboxSpawnUnit(light, LocalPlayer, At(own.X + sx * (6 + i), own.Y + sy * 11), theatre);
+        for (int i = 0; i < 2; i++) sim.SandboxSpawnUnit(heavy, LocalPlayer, At(own.X + sx * (6 + 2 * i), own.Y + sy * 13), theatre);
         for (int i = 0; i < 4; i++) sim.SandboxSpawnUnit(light, 1, At(foe.X - 4 + i, foe.Y - 4), theatre);
     }
 
@@ -149,10 +194,10 @@ public sealed partial class MatchScene
         if (!IsSpaceTheatre(theatre)) return new(size, 11f, 52f, 400f, 0.09f, focus, 24f, null);
         if (_sim.Theatres[theatre].Def.Generator == TheatreGenerator.Solar)
         {
-            // The system: the widest zoom takes in the whole board, planets and belt, as on the mock-up; the first framing
-            // looks from the Forge toward the Sun, so that the player's arc of the ring and its slots are in view.
+            // The system: the widest zoom takes in the whole board, planets and belt, as on the mock-up. The Forge stands
+            // far out (lot E1): the first framing keeps it in view, leaning a little toward the Sun.
             var sun = new Vector3(size.X / 2, 0, size.Y / 2);
-            if (home != null) focus = focus.Lerp(sun, 0.45f);
+            if (home != null) focus += (sun - focus).LimitLength(14f);
             return new(size, 16f, 260f, 2000f, 0.05f, focus, 85f, null);
         }
         // Space: a wider zoom range and a far plane deep enough for the globe and the stars, as on the mock-up's boards.

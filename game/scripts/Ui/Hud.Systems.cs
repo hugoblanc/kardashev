@@ -171,7 +171,7 @@ public sealed partial class Hud
         _guide.TooltipText = s.Action switch
         {
             GuideAction.Build when s.Key == GameContent.PetalKey => "Clic : envoyer vos Cargos bâtir le Premier Pétale",
-            GuideAction.Build when s.Key == GameContent.GreatBeamKey => "Clic : envoyer vos Essaims inactifs bâtir le Grand Faisceau",
+            GuideAction.Build when s.Key == GameContent.GreatBeamKey => "Clic : placer le Grand Faisceau dans le disque de captage avec vos Essaims inactifs",
             GuideAction.Build => "Clic : choisir un ouvrier et poser le bâtiment",
             GuideAction.SelectBuilding => "Clic : sélectionner le bâtiment",
             GuideAction.OpenGovernment => "Clic : ouvrir le Gouvernement (F4)",
@@ -209,7 +209,8 @@ public sealed partial class Hud
                 var worker = workers.FirstOrDefault() ?? _sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == _player && _input.OnShownMap(e) && _input.IsWorker(e));
                 if (worker == null) { ShowMessage("Aucun ouvrier : formez-en au Centre de gouvernement"); break; }
                 var def = _sim.Content.Buildings[s.Key];
-                // The Petal and the Grand Faisceau have one slot: every idle builder of the map goes, with no footprint to aim.
+                // The Petal has one slot: every idle builder of the map goes, with no footprint to aim. The Grand Faisceau is aimed
+                // in the capture disk, by every idle builder too.
                 bool petal = def.Key == GameContent.PetalKey, beam = def.Key == GameContent.GreatBeamKey;
                 _input.Select((petal || beam) && workers.Count > 0 ? workers.Select(w => w.Id).ToArray() : new[] { worker.Id });
                 _input.CenterOnSelection();

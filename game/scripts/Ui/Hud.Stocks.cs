@@ -101,7 +101,7 @@ public sealed partial class Hud
             if (_sun.Text != share)
             {
                 _sun.Text = share;
-                _sunBox.TooltipText = $"Soleil capté : votre part de la lumière du Soleil, {SystemsInfo.SunPercentPerSegment} % par Segment d'essaim debout sur l'anneau de captage."
+                _sunBox.TooltipText = $"Soleil capté : votre part de la lumière du Soleil, {SystemsInfo.SunPercentPerSegment} % par Segment d'essaim debout dans le disque de captage."
                     + "\nC'est elle qui fait monter l'indice Kardashev au-delà du type I. Seule votre part est montrée.";
             }
         }

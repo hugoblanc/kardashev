@@ -73,18 +73,18 @@ public sealed partial class SelfTest
         if (space)
         {
             Check(_match.ShownEnvironment != null && _match.Camera.Camera.Far >= 1000f, "orbite : ciel et caméra de l'espace");
-            Check(Sim.Theatres[other].Def.Key == MatchScene.OrbitTheatre && Kardashev.Client.Render.SpaceBoard.Bodies(otherMap).Count == 2,
-                  "orbite : la vraie carte du lot 3, le globe et la Lune trouvés sur la carte");
+            Check(Sim.Theatres[other].Def.Key == MatchScene.OrbitTheatre && Kardashev.Client.Render.SpaceBoard.Bodies(otherMap).Count == 1 + Sim.Players.Count,
+                  "orbite : la carte tirée de la graine, le globe et une Lune par écart entre deux joueurs trouvés sur la carte");
         }
         LayoutCheck(space ? "plateau spatial" : "avec deux cartes");
         Check(Visuals(views.View).All(id => Sim.Get(id) is not { } e || e.Theatre == other), $"la vue de l'{name} ne dessine que ses entités");
 
-        var fleet = Own(e => e.Kind == EntityKind.Unit && e.Theatre == other).ToList();
+        var watcher = WatchProbe(other);
+        var fleet = Own(e => e.Kind == EntityKind.Unit && e.Theatre == other && e != watcher).ToList();
         var troops = Own(e => e.Kind == EntityKind.Unit && e.Theatre == earth).ToList();
         var soldiers = troops.Where(In.IsMilitary).ToList();
         var centre = fleet.Aggregate(Vector3.Zero, (a, u) => a + SimBridge.ToWorld(u.Position)) / fleet.Count;
-        var groundFoe = Sim.Entities.Where(e => e.Alive && e.Owner == 1 && e.Kind == EntityKind.Unit && e.Theatre == earth)
-            .OrderBy(e => SimBridge.ToWorld(e.Position).DistanceTo(centre)).First();
+        var groundFoe = GroundFoeNear(watcher, centre);
         var otherFoes = Sim.Entities.Where(e => e.Alive && e.Owner == 1 && e.Theatre == other).ToList();
         Check(views.View.Fog.IsVisible(groundFoe.Position.TileX, groundFoe.Position.TileY) && !views.View.Fog.CanSee(groundFoe) && !views.View.Visuals.ContainsKey(groundFoe.Id),
               $"brouillard : un ennemi de la Terre posé sur une case vue de l'{name} n'y apparaît pas");
@@ -208,6 +208,22 @@ public sealed partial class SelfTest
     }
 
     /// <summary>Drags a selection box around these units, as the player would.</summary>
+    /// <summary>Our probe that watches, on a space map of the sandbox, the tile where an enemy stands on the Earth (MatchScene.WatchTile).</summary>
+    private Entity? WatchProbe(int theatre)
+    {
+        if (Sim.Theatres[theatre].Def.Generator == Kardashev.Sim.Content.TheatreGenerator.Ground) return null;
+        var key = MatchScene.SandboxProbe(Sim, theatre);
+        return Own(e => e.Kind == EntityKind.Unit && e.Theatre == theatre && Sim.UnitDef(e).Key == key).FirstOrDefault();
+    }
+
+    /// <summary>The Earth's enemy on the watched tile, or with no probe the one nearest the fleet.</summary>
+    private Entity GroundFoeNear(Entity? watcher, Vector3 centre)
+    {
+        var at = watcher != null ? SimBridge.ToWorld(watcher.Position) : centre;
+        return Sim.Entities.Where(e => e.Alive && e.Owner == 1 && e.Kind == EntityKind.Unit && e.Theatre == Kardashev.Sim.Simulation.Ground)
+            .OrderBy(e => SimBridge.ToWorld(e.Position).DistanceTo(at)).First();
+    }
+
     private async Task BoxAround(List<Entity> units)
     {
         var points = units.Select(Screen).ToList();

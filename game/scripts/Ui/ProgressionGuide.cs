@@ -377,8 +377,7 @@ public static class ProgressionGuide
         }
 
         if (FleetStep(sim, player, own, there) is { } fleet) return fleet;
-        int slots = sim.Theatres[solar].Sites.Count(s => s.Kind == SiteKind.SwarmSegment && s.Seat == player);
-        if (standing + rising < slots) return SegmentStep(sim, player, standing, first: false, there);
+        if (standing + rising < sim.Content.GreatBeamSegments) return SegmentStep(sim, player, standing, first: false, there);
         return GreatBeamStep(sim, player, standing, there) ?? EliminationStep(sim, player, there, solar);
     }
 
@@ -398,14 +397,14 @@ public static class ProgressionGuide
                 return step($"Grand Faisceau de {name} arrêté à {clock}", "Son décompte attend tant qu'il ne tient pas toutes ses cartes : gardez-lui cette carte, et détruisez le Grand Faisceau dans le système solaire.",
                     GuideAction.ShowMap, null, me.InTheatre(solar) ? solar : orbit);
             return me.InTheatre(solar)
-                ? step($"Détruisez le Grand Faisceau de {name} : {clock}", $"À la fin du décompte, {name} gagne la partie. Il est sur l'anneau de captage ; prendre à {name} sa Terre ou son orbite l'arrête aussi.", GuideAction.ShowMap, null, solar)
+                ? step($"Détruisez le Grand Faisceau de {name} : {clock}", $"À la fin du décompte, {name} gagne la partie. Il est dans le disque de captage ; prendre à {name} sa Terre ou son orbite l'arrête aussi.", GuideAction.ShowMap, null, solar)
                 : step($"Arrêtez le Grand Faisceau de {name} : {clock}", $"À la fin du décompte, {name} gagne la partie. Sans accès au système, prenez-lui l'orbite ou la Terre : son décompte s'arrête tant qu'il ne les tient pas.", GuideAction.ShowMap, null, orbit);
         }
         if (me.GreatBeamActive)
             return sim.GreatBeamSuspended(player)
                 ? step($"Grand Faisceau arrêté à {SystemsInfo.Clock(sim.GreatBeamTicksRemaining(player))}", "Reprenez la carte perdue (Module de station, Capsule, Graine ou Navette) : le décompte repart où il en était.", GuideAction.None, null, solar)
                 : step($"Défendez votre Grand Faisceau : {SystemsInfo.Clock(sim.GreatBeamTicksRemaining(player))} avant la victoire",
-                    "Détruit, il perd tout son décompte ; une carte perdue l'arrête. Gardez une flotte sur l'anneau et vos trois ancres debout.", GuideAction.SelectBuilding, GameContent.GreatBeamKey, solar);
+                    "Détruit, il perd tout son décompte ; une carte perdue l'arrête. Gardez une flotte dans le disque et vos trois ancres debout.", GuideAction.SelectBuilding, GameContent.GreatBeamKey, solar);
         if (sim.FindGreatBeam(player) is { IsComplete: false } site)
             return step($"Grand Faisceau en construction : {(int)(100 * SimBridge.ToFloat(site.BuildProgress) / sim.Content.Buildings[GameContent.GreatBeamKey].BuildTicks)} %",
                 "Des Essaims en plus le finissent plus vite. Achevé, il lance un décompte que chacun voit.", GuideAction.SelectBuilding, GameContent.GreatBeamKey, solar);
@@ -426,7 +425,7 @@ public static class ProgressionGuide
         string countdown = SystemsInfo.Duration(sim.Content.GreatBeamCountdownTicks);
         return missing.Length > 0
             ? step("Réunissez le coût du Grand Faisceau", $"{path} : {Texts.CostText(cost)}. Encore {missing.Replace("il manque ", "")}.", GuideAction.None)
-            : step("Bâtissez le Grand Faisceau", $"Vos Essaims le bâtissent sur votre emplacement de l'anneau ; achevé, il donne la victoire après {countdown} de décompte, si vous tenez toutes vos cartes. {path} : {Texts.CostText(cost)}.",
+            : step("Bâtissez le Grand Faisceau", $"Vos Essaims le bâtissent où vous le posez dans le disque de captage ; achevé, il donne la victoire après {countdown} de décompte, si vous tenez toutes vos cartes. {path} : {Texts.CostText(cost)}.",
                 GuideAction.Build, GameContent.GreatBeamKey);
     }
 
@@ -436,7 +435,7 @@ public static class ProgressionGuide
         if (!sim.Content.Buildings.Contains(GameContent.StellarYardKey) || SystemsInfo.OwnBuilding(sim, player, GameContent.StellarYardKey, complete: true) == null) return null;
         if (own.Any(e => e.Kind == EntityKind.Unit && Match.MatchStats.IsMilitary(sim.UnitDef(e)))) return null;
         return step("Formez une flotte au Chantier stellaire",
-            "Quelques Corvettes sur l'anneau arrêtent les Voiles qui viennent raser vos Segments ; Frégates et Nuées tiennent la ligne, le Remorqueur abat les Forges.",
+            "Quelques Corvettes dans le disque de captage arrêtent les Voiles qui viennent raser vos Segments ; Frégates et Nuées tiennent la ligne, le Remorqueur abat les Forges.",
             GuideAction.SelectBuilding, GameContent.StellarYardKey);
     }
 
@@ -457,8 +456,8 @@ public static class ProgressionGuide
         var def = sim.Content.Buildings[GameContent.SwarmSegmentKey];
         var cost = sim.BuildingCost(player, def);
         string missing = SystemsInfo.Missing(sim.Players[player], cost);
-        string text = first ? "Posez un Segment d'essaim sur l'anneau" : $"Posez un autre Segment d'essaim : {standing * SystemsInfo.SunPercentPerSegment} % du Soleil capté";
-        string why = $"Un Essaim de construction le bâtit sur un de vos emplacements de l'anneau de captage : +{def.FluxPerMinute} Flux par minute et {SystemsInfo.SunPercentPerSegment} % du Soleil capté ; {sim.Content.GreatBeamSegments} ouvrent le Grand Faisceau.";
+        string text = first ? "Posez un Segment d'essaim dans le disque de captage" : $"Posez un autre Segment d'essaim : {standing * SystemsInfo.SunPercentPerSegment} % du Soleil capté";
+        string why = $"Un Essaim de construction le bâtit où vous voulez dans le disque de captage : jusqu'à +{def.FluxPerMinute * sim.Content.SegmentNearYieldPercent / 100} Flux par minute près du Soleil, {def.FluxPerMinute * sim.Content.SegmentFarYieldPercent / 100} au bord, et {SystemsInfo.SunPercentPerSegment} % du Soleil capté ; {sim.Content.GreatBeamSegments} ouvrent le Grand Faisceau.";
         return step(text, $"{why} Coût : {Texts.CostText(cost)}" + (missing.Length > 0 ? $" ({missing})." : "."), GuideAction.Build, GameContent.SwarmSegmentKey);
     }
 

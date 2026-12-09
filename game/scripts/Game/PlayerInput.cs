@@ -164,17 +164,16 @@ public sealed partial class PlayerInput : Node
         Message?.Invoke("Vos Cargos partent bâtir le Premier Pétale sur votre emplacement de L1");
     }
 
-    /// <summary>The Grand Faisceau has one slot, the player's own on the capture ring: the selected Essaims go there.</summary>
+    /// <summary>
+    /// The Grand Faisceau stands anywhere in the capture disk around the Sun (lot E1): its footprint is aimed like any
+    /// building's, once its blocker (twenty Segments, a single one at a time) is out of the way.
+    /// </summary>
     public void BuildGreatBeam(int buildingDef)
     {
-        if (_sim.GreatBeamSite(_player) is not { } site) return;
         if (_sim.GreatBeamBlocker(_player) is { } reason) { Message?.Invoke(reason); return; }
         if (!_sim.Players[_player].CanAfford(_sim.BuildingCost(_player, _sim.Content.Buildings[buildingDef]))) { Message?.Invoke("Ressources insuffisantes"); return; }
-        var builders = _sim.Theatres[Theatre].Def.Key == Kardashev.Sim.Content.GameContent.SolarTheatre ? BuilderIds() : [];
-        if (builders.Length == 0) { Message?.Invoke("Sélectionnez des Essaims de construction dans le système solaire"); return; }
-        _driver.Submit(Command.Build(_player, builders, buildingDef, site.TileX, site.TileY));
-        _world.SpawnMarker(new Vector3(site.TileX + site.Size / 2f, 0, site.TileY + site.Size / 2f), WorldView.OwnColor);
-        Message?.Invoke("Vos Essaims partent bâtir le Grand Faisceau sur votre emplacement de l'anneau de captage");
+        if (BuilderIds().Length == 0) { Message?.Invoke("Sélectionnez des Essaims de construction dans le système solaire"); return; }
+        StartBuild(buildingDef);
     }
 
     public void BeginAttackMove()

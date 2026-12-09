@@ -66,6 +66,7 @@ public sealed partial class SelfTest
         In.Select(Own(e => e.Theatre == solar && e.Kind == EntityKind.Building).Select(e => e.Id).Take(1));
         await Frames(3);
         LayoutCheck("âge 3, Forge sélectionnée");
+        Save(Shot("age3-client-forge"));
         In.Select([]);
 
         await FirstSegment(solar);
@@ -74,15 +75,13 @@ public sealed partial class SelfTest
         await SystemAloneAndEnd(earth, orbit, solar);
     }
 
-    /// <summary>A Segment on our nearest slot: once up, 1 % of the Sun in the top bar and the guide moves on.</summary>
+    /// <summary>A Segment in the capture disk, on our side: once up, 1 % of the Sun in the top bar and the guide moves on.</summary>
     private async Task FirstSegment(int solar)
     {
         int segment = Sim.Content.Buildings.IndexOf(GameContent.SwarmSegmentKey);
-        var forge = Own(e => e.Theatre == solar && e.Kind == EntityKind.Building).First().Position;
-        var slot = Sim.Theatres[solar].Sites.Where(s => s.Kind == SiteKind.SwarmSegment && s.Seat == MatchScene.LocalPlayer)
-            .MinBy(s => (Kardashev.Sim.Math.FixVec2.TileCenter(s.TileX, s.TileY) - forge).LengthSquared().Raw);
+        var slot = CaptureSpot(solar, MatchScene.LocalPlayer, GameContent.SwarmSegmentKey);
         var swarms = Own(e => e.Theatre == solar && e.Kind == EntityKind.Unit && Sim.UnitDef(e).Key == GameContent.ConstructionSwarmKey).Select(e => e.Id).ToArray();
-        Submit(Command.Build(MatchScene.LocalPlayer, swarms, segment, slot.TileX, slot.TileY));
+        Submit(Command.Build(MatchScene.LocalPlayer, swarms, segment, slot.X, slot.Y));
         _match.Driver.Speed = 20;
         await Until(() => Own(e => e.Kind == EntityKind.Building && e.DefIndex == segment && e.IsComplete).Any(), 3000, "Segment achevé");
         _match.Driver.Speed = 1;

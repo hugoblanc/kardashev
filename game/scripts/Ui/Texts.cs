@@ -42,7 +42,7 @@ public static class Texts
         GameContent.PetalKey when content.Buildings.Contains(key) =>
             $"Premier collecteur de Dyson, bâti sur L1. S'il tient {SystemsInfo.Duration(content.PetalCountdownTicks)} : la victoire, ou le système solaire à l'âge 3.",
         GameContent.SwarmSegmentKey =>
-            $"Collecteur de Dyson, sur vos emplacements de l'anneau : du Flux en continu et {SystemsInfo.SunPercentPerSegment} % du Soleil capté. Fragile.",
+            $"Collecteur de Dyson, dans le disque de captage : du Flux en continu, plus près du Soleil plus de Flux, et {SystemsInfo.SunPercentPerSegment} % du Soleil capté. Fragile.",
         GameContent.GreatBeamKey when content.Buildings.Contains(key) =>
             $"Merveille de l'âge 3 : un laser géant pousse une sonde vers une autre étoile. Achevé, il gagne au bout de {SystemsInfo.Duration(content.GreatBeamCountdownTicks)} de décompte.",
         GameContent.BeamLanceKey when content.Buildings.Contains(key) =>
@@ -80,8 +80,9 @@ public static class Texts
         ["nanofactory"] = "Change les Crédits en matériaux avancés, sans arrêt tant que les Crédits suffisent : la base de l'économie de l'âge 2.",
         ["datacity"] = "Produit le Calcul, que demandent le Premier Pétale, les Torpilleurs et des améliorations de l'âge 2.",
         ["captive_star"] = "Centrale à fusion géante : brûle l'Hélium-3 rapporté de la Lune, et ne donne que la moitié de ses MW sans lui.",
-        ["orbital_dock"] = "Ancre de l'orbite : forme Cargos et vaisseaux, reçoit les matériaux. Tant qu'il tient, vous tenez l'orbite.",
+        ["orbital_dock"] = "Ancre de l'orbite : forme Cargos et vaisseaux, reçoit les matériaux, tire sur les ennemis à portée. Tant qu'il tient, vous tenez l'orbite.",
         ["cargo"] = "Récolte le régolithe et les astéroïdes, construit en orbite. Sans arme.",
+        ["orbital_probe"] = "Éclaireur de l'orbite : rapide, voit loin, ne coûte presque rien. Sans arme : trouve les gisements et les Docks adverses.",
         ["fighter"] = "Rapide et léger : chasse les Cargos et les Torpilleurs.",
         ["frigate"] = "Lente et blindée, portée moyenne : ses lasers déchirent les Chasseurs.",
         ["torpedo"] = "Longue portée, lent : brise les Frégates et les bâtiments de l'orbite, rate les Chasseurs. Coûte du Calcul.",
@@ -92,13 +93,14 @@ public static class Texts
         ["regolith"] = "Régolithe lunaire : l'Hélium-3 que récoltent les Cargos.",
         ["asteroid"] = "Astéroïde : matériaux avancés à récolter par les Cargos, vite épuisé.",
         // Age 3: the solar system and the ways back to it.
-        ["stellar_forge"] = "Ancre du système : forme les Essaims et reçoit leurs récoltes. Tant qu'elle tient, vous tenez le système.",
+        ["stellar_forge"] = "Ancre du système : forme les Essaims et reçoit leurs récoltes, tire sur les ennemis à portée. Tant qu'elle tient, vous tenez le système.",
         ["construction_swarm"] = "Récolte la ceinture, les planètes et les géantes, bâtit les Segments et les bâtiments du système. Sans arme.",
+        ["solar_probe"] = "Éclaireur du système : rapide, voit loin, ne coûte presque rien. Sans arme : trouve les planètes, les gisements et les Forges adverses.",
         ["swarm_seed"] = "Lancée depuis le Dock : rend une Forge stellaire, deux Essaims et un stock si vous avez perdu le système.",
         ["return_shuttle"] = "Lancée depuis la Forge stellaire : rend un Dock orbital achevé si vous avez perdu l'orbite.",
         // Age 3: the war in the system (lot 6b).
         ["stellar_yard"] = "Forme les vaisseaux de guerre du système : Corvettes, Nuées, Frégates, Voiles et Remorqueurs.",
-        ["corvette"] = "Rapide et légère : balaie les Nuées de drones et rattrape les Remorqueurs. Laissez-en sur l'anneau contre les Voiles.",
+        ["corvette"] = "Rapide et légère : balaie les Nuées de drones et rattrape les Remorqueurs. Laissez-en dans le disque de captage contre les Voiles.",
         ["drone_swarm"] = "Des milliers de drones en une seule unité : submerge les Frégates, mais rate les Corvettes. Coûte du Calcul.",
         ["stellar_frigate"] = "Ligne de bataille au bouclier de glace : encaisse et brûle les Corvettes. Coûte de l'Hélium-3.",
         ["tug"] = "Lent, lance des astéroïdes de loin : abat les Forges et les bâtiments, sans défense contre les Corvettes.",

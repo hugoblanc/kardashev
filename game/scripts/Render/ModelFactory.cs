@@ -22,6 +22,9 @@ public static class ModelFactory
         ["belt_asteroid"] = "asteroid",
         ["planet_ore"] = "asteroid",
         ["helium_cloud"] = "regolith",
+        // The scouts of lot E1, small and fast: the Chasseur's hull until they get their own.
+        ["orbital_probe"] = "fighter",
+        ["solar_probe"] = "fighter",
     };
 
     /// <summary>The key whose model draws this content key: its own, else its stand-in, else itself (the grey placeholder).</summary>
