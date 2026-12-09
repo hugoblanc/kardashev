@@ -242,9 +242,10 @@ public static class ProgressionGuide
         if (missing.Length > 0 && MissingProducer(sim, player, cost, step) is { } producer) return producer;
         var sources = Cost.Kinds.Where(k => cost[k] > sim.Players[player].Get(k).ToIntFloor()).Select(SystemsInfo.EarthSource).OfType<string>().ToList();
         string from = sources.Count > 0 ? $" {Texts.Capitalized(string.Join(" ; ", sources))}." : "";
+        if (sim.GateDiscountPercent(player, def) is > 0 and var off) from += $" L'adversaire tient déjà le système : le Pétale vous coûte {off} % de moins.";
         return missing.Length > 0
             ? step("Réunissez le coût du Premier Pétale", $"Bâti par vos Cargos sur votre emplacement de L1, il {gives} après {countdown} de décompte. Coût : {Texts.CostText(cost)} ({missing}).{from}", GuideAction.None, null, orbit)
-            : step("Bâtissez le Premier Pétale à L1", $"Vos Cargos le bâtissent sur votre emplacement de L1 ; achevé, il {gives} après {countdown} de décompte. Coût : {Texts.CostText(cost)}.", GuideAction.Build, GameContent.PetalKey, orbit);
+            : step("Bâtissez le Premier Pétale à L1", $"Vos Cargos le bâtissent sur votre emplacement de L1 ; achevé, il {gives} après {countdown} de décompte. Coût : {Texts.CostText(cost)}.{from}", GuideAction.Build, GameContent.PetalKey, orbit);
     }
 
     /// <summary>
@@ -420,9 +421,8 @@ public static class ProgressionGuide
         }
 
         if (HousingStep(sim, player, solar, GameContent.SolarHabitatKey, there) is { } housing) return housing;
-        if (FoundryStep(sim, player, there) is { } foundry) return foundry;
         if (FleetStep(sim, player, own, there) is { } fleet) return fleet;
-        if (standing + rising < sim.Content.GreatBeamSegments) return SegmentStep(sim, player, standing, first: false, there);
+        if (standing + rising < sim.Content.GreatBeamSegments) return FoundryStep(sim, player, there) ?? SegmentStep(sim, player, standing, first: false, there);
         return GreatBeamStep(sim, player, standing, there) ?? EliminationStep(sim, player, there, solar);
     }
 
@@ -523,11 +523,16 @@ public static class ProgressionGuide
         return false;
     }
 
-    /// <summary>Flux piles up unused and no Fonderie solaire stands: one turns it into Advanced materials (decision 75, lot E2).</summary>
+    /// <summary>
+    /// Segments wait for Advanced materials while Flux piles up unused, and no Fonderie solaire stands: one turns the Flux
+    /// into what the Segments lack (decision 75, lot E2).
+    /// </summary>
     private static GuideStep? FoundryStep(Simulation sim, int player, MapStep step)
     {
         const int spareFlux = 1500;
-        if (!sim.Content.Buildings.Contains(GameContent.SolarFoundryKey) || sim.Players[player].Flux < Kardashev.Sim.Math.Fix.FromInt(spareFlux)
+        var me = sim.Players[player];
+        int segment = sim.BuildingCost(player, sim.Content.Buildings[GameContent.SwarmSegmentKey]).AdvancedMaterials;
+        if (!sim.Content.Buildings.Contains(GameContent.SolarFoundryKey) || me.Flux < Kardashev.Sim.Math.Fix.FromInt(spareFlux) || me.AdvancedMaterials >= Kardashev.Sim.Math.Fix.FromInt(segment)
             || SystemsInfo.OwnBuilding(sim, player, GameContent.SolarFoundryKey, complete: false) != null) return null;
         var def = sim.Content.Buildings[GameContent.SolarFoundryKey];
         var cost = sim.BuildingCost(player, def);

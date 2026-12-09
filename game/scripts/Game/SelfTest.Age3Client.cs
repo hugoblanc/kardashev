@@ -38,8 +38,9 @@ public sealed partial class SelfTest
               && items.TakeLast(3).SequenceEqual(["Kardashev", "Soleil capté", "Autres stocks (4)"]) && items.Count == 11
               && Hud.OthersBox.Name == "Autres stocks (4)" && new[] { "Calcul", "Masse orbitale", "Hélium-3", "Flux" }.All(Hud.OthersBox.Tip.Contains),
               $"Terre, âge 3 : les quatre stocks de la Terre, les quatre autres derrière « Autres stocks » ({string.Join(", ", items)} ; {Hud.OthersBox})");
-        Check(Hud.GuideShown is { Map: var m, Action: Ui.GuideAction.Build, Key: GameContent.SwarmSegmentKey } && m == solar,
-              $"Terre, âge 3 : le guide mène au premier Segment, dans le système ({Hud.GuideShown?.Text})");
+        // The capture disk still black (lot E2): no Segment can be placed there, the guide asks for a scout first.
+        Check(Hud.GuideShown is { Map: var m, Action: Ui.GuideAction.SelectBuilding, Key: GameContent.StellarForgeKey } gs && m == solar && gs.Text.StartsWith("Explorez le disque de captage"),
+              $"Terre, âge 3 : disque de captage inexploré, le guide demande d'abord une Sonde solaire, dans le système ({Hud.GuideShown?.Text})");
         LayoutCheck("âge 3, Terre");
         Save(Shot("age3-client-terre"));
 
@@ -70,9 +71,13 @@ public sealed partial class SelfTest
         await Until(() => Hud.StockTip(ResourceKind.Flux).Contains("Bilan :"), 60, "bulle du Flux : bilan en direct (lot 6a)");
         Check(Hud.StockText(ResourceKind.Flux) == Me.Flux.ToIntFloor().ToString() && Hud.SunShareText == "0 %",
               $"système : le Flux du joueur ({Hud.StockText(ResourceKind.Flux)}) et sa part du Soleil ({Hud.SunShareText})");
-        Check(Hud.GuideShown is { Action: Ui.GuideAction.Build, Key: GameContent.SwarmSegmentKey } g && g.Text.StartsWith("Posez un Segment"),
-              $"système : le guide demande un Segment ({Hud.GuideShown?.Text})");
+        Check(Hud.GuideShown is { Action: Ui.GuideAction.SelectBuilding } ge && ge.Text.StartsWith("Explorez le disque de captage"),
+              $"système : disque inexploré, le guide demande d'explorer avant le premier Segment ({Hud.GuideShown?.Text})");
         LayoutCheck("âge 3, système");
+        Save(Shot("e2-guide-exploration"));
+        await ExploreCaptureDisk(solar);
+        Check(Hud.GuideShown is { Action: Ui.GuideAction.Build, Key: GameContent.SwarmSegmentKey } g && g.Text.StartsWith("Posez un Segment"),
+              $"système : disque exploré, le guide demande un Segment ({Hud.GuideShown?.Text})");
         Save(Shot("age3-client-systeme"));
         // The Forge selected: its blurb and its grid fit the bottom panel.
         In.Select(Own(e => e.Theatre == solar && e.Kind == EntityKind.Building).Select(e => e.Id).Take(1));
@@ -85,6 +90,20 @@ public sealed partial class SelfTest
         await HiddenAlert(earth, solar, tabs);
         await ThreeMapSaveRoundTrip(solar);
         await SystemAloneAndEnd(earth, orbit, solar);
+    }
+
+    /// <summary>The Essaims sent toward the Sun until the guide finds a spot of the capture disk explored, then called back.</summary>
+    private async Task ExploreCaptureDisk(int solar)
+    {
+        var swarms = Own(e => e.Theatre == solar && e.Kind == EntityKind.Unit && Sim.UnitDef(e).Key == GameContent.ConstructionSwarmKey).ToList();
+        var hub = Sim.Theatres[solar].Hub;
+        var back = swarms.Select(s => s.Position).ToList();
+        Submit(Command.Move(MatchScene.LocalPlayer, swarms.Select(s => s.Id).ToArray(), Kardashev.Sim.Math.FixVec2.TileCenter(hub.X, hub.Y)));
+        _match.Driver.Speed = 20;
+        await Until(() => Hud.GuideShown is { Key: GameContent.SwarmSegmentKey }, 3000, "Essaims vers le Soleil : le disque de captage s'explore");
+        _match.Driver.Speed = 1;
+        for (int i = 0; i < swarms.Count; i++) Submit(Command.Move(MatchScene.LocalPlayer, [swarms[i].Id], back[i]));
+        await Frames(5);
     }
 
     /// <summary>A Segment in the capture disk, on our side: once up, 1 % of the Sun in the top bar and the guide moves on.</summary>

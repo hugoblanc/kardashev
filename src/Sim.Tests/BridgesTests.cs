@@ -228,6 +228,23 @@ public class BridgesTests
     }
 
     [Fact]
+    public void The_petal_costs_less_for_each_minute_an_enemy_holds_the_system_until_the_late_one_arrives()
+    {
+        var sim = Simulation.CreateSandbox(2, 64);
+        var solar = sim.Content.Theatres[GameContent.SolarTheatre];
+        var petal = sim.Content.Buildings[GameContent.PetalKey];
+        sim.SandboxOpenTheatre(0, GameContent.SolarTheatre);
+        Assert.Equal(petal.Cost, sim.BuildingCost(1, petal));
+        sim.Run(Minutes(4) + Seconds(1));
+        Assert.Equal(petal.Cost.Percent(100 - 4 * solar.GateDiscountPerMinute), sim.BuildingCost(1, petal));
+        Assert.Equal(petal.Cost, sim.BuildingCost(0, petal));
+        sim.Run(Minutes(solar.CatchUpMaxMinutes + 5));
+        Assert.Equal(petal.Cost.Percent(100 - solar.CatchUpMaxMinutes * solar.GateDiscountPerMinute), sim.BuildingCost(1, petal));
+        sim.SandboxOpenTheatre(1, GameContent.SolarTheatre);
+        Assert.Equal(petal.Cost, sim.BuildingCost(1, petal));
+    }
+
+    [Fact]
     public void Players_who_arrive_together_get_no_catch_up()
     {
         var sim = Simulation.CreateSandbox(2, 64);

@@ -180,9 +180,10 @@ public sealed partial class SelfTest
         Slot(Kardashev.Client.Ui.CommandGrid.SlotOf["orbital_dock"])?.OnUse(false);
         bool dockOffered = In.BuildDef == dock;
         In.CancelMode();
-        Slot(Kardashev.Client.Ui.CommandGrid.SlotOf["farm"])?.OnUse(false);
+        // An Earth building's key that the Cargo's grid leaves empty (W is its Habitat orbital, lot E2) builds nothing.
+        Slot(Kardashev.Client.Ui.CommandGrid.SlotOf["thermal"])?.OnUse(false);
         Check(dockOffered && In.BuildDef < 0 && Hud.Buttons.Count(b => b.Slot >= 0 && b.Slot < Kardashev.Client.Ui.CommandGrid.OrdersRow) == OrbitBuildings() && Slot(0) != null,
-              "orbite : le Cargo propose le Dock, sur la première touche, la Plateforme et le Pétale, sans bâtiment de la Terre");
+              "orbite : le Cargo propose le Dock, sur la première touche, l'Habitat, la Plateforme et le Pétale, sans bâtiment de la Terre");
         In.CancelMode();
 
         // A Cargo of ours on the edge of the enemy start zone: the tiles on both sides are seen and free, yet the ghost

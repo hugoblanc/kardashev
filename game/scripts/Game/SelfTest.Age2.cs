@@ -106,6 +106,8 @@ public sealed partial class SelfTest
         await Settled();
         Check(views.Current == earth && _match.Camera.Focus.DistanceTo(SimBridge.ToWorld(hq.Position)) < 25f, "clic sur l'alerte : la Terre est affichée, la caméra sur l'attaque");
         await LaunchAfterOrbit();
+        await OrbitSupply(orbit);
+        await OrbitHousing(orbit);
 
         // Losing the Earth: everything there is gone, the player stays in the match by its Dock.
         Submit(Command.Delete(MatchScene.LocalPlayer, Own(e => e.Theatre == earth && e.Kind == EntityKind.Building && Sim.BuildingDef(e).IsHeadquarters).Select(e => e.Id).ToArray()));
