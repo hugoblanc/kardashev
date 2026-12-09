@@ -20,6 +20,7 @@ public sealed partial class Hud : Control
     private Simulation _sim = null!;
     private MatchDriver _driver = null!;
     private PlayerInput _input = null!;
+    private Kardashev.Client.Render.TheatreViews _views = null!;
     private IconFactory _icons = null!;
     private int _player;
 
@@ -51,6 +52,7 @@ public sealed partial class Hud : Control
         _sim = sim;
         _driver = driver;
         _input = input;
+        _views = world;
         _icons = icons;
         _player = player;
         Theme = UiTheme.Theme;
@@ -557,7 +559,7 @@ public sealed partial class Hud : Control
                 if (e.Owner == _player && e.IsComplete && b.DrawsLargestStock) lines.Add(DrawingNow(b));
                 else if (e.Owner == _player && e.IsComplete && b.ConsumesPerMinute.Flux > 0 && !_sim.ConverterFed(_player, b)) lines.Add("À l'arrêt : plus de Flux");
                 if (e.Owner == _player && e.IsComplete && Age3BuildingLine(b) is { } age3) lines.Add(age3);
-                if (e.Owner == _player && e.IsComplete && b.Trains.Length > 0)
+                if (e.Owner == _player && e.IsComplete && Game.PlayerInput.Rallies(_sim, b))
                     lines.Add($"Clic droit : point de ralliement (sur une ressource, les {Gatherers(e.Theatre)} iront la récolter)");
                 break;
             default:

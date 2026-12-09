@@ -95,7 +95,7 @@ public sealed partial class GameContent
             // Two Essaims and the stocks of design-age3-stellaire.md, sections 2.1 (opening) and 2.2 (Swarm seed).
             ArrivalUnit = ConstructionSwarmKey, ArrivalUnitCount = 2, ArrivalStock = new(0, 0, 0, AdvancedMaterials: 200, Flux: 300),
             ReturnStock = new(0, 0, 0, AdvancedMaterials: 200, Flux: 150),
-            CatchUpPerMinute = new(0, 0, 0, AdvancedMaterials: 50, Flux: 50), CatchUpUnitEveryMinutes = 3, CatchUpMaxMinutes = 10,
+            CatchUpPerMinute = new(0, 0, 0, AdvancedMaterials: 120, Flux: 60), CatchUpUnitEveryMinutes = 2, CatchUpMaxMinutes = 10,
             PathSearchBudget = 22_000, BlockedGoalRings = World.SolarMapGenerator.SunRadius + 4,
         });
         return r;

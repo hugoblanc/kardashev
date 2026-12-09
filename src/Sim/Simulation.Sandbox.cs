@@ -99,6 +99,22 @@ public sealed partial class Simulation
         return solar.Index;
     }
 
+    /// <summary>
+    /// Sandbox only: this map opens to the player as its gate would open it (anchor, arrival units and stock, the late
+    /// arrival's catch-up), the map being added first if the match lacks it. Returns the player's anchor there.
+    /// </summary>
+    public Entity SandboxOpenTheatre(int player, string key)
+    {
+        RequireSandbox();
+        if (TheatreIndex(key) < 0) AddTheatreFor(Content.Theatres[key]);
+        OpenTheatre(_players[player], key, _events);
+        RecomputePlayerStats();
+        int theatre = TheatreIndex(key);
+        foreach (var e in _entities)
+            if (e.Alive && e.Owner == player && e.Theatre == theatre && e.Kind == EntityKind.Building) return e;
+        throw new System.InvalidOperationException($"No anchor for player {player} on {key}.");
+    }
+
     /// <summary>Sandbox only: the player's Planetary project and First Petal count as done, so age 3 is open to it.</summary>
     public void SandboxCompletePetal(int player)
     {

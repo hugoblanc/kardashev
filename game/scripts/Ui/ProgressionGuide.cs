@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Kardashev.Sim;
@@ -29,10 +30,16 @@ public static class ProgressionGuide
 
     private sealed record Item(State State, GuideStep? Step);
 
-    public static GuideStep? Next(Simulation sim, int player, int shown = Simulation.Ground)
+    /// <summary>
+    /// The next step for this player, the map <paramref name="shown"/> on screen. <paramref name="explored"/> says whether
+    /// the player's fog has uncovered a tile (theatre, x, y): the client only builds on explored tiles, so the guide sends
+    /// a scout first rather than ask for a building in the black. Null (tests, tools): every tile counts as explored.
+    /// </summary>
+    public static GuideStep? Next(Simulation sim, int player, int shown = Simulation.Ground, Func<int, int, int, bool>? explored = null)
     {
         var p = sim.Players[player];
         if (sim.IsOver || p.Defeated) return null;
+        _explored = explored ?? ((_, _, _) => true);
         if (p.PlanetaryDone) return BeyondProject(sim, player, shown);
         // Only the sandbox of --theatre solar puts an age 1 player in the system: its chain, not the Earth's.
         if (sim.Theatres[shown].Def.Key == GameContent.SolarTheatre && p.InTheatre(shown)) return InSystem(sim, player, shown, shown, Simple(0, 0));
@@ -195,6 +202,9 @@ public static class ProgressionGuide
         };
     }
 
+    /// <summary>The fog predicate of the current <see cref="Next"/> call; the guide runs on the main thread only.</summary>
+    private static Func<int, int, int, bool> _explored = (_, _, _) => true;
+
     private static MapStep Simple(int done, int total) =>
         (text, detail, action, key, map) => new(text, detail, action, key, done, total, map);
 
@@ -239,7 +249,8 @@ public static class ProgressionGuide
 
     /// <summary>
     /// The Earth building that makes a stock the Petal still lacks, when the player has none: without it, "gather the
-    /// cost" leads nowhere. The Nanofabrique comes first, since the other two are paid in its Advanced materials.
+    /// cost" leads nowhere. The Nanofabrique comes first, since the Datacité is paid in its Advanced materials. The
+    /// Orbital mass is the orbit's own (lot E2): the Cargos gather it, and the step "gather the cost" says so.
     /// </summary>
     private static GuideStep? MissingProducer(Simulation sim, int player, Cost petal, MapStep step)
     {
@@ -247,7 +258,6 @@ public static class ProgressionGuide
         (string Key, ResourceKind Stock, string Why)[] chain =
         [
             (GameContent.NanofactoryKey, ResourceKind.AdvancedMaterials, "Bâtie sur Terre par vos ouvriers, elle change les Crédits en matériaux avancés, que demandent le Premier Pétale, la flotte et les autres bâtiments de l'âge 2."),
-            (GameContent.LaunchPadKey, ResourceKind.OrbitalMass, "Bâti sur Terre par vos ouvriers, il change les matériaux avancés en masse orbitale, envoyée sur l'orbite."),
             (GameContent.DatacityKey, ResourceKind.Compute, "Bâtie sur Terre par vos ouvriers, elle produit le Calcul, que demandent le Premier Pétale et les Torpilleurs : rien ne le produit en orbite."),
         ];
         foreach (var (key, stock, why) in chain)
@@ -309,10 +319,41 @@ public static class ProgressionGuide
         var own = sim.Entities.Where(e => e.Alive && e.Owner == player && e.Theatre == orbit && e.Kind == EntityKind.Unit).ToList();
         int idle = own.Count(e => sim.UnitDef(e).CanGather && e.Order == OrderKind.Idle && e.OrderQueue.Count == 0);
         if (idle > 0)
-            return step($"Mettez vos Cargos au travail ({idle} inactif{(idle > 1 ? "s" : "")})", "Le régolithe est sur la Lune, les astéroïdes plus au large : sélectionnez-les, puis clic droit dessus. Les matériaux reviennent au Dock orbital.", GuideAction.None, null, orbit);
+            return step($"Mettez vos Cargos au travail ({idle} inactif{(idle > 1 ? "s" : "")})", "Les astéroïdes donnent la masse orbitale, les astéroïdes métalliques vers le globe des matériaux avancés, le régolithe de la Lune de l'Hélium-3 : sélectionnez-les, puis clic droit dessus. Tout revient au Dock orbital.", GuideAction.None, null, orbit);
+        if (HousingStep(sim, player, orbit, GameContent.OrbitalHabitatKey, step) is { } housing) return housing;
         if (!own.Any(e => Match.MatchStats.IsMilitary(sim.UnitDef(e))))
             return step("Formez une flotte au Dock orbital", "Chasseurs rapides contre les Cargos, Frégates blindées à longue portée.", GuideAction.SelectBuilding, GameContent.OrbitalDockKey, orbit);
-        return StartPetal(sim, player, orbit, step) ?? EliminationStep(sim, player, step, orbit);
+        return SupplyStep(sim, player, GameContent.OrbitSupplyKey, sim.Content.Rules.SpaceportKey, Simulation.Ground, step)
+            ?? StartPetal(sim, player, orbit, step) ?? EliminationStep(sim, player, step, orbit);
+    }
+
+    /// <summary>The map's population is full: an Habitat there (lot E2), before any other purchase.</summary>
+    private static GuideStep? HousingStep(Simulation sim, int player, int map, string key, MapStep step)
+    {
+        var eco = sim.Players[player].EconomyIn(map);
+        if (!sim.Content.Buildings.Contains(key) || eco.PopUsed < eco.PopCap || eco.PopCap >= sim.Content.PopulationHardCap) return null;
+        var def = sim.Content.Buildings[key];
+        if (!sim.MeetsRequirements(player, def)) return null;
+        var cost = sim.BuildingCost(player, def);
+        string missing = SystemsInfo.Missing(sim.Players[player], cost);
+        return step($"Population pleine : bâtissez un {def.Name}", $"Il loge {def.PopProvided} de population sur cette carte. Coût : {Texts.CostText(cost)}" + (missing.Length > 0 ? $" ({missing})." : "."),
+            missing.Length > 0 ? GuideAction.None : GuideAction.Build, key, map);
+    }
+
+    /// <summary>
+    /// Food piles up, the supply is affordable and none is under way: launch it (lot E2), the stock the Earth leaves
+    /// unused turned into a worker and a stock where the player now builds.
+    /// </summary>
+    private static GuideStep? SupplyStep(Simulation sim, int player, string key, string from, int fromMap, MapStep step)
+    {
+        if (!sim.Content.Units.Contains(key)) return null;
+        var supply = sim.Content.Units[key];
+        var price = sim.UnitCost(player, supply);
+        var me = sim.Players[player];
+        if (sim.DeliveryBlocker(player, supply) != null || !me.CanAfford(price) || me.Food < Kardashev.Sim.Math.Fix.FromInt(2 * price.Food)
+            || Training(sim, player, supply.Index) != null || SystemsInfo.OwnBuilding(sim, player, from, complete: true) == null) return null;
+        return step($"Envoyez un {supply.Name}", $"{Texts.BlurbOf(sim.Content, key)} Coût : {Texts.CostText(price)}. Votre Nourriture en trop sert enfin.",
+            GuideAction.SelectBuilding, from, fromMap);
     }
 
     private static GuideStep OnEarth(Simulation sim, int player, int orbit, MapStep step) =>
@@ -361,7 +402,7 @@ public static class ProgressionGuide
         int segmentDef = sim.Content.Buildings.IndexOf(GameContent.SwarmSegmentKey);
         int standing = own.Count(e => e.Kind == EntityKind.Building && e.DefIndex == segmentDef && e.IsComplete);
         int rising = own.Count(e => e.Kind == EntityKind.Building && e.DefIndex == segmentDef && !e.IsComplete);
-        if (standing + rising == 0) return SegmentStep(sim, player, standing, first: true, there);
+        if (standing + rising == 0) return ExploreStep(sim, player, solar, own, there) ?? SegmentStep(sim, player, standing, first: true, there);
 
         int idle = swarms.Count(e => e.Order == OrderKind.Idle && e.OrderQueue.Count == 0);
         if (idle > 0)
@@ -378,6 +419,8 @@ public static class ProgressionGuide
             return there($"Construisez : {def.Name}", $"{why} Coût : {Texts.CostText(cost)}" + (missing.Length > 0 ? $" ({missing})." : "."), GuideAction.Build, key);
         }
 
+        if (HousingStep(sim, player, solar, GameContent.SolarHabitatKey, there) is { } housing) return housing;
+        if (FoundryStep(sim, player, there) is { } foundry) return foundry;
         if (FleetStep(sim, player, own, there) is { } fleet) return fleet;
         if (standing + rising < sim.Content.GreatBeamSegments) return SegmentStep(sim, player, standing, first: false, there);
         return GreatBeamStep(sim, player, standing, there) ?? EliminationStep(sim, player, there, solar);
@@ -450,6 +493,46 @@ public static class ProgressionGuide
         string missing = SystemsInfo.Missing(sim.Players[player], sim.UnitCost(player, swarm));
         return step("Formez un Essaim de construction à la Forge stellaire",
             $"Il bâtit les Segments et récolte la ceinture. Coût : {Texts.CostText(sim.UnitCost(player, swarm))}" + (missing.Length > 0 ? $" ({missing})." : "."), GuideAction.SelectBuilding, GameContent.StellarForgeKey);
+    }
+
+    /// <summary>
+    /// No tile of the capture disk where a Segment could stand is explored yet: the client refuses a building in the black,
+    /// so the guide sends a scout toward the Sun first (lot E2).
+    /// </summary>
+    private static GuideStep? ExploreStep(Simulation sim, int player, int solar, List<Entity> own, MapStep step)
+    {
+        if (DiskExplored(sim, player, solar)) return null;
+        var probe = sim.Content.Units.Contains(GameContent.SolarProbeKey) ? sim.Content.Units[GameContent.SolarProbeKey] : null;
+        bool scouting = probe != null && own.Any(e => e.Kind == EntityKind.Unit && e.DefIndex == probe.Index);
+        const string why = "Le disque de captage, autour du Soleil, est encore dans le noir : on ne bâtit que là où l'on a vu.";
+        return scouting || probe == null
+            ? step("Explorez le disque de captage", $"{why} Sélectionnez votre Sonde solaire ou un Essaim, puis clic droit vers le Soleil.", GuideAction.None)
+            : step("Explorez le disque de captage : formez une Sonde solaire", $"{why} La Forge stellaire forme la Sonde (touche {CommandGrid.Label(CommandGrid.SlotOf[GameContent.SolarProbeKey])}), rapide et presque gratuite ; un Essaim envoyé vers le Soleil le fait aussi.",
+                GuideAction.SelectBuilding, GameContent.StellarForgeKey);
+    }
+
+    /// <summary>Some spot of the capture disk where this player may raise a Segment is explored, both corners of its footprint.</summary>
+    private static bool DiskExplored(Simulation sim, int player, int solar)
+    {
+        var t = sim.Theatres[solar];
+        if (t.Solar is not { } disk) return true;
+        int def = sim.Content.Buildings.IndexOf(GameContent.SwarmSegmentKey), size = sim.Content.Buildings[def].Size, r = disk.CaptureOuter;
+        for (int y = t.Hub.Y - r; y <= t.Hub.Y + r; y++)
+            for (int x = t.Hub.X - r; x <= t.Hub.X + r; x++)
+                if (_explored(solar, x, y) && _explored(solar, x + size - 1, y + size - 1) && sim.CanBuildAt(player, solar, def, x, y)) return true;
+        return false;
+    }
+
+    /// <summary>Flux piles up unused and no Fonderie solaire stands: one turns it into Advanced materials (decision 75, lot E2).</summary>
+    private static GuideStep? FoundryStep(Simulation sim, int player, MapStep step)
+    {
+        const int spareFlux = 1500;
+        if (!sim.Content.Buildings.Contains(GameContent.SolarFoundryKey) || sim.Players[player].Flux < Kardashev.Sim.Math.Fix.FromInt(spareFlux)
+            || SystemsInfo.OwnBuilding(sim, player, GameContent.SolarFoundryKey, complete: false) != null) return null;
+        var def = sim.Content.Buildings[GameContent.SolarFoundryKey];
+        var cost = sim.BuildingCost(player, def);
+        if (!sim.Players[player].CanAfford(cost)) return null;
+        return step($"Construisez : {def.Name}", $"Plus de {spareFlux} Flux dorment : elle en change {def.ConsumesPerMinute.Flux} par minute en {def.ProducesPerMinute.AdvancedMaterials} matériaux avancés. Coût : {Texts.CostText(cost)}.", GuideAction.Build, GameContent.SolarFoundryKey);
     }
 
     /// <summary>A Segment to put on one of our slots of the ring: the source of the Flux and of the Sun's share.</summary>

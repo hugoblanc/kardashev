@@ -73,7 +73,7 @@ public class OrbitFleetTests
         Assert.Contains(torpedo.Bonuses, b => b.Against == frigate.Armor && b.Percent > 0);
         Assert.Contains(frigate.Bonuses, b => b.Against == fighter.Armor && b.Percent > 0);
         Assert.Contains(torpedo.Bonuses, b => b.Against == ArmorClass.Building && b.Percent > 0);
-        Assert.Equal(new Cost(0, 0, 0, Compute: 20, AdvancedMaterials: 80, OrbitalMass: 100), torpedo.Cost);
+        Assert.Equal(new Cost(0, 0, 0, Compute: 20, AdvancedMaterials: 60, OrbitalMass: 120), torpedo.Cost);
         Assert.Contains(GameContent.TorpedoKey, c.Buildings[GameContent.OrbitalDockKey].Trains);
     }
 

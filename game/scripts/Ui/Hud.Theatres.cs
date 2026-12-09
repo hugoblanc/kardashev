@@ -121,7 +121,17 @@ public sealed partial class Hud
                     ShowMessage($"{Texts.PlayerName(_sim, ev.B, _player)} perd la carte « {lost} »", 0, null, UiTheme.Good);
                 break;
             case SimEventType.DeliveryFailed when mine:
-                ShowMessage($"{_sim.Content.Units[ev.C].Name} : aucune place pour arriver, remboursé", 0, null, UiTheme.Warning);
+                var failed = _sim.Content.Units[ev.C];
+                ShowMessage(Simulation.IsSupply(failed) ? $"{failed.Name} : la carte d'arrivée est perdue, remboursé" : $"{failed.Name} : aucune place pour arriver, remboursé", 0, null, UiTheme.Warning);
+                break;
+            case SimEventType.SupplyLanded when mine:
+                var supply = _sim.Content.Units[ev.C];
+                string landed = $"{supply.Name} arrivé : {_sim.Content.Units[supply.SupplyUnit!].Name} et {Texts.CostText(supply.SupplyStock)}";
+                if (_sim.Get(ev.A) is not { } at || _input.OnShownMap(at)) ShowMessage(landed, 0, key: "supply");
+                else ShowMessage(OnMap(at.Theatre, landed + ".  Clic : y aller"), 0, () => GoTo(at), key: "supply");
+                break;
+            case SimEventType.CatchUpGranted when mine:
+                ShowMessage($"Arrivée {ev.C} min après l'adversaire : renforts et stock de rattrapage livrés ({MapName(_sim.Get(ev.A)?.Theatre ?? Simulation.Ground)})", 0, null, UiTheme.Good);
                 break;
         }
     }
@@ -140,11 +150,12 @@ public sealed partial class Hud
         }
     }
 
-    /// <summary>Housing exists only on Earth: elsewhere the message names the map.</summary>
+    /// <summary>Each map has its own housing (lot E2): the message names the map and what to build there.</summary>
     private void PopulationCapped(Entity? building)
     {
-        if (building == null || building.Theatre == Simulation.Ground) ShowMessage("Population maximale : construisez des logements", 6);
-        else ShowMessage(OnMap(building.Theatre, "population maximale"), 6);
+        if (building == null || building.Theatre == Simulation.Ground) { ShowMessage("Population maximale : construisez des logements", 6); return; }
+        string housing = _sim.Theatres[building.Theatre].Def.Key == GameContent.SolarTheatre ? "un Anneau d'habitat" : "un Habitat orbital";
+        ShowMessage(OnMap(building.Theatre, $"population maximale, bâtissez {housing}"), 6);
     }
 
     /// <summary>Hover text of a return to another map: what it brings, where, and why it is refused now.</summary>
@@ -154,6 +165,8 @@ public sealed partial class Hud
         {
             Delivery.StationModule or Delivery.ReturnShuttle => "Arrive dans votre zone de départ de l'orbite.",
             Delivery.SwarmSeed => "Arrive dans votre secteur du système solaire : une Forge stellaire, deux Essaims de construction et un stock.",
+            Delivery.OrbitSupply => "Arrive à votre premier Dock orbital.",
+            Delivery.SolarSupply => "Arrive à votre première Forge stellaire.",
             _ => "Atterrit près de votre coin de départ sur Terre, ou au plus près s'il est occupé.",
         };
         var sb = new System.Text.StringBuilder();
@@ -161,7 +174,9 @@ public sealed partial class Hud
         if (Texts.BlurbOf(_sim.Content, u.Key) is { } blurb) sb.Append(blurb).Append('\n');
         sb.Append("Coût : ").Append(Texts.CostText(_sim.UnitCost(_player, u))).Append("   Durée : ").Append(SystemsInfo.Seconds(u.TrainTicks)).Append('\n');
         sb.Append(arrival).Append('\n');
-        sb.Append("Une seule à la fois ; remboursé s'il n'y a plus de place à l'arrivée.");
+        sb.Append(Simulation.IsSupply(u)
+            ? "Un lancement à la fois par bâtiment ; attend si la population de l'arrivée est pleine, remboursé si la carte est perdue."
+            : "Une seule à la fois ; remboursé s'il n'y a plus de place à l'arrivée.");
         if (_sim.DeliveryBlocker(_player, u) is { } why) sb.Append("\nImpossible : ").Append(why);
         return sb.ToString();
     }

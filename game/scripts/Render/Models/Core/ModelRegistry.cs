@@ -31,12 +31,14 @@ public static class ModelRegistry
         DockModel.Spec, PlatformModel.Spec, PetalModel.Spec,
         CargoModel.Spec, FighterModel.Spec, FrigateModel.Spec, TorpedoModel.Spec,
         ConstellationModel.Spec, StationModuleModel.Spec, ReturnCapsuleModel.Spec, SwarmSeedModel.Spec,
-        OrbitModels.Regolith, OrbitModels.Asteroid,
+        OrbitalHabitatModel.Spec, // lot E2
+        OrbitModels.Regolith, OrbitModels.Asteroid, OrbitModels.MetalAsteroid, OrbitModels.MetalCore,
         // Système solaire, âge 3 (lot 9)
         StellarForgeModel.Spec, SwarmSegmentModel.Spec, StellarYardModel.Spec, ScoopStationModel.Spec, ComputeSubstrateModel.Spec,
         BeamLanceModel.Spec, GreatBeamModel.Spec,
         ConstructionSwarmModel.Spec, CorvetteModel.Spec, DroneSwarmModel.Spec, StellarFrigateModel.Spec, SolarSailModel.Spec, TugModel.Spec,
         ReturnShuttleModel.Spec,
+        SolarHabitatModel.Spec, SolarFoundryModel.Spec, // lot E2
     ];
 
     private static readonly Dictionary<string, ModelSpec> ByKey = All.ToDictionary(s => s.Key);

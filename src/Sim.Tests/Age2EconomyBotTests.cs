@@ -63,7 +63,8 @@ public class Age2EconomyBotTests(ITestOutputHelper output)
         Assert.All(sim.Players, p => Assert.True(raised[p.Index], $"p{p.Index} raised its Nanofabrique and its Pas de tir"));
         // The energy planner of the age 1 would take the Étoile captive for a power plant and spend the fleet's materials on it.
         Assert.False(captiveStar, "no bot raises an Étoile captive");
-        Assert.True(launchedPads > 1, "a bot adds Pas de tir when the Orbital mass runs short");
+        // Lot E2: the orbit's asteroids give its Orbital mass; one Pas de tir is enough while they last.
+        Assert.True(launchedPads >= 1, "a bot raises its Pas de tir for the way back");
         Assert.All(sim.Players, p => Assert.True(helium[p.Index], $"p{p.Index} brings Helium-3 back from the Moon"));
         Assert.True(frigates >= 2, $"the orbit is fed: Frégates paid in Orbital mass and Advanced materials (peak {frigates})");
     }

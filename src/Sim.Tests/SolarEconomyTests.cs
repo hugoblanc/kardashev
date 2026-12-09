@@ -130,12 +130,12 @@ public class SolarEconomyTests
 
         c.Reserve(new Cost(0, 0, 0, Flux: 400)); // more than the stock: only its own budget may ignore it
         Assert.False(c.CanAfford(substrate), "Flux set aside holds back a price paid in Flux");
-        Assert.False(c.CanAfford(dock), "500 Advanced materials and 500 Orbital mass do not buy a 400 + 600 Dock");
-        me.OrbitalMass = Fix.FromInt(600);
+        Assert.False(c.CanAfford(dock), "500 Advanced materials and 500 Orbital mass do not buy a 300 + 700 Dock");
+        me.OrbitalMass = Fix.FromInt(700);
         Assert.True(c.CanAfford(dock), "Flux set aside never holds back a price without Flux");
         Assert.True(c.CanAfford(new Cost(0, 400, 0)), "nor an age 1 price");
 
-        c.Reserve(new Cost(0, 0, 0, AdvancedMaterials: 200));
+        c.Reserve(new Cost(0, 0, 0, AdvancedMaterials: 300));
         Assert.False(c.CanAfford(dock), "Advanced materials set aside still hold back the age 2 budget");
         Assert.True(c.CanAfford(new Cost(0, 400, 0)));
         foreach (var kind in Cost.Kinds) BotContext.BudgetOf(kind); // every stock has its budget

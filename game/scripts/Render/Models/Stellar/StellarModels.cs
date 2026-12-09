@@ -19,7 +19,8 @@ public static class StellarModels
     public const string NoFraming = "no_framing";
 
     private static readonly HashSet<string> Keys = [Forge, Segment, Yard, Scoop, Substrate, Lance, GreatBeam, Builder, Corvette, Swarm, Frigate, Sail, Tug,
-        Kardashev.Sim.Content.GameContent.ReturnShuttleKey];
+        Kardashev.Sim.Content.GameContent.ReturnShuttleKey, Kardashev.Sim.Content.GameContent.MetalCoreKey,
+        Kardashev.Sim.Content.GameContent.SolarHabitatKey, Kardashev.Sim.Content.GameContent.SolarFoundryKey];
 
     /// <summary>True for a model of the solar system board: the gallery shows it over space, as in a match.</summary>
     public static bool Contains(string key) => Keys.Contains(key);

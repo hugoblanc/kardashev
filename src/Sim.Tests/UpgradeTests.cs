@@ -44,10 +44,11 @@ public class UpgradeTests
         var c = GameContent.CreateDefault();
         var byBuilding = c.Techs.All.Where(t => t.IsUpgrade).GroupBy(t => t.Building).ToList();
         // Nine of age 1, five of age 2 (the Dock and the four age 2 buildings of the Earth, lot 6c), and every age 3
-        // building but the Grand Faisceau (design-age3-stellaire.md, section 4; the fleet's two when lot 6b is there).
+        // building but the Grand Faisceau (design-age3-stellaire.md, section 4; the fleet's two when lot 6b is there) and
+        // the plain support buildings of lot E2 (Anneau d'habitat, Fonderie solaire).
         Assert.Equal(9, byBuilding.Count(g => g.All(t => t.Age == 1)));
         Assert.Equal(5, byBuilding.Count(g => g.All(t => t.Age == 2)));
-        var age3 = c.Buildings.All.Where(b => b.Age == 3 && b.Key != GameContent.GreatBeamKey).Select(b => b.Key).Order();
+        var age3 = c.Buildings.All.Where(b => b.Age == 3 && b.Key is not (GameContent.GreatBeamKey or GameContent.SolarHabitatKey or GameContent.SolarFoundryKey)).Select(b => b.Key).Order();
         Assert.Equal(age3, byBuilding.Where(g => g.All(t => t.Age == 3)).Select(g => g.Key).Order());
         foreach (var g in byBuilding)
         {

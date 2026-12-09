@@ -213,7 +213,7 @@ public static class GuideVisuals
         columns.AddChild(earth);
 
         var orbit = Column("En orbite, les Cargos récoltent");
-        foreach (var (image, node, kind) in new[] { ("lex-materiaux-avances", "Astéroïde", ResourceKind.AdvancedMaterials), ("lex-helium3", "Régolithe lunaire", ResourceKind.Helium3) })
+        foreach (var (image, node, kind) in new[] { ("lex-materiaux-avances", "Astéroïde", ResourceKind.OrbitalMass), ("lex-helium3", "Régolithe lunaire", ResourceKind.Helium3) })
         {
             var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Begin };
             row.AddThemeConstantOverride("separation", 10);

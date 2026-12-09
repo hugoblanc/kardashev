@@ -109,12 +109,12 @@ public class OrbitTheatreTests
         var cargo = sim.UnitsOf(0, "cargo").Single();
         var asteroid = sim.NearestNode(dock, "asteroid");
         Assert.Equal(orbit, asteroid.Theatre);
-        var before = sim.Players[0].AdvancedMaterials;
+        var before = sim.Players[0].OrbitalMass;
         int capacity = sim.UnitDef(cargo).CarryCapacity;
 
         sim.Step([Command.Interact(0, [cargo.Id], asteroid.Id)]);
         bool unloadedAtDock = false;
-        for (int t = 0; t < 120 * Second && sim.Players[0].AdvancedMaterials < before + Fix.FromInt(capacity); t++)
+        for (int t = 0; t < 120 * Second && sim.Players[0].OrbitalMass < before + Fix.FromInt(capacity); t++)
         {
             if (cargo.Order == OrderKind.ReturnCargo) unloadedAtDock = cargo.TargetId == dock.Id;
             sim.Step([]);
@@ -122,7 +122,7 @@ public class OrbitTheatreTests
             Assert.Equal(Terrain.Grass, sim.MapOf(cargo).GetTerrain(cargo.Position.TileX, cargo.Position.TileY));
         }
 
-        Assert.True(sim.Players[0].AdvancedMaterials >= before + Fix.FromInt(capacity), "a full load of Advanced materials reached the stock");
+        Assert.True(sim.Players[0].OrbitalMass >= before + Fix.FromInt(capacity), "a full load of Orbital mass reached the stock");
         Assert.True(unloadedAtDock, "the load went to the Dock, the only drop-off of the orbit");
         Assert.True(asteroid.Amount < sim.NodeDef(asteroid).Amount);
     }

@@ -97,7 +97,7 @@ public class Age2EconomyTests
     }
 
     [Fact]
-    public void A_launch_pad_turns_advanced_materials_into_orbital_mass()
+    public void A_launch_pad_turns_two_advanced_materials_into_one_orbital_mass()
     {
         var sim = Sandbox();
         var p = sim.Players[0];
@@ -105,7 +105,7 @@ public class Age2EconomyTests
         sim.Give(0, new Cost(0, 0, 0, AdvancedMaterials: 1000));
         sim.Run(TicksPerMinute);
         Near(GameContent.LaunchPadMassPerMinute, p.OrbitalMass);
-        Near(1000 - GameContent.LaunchPadMassPerMinute, p.AdvancedMaterials);
+        Near(1000 - 2 * GameContent.LaunchPadMassPerMinute, p.AdvancedMaterials);
 
         p.AdvancedMaterials = Fix.Zero;
         var mass = p.OrbitalMass;
@@ -114,7 +114,7 @@ public class Age2EconomyTests
     }
 
     [Fact]
-    public void One_nanofactory_feeds_one_launch_pad_and_still_saves_advanced_materials()
+    public void One_nanofactory_just_feeds_one_launch_pad()
     {
         var sim = Sandbox();
         var p = sim.Players[0];
@@ -124,9 +124,9 @@ public class Age2EconomyTests
         sim.Give(0, 0, 0, 5000);
         sim.Run(5 * TicksPerMinute);
         Assert.Equal(Fix.One, p.EconomyIn(Simulation.Ground).EnergyRatio);
-        // 120 made, 60 launched each minute: the player can save for a Datacité or an Étoile captive.
+        // 120 made, 120 launched as 60 Orbital mass each minute (lot E2): the Earth's Orbital mass is the dear one.
         Near(5 * GameContent.LaunchPadMassPerMinute, p.OrbitalMass);
-        Near(5 * (120 - GameContent.LaunchPadMassPerMinute), p.AdvancedMaterials);
+        Near(5 * (120 - 2 * GameContent.LaunchPadMassPerMinute), p.AdvancedMaterials);
     }
 
     [Fact]

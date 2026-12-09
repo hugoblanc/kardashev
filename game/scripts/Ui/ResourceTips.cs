@@ -69,7 +69,8 @@ public sealed class ResourceTips
     public string Food() =>
         "Nourriture\n" +
         $"Vient des fermes (inépuisables, {_sim.Content.Buildings["farm"].FarmWorkerSlots} ouvriers par ferme), rapportée au Centre de gouvernement.\n" +
-        "Sert à former les ouvriers et les fantassins. En surplus : le Centre de recyclage la change en Matériaux.\n" +
+        "Sert à former les ouvriers et les fantassins. En surplus : le Centre de recyclage la change en Matériaux ;\n" +
+        "à l'âge 2, le Ravitaillement orbital du Centre spatial l'envoie en orbite, puis celui du Dock vers le système.\n" +
         $"Ouvriers sur la nourriture : {Gatherers(ResourceKind.Food)}\n" +
         Net(r => r.Food);
 
@@ -126,8 +127,8 @@ public sealed class ResourceTips
     /// </summary>
     public string Flux()
     {
-        int forges = 0, segments = 0, substrates = 0, idle = 0, striking = 0;
-        double made = 0, burnt = 0;
+        int forges = 0, segments = 0, substrates = 0, foundries = 0, idle = 0, striking = 0;
+        double made = 0, burnt = 0, smelted = 0;
         foreach (var e in _own)
         {
             if (e.Kind != EntityKind.Building || !e.IsComplete) continue;
@@ -141,9 +142,11 @@ public sealed class ResourceTips
                 made += SimBridge.ToFloat(_sim.FluxPerSecond(e)) * 60;
             }
             if (uses <= 0) continue;
-            substrates++;
-            if (_sim.ConverterFed(_player, d)) burnt += uses * Simulation.BuildingInputPercent(_me, d) / 100.0;
-            else idle++;
+            bool foundry = d.Key == GameContent.SolarFoundryKey;
+            if (foundry) foundries++; else substrates++;
+            if (!_sim.ConverterFed(_player, d)) { idle++; continue; }
+            double use = uses * Simulation.BuildingInputPercent(_me, d) / 100.0;
+            if (foundry) smelted += use; else burnt += use;
         }
 
         var sb = new StringBuilder();
@@ -151,11 +154,13 @@ public sealed class ResourceTips
         sb.Append("La lumière du Soleil captée dans le système solaire, seul endroit où il se produit.\n");
         sb.Append($"  Forges stellaires ({forges}) et Segments d'essaim ({segments}) : {Texts.Signed(made)}/min\n");
         sb.Append($"  Substrats de calcul ({substrates}) : {Texts.Signed(-burnt)}/min\n");
-        sb.Append($"Bilan : {Texts.Signed(made - burnt)}/min");
-        if (idle > 0) sb.Append($"\n{idle} Substrat(s) à l'arrêt, faute de Flux.");
+        if (foundries > 0) sb.Append($"  Fonderies solaires ({foundries}) : {Texts.Signed(-smelted)}/min\n");
+        sb.Append($"Bilan : {Texts.Signed(made - burnt - smelted)}/min");
+        if (idle > 0) sb.Append($"\n{idle} bâtiment(s) à l'arrêt, faute de Flux.");
         if (striking > 0) sb.Append($"\n{striking} bâtiment(s) en grève : ni Flux ni calcul.");
         sb.Append("\nPour en gagner plus : des Segments d'essaim dans le disque de captage, d'autant plus près du Soleil.\n");
-        sb.Append("Paie la Forge stellaire, les bâtiments du système hors Segments, et la Navette de retour.");
+        sb.Append("Paie la Forge stellaire, les bâtiments du système hors Segments, et la Navette de retour.\n");
+        sb.Append("En surplus : la Fonderie solaire le change en matériaux avancés, trois pour un.");
         return sb.ToString();
     }
 
@@ -163,7 +168,8 @@ public sealed class ResourceTips
         "Population\n" +
         "Habitants actuels / logements disponibles.\n" +
         $"Chaque Quartier résidentiel loge {_sim.BuildingPop(_me.Index, _sim.Content.Buildings["housing"])} habitants, le Centre de gouvernement {_sim.Content.Buildings["hq"].PopProvided}.\n" +
-        $"Plafond absolu : {_sim.Content.PopulationHardCap}. Une unité ne sort pas si la population est pleine.";
+        $"En orbite, chaque Dock loge {_sim.Content.Buildings[GameContent.OrbitalDockKey].PopProvided} et chaque Habitat orbital {_sim.Content.Buildings[GameContent.OrbitalHabitatKey].PopProvided} ; dans le système, chaque Forge {_sim.Content.Buildings[GameContent.StellarForgeKey].PopProvided} et chaque Anneau d'habitat {_sim.Content.Buildings[GameContent.SolarHabitatKey].PopProvided}.\n" +
+        $"Plafond absolu : {_sim.Content.PopulationHardCap} par carte. Une unité ne sort pas si la population est pleine.";
 
     public string Energy() =>
         "Énergie (MW produits / consommés)\n" +

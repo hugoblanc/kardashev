@@ -162,7 +162,7 @@ public sealed partial class Hud
 
     private void UpdateGuide()
     {
-        _guideStep = ProgressionGuide.Next(_sim, _player, _input.Theatre);
+        _guideStep = ProgressionGuide.Next(_sim, _player, _input.Theatre, (t, x, y) => _views.Views[t].Fog.IsExplored(x, y));
         _guide.Visible = _guideStep != null && !GuideCovered && !_sim.IsOver;
         FollowGuideToPage(_guideStep);
         if (_guideStep is not { } s) return;

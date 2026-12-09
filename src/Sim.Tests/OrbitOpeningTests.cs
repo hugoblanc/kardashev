@@ -275,12 +275,14 @@ public class OrbitOpeningTests
 
         // While the Dock stands, the Module is refused and nothing is paid.
         Assert.Equal("Vous tenez déjà l'orbite", sim.DeliveryBlocker(0, module));
-        // The Pas de tir turns Advanced materials into as much Orbital mass every tick: their sum only moves when paying.
-        Fix Launchable() => sim.Players[0].OrbitalMass + sim.Players[0].AdvancedMaterials;
+        // The Pas de tir turns two Advanced materials into one Orbital mass every tick: this sum only moves when paying
+        // (give or take the rounding of a tick's share).
+        Fix Launchable() => sim.Players[0].OrbitalMass * 2 + sim.Players[0].AdvancedMaterials;
+        void Same(Fix expected) => Assert.InRange((expected - Launchable()).Raw, -Fix.One.Raw, Fix.One.Raw);
         var mass = Launchable();
         sim.RunCollect(1, Command.Train(0, pad.Id, module.Index));
         Assert.Empty(pad.ProductionQueue);
-        Assert.Equal(mass, Launchable());
+        Same(mass);
 
         sim.RunCollect(2, Command.Delete(0, [Dock(sim, 0).Id]));
         Assert.False(sim.Players[0].InTheatre(orbit));
@@ -288,7 +290,7 @@ public class OrbitOpeningTests
         mass = Launchable();
         sim.RunCollect(1, Command.Train(0, pad.Id, module.Index), Command.Train(0, pad.Id, module.Index));
         Assert.Single(pad.ProductionQueue); // one return at a time
-        Assert.Equal(mass - Fix.FromInt(module.Cost.OrbitalMass + module.Cost.AdvancedMaterials), Launchable());
+        Same(mass - Fix.FromInt(2 * module.Cost.OrbitalMass + module.Cost.AdvancedMaterials));
 
         var events = sim.RunCollect(module.TrainTicks + Seconds(2));
         Assert.True(sim.Players[0].InTheatre(orbit));

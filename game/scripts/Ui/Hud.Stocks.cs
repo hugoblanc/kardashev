@@ -101,10 +101,10 @@ public sealed partial class Hud
             ResourceKind.Compute => $"Calcul : il vient des Datacités, bâties sur Terre par vos ouvriers ({page}).\n"
                 + $"Chacune en produit {datacity.ProducesPerMinute.Compute} par minute et consomme {-datacity.EnergyDelta} MW du réseau de la Terre : en déficit d'énergie, elle ralentit."
                 + (solar ? "\nDans le système solaire, le Substrat de calcul en tire aussi du Flux." : ""),
-            ResourceKind.AdvancedMaterials => $"Matériaux avancés : les Nanofabriques, bâties sur Terre par vos ouvriers ({page}), les tirent des Crédits ;\nen orbite, les Cargos en rapportent des astéroïdes. Tout ce qui se bâtit en orbite en coûte."
-                + (solar ? "\nDans le système solaire, les Essaims de construction en rapportent de la ceinture et des planètes rocheuses ; Segments et Forges en coûtent." : ""),
-            ResourceKind.OrbitalMass => $"Masse orbitale : le Pas de tir, bâti sur Terre par vos ouvriers ({page}), la lance à partir de matériaux avancés.\nElle paie les vaisseaux et les bâtiments de l'orbite."
-                + (solar ? "\nElle paie aussi la Graine d'essaim, qui rend le système solaire perdu." : ""),
+            ResourceKind.AdvancedMaterials => $"Matériaux avancés : les Nanofabriques, bâties sur Terre par vos ouvriers ({page}), les tirent des Crédits ;\nen orbite, les Cargos en rapportent des astéroïdes métalliques, rares, vers le globe. L'orbite en paie une part de chaque chose."
+                + (solar ? "\nDans le système solaire, les Essaims en rapportent de la ceinture, des planètes rocheuses et des noyaux métalliques des trouées ;\nla Fonderie solaire en tire du Flux, et le Ravitaillement du système en livre à la Forge. Segments et Forges en coûtent." : ""),
+            ResourceKind.OrbitalMass => $"Masse orbitale : les Cargos la récoltent sur les astéroïdes de l'orbite. Elle paie l'essentiel des vaisseaux et des bâtiments de l'orbite.\nDepuis la Terre : le Ravitaillement orbital du Centre spatial (Nourriture et Crédits) ou le Pas de tir ({page}), deux matériaux avancés pour un."
+                + (solar ? "\nElle paie aussi le Ravitaillement du système et la Graine d'essaim, qui rend le système solaire perdu." : ""),
             ResourceKind.Helium3 => "Hélium-3 : les Cargos le rapportent de la Lune. Les Étoiles captives le brûlent ; sans lui, elles ne donnent que la moitié de leurs MW."
                 + (solar ? "\nDans le système solaire, les Essaims de construction l'écopent autour des géantes gazeuses." : ""),
             ResourceKind.Flux => $"Flux : la lumière du Soleil captée dans le système solaire, {Flux(GameContent.SwarmSegmentKey)} par minute par Segment d'essaim, {Flux(GameContent.StellarForgeKey)} par la Forge stellaire."

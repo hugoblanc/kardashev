@@ -137,7 +137,7 @@ public static class SystemsInfo
     {
         ResourceKind.Compute => "le calcul vient des Datacités, bâties sur Terre par vos ouvriers",
         ResourceKind.AdvancedMaterials => "les matériaux avancés viennent des Nanofabriques, bâties sur Terre par vos ouvriers",
-        ResourceKind.OrbitalMass => "la masse orbitale vient du Pas de tir, bâti sur Terre par vos ouvriers",
+        ResourceKind.OrbitalMass => "la masse orbitale vient des astéroïdes de l'orbite, que récoltent les Cargos, ou de la Terre par le Ravitaillement orbital et le Pas de tir",
         _ => null,
     };
 

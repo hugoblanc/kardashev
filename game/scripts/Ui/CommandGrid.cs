@@ -82,6 +82,11 @@ public static class CommandGrid
         // R T Y (lot 6c), the Voile and the Remorqueur on row 2, like the Dock's Torpilleur.
         ["stellar_yard"] = 7, ["beam_lance"] = 8,
         ["corvette"] = 0, ["drone_swarm"] = 1, ["stellar_frigate"] = 2, ["solar_sail"] = 6, ["tug"] = 7,
+        // Lot E2. The supplies: the Centre spatial's A, its row 2 being free; the Dock's N, beside its Sonde on B, the only
+        // keys its production, research and cancel buttons leave. Space housing where the Earth has its housing's
+        // neighbour (W on the Cargo, Y on the Essaim, after the Grand Faisceau), the Fonderie opening the Essaim's row 2.
+        ["orbit_supply"] = 6, ["solar_supply"] = 17,
+        ["orbital_habitat"] = 1, ["solar_habitat"] = 5, ["solar_foundry"] = 6,
     };
 
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>

@@ -7,6 +7,7 @@ using Kardashev.Client.Render;
 using Kardashev.Client.Ui;
 using Kardashev.Sim;
 using Kardashev.Sim.Commands;
+using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 
 namespace Kardashev.Client.Game;
@@ -312,6 +313,17 @@ public sealed partial class PlayerInput : Node
         CenterOnSelection();
     }
 
+    /// <summary>
+    /// Whether what this building trains walks out of it, so that a rally point means something: not when all it makes
+    /// lands on another map (the Pas de tir's Module, the Centre spatial's supply of lot E2).
+    /// </summary>
+    public static bool Rallies(Simulation sim, BuildingDef def)
+    {
+        foreach (var key in def.Trains)
+            if (sim.Content.Units[key].Delivers == Delivery.None) return true;
+        return false;
+    }
+
     /// <summary>Next production building: of the selected type when a building is selected, else any.</summary>
     public void CycleProductionBuildings()
     {
@@ -576,7 +588,7 @@ public sealed partial class PlayerInput : Node
         if (target is { Kind: EntityKind.Unit }) target = EntityAt(screen, skipUnits: true);
         foreach (var e in SelectedEntities)
         {
-            if (e.Kind != EntityKind.Building || e.Owner != _player || _sim.BuildingDef(e).Trains.Length == 0) continue;
+            if (e.Kind != EntityKind.Building || e.Owner != _player || !Rallies(_sim, _sim.BuildingDef(e))) continue;
             Vector3? at = target != null ? SimBridge.ToWorld(target.Position) : _camera.GroundPoint(screen);
             if (at is not { } p) return;
             _driver.Submit(Command.SetRally(_player, e.Id, SimBridge.ToFix(p)));
@@ -600,7 +612,7 @@ public sealed partial class PlayerInput : Node
         if (units.Length == 0)
         {
             foreach (var e in SelectedEntities)
-                if (e.Kind == EntityKind.Building && e.Owner == _player && _sim.BuildingDef(e).Trains.Length > 0)
+                if (e.Kind == EntityKind.Building && e.Owner == _player && Rallies(_sim, _sim.BuildingDef(e)))
                     _driver.Submit(Command.SetRally(_player, e.Id, SimBridge.ToFix(ground)));
             return;
         }

@@ -22,6 +22,9 @@ public static class ModelFactory
         // The scouts of lot E1, small and fast: the Chasseur's hull until they get their own.
         ["orbital_probe"] = "fighter",
         ["solar_probe"] = "fighter",
+        // The supplies of lot E2 are launches: the Pas de tir's Module for the one leaving the Earth, the Graine for the Dock's.
+        ["orbit_supply"] = "station_module",
+        ["solar_supply"] = "swarm_seed",
     };
 
     /// <summary>The key whose model draws this content key: its own, else its stand-in, else itself (the grey placeholder).</summary>
