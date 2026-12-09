@@ -83,7 +83,7 @@ public static class OrbitMapGenerator
         // matches before any fight.
         for (int i = 0; i < 2; i++)
             Cluster(nodes, "asteroid", SeatRotation.Polar(dock, rng.Next(360) * 1000L, rng.Range(22, 33)), rng.Next(360) * 1000L, 3, home: true);
-        // Regolith on each face of the Moon turned to a neighbour, and the richer field on its far side, shared.
+        // Regolith on each face of the Moon turned to a neighbour, and the larger field on its far side, shared.
         foreach (int side in new[] { 1, -1 })
             foreach (var (a, b) in NearFace) nodes.Add(("regolith", SeatRotation.Along(moon, moonAngle, a, side * (moonRadius + b)), false));
         foreach (var (a, b) in FarSide) nodes.Add(("regolith", SeatRotation.Along(moon, moonAngle, moonRadius + a, b), false));
@@ -159,7 +159,7 @@ public static class OrbitMapGenerator
     /// <summary>Five regolith tiles on a Moon's face, in its ray's frame: along the ray, then aside past its radius.</summary>
     private static readonly (int Along, int Aside)[] NearFace = [(-2, 3), (0, 4), (2, 3), (-1, 5), (1, 5)];
 
-    /// <summary>The far side's richer field, beyond the Moon's radius on its ray.</summary>
+    /// <summary>The far side's larger field, beyond the Moon's radius on its ray.</summary>
     private static readonly (int Along, int Aside)[] FarSide = [(3, 0), (5, 2), (5, -2)];
 
     /// <summary>Up to six resources of a cluster, in its own frame.</summary>

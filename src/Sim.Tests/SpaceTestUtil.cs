@@ -1,3 +1,4 @@
+using System.Linq;
 using Kardashev.Sim.Math;
 using Kardashev.Sim.World;
 
@@ -9,6 +10,13 @@ namespace Kardashev.Sim.Tests;
 /// </summary>
 internal static class SpaceTestUtil
 {
+    /// <summary>
+    /// What a turn of the board cannot change: every deposit's distance to the middle, sorted. Two seeds whose shapes
+    /// differ lay really different maps, not the same one turned.
+    /// </summary>
+    public static string Shape(TheatreLayout layout) => string.Join(",", layout.Nodes
+        .Select(n => (n.X - layout.Hub.X) * (n.X - layout.Hub.X) + (n.Y - layout.Hub.Y) * (n.Y - layout.Hub.Y)).OrderBy(d => d));
+
     /// <summary>The map's hub (the globe's centre, the Sun's) as a point.</summary>
     public static FixVec2 Hub(this Simulation sim, int theatre) =>
         FixVec2.FromInts(sim.Theatres[theatre].Hub.X, sim.Theatres[theatre].Hub.Y);

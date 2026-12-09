@@ -227,7 +227,7 @@ public static class GuideBook
                 [
                     "Le Premier Pétale achevé vous ouvre le système : le Soleil au centre, le disque de captage autour, puis les planètes, la ceinture et les géantes, placées autrement à chaque partie.",
                     "Chaque joueur y arrive avec une Forge stellaire et deux Essaims de construction, loin des autres et dans le noir : envoyez une Sonde solaire voir le système.",
-                    $"Segments et Grand Faisceau se posent où vous voulez dans le disque de captage, à {Content.SegmentSpacing} cases au moins de tout autre Segment : plus près du Soleil, plus de Flux ({Content.SegmentNearYieldPercent} % au bord intérieur, {Content.SegmentFarYieldPercent} % au bord extérieur).",
+                    $"Segments et Grand Faisceau se posent où vous voulez dans le disque de captage ; un Segment, à {Content.SegmentSpacing} cases au moins de tout autre Segment. Plus près du Soleil, plus de Flux ({Content.SegmentNearYieldPercent} % au bord intérieur, {Content.SegmentFarYieldPercent} % au bord extérieur).",
                 ], a => GuideVisuals.Picture(a, "systeme")),
                 new("forge", "Forge et Essaims",
                 [

@@ -72,7 +72,10 @@ public class ArrivalTests
         Assert.True(def.SightTiles > content.Units.All.Where(u => u.Theatre == map && u.Key != probe).Max(u => u.SightTiles), "sees farther than every other ship");
     }
 
-    /// <summary>The bots send a scout on each map they hold: it leaves the anchor for the middle and the other zones.</summary>
+    /// <summary>
+    /// The bots send a scout on each map they hold: it leaves the anchor and comes near enough to the enemy's to see
+    /// it (its sight plus half the anchor's side).
+    /// </summary>
     [Theory]
     [InlineData(2, GameContent.OrbitTheatre, GameContent.OrbitalProbeKey)]
     [InlineData(3, GameContent.SolarTheatre, GameContent.SolarProbeKey)]
@@ -83,6 +86,7 @@ public class ArrivalTests
         var bots = new[] { new SkirmishBot(0, BotDifficulty.Normal, 3), new SkirmishBot(1, BotDifficulty.Normal, 3) };
         int theatre = sim.TheatreIndex(map);
         var farthest = new long[2];
+        var nearestFoe = new[] { long.MaxValue, long.MaxValue };
         var commands = new List<Command>();
         for (int t = 0; t < 8 * 60 * Second && !sim.IsOver; t++)
         {
@@ -95,9 +99,15 @@ public class ArrivalTests
                 var zone = sim.Theatres[theatre].StartZones[e.Owner];
                 long d = FixVec2.DistanceSquared(e.Position, FixVec2.TileCenter(zone.AnchorX, zone.AnchorY)).ToIntFloor();
                 farthest[e.Owner] = System.Math.Max(farthest[e.Owner], d);
+                var foe = sim.Theatres[theatre].StartZones[1 - e.Owner];
+                long f = FixVec2.DistanceSquared(e.Position, FixVec2.TileCenter(foe.AnchorX, foe.AnchorY)).ToIntFloor();
+                nearestFoe[e.Owner] = System.Math.Min(nearestFoe[e.Owner], f);
             }
         }
         int far = sim.Theatres[theatre].Map.Width / 4;
         Assert.All(farthest, d => Assert.True(d > (long)far * far, $"the scout went {System.Math.Sqrt(d):0} tiles from its anchor"));
+        var anchor = sim.Content.Buildings[sim.Theatres[theatre].Def.AnchorBuilding];
+        long sees = sim.Content.Units[probe].SightTiles + anchor.Size / 2 + 1;
+        Assert.All(nearestFoe, d => Assert.True(d <= sees * sees, $"the scout came no nearer than {System.Math.Sqrt(d):0.0} tiles to the enemy anchor"));
     }
 }

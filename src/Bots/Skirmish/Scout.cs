@@ -53,7 +53,7 @@ internal sealed class Scout
         return null;
     }
 
-    /// <summary>The map's middle, then every other start zone in seat order, then home: the same tour each time.</summary>
+    /// <summary>The map's middle, then every enemy start zone in seat order, then home: the same tour each time.</summary>
     private static List<FixVec2> Stops(BotContext c, int theatre, Entity home)
     {
         var t = c.Sim.Theatres[theatre];
@@ -62,10 +62,14 @@ internal sealed class Scout
         stops.Add(FixVec2.TileCenter(t.Hub.X, t.Hub.Y - t.Map.Height / 6));
         for (int s = 0; s < t.StartZones.Count; s++)
         {
-            if (s == c.Player) continue;
+            if (s >= c.Sim.Players.Count || !c.Sim.AreEnemies(c.Player, s)) continue;
             var z = t.StartZones[s];
-            // Off the zone's edge, out of its anchor's guns (11 tiles from its edge), close enough to see in.
-            stops.Add(FixVec2.TileCenter(z.Area.X + z.Area.Width / 2, System.Math.Max(2, z.Area.Y - 6)));
+            // On the anchor's side facing the middle, just out of its guns, close enough to see in.
+            double dx = t.Hub.X - z.AnchorX, dy = t.Hub.Y - z.AnchorY, len = System.Math.Max(1, System.Math.Sqrt(dx * dx + dy * dy));
+            double away = Kardashev.Sim.Content.GameContent.AnchorRange + 4;
+            int x = System.Math.Clamp((int)(z.AnchorX + dx / len * away), 2, t.Map.Width - 3);
+            int y = System.Math.Clamp((int)(z.AnchorY + dy / len * away), 2, t.Map.Height - 3);
+            stops.Add(FixVec2.TileCenter(x, y));
         }
         stops.Add(home.Position);
         return stops;

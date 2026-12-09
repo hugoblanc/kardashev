@@ -155,6 +155,7 @@ public class SolarMapTests
             var b = Generate(duel, seed);
             Assert.NotEqual(a.StartZones, b.StartZones);
             Assert.NotEqual(a.Solar!.Bodies, b.Solar!.Bodies);
+            Assert.NotEqual(SpaceTestUtil.Shape(a), SpaceTestUtil.Shape(b));
         }
         Assert.True(Generate(duel, 1, MapSizes.Large).Map.Width > Generate(duel, 1, MapSizes.Medium).Map.Width);
     }

@@ -156,7 +156,7 @@ internal sealed partial class OrbitModule
     private double PlatformStrength(BotContext c)
     {
         double s = 0;
-        if (Home() is { } home && c.Nearest(_targets, home.Position) is { } target)
+        if (Home() is { } home && c.Nearest(_targets, home.Position) is { IsComplete: true } target)
             s += DockGunsValue(c) * target.Hp / c.Sim.MaxHp(target);
         foreach (var e in _enemyPlatforms)
         {

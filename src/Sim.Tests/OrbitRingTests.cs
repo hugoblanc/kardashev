@@ -123,6 +123,7 @@ public class OrbitRingTests
             var b = Generate(duel, seed);
             Assert.NotEqual(a.StartZones, b.StartZones);
             Assert.NotEqual(a.Nodes, b.Nodes);
+            Assert.NotEqual(SpaceTestUtil.Shape(a), SpaceTestUtil.Shape(b));
         }
         // Medium Earth: at least one and a half times the 220 x 200 of lot 3, on each side.
         Assert.True(Generate(duel, 1, MapSizes.Medium).Map.Width * 2 >= 220 * 3);

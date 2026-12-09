@@ -138,7 +138,7 @@ public sealed class ResourceTips
             if (d.FluxPerMinute > 0)
             {
                 if (d.Key == GameContent.StellarForgeKey) forges++; else segments++;
-                made += SimBridge.ToFloat(Simulation.FluxPerSecond(_me, d)) * 60;
+                made += SimBridge.ToFloat(_sim.FluxPerSecond(e)) * 60;
             }
             if (uses <= 0) continue;
             substrates++;

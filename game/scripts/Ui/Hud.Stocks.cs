@@ -337,6 +337,18 @@ public sealed partial class Hud
     }
 
     /// <summary>Which stock a Centre de recyclage draws right now, for the selection panel.</summary>
+    /// <summary>
+    /// A Flux producer's yield as it stands: ours with its upgrades and, for a Segment, its place in the capture disk
+    /// (lot E1); an opponent's at the base rate, which reveals none of its research.
+    /// </summary>
+    private string FluxLine(Entity e, BuildingDef d)
+    {
+        if (e.Owner != _player) return $"Flux +{d.FluxPerMinute}/min";
+        int perMinute = Mathf.RoundToInt(SimBridge.ToFloat(_sim.FluxPerSecond(e)) * 60);
+        if (d.Key != GameContent.SwarmSegmentKey) return $"Flux +{perMinute}/min";
+        return $"Flux +{perMinute}/min ({_sim.SegmentYieldPercent(e.Theatre, d, e.TileX, e.TileY)} % à cette distance du Soleil)";
+    }
+
     private string DrawingNow(BuildingDef d)
     {
         var me = _sim.Players[_player];

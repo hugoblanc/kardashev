@@ -197,6 +197,8 @@ internal sealed partial class SolarModule
         if (c.Minute < p.FirstAttackMinute || value < p.AttackValue) return false;
         if (p.AttackAdvantage <= 0) return true;
         double mine = FleetMath.Strength(c, _fleet, _enemyFleet), theirs = FleetMath.Strength(c, _enemyFleet, _fleet);
+        // The Forge struck fires too (decision 79): its guns weigh what a Plateforme de défense's do, as in orbit.
+        if (_enemyForges.Count > 0) theirs += BotContext.Value(c.Sim.Content.Buildings[GameContent.DefensePlatformKey].Cost);
         // A full system goes anyway: two cautious bots must not wait for each other forever.
         return mine >= p.AttackAdvantage * theirs || PopFree(c) < 2 && value >= 2 * p.AttackValue;
     }

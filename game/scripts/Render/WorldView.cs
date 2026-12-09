@@ -76,8 +76,13 @@ public sealed partial class WorldView : Node3D
         Space = space;
         Fog = new FogOfWar { Name = "Fog", Disabled = revealAll };
         Fog.Init(sim, player, theatre);
-        AddChild(Board());
+        var board = Board();
+        AddChild(board);
         AddChild(Fog);
+        // A site's name is drawn above the fog veil: it shows only once its tile has been seen (decision 78), else it
+        // would tell where each opponent arrived.
+        foreach (var label in System.Linq.Enumerable.OfType<Label3D>(board.FindChildren("SiteLabel", nameof(Label3D), true, false)))
+            if (label.GetParent() is Node3D square) _siteLabels.Add((label, (int)square.Position.X, (int)square.Position.Z));
         if (sim.Theatres[theatre].Def.LeavesDebris)
         {
             Debris = new DebrisView();
@@ -114,6 +119,8 @@ public sealed partial class WorldView : Node3D
         foreach (var id in ids) _selected.Add(id);
     }
 
+    private readonly List<(Label3D Label, int X, int Y)> _siteLabels = new();
+
     public override void _Process(double delta)
     {
         if (_sim == null) return;
@@ -129,6 +136,7 @@ public sealed partial class WorldView : Node3D
             _hiddenClock = 0;
         }
         Sync(dt);
+        foreach (var (label, x, y) in _siteLabels) label.Visible = Fog.IsExplored(x, y);
         UpdateEffects(dt);
         LastUpdateMs = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }

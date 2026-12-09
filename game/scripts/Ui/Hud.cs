@@ -550,7 +550,7 @@ public sealed partial class Hud : Control
                 if (energy != 0) stats.Add(energy > 0 ? $"Énergie +{energy} MW" : $"Énergie {energy} MW");
                 if (pop > 0) stats.Add($"Population +{pop}");
                 if (b.CreditsPerSecond > 0) stats.Add($"Crédits +{b.CreditsPerSecond}/s");
-                if (b.FluxPerMinute > 0) stats.Add($"Flux +{b.FluxPerMinute}/min");
+                if (b.FluxPerMinute > 0) stats.Add(FluxLine(e, b));
                 if (b.EmissionsMilliDegPerMinute > 0) stats.Add("Émet du CO2");
                 if (stats.Count > 0) lines.Add(string.Join("   ", stats));
                 if (Texts.BlurbOf(_sim.Content, b.Key) is { } blurb) lines.Add(blurb);

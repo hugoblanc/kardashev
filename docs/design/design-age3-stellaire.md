@@ -30,6 +30,7 @@ Planètes, géantes, lunes et ceinture changent de place et de taille d'une grai
 Plus de zones colorées, d'emplacements de Segment ni de noms de planètes : Segments et Grand Faisceau se posent où l'on veut dans le disque de captage (rayon 15 à 32 en duel, plus large avec chaque joueur), à 2 cases au moins de tout autre Segment.
 Un Segment rend de 150 % de son Flux au bord intérieur à 60 % au bord extérieur.
 Chaque joueur arrive sur sa propre zone éloignée, cachée par le brouillard ; sa Forge tire sur les ennemis à portée (décision 79) et forme une Sonde, rapide et sans arme, pour explorer.
+Toute ancre tire, celle d'arrivée comme une Forge bâtie plus tard (le Dock en orbite de même) : une Forge d'expansion est donc aussi une tourelle, à confirmer par Hugo.
 Les lignes du tableau ci-dessous qui parlent d'arcs, d'emplacements et de noms décrivent la carte fixe des versions 1 à 3.
 
 ## 1. La carte du système solaire
