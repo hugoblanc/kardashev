@@ -182,9 +182,9 @@ public sealed partial class TheatreTabs : VBoxContainer
             GameContent.OrbitTheatre when system => $"Pour y revenir : {shuttle}.",
             GameContent.OrbitTheatre => $"Pour y revenir : {module}.",
             GameContent.SolarTheatre when orbit || !earth => "Pour y revenir : une Graine d'essaim (Dock orbital).",
-            GameContent.SolarTheatre => $"Pour y revenir : {module}, puis une Graine d'essaim (Dock orbital).",
+            GameContent.SolarTheatre => "Pour y revenir : Module de station (Pas de tir, sur Terre), puis Graine d'essaim (Dock orbital).",
             _ when orbit || !system => "Pour y revenir : une Capsule de retour (Dock orbital).",
-            _ => $"Pour y revenir : {shuttle}, puis une Capsule de retour (Dock orbital).",
+            _ => "Pour y revenir : Navette de retour (Forge stellaire), puis Capsule de retour (Dock orbital).",
         };
     }
 }

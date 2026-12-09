@@ -178,6 +178,8 @@ public sealed partial class SelfTest
         await Until(() => !Me.InTheatre(solar), 60, "perte du système");
         // The tabs refresh five times a second: the capture waits for theirs, which agrees with « Système solaire ».
         await Until(() => Hud.Tabs?.StateOf(solar) == "perdu, affiché", 60, "onglet du système perdu, au masculin");
+        // StateOf refreshes the label at once; the capture reads the last frame drawn.
+        await Frames(2);
         Check(!Me.Defeated && Hud.GuideShown is { Action: Ui.GuideAction.SelectBuilding, Key: GameContent.OrbitalDockKey } g && g.Map == orbit && g.Text.Contains("Graine d'essaim"),
               $"système perdu : le guide mène à la Graine d'essaim, au Dock ({Hud.GuideShown?.Text})");
         Save(Shot("age3-client-systeme-perdu"));

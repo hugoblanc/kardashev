@@ -44,8 +44,8 @@ Aucun : toutes les parties de bots finissent ou vont au bout des 40 minutes, le 
 | Constat | État |
 | --- | --- |
 | Onglet « Système solaire » accordé au féminin (« perdue, affichée », « verrouillée ») | corrigé : « perdu, affiché », « verrouillé » |
-| Messages de carte perdue sur deux longues lignes, par-dessus l'étiquette « Votre Grand Faisceau » | raccourcis (« Pour y revenir : une Navette de retour (Forge stellaire), puis une Capsule de retour (Dock orbital). ») |
-| Capture `age3-client-systeme-perdu` prise avant le rafraîchissement des onglets (0,2 s) : l'onglet y montrait parfois « affiché » au lieu de « perdu, affiché » | corrigé : le selftest attend l'onglet, et contrôle l'accord au masculin |
+| Messages de carte perdue sur deux longues lignes, par-dessus l'étiquette « Votre Grand Faisceau » | raccourcis (« Pour y revenir : Navette de retour (Forge stellaire), puis Capsule de retour (Dock orbital). »), contrôlé en 1600x900 et 1280x720 |
+| Capture `age3-client-systeme-perdu` prise avant que l'onglet soit redessiné (rafraîchi 5 fois par seconde) : elle montrait « affiché » au lieu de « perdu, affiché » | corrigé : le selftest attend l'onglet, contrôle l'accord au masculin, puis deux images avant la capture |
 | Aide en ligne de commande du client (`--max-age`, `--scenario`) muette sur l'âge 3 et le départ « systeme » | corrigé |
 | « Décompte du Grand Faisceau arrêté » dit deux fois (bandeau et message) | laissé : le message sert de secours quand le panneau F4 cache le bandeau (décision 74) |
 | Écran de fin d'une partie d'âge 3 : le conseil « trésor qui dort » parle des Crédits et du Projet planétaire, jamais du Flux | proposé (section 8, point 7) |
@@ -86,8 +86,8 @@ Captures : `critique-age3-segments-avant-1600.png` et `-1280.png`, `critique-age
 ### 4.3 Messages par-dessus l'étiquette du Grand Faisceau
 
 La caméra d'entrée dans le système place l'emplacement du Grand Faisceau en bas à droite, à la hauteur de la pile de messages.
-Le message « Terre perdue » faisait 820 px de large en 1600x900 et recouvrait l'étiquette (`critique-age3-cartes-perdues-avant-1600.png`) ; raccourci (« pour reprendre l'orbite » retiré, la Navette le dit déjà), il s'arrête juste avant (`critique-age3-cartes-perdues-apres-1600.png`).
-Le cas du système perdu (« Module de station (Pas de tir, sur Terre), puis une Graine d'essaim ») est raccourci de la même façon.
+Le message « Terre perdue » faisait 820 px de large en 1600x900 et recouvrait l'étiquette (`critique-age3-cartes-perdues-avant-1600.png`) ; raccourci (« pour reprendre l'orbite » et les articles retirés), il s'arrête avant, dans les deux résolutions (`critique-age3-cartes-perdues-apres-1600.png`, `-1280.png`).
+Le cas du système perdu (« Module de station (Pas de tir, sur Terre), puis Graine d'essaim (Dock orbital) ») est raccourci de la même façon.
 Une vraie garantie demanderait de limiter la largeur des messages (retour à la ligne automatique) : `Hud.ShowMessage` est partagé par tous les âges, je ne l'ai pas fait sans le voir sur toutes les captures.
 
 ### 4.4 Flux et part du Soleil
