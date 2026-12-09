@@ -56,7 +56,9 @@ public sealed partial class MatchScene
 
     private Simulation CreateSimulation(MatchOptions o, GameContent content)
     {
-        if (o.Theatre is TestTheatre or OrbitSandbox or SolarSandbox) return CreateTheatreSandbox(o, content);
+        // A start that opens the system (--scenario systeme) shows the real one: --theatre solar is its sandbox otherwise.
+        bool realSystem = o.Theatre == SolarSandbox && Kardashev.Sim.Scenarios.ScenarioCatalog.Find(o.Scenario) is { SystemOpen: true };
+        if (o.Theatre is TestTheatre or OrbitSandbox or SolarSandbox && !realSystem) return CreateTheatreSandbox(o, content);
         if (o.Theatre != null && !content.Theatres.Contains(o.Theatre))
             GD.PushWarning($"--theatre {o.Theatre} inconnu ({string.Join(", ", content.Theatres.All.Select(d => d.Key))}, {OrbitSandbox}, {TestTheatre}) : la Terre");
         return Simulation.Create(o.ToSetup(), content);
@@ -154,8 +156,9 @@ public sealed partial class MatchScene
         static FixVec2 At(int x, int y) => FixVec2.TileCenter(x, y);
         var map = sim.Theatres[theatre].Map;
         int sx = own.X < map.Width / 2 ? 1 : -1, sy = own.Y < map.Height / 2 ? 1 : -1;
-        for (int i = 0; i < 4; i++) sim.SandboxSpawnUnit(light, LocalPlayer, At(own.X + sx * (6 + i), own.Y + sy * 11), theatre);
-        for (int i = 0; i < 2; i++) sim.SandboxSpawnUnit(heavy, LocalPlayer, At(own.X + sx * (6 + 2 * i), own.Y + sy * 13), theatre);
+        int row = sim.Theatres[theatre].Def.Generator == TheatreGenerator.Ground ? 5 : 11;
+        for (int i = 0; i < 4; i++) sim.SandboxSpawnUnit(light, LocalPlayer, At(own.X + sx * (6 + i), own.Y + sy * row), theatre);
+        for (int i = 0; i < 2; i++) sim.SandboxSpawnUnit(heavy, LocalPlayer, At(own.X + sx * (6 + 2 * i), own.Y + sy * (row + 2)), theatre);
         for (int i = 0; i < 4; i++) sim.SandboxSpawnUnit(light, 1, At(foe.X - 4 + i, foe.Y - 4), theatre);
     }
 

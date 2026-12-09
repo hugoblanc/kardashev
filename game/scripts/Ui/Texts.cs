@@ -80,7 +80,7 @@ public static class Texts
         ["nanofactory"] = "Change les Crédits en matériaux avancés, sans arrêt tant que les Crédits suffisent : la base de l'économie de l'âge 2.",
         ["datacity"] = "Produit le Calcul, que demandent le Premier Pétale, les Torpilleurs et des améliorations de l'âge 2.",
         ["captive_star"] = "Centrale à fusion géante : brûle l'Hélium-3 rapporté de la Lune, et ne donne que la moitié de ses MW sans lui.",
-        ["orbital_dock"] = "Ancre de l'orbite : forme Cargos et vaisseaux, reçoit les matériaux, tire sur les ennemis à portée. Tant qu'il tient, vous tenez l'orbite.",
+        ["orbital_dock"] = "Ancre armée de l'orbite : forme Cargos et vaisseaux, reçoit les matériaux. Tant qu'il tient, vous tenez l'orbite.",
         ["cargo"] = "Récolte le régolithe et les astéroïdes, construit en orbite. Sans arme.",
         ["orbital_probe"] = "Éclaireur de l'orbite : rapide, voit loin, ne coûte presque rien. Sans arme : trouve les gisements et les Docks adverses.",
         ["fighter"] = "Rapide et léger : chasse les Cargos et les Torpilleurs.",
@@ -93,7 +93,7 @@ public static class Texts
         ["regolith"] = "Régolithe lunaire : l'Hélium-3 que récoltent les Cargos.",
         ["asteroid"] = "Astéroïde : matériaux avancés à récolter par les Cargos, vite épuisé.",
         // Age 3: the solar system and the ways back to it.
-        ["stellar_forge"] = "Ancre du système : forme les Essaims et reçoit leurs récoltes, tire sur les ennemis à portée. Tant qu'elle tient, vous tenez le système.",
+        ["stellar_forge"] = "Ancre armée du système : forme les Essaims et reçoit leurs récoltes. Tant qu'elle tient, vous tenez le système.",
         ["construction_swarm"] = "Récolte la ceinture, les planètes et les géantes, bâtit les Segments et les bâtiments du système. Sans arme.",
         ["solar_probe"] = "Éclaireur du système : rapide, voit loin, ne coûte presque rien. Sans arme : trouve les planètes, les gisements et les Forges adverses.",
         ["swarm_seed"] = "Lancée depuis le Dock : rend une Forge stellaire, deux Essaims et un stock si vous avez perdu le système.",

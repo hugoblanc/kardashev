@@ -158,8 +158,8 @@ public sealed partial class Minimap : Control
         for (int y = 0; y < Map.Height; y += step)
             for (int x = 0; x < Map.Width; x += step)
             {
-                // A space board keeps its layout readable in the dark: the orbits and bodies are no secret.
-                float a = _world.Fog.IsVisible(x, y) ? 0f : _world.Fog.IsExplored(x, y) ? 0.45f : _world.Space ? 0.6f : 0.92f;
+                // Space maps are drawn from the seed (lot E1): what was never seen stays black there too (decision 78).
+                float a = _world.Fog.IsVisible(x, y) ? 0f : _world.Fog.IsExplored(x, y) ? 0.45f : 0.92f;
                 if (a <= 0f) continue;
                 DrawRect(new Rect2(ToMini(x, y), Vector2.One * MiniScale * step), new Color(0.01f, 0.015f, 0.02f, a));
             }

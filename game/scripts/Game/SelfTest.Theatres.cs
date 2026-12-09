@@ -101,6 +101,7 @@ public sealed partial class SelfTest
         Check(fleet.All(u => u.Order == OrderKind.Move) && troops.All(u => u.Order == OrderKind.Idle), $"{name} : clic droit, la flotte part, les troupes de la Terre ne bougent pas");
         await Frames(20);
         Save(Shot(space ? "carte-orbite" : "carte-test"));
+        if (space) await AnchorFires(other);
         var otherFocus = _match.Camera.Focus;
         var otherSelection = In.Selection.ToList();
 
@@ -225,6 +226,23 @@ public sealed partial class SelfTest
     }
 
     /// <summary>Drags a selection box around these units, as the player would.</summary>
+    /// <summary>
+    /// Decision 79: our Dock shoots an enemy ship that comes in reach, on its own. A Chasseur of the opponent appears
+    /// beside it, is hit within a second and a half, and dies.
+    /// </summary>
+    private async Task AnchorFires(int theatre)
+    {
+        var dock = Own(e => e.Theatre == theatre && e.Kind == EntityKind.Building && Sim.BuildingDef(e).Key == Sim.Theatres[theatre].Def.AnchorBuilding).First();
+        var at = new Kardashev.Sim.Math.FixVec2(dock.Position.X + Kardashev.Sim.Math.Fix.FromInt(6), dock.Position.Y);
+        var raider = Sim.SandboxSpawnUnit(Kardashev.Sim.Content.GameContent.FighterKey, 1, at, theatre);
+        _match.Camera.LookAtPoint(SimBridge.ToWorld(dock.Position) + new Vector3(3, 0, 0));
+        await Ticks(30);
+        bool hit = raider.Hp < Sim.MaxHp(raider);
+        Save(Shot("orbite-dock-tire"));
+        await Until(() => !raider.Alive, 600, "le Dock abat le Chasseur ennemi");
+        Check(hit && !raider.Alive, $"orbite : le Dock tire seul sur un Chasseur ennemi à portée et l'abat (touché : {hit})");
+    }
+
     /// <summary>Our probe that watches, on a space map of the sandbox, the tile where an enemy stands on the Earth (MatchScene.WatchTile).</summary>
     private Entity? WatchProbe(int theatre)
     {
