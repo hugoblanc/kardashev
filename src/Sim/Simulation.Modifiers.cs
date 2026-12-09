@@ -22,6 +22,7 @@ public sealed partial class Simulation
             for (int t = 0; t < ClimateTier; t++) AddModifiers(p, Content.ClimateTiers[t].Modifiers, 0);
             AddCohesionBonus(p);
             AddCohesionFromBuildings(p);
+            ApplyNewHealthUpgrades(p);
         }
     }
 
@@ -126,8 +127,8 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// Hit points of a unit of this type trained now by this player (<see cref="Stat.UnitHealth"/>). A unit already out
-    /// keeps its hit points when the modifier changes: a medic heals it up to this value, never down to it.
+    /// Hit points of a unit of this type trained now by this player (<see cref="Stat.UnitHealth"/>). The units already out
+    /// follow a researched upgrade (<see cref="ApplyNewHealthUpgrades"/>); a medic heals up to this value, never down to it.
     /// </summary>
     public int UnitMaxHp(int player, UnitDef def)
     {
@@ -137,18 +138,30 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// Like Age of Empires, a researched hit point upgrade (<see cref="Stat.UnitHealth"/>) also reaches the units already
-    /// out: each gains, or loses, that share of its base hit points, never below 1.
+    /// Like Age of Empires, a hit point upgrade (<see cref="Stat.UnitHealth"/>) also reaches the units already out. Applied
+    /// on the step after the research ends, once the totals hold it: a unit trained on the same tick is raised with the
+    /// others. Each moves by the difference between its type's full hit points with and without the technology.
     /// </summary>
-    private void ApplyUnitHealth(PlayerState p, Modifier[] modifiers)
+    private void ApplyNewHealthUpgrades(PlayerState p)
     {
-        foreach (var m in modifiers)
+        for (int t = 0; t < Content.Techs.Count; t++)
         {
-            if (m.Stat != Stat.UnitHealth || m.Value == 0) continue;
-            int only = m.Unit == null ? -1 : Content.Units.IndexOf(m.Unit);
-            foreach (var e in _entities)
-                if (e.Alive && e.Owner == p.Index && e.Kind == EntityKind.Unit && (only < 0 || e.DefIndex == only))
-                    e.Hp = System.Math.Max(1, e.Hp + UnitDef(e).Hp * m.Value / 100);
+            if (!p.HasTech(t) || p.TechTicks[t] != Tick - 1) continue;
+            foreach (var m in Content.Techs[t].Modifiers)
+                if (m.Stat == Stat.UnitHealth && m.Value != 0) RaiseHealth(p, m);
+        }
+    }
+
+    private void RaiseHealth(PlayerState p, Modifier m)
+    {
+        foreach (var e in _entities)
+        {
+            if (!e.Alive || e.Owner != p.Index || e.Kind != EntityKind.Unit || m.Unit != null && UnitDef(e).Key != m.Unit) continue;
+            var def = UnitDef(e);
+            int percent = 100 + p.Modifier(Stat.UnitHealth) + p.UnitModifier(def.Index, Stat.UnitHealth);
+            int before = System.Math.Max(1, def.Hp * System.Math.Max(0, percent - m.Value) / 100);
+            int after = UnitMaxHp(p.Index, def);
+            e.Hp = System.Math.Clamp(e.Hp + after - before, 1, System.Math.Max(after, e.Hp));
         }
     }
 

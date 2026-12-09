@@ -82,6 +82,52 @@ public class PricesAndStatsTests
     }
 
     [Fact]
+    public void A_discounted_return_with_no_room_to_land_gives_back_what_was_paid()
+    {
+        var sim = Simulation.Create(new MatchSetup { Seed = 7, MaxAge = 2, Scenario = Scenarios.ScenarioCatalog.Orbit.Key },
+            With(new Modifier(Stat.UnitCost, -25, Unit: "return_capsule")));
+        sim.GrantTech(0, Test);
+        var hq = sim.Hq(0);
+        int sx = hq.TileX, sy = hq.TileY;
+        sim.RunCollect(2, Command.Delete(0, [hq.Id]));
+        // The foe builds over the whole area where the capsule would land.
+        var map = sim.Theatres[Simulation.Ground].Map;
+        int house = sim.Content.Buildings.IndexOf("housing");
+        for (int y = sy - 30; y <= sy + 30; y += 2)
+            for (int x = sx - 30; x <= sx + 30; x += 2)
+                if (map.CanPlace(x, y, 2)) sim.SpawnBuilding(house, 1, x, y, complete: true, Simulation.Ground);
+        sim.Give(0, Each(5000));
+        var capsule = sim.Content.Units["return_capsule"];
+        Assert.NotEqual(capsule.Cost, sim.UnitCost(0, capsule));
+        var me = sim.Players[0];
+        var (advanced, helium) = (me.AdvancedMaterials, me.Helium3);
+        var dock = sim.Entities.Single(e => e.Alive && e.Owner == 0 && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.OrbitalDockKey);
+
+        var events = sim.RunCollect(capsule.TrainTicks + Seconds(2), Command.Train(0, dock.Id, capsule.Index));
+        Assert.Single(events, e => e.Type == SimEventType.DeliveryFailed && e.B == 0);
+        Assert.Equal(advanced, me.AdvancedMaterials);
+        Assert.Equal(helium, me.Helium3);
+    }
+
+    [Fact]
+    public void A_health_upgrade_also_raises_a_unit_trained_on_the_tick_it_ends()
+    {
+        var sim = Simulation.CreateSandbox(2, 64, With(new Modifier(Stat.UnitHealth, 50, Unit: GameContent.WorkerKey)));
+        var hq = sim.Hq(0);
+        sim.Give(0, 50, 0, 0);
+        sim.Step([Command.Train(0, hq.Id, sim.Content.Units.IndexOf(GameContent.WorkerKey))]);
+        while (hq.ProductionQueue.Count > 0) sim.Step([]);
+        var worker = sim.Entities.Last(e => e.Owner == 0 && e.Kind == EntityKind.Unit);
+        Assert.Equal(30, worker.Hp);
+        // The technology lands on the tick this worker was born, before the totals hold it.
+        sim.Players[0].TechTicks[sim.TechIndex(Test)] = sim.Tick - 1;
+        sim.Step([]);
+        Assert.Equal(45, worker.Hp);
+        sim.Run(Seconds(1));
+        Assert.Equal(45, worker.Hp);
+    }
+
+    [Fact]
     public void A_building_discount_of_its_key_is_paid_on_top_of_the_others()
     {
         var sim = Granted(new Modifier(Stat.BuildingCost, -15, Building: "housing"), new Modifier(Stat.BuildingCost, -10));

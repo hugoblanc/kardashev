@@ -88,7 +88,6 @@ public sealed partial class Simulation
             return;
         }
         player.TechTicks[tech.Index] = Tick;
-        ApplyUnitHealth(player, tech.Modifiers);
         Emit(SimEventType.ResearchCompleted, b, player.Index, tech.Index);
     }
 
