@@ -10,7 +10,7 @@ namespace Kardashev.Bots.Skirmish;
 /// <summary>
 /// The First Petal (plan-technique-age2.md, lot 6c), minimal: without it no bot match of age 2 could end but by
 /// conquest. It waits for the Earth's age 2 economy (Nanofabrique for Advanced materials, Pas de tir for Orbital mass, both
-/// raised by <see cref="OrbitModule.EarthWish"/>) and raises the Datacité the Petal's Compute needs, sends every Cargo to the bot's L1 slot
+/// chosen by <see cref="OrbitModule.EarthWish"/> and raised by the Earth's construction) and raises the Datacité the Petal's Compute needs, sends every Cargo to the bot's L1 slot
 /// once the price is in stock, and throws the fleet at an enemy Petal or keeps it around its own, whichever would win first. Called before <see cref="OrbitModule"/>, so
 /// that the orders it gives are not taken back in the same think. Inert in a match without orbit.
 /// In a match of age 3 the Petal opens the solar system instead of winning (plan-technique-age3.md, lot 4): the race
@@ -67,7 +67,7 @@ internal sealed class PetalModule
     /// <summary>
     /// The missing link of the chain, one at a time; true while one is still missing or rising. The Nanofabrique and the
     /// Pas de tir are the Earth's construction's (<see cref="OrbitModule.EarthWish"/>): raising them here too was a second
-    /// copy of that rule, which never gave an order of its own (same end hashes over 27 bot matches of ages 2 and 3).
+    /// copy of that rule, which gave no order of its own in 27 bot matches of ages 2 and 3 (same end hashes without it).
     /// </summary>
     private bool BuildChain(BotContext c)
     {

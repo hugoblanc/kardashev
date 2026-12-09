@@ -105,12 +105,13 @@ public class StateHashCoverageTests
         Assert.True(failures.Count == 0, string.Join("\n", failures));
     }
 
-    /// <summary>
-    /// The stock changed in a price (<see cref="Different"/>): every one of a price field is checked in turn, since a stock
-    /// left out of the hash would desync as surely as a missing field. The Flux paid for research is only hashed from age 3.
-    /// </summary>
+    /// <summary>The stock <see cref="Different"/> changes in a price; set by the entity test before each check (tests of one class run one at a time).</summary>
     private static ResourceKind _costKind = ResourceKind.Credits;
 
+    /// <summary>
+    /// Every stock of a price field is checked in turn, since a stock left out of the hash would desync as surely as a
+    /// missing field; a field of another type is checked once. The Flux paid for research is only hashed from age 3.
+    /// </summary>
     private static IEnumerable<ResourceKind?> CostKindsOf(FieldInfo f, int maxAge)
     {
         bool cost = f.FieldType == typeof(Content.Cost) || f.FieldType.IsGenericType && f.FieldType.GetGenericArguments()[0] == typeof(Content.Cost);
@@ -164,11 +165,16 @@ public class StateHashCoverageTests
         catch (NotSupportedException e) { failures.Add($"{owner.GetType().Name}.{Name(f)}: {e.Message}"); }
     }
 
-    /// <summary>An empty list gets one element, so that changing it proves the content is hashed, not only the count.</summary>
+    /// <summary>
+    /// An empty list gets one element, so that changing it proves the content is hashed, not only the count. A price gets
+    /// 1 of every stock rather than nothing: the prices paid for productions are hashed only when they differ from the
+    /// list price (an empty queue's is nothing), and an entry hashed whole after any change would prove no single stock.
+    /// </summary>
     private static void Fill(object owner, FieldInfo f)
     {
-        if (f.GetValue(owner) is IList { Count: 0 } list && f.FieldType.IsGenericType)
-            list.Add(Activator.CreateInstance(f.FieldType.GetGenericArguments()[0]));
+        if (f.GetValue(owner) is not IList { Count: 0 } list || !f.FieldType.IsGenericType) return;
+        var type = f.FieldType.GetGenericArguments()[0];
+        list.Add(type == typeof(Content.Cost) ? new Content.Cost(1, 1, 1, 1, 1, 1, 1, 1) : Activator.CreateInstance(type));
     }
 
     /// <summary>Instance fields, auto-property backing fields included.</summary>
