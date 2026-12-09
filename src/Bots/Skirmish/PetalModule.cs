@@ -9,8 +9,8 @@ namespace Kardashev.Bots.Skirmish;
 
 /// <summary>
 /// The First Petal (plan-technique-age2.md, lot 6c), minimal: without it no bot match of age 2 could end but by
-/// conquest. It raises the one age 2 building of each kind the Petal's price needs when nobody else did (Nanofabrique
-/// for Advanced materials, Pas de tir for Orbital mass, Datacité for Compute), sends every Cargo to the bot's L1 slot
+/// conquest. It waits for the Earth's age 2 economy (Nanofabrique for Advanced materials, Pas de tir for Orbital mass, both
+/// raised by <see cref="OrbitModule.EarthWish"/>) and raises the Datacité the Petal's Compute needs, sends every Cargo to the bot's L1 slot
 /// once the price is in stock, and throws the fleet at an enemy Petal or keeps it around its own, whichever would win first. Called before <see cref="OrbitModule"/>, so
 /// that the orders it gives are not taken back in the same think. Inert in a match without orbit.
 /// In a match of age 3 the Petal opens the solar system instead of winning (plan-technique-age3.md, lot 4): the race
@@ -22,7 +22,7 @@ internal sealed class PetalModule
     private readonly List<Entity> _cargos = new();
     private readonly List<Entity> _fleet = new();
 
-    /// <summary>What the Petal's price needs on the Earth, in the order it is built.</summary>
+    /// <summary>What the Petal's price needs on the Earth, in the order it is waited for; only the last is raised here.</summary>
     private static readonly string[] Chain = [GameContent.NanofactoryKey, GameContent.LaunchPadKey, GameContent.DatacityKey];
 
     /// <summary>
@@ -64,13 +64,17 @@ internal sealed class PetalModule
         }
     }
 
-    /// <summary>The missing link of the chain, one at a time; true while one is still missing or rising.</summary>
+    /// <summary>
+    /// The missing link of the chain, one at a time; true while one is still missing or rising. The Nanofabrique and the
+    /// Pas de tir are the Earth's construction's (<see cref="OrbitModule.EarthWish"/>): raising them here too was a second
+    /// copy of that rule, which never gave an order of its own (same end hashes over 27 bot matches of ages 2 and 3).
+    /// </summary>
     private bool BuildChain(BotContext c)
     {
         foreach (var key in Chain)
         {
             if (c.CountBuildings(key, completeOnly: true) > 0) continue;
-            if (c.CountBuildings(key) == 0) BuildOnEarth(c, c.Sim.Content.Buildings[key]);
+            if (key == GameContent.DatacityKey && c.CountBuildings(key) == 0) BuildOnEarth(c, c.Sim.Content.Buildings[key]);
             return true;
         }
         return false;
