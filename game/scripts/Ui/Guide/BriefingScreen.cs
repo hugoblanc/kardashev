@@ -42,8 +42,8 @@ public sealed partial class BriefingScreen : Control
     {
         var start = ScenarioCatalog.Find(o.Scenario);
         bool orbit = o.MaxAge >= 2 && (o.PlanetaryVictory || start is { OrbitOpen: true });
-        string petal = GuideBook.Content.PetalCountdownTicks / Simulation.TicksPerSecond / 60 + " minutes";
-        string project = GuideBook.Content.Rules.PlanetaryTicks / Simulation.TicksPerSecond / 60 + " minutes";
+        string petal = SystemsInfo.Duration(GuideBook.Content.PetalCountdownTicks);
+        string project = SystemsInfo.Duration(GuideBook.Content.Rules.PlanetaryTicks);
         if (orbit && o.MaxAge >= 3)
             return start is { SystemOpen: true }
                 ? "Pour gagner : bâtissez le Grand Faisceau dans le système solaire, ou battez chaque adversaire sur toutes ses cartes."

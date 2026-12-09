@@ -280,7 +280,11 @@ public sealed partial class MultiplayerPanel : PanelContainer
             if (ScenarioCatalog.All[i].MinAge > MatchSetupPanel.ClientMaxAge) _start.SetItemDisabled(i, true);
         // A start that needs a later age ("Orbite", "Système solaire") raises the last age rather than refusing the match.
         _start.ItemSelected += i => { if (ScenarioCatalog.All[(int)i].MinAge > _age.Selected + 1) _age.Selected = ScenarioCatalog.All[(int)i].MinAge - 1; _age.TooltipText = MatchSetupPanel.MaxAgeTip(_age.Selected + 1); };
-        _age.ItemSelected += i => _age.TooltipText = MatchSetupPanel.MaxAgeTip((int)i + 1);
+        _age.ItemSelected += i =>
+        {
+            if (ScenarioCatalog.All[_start.Selected].MinAge > i + 1) _start.Selected = 0;
+            _age.TooltipText = MatchSetupPanel.MaxAgeTip((int)i + 1);
+        };
         col.AddChild(Row("Départ", _start));
         return col;
     }

@@ -52,7 +52,7 @@ public sealed partial class SelfTest
               && !new[] { "Nourriture", "Matériaux", "Crédits", "Masse orbitale" }.Any(items.Contains),
               $"système : Flux, Matériaux avancés, Hélium-3 et Calcul en tête, rien des stocks de la Terre ({string.Join(", ", items)})");
         float barHeight = Hud.LayoutBoxes().First(b => b.Name == "barre du haut").Box.Size.Y;
-        Check(barHeight < 100, $"système : barre du haut sur trois rangées ({barHeight} px)");
+        Check(barHeight < 86, $"système : barre du haut sur trois rangées ({barHeight} px)");
         var grid = Me.EconomyIn(earth);
         Check(Hud.EnergyText == $"{grid.EnergyProduced} / {grid.EnergyConsumed} MW", $"système : la case Énergie montre le réseau de la Terre ({Hud.EnergyText})");
         await Until(() => Hud.StockTip(ResourceKind.Flux).Contains("Bilan :"), 60, "bulle du Flux : bilan en direct (lot 6a)");

@@ -209,7 +209,7 @@ public static class GuideBook
                 ], a => GuideVisuals.Picture(a, "debris")),
                 new("petale-chantier", "Bâtir le Premier Pétale",
                 [
-                    "Réunissez le coût, puis cliquez la carte « Prochaine étape » : vos Cargos partent bâtir sur L1.",
+                    "Réunissez le coût, puis cliquez sur la carte « Prochaine étape » : vos Cargos partent bâtir sur L1.",
                     $"Plusieurs Cargos bâtissent plus vite. Le décompte de {petalTime} commence à l'achèvement.",
                     "L'emplacement de l'adversaire fait face au vôtre : c'est là que les flottes se croisent.",
                 ], a => GuideVisuals.Picture(a, "petale-chantier")),
@@ -253,7 +253,7 @@ public static class GuideBook
                 ], a => GuideVisuals.Upgrades(Content, GameContent.SwarmSegmentKey)),
                 new("faisceau-chantier", "Bâtir le Grand Faisceau",
                 [
-                    $"Avec {beamSegments} Segments debout, cliquez la carte « Prochaine étape » : vos Essaims le bâtissent sur votre emplacement de l'anneau.",
+                    $"Avec {beamSegments} Segments debout, cliquez sur la carte « Prochaine étape » : vos Essaims le bâtissent sur votre emplacement de l'anneau.",
                     $"Voie de l'Arche (Cohésion au moins {Content.GreatBeamArcheCohesion}, aucun {curtain}) : {Texts.CostText(beam.Cost)}. Voie de la Conquête : +{Content.GreatBeamConquestPercent - 100} %.",
                     $"Le décompte de {beamTime} commence à l'achèvement, vu de tous les joueurs.",
                 ], a => GuideVisuals.Picture(a, "faisceau-chantier")),

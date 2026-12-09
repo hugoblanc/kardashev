@@ -234,7 +234,9 @@ public static class GuideVisuals
         left.CustomMinimumSize = new Vector2(inputsWidth, 0);
         left.Alignment = BoxContainer.AlignmentMode.End;
         row.AddChild(left);
-        row.AddChild(Arrow());
+        var arrowIn = Arrow();
+        if (inputs.Count == 0) arrowIn.Modulate = Colors.Transparent;
+        row.AddChild(arrowIn);
         var station = Station(b.Name, 170);
         station.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         row.AddChild(station);

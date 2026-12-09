@@ -95,7 +95,7 @@ public sealed class MatchStats
                     _moments.Add(new(s, MomentKind.FirstAttack, a.Owner, $"Première attaque : {Nation(a.Owner)}"));
                 }
                 break;
-            case SimEventType.GeniusArrived:
+            case SimEventType.GeniusArrived when ev.Tick > 0:
                 _moments.Add(new(s, MomentKind.Genius, ev.B, $"{Nation(ev.B)} accueille son génie"));
                 break;
             case SimEventType.PlanetaryProjectStarted:
