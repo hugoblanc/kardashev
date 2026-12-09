@@ -106,18 +106,18 @@ internal sealed partial class OrbitModule
             foreach (var u in _fleet)
             {
                 var threat = c.Nearest(_threats, u.Position)!;
-                AttackMove(c, u, threat.Position);
+                FleetMath.AttackMove(c, u, threat.Position);
             }
             return;
         }
         if (target == null) { _attacking = false; Wait(c, home, home); return; }
-        if (_attacking && FallBack(c, p)) _attacking = false;
+        if (_attacking && FleetMath.Losing(c, _fleet, _enemyFleet, _local, p.RetreatRatio)) _attacking = false;
         else if (!_attacking && ReadyToStrike(c, p, pursuit)) { _attacking = true; Attacks++; }
         // Our own Petal standing: the fleet waits beside it, where PetalModule guards it, not by the Dock. Once it has
         // opened the solar system (age 3) there is nothing left to guard.
         if (!_attacking && !c.Me.PetalDone && c.Sim.FindPetal(c.Player) is { } petal) { Wait(c, petal.Position, petal.Position); return; }
         if (!_attacking) { Wait(c, home, target.Position); return; }
-        foreach (var u in _fleet) AttackMove(c, u, target.Position);
+        foreach (var u in _fleet) FleetMath.AttackMove(c, u, target.Position);
     }
 
     private void FindThreats()
@@ -144,17 +144,6 @@ internal sealed partial class OrbitModule
         return mine >= advantage * theirs || OrbitPopFree(c) < 2 && FleetMath.Value(c, _fleet) >= 2 * needed;
     }
 
-    /// <summary>The strike is losing where it fights: back home to join the next one.</summary>
-    private bool FallBack(BotContext c, OrbitProfile p)
-    {
-        if (p.RetreatRatio <= 0) return false;
-        var center = BotContext.Centroid(_fleet);
-        _local.Clear();
-        foreach (var e in _enemyFleet) if (BotContext.Within(e.Position, center, 14)) _local.Add(e);
-        if (_local.Count == 0) return false;
-        return FleetMath.Strength(c, _fleet, _local) < p.RetreatRatio * FleetMath.Strength(c, _local, _fleet);
-    }
-
     /// <summary>Enemy platforms guarding the Dock the fleet would strike: their value, by remaining hit points.</summary>
     private double PlatformStrength(BotContext c)
     {
@@ -175,21 +164,6 @@ internal sealed partial class OrbitModule
         // Out of the debris fields: they wear down every ship that idles in them.
         foreach (int tiles in (ReadOnlySpan<int>)[3, 14])
             if (c.Sim.DebrisDamageAt(_orbit, staging) > 0) staging = BotContext.Toward(home, toward, tiles);
-        foreach (var u in _fleet)
-        {
-            int k = u.Id * 17 % 25;
-            var spot = new FixVec2(staging.X + Fix.Cents(150) * (k % 5 - 2), staging.Y + Fix.Cents(150) * (k / 5 - 2));
-            if (BotContext.Within(u.Position, spot, 2)) continue;
-            AttackMove(c, u, spot);
-        }
-    }
-
-    /// <summary>Re-issued only when the goal moved, so ships keep shooting what they engaged on the way.</summary>
-    private static void AttackMove(BotContext c, Entity u, FixVec2 goal)
-    {
-        if (c.Busy.Contains(u.Id)) return;
-        if (u.Order is OrderKind.AttackMove or OrderKind.Attack && BotContext.Within(u.TargetPos, goal, 3)) return;
-        if (u.Order == OrderKind.Attack && u.TargetId != 0) return;
-        c.Issue(Command.AttackMove(c.Player, [u.Id], goal));
+        FleetMath.Hold(c, _fleet, staging);
     }
 }

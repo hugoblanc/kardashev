@@ -108,7 +108,7 @@ internal sealed class PetalModule
         c.Reserve(cost);
         if (c.Sim.PetalBlocker(c.Player) != null || !c.Me.CanAfford(cost) || _cargos.Count == 0) return;
         var site = c.Sim.PetalSite(c.Player)!.Value;
-        c.Issue(Command.Build(c.Player, Ids(_cargos), def.Index, site.TileX, site.TileY));
+        c.Issue(Command.Build(c.Player, FleetMath.Ids(_cargos), def.Index, site.TileX, site.TileY));
     }
 
     private void SendIdle(BotContext c, Entity petal)
@@ -116,7 +116,7 @@ internal sealed class PetalModule
         var idle = new List<Entity>();
         foreach (var u in _cargos)
             if (u.Order == OrderKind.Idle && !c.Busy.Contains(u.Id)) idle.Add(u);
-        if (idle.Count > 0) c.Issue(Command.Interact(c.Player, Ids(idle), petal.Id));
+        if (idle.Count > 0) c.Issue(Command.Interact(c.Player, FleetMath.Ids(idle), petal.Id));
     }
 
     /// <summary>
@@ -149,13 +149,6 @@ internal sealed class PetalModule
             if (attack ? u.TargetId != petal.Id : !BotContext.Within(u.Position, petal.Position, 8)) ships.Add(u);
         }
         if (ships.Count == 0) return;
-        c.Issue(attack ? Command.Interact(c.Player, Ids(ships), petal.Id) : Command.AttackMove(c.Player, Ids(ships), petal.Position));
-    }
-
-    private static int[] Ids(List<Entity> units)
-    {
-        var ids = new int[units.Count];
-        for (int i = 0; i < units.Count; i++) ids[i] = units[i].Id;
-        return ids;
+        c.Issue(attack ? Command.Interact(c.Player, FleetMath.Ids(ships), petal.Id) : Command.AttackMove(c.Player, FleetMath.Ids(ships), petal.Position));
     }
 }

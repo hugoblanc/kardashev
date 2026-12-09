@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kardashev.Sim.Commands;
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 using Kardashev.Sim.Math;
@@ -8,7 +9,7 @@ namespace Kardashev.Bots.Skirmish;
 /// <summary>
 /// How the bots weigh a fleet, on any map beyond the Earth (the orbit, the solar system): its value, its strength
 /// against another fleet through the triangle's bonuses, and the ship of a list that best answers an armour. One copy
-/// for OrbitModule, PetalModule and SolarModule. Hit points are read against the real maximum (<see cref="Kardashev.Sim.Simulation.MaxHp"/>),
+/// for OrbitModule, PetalModule and SolarModule, with the steering both fleets share (falling back, waiting, attack-moving). Hit points are read against the real maximum (<see cref="Kardashev.Sim.Simulation.MaxHp"/>),
 /// not the catalogue's: a +15 % upgrade does not make a fresh ship count for 1.15, nor a -30 % one look wounded.
 /// </summary>
 internal static class FleetMath
@@ -77,5 +78,42 @@ internal static class FleetMath
         var ids = new int[units.Count];
         for (int i = 0; i < units.Count; i++) ids[i] = units[i].Id;
         return ids;
+    }
+
+    // Steering shared by the orbit's and the system's fleets ------------------------------------------------
+
+    /// <summary>
+    /// The strike is losing where it fights: the enemy ships within 14 tiles of the fleet's centre (gathered in
+    /// <paramref name="local"/>) outweigh it by <paramref name="retreatRatio"/>. Never with a ratio of 0.
+    /// </summary>
+    public static bool Losing(BotContext c, List<Entity> fleet, List<Entity> enemies, List<Entity> local, double retreatRatio)
+    {
+        if (retreatRatio <= 0) return false;
+        var center = BotContext.Centroid(fleet);
+        local.Clear();
+        foreach (var e in enemies) if (BotContext.Within(e.Position, center, 14)) local.Add(e);
+        if (local.Count == 0) return false;
+        return Strength(c, fleet, local) < retreatRatio * Strength(c, local, fleet);
+    }
+
+    /// <summary>Each ship waits at its own spot of a 5 x 5 grid around <paramref name="staging"/>, chosen by its id.</summary>
+    public static void Hold(BotContext c, List<Entity> fleet, FixVec2 staging)
+    {
+        foreach (var u in fleet)
+        {
+            int k = u.Id * 17 % 25;
+            var spot = new FixVec2(staging.X + Fix.Cents(150) * (k % 5 - 2), staging.Y + Fix.Cents(150) * (k / 5 - 2));
+            if (BotContext.Within(u.Position, spot, 2)) continue;
+            AttackMove(c, u, spot);
+        }
+    }
+
+    /// <summary>Re-issued only when the goal moved, so ships keep shooting what they engaged on the way.</summary>
+    public static void AttackMove(BotContext c, Entity u, FixVec2 goal)
+    {
+        if (c.Busy.Contains(u.Id)) return;
+        if (u.Order is OrderKind.AttackMove or OrderKind.Attack && BotContext.Within(u.TargetPos, goal, 3)) return;
+        if (u.Order == OrderKind.Attack && u.TargetId != 0) return;
+        c.Issue(Command.AttackMove(c.Player, [u.Id], goal));
     }
 }
