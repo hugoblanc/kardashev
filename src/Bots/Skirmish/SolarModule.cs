@@ -126,7 +126,7 @@ internal sealed partial class SolarModule
 
     /// <summary>
     /// The Swarm seed the bot saves for, or null: the system is lost, the orbit holds and the seed may be trained. Its
-    /// price is set aside by <see cref="SaveForSeed"/> before the Earth and the orbit spend, which share its stocks.
+    /// price is set aside by <see cref="SaveForSolar"/> before the Earth and the orbit spend, which share its stocks.
     /// </summary>
     private static UnitDef? WantedSeed(BotContext c)
     {
@@ -138,15 +138,17 @@ internal sealed partial class SolarModule
 
     /// <summary>
     /// Called right after the Earth's construction (which sets the reserve anew): the systems, the economy and the orbit
-    /// that think next leave alone the price of the Swarm seed, or of the Grand Faisceau, so that tight stocks still pay it.
+    /// that think next leave alone the part already in stock of the Swarm seed's price, or of the Grand Faisceau's, so
+    /// that tight stocks still pay it. Only that part: a missing stock (Compute before a Datacité or a Substrat) must not
+    /// freeze the purchases paid in the others, among them the Substrats that make it.
     /// </summary>
     public static void SaveForSolar(BotContext c)
     {
-        if (WantedSeed(c) is { } seed) c.Reserve(c.Price(seed));
-        else if (GreatBeamModule.Wanted(c) is { } beam) c.Reserve(c.Sim.BuildingCost(c.Player, beam));
+        if (WantedSeed(c) is { } seed) c.Reserve(c.InStock(c.Price(seed)));
+        else if (GreatBeamModule.Wanted(c) is { } beam) c.Reserve(c.InStock(c.Sim.BuildingCost(c.Player, beam)));
     }
 
-    /// <summary>The system is lost while the orbit holds: a Swarm seed from an idle Dock, with the stock kept aside since <see cref="SaveForSeed"/>.</summary>
+    /// <summary>The system is lost while the orbit holds: a Swarm seed from an idle Dock, with the stock kept aside since <see cref="SaveForSolar"/>.</summary>
     private void ReturnToSystem(BotContext c)
     {
         if (WantedSeed(c) is not { } seed || !c.Me.CanAfford(c.Price(seed))) return;

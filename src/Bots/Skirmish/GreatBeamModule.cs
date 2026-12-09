@@ -11,7 +11,8 @@ namespace Kardashev.Bots.Skirmish;
 /// The Great Beam (design-age3-stellaire.md, section 6.2), the wonder of age 3, on the model of <see cref="PetalModule"/>:
 /// laid on the bot's own slot as soon as the simulation allows it (<see cref="Kardashev.Sim.Simulation.GreatBeamBlocker"/>:
 /// 20 Segments standing, the system held, the slot free), its price (Arche or Conquest way, <see cref="Kardashev.Sim.Simulation.BuildingCost"/>)
-/// saved for from then on before anything else of the Earth, the orbit and the system; and an enemy one, rising or counting down, is the first target of the fleet.
+/// saved for from then on before the orbit and the rest of the system (not the Earth's construction, which thinks
+/// first); and an enemy one, rising or counting down, is the first target of the fleet.
 /// </summary>
 internal sealed class GreatBeamModule
 {

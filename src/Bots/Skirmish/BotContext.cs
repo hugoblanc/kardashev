@@ -198,6 +198,17 @@ internal sealed class BotContext
     /// <summary>Keeps resources away from the modules that run next (a purchase issued, or a goal saved for).</summary>
     public void Reserve(Cost cost) => Reserved = Sum(Reserved, cost);
 
+    /// <summary>
+    /// The part of this price already in stock, resource by resource. Reserving it saves for a goal without freezing a
+    /// whole budget: a reserve above the stock would block every purchase of the budget, even one paid in other stocks.
+    /// </summary>
+    public Cost InStock(Cost cost)
+    {
+        int Have(ResourceKind kind) => System.Math.Min(cost[kind], System.Math.Max(0, Me.Get(kind).ToIntFloor()));
+        return new(Have(ResourceKind.Food), Have(ResourceKind.Materials), Have(ResourceKind.Credits), Have(ResourceKind.Compute),
+            Have(ResourceKind.AdvancedMaterials), Have(ResourceKind.OrbitalMass), Have(ResourceKind.Helium3), Have(ResourceKind.Flux));
+    }
+
     public static Cost Sum(Cost a, Cost b) => new(a.Food + b.Food, a.Materials + b.Materials, a.Credits + b.Credits,
         a.Compute + b.Compute, a.AdvancedMaterials + b.AdvancedMaterials, a.OrbitalMass + b.OrbitalMass, a.Helium3 + b.Helium3, a.Flux + b.Flux);
 

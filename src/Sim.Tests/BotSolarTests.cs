@@ -213,8 +213,8 @@ public class BotSolarTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// An enemy Great Beam counting down wins the match in 5 minutes: the bot's fleet leaves everything for it, and an
-    /// age 3 match between bots ends.
+    /// An enemy Great Beam counting down wins the match in 5 minutes: the bot's fleet leaves everything for it, even two
+    /// enemy Corvettes at its home Forge, and an age 3 match between bots ends.
     /// </summary>
     [Theory]
     [InlineData(BotLevel.Normal)]
@@ -231,14 +231,15 @@ public class BotSolarTests(ITestOutputHelper output)
         var forge = sim.Entities.First(e => e.Owner == 0 && e.Theatre == solar && e.Kind == EntityKind.Building);
         int corvette = sim.Content.Units.IndexOf(GameContent.CorvetteKey);
         for (int i = 0; i < 4; i++) sim.SpawnUnit(corvette, 0, FixVec2.TileCenter(forge.TileX + 4 + i, forge.TileY + 4), solar);
-        bool struck = false;
-        Play(sim, [BotFactory.CreateBot(level, 0), null], 30, _ => struck, (s, c) =>
+        for (int i = 0; i < 2; i++) sim.SpawnUnit(corvette, 1, FixVec2.TileCenter(forge.TileX - 3 - i, forge.TileY - 3), solar);
+        bool? struck = null;
+        Play(sim, [BotFactory.CreateBot(level, 0), null], 30, _ => struck != null, (s, c) =>
         {
-            if (c.Type is CommandType.AttackMove or CommandType.Interact && c.Units.Any(id => s.Get(id) is { } u && u.DefIndex == corvette)
-                && (c.TargetId == beam.Id || FixVec2.DistanceSquared(c.TargetPos, beam.Position) < Fix.FromInt(64)))
-                struck = true;
+            if (struck == null && c.Type is CommandType.AttackMove or CommandType.Interact
+                && c.Units.Any(id => s.Get(id) is { Owner: 0 } u && u.DefIndex == corvette))
+                struck = c.TargetId == beam.Id || FixVec2.DistanceSquared(c.TargetPos, beam.Position) < Fix.FromInt(64);
         });
-        Assert.True(struck, "the fleet is sent onto the enemy Great Beam");
+        Assert.True(struck == true, "the fleet's first order is onto the enemy Great Beam, not the Corvettes at home");
     }
 
     /// <summary>15 Segments stand and no Compute for the Great Beam: the bot asks its Earth for a Datacité.</summary>
@@ -251,5 +252,31 @@ public class BotSolarTests(ITestOutputHelper output)
         Assert.Null(Bots.Skirmish.SolarModule.EarthWish(sim, 0));
         RaiseSegments(sim, 0, 15);
         Assert.Equal(GameContent.DatacityKey, Bots.Skirmish.SolarModule.EarthWish(sim, 0));
+    }
+
+    /// <summary>
+    /// 20 Segments, no Datacité and no Compute: saving for the Grand Faisceau must not freeze the Advanced materials, or
+    /// the Substrat that makes its Compute never rises and the Beam is never laid.
+    /// </summary>
+    [Fact]
+    public void A_bot_short_of_compute_raises_a_substrate_then_the_great_beam()
+    {
+        var sim = SystemStart();
+        foreach (var e in sim.Entities.Where(e => e.Alive && e.Owner == 0 && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.DatacityKey))
+            e.Hp = 0;
+        RaiseSegments(sim, 0, 20);
+        var me = sim.Players[0];
+        me.Compute = Fix.Zero; me.AdvancedMaterials = Fix.FromInt(3000); me.Flux = Fix.FromInt(5000);
+        int substrate = sim.Content.Buildings.IndexOf(GameContent.ComputeSubstrateKey), beam = sim.Content.Buildings.IndexOf(GameContent.GreatBeamKey);
+        int substrateAt = -1, beamAt = -1;
+        Play(sim, [BotFactory.CreateBot(BotLevel.Hard, 0), null], 15 * 60, _ => beamAt >= 0, (s, c) =>
+        {
+            if (c.Type != CommandType.Build) return;
+            if (c.DefIndex == substrate && substrateAt < 0) substrateAt = s.Tick;
+            if (c.DefIndex == beam && beamAt < 0) beamAt = s.Tick;
+        });
+        output.WriteLine($"Substrat at {substrateAt / Simulation.TicksPerSecond} s, Great Beam at {beamAt / Simulation.TicksPerSecond} s");
+        Assert.True(substrateAt >= 0 && substrateAt < 60 * Simulation.TicksPerSecond, "a Substrat within the first minute");
+        Assert.True(beamAt >= 0, "then the Great Beam");
     }
 }

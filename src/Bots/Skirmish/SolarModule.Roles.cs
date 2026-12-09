@@ -24,20 +24,31 @@ internal sealed partial class SolarModule
     private static readonly string[] Roles = [GameContent.SolarSailKey, GameContent.TugKey];
 
     /// <summary>
-    /// The role ship this yard should train now, or null: a Voile while the raid group is short, a Remorqueur once the
-    /// line is worth half a strike and an enemy Forge stands (one per five line ships, up to <see cref="MaxTugs"/>).
+    /// The role ship this yard should train now, or null: a Voile while the raid group is short (hurt ones, which wait at
+    /// home, do not count) and no enemy ship is at home, a Remorqueur once the line is worth half a strike and an enemy
+    /// Forge stands (one per five line ships, up to <see cref="MaxTugs"/>). Those already queued count.
     /// </summary>
     private UnitDef? RolePick(BotContext c, SolarProfile p, Entity yard)
     {
         var trains = c.Sim.BuildingDef(yard).Trains;
-        if (_raiders.Count < p.Raiders && System.Array.IndexOf(trains, GameContent.SolarSailKey) >= 0)
+        int raiders = Queued(c, GameContent.SolarSailKey);
+        foreach (var u in _raiders) if (u.Hp * 2 >= c.Sim.MaxHp(u)) raiders++;
+        if (raiders < p.Raiders && _threats.Count == 0 && System.Array.IndexOf(trains, GameContent.SolarSailKey) >= 0)
             return c.Sim.Content.Units[GameContent.SolarSailKey];
-        int tugs = 0, line = 0;
+        int tugs = Queued(c, GameContent.TugKey), line = 0;
         foreach (var u in _fleet) if (c.Sim.UnitDef(u).Key == GameContent.TugKey) tugs++; else line++;
         bool siege = _enemyForges.Count > 0 && FleetMath.Value(c, _fleet) >= p.AttackValue / 2;
         if (siege && tugs < System.Math.Min(MaxTugs, 1 + line / 5) && System.Array.IndexOf(trains, GameContent.TugKey) >= 0)
             return c.Sim.Content.Units[GameContent.TugKey];
         return null;
+    }
+
+    /// <summary>Units of this key in the production queues of the bot's buildings of the system.</summary>
+    private int Queued(BotContext c, string key)
+    {
+        int unit = c.Sim.Content.Units.IndexOf(key), n = 0;
+        foreach (var b in _buildings) foreach (int q in b.ProductionQueue) if (q == unit) n++;
+        return n;
     }
 
     /// <summary>

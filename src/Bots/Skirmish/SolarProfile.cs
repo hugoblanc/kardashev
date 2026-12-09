@@ -35,10 +35,13 @@ public sealed record SolarProfile
     /// <summary>Essaims run back to a Forge when enemy ships come near them.</summary>
     public required bool SwarmsFlee { get; init; }
 
-    /// <summary>Beatable: a short arc of Segments, a few ships, late strikes.</summary>
+    /// <summary>
+    /// Beatable: one Segment raised at a time, a few ships, late strikes. Still the 20 Segments of the Grand Faisceau,
+    /// slowly: without them a match between two Easy bots would never end.
+    /// </summary>
     public static readonly SolarProfile Easy = new()
     {
-        Swarms = 4, Segments = 8, SegmentSites = 1, Substrates = 0, Stations = 0, MaxForges = 1, FleetPop = 5,
+        Swarms = 4, Segments = 20, SegmentSites = 1, Substrates = 0, Stations = 0, MaxForges = 1, FleetPop = 5,
         FirstAttackMinute = 20, AttackValue = 600, AttackAdvantage = 0, RetreatRatio = 0, SwarmsFlee = false, Raiders = 0, Lances = 0,
     };
 
