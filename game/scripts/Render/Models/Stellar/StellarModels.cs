@@ -18,7 +18,8 @@ public static class StellarModels
     /// <summary>Node group of the parts the gallery leaves out of its close-up framing (the Great Beam's column of light).</summary>
     public const string NoFraming = "no_framing";
 
-    private static readonly HashSet<string> Keys = [Forge, Segment, Yard, Scoop, Substrate, Lance, GreatBeam, Builder, Corvette, Swarm, Frigate, Sail, Tug];
+    private static readonly HashSet<string> Keys = [Forge, Segment, Yard, Scoop, Substrate, Lance, GreatBeam, Builder, Corvette, Swarm, Frigate, Sail, Tug,
+        Kardashev.Sim.Content.GameContent.ReturnShuttleKey];
 
     /// <summary>True for a model of the solar system board: the gallery shows it over space, as in a match.</summary>
     public static bool Contains(string key) => Keys.Contains(key);

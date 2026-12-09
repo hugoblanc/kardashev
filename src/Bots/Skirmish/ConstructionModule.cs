@@ -18,7 +18,7 @@ internal sealed class ConstructionModule
     {
         if (c.Hq == null) return;
         KeepSitesStaffed(c);
-        int maxSites = c.Profile.Level == BotDifficulty.Hard ? 3 : c.Profile.Level == BotDifficulty.Normal ? 2 : 1;
+        int maxSites = c.Profile.ConstructionSites;
         if (c.PlanetaryCommitted) maxSites++;
         if (c.UnderConstruction() >= maxSites) return;
         var wish = NextWish(c, eco);
@@ -139,7 +139,7 @@ internal sealed class ConstructionModule
             if (b.IsComplete) continue;
             int builders = 0;
             foreach (var w in c.Workers) if (w.Order == OrderKind.Build && w.TargetId == b.Id) builders++;
-            int wanted = c.Profile.Level == BotDifficulty.Easy || c.Sim.BuildingDef(b).BuildTicks < 600 ? 1 : 2;
+            int wanted = c.Sim.BuildingDef(b).BuildTicks < 600 ? 1 : c.Profile.BuildersPerBigSite;
             if (builders >= wanted) continue;
             var w2 = PickBuilder(c, b.Position);
             if (w2 != null) c.Issue(Command.Interact(c.Player, [w2.Id], b.Id));

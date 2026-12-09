@@ -34,10 +34,13 @@ public sealed record OrbitProfile
     /// <summary>A strike falls back when its local strength drops below this share of the enemy's (0 = never).</summary>
     public required double RetreatRatio { get; init; }
 
-    /// <summary>Beatable: a small fleet, late and blind strikes.</summary>
+    /// <summary>
+    /// Beatable through its fleet only: a sound economy, but a small fleet with late and blind strikes. One Nanofabrique more
+    /// than Normal: its small army leaves Credits unspent, which go to the Petal and the Segments as Advanced materials.
+    /// </summary>
     public static readonly OrbitProfile Easy = new()
     {
-        Nanofactories = 1, LaunchPads = 1, Cargos = 3, MaxDocks = 1, FleetPop = 6, FrigateShare = 0.5, Counters = false, Platforms = 0, FirstAttackMinute = 12,
+        Nanofactories = 3, LaunchPads = 2, Cargos = 4, MaxDocks = 2, FleetPop = 6, FrigateShare = 0.5, Counters = false, Platforms = 0, FirstAttackMinute = 12,
         AttackValue = 700, AttackAdvantage = 0, RetreatRatio = 0,
     };
 
@@ -53,6 +56,10 @@ public sealed record OrbitProfile
         AttackValue = 1700, AttackAdvantage = 1.25, RetreatRatio = 0.7,
     };
 
-    /// <summary>The scripted reference bot: Easy's economy, but it strikes as soon as it has a handful of ships.</summary>
-    public static readonly OrbitProfile Basic = Easy with { FirstAttackMinute = 0, AttackValue = 900 };
+    /// <summary>The scripted reference bot: a lean economy, but it strikes as soon as it has a handful of ships.</summary>
+    public static readonly OrbitProfile Basic = new()
+    {
+        Nanofactories = 1, LaunchPads = 1, Cargos = 3, MaxDocks = 1, FleetPop = 6, FrigateShare = 0.5, Counters = false, Platforms = 0, FirstAttackMinute = 0,
+        AttackValue = 900, AttackAdvantage = 0, RetreatRatio = 0,
+    };
 }

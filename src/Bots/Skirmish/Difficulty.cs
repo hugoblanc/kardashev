@@ -4,13 +4,21 @@ public enum BotDifficulty { Easy, Normal, Hard }
 
 /// <summary>
 /// Everything that separates the difficulty levels. No level gets extra resources: a harder bot
-/// only reacts faster and decides better (economy size, counters, micro).
+/// only reacts faster and decides better (economy size, counters, micro). Easy plays a sound economy
+/// and climbs the ages (Hugo's 2026-12-09 match: an Easy bot that hoards its Credits and never reaches
+/// space feels like playing alone); it is easy only through its army: small, late, uncoordinated, slow to react.
 /// </summary>
 public sealed record DifficultyProfile
 {
     public required BotDifficulty Level { get; init; }
-    /// <summary>Ticks between two decisions (20 ticks = 1 s): the reaction time.</summary>
+    /// <summary>Ticks between two decisions (20 ticks = 1 s): the economy's pace.</summary>
     public required int ThinkInterval { get; init; }
+    /// <summary>Ticks between two looks at the Earth army's fights, at the first decision past it (0 = every decision): the reaction time.</summary>
+    public int TacticsInterval { get; init; }
+    /// <summary>Buildings rising at once on the Earth (one more once committed to the Planetary project).</summary>
+    public required int ConstructionSites { get; init; }
+    /// <summary>Workers on a long building site (30 s and more).</summary>
+    public int BuildersPerBigSite { get; init; } = 2;
     public required int MaxWorkers { get; init; }
     public int WorkerQueue { get; init; } = 1;
     public int UnitQueue { get; init; } = 1;
@@ -58,10 +66,15 @@ public sealed record DifficultyProfile
     public required int SystemsReviewSeconds { get; init; }
     /// <summary>A technology is bought when it pays back its cost within this many minutes.</summary>
     public required double ResearchHorizonMinutes { get; init; }
-    /// <summary>Minute from which the bot builds its spaceport, researches the required technology and launches satellites.</summary>
+    /// <summary>Minute from which the bot builds its spaceport, researches the required technology and launches satellites (see <see cref="PlanetaryVictoryDelayMinutes"/>).</summary>
     public required int PlanetaryPrepMinute { get; init; }
-    /// <summary>Minute from which the bot may commit to the Planetary victory (-1 = never).</summary>
+    /// <summary>Minute from which the bot may commit to the Planetary victory (-1 = never; see <see cref="PlanetaryVictoryDelayMinutes"/>).</summary>
     public required int PlanetaryCommitMinute { get; init; }
+    /// <summary>
+    /// Minutes added to the two above when the Planetary project wins the match (a match whose last age is 1): there it is
+    /// a race to victory, beyond it only opens the orbit.
+    /// </summary>
+    public int PlanetaryVictoryDelayMinutes { get; init; }
     /// <summary>Commit only when the Planetary victory looks faster than a conquest (otherwise commit at the minute).</summary>
     public required bool PlanetaryRace { get; init; }
     /// <summary>How the bot plays the orbit once it is open (see <see cref="OrbitModule"/>).</summary>
@@ -73,19 +86,22 @@ public sealed record DifficultyProfile
     {
         BotDifficulty.Easy => new DifficultyProfile
         {
-            Level = level, ThinkInterval = 40, MaxWorkers = 14, MaxBarracks = 1, MaxFactories = 1, MaxBusiness = 2, MaxRecyclers = 1,
+            // Economy close to Normal's: a beginner sees it grow and reach space.
+            Level = level, ThinkInterval = 20, TacticsInterval = 60, ConstructionSites = 2, BuildersPerBigSite = 1,
+            MaxWorkers = 24, MaxBarracks = 1, MaxFactories = 1, MaxBusiness = 2, MaxRecyclers = 3, BuildMines = true, HouseMargin = 3,
+            SystemsFromMinute = 3, SystemsReviewSeconds = 45, ResearchHorizonMinutes = 9,
+            PlanetaryPrepMinute = 13, PlanetaryCommitMinute = 18, PlanetaryVictoryDelayMinutes = 11, PlanetaryRace = false,
+            // Army: small, late, sent in small blind waves, no micro, slow to react.
             MaxArmyPop = 40, MaxWavePop = 12, WaveIntervalSeconds = 240,
-            CounterStrength = 0, CompositionRefreshSeconds = 120, FirstAttackMinute = 12,
-            AttackValueBase = 1200, AttackValuePerMinute = 40, AttackAdvantage = 0, RetreatRatio = 0, HouseMargin = 2,
-            Regroup = false, FocusFire = false, WoundedRetreat = false, Harass = false, BuildMines = false, RecallToDefend = false,
-            SystemsFromMinute = 6, SystemsReviewSeconds = 120, ResearchHorizonMinutes = 6,
-            PlanetaryPrepMinute = 18, PlanetaryCommitMinute = 24, PlanetaryRace = false,
+            CounterStrength = 0, CompositionRefreshSeconds = 120, FirstAttackMinute = 14,
+            AttackValueBase = 1200, AttackValuePerMinute = 40, AttackAdvantage = 0, RetreatRatio = 0,
+            Regroup = false, FocusFire = false, WoundedRetreat = false, Harass = false, RecallToDefend = false,
             Orbit = OrbitProfile.Easy,
             Solar = SolarProfile.Easy,
         },
         BotDifficulty.Normal => new DifficultyProfile
         {
-            Level = level, ThinkInterval = 20, MaxWorkers = 28, UnitQueue = 2, MaxBarracks = 2, MaxFactories = 2, MaxBusiness = 2,
+            Level = level, ThinkInterval = 20, ConstructionSites = 2, MaxWorkers = 28, UnitQueue = 2, MaxBarracks = 2, MaxFactories = 2, MaxBusiness = 2,
             CounterAttackMinute = 10,
             CounterStrength = 0.6, CompositionRefreshSeconds = 45, FirstAttackMinute = 13,
             AttackValueBase = 1500, AttackValuePerMinute = 80, AttackAdvantage = 1.1, RetreatRatio = 0.55, HouseMargin = 4,
@@ -97,7 +113,7 @@ public sealed record DifficultyProfile
         },
         _ => new DifficultyProfile
         {
-            Level = level, ThinkInterval = 8, MaxWorkers = 36, WorkerQueue = 2, UnitQueue = 2, MaxBarracks = 3, MaxFactories = 3, MaxBusiness = 3, MaxRecyclers = 4,
+            Level = level, ThinkInterval = 8, ConstructionSites = 3, MaxWorkers = 36, WorkerQueue = 2, UnitQueue = 2, MaxBarracks = 3, MaxFactories = 3, MaxBusiness = 3, MaxRecyclers = 4,
             CounterAttackMinute = 0,
             CounterStrength = 1.2, CompositionRefreshSeconds = 10, FirstAttackMinute = 11,
             AttackValueBase = 1400, AttackValuePerMinute = 90, AttackAdvantage = 1.25, RetreatRatio = 0.75, HouseMargin = 6,

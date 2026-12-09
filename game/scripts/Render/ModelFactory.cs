@@ -11,14 +11,11 @@ namespace Kardashev.Client.Render;
 public static class ModelFactory
 {
     /// <summary>
-    /// Stand-ins for the solar system's keys (lot 3 of age 3) until their own models are registered (lot 9): an existing
-    /// model of the same role, so that a Forge reads as a station and a corvette as a ship rather than a grey box. A key
-    /// with a model of its own never goes through here, so each line is dead as soon as lot 9 lands.
+    /// Stand-ins for the solar system's resources, which have no model of their own: the orbit's rock of the same role.
+    /// A key with a model of its own never goes through here.
     /// </summary>
     private static readonly Dictionary<string, string> StandIns = new()
     {
-        ["stellar_forge"] = "orbital_dock",
-        ["construction_swarm"] = "cargo",
         ["belt_asteroid"] = "asteroid",
         ["planet_ore"] = "asteroid",
         ["helium_cloud"] = "regolith",

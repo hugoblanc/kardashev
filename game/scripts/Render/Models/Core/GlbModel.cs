@@ -13,6 +13,10 @@ namespace Kardashev.Client.Render.Models;
 public abstract class GlbModel : Model
 {
     private static readonly Dictionary<string, Node3D> Templates = new();
+    private static readonly SortedSet<string> UnreadableKeys = new();
+
+    /// <summary>Keys whose .glb could not be read this session (each drawn as a small box instead): the selftest wants none.</summary>
+    public static IReadOnlyCollection<string> Unreadable => UnreadableKeys;
 
     /// <summary>The scene generated from the glTF file, child of <see cref="Model.Root"/>.</summary>
     protected Node3D Scene { get; }
@@ -102,6 +106,7 @@ public abstract class GlbModel : Model
         if (t == null)
         {
             GD.PushError($"Modèle {path} illisible ({err}) : lancer art/build.sh");
+            UnreadableKeys.Add(key);
             // A box in the owner's colour (Paint recolours the "team" material), so the entity stays visible.
             t = new Node3D();
             t.AddChild(new MeshInstance3D

@@ -34,6 +34,8 @@ public sealed class SkirmishBot : IBot
     private readonly PetalModule _petal = new();
     private readonly SolarModule _solar = new();
     private readonly DetRandom _rng;
+    /// <summary>First tick the army may be looked at again (see <see cref="DifficultyProfile.TacticsInterval"/>).</summary>
+    private int _nextTactics;
 
     public SkirmishBot(int player, BotDifficulty difficulty, ulong seed = 1, BotProfile stance = BotProfile.Balanced)
     {
@@ -87,7 +89,11 @@ public sealed class SkirmishBot : IBot
         _orbit.Think(_ctx, Profile.Orbit);
         _solar.Think(_ctx, Profile.Solar);
         _army.Think(_ctx);
-        if (!Peaceful) _tactics.Think(_ctx);
+        if (!Peaceful && sim.Tick >= _nextTactics)
+        {
+            _nextTactics = sim.Tick + Profile.TacticsInterval;
+            _tactics.Think(_ctx);
+        }
         return _out;
     }
 }

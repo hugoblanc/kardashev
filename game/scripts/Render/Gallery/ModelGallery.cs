@@ -15,7 +15,7 @@ namespace Kardashev.Client.Render.Gallery;
 /// <item>lineup: every model side by side from the game camera, to compare sizes; rows wrap and the camera backs
 /// off only as far as needed to show them all.</item>
 /// </list>
-/// Models of the solar system (<see cref="StellarModels"/>) are shown over space under the space boards' light, as in a match.
+/// Models of the orbit and the solar system (<see cref="OrbitModels"/>, <see cref="StellarModels"/>) are shown over space under the space boards' light, as in a match.
 /// With --screenshot the clock is fixed (1/60 s per frame), so two runs give the same picture.
 /// </summary>
 public sealed partial class ModelGallery : Control
@@ -76,7 +76,7 @@ public sealed partial class ModelGallery : Control
     private void BuildSheet(ModelSpec spec, Vector2 size)
     {
         var poses = PosesOf(spec);
-        bool space = StellarModels.Contains(spec.Key);
+        bool space = IsSpace(spec.Key);
         float top = 34;
         Title($"{spec.Key}  -  {spec.Kind}  -  {Triangles(spec)} triangles  -  hauteur {spec.Height:0.00}  -  emprise {spec.Footprint}x{spec.Footprint}", new Vector2(12, 6));
         if (_anim)
@@ -124,7 +124,7 @@ public sealed partial class ModelGallery : Control
         for (int i = 0; i < specs.Count; i++)
         {
             var spec = specs[i];
-            var cell = NewCell(new Rect2(i % cols * w, i / cols * h, w, h), $"{spec.Key}  {Triangles(spec)} tri", space: StellarModels.Contains(spec.Key));
+            var cell = NewCell(new Rect2(i % cols * w, i / cols * h, w, h), $"{spec.Key}  {Triangles(spec)} tri", space: IsSpace(spec.Key));
             AddPair(cell, spec, ModelState.Default, 0f, single: false);
             CloseUp(cell, spec, single: false);
         }
@@ -168,6 +168,8 @@ public sealed partial class ModelGallery : Control
     }
 
     // Cells ----------------------------------------------------------------------------------------
+
+    private static bool IsSpace(string key) => OrbitModels.Contains(key) || StellarModels.Contains(key);
 
     private Cell NewCell(Rect2 rect, string label, bool silhouette = false, bool space = false)
     {

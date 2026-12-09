@@ -38,13 +38,13 @@ public sealed record SolarProfile
     public required bool Upgrades { get; init; }
 
     /// <summary>
-    /// Beatable: one Segment raised at a time, a few ships, late strikes. Still the 20 Segments of the Grand Faisceau,
-    /// slowly: without them a match between two Easy bots would never end.
+    /// Beatable through its fleet only: it builds the system nearly like Normal, up to the 20 Segments of the Grand
+    /// Faisceau, but keeps a few ships, strikes late, never raids and leaves its Essaims in harm's way.
     /// </summary>
     public static readonly SolarProfile Easy = new()
     {
-        Swarms = 4, Segments = 20, SegmentSites = 1, Substrates = 0, Stations = 0, MaxForges = 1, FleetPop = 5,
-        FirstAttackMinute = 20, AttackValue = 600, AttackAdvantage = 0, RetreatRatio = 0, SwarmsFlee = false, Raiders = 0, Lances = 0, Upgrades = false,
+        Swarms = 6, Segments = 20, SegmentSites = 2, Substrates = 1, Stations = 1, MaxForges = 2, FleetPop = 5,
+        FirstAttackMinute = 20, AttackValue = 600, AttackAdvantage = 0, RetreatRatio = 0, SwarmsFlee = false, Raiders = 0, Lances = 0, Upgrades = true,
     };
 
     public static readonly SolarProfile Normal = new()
