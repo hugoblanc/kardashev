@@ -3,7 +3,7 @@
 Trait distinctif vu de dessus : une fusée trapue sur pieds d'atterrissage, jupe noircie par ses retours (pas la fusée fine du Centre spatial dans sa tour) posée sur une
 table de lancement ronde à couronne d'équipe, au-dessus d'un déflecteur de flammes noirci ; à côté, une tour de
 service en treillis coiffée d'équipe, dont les deux bras « baguettes » enserrent la fusée ; derrière, les réservoirs
-d'ergols couchés. Les bras s'écartent pendant une production (groupe Arms) et la vapeur monte du déflecteur en
+d'ergols couchés. Les bras pivotent d'un bloc pour s'écarter de la fusée pendant une production (groupe Arms) et la vapeur monte du déflecteur en
 marche (LaunchPadModel.cs).
 Axes : +X à droite de l'écran, +Y vers le fond (la caméra de jeu regarde depuis -Y), Z vers le haut.
 """

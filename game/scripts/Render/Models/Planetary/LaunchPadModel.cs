@@ -4,7 +4,7 @@ namespace Kardashev.Client.Render.Models;
 
 /// <summary>
 /// Pas de tir (3x3): built by art/models/launch_pad.py. While it runs, steam rises from the flame deflector; while it
-/// trains a Station module (Producing), the tower's two "chopstick" arms swing away from the rocket.
+/// trains a Station module or researches an upgrade (Producing), the tower's "chopstick" arms swing away from the rocket.
 /// Upgrades: a recovered first stage on its landing zone (neutral), solar panels and a green-banded electrolyser
 /// (virtuous), or the next rocket already waiting on its transporter (predatory).
 /// </summary>

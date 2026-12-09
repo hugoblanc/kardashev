@@ -4,8 +4,8 @@ namespace Kardashev.Client.Render.Models;
 
 /// <summary>
 /// Dock orbital (5x5), built by art/models/orbital_dock.py: a stacked hub inside a slowly turning habitat ring, solar
-/// wings on a cross truss, and a docking pier toward the camera. Running, the ring turns; while it trains a ship the
-/// pier's guide lights flash. A strike stops the ring and dims the lights.
+/// wings on a cross truss, and a docking pier toward the camera. Running, the ring turns; while it trains a ship or
+/// researches an upgrade (Producing), the pier's guide lights flash. A strike stops the ring and dims the lights.
 /// Upgrades: robotic arms on the truss (neutral), a shared greenhouse lab under a white pennant (virtuous), or a
 /// drilled asteroid moored to the pier under the owner's flag (predatory).
 /// </summary>

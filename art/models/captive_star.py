@@ -50,10 +50,11 @@ k.torus("ring_outer", 0.98, 0.055, (CX, CY, SZ), "steel_edge", segments=32, side
 for s in (-1, 1):
     k.box(f"ring_outer_coil_{s}", (0.16, 0.2, 0.2), (CX + s * 0.98, CY, SZ), "metal", bevel=0.015, group="Ring0")
 k.pivot("Ring0", (CX, CY, SZ))
-k.torus("ring_inner", 0.78, 0.05, (CX, CY, SZ), "steel_edge", segments=28, sides=5, rot=(0, 90, 0), group="Ring1")
+# L'anneau intérieur tourne autour de X (CaptiveStarModel.cs), sur deux axes tenus par les bobines de l'anneau extérieur.
+k.torus("ring_inner", 0.78, 0.05, (CX, CY, SZ), "steel_edge", segments=28, sides=5, rot=(90, 0, 0), group="Ring1")
 for s in (-1, 1):
-    k.box(f"ring_inner_coil_{s}", (0.18, 0.14, 0.18), (CX, CY + s * 0.78, SZ), "metal", bevel=0.015, group="Ring1")
-    k.beam(f"ring_axle_{s}", (CX, CY + s * 0.8, SZ), (CX, CY + s * 0.96, SZ), 0.05, "metal", group="Ring1")
+    k.box(f"ring_inner_coil_{s}", (0.14, 0.18, 0.18), (CX + s * 0.78, CY, SZ), "metal", bevel=0.015, group="Ring1")
+    k.beam(f"ring_axle_{s}", (CX + s * 0.8, CY, SZ), (CX + s * 0.92, CY, SZ), 0.05, "metal", group="Ring1")
 k.pivot("Ring1", (CX, CY, SZ))
 k.parent("Ring1", "Ring0")
 print(f"[art] sommet : {SZ + 1.03:.3f}")

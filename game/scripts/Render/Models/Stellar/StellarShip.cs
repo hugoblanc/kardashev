@@ -23,6 +23,7 @@ public abstract class StellarShip : GlbModel
         _flames = Part("Thrust");
         _bodyRest = Body?.Position ?? Vector3.Zero;
         if (_flash != null) _flash.Visible = false;
+        if (_flames != null) _flames.Visible = false;  // HUD icons are never animated: a ship at rest shows no flame
     }
 
     /// <summary>The gallery's unit poses, with a shot seen just after the trigger.</summary>
