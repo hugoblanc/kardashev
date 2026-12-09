@@ -9,6 +9,35 @@ namespace Kardashev.Sim.Tests;
 /// <summary>Building upgrades: bought on the building, prerequisites, exclusive choices and each new effect.</summary>
 public class UpgradeTests
 {
+    /// <summary>
+    /// A modifier's scope must fit its stat: an unknown key throws at every step on every machine, and a scope the stat
+    /// does not read (a damage bonus without its armour class, a unit key on a building stat) does nothing silently.
+    /// </summary>
+    [Fact]
+    public void Every_modifier_has_the_scope_its_stat_reads()
+    {
+        var c = GameContent.CreateDefault();
+        var all = c.Techs.All.SelectMany(t => t.Modifiers)
+            .Concat(c.Nations.All.SelectMany(n => n.Modifiers))
+            .Concat(c.Decrees.All.SelectMany(d => d.Options.SelectMany(o => o.Modifiers)))
+            .Concat(c.Geniuses.All.SelectMany(g => g.Modifiers.Concat(g.SignatureModifiers)))
+            .Concat(c.ClimateTiers.SelectMany(t => t.Modifiers));
+        foreach (var m in all)
+        {
+            bool buildingOnly = m.Stat is Stat.BuildingEnergy or Stat.BuildingPop or Stat.BuildingOutput or Stat.BuildingInput
+                or Stat.BuildingRange or Stat.BuildingDamage or Stat.CohesionPerBuildings;
+            // Emissions and building prices may be national or scoped to one building type.
+            bool buildingMay = buildingOnly || m.Stat is Stat.Emissions or Stat.BuildingCost;
+            bool unitMay = m.Stat is Stat.UnitCost or Stat.UnitHealth;
+            Assert.True(buildingMay || m.Building == null, $"{m.Stat} does not read a building key");
+            Assert.True(!buildingOnly || m.Building != null, $"{m.Stat} needs a building key");
+            Assert.True(unitMay || m.Unit == null, $"{m.Stat} does not read a unit key");
+            Assert.Equal(m.Stat == Stat.BuildingDamage, m.Against != null);
+            if (m.Building != null) Assert.True(c.Buildings.Contains(m.Building), m.Building);
+            if (m.Unit != null) Assert.True(c.Units.Contains(m.Unit), m.Unit);
+        }
+    }
+
     [Fact]
     public void Every_upgradable_building_offers_two_or_three_upgrades_with_one_exclusive_pair()
     {
@@ -25,13 +54,6 @@ public class UpgradeTests
         }
         foreach (var t in c.Techs.All)
         {
-            foreach (var m in t.Modifiers)
-            {
-                bool scoped = m.Stat is Stat.BuildingEnergy or Stat.BuildingPop or Stat.BuildingOutput or Stat.BuildingInput;
-                // Emissions may be national or scoped to one building type (age 2 upgrades).
-                if (m.Stat != Stat.Emissions) Assert.Equal(scoped, m.Building != null);
-                if (m.Building != null) Assert.True(c.Buildings.Contains(m.Building));
-            }
             if (t.Requires != null) Assert.True(c.Techs.Contains(t.Requires));
             if (t.Excludes != null) Assert.True(c.Techs.Contains(t.Excludes));
         }

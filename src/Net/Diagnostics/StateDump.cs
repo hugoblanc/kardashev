@@ -17,6 +17,11 @@ public static class StateDump
         string.Join(" ", Enumerable.Range(0, sim.Theatres.Count).Select(t => (t, g: p.EconomyIn(t)))
             .Select(m => $"map{m.t}:pop={m.g.PopUsed}/{m.g.PopCap} energy={m.g.EnergyProduced}/{m.g.EnergyConsumed}"));
 
+    /// <summary>Prices paid for the queued units, only when one differs from the list price (a discount), like the hash.</summary>
+    private static string ProductionPaid(Simulation sim, Kardashev.Sim.Entities.Entity e) =>
+        e.ProductionPaid.Where((c, i) => i >= e.ProductionQueue.Count || c != sim.Content.Units[e.ProductionQueue[i]].Cost).Any()
+            ? $" prodPaid=[{string.Join(",", e.ProductionPaid)}]" : "";
+
     public static string Write(Simulation sim)
     {
         var sb = new StringBuilder();
@@ -32,7 +37,7 @@ public static class StateDump
                      $"order={e.Order} target={e.TargetId} targetPos=({e.TargetPos.X.Raw},{e.TargetPos.Y.Raw}) queued={e.OrderQueue.Count} " +
                      $"carry={e.CarryKind}:{e.CarryAmount.Raw} gather={e.GatherTargetId} amount={e.Amount} " +
                      $"complete={e.IsComplete} build={e.BuildProgress.Raw} prod={e.ProductionProgress.Raw} queue=[{string.Join(",", e.ProductionQueue)}] " +
-                     $"research=[{string.Join(",", e.ResearchQueue)}]:{e.ResearchProgress.Raw} paid=[{string.Join(",", e.ResearchPaid)}] rally=({e.RallyPoint?.X.Raw},{e.RallyPoint?.Y.Raw}) strike={e.StrikeUntilTick} shield={e.ShieldUntilTick}");
+                     $"research=[{string.Join(",", e.ResearchQueue)}]:{e.ResearchProgress.Raw} paid=[{string.Join(",", e.ResearchPaid)}]{ProductionPaid(sim, e)} rally=({e.RallyPoint?.X.Raw},{e.RallyPoint?.Y.Raw}) strike={e.StrikeUntilTick} shield={e.ShieldUntilTick}");
         foreach (var d in sim.Debris)
             Line(sb, $"debris #{d.Id} theatre={d.Theatre} pos=({d.Position.X.Raw},{d.Position.Y.Raw}) mass={d.Mass} born={d.BornTick} expires={d.ExpiresTick}");
         return sb.ToString();

@@ -152,6 +152,7 @@ public sealed partial class Simulation
         var armor = ArmorOf(target);
         int percent = 100;
         foreach (var b in bonuses) if (b.Against == armor) percent += b.Percent;
+        percent += UpgradeDamage(attacker, armor);
         percent += HomeDefenseBonus(attacker);
         percent = percent * (100 - System.Math.Min(50, HomeDefenseBonus(target))) / 100;
         percent = percent * (100 - UpgradeArmor(target, armor)) / 100;
@@ -170,6 +171,10 @@ public sealed partial class Simulation
             LeaveDebris(target);
         }
     }
+
+    /// <summary>Damage bonus of a building's defense against an armour class, from its owner's upgrades (<see cref="Stat.BuildingDamage"/>).</summary>
+    private int UpgradeDamage(Entity attacker, ArmorClass armor) =>
+        attacker.Owner < 0 || attacker.Kind != EntityKind.Building ? 0 : _players[attacker.Owner].BuildingDamageModifier(attacker.DefIndex, armor);
 
     /// <summary>Damage reduction from the armour upgrades of the target's owner, in percent (max 50).</summary>
     private int UpgradeArmor(Entity target, ArmorClass armor)
@@ -275,9 +280,10 @@ public sealed partial class Simulation
         if (source.Kind == EntityKind.ResourceNode)
         {
             // Nodes hold whole units; take one unit each time the cargo crosses an integer.
-            int before = u.CarryAmount.ToIntFloor();
+            int depletion = DepletionPercent(u.Owner, kind);
+            int before = (u.CarryAmount * depletion / 100).ToIntFloor();
             u.CarryAmount += amount;
-            int taken = u.CarryAmount.ToIntFloor() - before;
+            int taken = (u.CarryAmount * depletion / 100).ToIntFloor() - before;
             if (taken > 0)
             {
                 source.Amount -= taken;
@@ -295,6 +301,13 @@ public sealed partial class Simulation
             u.CarryAmount += amount;
         }
     }
+
+    /// <summary>
+    /// Share of the cargo a node loses, in percent: the Quotas d'écopage make the player's gatherers take 30 % less
+    /// Helium-3 out of the shared deposits for the same cargo (<see cref="Stat.Helium3Depletion"/>).
+    /// </summary>
+    private int DepletionPercent(int player, ResourceKind kind) =>
+        kind == ResourceKind.Helium3 ? _players[player].Percent(Stat.Helium3Depletion) : 100;
 
     private bool IsGatherable(Entity u, Entity source)
     {

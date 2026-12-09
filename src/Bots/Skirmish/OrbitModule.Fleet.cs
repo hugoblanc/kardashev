@@ -40,11 +40,11 @@ internal sealed partial class OrbitModule
             for (int pass = 0; pass < 2 && pick == null; pass++)
                 for (int k = 0; k < ships.Length; k++)
                 {
-                    if (pass == 0 && wanted[k] <= 0 || c.Me.Compute < Fix.FromInt(ships[k].Cost.Compute)) continue;
+                    if (pass == 0 && wanted[k] <= 0 || c.Me.Compute < Fix.FromInt(c.Price(ships[k]).Compute)) continue;
                     double g = wanted[k] - have[k] / total;
                     if (g > gap) { gap = g; pick = ships[k]; }
                 }
-            if (pick == null || !PopRoom(c, pick.Pop) || !Affordable(c, pick.Cost)) return;
+            if (pick == null || !PopRoom(c, pick.Pop) || !Affordable(c, c.Price(pick))) return;
             c.Issue(Command.Train(c.Player, d.Id, pick.Index));
             have[System.Array.IndexOf(ships, pick)] += BotContext.Value(pick.Cost);
             total += BotContext.Value(pick.Cost);

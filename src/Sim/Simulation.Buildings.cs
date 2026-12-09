@@ -44,9 +44,11 @@ public sealed partial class Simulation
 
         if (unit.Delivers != Delivery.None)
         {
+            var paid = b.ProductionPaid[0];
             b.ProductionItems.RemoveAt(0);
+            b.ProductionPaidItems.RemoveAt(0);
             b.ProductionProgress = Fix.Zero;
-            Deliver(b, player, unit);
+            Deliver(b, player, unit, paid);
             return;
         }
         if (grid.PopUsed + unit.Pop > grid.PopCap)
@@ -55,6 +57,7 @@ public sealed partial class Simulation
             return; // stalls until a house is built
         }
         b.ProductionItems.RemoveAt(0);
+        b.ProductionPaidItems.RemoveAt(0);
         b.ProductionProgress = Fix.Zero;
         var spawned = SpawnUnitNear(unit.Index, b.Owner, b, b.RallyPoint);
         grid.PopUsed += unit.Pop;
@@ -99,7 +102,7 @@ public sealed partial class Simulation
     {
         if (b.AttackCooldown > 0) { b.AttackCooldown--; return; }
         if ((Tick + b.Id) % 4 != 0) return;
-        var reach = def.Range + Fix.FromInt(def.Size) / 2;
+        var reach = BuildingRange(b.Owner, def) + Fix.FromInt(def.Size) / 2;
         var target = FindNearestEnemy(b, reach);
         if (target == null || target.Kind != EntityKind.Unit) return;
         DealDamage(b, def.Damage, [], target);

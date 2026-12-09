@@ -233,7 +233,7 @@ public sealed partial class Simulation
         var def = Content.Units[unitDef];
         return AddEntity(new Entity
         {
-            Kind = EntityKind.Unit, DefIndex = unitDef, Owner = owner, Position = pos, Hp = def.Hp, Theatre = theatre,
+            Kind = EntityKind.Unit, DefIndex = unitDef, Owner = owner, Position = pos, Hp = UnitMaxHp(owner, def), Theatre = theatre,
         });
     }
 

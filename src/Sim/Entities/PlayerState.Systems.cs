@@ -45,6 +45,11 @@ public sealed partial class PlayerState
     internal readonly int[] ModifierTotals = new int[StatCount];
     /// <summary>Modifiers scoped to a building type, at [building index * StatCount + stat].</summary>
     internal int[] BuildingTotals = [];
+    /// <summary>Modifiers scoped to a unit type, at [unit index * StatCount + stat].</summary>
+    internal int[] UnitTotals = [];
+    private static readonly int ArmorCount = System.Enum.GetValues<ArmorClass>().Length;
+    /// <summary><see cref="Stat.BuildingDamage"/> of a building type against an armour class, at [building index * armour count + class].</summary>
+    internal int[] BuildingDamageTotals = [];
 
     internal void InitSystems(GameContent content)
     {
@@ -53,6 +58,8 @@ public sealed partial class PlayerState
         DecreeOptions = new int[content.Decrees.Count];
         DecreeTicks = new int[content.Decrees.Count];
         BuildingTotals = new int[content.Buildings.Count * StatCount];
+        UnitTotals = new int[content.Units.Count * StatCount];
+        BuildingDamageTotals = new int[content.Buildings.Count * ArmorCount];
         System.Array.Fill(DecreeTicks, NeverChanged);
         Cohesion = Fix.FromInt(content.Rules.CohesionBase);
         CohesionTarget = Cohesion;
@@ -69,6 +76,11 @@ public sealed partial class PlayerState
     public int Modifier(Stat stat) => ModifierTotals[(int)stat];
     /// <summary>Sum of the active modifiers of a stat scoped to one building type.</summary>
     public int BuildingModifier(int buildingIndex, Stat stat) => BuildingTotals[buildingIndex * StatCount + (int)stat];
+    /// <summary>Sum of the active modifiers of a stat scoped to one unit type.</summary>
+    public int UnitModifier(int unitIndex, Stat stat) => UnitTotals[unitIndex * StatCount + (int)stat];
+    /// <summary>Damage percent added to one building type's defense against an armour class.</summary>
+    public int BuildingDamageModifier(int buildingIndex, ArmorClass against) => BuildingDamageTotals[DamageSlot(buildingIndex, against)];
+    internal static int DamageSlot(int buildingIndex, ArmorClass against) => buildingIndex * ArmorCount + (int)against;
     internal int Percent(Stat stat) => System.Math.Max(0, 100 + ModifierTotals[(int)stat]);
     internal Fix Scale(Stat stat, Fix value) => value * Percent(stat) / 100;
     internal int Scale(Stat stat, int value) => value * Percent(stat) / 100;

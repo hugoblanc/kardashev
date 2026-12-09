@@ -59,8 +59,7 @@ public sealed partial class Simulation
         foreach (var e in _entities)
             if (IsWounded(u, e) && InRange(u, def.Radius, e, def.Range) && (patient == null || MoreWounded(e, patient))) patient = e;
         if (patient == null) return;
-        int max = UnitDef(patient).Hp;
-        patient.Hp = System.Math.Min(max, patient.Hp + def.Heal);
+        patient.Hp = System.Math.Min(MaxHp(patient), patient.Hp + def.Heal);
         u.AttackCooldown = def.AttackCooldownTicks;
         u.LastAttackTick = Tick;
         u.LastAttackTargetId = patient.Id;
@@ -86,8 +85,8 @@ public sealed partial class Simulation
 
     private bool IsWounded(Entity medic, Entity e) =>
         e.Alive && e.Kind == EntityKind.Unit && e.Id != medic.Id && e.Owner == medic.Owner && e.Theatre == medic.Theatre
-        && UnitDef(e).Armor == ArmorClass.Infantry && e.Hp < UnitDef(e).Hp;
+        && UnitDef(e).Armor == ArmorClass.Infantry && e.Hp < MaxHp(e);
 
     /// <summary>Lower share of its hit points left, compared without rounding.</summary>
-    private bool MoreWounded(Entity a, Entity b) => (long)a.Hp * UnitDef(b).Hp < (long)b.Hp * UnitDef(a).Hp;
+    private bool MoreWounded(Entity a, Entity b) => (long)a.Hp * MaxHp(b) < (long)b.Hp * MaxHp(a);
 }

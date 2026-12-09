@@ -67,10 +67,11 @@ public sealed partial class Simulation
                 if (b == null || b.ProductionQueue.Count == 0) return;
                 int slot = cmd.TargetId > 0 ? cmd.TargetId - 1 : b.ProductionQueue.Count - 1;
                 if (slot >= b.ProductionQueue.Count) return;
-                int cancelled = b.ProductionQueue[slot];
+                var paid = b.ProductionPaid[slot];
                 b.ProductionItems.RemoveAt(slot);
+                b.ProductionPaidItems.RemoveAt(slot);
                 if (slot == 0) b.ProductionProgress = Fix.Zero;
-                _players[cmd.Player].Refund(Content.Units[cancelled].Cost);
+                _players[cmd.Player].Refund(paid);
                 break;
             case CommandType.Stop:
                 foreach (var u in OwnUnits(cmd)) { u.PendingOrders.Clear(); ResetOrder(u); }
@@ -287,13 +288,15 @@ public sealed partial class Simulation
         if (System.Array.IndexOf(bdef.Trains, unit.Key) < 0 || unit.Theatre != TheatreOf(b).Def.Key) return;
         if (b.ProductionQueue.Count >= MaxQueue || DeliveryBlocker(cmd.Player, unit) != null) return;
         var player = _players[cmd.Player];
-        if (!player.CanAfford(unit.Cost))
+        var cost = UnitCost(cmd.Player, unit);
+        if (!player.CanAfford(cost))
         {
             Emit(SimEventType.NotEnoughResources, b, cmd.Player);
             return;
         }
-        player.Pay(unit.Cost);
+        player.Pay(cost);
         b.ProductionItems.Add(unit.Index);
+        b.ProductionPaidItems.Add(cost);
     }
 
     /// <summary>

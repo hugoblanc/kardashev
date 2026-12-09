@@ -85,6 +85,9 @@ public sealed class Entity
     public Fix BuildProgress { get; internal set; }
     public IReadOnlyList<int> ProductionQueue => ProductionItems;
     internal readonly List<int> ProductionItems = new();
+    /// <summary>Price paid for each queued unit, alongside <see cref="ProductionQueue"/>: given back as is on cancel or a failed delivery.</summary>
+    public IReadOnlyList<Content.Cost> ProductionPaid => ProductionPaidItems;
+    internal readonly List<Content.Cost> ProductionPaidItems = new();
     public Fix ProductionProgress { get; internal set; }
     public FixVec2? RallyPoint { get; internal set; }
     /// <summary>Technologies and launches queued in this building (indexes in GameContent.Techs).</summary>

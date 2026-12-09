@@ -37,6 +37,7 @@ public sealed partial class Simulation
         foreach (var e in _entities)
         {
             HashEntity(ref h, e);
+            HashProductionPaid(ref h, e);
             if (!theatres) continue;
             h.Add(e.Theatre); h.Add(e.ShieldUntilTick);
             foreach (var c in e.ResearchPaid) { h.Add(c.Compute); h.Add(c.AdvancedMaterials); h.Add(c.OrbitalMass); h.Add(c.Helium3); }
@@ -49,6 +50,23 @@ public sealed partial class Simulation
             foreach (var d in _debris) { h.Add(d.Id); h.Add(d.Theatre); h.Add(d.Position); h.Add(d.Mass); h.Add(d.BornTick); h.Add(d.ExpiresTick); }
         }
         return h.Value;
+    }
+
+    /// <summary>
+    /// Only the prices that differ from the unit's list price go in (a discount, lot 6p of plan-technique-age3.md): a match
+    /// without a unit cost modifier keeps the hash it had before the prices paid were kept.
+    /// </summary>
+    private void HashProductionPaid(ref StateHasher h, Entity e)
+    {
+        var paid = e.ProductionPaid;
+        for (int i = 0; i < paid.Count; i++)
+        {
+            var list = i < e.ProductionQueue.Count ? Content.Units[e.ProductionQueue[i]].Cost : Kardashev.Sim.Content.Cost.None;
+            if (paid[i] == list) continue;
+            var c = paid[i];
+            h.Add(i); h.Add(c.Food); h.Add(c.Materials); h.Add(c.Credits); h.Add(c.Compute);
+            h.Add(c.AdvancedMaterials); h.Add(c.OrbitalMass); h.Add(c.Helium3); h.Add(c.Flux);
+        }
     }
 
     /// <param name="ageCap">

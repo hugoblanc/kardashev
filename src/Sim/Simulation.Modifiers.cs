@@ -13,13 +13,40 @@ public sealed partial class Simulation
         {
             System.Array.Clear(p.ModifierTotals);
             System.Array.Clear(p.BuildingTotals);
+            System.Array.Clear(p.UnitTotals);
+            System.Array.Clear(p.BuildingDamageTotals);
             AddNationModifiers(p);
             AddTechModifiers(p);
             AddDecreeModifiers(p);
             AddGeniusModifiers(p);
             for (int t = 0; t < ClimateTier; t++) AddModifiers(p, Content.ClimateTiers[t].Modifiers, 0);
             AddCohesionBonus(p);
+            AddCohesionFromBuildings(p);
+            ApplyNewHealthUpgrades(p);
         }
+    }
+
+    /// <summary>
+    /// <see cref="Stat.CohesionPerBuildings"/>: points per step of complete buildings of its type (Orbites inclinées : +1
+    /// per 5 Segments), capped. Counted only for a player who has the modifier, so a match without it walks no entity.
+    /// </summary>
+    private void AddCohesionFromBuildings(PlayerState p)
+    {
+        int points = 0;
+        for (int d = 0; d < Content.Buildings.Count; d++)
+        {
+            int perStep = p.BuildingModifier(d, Stat.CohesionPerBuildings);
+            if (perStep != 0) points += perStep * (CompletedBuildings(p.Index, d) / Content.Rules.CohesionBuildingsPerStep);
+        }
+        p.ModifierTotals[(int)Stat.CohesionTarget] += System.Math.Min(points, Content.Rules.CohesionFromBuildingsMax);
+    }
+
+    private int CompletedBuildings(int player, int defIndex)
+    {
+        int n = 0;
+        foreach (var e in _entities)
+            if (e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.IsComplete && e.DefIndex == defIndex) n++;
+        return n;
     }
 
     private void AddNationModifiers(PlayerState p)
@@ -66,8 +93,10 @@ public sealed partial class Simulation
         foreach (var m in modifiers)
         {
             int value = m.Value + Drift(m, minutes);
-            if (m.Building == null) p.ModifierTotals[(int)m.Stat] += value;
-            else p.BuildingTotals[Content.Buildings.IndexOf(m.Building) * PlayerState.StatCount + (int)m.Stat] += value;
+            if (m.Against is { } armor) p.BuildingDamageTotals[PlayerState.DamageSlot(Content.Buildings.IndexOf(m.Building!), armor)] += value;
+            else if (m.Building != null) p.BuildingTotals[Content.Buildings.IndexOf(m.Building) * PlayerState.StatCount + (int)m.Stat] += value;
+            else if (m.Unit != null) p.UnitTotals[Content.Units.IndexOf(m.Unit) * PlayerState.StatCount + (int)m.Stat] += value;
+            else p.ModifierTotals[(int)m.Stat] += value;
         }
     }
 
@@ -79,8 +108,74 @@ public sealed partial class Simulation
 
     // Effective costs (what the player really pays) ----------------------------------------------
 
-    public Cost BuildingCost(int player, BuildingDef def) =>
-        def.Source == EnergySource.Renewable ? _players[player].Scale(Stat.RenewableCost, def.Cost) : def.Cost;
+    // Every price paid, shown or planned goes through these two (plan-technique-age3.md, lot 6p): the client and the bots
+    // read the same number the simulation takes, and a cancelled unit gives back what was paid (Entity.ProductionPaid).
+
+    /// <summary>Price of a building for this player: renewable discount, then the building cost modifiers, global and of its key.</summary>
+    public Cost BuildingCost(int player, BuildingDef def)
+    {
+        var p = _players[player];
+        var cost = def.Source == EnergySource.Renewable ? p.Scale(Stat.RenewableCost, def.Cost) : def.Cost;
+        return cost.Percent(System.Math.Max(0, 100 + p.Modifier(Stat.BuildingCost) + p.BuildingModifier(def.Index, Stat.BuildingCost)));
+    }
+
+    /// <summary>Price of a unit for this player: the unit cost modifiers, global and of its key.</summary>
+    public Cost UnitCost(int player, UnitDef def)
+    {
+        var p = _players[player];
+        return def.Cost.Percent(System.Math.Max(0, 100 + p.Modifier(Stat.UnitCost) + p.UnitModifier(def.Index, Stat.UnitCost)));
+    }
+
+    /// <summary>
+    /// Hit points of a unit of this type trained now by this player (<see cref="Stat.UnitHealth"/>). The units already out
+    /// follow a researched upgrade (<see cref="ApplyNewHealthUpgrades"/>); a medic heals up to this value, never down to it.
+    /// </summary>
+    public int UnitMaxHp(int player, UnitDef def)
+    {
+        if (player < 0) return def.Hp;
+        var p = _players[player];
+        return System.Math.Max(1, def.Hp * System.Math.Max(0, 100 + p.Modifier(Stat.UnitHealth) + p.UnitModifier(def.Index, Stat.UnitHealth)) / 100);
+    }
+
+    /// <summary>
+    /// Like Age of Empires, a hit point upgrade (<see cref="Stat.UnitHealth"/>) also reaches the units already out. Applied
+    /// on the step after the research ends, once the totals hold it: a unit trained on the same tick is raised with the
+    /// others. Each moves by the difference between its type's full hit points with and without the technology.
+    /// </summary>
+    private void ApplyNewHealthUpgrades(PlayerState p)
+    {
+        for (int t = 0; t < Content.Techs.Count; t++)
+        {
+            if (!p.HasTech(t) || p.TechTicks[t] != Tick - 1) continue;
+            foreach (var m in Content.Techs[t].Modifiers)
+                if (m.Stat == Stat.UnitHealth && m.Value != 0) RaiseHealth(p, m);
+        }
+    }
+
+    private void RaiseHealth(PlayerState p, Modifier m)
+    {
+        foreach (var e in _entities)
+        {
+            if (!e.Alive || e.Owner != p.Index || e.Kind != EntityKind.Unit || m.Unit != null && UnitDef(e).Key != m.Unit) continue;
+            var def = UnitDef(e);
+            int percent = 100 + p.Modifier(Stat.UnitHealth) + p.UnitModifier(def.Index, Stat.UnitHealth);
+            int before = System.Math.Max(1, def.Hp * System.Math.Max(0, percent - m.Value) / 100);
+            int after = UnitMaxHp(p.Index, def);
+            e.Hp = System.Math.Clamp(e.Hp + after - before, 1, System.Math.Max(after, e.Hp));
+        }
+    }
+
+    /// <summary>Full hit points of an entity: a unit's follow its owner's <see cref="Stat.UnitHealth"/>, a building's are its own.</summary>
+    public int MaxHp(Entity e) => e.Kind switch
+    {
+        EntityKind.Unit => System.Math.Max(e.Hp, UnitMaxHp(e.Owner, UnitDef(e))),
+        EntityKind.Building => BuildingDef(e).Hp,
+        _ => System.Math.Max(1, e.Hp),
+    };
+
+    /// <summary>Range of a building's defense for its owner (<see cref="Stat.BuildingRange"/>).</summary>
+    public Fix BuildingRange(int player, BuildingDef def) =>
+        player < 0 ? def.Range : def.Range * System.Math.Max(0, 100 + _players[player].BuildingModifier(def.Index, Stat.BuildingRange)) / 100;
 
     public Cost TechCost(int player, TechDef tech) =>
         tech.IsLaunch ? _players[player].Scale(Stat.LaunchCost, tech.Cost) : tech.Cost;

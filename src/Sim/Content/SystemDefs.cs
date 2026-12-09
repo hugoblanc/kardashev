@@ -50,14 +50,33 @@ public enum Stat : byte
     BuildingInput,
     /// <summary>Flux made by every building of the player that makes it (<see cref="BuildingDef.FluxPerMinute"/>): the Segment upgrades and the Light curtain's shade (age 3).</summary>
     FluxYield,
+    /// <summary>Price of the units; scoped to a unit (<see cref="Modifier.Unit"/>) or all of them (lot 6p).</summary>
+    UnitCost,
+    /// <summary>Price of the buildings, on top of <see cref="RenewableCost"/>; scoped to a building or all of them.</summary>
+    BuildingCost,
+    /// <summary>Hit points of the units trained from now on; scoped to a unit or all of them.</summary>
+    UnitHealth,
+    /// <summary>Scoped to a building: range of its defense (the Lance-faisceau's Optique adaptative).</summary>
+    BuildingRange,
+    /// <summary>Scoped to a building, against one armour class (<see cref="Modifier.Against"/>): damage of its defense.</summary>
+    BuildingDamage,
+    /// <summary>Helium-3 the player's gatherers take out of the deposits, not what they bring back (Quotas d'écopage).</summary>
+    Helium3Depletion,
+    /// <summary>
+    /// Scoped to a building: points added to the cohesion target per <see cref="SystemRules.CohesionBuildingsPerStep"/>
+    /// complete buildings of that type, at most <see cref="SystemRules.CohesionFromBuildingsMax"/> (flat, not a percentage).
+    /// </summary>
+    CohesionPerBuildings,
 }
 
 /// <summary>
 /// Adds <see cref="Value"/> to a stat. With <see cref="PerMinute"/> the value drifts by that amount
 /// each minute since the source became active, capped at <see cref="Cap"/> (soil depletion, social strain).
-/// With <see cref="Building"/> (a building key) it only applies to the buildings of that type.
+/// With <see cref="Building"/> (a building key) it only applies to the buildings of that type, with <see cref="Unit"/>
+/// (a unit key) to the units of that type; <see cref="Against"/> is the armour class a <see cref="Stat.BuildingDamage"/> targets.
 /// </summary>
-public readonly record struct Modifier(Stat Stat, int Value, int PerMinute = 0, int Cap = 0, string? Building = null);
+public readonly record struct Modifier(Stat Stat, int Value, int PerMinute = 0, int Cap = 0, string? Building = null,
+    string? Unit = null, ArmorClass? Against = null);
 
 public enum EthicsTag : byte { Neutral, Virtuous, Predatory }
 
@@ -175,6 +194,10 @@ public sealed class SystemRules
     /// </summary>
     public int CohesionDefensePercent { get; init; } = 25;
     public int HomeRadiusTiles { get; init; } = 24;
+    /// <summary>Complete buildings per step of <see cref="Stat.CohesionPerBuildings"/> (Orbites inclinées : +1 per 5 Segments).</summary>
+    public int CohesionBuildingsPerStep { get; init; } = 5;
+    /// <summary>Cap of the cohesion points that <see cref="Stat.CohesionPerBuildings"/> gives a player (+4 at most).</summary>
+    public int CohesionFromBuildingsMax { get; init; } = 4;
     /// <summary>Under this cohesion, production, research and gathering slow down by CohesionMalusPercent.</summary>
     public int CohesionMalusBelow { get; init; } = 40;
     public int CohesionMalusPercent { get; init; } = 10;

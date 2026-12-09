@@ -39,7 +39,7 @@ public sealed partial class WorldOverlay : Control
             if (!e.Alive || e.Kind == EntityKind.ResourceNode) continue;
             if (!_world.Visuals.TryGetValue(e.Id, out var v) || !v.Root.Visible || !_world.Fog.InSight(e)) continue;
             bool isSel = selected.Contains(e.Id);
-            int maxHp = e.Kind == EntityKind.Unit ? _sim.UnitDef(e).Hp : _sim.BuildingDef(e).Hp;
+            int maxHp = _sim.MaxHp(e);
             bool building = e.Kind == EntityKind.Building;
             bool site = building && !e.IsComplete;
             if (!isSel && e.Hp >= maxHp && !site) continue;

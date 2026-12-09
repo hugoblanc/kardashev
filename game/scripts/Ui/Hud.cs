@@ -352,7 +352,7 @@ public sealed partial class Hud : Control
 
     private (string Name, string Key, int MaxHp) Describe(Entity e) => e.Kind switch
     {
-        EntityKind.Unit => (_sim.UnitDef(e).Name, _sim.UnitDef(e).Key, _sim.UnitDef(e).Hp),
+        EntityKind.Unit => (_sim.UnitDef(e).Name, _sim.UnitDef(e).Key, _sim.MaxHp(e)),
         EntityKind.Building => (_sim.BuildingDef(e).Name, _sim.BuildingDef(e).Key, _sim.BuildingDef(e).Hp),
         _ => (_sim.NodeDef(e).Name, _sim.NodeDef(e).Key, 1),
     };
@@ -672,10 +672,10 @@ public sealed partial class Hud : Control
             {
                 var u = _sim.Content.Units[key];
                 if (!CommandGrid.SlotOf.TryGetValue(u.Key, out int slot) || grid[slot] != null || !_sim.HasDeliveryMap(u)) continue;
-                grid[slot] = new CommandButton(_icons.Get(u.Key, _player), "", slot, ShortCost(u.Cost), TrainTooltip(u, slot), shift => TrainFrom(buildings, u.Index, shift ? 5 : 1))
+                grid[slot] = new CommandButton(_icons.Get(u.Key, _player), "", slot, ShortCost(_sim.UnitCost(_player, u)), TrainTooltip(u, slot), shift => TrainFrom(buildings, u.Index, shift ? 5 : 1))
                 {
                     Blocker = () => !buildings.Any(b => b.IsComplete) ? "Bâtiment en construction" : buildings.All(b => b.ProductionQueue.Count >= Simulation.MaxQueue) ? "File pleine"
-                        : _sim.DeliveryBlocker(_player, u) ?? (!me.CanAfford(u.Cost) ? "Ressources insuffisantes" : null),
+                        : _sim.DeliveryBlocker(_player, u) ?? (!me.CanAfford(_sim.UnitCost(_player, u)) ? "Ressources insuffisantes" : null),
                     Badge = () => buildings.Sum(b => b.ProductionQueue.Count(q => q == u.Index)) is > 0 and var n ? n.ToString() : "",
                     TooltipSource = u.Delivers != Delivery.None ? () => DeliveryTooltip(u, slot) : null,
                 };
@@ -767,8 +767,8 @@ public sealed partial class Hud : Control
         if (u.Delivers != Delivery.None) return DeliveryTooltip(u, slot);
         var sb = new StringBuilder();
         sb.Append(u.Name).Append(" (").Append(CommandGrid.Label(slot)).Append(", Maj : 5 d'un coup)\n");
-        sb.Append("Coût : ").Append(Texts.CostText(u.Cost)).Append('\n');
-        sb.Append($"Points de vie {u.Hp}   Dégâts {u.Damage}   Population {u.Pop}\n");
+        sb.Append("Coût : ").Append(Texts.CostText(_sim.UnitCost(_player, u))).Append('\n');
+        sb.Append($"Points de vie {_sim.UnitMaxHp(_player, u)}   Dégâts {u.Damage}   Population {u.Pop}\n");
         if (u.EnergyUpkeep > 0) sb.Append($"Consomme {u.EnergyUpkeep} MW\n");
         foreach (var line in Matchups.Lines(_sim.Content, u)) sb.Append(line).Append('\n');
         if (Texts.Blurb.TryGetValue(u.Key, out var blurb)) sb.Append(blurb);

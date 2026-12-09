@@ -183,9 +183,9 @@ public sealed partial class Simulation
     /// A Station module or a Return shuttle becomes a Dock in the player's orbital start zone; a Return capsule becomes a
     /// Centre de gouvernement site with workers on the player's Earth start; a Swarm seed becomes a Forge with its
     /// Construction swarms and a stock in the system (<see cref="Deliveries"/>). No room to land (or the player already back
-    /// there, which the blocker forbids): the price is given back.
+    /// there, which the blocker forbids): the price paid is given back.
     /// </summary>
-    private void Deliver(Entity from, PlayerState p, UnitDef unit)
+    private void Deliver(Entity from, PlayerState p, UnitDef unit, Cost paid)
     {
         int target = DeliveryTheatre(unit);
         Entity? anchor = null;
@@ -194,7 +194,7 @@ public sealed partial class Simulation
             anchor = form == Arrival.GroundSite ? LandCapsule(p) : LandAnchor(p, _theatres[target]);
         if (anchor == null)
         {
-            p.Refund(unit.Cost);
+            p.Refund(paid);
             Emit(SimEventType.DeliveryFailed, from, p.Index, unit.Index);
             return;
         }

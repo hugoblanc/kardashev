@@ -107,7 +107,7 @@ internal sealed class ArmyModule
             }
             if (pick == null) continue;
             var unit = c.Sim.Content.Units[pick];
-            if (!c.CanAfford(unit.Cost) || !c.PopRoom(unit.Pop + QueuedPop(c))) continue;
+            if (!c.CanAfford(c.Price(unit)) || !c.PopRoom(unit.Pop + QueuedPop(c))) continue;
             c.Issue(Command.Train(c.Player, b.Id, unit.Index));
             if (pick == GameContent.MedicKey) medics++;
             int ti = CombatModel.TypeIndex(pick);
