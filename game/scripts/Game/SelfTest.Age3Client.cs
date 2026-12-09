@@ -32,24 +32,36 @@ public sealed partial class SelfTest
               && Ui.Guide.BriefingScreen.WinLine(_match.Options).Contains("Grand Faisceau") && !Ui.Guide.BriefingScreen.WinLine(_match.Options).Contains("vous ouvre"),
               "âge 3 : bulle de l'âge maximal, statut du gouvernement et briefing parlent du Grand Faisceau, pas du Pétale à venir");
 
-        // On the Earth: the Earth's stocks first, the later ones after, Flux and the Sun's share last; the guide leads to the system.
+        // On the Earth: only the stocks spent there, then the state of the civilisation, the others behind one box (lot E3).
         var items = Hud.TopBarItems().ToList();
-        Check(items.Take(4).SequenceEqual(["Nourriture", "Matériaux", "Crédits", "Population"]) && items.Contains("Énergie")
-              && items.TakeLast(2).SequenceEqual(["Flux", "Soleil capté"]) && items.Count == 14,
-              $"Terre, âge 3 : barre du haut de la Terre, Flux et Soleil capté en dernier ({string.Join(", ", items)})");
+        Check(items.Take(4).SequenceEqual(["Nourriture", "Matériaux", "Crédits", "Mat. avancés"]) && items.Contains("Énergie") && items.Contains("Population")
+              && items.TakeLast(3).SequenceEqual(["Kardashev", "Soleil capté", "Autres stocks (4)"]) && items.Count == 11
+              && Hud.OthersBox.Name == "Autres stocks (4)" && new[] { "Calcul", "Masse orbitale", "Hélium-3", "Flux" }.All(Hud.OthersBox.Tip.Contains),
+              $"Terre, âge 3 : les quatre stocks de la Terre, les quatre autres derrière « Autres stocks » ({string.Join(", ", items)} ; {Hud.OthersBox})");
         Check(Hud.GuideShown is { Map: var m, Action: Ui.GuideAction.Build, Key: GameContent.SwarmSegmentKey } && m == solar,
               $"Terre, âge 3 : le guide mène au premier Segment, dans le système ({Hud.GuideShown?.Text})");
         LayoutCheck("âge 3, Terre");
         Save(Shot("age3-client-terre"));
+
+        // The orbit: what its ships and buildings cost, in the same places; the Earth's stocks behind "Autres stocks".
+        Click(tabs.TabButton(orbit).GetGlobalRect().GetCenter());
+        await Until(() => views.Current == orbit, 20, "onglet de l'orbite");
+        await Settled();
+        items = Hud.TopBarItems().ToList();
+        Check(items.Take(4).SequenceEqual(["Mat. avancés", "Masse orbitale", "Hélium-3", "Calcul"]) && items.Count == 11 && items[4] == "Population"
+              && Hud.OthersBox.Name == "Autres stocks (4)" && new[] { "Nourriture", "Matériaux", "Crédits", "Flux" }.All(Hud.OthersBox.Tip.Contains),
+              $"orbite : ses quatre stocks en tête, ceux de la Terre et le Flux derrière « Autres stocks » ({string.Join(", ", items)})");
+        LayoutCheck("âge 3, orbite");
+        Save(Shot("e3-barre-orbite"));
 
         // The system: its stocks first, then the Sun's share; only what serves there, the energy box shows the Earth's grid.
         Click(tabs.TabButton(solar).GetGlobalRect().GetCenter());
         await Until(() => views.Current == solar, 20, "onglet du système");
         await Settled();
         items = Hud.TopBarItems().ToList();
-        Check(items.Take(4).SequenceEqual(["Flux", "Mat. avancés", "Hélium-3", "Calcul"]) && items.Count == 10
+        Check(items.Take(4).SequenceEqual(["Flux", "Mat. avancés", "Hélium-3", "Calcul"]) && items.Count == 11
               && new[] { "Population", "Soleil capté", "Cohésion", "Kardashev", "Énergie" }.All(items.Contains)
-              && !new[] { "Nourriture", "Matériaux", "Crédits", "Masse orbitale" }.Any(items.Contains),
+              && !new[] { "Nourriture", "Matériaux", "Crédits", "Masse orbitale" }.Any(items.Contains) && items[^1] == "Autres stocks (4)",
               $"système : Flux, Matériaux avancés, Hélium-3 et Calcul en tête, rien des stocks de la Terre ({string.Join(", ", items)})");
         float barHeight = Hud.LayoutBoxes().First(b => b.Name == "barre du haut").Box.Size.Y;
         Check(barHeight < 86, $"système : barre du haut sur trois rangées ({barHeight} px)");

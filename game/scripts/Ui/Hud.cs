@@ -288,15 +288,17 @@ public sealed partial class Hud : Control
             // The hovered box keeps its text: Godot closes a tooltip whose text changes under the mouse.
             var hovered = GetViewport().GuiGetHoveredControl();
             var tips = new ResourceTips(_sim, _player, _rates);
-            SetTip(_foodBox, hovered, tips.Food);
-            SetTip(_materialsBox, hovered, tips.Materials);
-            SetTip(_creditsBox, hovered, tips.Credits);
+            SetTip(_foodBox, hovered, () => ShortageTip(ResourceKind.Food, tips.Food()));
+            SetTip(_materialsBox, hovered, () => ShortageTip(ResourceKind.Materials, tips.Materials()));
+            SetTip(_creditsBox, hovered, () => ShortageTip(ResourceKind.Credits, tips.Credits()));
             SetTip(_popBox, hovered, MapTip(tips.Population, false));
             SetTip(_energyBox, hovered, MapTip(tips.Energy, true));
             SetTip(_cohesionBox, hovered, CohesionTip);
             SetTip(_kardashevBox, hovered, KardashevTip);
             // The live Flux balance (lot 6a) once the match has the system; before, the static text of where it comes from.
-            if (SystemsInfo.HasSolarSystem(_sim)) SetTip(_laterStocks[ResourceKind.Flux].Box, hovered, tips.Flux);
+            if (SystemsInfo.HasSolarSystem(_sim)) SetTip(_laterStocks[ResourceKind.Flux].Box, hovered, () => ShortageTip(ResourceKind.Flux, tips.Flux()));
+            foreach (var kind in LaterKinds)
+                if (kind != ResourceKind.Flux || !SystemsInfo.HasSolarSystem(_sim)) SetTip(_laterStocks[kind].Box, hovered, () => ShortageTip(kind, LaterTip(kind, SystemsInfo.HasSolarSystem(_sim))));
         }
         FadeMessages(delta);
     }
@@ -800,6 +802,7 @@ public sealed partial class Hud : Control
 
     public void HandleEvents(List<SimEvent> events)
     {
+        _shortages.Read(events);
         foreach (var ev in events)
         {
             switch (ev.Type)

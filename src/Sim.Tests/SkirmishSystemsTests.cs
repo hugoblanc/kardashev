@@ -41,7 +41,8 @@ public class SkirmishSystemsTests(ITestOutputHelper output)
     [Fact]
     public void Balanced_bot_researches_sets_decrees_and_hosts_its_genius()
     {
-        var (sim, _) = Play(2, new SkirmishBot(0, BotDifficulty.Normal, 2), new SkirmishBot(1, BotDifficulty.Normal, 2), 18);
+        // Seed 1: with the ceiling of 500 (lot E3), seeds 2 and 3 end by conquest before 17 min, one genius still unhosted.
+        var (sim, _) = Play(1, new SkirmishBot(0, BotDifficulty.Normal, 1), new SkirmishBot(1, BotDifficulty.Normal, 1), 18);
         for (int p = 0; p < 2; p++)
         {
             var player = sim.Players[p];

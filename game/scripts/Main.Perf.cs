@@ -9,6 +9,8 @@ namespace Kardashev.Client;
 /// The screen caps the frame rate (120 Hz here, even without vsync), so the frame time says little under the cap:
 /// the CPU time of the visual update and of the render, the draw calls and the triangles are the figures to compare.
 /// Sampling starts once the match has played --perf-from seconds of game (default 30): the armies are out.
+/// With --theatre test --perf-units N, two armies of N units are raised on the Earth then and sent at each other
+/// (lot E3: the client with armies at the population ceiling).
 /// </summary>
 public sealed partial class Main
 {
@@ -32,6 +34,7 @@ public sealed partial class Main
         if (_perfElapsed < 0)
         {
             if (_match.Sim.Tick < _perfFrom * Sim.Simulation.TicksPerSecond) return;
+            if (_args.TryGetValue("perf-units", out var units)) RaisePerfArmies(int.Parse(units, System.Globalization.CultureInfo.InvariantCulture));
             _perfElapsed = 0;
             return;
         }
@@ -55,5 +58,31 @@ public sealed partial class Main
         GD.Print($"PERF rendu CPU : {Stat(_perfCpu)} ; rendu GPU : {Stat(_perfGpu)} (0 si le pilote ne le mesure pas)");
         GD.Print($"PERF appels de dessin : moyenne {_perfDraws.Average():F0}, max {_perfDraws.Max()} ; triangles : moyenne {_perfPrims.Average() / 1000:F0} k");
         GetTree().Quit();
+    }
+
+    private void RaisePerfArmies(int count)
+    {
+        var sim = _match!.Sim;
+        if (!sim.IsSandbox) { GD.PushWarning("--perf-units demande --theatre test"); return; }
+        string[] mix = ["infantry", "infantry", "tank", "drone", "drone", "artillery"];
+        var map = sim.Theatres[Sim.Simulation.Ground].Map;
+        var armies = new List<int>[] { new(), new() };
+        for (int side = 0; side < 2; side++)
+            for (int x = 0, placed = 0; placed < count && x < map.Width / 2 - 4; x++)
+                for (int y = 4; placed < count && y < map.Height - 4; y++)
+                {
+                    int tx = side == 0 ? map.Width / 2 - 4 - x : map.Width / 2 + 4 + x;
+                    if (!map.IsWalkable(tx, y)) continue;
+                    armies[side].Add(sim.SandboxSpawnUnit(mix[placed % mix.Length], side, Sim.Math.FixVec2.TileCenter(tx, y)).Id);
+                    placed++;
+                }
+        int middle = map.Width / 2;
+        _match.Driver.Submit(Sim.Commands.Command.AttackMove(0, armies[0].ToArray(), Sim.Math.FixVec2.TileCenter(middle + 20, map.Height / 2)));
+        _match.Driver.Submit(Sim.Commands.Command.AttackMove(1, armies[1].ToArray(), Sim.Math.FixVec2.TileCenter(middle - 20, map.Height / 2)));
+        var centre = SimBridge.ToWorld(Sim.Math.FixVec2.TileCenter(middle, map.Height / 2));
+        _match.SwitchTheatre(Sim.Simulation.Ground, centre);
+        _match.Camera.SetZoom(40);
+        _match.Camera.LookAtPoint(centre);
+        GD.Print($"PERF armées : {armies[0].Count} + {armies[1].Count} unités sur la Terre");
     }
 }

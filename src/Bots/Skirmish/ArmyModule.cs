@@ -73,6 +73,7 @@ internal sealed class ArmyModule
             else if (d.Armor == ArmorClass.Infantry) soldiers++;
         }
         if (armyPop >= c.Profile.MaxArmyPop) return;
+        if (armyPop >= c.Profile.SteadyArmyPop && armyPop >= ArmyPop(c, c.TargetArmy)) return;
         // No enemy left on the Earth while one holds the orbit: a guard against a Return capsule is enough,
         // and the credits go to the fleet that must end the match up there.
         if (c.EnemyHq == null && OrbitModule.InPlay(c.Sim) && armyPop >= EarthGuardPop) return;
@@ -121,6 +122,13 @@ internal sealed class ArmyModule
         foreach (var b in c.Buildings)
             foreach (int q in b.ProductionQueue) if (q == index) n++;
         return n;
+    }
+
+    private static int ArmyPop(BotContext c, System.Collections.Generic.List<Entity> army)
+    {
+        int pop = 0;
+        foreach (var u in army) pop += c.Sim.UnitDef(u).Pop;
+        return pop;
     }
 
     private static int QueuedPop(BotContext c)

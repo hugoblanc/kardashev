@@ -17,7 +17,7 @@ public sealed partial class Simulation
     /// that. Beyond, a hostile peer flooding orders (each one a path search on every machine) is cut
     /// here, the same way everywhere.
     /// </summary>
-    public const int CommandBudgetPerTick = 300;
+    public const int CommandBudgetPerTick = 1000;
     private int[] _commandBudget = [];
 
     private void ApplyCommands(System.Collections.Generic.IReadOnlyList<Command> commands)

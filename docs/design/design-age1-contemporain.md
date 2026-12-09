@@ -42,7 +42,7 @@ Ressources de départ : 300 Nourriture, 300 Matériaux, 200 Crédits, 20 MW four
 | Bâtiment | Rôle | Coût indicatif | Énergie | Produit / effet |
 | --- | --- | --- | --- | --- |
 | **Centre de gouvernement** | QG, point de dépôt, perte = défaite | (départ) / 400 Mat + 300 Cr pour un second | +20 MW | Ouvriers, recherche des réformes sociales |
-| **Quartier résidentiel** | Population | 80 Mat | -2 MW | +10 de population max (plafond MVP : 120) |
+| **Quartier résidentiel** | Population | 80 Mat | -2 MW | +10 de population max (plafond : 500 par carte, décision 80) |
 | **Ferme** | Nourriture | 60 Mat | -1 MW | Champ de 4 Ouvriers, mode intensif ou agroécologique (bascule en 30 s) |
 | **Mine** | Point de dépôt Matériaux | 100 Mat | -3 MW | +15% de vitesse de collecte autour |
 | **Centrale thermique** | Énergie fossile | 150 Mat | +40 MW | Consomme un gisement de charbon ou de gaz, émet beaucoup |

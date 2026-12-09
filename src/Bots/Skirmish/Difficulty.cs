@@ -41,6 +41,13 @@ public sealed record DifficultyProfile
     public required bool RecallToDefend { get; init; }
     /// <summary>Army population the bot stops producing at (beginner levels keep a small army).</summary>
     public int MaxArmyPop { get; init; } = 1000;
+    /// <summary>
+    /// Army population on the Earth the bot stops at unless the enemy's army there is bigger: what the old ceiling of 120
+    /// left it beside its workers. Beyond, the credits go to the genius, the launches, the Nanofabriques and the fleet
+    /// (lot E3: with a ceiling of 500, the bots raised Earth armies of 180, hosted their genius less and no longer played
+    /// the orbit). An arms race still goes up to the ceiling.
+    /// </summary>
+    public int SteadyArmyPop { get; init; } = 90;
     /// <summary>Population sent by the first attack, plus one per minute after it; the rest stays home (0 = the whole army).</summary>
     public int MaxWavePop { get; init; }
     /// <summary>Minimum time between two attack launches.</summary>
