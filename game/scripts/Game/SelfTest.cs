@@ -55,6 +55,16 @@ public sealed partial class SelfTest : Node
         if (_match.Options.Theatre != null) { await Theatres(); Finish(); return; }
         // The real pointer must not drift the camera under the checks; EdgeScrolling() turns it back on for its own.
         _match.Camera.EdgeScroll = false;
+        if (Wants(Age1)) await Age1Checks();
+        await Theatres();
+        Section(null);
+        if (!_saved) Save(_screenshot);
+        Finish();
+    }
+
+    private async Task Age1Checks()
+    {
+        Section(Age1);
         var workers = Own(e => e.Kind == EntityKind.Unit).ToList();
         var hq = Own(e => e.Kind == EntityKind.Building).First();
 
@@ -99,20 +109,19 @@ public sealed partial class SelfTest : Node
         await Frames(40);
         LayoutCheck("en partie");
         Save(_screenshot);
+        _saved = true;
 
         await QuickSaveRoundTrip();
         await SwitchToScenario("spatial");
         await RememberedRuins();
         await PlanetaryRace();
         await AudioChecks();
-        await Theatres();
-        Finish();
     }
 
     private void Finish()
     {
         GD.Print($"entrées réelles ignorées : {_isolation.Report()}");
-        string report = $"AUTOTEST {_checks - _failures.Count}/{_checks} OK" + (_failures.Count > 0 ? "\nÉCHECS :\n - " + string.Join("\n - ", _failures) : "");
+        string report = $"AUTOTEST {_checks - _failures.Count}/{_checks} OK{PartialNote}" + (_failures.Count > 0 ? "\nÉCHECS :\n - " + string.Join("\n - ", _failures) : "");
         GD.Print(report);
         GetTree().Quit(_failures.Count == 0 ? 0 : 1);
     }
