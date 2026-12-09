@@ -86,6 +86,8 @@ internal static class SeriesMode
         if (results.Any(r => r.MapNames.Length > 1))
         {
             Console.WriteLine();
+            PrintAges(levels, results);
+            Console.WriteLine();
             PrintMaps(pairings, games, results);
         }
         if (SystemReport.HasSystem(results))
@@ -201,6 +203,29 @@ internal static class SeriesMode
             string When(List<int> v) => v.Count == 0 ? $"0/{ps.Count}" : $"{v.Count}/{ps.Count} {MatchRunner.Clock((int)v.Average())}";
             Console.WriteLine($"{level,-17} {ps.Average(x => x.p.Techs),5:0.0}  {ps.Average(x => x.p.DecreeChanges),10:0.0}       {When(genius),-28} {ps.Average(x => x.p.Launches),6:0.0}      " +
                               $"{When(project),-36} {ps.Sum(x => x.p.PlanetaryCancelled),5}    {planetaryWins,5}");
+        }
+    }
+
+    /// <summary>
+    /// How fast each level climbs the ages (Hugo's 2026-12-09 match: the Easy bot never reached space), and the Credits
+    /// it leaves unused on the way: joueurs qui l'atteignent / heure moyenne de chaque jalon.
+    /// </summary>
+    public static void PrintAges(IEnumerable<string> levels, List<MatchResult> results)
+    {
+        Console.WriteLine("== Jalons des âges par niveau (joueurs qui l'atteignent / heure moyenne ; Crédits : stock moyen à partir de 10 min)");
+        Console.WriteLine("niveau            projet planétaire   orbite ouverte      chantier du Pétale  système ouvert      Grand Faisceau      Crédits inutilisés");
+        foreach (var level in levels)
+        {
+            var ps = results.SelectMany(r => r.Players).Where(p => p.Bot == level).ToList();
+            if (ps.Count == 0) continue;
+            string When(Func<PlayerStats, int> f)
+            {
+                var v = ps.Select(f).Where(x => x >= 0).ToList();
+                return v.Count == 0 ? $"0/{ps.Count}" : $"{v.Count}/{ps.Count} {MatchRunner.Clock((int)v.Average()).Trim()}";
+            }
+            long from10 = Math.Max(1, ps.Sum(p => (long)p.SecondsFrom10));
+            Console.WriteLine($"{level,-17} {When(p => p.PlanetarySecond),-19} {When(p => p.OrbitSecond),-19} {When(p => p.PetalSecond),-19} " +
+                              $"{When(p => p.SystemSecond),-19} {When(p => p.BeamSecond),-19} {ps.Sum(p => p.IdleCreditsSum) / from10,8}");
         }
     }
 

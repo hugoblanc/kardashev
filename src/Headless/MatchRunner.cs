@@ -27,6 +27,8 @@ internal sealed class PlayerStats
     public int Techs, DecreeChanges, Launches;
     /// <summary>Second the genius arrived and the Planetary project first started (-1 = never).</summary>
     public int GeniusSecond = -1, PlanetarySecond = -1;
+    /// <summary>Second the orbit opened, the Petal site was laid, the solar system opened and a Grand Faisceau site was laid (-1 = never; a map open from the start counts as 0).</summary>
+    public int OrbitSecond = -1, PetalSecond = -1, SystemSecond = -1, BeamSecond = -1;
     /// <summary>Times the player's Planetary project was cancelled (spaceport destroyed).</summary>
     public int PlanetaryCancelled;
     /// <summary>Maps held (bit per theatre) at the end, or at the last second before the player was beaten.</summary>
@@ -272,6 +274,10 @@ internal static class MatchRunner
             case SimEventType.GeniusArrived: p.GeniusSecond = second; break;
             case SimEventType.PlanetaryProjectStarted: if (p.PlanetarySecond < 0) p.PlanetarySecond = second; break;
             case SimEventType.PlanetaryProjectCancelled: p.PlanetaryCancelled++; break;
+            case SimEventType.PetalStarted: if (p.PetalSecond < 0) p.PetalSecond = second; break;
+            case SimEventType.GreatBeamStarted: if (p.BeamSecond < 0) p.BeamSecond = second; break;
+            case SimEventType.TheatreOpened when ev.C == sim.TheatreIndex(GameContent.OrbitTheatre): if (p.OrbitSecond < 0) p.OrbitSecond = second; break;
+            case SimEventType.TheatreOpened when ev.C == sim.TheatreIndex(GameContent.SolarTheatre): if (p.SystemSecond < 0) p.SystemSecond = second; break;
         }
     }
 
