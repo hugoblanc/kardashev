@@ -57,7 +57,7 @@ internal sealed class PlayerStats
 
 internal sealed record MatchResult(ulong Seed, int WinningTeam, int Ticks, ulong Hash, PlayerStats[] Players,
                                    double AvgTickMs, double WorstTickMs, long SlowTicks, int PeakEntities, VictoryKind Victory,
-                                   string[] MapNames);
+                                   string[] MapNames, List<WonderSite> Wonders, int[] Teams);
 
 /// <summary>Runs one bot match to the end (or the time limit), collecting balance milestones.</summary>
 internal static class MatchRunner
@@ -134,10 +134,12 @@ internal static class MatchRunner
         long worst = 0, total = 0, slow = 0;
         long slowThreshold = Stopwatch.Frequency * 5 / 1000;
         int peakEntities = 0;
+        var wonders = new List<WonderSite>();
         while (!sim.IsOver && sim.Tick < maxTicks)
         {
             commands.Clear();
             foreach (var bot in bots) commands.AddRange(bot.Think(sim));
+            ForcedResearch.AddOrders(sim, commands);
             sw.Restart();
             sim.Step(commands);
             long el = sw.ElapsedTicks;
@@ -146,6 +148,9 @@ internal static class MatchRunner
             if (el > slowThreshold) slow++;
             peakEntities = Math.Max(peakEntities, sim.Entities.Count);
             Observe(sim, stats);
+            foreach (var ev in sim.Events)
+                if (ev.Type == SimEventType.GreatBeamStarted && ev.B >= 0 && ev.B < stats.Length)
+                    wonders.Add(new WonderSite(sim.Tick / Simulation.TicksPerSecond, ev.B, WonderReport.Snapshot(sim, stats)));
             if (perMinute != null && sim.Tick % (60 * Simulation.TicksPerSecond) == 0) perMinute(sim, bots);
         }
         for (int p = 0; p < bots.Length; p++)
@@ -160,7 +165,7 @@ internal static class MatchRunner
         double toMs = 1000.0 / Stopwatch.Frequency;
         return new MatchResult(seed, sim.WinningTeam, sim.Tick, sim.ComputeHash(), stats,
             total * toMs / Math.Max(1, sim.Tick), worst * toMs, slow, peakEntities, sim.Victory,
-            sim.Theatres.Select(t => t.Def.Name).ToArray());
+            sim.Theatres.Select(t => t.Def.Name).ToArray(), wonders, sim.Players.Select(p => p.Team).ToArray());
     }
 
     private static void Observe(Simulation sim, PlayerStats[] stats)

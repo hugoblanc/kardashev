@@ -19,6 +19,13 @@ internal sealed class SystemStats
     public int Food, Materials, Credits, Compute, AdvancedMaterials, OrbitalMass, Helium3, Flux;
     /// <summary>Anchors standing at the end, finished or not like for CheckVictory, by map (the HQ, the Dock, the Forge).</summary>
     public int[] Anchors = [];
+    /// <summary>Second the player finished its Light curtain (-1 = never).</summary>
+    public int CurtainSecond = -1;
+    /// <summary>Flux the shade of the others' Light curtain took from this player (what its makers would have made unshaded).</summary>
+    public double FluxShaded;
+    /// <summary>Flux this player made under a shade, and seconds it spent shaded while it made Flux.</summary>
+    public double FluxMadeShaded;
+    public int ShadedSeconds;
 }
 
 /// <summary>Reads the solar system of every player once a second, in matches with three maps; never touches the simulation.</summary>
@@ -30,6 +37,7 @@ internal static class SystemObserver
         var anchors = new int[stats.Length, maps];
         var segments = new int[stats.Length];
         var flux = new Fix[stats.Length];
+        var fluxPerMinute = new int[stats.Length];
         foreach (var e in sim.Entities)
         {
             if (!e.Alive || e.Kind != EntityKind.Building || e.Owner < 0 || e.Owner >= stats.Length) continue;
@@ -39,7 +47,11 @@ internal static class SystemObserver
             if (!e.IsComplete) continue;
             if (def.Key == GameContent.SwarmSegmentKey) segments[e.Owner]++;
             // The same rule as Simulation.UpdateBuildings: a building on strike makes nothing.
-            if (def.FluxPerMinute > 0 && !e.IsOnStrike(sim.Tick)) flux[e.Owner] += Simulation.FluxPerSecond(sim.Players[e.Owner], def);
+            if (def.FluxPerMinute > 0 && !e.IsOnStrike(sim.Tick))
+            {
+                flux[e.Owner] += Simulation.FluxPerSecond(sim.Players[e.Owner], def);
+                fluxPerMinute[e.Owner] += def.FluxPerMinute;
+            }
         }
         for (int p = 0; p < stats.Length; p++)
         {
@@ -50,6 +62,16 @@ internal static class SystemObserver
             s.PeakSegments = Math.Max(s.PeakSegments, segments[p]);
             if (s.FirstSegment < 0 && segments[p] > 0) s.FirstSegment = second;
             s.FluxMade += flux[p];
+            // The shade is a percentage of the base yield, added to the player's own (Simulation.ApplyLightShade).
+            int shade = -sim.LightShade(p);
+            if (shade > 0 && fluxPerMinute[p] > 0)
+            {
+                s.FluxShaded += fluxPerMinute[p] * shade / 6000.0;
+                s.FluxMadeShaded += flux[p].ToDoubleForDisplay();
+                s.ShadedSeconds++;
+            }
+            if (s.CurtainSecond < 0 && sim.Content.Techs.Contains(GameContent.LightCurtainKey) && player.HasTech(sim.Content.Techs.IndexOf(GameContent.LightCurtainKey)))
+                s.CurtainSecond = second;
             s.Food = player.Food.ToIntFloor();
             s.Materials = player.Materials.ToIntFloor();
             s.Credits = player.Credits.ToIntFloor();
@@ -119,6 +141,33 @@ internal static class SystemReport
             Console.WriteLine(Row([$"{a} vs {b}", .. cells], widths));
         }
     }
+
+    /// <summary>
+    /// The Light curtain's shade (design-age3-stellaire.md, section 4; decision 62): who raised a curtain and when, and
+    /// what its shade took from the others' Flux, against what they made. Allies are shaded too, as the rule stands.
+    /// </summary>
+    public static void PrintCurtain(List<MatchResult> results)
+    {
+        var all = results.SelectMany(r => r.Players.Select((p, i) => (r, p, i))).Where(x => x.p.System != null).ToList();
+        var curtains = all.Where(x => x.p.System!.CurtainSecond >= 0).ToList();
+        Console.WriteLine($"== Rideau de lumière : {curtains.Count} joueurs sur {all.Count} l'ont posé" +
+                          (curtains.Count == 0 ? "" : $", vers {MatchRunner.Clock((int)curtains.Average(x => x.p.System!.CurtainSecond)).Trim()} en moyenne ; " +
+                           $"Flux produit {curtains.Average(x => x.p.System!.FluxMade.ToIntFloor()):0} contre {Avg(all.Except(curtains), x => x.p.System!.FluxMade.ToIntFloor()):0} sans Rideau"));
+        var shaded = all.Where(x => x.p.System!.ShadedSeconds > 0).ToList();
+        if (shaded.Count == 0) { Console.WriteLine("   personne n'a été à l'ombre d'un Rideau"); return; }
+        double lost = shaded.Sum(x => x.p.System!.FluxShaded), made = shaded.Sum(x => x.p.System!.FluxMade.ToIntFloor());
+        var allies = shaded.Where(x => ShadedByAlly(x.r, x.i)).ToList();
+        Console.WriteLine($"   à l'ombre : {shaded.Count} joueurs, {MatchRunner.Clock((int)shaded.Average(x => x.p.System!.ShadedSeconds)).Trim()} en moyenne, " +
+                          $"Flux perdu {lost / shaded.Count:0} par joueur, soit {100 * lost / Math.Max(1, made + lost):0.0} % de ce qu'ils auraient produit ; " +
+                          $"Flux inutilisé à la fin chez eux {shaded.Average(x => x.p.System!.Flux):0}" +
+                          (allies.Count == 0 ? "" : $" ; dont {allies.Count} à l'ombre d'un allié (Flux perdu {allies.Average(x => x.p.System!.FluxShaded):0})"));
+    }
+
+    /// <summary>A teammate of this player raised a Light curtain (its shade falls on allies too, decision 62).</summary>
+    private static bool ShadedByAlly(MatchResult r, int player) =>
+        r.Players.Select((p, i) => (p, i)).Any(x => x.i != player && r.Teams[x.i] == r.Teams[player] && x.p.System is { CurtainSecond: >= 0 });
+
+    private static double Avg<T>(IEnumerable<T> items, Func<T, double> f) => items.Select(f).DefaultIfEmpty(0).Average();
 
     /// <summary>One line per player under PrintMatch, in matches with three maps.</summary>
     public static void PrintPlayer(PlayerStats p, string[] mapNames)

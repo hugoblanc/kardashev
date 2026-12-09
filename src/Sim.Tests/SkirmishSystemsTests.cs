@@ -76,65 +76,69 @@ public class SkirmishSystemsTests(ITestOutputHelper output)
         }
     }
 
-    [Fact]
-    public void Bots_buy_building_upgrades_within_their_prerequisites_and_rivals()
+    /// <summary>Upgrades, strikes and a new technology: nested so that xUnit runs them beside the matches above.</summary>
+    public class UpgradesAndStrikes(ITestOutputHelper output)
     {
-        var (sim, _) = Play(5, new SkirmishBot(0, BotDifficulty.Hard, 5), new SkirmishBot(1, BotDifficulty.Normal, 5, BotProfile.Predator), 20);
-        for (int p = 0; p < 2; p++)
+        [Fact]
+        public void Bots_buy_building_upgrades_within_their_prerequisites_and_rivals()
         {
-            var player = sim.Players[p];
-            int upgrades = 0;
-            foreach (var tech in sim.Content.Techs.All)
+            var (sim, _) = Play(5, new SkirmishBot(0, BotDifficulty.Hard, 5), new SkirmishBot(1, BotDifficulty.Normal, 5, BotProfile.Predator), 20);
+            for (int p = 0; p < 2; p++)
             {
-                if (!player.HasTech(tech.Index)) continue;
-                if (tech.IsUpgrade) upgrades++;
-                if (tech.Requires != null) Assert.True(sim.HasTech(p, tech.Requires), $"p{p}: {tech.Key} without {tech.Requires}");
-                if (tech.Excludes != null) Assert.False(sim.HasTech(p, tech.Excludes), $"p{p}: {tech.Key} with its rival {tech.Excludes}");
+                var player = sim.Players[p];
+                int upgrades = 0;
+                foreach (var tech in sim.Content.Techs.All)
+                {
+                    if (!player.HasTech(tech.Index)) continue;
+                    if (tech.IsUpgrade) upgrades++;
+                    if (tech.Requires != null) Assert.True(sim.HasTech(p, tech.Requires), $"p{p}: {tech.Key} without {tech.Requires}");
+                    if (tech.Excludes != null) Assert.False(sim.HasTech(p, tech.Excludes), $"p{p}: {tech.Key} with its rival {tech.Excludes}");
+                }
+                output.WriteLine($"p{p}: {upgrades} upgrades");
+                Assert.True(upgrades >= 2, $"p{p} bought {upgrades} building upgrades");
             }
-            output.WriteLine($"p{p}: {upgrades} upgrades");
-            Assert.True(upgrades >= 2, $"p{p} bought {upgrades} building upgrades");
         }
-    }
 
-    /// <summary>
-    /// The predator used to start several predatory upgrades at once, each judged on the same
-    /// cohesion target, and sank into strikes with its genius blocked for good (brain drain).
-    /// </summary>
-    [Fact]
-    public void Predator_bot_keeps_its_cohesion_above_strikes_and_hosts_its_genius()
-    {
-        var sim = Simulation.Create(new MatchSetup { Seed = 2 });
-        var bots = new IBot[] { new SkirmishBot(0, BotDifficulty.Normal, 2, BotProfile.Predator), new SkirmishBot(1, BotDifficulty.Normal, 2, BotProfile.Virtuous) };
-        var commands = new List<Command>();
-        var lowest = Math.Fix.FromInt(100);
-        int predatory = 0;
-        while (!sim.IsOver && sim.Tick < 20 * 60 * Simulation.TicksPerSecond)
+        /// <summary>
+        /// The predator used to start several predatory upgrades at once, each judged on the same
+        /// cohesion target, and sank into strikes with its genius blocked for good (brain drain).
+        /// </summary>
+        [Fact]
+        public void Predator_bot_keeps_its_cohesion_above_strikes_and_hosts_its_genius()
         {
-            commands.Clear();
-            foreach (var bot in bots) commands.AddRange(bot.Think(sim));
-            sim.Step(commands);
-            lowest = Math.Fix.Min(lowest, sim.Players[0].Cohesion);
+            var sim = Simulation.Create(new MatchSetup { Seed = 2 });
+            var bots = new IBot[] { new SkirmishBot(0, BotDifficulty.Normal, 2, BotProfile.Predator), new SkirmishBot(1, BotDifficulty.Normal, 2, BotProfile.Virtuous) };
+            var commands = new List<Command>();
+            var lowest = Math.Fix.FromInt(100);
+            int predatory = 0;
+            while (!sim.IsOver && sim.Tick < 20 * 60 * Simulation.TicksPerSecond)
+            {
+                commands.Clear();
+                foreach (var bot in bots) commands.AddRange(bot.Think(sim));
+                sim.Step(commands);
+                lowest = Math.Fix.Min(lowest, sim.Players[0].Cohesion);
+            }
+            foreach (var tech in sim.Content.Techs.All)
+                if (sim.Players[0].HasTech(tech.Index) && tech.Tag == EthicsTag.Predatory) predatory++;
+            output.WriteLine($"lowest cohesion {lowest}, {predatory} predatory technologies, genius {sim.Players[0].GeniusHosted}");
+            Assert.True(lowest >= Math.Fix.FromInt(sim.Content.Rules.StrikesBelow), $"cohesion fell to {lowest}");
+            Assert.True(predatory >= 3, $"the predator only took {predatory} predatory technologies");
+            Assert.True(sim.Players[0].GeniusHosted, "the predator never hosted its genius");
         }
-        foreach (var tech in sim.Content.Techs.All)
-            if (sim.Players[0].HasTech(tech.Index) && tech.Tag == EthicsTag.Predatory) predatory++;
-        output.WriteLine($"lowest cohesion {lowest}, {predatory} predatory technologies, genius {sim.Players[0].GeniusHosted}");
-        Assert.True(lowest >= Math.Fix.FromInt(sim.Content.Rules.StrikesBelow), $"cohesion fell to {lowest}");
-        Assert.True(predatory >= 3, $"the predator only took {predatory} predatory technologies");
-        Assert.True(sim.Players[0].GeniusHosted, "the predator never hosted its genius");
-    }
 
-    [Fact]
-    public void A_technology_added_to_the_content_is_researched_without_bot_changes()
-    {
-        var content = GameContent.CreateDefault();
-        content.Add(new TechDef
+        [Fact]
+        public void A_technology_added_to_the_content_is_researched_without_bot_changes()
         {
-            Key = "test_irrigation", Name = "Irrigation", Description = "Fermes +40%.", Building = "farm",
-            Cost = new(0, 60, 0), ResearchTicks = 20 * Simulation.TicksPerSecond,
-            Modifiers = [new(Stat.FarmYield, 40)],
-        });
-        var (sim, _) = Play(4, new SkirmishBot(0, BotDifficulty.Normal, 4), new SkirmishBot(1, BotDifficulty.Easy, 4), 12, content);
-        Assert.True(sim.HasTech(0, "test_irrigation"), "Normal should research a cheap farm technology");
-        Assert.True(sim.HasTech(1, "test_irrigation"), "Easy too");
+            var content = GameContent.CreateDefault();
+            content.Add(new TechDef
+            {
+                Key = "test_irrigation", Name = "Irrigation", Description = "Fermes +40%.", Building = "farm",
+                Cost = new(0, 60, 0), ResearchTicks = 20 * Simulation.TicksPerSecond,
+                Modifiers = [new(Stat.FarmYield, 40)],
+            });
+            var (sim, _) = Play(4, new SkirmishBot(0, BotDifficulty.Normal, 4), new SkirmishBot(1, BotDifficulty.Easy, 4), 12, content);
+            Assert.True(sim.HasTech(0, "test_irrigation"), "Normal should research a cheap farm technology");
+            Assert.True(sim.HasTech(1, "test_irrigation"), "Easy too");
+        }
     }
 }

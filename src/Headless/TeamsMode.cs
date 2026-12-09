@@ -1,4 +1,5 @@
 using Kardashev.Sim;
+using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 using Kardashev.Sim.World;
 
@@ -61,6 +62,14 @@ internal static class TeamsMode
         Console.WriteLine($"victoires {string.Join(" ", wins.Select(w => $"équipe {w.Key}={w.Value}"))} nuls={draws} " +
                           $"durée moyenne {results.Average(r => r.Ticks) / Simulation.TicksPerSecond / 60.0:0.0} min, " +
                           $"fins {string.Join(" ", results.Where(r => r.WinningTeam >= 0).GroupBy(r => r.Victory).OrderBy(k => k.Key).Select(k => $"{k.Key}={k.Count()}"))}");
+        if (!SystemReport.HasSystem(results)) return;
+        var list = results.ToList();
+        Console.WriteLine();
+        SystemReport.PrintLevels(bots.Distinct(), list);
+        Console.WriteLine();
+        WonderReport.Print(list);
+        Console.WriteLine();
+        SystemReport.PrintCurtain(list);
     }
 
     /// <summary>"2v2" gives teams [0, 0, 1, 1]; "ffa" gives one team per player.</summary>
@@ -102,12 +111,50 @@ internal static class TeamsMode
                 if (e.Kind != EntityKind.ResourceNode || FixDist2(e, hq) > 20 * 20) continue;
                 if (sim.NodeDef(e).Key == "ore") ore++; else forest++;
             }
-            var dist = Walk(sim, hq);
-            int centre = NearestTo(sim, dist, sim.Theatres[Simulation.Ground].Map.Width / 2, sim.Theatres[Simulation.Ground].Map.Height / 2);
-            int enemy = sim.Players.Where(o => sim.AreEnemies(p.Index, o.Index))
+            var dist = Walk(sim, Simulation.Ground, hq.TileX, hq.TileY, sim.BuildingDef(hq).Size);
+            int centre = NearestTo(sim, Simulation.Ground, dist, sim.Theatres[Simulation.Ground].Map.Width / 2, sim.Theatres[Simulation.Ground].Map.Height / 2);
+            int Nearest(bool enemies) => sim.Players.Where(o => o.Index != p.Index && sim.AreEnemies(p.Index, o.Index) == enemies)
                 .Select(o => sim.Entities.First(e => e.Owner == o.Index && e.Kind == EntityKind.Building))
-                .Min(e => NearestTo(sim, dist, e.Position.TileX, e.Position.TileY));
-            Console.WriteLine($"   p{p.Index} équipe {p.Team} QG ({hq.TileX},{hq.TileY})  minerai {ore,3}  forêt {forest,3}  centre {Text(centre),4}  ennemi {Text(enemy),4}");
+                .Select(e => NearestTo(sim, Simulation.Ground, dist, e.Position.TileX, e.Position.TileY)).DefaultIfEmpty(-1).Min();
+            int ally = Nearest(false);
+            Console.WriteLine($"   p{p.Index} équipe {p.Team} QG ({hq.TileX},{hq.TileY})  minerai {ore,3}  forêt {forest,3}  centre {Text(centre),4}  ennemi {Text(Nearest(true)),4}" +
+                              (ally < 0 ? "" : $"  allié {Text(ally),4}"));
+        }
+        if (sim.TheatreIndex(GameContent.SolarTheatre) >= 0) PrintSystemFairness(sim);
+    }
+
+    /// <summary>
+    /// The solar system's starts (lot 10): each seat's neighbours on the ring (allies must sit side by side), its
+    /// Segment slots and their mean distance to its Forge, the walk from its Forge to the nearest deposit of each kind,
+    /// and from its Great Beam slot and its Forge to the nearest enemy Forge. Equal columns mean fair sectors.
+    /// </summary>
+    private static void PrintSystemFairness(Simulation sim)
+    {
+        int solar = sim.TheatreIndex(GameContent.SolarTheatre);
+        var theatre = sim.Theatres[solar];
+        var forges = sim.Players.Select(p => theatre.StartZones[p.Index]).ToArray();
+        (double X, double Y) Centre(int p) => (forges[p].AnchorX + SolarMapGenerator.ForgeSize / 2.0, forges[p].AnchorY + SolarMapGenerator.ForgeSize / 2.0);
+        var ring = sim.Players.Select(p => p.Index)
+            .OrderBy(p => (Math.Atan2(Centre(p).Y - SolarMapGenerator.Centre, Centre(p).X - SolarMapGenerator.Centre) + 2 * Math.PI) % (2 * Math.PI)).ToList();
+        var nodes = sim.Entities.Where(e => e.Kind == EntityKind.ResourceNode && e.Theatre == solar).ToList();
+        Console.WriteLine("   système : voisins sur l'anneau ; emplacements de Segment (distance moyenne à la Forge) ; marche de la Forge au gisement le plus proche " +
+                          "(ceinture, planète, hélium) ; du Faisceau et de la Forge à la Forge ennemie la plus proche");
+        foreach (var p in sim.Players)
+        {
+            int k = ring.IndexOf(p.Index), n = ring.Count;
+            string Neighbour(int o) => $"p{o}{(sim.AreEnemies(p.Index, o) ? " ennemi" : " allié")}";
+            var dist = Walk(sim, solar, forges[p.Index].AnchorX, forges[p.Index].AnchorY, SolarMapGenerator.ForgeSize);
+            var slots = theatre.Sites.Where(s => s.Kind == SiteKind.SwarmSegment && s.Seat == p.Index).ToList();
+            double slotDistance = slots.Average(s => Math.Sqrt(Math.Pow(s.TileX + 1 - Centre(p.Index).X, 2) + Math.Pow(s.TileY + 1 - Centre(p.Index).Y, 2)));
+            int Deposit(string key) => nodes.Where(e => sim.NodeDef(e).Key == key).Select(e => NearestTo(sim, solar, dist, e.TileX, e.TileY)).DefaultIfEmpty(int.MaxValue).Min();
+            var enemies = sim.Players.Where(o => sim.AreEnemies(p.Index, o.Index)).Select(o => forges[o.Index]).ToList();
+            var beam = theatre.Sites.Single(s => s.Kind == SiteKind.GreatBeam && s.Seat == p.Index);
+            var fromBeam = Walk(sim, solar, beam.TileX, beam.TileY, beam.Size);
+            int beamToEnemy = enemies.Select(z => NearestTo(sim, solar, fromBeam, z.AnchorX + 2, z.AnchorY + 2)).DefaultIfEmpty(int.MaxValue).Min();
+            int forgeToEnemy = enemies.Select(z => NearestTo(sim, solar, dist, z.AnchorX + 2, z.AnchorY + 2)).DefaultIfEmpty(int.MaxValue).Min();
+            Console.WriteLine($"   p{p.Index} voisins {Neighbour(ring[(k + n - 1) % n]),-10} / {Neighbour(ring[(k + 1) % n]),-10}  Segments {slots.Count} ({slotDistance:0.0} cases)  " +
+                              $"ceinture {Text(Deposit(SolarMapGenerator.BeltNode)),3}  planète {Text(Deposit(SolarMapGenerator.PlanetNode)),3}  hélium {Text(Deposit(SolarMapGenerator.HeliumNode)),3}  " +
+                              $"Faisceau-ennemi {Text(beamToEnemy),3}  Forge-ennemi {Text(forgeToEnemy),3}");
         }
     }
 
@@ -123,14 +170,14 @@ internal static class TeamsMode
     /// Walking distance in tiles from the ring around a building, over walkable tiles: octile metric
     /// (a diagonal step costs 1.4), like the pathfinder, so diagonal starts are not favoured.
     /// </summary>
-    private static int[] Walk(Simulation sim, Entity building)
+    private static int[] Walk(Simulation sim, int theatre, int tileX, int tileY, int size)
     {
-        var map = sim.Theatres[Simulation.Ground].Map;
-        int w = map.Width, size = sim.BuildingDef(building).Size;
+        var map = sim.Theatres[theatre].Map;
+        int w = map.Width;
         var cost = Enumerable.Repeat(int.MaxValue, w * map.Height).ToArray();
         var queue = new PriorityQueue<(int X, int Y), int>();
-        for (int y = building.TileY - 1; y <= building.TileY + size; y++)
-            for (int x = building.TileX - 1; x <= building.TileX + size; x++)
+        for (int y = tileY - 1; y <= tileY + size; y++)
+            for (int x = tileX - 1; x <= tileX + size; x++)
                 if (map.IsWalkable(x, y)) { cost[y * w + x] = 0; queue.Enqueue((x, y), 0); }
         while (queue.TryDequeue(out var t, out int c))
         {
@@ -148,12 +195,13 @@ internal static class TeamsMode
     }
 
     /// <summary>Smallest distance among the reached tiles within 4 tiles of (x, y): the target itself may be blocked.</summary>
-    private static int NearestTo(Simulation sim, int[] dist, int x, int y)
+    private static int NearestTo(Simulation sim, int theatre, int[] dist, int x, int y)
     {
+        var map = sim.Theatres[theatre].Map;
         int best = int.MaxValue;
         for (int dy = -4; dy <= 4; dy++)
             for (int dx = -4; dx <= 4; dx++)
-                if (sim.Theatres[Simulation.Ground].Map.InBounds(x + dx, y + dy)) best = Math.Min(best, dist[(y + dy) * sim.Theatres[Simulation.Ground].Map.Width + x + dx]);
+                if (map.InBounds(x + dx, y + dy)) best = Math.Min(best, dist[(y + dy) * map.Width + x + dx]);
         return best;
     }
 }

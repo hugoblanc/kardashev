@@ -121,14 +121,14 @@ public class SolarEconomyTests
         me.Materials = Fix.FromInt(500);
         me.AdvancedMaterials = Fix.FromInt(500);
         me.OrbitalMass = Fix.FromInt(500);
-        me.Flux = Fix.FromInt(200);
+        me.Flux = Fix.FromInt(300);
         var c = new BotContext();
         c.Refresh(sim, 0, new List<Command>());
         var substrate = sim.Content.Buildings[GameContent.ComputeSubstrateKey].Cost;
         var dock = sim.Content.Buildings[GameContent.OrbitalDockKey].Cost;
         Assert.True(c.CanAfford(substrate));
 
-        c.Reserve(new Cost(0, 0, 0, Flux: 300)); // more than the stock: only its own budget may ignore it
+        c.Reserve(new Cost(0, 0, 0, Flux: 400)); // more than the stock: only its own budget may ignore it
         Assert.False(c.CanAfford(substrate), "Flux set aside holds back a price paid in Flux");
         Assert.False(c.CanAfford(dock), "500 Advanced materials and 500 Orbital mass do not buy a 400 + 600 Dock");
         me.OrbitalMass = Fix.FromInt(600);
@@ -139,5 +139,22 @@ public class SolarEconomyTests
         Assert.False(c.CanAfford(dock), "Advanced materials set aside still hold back the age 2 budget");
         Assert.True(c.CanAfford(new Cost(0, 400, 0)));
         foreach (var kind in Cost.Kinds) BotContext.BudgetOf(kind); // every stock has its budget
+    }
+
+    /// <summary>
+    /// Lot 10: the war and the system's buildings pay Flux, and at least as much Flux and Helium-3 as Advanced materials, so that the Flux of the
+    /// Segments, which lay unused, has a use; the Segment and the Essaim stay without Flux, so that a player whose Segments
+    /// fell can always start again.
+    /// </summary>
+    [Fact]
+    public void The_system_is_paid_in_flux_but_a_segment_needs_none()
+    {
+        var c = GameContent.CreateDefault();
+        string[] buildings = [GameContent.StellarForgeKey, GameContent.StellarYardKey, GameContent.BeamLanceKey, GameContent.ComputeSubstrateKey, GameContent.ScoopStationKey];
+        string[] units = [GameContent.CorvetteKey, GameContent.DroneSwarmKey, GameContent.StellarFrigateKey, GameContent.SolarSailKey, GameContent.TugKey];
+        foreach (var cost in buildings.Select(k => c.Buildings[k].Cost).Concat(units.Select(k => c.Units[k].Cost)))
+            Assert.True(cost.Flux + cost.Helium3 >= cost.AdvancedMaterials && cost.Flux > 0, $"{cost}");
+        Assert.Equal(0, c.Buildings[GameContent.SwarmSegmentKey].Cost.Flux);
+        Assert.Equal(0, c.Units[GameContent.ConstructionSwarmKey].Cost.Flux);
     }
 }

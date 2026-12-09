@@ -43,18 +43,57 @@ public class ReferenceReplayTests
         // Age 2 guard: Petal victory at 23m09, after p1 loses the Earth, lands a Capsule (20m42) and loses it again.
         new("1v1-orbite-seed5", new MatchSetup { Seed = 5, Scenario = "orbite", MaxAge = 2 },
             [(BotLevel.Normal, BotProfile.Balanced), (BotLevel.Normal, BotProfile.Balanced)], 30, VictoryKind.Petal, EarthReturn: true),
+        // Age 3 guard (lot 10): from the open system, the Grand Faisceau ends the match.
+        new("1v1-systeme-seed5", new MatchSetup { Seed = 5, Scenario = "systeme", MaxAge = 3 },
+            [(BotLevel.Normal, BotProfile.Balanced), (BotLevel.Normal, BotProfile.Balanced)], 45, VictoryKind.GreatBeam),
     ];
 
-    public static TheoryData<string> MatchNames()
+    // One nested class per group of matches: xUnit runs the tests of a class one after the other, and different
+    // classes in parallel, so the replays no longer add up to one long class.
+
+    public class Age1Duels
     {
-        var data = new TheoryData<string>();
-        foreach (var m in Matches) data.Add(m.Name);
-        return data;
+        [Theory]
+        [InlineData("1v1-normal-seed1")]
+        [InlineData("1v1-hard-easy-highlands-seed7")]
+        public void Reference_match_replays_with_identical_hashes(string name) => Replay(name);
     }
 
-    [Theory]
-    [MemberData(nameof(MatchNames))]
-    public void Reference_match_replays_with_identical_hashes(string name)
+    public class Age1TeamsAndScenario
+    {
+        [Theory]
+        [InlineData("2v2-lakes-seed3")]
+        [InlineData("1v1-militaire-seed5")]
+        public void Reference_match_replays_with_identical_hashes(string name) => Replay(name);
+    }
+
+    public class Age2
+    {
+        [Theory]
+        [InlineData("1v1-orbite-seed5")]
+        public void Reference_match_replays_with_identical_hashes(string name) => Replay(name);
+    }
+
+    public class Age3
+    {
+        [Theory]
+        [InlineData("1v1-systeme-seed5")]
+        public void Reference_match_replays_with_identical_hashes(string name) => Replay(name);
+    }
+
+    /// <summary>Every match of <see cref="Matches"/> is replayed by one of the nested classes, exactly once.</summary>
+    [Fact]
+    public void Every_reference_match_is_replayed_once()
+    {
+        var replayed = typeof(ReferenceReplayTests).GetNestedTypes()
+            .SelectMany(t => t.GetMethods())
+            .SelectMany(m => m.GetCustomAttributes(typeof(InlineDataAttribute), false).Cast<InlineDataAttribute>())
+            .Select(a => (string)a.GetData(null!).Single()[0])
+            .OrderBy(n => n, System.StringComparer.Ordinal);
+        Assert.Equal(Matches.Select(m => m.Name).OrderBy(n => n, System.StringComparer.Ordinal), replayed);
+    }
+
+    private static void Replay(string name)
     {
         var match = Matches.Single(m => m.Name == name);
         var path = DataPath(match);

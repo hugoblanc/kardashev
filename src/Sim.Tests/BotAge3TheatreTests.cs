@@ -115,46 +115,54 @@ public class BotAge3TheatreTests(ITestOutputHelper output)
         Assert.All(sim.Entities.Where(e => e.Theatre == solar && e.Kind == EntityKind.Unit), u => Assert.NotEqual(OrderKind.Gather, u.Order));
     }
 
-    /// <summary>
-    /// Nor does a bot read them: with or without the entities of the map of age 3, the bots give the same orders on the
-    /// Earth and the orbit.
-    /// </summary>
-    [Theory]
-    [InlineData(BotLevel.Normal)]
-    [InlineData(BotLevel.Hard)]
-    [InlineData(BotLevel.Basic)]
-    public void What_stands_on_a_map_of_age_3_changes_no_choice_of_a_bot(BotLevel level)
+    /// <summary>Nested so that xUnit runs these matches beside the others of the class.</summary>
+    public class WhatStands
     {
-        var empty = Run(Setup(populateSolar: false).Sim, level, BotProfile.Balanced);
-        var full = Run(Setup().Sim, level, BotProfile.Balanced);
-        Assert.DoesNotContain(Setup(populateSolar: false).Sim.Entities, e => e.Theatre == 2);
-        // The entered age 3 map keeps a player beaten on the Earth in the match: compared while both matches run.
-        AssertSame(empty, full, whole: false);
+        /// <summary>
+        /// Nor does a bot read them: with or without the entities of the map of age 3, the bots give the same orders on the
+        /// Earth and the orbit.
+        /// </summary>
+        [Theory]
+        [InlineData(BotLevel.Normal)]
+        [InlineData(BotLevel.Hard)]
+        [InlineData(BotLevel.Basic)]
+        public void What_stands_on_a_map_of_age_3_changes_no_choice_of_a_bot(BotLevel level)
+        {
+            var empty = Run(Setup(populateSolar: false).Sim, level, BotProfile.Balanced);
+            var full = Run(Setup().Sim, level, BotProfile.Balanced);
+            Assert.DoesNotContain(Setup(populateSolar: false).Sim.Entities, e => e.Theatre == 2);
+            // The entered age 3 map keeps a player beaten on the Earth in the match: compared while both matches run.
+            AssertSame(empty, full, whole: false);
+        }
     }
 
-    /// <summary>
-    /// Content of age 3 the bots could pick by mistake: a power plant of age 3 unlocked by an age 1 technology, which
-    /// would raise that technology's worth (SystemValuation.Unlocks). A bot's orders are the same, order for order,
-    /// with and without it, at age 1 and with the orbit open.
-    /// </summary>
-    [Theory]
-    [InlineData(BotLevel.Easy, BotProfile.Balanced, false)]
-    [InlineData(BotLevel.Hard, BotProfile.Virtuous, false)]
-    [InlineData(BotLevel.Hard, BotProfile.Predator, false)]
-    [InlineData(BotLevel.Basic, BotProfile.Virtuous, false)]
-    [InlineData(BotLevel.Normal, BotProfile.Balanced, true)]
-    [InlineData(BotLevel.Hard, BotProfile.Virtuous, true)]
-    public void Content_of_age_3_changes_no_choice_of_a_bot(BotLevel level, BotProfile stance, bool orbit)
+    /// <summary>Nested so that xUnit runs these matches beside the others of the class.</summary>
+    public class AddedContent
     {
-        var plain = Orders(GameContent.CreateDefault(), level, stance, orbit);
-        var withAge3 = GameContent.CreateDefault();
-        foreach (var tech in new[] { "agroecology", "fracking" })
-            withAge3.Add(new BuildingDef
-            {
-                Key = $"age3_test_plant_{tech}", Name = "Centrale de test", Cost = new(0, 10, 0), Hp = 100, Size = 2, BuildTicks = 60,
-                EnergyDelta = 5000, RequiresTech = tech, Age = 3, Source = EnergySource.Renewable,
-            });
-        AssertSame(plain, Orders(withAge3, level, stance, orbit), whole: true);
+        /// <summary>
+        /// Content of age 3 the bots could pick by mistake: a power plant of age 3 unlocked by an age 1 technology, which
+        /// would raise that technology's worth (SystemValuation.Unlocks). A bot's orders are the same, order for order,
+        /// with and without it, at age 1 and with the orbit open.
+        /// </summary>
+        [Theory]
+        [InlineData(BotLevel.Easy, BotProfile.Balanced, false)]
+        [InlineData(BotLevel.Hard, BotProfile.Virtuous, false)]
+        [InlineData(BotLevel.Hard, BotProfile.Predator, false)]
+        [InlineData(BotLevel.Basic, BotProfile.Virtuous, false)]
+        [InlineData(BotLevel.Normal, BotProfile.Balanced, true)]
+        [InlineData(BotLevel.Hard, BotProfile.Virtuous, true)]
+        public void Content_of_age_3_changes_no_choice_of_a_bot(BotLevel level, BotProfile stance, bool orbit)
+        {
+            var plain = Orders(GameContent.CreateDefault(), level, stance, orbit);
+            var withAge3 = GameContent.CreateDefault();
+            foreach (var tech in new[] { "agroecology", "fracking" })
+                withAge3.Add(new BuildingDef
+                {
+                    Key = $"age3_test_plant_{tech}", Name = "Centrale de test", Cost = new(0, 10, 0), Hp = 100, Size = 2, BuildTicks = 60,
+                    EnergyDelta = 5000, RequiresTech = tech, Age = 3, Source = EnergySource.Renewable,
+                });
+            AssertSame(plain, Orders(withAge3, level, stance, orbit), whole: true);
+        }
     }
 
     private static void AssertSame(List<string> expected, List<string> actual, bool whole)
