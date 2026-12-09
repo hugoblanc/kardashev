@@ -27,8 +27,6 @@ public sealed partial class SelfTest
                 : a == "--selftest-only" && i + 1 < args.Count ? args[i + 1] : null;
             if (value == null) continue;
             var set = value.Split(',', System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries).ToHashSet();
-            var unknown = set.Where(s => !AllSections.Contains(s)).ToList();
-            if (unknown.Count > 0) GD.PrintErr($"--selftest-only : section inconnue {string.Join(", ", unknown)} (attendu : {string.Join(", ", AllSections)})");
             return set;
         }
         return new HashSet<string>();
@@ -42,9 +40,20 @@ public sealed partial class SelfTest
     private ulong _sectionStart;
     private int _sectionChecks;
 
-    /// <summary>Closes the running section (prints its time) and opens the next; null closes only.</summary>
+    /// <summary>
+    /// Closes the running section (prints its time) and opens the next; null closes the last one, fails a filter that
+    /// ran nothing (an unknown section must not pass as an empty success) and removes the run's own test save.
+    /// </summary>
     private void Section(string? name)
     {
+        if (name == null)
+        {
+            var unknown = _only.Where(s => !AllSections.Contains(s)).ToList();
+            if (unknown.Count > 0) Check(false, $"--selftest-only : section inconnue {string.Join(", ", unknown)} (attendu : {string.Join(", ", AllSections)})");
+            if (_checks == 0) Check(false, "aucun contrôle n'a tourné");
+            if (System.IO.Path.GetFileName(QuickSave.QuickPath).StartsWith("selftest-") && System.IO.File.Exists(QuickSave.QuickPath))
+                System.IO.File.Delete(QuickSave.QuickPath);
+        }
         if (_section != null)
             GD.Print($"SECTION {_section} : {(Time.GetTicksMsec() - _sectionStart) / 1000.0:0.0} s, {_checks - _sectionChecks} contrôles");
         _section = name;

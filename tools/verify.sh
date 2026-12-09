@@ -1,9 +1,11 @@
 #!/bin/sh
 # Vérification d'un worktree, résumée en une ligne « VERIFY ... ».
-# Usage : tools/verify.sh quick [age1,age2,age3]   build, tests (sautés si rien n'a changé sous src/ depuis main), selftest en 1600x900 (sections données, toutes par défaut)
-#         tools/verify.sh full                     build, tests, selftest complet en 1600x900 et 1280x720
-#         tools/verify.sh build                    build et tests seulement (fusion sans conflit, voir CLAUDE.md)
-# Les tests et chaque selftest passent par tools/lock.sh (un seul à la fois sur la machine).
+# Usage : tools/verify.sh quick [age1,age2,age3]   build, tests (seulement ceux qui lisent game/ si rien n'a changé sous src/ depuis main),
+#                                                  selftest en 1600x900 (sections données, toutes par défaut)
+#         tools/verify.sh full                     build, tests, selftest complet en 1600x900 et 1280x720 en parallèle
+#         tools/verify.sh build                    build et tests seulement
+# Les tests et chaque selftest passent par tools/lock.sh (places machine : 1 dotnet test, 4 Godot).
+# La dernière ligne VERIFY est aussi écrite dans $VERIFY_LOGS/last-verify, que l'intégrateur lit pour la règle de fusion.
 # Chaque selftest a un délai maximal (VERIFY_TIMEOUT, 900 s par défaut) : au-delà, il est arrêté et compté en échec.
 # caffeinate empêche la mise en veille du Mac pendant la vérification.
 # Journaux : $VERIFY_LOGS, par défaut /tmp/kardashev-verify/<nom du worktree>.
@@ -19,6 +21,20 @@ case "$LEVEL" in quick|full|build) ;; *) echo "niveau inconnu : $LEVEL (quick, f
 [ "$LEVEL" = full ] && [ -n "$SECTIONS" ] && { echo "full ne prend pas de section" >&2; exit 2; }
 mkdir -p "$LOGS"
 cd "$ROOT" || exit 2
+# One verification at a time per worktree: two would share their logs.
+if ! mkdir "$LOGS/running" 2>/dev/null; then
+    OTHER="$(cat "$LOGS/running/pid" 2>/dev/null)"
+    if [ -n "$OTHER" ] && kill -0 "$OTHER" 2>/dev/null; then echo "une vérification tourne déjà dans ce worktree (pid $OTHER)" >&2; exit 2; fi
+    rm -rf "$LOGS/running"; mkdir "$LOGS/running" || exit 2
+fi
+echo $$ >"$LOGS/running/pid"
+trap 'rm -rf "$LOGS/running"' EXIT
+# The commit and the uncommitted files are read at the start, and compared at the end: a commit made during the run
+# must not be reported as verified.
+tree_state() { git rev-parse HEAD; git status --porcelain; git diff HEAD | git hash-object --stdin; }
+TREE="$(tree_state)"
+HEAD="$(git rev-parse --short HEAD)"
+DIRTY=""; [ -z "$(git status --porcelain)" ] || DIRTY="+modifs"
 START=$(date +%s)
 OK=1
 SUMMARY=""
@@ -34,16 +50,16 @@ else
     OK=0; note "build ÉCHEC (voir $LOGS/build.log)"
 fi
 
-# quick on a branch that changes nothing under src/ since main (committed or not): the tests cannot see game/, skip them.
-SRC_CHANGES=1
+# quick on a branch that changes nothing under src/ since main (committed or not): only the tests that read game/
+# (RealWorldNamesTests scans the texts shown to the player) can see the change.
+FILTER=""
 if [ "$LEVEL" = quick ] && BASE=$(git merge-base HEAD main 2>/dev/null); then
-    [ -z "$(git diff --name-only "$BASE" -- src; git ls-files --others --exclude-standard -- src)" ] && SRC_CHANGES=0
+    [ -z "$(git diff --name-only "$BASE" -- src; git ls-files --others --exclude-standard -- src)" ] && FILTER="FullyQualifiedName~RealWorldNames"
 fi
-if [ "$OK" = 1 ] && [ "$SRC_CHANGES" = 0 ]; then
-    note "tests sautés (rien sous src/ depuis main)"
-elif [ "$OK" = 1 ]; then
+if [ "$OK" = 1 ]; then
     T=$(date +%s)
-    caffeinate -i "$ROOT/tools/lock.sh" tests dotnet test Kardashev.slnx --no-build >"$LOGS/tests.log" 2>&1 || OK=0
+    caffeinate -i "$ROOT/tools/lock.sh" tests dotnet test Kardashev.slnx --no-build ${FILTER:+--filter "$FILTER"} >"$LOGS/tests.log" 2>&1 || OK=0
+    [ -n "$FILTER" ] && note "rien sous src/ depuis main : seulement les tests qui lisent game/"
     # The French summary puts a non-breaking space before the colons: match digits, not spaces.
     TESTS=$(grep -E '(ussite|Passed)' "$LOGS/tests.log" | LC_ALL=C sed -E 's/.*(ussite|Passed)[^0-9]*([0-9]+).*total[^0-9]*([0-9]+).* - ([A-Za-z]+)\.Tests\.dll.*/\4 \2\/\3/' | tr '\n' ' ')
     [ -n "$TESTS" ] || OK=0
@@ -79,6 +95,8 @@ if [ "$OK" = 1 ] && [ "$LEVEL" != build ]; then
     for R in $RESOLUTIONS; do note "$(cat "$LOGS/selftest-$R.log.note" 2>/dev/null || echo "selftest $R sans résultat")"; done
 fi
 
+if [ "$(tree_state)" != "$TREE" ]; then OK=0; note "arbre modifié pendant la vérification : relancer"; fi
 STATE=OK; [ "$OK" = 1 ] || STATE=ÉCHEC
-echo "VERIFY $LEVEL${SECTIONS:+ $SECTIONS} $STATE$SUMMARY | $(elapsed "$START") | $(git rev-parse --short HEAD)$([ -z "$(git status --porcelain)" ] || echo '+modifs') | journaux $LOGS"
+RESULT="VERIFY $LEVEL${SECTIONS:+ $SECTIONS} $STATE$SUMMARY | $(elapsed "$START") | $HEAD$DIRTY | journaux $LOGS"
+echo "$RESULT" | tee "$LOGS/last-verify"
 [ "$OK" = 1 ]

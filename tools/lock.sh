@@ -21,8 +21,11 @@ while [ -z "$DIR" ]; do
         if mkdir "$D" 2>/dev/null; then DIR="$D"; break; fi
         HOLDER="$(cat "$D/pid" 2>/dev/null)"
         if [ -n "$HOLDER" ] && ! kill -0 "$HOLDER" 2>/dev/null; then
-            # Re-read just before removing: another waiter may already have taken the place back.
-            [ "$(cat "$D/pid" 2>/dev/null)" = "$HOLDER" ] && rm -rf "$D"
+            # mv is atomic: of two waiters that saw the same dead holder, only one moves the place away.
+            # If the place moved away is no longer the dead one (taken back meanwhile), put it back.
+            if mv "$D" "$D.dead.$$" 2>/dev/null; then
+                if [ "$(cat "$D.dead.$$/pid" 2>/dev/null)" = "$HOLDER" ]; then rm -rf "$D.dead.$$"; else mv "$D.dead.$$" "$D"; fi
+            fi
             continue
         fi
         i=$((i + 1))
@@ -36,6 +39,6 @@ while [ -z "$DIR" ]; do
 done
 echo $$ >"$DIR/pid"
 echo "pid $$, $(pwd), depuis $(date +%H:%M:%S)" >"$DIR/who"
-trap 'rm -rf "$DIR"' EXIT
+trap '[ "$(cat "$DIR/pid" 2>/dev/null)" = $$ ] && rm -rf "$DIR"' EXIT
 trap 'exit 130' INT TERM
 "$@"
