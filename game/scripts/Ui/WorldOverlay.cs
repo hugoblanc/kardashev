@@ -256,8 +256,8 @@ public sealed partial class WorldOverlay : Control
         if (!a.IsFinite() || !b.IsFinite()) return null;
         float t0 = 0f, t1 = 1f;
         var d = b - a;
-        float[] p = [-d.X, d.X, -d.Y, d.Y];
-        float[] q = [a.X - area.Position.X, area.End.X - a.X, a.Y - area.Position.Y, area.End.Y - a.Y];
+        System.Span<float> p = [-d.X, d.X, -d.Y, d.Y];
+        System.Span<float> q = [a.X - area.Position.X, area.End.X - a.X, a.Y - area.Position.Y, area.End.Y - a.Y];
         for (int i = 0; i < 4; i++)
         {
             if (p[i] == 0f) { if (q[i] < 0f) return null; continue; }

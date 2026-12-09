@@ -122,6 +122,7 @@ Un lancement sans focus saute le contrôle du défilement par le bord de l'autot
 - Vérifier avec `tools/verify.sh` : `quick <sections touchées>` pendant le travail, `full` une fois avant de rendre ; recopier la ligne `VERIFY` dans le rapport (elle porte le commit vérifié et dit `+modifs` s'il restait des fichiers non commités, nouveaux compris).
 - Un worktree neuf n'a besoin d'aucun cache : le build complet prend ~2 s et le jeu ne réimporte rien (mesuré le 09/12/2026).
 - Plusieurs agents partagent ce Mac : tout selftest, `--endcheck` ou dotnet test lancé à la main passe par `tools/lock.sh` ; ne jamais `pkill` ni tuer un processus qu'on n'a pas lancé.
+- Une partie solo écrit son replay dans `user://replays` (les vraies parties d'Hugo) : un agent lance le jeu par `tools/lock.sh godot`, qui pose `KARDASHEV_NO_REPLAY=1`.
 - Règle de fusion de l'intégrateur : si `/tmp/kardashev-verify/<worktree>/last-verify` est une ligne `VERIFY full OK` sans `+modifs`, que son commit est la pointe de la branche (`git rev-parse --short <branche>`) et que `git merge --ff-only <branche>` réussit : rien à relancer, c'est l'arbre déjà vérifié.
 - Toute autre fusion (vraie fusion, même sans conflit) : `tools/verify.sh full`, car un changement de simulation d'un côté peut casser un contrôle client de l'autre.
 - Pour rendre l'avance rapide possible, l'agent fusionne `main` dans sa branche juste avant son dernier `full`.

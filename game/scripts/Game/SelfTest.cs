@@ -98,6 +98,7 @@ public sealed partial class SelfTest : Node
         await Spaceport(hq);
         await Upgrades(hq);
         await MissingInRed();
+        OrderLinesClipped();
         await GroundUnits();
         await Recycling(hq);
         await EdgeScrolling();

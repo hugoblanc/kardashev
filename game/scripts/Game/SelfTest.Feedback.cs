@@ -38,8 +38,29 @@ public sealed partial class SelfTest
               && rich.Contains("Coût : 1 nourriture, ") && rich.Contains($"[color=#{RedHex}]Il manque 120 calcul[/color]")
               && button.Blocker?.Invoke() == "Ressources insuffisantes : il manque 120 calcul",
               $"coût impayable : le calcul manquant en rouge sur le bouton et dans l'infobulle, le message le nomme ({tip.Split('\n').Last()})");
+        var at = GetViewport().GetVisibleRect().GetCenter();
+        button.Position = at - button.Size / 2;
+        Move(at + new Vector2(-2, 0));
+        Move(at);
+        await ToSignal(GetTree().CreateTimer(0.9), SceneTreeTimer.SignalName.Timeout);
+        Save(Shot("infobulle-manque"));
+        Move(new Vector2(700, 300));
         Hud.RemoveChild(button);
         button.QueueFree();
+    }
+
+    /// <summary>
+    /// An order near the camera plane projects millions of pixels away (Hugo's "triangulation failed"): its line is cut to
+    /// the screen, a non-finite point draws nothing.
+    /// </summary>
+    private void OrderLinesClipped()
+    {
+        var screen = new Rect2(0, 0, 1600, 900);
+        var cut = WorldOverlay.Clip(new Vector2(800, 450), new Vector2(3e7f, -2e7f), screen);
+        Check(cut is { } c && screen.Grow(0.5f).HasPoint(c.B) && c.A == new Vector2(800, 450)
+              && WorldOverlay.Clip(new Vector2(float.NaN, 0), new Vector2(10, 10), screen) == null
+              && WorldOverlay.Clip(new Vector2(-5e6f, -10), new Vector2(5e6f, -10), screen) == null,
+              "ligne d'ordre : coupée au bord de l'écran, rien pour un point infini ou hors champ");
     }
 
     /// <summary>The grid shown: each button lacking a resource draws that amount in red and names it in its tooltip.</summary>
@@ -85,21 +106,14 @@ public sealed partial class SelfTest
     }
 
     /// <summary>The orbit's sites are named: our Petal yard, the opponent's, and the eight geostationary slots.</summary>
-    private async Task OrbitSiteLabels(int orbit)
+    private void OrbitSiteLabels(int orbit)
     {
         var labels = _match.World.FindChildren("SiteLabel", "Label3D", true, false).OfType<Label3D>().Select(l => l.Text).ToList();
         int geo = Sim.Theatres[orbit].Sites.Count(s => s.Kind == Kardashev.Sim.World.SiteKind.Geostationary);
         Check(labels.Count(t => t == "Votre chantier du Pétale") == 1 && labels.Count(t => t.StartsWith("Chantier du Pétale (")) == Sim.Players.Count - 1
               && labels.Count(t => t == "Orbite géostationnaire") == geo && geo > 0,
               $"orbite : emplacements étiquetés ({string.Join(", ", labels.Distinct())})");
-        // The L1 yard is still in the fog at the opening: the capture frames the geostationary slot nearest the Dock, in sight.
-        var dock = Own(e => e.Theatre == orbit && e.Kind == EntityKind.Building).First();
-        var dockAt = SimBridge.ToWorld(dock.Position);
-        var slot = Sim.Theatres[orbit].Sites.Where(s => s.Kind == Kardashev.Sim.World.SiteKind.Geostationary)
-            .Select(s => new Vector3(s.TileX + s.Size / 2f, 0, s.TileY + s.Size / 2f)).OrderBy(p => p.DistanceTo(dockAt)).First();
-        _match.Camera.JumpTo((slot + dockAt) / 2);
-        await Frames(8);
-        Save(Shot("age2-emplacements"));
+        // No capture here: the sites are still in the fog at the opening. The petale-chantier and petale-adverse captures show them.
     }
 
     /// <summary>The launch button, once the orbit is open: it tells the Earth sector the next satellite shows.</summary>
@@ -126,10 +140,14 @@ public sealed partial class SelfTest
     private void ReplayOfLeftMatch(int leftAtLeast)
     {
         string latest = System.IO.Path.Combine(MatchArchive.Folder!, MatchArchive.LatestName);
-        int dated = System.IO.Directory.Exists(MatchArchive.Folder) ? System.IO.Directory.GetFiles(MatchArchive.Folder, MatchArchive.DatedPrefix + "*").Length : 0;
-        var restored = System.IO.File.Exists(latest) ? SaveGame.Load(latest).Restore(Sim.Content) : null;
-        Check(restored != null && restored.Tick >= leftAtLeast && !restored.IsOver && dated >= 1,
-              $"partie quittée : replay complet dans {MatchArchive.LatestName} (tick {restored?.Tick}), et sa copie datée");
+        if (!System.IO.File.Exists(latest)) { Check(false, $"partie quittée : {MatchArchive.LatestName} écrit"); return; }
+        var bytes = System.IO.File.ReadAllBytes(latest);
+        bool copied = System.IO.Directory.GetFiles(MatchArchive.Folder!, MatchArchive.DatedPrefix + "*")
+            .Any(f => System.IO.File.ReadAllBytes(f).SequenceEqual(bytes));
+        // Restore replays every recorded order and checks the hash of the state it reaches against the saved one.
+        var restored = SaveGame.Load(latest).Restore(Sim.Content);
+        Check(restored.Tick >= leftAtLeast && !restored.IsOver && copied,
+              $"partie quittée : replay complet dans {MatchArchive.LatestName} (tick {restored.Tick}), et sa copie datée");
     }
 
     /// <summary>The end screen: the finished match is in the archive, and replays to its end.</summary>

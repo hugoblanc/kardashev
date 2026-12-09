@@ -172,10 +172,11 @@ public sealed partial class Hud
     /// <summary>The guide names an age 2 building of the Earth: its page opens, once per step.</summary>
     private void FollowGuideToPage(GuideStep? step)
     {
-        string? key = step is { Action: GuideAction.Build } ? step.Key : null;
-        if (key == _guidePageKey) return;
+        // A step without a building (another map shown, a wait) keeps the last key: coming back to the same step does not
+        // reopen the page the player may have left.
+        if (step is not { Action: GuideAction.Build, Key: { } key } || key == _guidePageKey) return;
         _guidePageKey = key;
-        if (key != null && IsEarthAge2(key) && _sim.Players[_player].Age >= 2) _age2Page = true;
+        if (IsEarthAge2(key) && _sim.Players[_player].Age >= 2) _age2Page = true;
     }
 
     /// <summary>

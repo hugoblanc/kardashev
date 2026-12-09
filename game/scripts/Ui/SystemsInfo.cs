@@ -91,19 +91,26 @@ public static class SystemsInfo
         return $"{System.Math.Min(next.Done, next.Total)}/{next.Total}";
     }
 
-    /// <summary>What the next launch brings, for the launch button's tooltip.</summary>
+    /// <summary>
+    /// What the next launch brings, for the launch button's tooltip: the launches already queued at the Spaceports count,
+    /// so a player who queues many is told when the next one becomes useless.
+    /// </summary>
     public static string NextLaunchText(Simulation sim, int player)
     {
         var next = sim.NextLaunchOutcome(player);
-        string project = $"Satellites lancés : {System.Math.Min(next.Done, next.Total)}/{next.Total} requis pour le Projet planétaire.\n";
-        string sectors = $"Secteurs de la Terre révélés depuis l'orbite : {System.Math.Min(next.Done, next.Total)}/{next.Total}.\n";
+        int queued = QueuedCount(sim, player, sim.Content.Techs.All.First(t => t.IsLaunch).Index);
+        int after = next.Done + queued;
+        string waiting = queued > 0 ? $" ({queued} en file)" : "";
+        string project = $"Satellites lancés : {System.Math.Min(next.Done, next.Total)}/{next.Total} requis pour le Projet planétaire{waiting}.\n";
+        string sectors = $"Secteurs de la Terre révélés depuis l'orbite : {System.Math.Min(next.Done, next.Total)}/{next.Total}{waiting}.\n";
         return next.Outcome switch
         {
-            LaunchOutcome.TowardProject => project + $"Prochain lancement : {next.Done + 1}/{next.Total} pour le Projet planétaire.",
-            LaunchOutcome.ProjectLaunchesDone => project + (ProjectOpensOrbit(sim)
+            LaunchOutcome.TowardProject when after < next.Total => project + $"Prochain lancement : {after + 1}/{next.Total} pour le Projet planétaire.",
+            LaunchOutcome.TowardProject or LaunchOutcome.ProjectLaunchesDone => project + (ProjectOpensOrbit(sim)
                 ? "Un lancement de plus ne sert à rien avant l'ouverture de l'orbite ;\nensuite, chacun y pose une Constellation qui révèle un secteur de la Terre."
                 : "Un lancement de plus ne sert à rien."),
-            LaunchOutcome.RevealsSector => sectors + $"Prochain lancement : une Constellation près de votre Dock orbital,\nqui révèle un nouveau secteur de la Terre ({next.Done + 1}/{next.Total}).",
+            LaunchOutcome.RevealsSector when after < next.Total => sectors + $"Prochain lancement : une Constellation près de votre Dock orbital,\nqui révèle un nouveau secteur de la Terre ({after + 1}/{next.Total}).",
+            LaunchOutcome.RevealsSector => sectors + "Les lancements en file révèlent déjà toute la Terre : un de plus ne sert à rien.",
             LaunchOutcome.EarthAllShown => sectors + "Toute la Terre est déjà visible : ce lancement ne sert à rien.",
             _ => "Plus de Dock orbital : ce lancement ne pose rien en orbite. Reprenez l'orbite d'abord.",
         };
@@ -123,7 +130,7 @@ public static class SystemsInfo
 
     /// <summary>The refusal of a purchase the player cannot pay, naming what is missing; null when affordable.</summary>
     public static string? Unaffordable(PlayerState p, Cost cost) =>
-        Missing(p, cost) is { Length: > 0 } missing ? $"Ressources insuffisantes : {missing}" : null;
+        !p.CanAfford(cost) && Missing(p, cost) is { Length: > 0 } missing ? $"Ressources insuffisantes : {missing}" : null;
 
     /// <summary>The Earth building an age 2 stock comes from, in a sentence; null for the stocks gathered or of the system.</summary>
     public static string? EarthSource(ResourceKind kind) => kind switch

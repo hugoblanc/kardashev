@@ -29,9 +29,13 @@ public static class MatchArchive
         if (Folder is not { } folder) return null;
         string latest = Path.Combine(folder, LatestName);
         save.Save(latest);
-        File.Copy(latest, Path.Combine(folder, DatedName(started)), overwrite: true);
-        // The dated names sort as their dates: the oldest come first.
-        var dated = Directory.GetFiles(folder, DatedPrefix + "*.kdsave").OrderBy(Path.GetFileName, StringComparer.Ordinal).ToList();
+        string current = Path.Combine(folder, DatedName(started));
+        File.Copy(latest, current, overwrite: true);
+        // The dated names sort as their dates: the oldest come first. The match being written is never dropped, even
+        // if the clock went back.
+        var dated = Directory.GetFiles(folder, DatedPrefix + "*.kdsave").Where(f => Path.GetFileName(f) != Path.GetFileName(current))
+            .OrderBy(Path.GetFileName, StringComparer.Ordinal).ToList();
+        dated.Add(current);
         foreach (var old in dated.Take(Math.Max(0, dated.Count - Kept))) File.Delete(old);
         return latest;
     }

@@ -29,7 +29,9 @@ public sealed partial class CommandButton : Button
     public PlayerState? Payer { get; set; }
     /// <summary>Red of an amount the player cannot pay, apart from the orange of the Materials.</summary>
     public static readonly Color Lacking = new(1f, 0.27f, 0.25f);
-    private string _costShown = "";
+    private string? _costShown;
+    private Cost _priceShown;
+    private int _lackingShown;
     private Control? _doneMark;
     /// <summary>Times the button was used, by click or key (self-test).</summary>
     public int Uses { get; private set; }
@@ -172,10 +174,17 @@ public sealed partial class CommandButton : Button
     private void UpdateCost()
     {
         if (Price == null || Payer == null) return;
-        string line = FitCost(CostLine(Price(), IsDone ? null : Payer));
-        if (line == _costShown) return;
-        _costShown = line;
-        _cost.Text = $"[center]{line}[/center]";
+        // Runs every frame for each button: the text is rebuilt only when the price or the lacking amounts change.
+        var price = Price();
+        int lacking = 0;
+        if (!IsDone)
+            foreach (var k in Cost.Kinds)
+                if (price[k] > 0 && Payer.Get(k).ToIntFloor() < price[k]) lacking |= 1 << (int)k;
+        if (_costShown != null && price.Equals(_priceShown) && lacking == _lackingShown) return;
+        _priceShown = price;
+        _lackingShown = lacking;
+        _costShown = FitCost(CostLine(price, IsDone ? null : Payer));
+        _cost.Text = $"[center]{_costShown}[/center]";
     }
 
     /// <summary>

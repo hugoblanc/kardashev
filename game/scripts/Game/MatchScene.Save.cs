@@ -59,7 +59,7 @@ public sealed partial class MatchScene
             _archivedTick = _sim.Tick;
             if (ArchivedReplay != null) GD.Print($"replay : {ArchivedReplay} (tick {_sim.Tick}, empreinte {_sim.ComputeHash():x16})");
         }
-        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        catch (Exception ex) // also runs on leaving the match: a failed replay must never break the way out
         {
             GD.PushWarning($"replay non enregistré : {ex.Message}");
         }

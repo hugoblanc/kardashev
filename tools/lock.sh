@@ -41,4 +41,6 @@ echo $$ >"$DIR/pid"
 echo "pid $$, $(pwd), depuis $(date +%H:%M:%S)" >"$DIR/who"
 trap '[ "$(cat "$DIR/pid" 2>/dev/null)" = $$ ] && rm -rf "$DIR"' EXIT
 trap 'exit 130' INT TERM
+# Un jeu lancé par un agent n'écrit pas de replay dans user://replays, le dossier des vraies parties d'Hugo.
+export KARDASHEV_NO_REPLAY=1
 "$@"

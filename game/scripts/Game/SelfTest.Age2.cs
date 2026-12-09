@@ -51,7 +51,7 @@ public sealed partial class SelfTest
               "clic sur l'alerte : l'orbite est affichée, la caméra sur le Dock");
         Check(tabs.StateOf(orbit) == "affichée" && Hud.GuideCard.Visible && Hud.GuideShown is { Map: var m } && m == orbit, $"le guide suit la carte affichée ({Hud.GuideShown?.Text})");
         Check(Hud.Age2PageShown, "âge 2 atteint : la page des bâtiments de l'âge 2 s'ouvre d'office");
-        await OrbitSiteLabels(orbit);
+        OrbitSiteLabels(orbit);
         _match.Camera.JumpTo(dockAt);
         await Frames(3);
 
