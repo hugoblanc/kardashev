@@ -147,6 +147,20 @@ public sealed partial class SelfTest
     }
 
     /// <summary>
+    /// No default cube anywhere (Hugo's feedback, lot C): every unit and building of the content has a model of its own,
+    /// and every model drawn in Blender reads its .glb. Each model is built once, then freed.
+    /// </summary>
+    private void ModelsComplete()
+    {
+        var missing = Sim.Content.Units.All.Select(u => u.Key).Concat(Sim.Content.Buildings.All.Select(b => b.Key))
+            .Where(k => Kardashev.Client.Render.Models.ModelRegistry.Find(k) == null).ToList();
+        Check(missing.Count == 0, "un modèle 3D pour chaque unité et chaque bâtiment" + (missing.Count > 0 ? $" (sans modèle : {string.Join(", ", missing)})" : ""));
+        foreach (var spec in Kardashev.Client.Render.Models.ModelRegistry.All) spec.Create(0, 0).Root.Free();
+        var unreadable = Kardashev.Client.Render.Models.GlbModel.Unreadable;
+        Check(unreadable.Count == 0, "chaque modèle Blender se charge" + (unreadable.Count > 0 ? $" (illisibles : {string.Join(", ", unreadable)})" : ""));
+    }
+
+    /// <summary>
     /// The orbit's content in the client: a model for each of its keys, the Cargo's build menu (the Dock, no Earth
     /// building), and the placement ghost refused in the other player's start zone, on tiles that are free and seen.
     /// </summary>
@@ -154,6 +168,7 @@ public sealed partial class SelfTest
     {
         string[] keys = ["orbital_dock", "cargo", "fighter", "frigate", "regolith", "asteroid", "constellation", "launch_pad", "station_module", "return_capsule"];
         Check(keys.All(k => Kardashev.Client.Render.Models.ModelRegistry.Find(k) != null), "orbite : un modèle pour chaque clé de son contenu");
+        ModelsComplete();
 
         var cargo = Own(e => e.Theatre == orbit && e.Kind == EntityKind.Unit && Sim.UnitDef(e).Key == "cargo").First();
         In.Select([cargo.Id]);

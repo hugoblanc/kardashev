@@ -3,7 +3,7 @@ using Godot;
 namespace Kardashev.Client.Render.Models;
 
 /// <summary>
-/// A ship of the solar system, drawn in Blender at its hover height with the parts every ship shares: Body (bobs in
+/// A ship of the orbit or the solar system, drawn in Blender at its hover height with the parts every ship shares: Body (bobs in
 /// place), Engines (nozzles that stretch with thrust), Thrust (flames shown only in flight), Gun (turns toward the target) and Flash (shown for a moment
 /// after a shot). Each ship adds its own motion in <see cref="Fly"/>.
 /// </summary>
