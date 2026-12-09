@@ -69,7 +69,7 @@ public sealed partial class MainMenu : Control
 
         var footer = UiTheme.Label("Prototype - âges 1 à 3 : de la Terre au système solaire", 13, UiTheme.TextDim);
         footer.SetAnchorsPreset(LayoutPreset.BottomRight);
-        footer.OffsetLeft = -300; footer.OffsetTop = -36; footer.OffsetRight = -20; footer.OffsetBottom = -14;
+        footer.OffsetLeft = -520; footer.OffsetTop = -36; footer.OffsetRight = -20; footer.OffsetBottom = -14;
         footer.HorizontalAlignment = HorizontalAlignment.Right;
         AddChild(footer);
 
