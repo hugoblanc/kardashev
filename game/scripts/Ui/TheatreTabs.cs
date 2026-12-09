@@ -112,8 +112,9 @@ public sealed partial class TheatreTabs : VBoxContainer
             bool shown = t == _shown(), held = me.InTheatre(t), open = _canShow(t), attacked = held && UnderAttack(t);
             string state = shown ? "affichée" : attacked ? "attaquée !" : !open ? "verrouillée" : held || _sim.IsSandbox || me.Defeated || _sim.IsOver ? "" : "perdue";
             if (shown && !held && !_sim.IsSandbox && !me.Defeated && !_sim.IsOver) state = "perdue, affichée";
+            state = Agreed(state, t);
             tab.State.Text = state;
-            tab.State.AddThemeColorOverride("font_color", attacked ? UiTheme.Warning : state.StartsWith("perdue") ? new Color(1f, 0.7f, 0.6f) : shown ? UiTheme.Accent : UiTheme.TextDim);
+            tab.State.AddThemeColorOverride("font_color", attacked ? UiTheme.Warning : state.StartsWith("perdu") ? new Color(1f, 0.7f, 0.6f) : shown ? UiTheme.Accent : UiTheme.TextDim);
             tab.State.Visible = state.Length > 0;
             tab.Button.Disabled = !open;
             tab.Button.Modulate = open ? Colors.White : new Color(1, 1, 1, 0.55f);
@@ -124,6 +125,10 @@ public sealed partial class TheatreTabs : VBoxContainer
             tab.Button.TooltipText = Tooltip(t, held, open);
         }
     }
+
+    /// <summary>The state words agree with the map's name: « Système solaire » is masculine, the Earth and the orbit feminine.</summary>
+    private string Agreed(string state, int theatre) =>
+        _sim.Theatres[theatre].Def.Key == GameContent.SolarTheatre ? state.Replace("ée", "é").Replace("perdue", "perdu") : state;
 
     /// <summary>Civilisations holding the map: entering a map is announced to every player, so this reveals nothing.</summary>
     private void UpdateDots(HBoxContainer dots, int theatre)
@@ -177,9 +182,9 @@ public sealed partial class TheatreTabs : VBoxContainer
             GameContent.OrbitTheatre when system => $"Pour y revenir : {shuttle}.",
             GameContent.OrbitTheatre => $"Pour y revenir : {module}.",
             GameContent.SolarTheatre when orbit || !earth => "Pour y revenir : une Graine d'essaim (Dock orbital).",
-            GameContent.SolarTheatre => $"Pour y revenir : {module} pour reprendre l'orbite, puis une Graine d'essaim (Dock orbital).",
+            GameContent.SolarTheatre => $"Pour y revenir : {module}, puis une Graine d'essaim (Dock orbital).",
             _ when orbit || !system => "Pour y revenir : une Capsule de retour (Dock orbital).",
-            _ => $"Pour y revenir : {shuttle} pour reprendre l'orbite, puis une Capsule de retour (Dock orbital).",
+            _ => $"Pour y revenir : {shuttle}, puis une Capsule de retour (Dock orbital).",
         };
     }
 }

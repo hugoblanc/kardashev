@@ -29,7 +29,7 @@ public sealed partial class SelfTest
         var map = Sim.Theatres[solar].Map;
         var tabs = Hud.Tabs!;
         Check(views.Views.Count == 3 && Sim.Theatres[solar].Def.Key == GameContent.SolarTheatre && orbit == 1 && solar == 2
-              && tabs is { Visible: true } && tabs.StateOf(solar) == "affichée" && TabTitle(solar) == "Système solaire",
+              && tabs is { Visible: true } && tabs.StateOf(solar) == "affiché" && TabTitle(solar) == "Système solaire",
               $"--theatre solar : trois cartes, le système affiché, un troisième onglet « {TabTitle(solar)} »");
         Check(_match.World.Space && _match.ShownEnvironment != null && _match.Camera.Camera.Far >= 1000f && _match.Camera.MapSize == new Vector2(map.Width, map.Height),
               "système : ciel et caméra de l'espace, à la taille de la carte (240 cases)");

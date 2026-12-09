@@ -63,7 +63,8 @@ public sealed partial class Hud
         int theatre = target.Theatre;
         // The message repeats at most every 20 s: its click goes to the latest attack on that map.
         _hiddenAlertAt[theatre] = SimBridge.ToWorld(target.Position);
-        ShowMessage(OnMap(theatre, "nous sommes attaqués !  Clic : y aller"), 20, () => GoTo(theatre, _hiddenAlertAt[theatre]), UiTheme.Warning);
+        ShowMessage(OnMap(theatre, "nous sommes attaqués !  Clic : y aller"), 20, () => GoTo(theatre, _hiddenAlertAt[theatre]), UiTheme.Warning,
+            key: AttackKey(MapName(theatre)));
     }
 
     /// <summary>A building of ours is done: on another map, the message says which and leads there.</summary>
@@ -72,8 +73,12 @@ public sealed partial class Hud
         // A wonder's countdown banner says it is complete, with what to do next: a toast would only repeat it.
         if (_sim.BuildingDef(b).Key is GameContent.PetalKey or GameContent.GreatBeamKey) return;
         string name = _sim.BuildingDef(b).Name;
-        if (_input.OnShownMap(b)) ShowMessage($"Construction terminée : {name}", 0);
-        else ShowMessage(OnMap(b.Theatre, $"construction terminée, {name}.  Clic : y aller"), 0, () => GoTo(b));
+        // Twenty Segments finish within minutes: one message counts them instead of a stack of identical ones.
+        string key = $"fini:{b.Theatre}:{name}";
+        int n = OnScreen(key) + 1;
+        string what = n > 1 ? $"{name} (x{n})" : name;
+        if (_input.OnShownMap(b)) ShowMessage($"Construction terminée : {what}", 0, key: key, count: n);
+        else ShowMessage(OnMap(b.Theatre, $"construction terminée, {what}.  Clic : y aller"), 0, () => GoTo(b), key: key, count: n);
     }
 
     /// <summary>Maps opened, lost and regained, ours and the others' (the rules announce every entry).</summary>

@@ -176,7 +176,8 @@ public sealed partial class SelfTest
         int me = MatchScene.LocalPlayer;
         Submit(Command.Delete(me, Own(e => e.Theatre == solar && e.Kind == EntityKind.Building && Sim.BuildingDef(e).Key == GameContent.StellarForgeKey).Select(e => e.Id).ToArray()));
         await Until(() => !Me.InTheatre(solar), 60, "perte du système");
-        await Frames(3);
+        // The tabs refresh five times a second: the capture waits for theirs, which agrees with « Système solaire ».
+        await Until(() => Hud.Tabs?.StateOf(solar) == "perdu, affiché", 60, "onglet du système perdu, au masculin");
         Check(!Me.Defeated && Hud.GuideShown is { Action: Ui.GuideAction.SelectBuilding, Key: GameContent.OrbitalDockKey } g && g.Map == orbit && g.Text.Contains("Graine d'essaim"),
               $"système perdu : le guide mène à la Graine d'essaim, au Dock ({Hud.GuideShown?.Text})");
         Save(Shot("age3-client-systeme-perdu"));
@@ -199,7 +200,7 @@ public sealed partial class SelfTest
               $"Terre perdue, système seul : le message passe par la Navette puis la Capsule ({earthText})");
         Check(Hud.GuideShown is { Action: Ui.GuideAction.SelectBuilding, Key: GameContent.StellarForgeKey } back && back.Map == solar && back.Text.Contains("Navette de retour"),
               $"système seul : le guide mène à la Navette de retour, à la Forge ({Hud.GuideShown?.Text})");
-        await Until(() => Hud.Tabs?.StateOf(earth) == "perdue" && Hud.Tabs.StateOf(orbit) == "perdue" && Hud.Tabs.StateOf(solar) == "affichée", 60,
+        await Until(() => Hud.Tabs?.StateOf(earth) == "perdue" && Hud.Tabs.StateOf(orbit) == "perdue" && Hud.Tabs.StateOf(solar) == "affiché", 60,
             "onglets : Terre et orbite perdues, système tenu");
         await Frames(2);
         LayoutCheck("âge 3, système seul");

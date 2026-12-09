@@ -833,14 +833,35 @@ public sealed partial class Hud : Control
         if (_input.LastAlert is not { } last || last.DistanceTo(at) > 12f || now - _lastAlertTime > 5) _minimap.Ping(at);
         _input.LastAlert = at;
         _lastAlertTime = now;
-        ShowMessage(map == null ? "Nous sommes attaqués !  Clic ou Origine : y aller" : $"{map} : nous sommes attaqués !  Clic ou Origine : y aller", 20, () => _input.JumpToLastAlert());
+        ShowMessage(map == null ? "Nous sommes attaqués !  Clic ou Origine : y aller" : $"{map} : nous sommes attaqués !  Clic ou Origine : y aller", 20, () => _input.JumpToLastAlert(),
+            key: AttackKey(map));
     }
 
-    private void ShowMessage(string text, double throttleSeconds, Action? onClick = null, Color? color = null)
+    /// <summary>
+    /// One attack message per map, whether the map is shown or not: switching maps during a fight must not stack the
+    /// "shown" and the "elsewhere" wording of the same alert.
+    /// </summary>
+    private static string AttackKey(string? map) => "attaque:" + map;
+
+    /// <summary>How many events the message of this key still on screen stands for (0 if none): repeats are counted, not stacked.</summary>
+    private int OnScreen(string key)
+    {
+        foreach (var m in _messages.GetChildren())
+            if (!m.IsQueuedForDeletion() && m.HasMeta("key") && (string)m.GetMeta("key") == key) return (int)m.GetMeta("count");
+        return 0;
+    }
+
+    /// <param name="key">Throttles by this key instead of the text, and replaces a message of the same key still on screen.</param>
+    /// <param name="count">Events the message stands for, read back by <see cref="OnScreen"/>.</param>
+    private void ShowMessage(string text, double throttleSeconds, Action? onClick = null, Color? color = null, string? key = null, int count = 1)
     {
         double now = Time.GetTicksMsec() / 1000.0;
-        if (_messageThrottle.TryGetValue(text, out var last) && now - last < throttleSeconds) return;
-        _messageThrottle[text] = now;
+        string throttleKey = key ?? text;
+        if (_messageThrottle.TryGetValue(throttleKey, out var last) && now - last < throttleSeconds) return;
+        _messageThrottle[throttleKey] = now;
+        if (key != null)
+            foreach (var old in _messages.GetChildren())
+                if (old.HasMeta("key") && (string)old.GetMeta("key") == key) { _messages.RemoveChild(old); old.QueueFree(); }
         var panel = new PanelContainer { MouseFilter = onClick != null ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
         if (onClick != null)
         {
@@ -855,6 +876,7 @@ public sealed partial class Hud : Control
         l.HorizontalAlignment = HorizontalAlignment.Center;
         panel.AddChild(l);
         panel.SetMeta("born", now);
+        if (key != null) { panel.SetMeta("key", key); panel.SetMeta("count", count); }
         _messages.AddChild(panel);
         while (_messages.GetChildCount() > 3) { var first = _messages.GetChild(0); _messages.RemoveChild(first); first.QueueFree(); }
     }

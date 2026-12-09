@@ -36,8 +36,9 @@ public sealed partial class Main : Node
         "--profiles A,B           posture éthique des bots, joueur puis adversaire (balanced, virtuous, predator)\n" +
         "--endcheck DOSSIER       partie automatique accélérée jusqu'à la fin (abandon de l'IA à 18 min) :\n" +
         "                         capture l'alerte et le détail du climat, chaque onglet de l'écran de fin et la carte\n" +
-        "--max-age N              âge maximal de la partie : 1 (le Projet planétaire gagne) ou 2 (il ouvre l'orbite)\n" +
-        "--scenario NOM           point de départ : debut, eco, militaire, spatial, fin-age1, orbite (âge 2) (voir ScenarioCatalog)\n" +
+        "--max-age N              âge maximal de la partie : 1 (le Projet planétaire gagne), 2 (il ouvre l'orbite, le Pétale gagne)\n" +
+        "                         ou 3 (le Pétale ouvre le système solaire, le Grand Faisceau gagne)\n" +
+        "--scenario NOM           point de départ : debut, eco, militaire, spatial, fin-age1, orbite (âge 2), systeme (âge 3) (voir ScenarioCatalog)\n" +
         "--theatre CARTE          carte affichée au départ : ground, orbit (vraie partie d'âge 2, départ « orbite » sauf --scenario),\n" +
         "                         orbit-test (bac à sable : la vraie orbite et des flottes), solar (bac à sable : la Terre, l'orbite\n" +
         "                         et le système solaire, des vaisseaux d'essai), test (bac à sable : une carte de test) ;\n" +
