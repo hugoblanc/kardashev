@@ -42,14 +42,15 @@ internal sealed class PlanetaryPlan
         }
         c.PlanetaryCommitted = _committed;
         // The spaceport is a big expense: a racing level only starts it when its army holds its own.
-        c.PlanetaryPrep = _committed || hasGenius && c.Minute >= p.PlanetaryPrepMinute && c.Workers.Count * 10 >= p.MaxWorkers * 7
-                          && (!p.PlanetaryRace || ArmyRatio(c) >= 0.9 || c.Minute >= p.PlanetaryPrepMinute + 6);
+        int prep = p.PlanetaryPrepMinute + VictoryDelay(c);
+        c.PlanetaryPrep = _committed || hasGenius && c.Minute >= prep && c.Workers.Count * 10 >= p.MaxWorkers * 7
+                          && (!p.PlanetaryRace || ArmyRatio(c) >= 0.9 || c.Minute >= prep + 6);
     }
 
     private void Review(BotContext c, bool hasGenius)
     {
         var p = c.Profile;
-        if (!hasGenius || p.PlanetaryCommitMinute < 0 || c.Minute < p.PlanetaryCommitMinute) { _committed = false; return; }
+        if (!hasGenius || p.PlanetaryCommitMinute < 0 || c.Minute < p.PlanetaryCommitMinute + VictoryDelay(c)) { _committed = false; return; }
         bool was = c.PlanetaryCommitted;
         c.PlanetaryCommitted = true; // estimate the road as if committed: power planned up to the requirement
         EtaPlanetary = PlanetaryMinutes(c);
@@ -60,6 +61,10 @@ internal sealed class PlanetaryPlan
         else if (!_committed) _committed = EtaPlanetary < EtaConquest && ArmyRatio(c) >= 1;
         else if (EtaPlanetary > 2 * EtaConquest + 5 || ArmyRatio(c) < 0.6) _committed = false;
     }
+
+    /// <summary>The level's delay when the project wins the match instead of opening the orbit.</summary>
+    private static int VictoryDelay(BotContext c) =>
+        c.Sim.Setup.MaxAge == Kardashev.Sim.MatchSetup.FirstAge ? c.Profile.PlanetaryVictoryDelayMinutes : 0;
 
     /// <summary>Our army strength over the targeted team's, headquarters left out (1 = even).</summary>
     private static double ArmyRatio(BotContext c)

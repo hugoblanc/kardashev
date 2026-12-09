@@ -17,14 +17,14 @@ public static class MessageLimits
 {
     /// <summary>Commands of one player in one tick.</summary>
     public const int MaxCommandsPerPlayer = Simulation.CommandBudgetPerTick;
-    /// <summary>Units named by one command. The population is capped at 120.</summary>
+    /// <summary>Units named by one command. The population is capped at 500 per map.</summary>
     public const int MaxUnitsPerCommand = Simulation.CommandBudgetPerTick;
     /// <summary>One point per command plus one per unit named, like the simulation's budget.</summary>
     public const int MaxPointsPerPlayer = 2 * Simulation.CommandBudgetPerTick;
     /// <summary>|x| and |y| of a target position, in tiles. The largest map is 208 tiles wide.</summary>
     public const int MaxCoordinate = 4096;
-    /// <summary>Largest message accepted from a peer, checked before decoding. Fits 8 players at the bounds above (about 84 KB).</summary>
-    public const int MaxMessageBytes = 128 * 1024;
+    /// <summary>Largest message accepted from a peer, checked before decoding. Fits 8 players at the bounds above (about 280 KB).</summary>
+    public const int MaxMessageBytes = 384 * 1024;
     public const int MaxNameLength = 32;
     public const int MaxReasonLength = 300;
     /// <summary>Lobby text the host shows its guests (players, map, rules).</summary>

@@ -168,6 +168,7 @@ public sealed partial class MatchScene : Node3D
         EndScreen = new EndScreen(_sim, _stats, LocalPlayer, _views, Camera) { Name = "EndScreen" };
         EndScreen.BackToMenu += () => Exit?.Invoke();
         _ui.AddChild(EndScreen);
+        ArchiveReplay();
         // The director would keep dragging the camera back to the base while the player looks at the map.
         _options = _options with { Director = false };
     }

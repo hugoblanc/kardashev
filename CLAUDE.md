@@ -68,6 +68,7 @@ dotnet run --project src/Headless -c Release -- --series easy,normal,hard --game
 dotnet run --project src/Headless -c Release -- --scenario spatial --minutes 5   # même chose depuis un point de départ (debut, eco, militaire, spatial, fin-age1 ; orbite avec --max-age 2)
 dotnet run --project src/Headless -c Release -- --max-age 3 --scenario systeme --series normal,hard --games 6 --minutes 20  # âge 3 depuis le système ouvert : tableaux Segments, Flux, stocks et ancres par carte
 dotnet run --project src/Headless -c Release -- --perf --max-age 3 --minutes 20   # coût d'un tick, dont 8 bots Difficile sur trois cartes (départ systeme)
+dotnet run --project src/Headless -c Release -- --perf-pop 2,4,8              # armées au plafond de population (500) sur Terre, en orbite et dans le système : coût d'un ordre à toute l'armée et des ticks de combat
 dotnet run --project src/Headless -c Release -- --bench-solar                    # flotte du système à prix égal : combats et rapports de contre (décision 64)
 dotnet run --project src/Headless -c Release -- --max-age 3 --scenario systeme --games 4 --research segment_curtain@0  # force une technologie chez un joueur (ou @all) : les bots n'achètent rien de l'âge 3
 dotnet run --project src/Headless -c Release -- --save-bench --minutes 30       # sauvegarde une partie de bots puis mesure son rechargement
@@ -94,6 +95,7 @@ $GODOT --path game --teamcheck /tmp/equipes                          # partie à
 $GODOT --path game --menu setup --teams 3v3 --screenshot /tmp/m.png   # page du menu (home, setup, settings) pour une capture
 $GODOT --path game --endcheck /tmp/fin                                # joue une partie jusqu'au bout, vérifie et capture l'écran de fin
 $GODOT --path game --workercheck /tmp/ouvriers                        # 5 ouvriers envoyés sur un arbre : répartition vérifiée, captures forêt et dépôt
+$GODOT --path game --theatre test --perf 25 --perf-from 2 --perf-units 500   # temps par image avec deux armées de 500 unités qui se battent sur la Terre
 $GODOT --path game --autoplay --fast 12 --sim-seconds 180 --screenshot /tmp/3min.png
 game/tools/captures.sh /tmp/captures                                  # toute la série de captures de contrôle
 $GODOT --path game --gallery worker --screenshot /tmp/worker.png      # planche d'un modèle 3D (aussi : all, lineup, --anim)
@@ -122,6 +124,7 @@ Un lancement sans focus saute le contrôle du défilement par le bord de l'autot
 - Vérifier avec `tools/verify.sh` : `quick <sections touchées>` pendant le travail, `full` une fois avant de rendre ; recopier la ligne `VERIFY` dans le rapport (elle porte le commit vérifié et dit `+modifs` s'il restait des fichiers non commités, nouveaux compris).
 - Un worktree neuf n'a besoin d'aucun cache : le build complet prend ~2 s et le jeu ne réimporte rien (mesuré le 09/12/2026).
 - Plusieurs agents partagent ce Mac : tout selftest, `--endcheck` ou dotnet test lancé à la main passe par `tools/lock.sh` ; ne jamais `pkill` ni tuer un processus qu'on n'a pas lancé.
+- Une partie solo écrit son replay dans `user://replays` (les vraies parties d'Hugo) : un agent lance le jeu par `tools/lock.sh godot`, qui pose `KARDASHEV_NO_REPLAY=1`.
 - Règle de fusion de l'intégrateur : si `/tmp/kardashev-verify/<worktree>/last-verify` est une ligne `VERIFY full OK` sans `+modifs`, que son commit est la pointe de la branche (`git rev-parse --short <branche>`) et que `git merge --ff-only <branche>` réussit : rien à relancer, c'est l'arbre déjà vérifié.
 - Toute autre fusion (vraie fusion, même sans conflit) : `tools/verify.sh full`, car un changement de simulation d'un côté peut casser un contrôle client de l'autre.
 - Pour rendre l'avance rapide possible, l'agent fusionne `main` dans sa branche juste avant son dernier `full`.

@@ -150,14 +150,15 @@ public class MessageLimitsTests
     [Fact]
     public void Local_heavy_orders_wait_at_the_simulation_budget_so_none_is_lost()
     {
-        // 3 x 101 points: the third would be ignored by the simulation's 300-point budget, so it waits.
-        var pending = Enumerable.Range(0, 3).Select(i => Command.Stop(0, Ids(100, 1 + 100 * i))).ToList();
+        // Three orders of half the simulation's budget each: the third would be ignored by the simulation, so it waits.
+        int units = Simulation.CommandBudgetPerTick / 2 - 1;
+        var pending = Enumerable.Range(0, 3).Select(i => Command.Stop(0, Ids(units, 1 + units * i))).ToList();
 
         var first = MessageLimits.TakeSendable(pending, [0]);
         var second = MessageLimits.TakeSendable(pending, [0]);
 
         Assert.Equal(2, first.Count);
-        Assert.Equal(201, Assert.Single(second).Units[0]);
+        Assert.Equal(1 + 2 * units, Assert.Single(second).Units[0]);
         Assert.Empty(pending);
     }
 

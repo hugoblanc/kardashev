@@ -16,9 +16,15 @@ internal static class SaveInspect
     public static int Run(Dictionary<string, string> opts)
     {
         var content = GameContent.CreateDefault();
-        var sim = SaveGame.Load(opts["inspect"]).Restore(content);
+        // A finished match (the replays of user://replays) names its winning team; the bots' orders are in the log.
+        int winner = -1;
+        var sim = SaveGame.Load(opts["inspect"]).Restore(content, afterStep: (s, _) =>
+        {
+            foreach (var e in s.Events) if (e.Type == SimEventType.MatchOver) winner = e.B;
+        });
         int seconds = sim.Tick / Simulation.TicksPerSecond;
-        Console.WriteLine($"Partie à {seconds / 60} min {seconds % 60:00} s, climat +{sim.ClimateDeg} °C");
+        Console.WriteLine($"Partie à {seconds / 60} min {seconds % 60:00} s, climat +{sim.ClimateDeg} °C"
+            + (sim.IsOver ? $", terminée : victoire de l'équipe {winner}" : ", en cours"));
         foreach (var p in sim.Players)
         {
             Console.WriteLine();

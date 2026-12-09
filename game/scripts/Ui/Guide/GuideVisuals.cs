@@ -22,7 +22,11 @@ public sealed class GuideArt
         if (_cache.TryGetValue(name, out var cached)) return cached;
         string path = $"{Folder}/{name}.png";
         Texture2D? tex = null;
-        if (FileAccess.FileExists(path) && Image.LoadFromFile(path) is { } img) tex = ImageTexture.CreateFromImage(img);
+        // The bytes of the file itself, packed as is (importer "keep", tools/export-mac.sh): Image.LoadFromFile on a res://
+        // path warns that it "will not work on export", and an imported texture would need the import cache.
+        var bytes = FileAccess.FileExists(path) ? FileAccess.GetFileAsBytes(path) : [];
+        var img = new Image();
+        if (bytes.Length > 0 && img.LoadPngFromBuffer(bytes) == Error.Ok) tex = ImageTexture.CreateFromImage(img);
         if (tex == null) Missing.Add(name);
         return _cache[name] = tex;
     }

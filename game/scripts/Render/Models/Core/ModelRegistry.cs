@@ -25,17 +25,18 @@ public static class ModelRegistry
         BarracksModel.Spec, FactoryModel.Spec, SpaceportModel.Spec,
         // Nature
         ForestModel.Spec, OreModel.Spec,
-        // Orbite (formes provisoires)
-        OrbitModels.Dock, OrbitModels.CargoShip, OrbitModels.Fighter, OrbitModels.Frigate, OrbitModels.Regolith, OrbitModels.Asteroid,
-        // Retours d'une carte perdue et satellites (formes provisoires)
-        ReturnModels.LaunchPad, ReturnModels.Constellation, ReturnModels.StationModule, ReturnModels.ReturnCapsule,
-        OrbitModels.Torpedo, OrbitModels.Platform,
-        // Premier Pétale (forme provisoire, lot 6c)
-        PetalModel.Spec,
+        // Terre, âge 2 (lot C)
+        NanofactoryModel.Spec, DatacityModel.Spec, CaptiveStarModel.Spec, LaunchPadModel.Spec,
+        // Orbite, âge 2 (lot C) ; les gisements restent en primitives
+        DockModel.Spec, PlatformModel.Spec, PetalModel.Spec,
+        CargoModel.Spec, FighterModel.Spec, FrigateModel.Spec, TorpedoModel.Spec,
+        ConstellationModel.Spec, StationModuleModel.Spec, ReturnCapsuleModel.Spec, SwarmSeedModel.Spec,
+        OrbitModels.Regolith, OrbitModels.Asteroid,
         // Système solaire, âge 3 (lot 9)
         StellarForgeModel.Spec, SwarmSegmentModel.Spec, StellarYardModel.Spec, ScoopStationModel.Spec, ComputeSubstrateModel.Spec,
         BeamLanceModel.Spec, GreatBeamModel.Spec,
         ConstructionSwarmModel.Spec, CorvetteModel.Spec, DroneSwarmModel.Spec, StellarFrigateModel.Spec, SolarSailModel.Spec, TugModel.Spec,
+        ReturnShuttleModel.Spec,
     ];
 
     private static readonly Dictionary<string, ModelSpec> ByKey = All.ToDictionary(s => s.Key);

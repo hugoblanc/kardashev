@@ -18,7 +18,12 @@ public sealed partial class GameContent
 
     public int StartingWorkers { get; init; } = 5;
     public Cost StartingResources { get; init; } = new(300, 300, 200);
-    public int PopulationHardCap { get; init; } = 120;
+    /// <summary>
+    /// Population ceiling of each player on each map, whatever the housing (decision 80: 500 from the start). Measured
+    /// with --perf-pop and --perf (Headless) and --perf-units (client); the command budget and the network bounds are sized from it.
+    /// </summary>
+    public const int DefaultPopulationHardCap = 500;
+    public int PopulationHardCap { get; init; } = DefaultPopulationHardCap;
 
     public void Add(UnitDef def) => def.Index = Units.Add(def.Key, def);
     public void Add(BuildingDef def) => def.Index = Buildings.Add(def.Key, def);
@@ -136,6 +141,23 @@ public sealed partial class GameContent
         AddAge3Fleet(c);
         // Lot 6c: after every other definition, the fleet of lot 6b included, whose keys it reads.
         AddAge3Techs(c);
+        // Lot E1: the scouts of the orbit and the system, last so that no older index moves (saves, replays).
+        AddScouts(c);
         return c;
+    }
+
+    /// <summary>A cheap, fast, unarmed probe that sees far, trained at the Dock and the Forge (lot E1).</summary>
+    private static void AddScouts(GameContent c)
+    {
+        c.Add(new UnitDef
+        {
+            Key = OrbitalProbeKey, Name = "Sonde orbitale", Theatre = OrbitTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 30), Hp = 50, Armor = ArmorClass.Civilian,
+            Speed = TilesPerSecond(800), Radius = Fix.Cents(35), Damage = 0, TrainTicks = Seconds(12), SightTiles = 14,
+        });
+        c.Add(new UnitDef
+        {
+            Key = SolarProbeKey, Name = "Sonde solaire", Theatre = SolarTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 20, Flux: 20), Hp = 50,
+            Armor = ArmorClass.Civilian, Speed = TilesPerSecond(800), Radius = Fix.Cents(35), Damage = 0, TrainTicks = Seconds(12), SightTiles = 14,
+        });
     }
 }

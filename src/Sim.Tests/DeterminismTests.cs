@@ -78,7 +78,8 @@ public class DeterminismTests
             (@"\bnew\s+Random\b|\bSystem\.Random\b", "System.Random is not stable across runtimes"),
             (@"\bDateTime\b|\bStopwatch\b|\bEnvironment\.TickCount", "wall-clock time differs between machines"),
             (@"\bHashSet<|\bDictionary<|\bToHashSet\b|\bToDictionary\b|\.Keys\b|\.Values\b", "hash-ordered iteration (iterate a List; a lookup-only dictionary goes in the allowed list below)"),
-            (@"\bforeach\s*\([^)]*\bin\s+(_byId|_byKey|_gatherers)\b", "the allowed dictionaries are for lookups, never iteration"),
+            (@"\bforeach\s*\([^)]*\bin\s+(_byId|_byKey|_gatherers|taken)\b", "the allowed dictionaries are for lookups, never iteration"),
+            (@"\b(_byId|_byKey|_gatherers|taken)\.(Select|Where|First|Last|Any|All|Sum|Aggregate|OrderBy|ToList|ToArray|GetEnumerator)\b", "the allowed dictionaries are for lookups, never iteration"),
             (@"\bParallel\.|\bTask\b|\basync\b|\bThread\b|\block\s*\(", "threads change ordering"),
             (@"\.GetHashCode\(", "string hash codes are randomized per process"),
             (@"\bToLower\b|\bToUpper\b|\bstring\.Compare\b|\bCurrentCulture\b|\bEnvironment\.", "depends on the machine's culture or environment"),
@@ -86,7 +87,8 @@ public class DeterminismTests
              "mutable static state is shared between matches (use readonly, or an instance field)"),
         };
         var allowed = new Regex(@"ToDoubleForDisplay|System\.Math\.(Min|Max|Abs)\(|Raw / \(double\)OneRaw|override int GetHashCode|" +
-                                @"Dictionary<int, Entity> _byId = new|Dictionary<string, int> _byKey = new|Dictionary<int, int> _gatherers = new");
+                                @"Dictionary<int, Entity> _byId = new|Dictionary<string, int> _byKey = new|Dictionary<int, int> _gatherers = new|" +
+                                @"taken = new HashSet<\(int, int\)>|HashSet<\(int, int\)> taken\b");
         var violations = new List<string>();
         foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "src", "Sim"), "*.cs", SearchOption.AllDirectories))
         {

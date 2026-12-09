@@ -21,6 +21,7 @@ public sealed partial class SelfTest
 
     private async Task Theatres()
     {
+        ModelsComplete();
         if (Wants(Age1) && !_match.TheatreSandbox && Sim.Setup.MaxAge == Kardashev.Sim.MatchSetup.FirstAge)
         {
             Check(!_match.Views.Several && Hud.Tabs == null, "partie d'âge 1 : une seule carte, pas d'onglets de carte");
@@ -144,6 +145,22 @@ public sealed partial class SelfTest
             await OrbitContent(other);
             await OrbitWar(other);
         }
+    }
+
+    /// <summary>
+    /// No default cube anywhere (Hugo's feedback, lot C): every unit, building and resource of the content has a model,
+    /// its own or a stand-in (ModelFactory), and every model drawn in Blender reads its .glb. Each model is built once,
+    /// then freed. Runs in every section.
+    /// </summary>
+    private void ModelsComplete()
+    {
+        var missing = Sim.Content.Units.All.Select(u => u.Key).Concat(Sim.Content.Buildings.All.Select(b => b.Key))
+            .Concat(Sim.Content.Nodes.All.Select(n => n.Key))
+            .Where(k => Kardashev.Client.Render.Models.ModelRegistry.Find(Kardashev.Client.Render.ModelFactory.ModelKey(k)) == null).ToList();
+        Check(missing.Count == 0, "un modèle 3D pour chaque unité, bâtiment et ressource" + (missing.Count > 0 ? $" (sans modèle : {string.Join(", ", missing)})" : ""));
+        foreach (var spec in Kardashev.Client.Render.Models.ModelRegistry.All) spec.Create(0, 0).Root.Free();
+        var unreadable = Kardashev.Client.Render.Models.GlbModel.Unreadable;
+        Check(unreadable.Count == 0, "chaque modèle Blender se charge" + (unreadable.Count > 0 ? $" (illisibles : {string.Join(", ", unreadable)})" : ""));
     }
 
     /// <summary>

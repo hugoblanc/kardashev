@@ -32,7 +32,7 @@ Un nom de palette devient un matériau du même nom dans le `.glb` : réutiliser
 | Nature et ressources | `wood`, `wood_light`, `leaves`, `leaves_dark`, `leaves_light`, `bark_birch`, `crop`, `crop_green`, `hay`, `soil`, `rock`, `rock_dark`, `ore`, `ore_crystal` | Couleurs naturelles ; le minerai (`ore`, orange légèrement émissif, et ses cristaux `ore_crystal`, émission 0,9) doit se repérer de loin. |
 | Équipe | `team`, `team_glow` | Seules couleurs saturées bleu ou rouge du monde (voir ci-dessous). |
 | Effets | `muzzle_flash` | Émissifs, visibles un instant seulement (flamme de bouche au tir). |
-| Âge 3, système solaire | `ceramic`, `anodized`, `gold_foil`, `mirror`, `flux`, `helium3`, `ice`, `data_glow` | Coques en céramique claire pour se lire sur le fond presque noir du plateau, structures en métal anodisé bronze (jamais bleu) ; la lumière captée (`mirror`, `flux`, or chaud) est la seule couleur vive avec l'équipe, l'Hélium-3 est rose comme sur la carte, le Calcul vert. Les sièges 3 à 8 jouent aussi en vert, jaune, rose ou cyan : ces teintes restent sur de petites pièces (cerclages, voyants), jamais sur une surface plus grande que celle de l'équipe. |
+| Âge 3, système solaire | `ceramic`, `anodized`, `gold_foil`, `mirror`, `flux`, `helium3`, `ice`, `data_glow` | Coques en céramique claire pour se lire sur le fond presque noir du plateau, structures en métal anodisé bronze (jamais bleu) ; la lumière captée (`mirror`, `flux`, or chaud) est la seule couleur vive avec l'équipe, l'Hélium-3 est rose comme sur la carte, le Calcul vert. L'âge 2 emprunte déjà `mirror`, `flux`, `helium3` et `data_glow` pour annoncer ces ressources (Pétale, Étoile captive, Datacité). Les sièges 3 à 8 jouent aussi en vert, jaune, rose ou cyan : ces teintes restent sur de petites pièces (cerclages, voyants), jamais sur une surface plus grande que celle de l'équipe. |
 
 ## 3. Couleur d'équipe
 
@@ -218,7 +218,9 @@ Le contrat (`Render/Models/Core/Model.cs`) :
 | Bâtiments civils | `hq`, `housing`, `business` | `Models/Civil/` |
 | Énergie et ressources | `farm`, `mine`, `thermal`, `solar`, `fusion` | `Models/Production/` |
 | Militaire et spatial | `barracks`, `factory`, `spaceport` | `Models/Military/` |
-| Système solaire (âge 3) | `stellar_forge`, `swarm_segment`, `stellar_yard`, `scoop_station`, `compute_substrate`, `beam_lance`, `great_beam` ; `construction_swarm`, `corvette`, `drone_swarm`, `stellar_frigate`, `solar_sail`, `tug` | `Models/Stellar/` (clés dans `StellarModels.cs`, vaisseaux sur `StellarShip`) ; la galerie les montre sur le fond et sous la lumière des plateaux spatiaux |
+| Terre, âge 2 | `nanofactory`, `datacity`, `captive_star`, `launch_pad` | `Models/Planetary/` (sur `ProductionBuilding`) |
+| Orbite (âge 2) | `orbital_dock`, `defense_platform`, `first_petal` ; `cargo`, `fighter`, `frigate`, `torpedo`, `constellation` ; `station_module`, `return_capsule`, `swarm_seed` (icônes) | `Models/Space/` (clés listées dans `OrbitModels.cs`, vaisseaux sur `StellarShip`) ; coques nacrées et blanches, feuille d'or et panneaux solaires, pour se distinguer de la céramique et du bronze de l'âge 3 |
+| Système solaire (âge 3) | `stellar_forge`, `swarm_segment`, `stellar_yard`, `scoop_station`, `compute_substrate`, `beam_lance`, `great_beam` ; `construction_swarm`, `corvette`, `drone_swarm`, `stellar_frigate`, `solar_sail`, `tug`, `return_shuttle` (icône) | `Models/Stellar/` (clés dans `StellarModels.cs`, vaisseaux sur `StellarShip`) ; la galerie les montre sur le fond et sous la lumière des plateaux spatiaux |
 | Nature et terrain | `forest`, `ore`, rochers et sol (`TerrainBuilder.cs`) | `Models/Nature/` |
 
 Chacun ne touche que ses fichiers ; les fichiers partagés (`art/lib/*`, `Models/Core/*`, `ModelRegistry.cs`, `SceneLighting.cs`, `Palette.cs`) changent par petites modifications isolées, en ajoutant plutôt qu'en modifiant.

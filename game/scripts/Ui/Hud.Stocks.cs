@@ -7,12 +7,11 @@ using Kardashev.Sim.Entities;
 namespace Kardashev.Client.Ui;
 
 /// <summary>
-/// The stocks of the ages after the first, in the top bar: Compute, Advanced materials, Orbital mass and Helium-3 from
-/// age 2 on, then Flux and the player's share of the Sun once the solar system is open (age 3). On the Earth and in
-/// orbit, every stock in the order of age 2. In the solar system, only what is spent or watched there: Flux, Advanced
-/// materials, Helium-3 and Compute (nothing of the system costs Food, Materials, Credits or Orbital mass), then the
-/// population, the Sun's share, the index, the climate, the cohesion (it picks the Grand Faisceau's path) and the
-/// Earth's grid, which runs the Datacités; three rows instead of four (lot 10).
+/// The stocks in the top bar (lot E3, point 20 of Hugo's feedback): only those spent on the map shown at the player's
+/// age, always first and in the same order (<see cref="MapStocks"/>); the others sit behind one "Autres stocks" box whose
+/// tooltip lists them. A stock that holds something up (<see cref="StockShortages"/>) blinks in red with its reason in
+/// its tooltip, and a hidden one takes the place of the "Autres stocks" box while it does.
+/// Then the population and the state of the civilisation, in the same places on every map: three rows at most.
 /// </summary>
 public sealed partial class Hud
 {
@@ -26,7 +25,28 @@ public sealed partial class Hud
     private Control _sunBox = null!;
     private GridContainer _stockGrid = null!;
     /// <summary>The layout applied last (map shown, stocks of age 2, of age 3), so the grid is reordered only on a change.</summary>
-    private (bool System, bool Age2, bool Age3)? _stockLayout;
+    private (string Map, bool Age2, bool Age3)? _stockLayout;
+    /// <summary>Stocks in play but not spent on the map shown, behind the "Autres stocks" box, in the order of <see cref="Cost.Kinds"/>.</summary>
+    private readonly List<ResourceKind> _otherStocks = new();
+    private Label _othersName = null!, _othersValue = null!;
+    private StyleBoxFlat _othersDot = null!;
+    private Control _othersBox = null!;
+    private StockShortages _shortages = null!;
+    private IReadOnlyDictionary<ResourceKind, string> _blocking = new Dictionary<ResourceKind, string>();
+
+    /// <summary>
+    /// The stocks spent on a map at an age, in their order in the top bar. The Earth: what its buildings and its army
+    /// cost, plus the Advanced materials of its age 2 buildings. The orbit and the system: what their ships and buildings
+    /// cost. The Earth makes the Compute and the Orbital mass mostly for the orbit: they stay behind "Autres stocks"
+    /// there, even if a few upgrades and the Station module spend them (in red when they block one).
+    /// </summary>
+    public static ResourceKind[] MapStocks(string map, bool age2) => map switch
+    {
+        GameContent.OrbitTheatre => [ResourceKind.AdvancedMaterials, ResourceKind.OrbitalMass, ResourceKind.Helium3, ResourceKind.Compute],
+        GameContent.SolarTheatre => [ResourceKind.Flux, ResourceKind.AdvancedMaterials, ResourceKind.Helium3, ResourceKind.Compute],
+        _ when age2 => [ResourceKind.Food, ResourceKind.Materials, ResourceKind.Credits, ResourceKind.AdvancedMaterials],
+        _ => [ResourceKind.Food, ResourceKind.Materials, ResourceKind.Credits],
+    };
 
     private void BuildLaterStocks(GridContainer grid)
     {
@@ -41,19 +61,49 @@ public sealed partial class Hud
         }
         (_sun, _sunBox) = Resource(grid, "Soleil capté", SunColor, StockWidth);
         _sunBox.Visible = false;
+        (_othersValue, _othersBox) = Resource(grid, "Autres stocks", UiTheme.TextDim, StockWidth);
+        _othersName = (Label)_othersBox.GetChild(1);
+        _othersDot = (StyleBoxFlat)((Panel)_othersBox.GetChild(0)).GetThemeStylebox("panel");
+        // Room for the longest stock that can take its place ("Masse orbitale"), so that the bar keeps its width then.
+        _othersBox.CustomMinimumSize = new Vector2(OthersWidth, 0);
+        _othersBox.Visible = false;
+        _shortages = new StockShortages(_sim, _player);
+        _driver.Submitted += _shortages.Sent;
+        TreeExiting += () => _driver.Submitted -= _shortages.Sent;
     }
+
+    private const float OthersWidth = 170;
+
+    /// <summary>The label and the box of every stock, the three of age 1 included.</summary>
+    private (Label Value, Control Box) StockBox(ResourceKind k) => k switch
+    {
+        ResourceKind.Food => (_food, _foodBox),
+        ResourceKind.Materials => (_materials, _materialsBox),
+        ResourceKind.Credits => (_credits, _creditsBox),
+        _ => _laterStocks[k],
+    };
+
+    /// <summary>A stock's tooltip, with what it holds up first when it does.</summary>
+    private string ShortageTip(ResourceKind k, string tip) =>
+        _blocking.TryGetValue(k, out var why) ? $"Bloque : {why}.\n{tip}" : tip;
+
 
     /// <summary>Where each stock comes from and what it pays: the age 3 sources only in a match that has the solar system.</summary>
     private string LaterTip(ResourceKind kind, bool solar)
     {
         var c = _sim.Content;
         int Flux(string key) => c.Buildings.Contains(key) ? c.Buildings[key].FluxPerMinute : 0;
+        // Hugo looked for the Compute in space (retours-partie-hugo.md, point 6): the Earth sources come first, with their page.
+        string page = $"page « Âge 2 » de leur grille, touche {CommandGrid.Label(BuildPageSlot)}";
+        var datacity = c.Buildings[GameContent.DatacityKey];
         return kind switch
         {
-            ResourceKind.Compute => "Calcul : produit par les Datacités de la Terre, au rythme de leur réseau électrique.",
-            ResourceKind.AdvancedMaterials => "Matériaux avancés : les Nanofabriques les tirent des Crédits ; les Cargos en rapportent des astéroïdes. Tout ce qui se bâtit en orbite en coûte."
+            ResourceKind.Compute => $"Calcul : il vient des Datacités, bâties sur Terre par vos ouvriers ({page}).\n"
+                + $"Chacune en produit {datacity.ProducesPerMinute.Compute} par minute et consomme {-datacity.EnergyDelta} MW du réseau de la Terre : en déficit d'énergie, elle ralentit."
+                + (solar ? "\nDans le système solaire, le Substrat de calcul en tire aussi du Flux." : ""),
+            ResourceKind.AdvancedMaterials => $"Matériaux avancés : les Nanofabriques, bâties sur Terre par vos ouvriers ({page}), les tirent des Crédits ;\nen orbite, les Cargos en rapportent des astéroïdes. Tout ce qui se bâtit en orbite en coûte."
                 + (solar ? "\nDans le système solaire, les Essaims de construction en rapportent de la ceinture et des planètes rocheuses ; Segments et Forges en coûtent." : ""),
-            ResourceKind.OrbitalMass => "Masse orbitale : le Pas de tir la lance depuis la Terre à partir de Matériaux avancés. Elle paie les vaisseaux et les bâtiments de l'orbite."
+            ResourceKind.OrbitalMass => $"Masse orbitale : le Pas de tir, bâti sur Terre par vos ouvriers ({page}), la lance à partir de matériaux avancés.\nElle paie les vaisseaux et les bâtiments de l'orbite."
                 + (solar ? "\nElle paie aussi la Graine d'essaim, qui rend le système solaire perdu." : ""),
             ResourceKind.Helium3 => "Hélium-3 : les Cargos le rapportent de la Lune. Les Étoiles captives le brûlent ; sans lui, elles ne donnent que la moitié de leurs MW."
                 + (solar ? "\nDans le système solaire, les Essaims de construction l'écopent autour des géantes gazeuses." : ""),
@@ -79,22 +129,49 @@ public sealed partial class Hud
     /// <summary>The Sun's share shown in the top bar, for the self-test.</summary>
     public string SunShareText => _sunBox.Visible ? _sun.Text : "";
     public string EnergyText => _energyBox.Visible ? _energy.Text : "";
-    public string StockTip(ResourceKind kind) => _laterStocks[kind].Box.TooltipText;
+    public string StockTip(ResourceKind kind) => StockBox(kind).Box.TooltipText;
 
     /// <summary>The top bar's boxes in their order on screen, visible ones only, by label: for the self-test.</summary>
     public IEnumerable<string> TopBarItems() =>
         _stockGrid.GetChildren().OfType<Control>().Where(c => c.Visible).Select(c => c.FindChildren("*", "Label", true, false).OfType<Label>().FirstOrDefault()?.Text ?? c.GetType().Name);
 
     /// <summary>The value shown for a stock, "" when hidden: for the self-test.</summary>
-    public string StockText(ResourceKind kind) => _laterStocks.TryGetValue(kind, out var s) && s.Box.Visible ? s.Value.Text : "";
+    public string StockText(ResourceKind kind) => StockBox(kind) is var (value, box) && box.Visible ? value.Text : "";
+
+    /// <summary>The "Autres stocks" box: its name (or the hidden stock in shortage it shows), its value and its tooltip, for the self-test.</summary>
+    public (string Name, string Value, string Tip) OthersBox => _othersBox.Visible ? (_othersName.Text, _othersValue.Text, OthersTip()) : ("", "", "");
+
+    /// <summary>True when the value of this stock is drawn in red, wherever it shows: for the self-test.</summary>
+    public bool StockInRed(ResourceKind kind)
+    {
+        var (value, box) = StockBox(kind);
+        if (!box.Visible)
+        {
+            if (!_othersBox.Visible || _othersName.Text != StockStyle.Title(kind)) return false;
+            value = _othersValue;
+        }
+        return value.GetThemeColor("font_color") == UiTheme.Warning;
+    }
 
     private void UpdateLaterStocks(PlayerState me)
     {
-        bool system = _sim.Theatres[_input.Theatre].Def.Key == GameContent.SolarTheatre;
-        bool age3 = system || me.Age >= 3, age2 = age3 || me.Age >= 2;
-        if (_stockLayout != (system, age2, age3)) ArrangeStocks(system, age2, age3);
-        foreach (var (kind, (value, box)) in _laterStocks)
-            if (box.Visible) value.Text = me.Get(kind).ToIntFloor().ToString();
+        string map = _sim.Theatres[_input.Theatre].Def.Key;
+        // The stocks of a map are in play once the player holds it, whatever its age (a sandbox, a lost Earth).
+        bool Holds(string key) => _sim.TheatreIndex(key) is var t && t >= 0 && me.InTheatre(t);
+        bool age3 = map == GameContent.SolarTheatre || me.Age >= 3 || Holds(GameContent.SolarTheatre);
+        bool age2 = age3 || me.Age >= 2 || Holds(GameContent.OrbitTheatre);
+        if (_stockLayout != (map, age2, age3)) ArrangeStocks(map, age2, age3);
+        _blocking = _shortages.Blocking(_guideStep, _input.Mode == Kardashev.Client.Game.InputMode.Build ? _input.BuildDef : -1);
+        // A slow blink: a stock in shortage catches the eye without flickering.
+        float pulse = 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.GetTicksMsec() / 1000f * 2.5f));
+        foreach (var k in Cost.Kinds)
+        {
+            var (value, box) = StockBox(k);
+            if (!box.Visible) continue;
+            value.Text = me.Get(k).ToIntFloor().ToString();
+            Shortage(value, _blocking.ContainsKey(k), UiTheme.Text, pulse);
+        }
+        UpdateOtherStocks(me, pulse);
         if (age3)
         {
             string share = $"{OwnSegments() * SystemsInfo.SunPercentPerSegment} %";
@@ -105,33 +182,78 @@ public sealed partial class Hud
                     + "\nC'est elle qui fait monter l'indice Kardashev au-delà du type I. Seule votre part est montrée.";
             }
         }
-        // The bar grows by a row in age 2 and another in age 3: what hangs below it follows its real height.
+        // The bar grows by a row in age 2: what hangs below it follows its real height.
         float below = System.Math.Max(TopBarHeight, _topBar.Size.Y) + 8;
         _topColumn.OffsetTop = below;
         _guide.OffsetTop = below;
         if (_help != null) _help.OffsetTop = below;
     }
 
-    /// <summary>
-    /// Puts the boxes in the order of the map shown, four to a row, the climate gauge always closing its row (it is
-    /// the widest). The population is the map shown's (section 3.6 of plan-technique-age2.md); in the system, the
-    /// energy box shows the Earth's grid (<see cref="EnergyShown"/>).
-    /// </summary>
-    private void ArrangeStocks(bool system, bool age2, bool age3)
+    private static void Shortage(Label value, bool inShortage, Color normal, float pulse)
     {
-        _stockLayout = (system, age2, age3);
-        Control Box(ResourceKind k) => _laterStocks[k].Box;
-        var age2Boxes = new[] { Box(ResourceKind.Compute), Box(ResourceKind.AdvancedMaterials), Box(ResourceKind.OrbitalMass), Box(ResourceKind.Helium3) };
-        List<Control> order = system
-            ?
-            [
-                Box(ResourceKind.Flux), Box(ResourceKind.AdvancedMaterials), Box(ResourceKind.Helium3), Box(ResourceKind.Compute),
-                _popBox, _sunBox, _kardashevBox, _climate,
-                _cohesionBox, _energyBox,
-            ]
-            : [_foodBox, _materialsBox, _creditsBox, _popBox, _energyBox, _cohesionBox, _kardashevBox, _climate];
-        if (!system && age2) order.AddRange(age2Boxes);
-        if (!system && age3) order.AddRange([Box(ResourceKind.Flux), _sunBox]);
+        value.AddThemeColorOverride("font_color", inShortage ? UiTheme.Warning : normal);
+        value.Modulate = new Color(1, 1, 1, inShortage ? pulse : 1);
+    }
+
+    /// <summary>
+    /// The "Autres stocks" box: how many there are, and all of them with their amount in its tooltip. A hidden stock in
+    /// shortage takes its place, in red, so that it never goes unseen.
+    /// </summary>
+    private void UpdateOtherStocks(PlayerState me, float pulse)
+    {
+        if (!_othersBox.Visible) return;
+        ResourceKind? shown = _otherStocks.Where(_blocking.ContainsKey).Cast<ResourceKind?>().FirstOrDefault();
+        _othersName.Text = shown is { } s ? StockStyle.Title(s) : $"Autres stocks ({_otherStocks.Count})";
+        _othersValue.Text = shown is { } v ? me.Get(v).ToIntFloor().ToString() : "";
+        _othersDot.BgColor = shown is { } c ? StockStyle.Color(c) : UiTheme.TextDim;
+        Shortage(_othersValue, shown != null, UiTheme.TextDim, pulse);
+    }
+
+    /// <summary>The "Autres stocks" tooltip: each stock with its amount, where it is spent, and what it blocks.</summary>
+    private string OthersTip()
+    {
+        var me = _sim.Players[_player];
+        var lines = new List<string> { "Stocks surtout utiles sur une autre carte :" };
+        foreach (var k in _otherStocks)
+        {
+            string where = string.Join(", ", SpentOn(k));
+            lines.Add($"{StockStyle.Title(k)} : {Texts.Count(me.Get(k).ToIntFloor())}" + (where.Length > 0 ? $", sert {where}" : "")
+                      + (_blocking.TryGetValue(k, out var why) ? $"\n   Bloque : {why}" : ""));
+        }
+        return string.Join("\n", lines);
+    }
+
+    /// <summary>Where a stock is spent ("sur Terre", "en orbite", "dans le système"), among the maps of the match.</summary>
+    private IEnumerable<string> SpentOn(ResourceKind k) =>
+        _sim.Theatres.Where(t => MapStocks(t.Def.Key, age2: true).Contains(k) || t.Def.Key == GameContent.GroundTheatre && SpentOnEarthToo(k))
+            .Select(t => t.Def.Key switch
+            {
+                GameContent.OrbitTheatre => "en orbite",
+                GameContent.SolarTheatre => "dans le système",
+                _ => "sur Terre",
+            });
+
+    /// <summary>Made on the Earth for the orbit, but also spent there: upgrades of the age 2 buildings, the Station module.</summary>
+    private static bool SpentOnEarthToo(ResourceKind k) => k is ResourceKind.Compute or ResourceKind.OrbitalMass;
+
+    /// <summary>
+    /// Puts the boxes in the order of the map shown, four to a row: its stocks first (<see cref="MapStocks"/>), then the
+    /// population, the energy, the cohesion and the climate gauge (closing its row: it is the widest), then the index,
+    /// the Sun's share in age 3 and the other stocks. In age 1, the Earth's eight boxes on two rows, as before. The
+    /// population is the map shown's (section 3.6 of plan-technique-age2.md); in the system, the energy box shows the
+    /// Earth's grid (<see cref="EnergyShown"/>).
+    /// </summary>
+    private void ArrangeStocks(string map, bool age2, bool age3)
+    {
+        _stockLayout = (map, age2, age3);
+        var stocks = MapStocks(map, age2);
+        var order = stocks.Select(k => StockBox(k).Box).ToList();
+        _otherStocks.Clear();
+        _otherStocks.AddRange(Cost.Kinds.Where(k => !stocks.Contains(k) && (age2 || k <= ResourceKind.Credits) && (age3 || k != ResourceKind.Flux)));
+        if (!age2) order.AddRange([_popBox, _energyBox, _cohesionBox, _kardashevBox, _climate]);
+        else order.AddRange(age3 ? [_popBox, _energyBox, _cohesionBox, _climate, _kardashevBox, _sunBox] : [_popBox, _energyBox, _cohesionBox, _climate, _kardashevBox]);
+        if (_otherStocks.Count > 0) order.Add(_othersBox);
+        _othersBox.TooltipText = "";
         var shown = new HashSet<Control>(order);
         for (int i = 0; i < order.Count; i++) _stockGrid.MoveChild(order[i], i);
         foreach (var c in _stockGrid.GetChildren().OfType<Control>()) c.Visible = shown.Contains(c);
@@ -142,6 +264,37 @@ public sealed partial class Hud
     /// <summary>The last slot (N), free on every grid: it opens the age 2 page and brings back the first one. Not H, which jumps to the headquarters.</summary>
     private const int BuildPageSlot = 17;
     private bool _age2Page;
+    /// <summary>The age 2 page was shown on a grid: its button stops calling for attention.</summary>
+    private bool _age2PageSeen;
+    /// <summary>The player's age at the last frame, -1 before the first: the passage to age 2 seen live opens the page.</summary>
+    private int _pageAge = -1;
+    /// <summary>The building the guide last asked to build: an age 2 one opens the page once, the player may go back.</summary>
+    private string? _guidePageKey;
+
+    /// <summary>The age 2 page is shown, for the self-test.</summary>
+    public bool Age2PageShown => _age2Page;
+
+    /// <summary>Each frame: back to the first page below age 2, the age 2 page opened when the age is reached.</summary>
+    private void SyncBuildPage()
+    {
+        int age = _sim.Players[_player].Age;
+        if (age < 2) _age2Page = false;
+        else if (_pageAge == 1) _age2Page = true;
+        _pageAge = age;
+    }
+
+    private bool IsEarthAge2(string key) =>
+        _sim.Content.Buildings.Contains(key) && _sim.Content.Buildings[key] is { Age: > 1, Theatre: GameContent.GroundTheatre };
+
+    /// <summary>The guide names an age 2 building of the Earth: its page opens, once per step.</summary>
+    private void FollowGuideToPage(GuideStep? step)
+    {
+        // A step without a building (another map shown, a wait) keeps the last key: coming back to the same step does not
+        // reopen the page the player may have left.
+        if (step is not { Action: GuideAction.Build, Key: { } key } || key == _guidePageKey) return;
+        _guidePageKey = key;
+        if (IsEarthAge2(key) && _sim.Players[_player].Age >= 2) _age2Page = true;
+    }
 
     /// <summary>
     /// The age 1 buildings fill the first page; the age 2 ones have their own, only once the player reached age 2,
@@ -149,21 +302,29 @@ public sealed partial class Hud
     /// </summary>
     private bool OnBuildPage(BuildingDef d)
     {
-        if (_sim.Players[_player].Age < 2) _age2Page = false;
         bool earth = _sim.Theatres[_input.Theatre].Def.Key == GameContent.GroundTheatre;
         return !earth || d.Age > 1 == _age2Page;
     }
 
+    /// <summary>
+    /// The page button, named after the page it opens, with a "!" until the age 2 page has been seen: a bare "II" was
+    /// missed in play (retours-partie-hugo.md, point 9).
+    /// </summary>
     private void AddBuildPageButton(CommandButton?[] grid)
     {
         bool earth = _sim.Theatres[_input.Theatre].Def.Key == GameContent.GroundTheatre;
         if (_sim.Players[_player].Age < 2 || !earth || grid[BuildPageSlot] != null) return;
-        string tip = _age2Page ? "Retour aux bâtiments de l'âge 1" : "Bâtiments de l'âge 2 : Pas de tir, Nanofabrique, Datacité, Étoile captive";
-        grid[BuildPageSlot] = new CommandButton(null, _age2Page ? "◂" : "II", BuildPageSlot, "", tip, _ =>
+        if (_age2Page) _age2PageSeen = true;
+        string key = CommandGrid.Label(BuildPageSlot);
+        var names = _sim.Content.Buildings.All.Where(b => IsEarthAge2(b.Key)).Select(b => b.Name);
+        string tip = _age2Page
+            ? $"Retour aux bâtiments de l'âge 1   (touche {key})"
+            : $"Bâtiments de l'âge 2   (touche {key})\n{string.Join(", ", names)}.\nIls se bâtissent sur Terre : la Nanofabrique donne les matériaux avancés, la Datacité le Calcul, le Pas de tir la masse orbitale.";
+        string caption = $"[color=#{UiTheme.Accent.ToHtml(false)}]{(_age2Page ? "Âge 1" : "Âge 2")}[/color]";
+        grid[BuildPageSlot] = new CommandButton(null, _age2Page ? "◂" : "▸", BuildPageSlot, caption, tip, _ => _age2Page = !_age2Page)
         {
-            _age2Page = !_age2Page;
-            RebuildCommands();
-        });
+            Badge = () => _age2Page || _age2PageSeen ? "" : "!",
+        };
     }
 
     /// <summary>What a converter or a fuelled plant uses and makes, for its build tooltip.</summary>

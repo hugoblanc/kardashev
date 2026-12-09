@@ -190,7 +190,7 @@ internal static class PerfMode
                           $"{sim.PathStats.Expanded / Math.Max(1, sim.PathStats.Searches)} cases explorées en moyenne ; hash={sim.ComputeHash():x16}");
     }
 
-    private static void Report(string label, List<double> ms)
+    internal static void Report(string label, List<double> ms)
     {
         var sorted = ms.OrderBy(x => x).ToList();
         double P(double q) => sorted[Math.Min(sorted.Count - 1, (int)(q * sorted.Count))];

@@ -230,8 +230,10 @@ public static class ProgressionGuide
         string countdown = SystemsInfo.Duration(sim.Content.PetalCountdownTicks);
         string gives = PetalOpensSystem(sim) ? "ouvre le système solaire" : "donne la victoire";
         if (missing.Length > 0 && MissingProducer(sim, player, cost, step) is { } producer) return producer;
+        var sources = Cost.Kinds.Where(k => cost[k] > sim.Players[player].Get(k).ToIntFloor()).Select(SystemsInfo.EarthSource).OfType<string>().ToList();
+        string from = sources.Count > 0 ? $" {Texts.Capitalized(string.Join(" ; ", sources))}." : "";
         return missing.Length > 0
-            ? step("Réunissez le coût du Premier Pétale", $"Bâti par vos Cargos sur votre emplacement de L1, il {gives} après {countdown} de décompte. Coût : {Texts.CostText(cost)} ({missing}).", GuideAction.None, null, orbit)
+            ? step("Réunissez le coût du Premier Pétale", $"Bâti par vos Cargos sur votre emplacement de L1, il {gives} après {countdown} de décompte. Coût : {Texts.CostText(cost)} ({missing}).{from}", GuideAction.None, null, orbit)
             : step("Bâtissez le Premier Pétale à L1", $"Vos Cargos le bâtissent sur votre emplacement de L1 ; achevé, il {gives} après {countdown} de décompte. Coût : {Texts.CostText(cost)}.", GuideAction.Build, GameContent.PetalKey, orbit);
     }
 
@@ -244,9 +246,9 @@ public static class ProgressionGuide
         var p = sim.Players[player];
         (string Key, ResourceKind Stock, string Why)[] chain =
         [
-            (GameContent.NanofactoryKey, ResourceKind.AdvancedMaterials, "Elle change les Crédits en matériaux avancés, que demandent le Premier Pétale, la flotte et les autres bâtiments de l'âge 2."),
-            (GameContent.LaunchPadKey, ResourceKind.OrbitalMass, "Il change les matériaux avancés en masse orbitale, envoyée sur l'orbite."),
-            (GameContent.DatacityKey, ResourceKind.Compute, "Elle produit le Calcul, que demandent le Premier Pétale et les Torpilleurs."),
+            (GameContent.NanofactoryKey, ResourceKind.AdvancedMaterials, "Bâtie sur Terre par vos ouvriers, elle change les Crédits en matériaux avancés, que demandent le Premier Pétale, la flotte et les autres bâtiments de l'âge 2."),
+            (GameContent.LaunchPadKey, ResourceKind.OrbitalMass, "Bâti sur Terre par vos ouvriers, il change les matériaux avancés en masse orbitale, envoyée sur l'orbite."),
+            (GameContent.DatacityKey, ResourceKind.Compute, "Bâtie sur Terre par vos ouvriers, elle produit le Calcul, que demandent le Premier Pétale et les Torpilleurs : rien ne le produit en orbite."),
         ];
         foreach (var (key, stock, why) in chain)
         {

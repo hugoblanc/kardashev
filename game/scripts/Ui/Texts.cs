@@ -156,4 +156,7 @@ public static class Texts
             if (c[k] > 0) parts.Add($"{Count(c[k])} {StockStyle.Lower(k)}");
         return parts.Count == 0 ? "Gratuit" : string.Join(", ", parts);
     }
+
+    /// <summary>The sentence with its first letter in capitals: "il manque..." starts a line.</summary>
+    public static string Capitalized(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
 }

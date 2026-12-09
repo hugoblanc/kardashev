@@ -79,6 +79,11 @@ internal sealed partial class OrbitModule
                 wanted[FleetMath.BestAgainst(ships, ArmorClass.Building)] += v;
                 sum += v;
             }
+            if (_enemyDocks.Count > 0)
+            {
+                wanted[FleetMath.BestAgainst(ships, ArmorClass.Building)] += DockGunsValue(c);
+                sum += DockGunsValue(c);
+            }
         }
         if (sum <= 0)
         {
@@ -144,10 +149,15 @@ internal sealed partial class OrbitModule
         return mine >= advantage * theirs || OrbitPopFree(c) < 2 && FleetMath.Value(c, _fleet) >= 2 * needed;
     }
 
-    /// <summary>Enemy platforms guarding the Dock the fleet would strike: their value, by remaining hit points.</summary>
+    /// <summary>
+    /// Enemy platforms guarding the Dock the fleet would strike: their value, by remaining hit points. The Dock fires
+    /// too (decision 79): its guns count as one more platform.
+    /// </summary>
     private double PlatformStrength(BotContext c)
     {
         double s = 0;
+        if (Home() is { } home && c.Nearest(_targets, home.Position) is { } target)
+            s += DockGunsValue(c) * target.Hp / c.Sim.MaxHp(target);
         foreach (var e in _enemyPlatforms)
         {
             if (!e.IsComplete || c.Nearest(_targets, e.Position) is not { } dock || !BotContext.Within(e.Position, dock.Position, 14)) continue;
@@ -156,6 +166,9 @@ internal sealed partial class OrbitModule
         }
         return s;
     }
+
+    /// <summary>What an enemy Dock's guns weigh in a fight: those of a Plateforme de défense, which hits about as hard.</summary>
+    private static double DockGunsValue(BotContext c) => BotContext.Value(c.Sim.Content.Buildings[GameContent.DefensePlatformKey].Cost);
 
     /// <summary>Each ship waits at its own spot, a few tiles from the Dock toward the target.</summary>
     private void Wait(BotContext c, FixVec2 home, FixVec2 toward)

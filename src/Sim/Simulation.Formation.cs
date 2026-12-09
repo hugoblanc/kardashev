@@ -72,7 +72,7 @@ public sealed partial class Simulation
         });
 
         var slots = new FixVec2[n];
-        var taken = new List<(int, int)>(n);
+        var taken = new HashSet<(int, int)>(n); // looked up, never iterated: no order to keep
         for (int r = 0; r < rows; r++)
         {
             int start = r * cols, count = System.Math.Min(cols, n - start);
@@ -92,7 +92,7 @@ public sealed partial class Simulation
         return slots;
     }
 
-    private static FixVec2 FreeSlot(Theatre theatre, FixVec2 goal, FixVec2 right, FixVec2 forward, Fix halfStep, int lateral, int ahead, bool flying, List<(int, int)> taken)
+    private static FixVec2 FreeSlot(Theatre theatre, FixVec2 goal, FixVec2 right, FixVec2 forward, Fix halfStep, int lateral, int ahead, bool flying, HashSet<(int, int)> taken)
     {
         for (int ring = 0; ring <= FormationSearchRings; ring++)
         {

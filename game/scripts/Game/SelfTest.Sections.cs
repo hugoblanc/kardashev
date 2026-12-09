@@ -53,6 +53,7 @@ public sealed partial class SelfTest
             if (_checks == 0) Check(false, "aucun contrôle n'a tourné");
             if (System.IO.Path.GetFileName(QuickSave.QuickPath).StartsWith("selftest-") && System.IO.File.Exists(QuickSave.QuickPath))
                 System.IO.File.Delete(QuickSave.QuickPath);
+            RemoveTestArchive();
         }
         if (_section != null)
             GD.Print($"SECTION {_section} : {(Time.GetTicksMsec() - _sectionStart) / 1000.0:0.0} s, {_checks - _sectionChecks} contrôles");

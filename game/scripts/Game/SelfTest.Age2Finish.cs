@@ -26,6 +26,7 @@ public sealed partial class SelfTest
         LayoutCheck("départ orbite");
         Save(Shot("age2-depart-orbite"));
 
+        await Age2PageButton();
         await TwoMapSaveRoundTrip(orbit);
         await PetalVictory(orbit, me);
     }

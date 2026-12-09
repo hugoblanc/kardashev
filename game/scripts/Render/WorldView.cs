@@ -99,7 +99,7 @@ public sealed partial class WorldView : Node3D
     /// <summary>What the map is drawn as, chosen by its generator: terrain, the orbit's board or the solar system's.</summary>
     private Node3D Board() => !Space ? TerrainBuilder.Build(Map, Fog)
         : Generator == TheatreGenerator.Solar ? SolarBoard.Build(_sim.Theatres[Theatre])
-        : SpaceBoard.Build(Map, _sim.Theatres[Theatre].Sites);
+        : SpaceBoard.Build(Map, _sim.Theatres[Theatre].Sites, _player, p => Ui.Texts.PlayerName(_sim, p, _player));
 
     private TheatreGenerator Generator => _sim.Theatres[Theatre].Def.Generator;
 

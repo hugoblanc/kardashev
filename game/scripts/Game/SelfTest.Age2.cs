@@ -50,6 +50,10 @@ public sealed partial class SelfTest
         Check(views.Current == orbit && new Vector2(_match.Camera.Focus.X - dockAt.X, _match.Camera.Focus.Z - dockAt.Z).Length() < 3f,
               "clic sur l'alerte : l'orbite est affichée, la caméra sur le Dock");
         Check(tabs.StateOf(orbit) == "affichée" && Hud.GuideCard.Visible && Hud.GuideShown is { Map: var m } && m == orbit, $"le guide suit la carte affichée ({Hud.GuideShown?.Text})");
+        Check(Hud.Age2PageShown, "âge 2 atteint : la page des bâtiments de l'âge 2 s'ouvre d'office");
+        OrbitSiteLabels(orbit);
+        _match.Camera.JumpTo(dockAt);
+        await Frames(3);
 
         // Orders in orbit: the Cargos fly to the nearest rock, out of sight from the Dock, then gather it.
         var cargos = Own(e => e.Theatre == orbit && e.Kind == EntityKind.Unit && Sim.UnitDef(e).CanGather).ToList();
@@ -101,6 +105,7 @@ public sealed partial class SelfTest
         await Until(() => views.Current == earth, 20);
         await Settled();
         Check(views.Current == earth && _match.Camera.Focus.DistanceTo(SimBridge.ToWorld(hq.Position)) < 25f, "clic sur l'alerte : la Terre est affichée, la caméra sur l'attaque");
+        await LaunchAfterOrbit();
 
         // Losing the Earth: everything there is gone, the player stays in the match by its Dock.
         Submit(Command.Delete(MatchScene.LocalPlayer, Own(e => e.Theatre == earth && e.Kind == EntityKind.Building && Sim.BuildingDef(e).IsHeadquarters).Select(e => e.Id).ToArray()));
@@ -143,10 +148,14 @@ public sealed partial class SelfTest
         await Settled();
         In.Select(Own(e => e.Theatre == earth && e.Kind == EntityKind.Unit).Select(e => e.Id));
         await Frames(3);
-        Key(CommandGrid.PhysicalKeys[CommandGrid.Slots - 1]);
+        // The page may show the age 1 buildings (the player went back): N brings the age 2 ones, the key never moves.
+        bool guided = Hud.GuideShown is { Action: GuideAction.Build, Key: GameContent.LaunchPadKey };
+        Check(!guided || Hud.Age2PageShown, $"le guide désigne le Pas de tir : la page de l'âge 2 est ouverte ({Hud.GuideShown?.Text})");
+        if (!Hud.Age2PageShown) Key(CommandGrid.PhysicalKeys[CommandGrid.Slots - 1]);
         await Frames(3);
         var pad = Slot(CommandGrid.SlotOf[GameContent.LaunchPadKey]);
         Check(pad != null && pad.CurrentTooltip.StartsWith(Sim.Content.Buildings[GameContent.LaunchPadKey].Name), "ouvrier : le Pas de tir est sur la page des bâtiments de l'âge 2");
+        LackingButtonsShown("orbite perdue, page de l'âge 2");
         Save(Shot("age2-orbite-perdue"));
         Key(CommandGrid.PhysicalKeys[CommandGrid.Slots - 1]);
 
@@ -165,6 +174,7 @@ public sealed partial class SelfTest
               && FindControl(end, c => c is Label l && l.Text == $"perte de {Ui.Texts.ShortMapName(Sim.Theatres[orbit].Def)} puis {earthName}") != null
               && FindControl(end, c => c is Label l && l.Text == earthName) != null,
               "écran de fin d'âge 2 : cartes tenues par chacun et ce qui a éliminé l'adversaire");
+        ReplayOfFinishedMatch();
         Save(Shot("age2-fin"));
     }
 

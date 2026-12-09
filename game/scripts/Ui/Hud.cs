@@ -268,6 +268,7 @@ public sealed partial class Hud : Control
         if (_sim == null) return;
         UpdateTopBar();
         _resign.Visible = !_sim.IsOver;
+        SyncBuildPage();
         var sig = SelectionSignature();
         if (sig != _selectionSignature)
         {
@@ -288,15 +289,18 @@ public sealed partial class Hud : Control
             // The hovered box keeps its text: Godot closes a tooltip whose text changes under the mouse.
             var hovered = GetViewport().GuiGetHoveredControl();
             var tips = new ResourceTips(_sim, _player, _rates);
-            SetTip(_foodBox, hovered, tips.Food);
-            SetTip(_materialsBox, hovered, tips.Materials);
-            SetTip(_creditsBox, hovered, tips.Credits);
+            SetTip(_foodBox, hovered, () => ShortageTip(ResourceKind.Food, tips.Food()));
+            SetTip(_materialsBox, hovered, () => ShortageTip(ResourceKind.Materials, tips.Materials()));
+            SetTip(_creditsBox, hovered, () => ShortageTip(ResourceKind.Credits, tips.Credits()));
             SetTip(_popBox, hovered, MapTip(tips.Population, false));
             SetTip(_energyBox, hovered, MapTip(tips.Energy, true));
             SetTip(_cohesionBox, hovered, CohesionTip);
             SetTip(_kardashevBox, hovered, KardashevTip);
             // The live Flux balance (lot 6a) once the match has the system; before, the static text of where it comes from.
-            if (SystemsInfo.HasSolarSystem(_sim)) SetTip(_laterStocks[ResourceKind.Flux].Box, hovered, tips.Flux);
+            if (SystemsInfo.HasSolarSystem(_sim)) SetTip(_laterStocks[ResourceKind.Flux].Box, hovered, () => ShortageTip(ResourceKind.Flux, tips.Flux()));
+            foreach (var kind in LaterKinds)
+                if (kind != ResourceKind.Flux || !SystemsInfo.HasSolarSystem(_sim)) SetTip(_laterStocks[kind].Box, hovered, () => ShortageTip(kind, LaterTip(kind, SystemsInfo.HasSolarSystem(_sim))));
+            if (_othersBox.Visible) SetTip(_othersBox, hovered, OthersTip);
         }
         FadeMessages(delta);
     }
@@ -660,7 +664,8 @@ public sealed partial class Hud : Control
                 {
                     Blocker = () => petal && _sim.PetalBlocker(_player) is { } why ? why : beam && _sim.GreatBeamBlocker(_player) is { } notYet ? notYet
                         : !_sim.MeetsRequirements(_player, d) ? MissingRequirement(d)
-                        : !me.CanAfford(cost) ? "Ressources insuffisantes" : null,
+                        : SystemsInfo.Unaffordable(me, _sim.BuildingCost(_player, d)),
+                    Price = () => _sim.BuildingCost(_player, d), Payer = me,
                 };
             }
         if (hasBuilder) AddBuildPageButton(grid);
@@ -678,7 +683,8 @@ public sealed partial class Hud : Control
                 grid[slot] = new CommandButton(_icons.Get(u.Key, _player), "", slot, ShortCost(_sim.UnitCost(_player, u)), TrainTooltip(u, slot), shift => TrainFrom(buildings, u.Index, shift ? 5 : 1))
                 {
                     Blocker = () => !buildings.Any(b => b.IsComplete) ? "Bâtiment en construction" : buildings.All(b => b.ProductionQueue.Count >= Simulation.MaxQueue) ? "File pleine"
-                        : _sim.DeliveryBlocker(_player, u) ?? (!me.CanAfford(_sim.UnitCost(_player, u)) ? "Ressources insuffisantes" : null),
+                        : _sim.DeliveryBlocker(_player, u) ?? SystemsInfo.Unaffordable(me, _sim.UnitCost(_player, u)),
+                    Price = () => _sim.UnitCost(_player, u), Payer = me,
                     Badge = () => buildings.Sum(b => b.ProductionQueue.Count(q => q == u.Index)) is > 0 and var n ? n.ToString() : "",
                     TooltipSource = u.Delivers != Delivery.None ? () => DeliveryTooltip(u, slot) : null,
                 };
@@ -727,13 +733,7 @@ public sealed partial class Hud : Control
     /// <summary>Queues <paramref name="count"/> units, each in the building with the shortest queue.</summary>
     private void TrainFrom(List<Entity> buildings, int unitDef, int count) => _input.TrainSpread(buildings, unitDef, count);
 
-    private static string ShortCost(Cost c)
-    {
-        var parts = new List<string>();
-        foreach (var k in Cost.Kinds)
-            if (c[k] > 0) parts.Add($"[color=#{StockStyle.Color(k).ToHtml(false)}]{c[k]}[/color]");
-        return string.Join(" ", parts);
-    }
+    private string ShortCost(Cost c) => CommandButton.CostLine(c, _sim.Players[_player]);
 
     /// <summary>Hover text of a build button: role, cost, energy, income, prerequisites.</summary>
     private string BuildTooltip(BuildingDef d, int slot)
@@ -800,6 +800,7 @@ public sealed partial class Hud : Control
 
     public void HandleEvents(List<SimEvent> events)
     {
+        _shortages.Read(events);
         foreach (var ev in events)
         {
             switch (ev.Type)

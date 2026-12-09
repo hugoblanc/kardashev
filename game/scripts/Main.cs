@@ -48,6 +48,7 @@ public sealed partial class Main : Node
         "--gallery CLÉ|all|lineup planche de modèles 3D (avec --screenshot : horloge fixe, image reproductible)\n" +
         "--anim                   ... chaque pose du modèle à quatre instants de son cycle\n" +
         "--perf S [--perf-from T] mesure le temps par image pendant S secondes, à partir de T secondes de jeu (30)\n" +
+        "  --perf-units N          avec --theatre test : deux armées de N unités se battent sur la Terre pendant la mesure\n" +
         "--workercheck DOSSIER    cinq ouvriers envoyés sur un arbre : captures de la forêt et du dépôt\n" +
         "--unitcheck DOSSIER      deux armées de toutes les unités au sol se battent (bac à sable) : captures, chaque nouvelle unité agit\n" +
         "--guidecheck DOSSIER     guide « Comment jouer » et briefing joués depuis le menu : vérifie et capture chaque page\n" +
@@ -77,6 +78,9 @@ public sealed partial class Main : Node
             Settings.GameSettings.ApplyDisplay(GetWindow());
         }
         Audio.AudioSettings.Persist = !IsTestRun;
+        // Automated runs and games launched by agents (tools/lock.sh) leave no replay among the player's matches; the
+        // self-test points the archive elsewhere to check it.
+        if (IsAutomated || OS.GetEnvironment("KARDASHEV_NO_REPLAY") == "1") Game.MatchArchive.Folder = null;
         AddChild(new Audio.AudioManager { Name = "Audio" });
         if (IsAutomated && !BackgroundRun.Disabled) BackgroundRun.Apply(GetWindow());
         _screenshot = _args.GetValueOrDefault("screenshot");

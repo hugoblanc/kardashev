@@ -42,12 +42,6 @@ public sealed partial class GameContent
             CarryCapacity = 20, GatherRate = Fix.Ratio(1, 10), TrainTicks = Seconds(15), SightTiles = 9,
         });
 
-        c.Add(new UnitDef
-        {
-            Key = SolarProbeKey, Name = "Sonde solaire", Theatre = SolarTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 20, Flux: 20), Hp = 50,
-            Armor = ArmorClass.Civilian, Speed = TilesPerSecond(800), Radius = Fix.Cents(35), Damage = 0, TrainTicks = Seconds(12), SightTiles = 14,
-        });
-
         c.Add(new BuildingDef
         {
             // The only source of population of the map, like the Dock in orbit; 30 Flux a minute, like the Centre de

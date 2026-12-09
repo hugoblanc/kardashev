@@ -39,11 +39,6 @@ public sealed partial class GameContent
             Speed = TilesPerSecond(400), Radius = Fix.Cents(45), Damage = 0, CanGather = true, CanBuild = true,
             CarryCapacity = 20, GatherRate = Fix.Ratio(1, 10), TrainTicks = Seconds(15), SightTiles = 9,
         });
-        c.Add(new UnitDef
-        {
-            Key = OrbitalProbeKey, Name = "Sonde orbitale", Theatre = OrbitTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 30), Hp = 50, Armor = ArmorClass.Civilian,
-            Speed = TilesPerSecond(800), Radius = Fix.Cents(35), Damage = 0, TrainTicks = Seconds(12), SightTiles = 14,
-        });
         AddAge2Fleet(c);
 
         // The anchor shoots at enemies in reach, like an Age of Empires town centre (decision 79): a player who

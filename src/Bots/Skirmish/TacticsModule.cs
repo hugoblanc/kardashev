@@ -233,7 +233,9 @@ internal sealed class TacticsModule
         // Our Planetary project wins by itself: the army guards the spaceport instead.
         if (c.EnemyHq == null || c.Minute < p.FirstAttackMinute || _fighters.Count == 0 || c.Me.PlanetaryActive) return false;
         if (p.WaveIntervalSeconds > 0 && _lastLaunch >= 0 && c.Second - _lastLaunch < p.WaveIntervalSeconds) return false;
-        if (c.Me.PopUsed >= c.Sim.Content.PopulationHardCap - 6) return true;
+        // A full army goes: the ceiling, or the steady size the bot stops producing at (lot E3: at 500, the ceiling that
+        // used to break the wait between two cautious bots is out of reach).
+        if (c.Me.PopUsed >= c.Sim.Content.PopulationHardCap - 6 || ArmyModule.ArmyPop(c, _fighters) >= p.SteadyArmyPop) return true;
         // Once at age 2, an enemy without an army on the Earth (a capsule's lone Centre de gouvernement, or a base whose
         // army fell) is attacked with whatever is home: the Materials for the usual threshold may be gone from the map.
         if (OrbitModule.InPlay(c.Sim) && c.Me.PlanetaryDone && c.TargetArmy.Count == 0) return true;

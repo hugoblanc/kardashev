@@ -24,7 +24,9 @@ public static class SpaceBoard
     /// <summary>The globe is sunk into the plate like a relief: its cut at the plate matches the blocked tiles.</summary>
     private const float SinkRatio = 0.55f;
 
-    public static Node3D Build(Map map, IReadOnlyList<TheatreSite> sites)
+    /// <param name="viewer">The local player: its own Petal yard is named as such.</param>
+    /// <param name="name">A player's name for the other Petal yards ("Chine").</param>
+    public static Node3D Build(Map map, IReadOnlyList<TheatreSite> sites, int viewer, System.Func<int, string> name)
     {
         var root = new Node3D { Name = "SpaceBoard" };
         var size = new Vector2(map.Width, map.Height);
@@ -32,8 +34,45 @@ public static class SpaceBoard
         var bodies = Bodies(map);
         for (int i = 0; i < bodies.Count; i++) root.AddChild(i == 0 ? Globe(bodies[i]) : Moon(bodies[i], i));
         if (bodies.Count > 0) AddLanes(root, bodies[0]);
-        foreach (var site in sites) root.AddChild(Site(site));
+        foreach (var site in sites)
+        {
+            var square = Site(site);
+            if (SiteLabel(site, viewer, name) is { } label) square.AddChild(label);
+            root.AddChild(square);
+        }
         return root;
+    }
+
+    /// <summary>The text of a site's label, null for the Sunshade's square (nothing to build there yet).</summary>
+    public static string? SiteName(TheatreSite site, int viewer, System.Func<int, string> name) => site.Kind switch
+    {
+        SiteKind.Geostationary => "Orbite géostationnaire",
+        SiteKind.LagrangePetal => site.Seat == viewer ? "Votre chantier du Pétale" : $"Chantier du Pétale ({name(site.Seat)})",
+        _ => null,
+    };
+
+    /// <summary>
+    /// A bare translucent square read as a bug in play (retours-partie-hugo.md, point 8): each site says what it is for. The
+    /// Petal yard's name stands above the Petal's model, like the Grand Faisceau's in the system; a geostationary slot's
+    /// hangs under its square, small, since eight of them ring the globe.
+    /// </summary>
+    private static Label3D? SiteLabel(TheatreSite site, int viewer, System.Func<int, string> name)
+    {
+        if (SiteName(site, viewer, name) is not { } text) return null;
+        if (site.Kind == SiteKind.Geostationary)
+        {
+            var slot = SpaceKit.Label(text, new Color(0.62f, 0.86f, 1f, 0.85f), 11);
+            slot.Name = "SiteLabel";
+            slot.VerticalAlignment = VerticalAlignment.Top;
+            slot.Position = new Vector3(0, 0.05f, site.Size / 2f + 0.4f);
+            return slot;
+        }
+        bool own = site.Seat == viewer;
+        var label = SpaceKit.Label(text, own ? new Color(1f, 0.88f, 0.5f) : new Color(1f, 0.88f, 0.5f, 0.7f), own ? 13 : 11);
+        label.Name = "SiteLabel";
+        label.Position = new Vector3(0, 5f, 0);
+        label.Offset = new Vector2(0, 10);
+        return label;
     }
 
     /// <summary>The space sky, ambient light and glow of the mock-up's boards, swapped in while a space theatre is shown.</summary>
