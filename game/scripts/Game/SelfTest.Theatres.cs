@@ -21,7 +21,7 @@ public sealed partial class SelfTest
 
     private async Task Theatres()
     {
-        if (!_match.TheatreSandbox && Sim.Setup.MaxAge == Kardashev.Sim.MatchSetup.FirstAge)
+        if (Wants(Age1) && !_match.TheatreSandbox && Sim.Setup.MaxAge == Kardashev.Sim.MatchSetup.FirstAge)
         {
             Check(!_match.Views.Several && Hud.Tabs == null, "partie d'âge 1 : une seule carte, pas d'onglets de carte");
             Key(MatchScene.SwitchKey);
@@ -31,17 +31,22 @@ public sealed partial class SelfTest
         // The real orbit of lot 3 first, then the test map drawn as terrain (two Earth-like maps side by side).
         // Read once: each run restarts the match with its own --theatre.
         string? only = _match.Options.Theatre;
+        bool age2 = only != null || Wants(Age2), age3 = only != null || Wants(Age3);
+        if (only is null && age2) Section(Age2);
+        if (age2)
         foreach (var theatre in new[] { MatchScene.OrbitSandbox, MatchScene.TestTheatre })
             if (only is null || only == theatre)
                 await SwitchMaps(theatre);
-        if (only is null || only == MatchScene.SolarSandbox)
+        if (age3 && (only is null || only == MatchScene.SolarSandbox))
         {
+            if (only is null) Section(Age3);
             try { await Age3Maps(); }
             catch (System.Exception e) { Check(false, $"trois cartes : exception {e.GetType().Name} : {e.Message}"); }
             try { await Age3SystemStart(); }
             catch (System.Exception e) { Check(false, $"départ systeme : exception {e.GetType().Name} : {e.Message}"); }
         }
-        if (only is not null && only != MatchScene.OrbitTheatre) return;
+        if (only is not null && only != MatchScene.OrbitTheatre || !age2) return;
+        if (only is null) Section(Age2 + " (partie)");
         // A throw in a test task would hang the run without a word: report it as a failure instead.
         try { await Age2Match(); }
         catch (System.Exception e) { Check(false, $"partie d'âge 2 : exception {e.GetType().Name} : {e.Message}"); }
