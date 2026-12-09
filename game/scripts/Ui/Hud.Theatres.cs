@@ -131,7 +131,7 @@ public sealed partial class Hud
                 else ShowMessage(OnMap(at.Theatre, landed + ".  Clic : y aller"), 0, () => GoTo(at), key: "supply");
                 break;
             case SimEventType.CatchUpGranted when mine:
-                ShowMessage($"Arrivée {ev.C} min après l'adversaire : renforts et stock de rattrapage livrés ({MapName(_sim.Get(ev.A)?.Theatre ?? Simulation.Ground)})", 0, null, UiTheme.Good);
+                ShowMessage($"Arrivée {ev.C} min après l'adversaire : stock de rattrapage livré ({MapName(_sim.Get(ev.A)?.Theatre ?? Simulation.Ground)})", 0, null, UiTheme.Good);
                 break;
         }
     }

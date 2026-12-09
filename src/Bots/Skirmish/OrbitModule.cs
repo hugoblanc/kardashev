@@ -61,8 +61,8 @@ internal sealed partial class OrbitModule
         bool pursuit = EnemyOnlyInOrbit(c);
         // Mining comes before the capsule's savings: without the Earth, the Orbital mass left buys nothing but Cargos.
         Mine(c, p);
-        // The Earth's spare Food, Materials and Credits go up as Cargos and Orbital mass (lot E2).
-        Supplies.Launch(c, GameContent.OrbitSupplyKey, Simulation.Ground,
+        // The Earth's spare Food and Credits go up as Cargos and Orbital mass (lot E2).
+        Supplies.Launch(c, GameContent.OrbitSupplyKey, Simulation.Ground, GameContent.OrbitTheatre,
             Supplies.Short(c.Me.OrbitalMass, SupplyMassBelow) || c.Me.Food > Fix.FromInt(SpareFood));
         if (!c.Me.InTheatre(Simulation.Ground)) ReturnToEarth(c);
         Expand(c, p, pursuit);

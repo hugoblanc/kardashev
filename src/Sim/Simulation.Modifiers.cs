@@ -118,19 +118,8 @@ public sealed partial class Simulation
     {
         var p = _players[player];
         var cost = def.Source == EnergySource.Renewable ? p.Scale(Stat.RenewableCost, def.Cost) : def.Cost;
-        cost = cost.Percent(System.Math.Max(0, 100 + p.Modifier(Stat.BuildingCost) + p.BuildingModifier(def.Index, Stat.BuildingCost) - GateDiscountPercent(player, def)));
+        cost = cost.Percent(System.Math.Max(0, 100 + p.Modifier(Stat.BuildingCost) + p.BuildingModifier(def.Index, Stat.BuildingCost)));
         return def.Key == GameContent.GreatBeamKey && GreatBeamPathFor(player) == GreatBeamPath.Conquest ? cost.Percent(Content.GreatBeamConquestPercent) : cost;
-    }
-
-    /// <summary>
-    /// The late arrival's discount on the gate of a map an enemy already holds (lot E2): <see cref="TheatreDef.GateDiscountPerMinute"/>
-    /// for each whole minute late, up to the map's catch-up cap.
-    /// </summary>
-    public int GateDiscountPercent(int player, BuildingDef def)
-    {
-        foreach (var t in _theatres)
-            if (t.Def.GateBuilding == def.Key && t.Def.GateDiscountPerMinute > 0) return t.Def.GateDiscountPerMinute * LateMinutes(player, t.Index);
-        return 0;
     }
 
     /// <summary>Price of a unit for this player: the unit cost modifiers, global and of its key.</summary>

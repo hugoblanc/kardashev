@@ -103,6 +103,7 @@ public sealed partial class Simulation
     /// <summary>
     /// Whole minutes since the first enemy entered this map, when the player has not entered it yet, capped at the map's
     /// <see cref="TheatreDef.CatchUpMaxMinutes"/>; 0 when no enemy is there before it (lot E2: the late arrival's catch-up).
+    /// Only enemies count: an ally already there does not shorten the head start the enemy has over this player.
     /// </summary>
     public int LateMinutes(int player, int theatre)
     {

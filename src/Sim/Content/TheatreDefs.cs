@@ -50,13 +50,6 @@ public sealed class TheatreDef
     public Cost CatchUpPerMinute { get; init; }
     public int CatchUpUnitEveryMinutes { get; init; }
     public int CatchUpMaxMinutes { get; init; }
-    /// <summary>
-    /// The building whose completion opens this map (the First Petal for the system), and the share of its price taken
-    /// off for each whole minute an enemy has already held the map (lot E2): the late one is not locked out by a race it
-    /// already lost. Null or 0: none.
-    /// </summary>
-    public string? GateBuilding { get; init; }
-    public int GateDiscountPerMinute { get; init; }
     public int Index { get; internal set; }
 }
 
@@ -103,7 +96,6 @@ public sealed partial class GameContent
             ArrivalUnit = ConstructionSwarmKey, ArrivalUnitCount = 2, ArrivalStock = new(0, 0, 0, AdvancedMaterials: 200, Flux: 300),
             ReturnStock = new(0, 0, 0, AdvancedMaterials: 200, Flux: 150),
             CatchUpPerMinute = new(0, 0, 0, AdvancedMaterials: 120, Flux: 60), CatchUpUnitEveryMinutes = 2, CatchUpMaxMinutes = 10,
-            GateBuilding = PetalKey, GateDiscountPerMinute = 5,
             PathSearchBudget = 22_000, BlockedGoalRings = World.SolarMapGenerator.SunRadius + 4,
         });
         return r;

@@ -62,7 +62,7 @@ internal sealed partial class SolarModule
         ReturnToOrbit(c);
         bool pursuit = EnemyOnlyInSystem(c);
         // The orbit's Orbital mass and the Earth's Food sent on as an Essaim and Advanced materials (lot E2), from an idle Dock.
-        Supplies.Launch(c, GameContent.SolarSupplyKey, c.Sim.TheatreIndex(GameContent.OrbitTheatre),
+        Supplies.Launch(c, GameContent.SolarSupplyKey, c.Sim.TheatreIndex(GameContent.OrbitTheatre), GameContent.SolarTheatre,
             Supplies.Short(c.Me.AdvancedMaterials, SupplyMaterialsBelow) || c.Me.Food > Fix.FromInt(OrbitModule.SpareFood));
         TrainSwarms(c, p);
         Gather(c, p);

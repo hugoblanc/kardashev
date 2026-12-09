@@ -242,10 +242,9 @@ public static class ProgressionGuide
         if (missing.Length > 0 && MissingProducer(sim, player, cost, step) is { } producer) return producer;
         var sources = Cost.Kinds.Where(k => cost[k] > sim.Players[player].Get(k).ToIntFloor()).Select(SystemsInfo.EarthSource).OfType<string>().ToList();
         string from = sources.Count > 0 ? $" {Texts.Capitalized(string.Join(" ; ", sources))}." : "";
-        if (sim.GateDiscountPercent(player, def) is > 0 and var off) from += $" L'adversaire tient déjà le système : le Pétale vous coûte {off} % de moins.";
         return missing.Length > 0
             ? step("Réunissez le coût du Premier Pétale", $"Bâti par vos Cargos sur votre emplacement de L1, il {gives} après {countdown} de décompte. Coût : {Texts.CostText(cost)} ({missing}).{from}", GuideAction.None, null, orbit)
-            : step("Bâtissez le Premier Pétale à L1", $"Vos Cargos le bâtissent sur votre emplacement de L1 ; achevé, il {gives} après {countdown} de décompte. Coût : {Texts.CostText(cost)}.{from}", GuideAction.Build, GameContent.PetalKey, orbit);
+            : step("Bâtissez le Premier Pétale à L1", $"Vos Cargos le bâtissent sur votre emplacement de L1 ; achevé, il {gives} après {countdown} de décompte. Coût : {Texts.CostText(cost)}.", GuideAction.Build, GameContent.PetalKey, orbit);
     }
 
     /// <summary>
@@ -324,7 +323,9 @@ public static class ProgressionGuide
         if (HousingStep(sim, player, orbit, GameContent.OrbitalHabitatKey, step) is { } housing) return housing;
         if (!own.Any(e => Match.MatchStats.IsMilitary(sim.UnitDef(e))))
             return step("Formez une flotte au Dock orbital", "Chasseurs rapides contre les Cargos, Frégates blindées à longue portée.", GuideAction.SelectBuilding, GameContent.OrbitalDockKey, orbit);
-        return SupplyStep(sim, player, GameContent.OrbitSupplyKey, sim.Content.Rules.SpaceportKey, Simulation.Ground, step)
+        bool massShort = sim.PetalBlocker(player) == null
+            && sim.BuildingCost(player, sim.Content.Buildings[GameContent.PetalKey]).OrbitalMass > sim.Players[player].OrbitalMass.ToIntFloor();
+        return (massShort ? SupplyStep(sim, player, GameContent.OrbitSupplyKey, sim.Content.Rules.SpaceportKey, Simulation.Ground, step) : null)
             ?? StartPetal(sim, player, orbit, step) ?? EliminationStep(sim, player, step, orbit);
     }
 
@@ -504,7 +505,7 @@ public static class ProgressionGuide
         if (DiskExplored(sim, player, solar)) return null;
         var probe = sim.Content.Units.Contains(GameContent.SolarProbeKey) ? sim.Content.Units[GameContent.SolarProbeKey] : null;
         bool scouting = probe != null && own.Any(e => e.Kind == EntityKind.Unit && e.DefIndex == probe.Index);
-        const string why = "Le disque de captage, autour du Soleil, est encore dans le noir : on ne bâtit que là où l'on a vu.";
+        const string why = "Aucune place libre du disque de captage, autour du Soleil, n'est encore explorée : on ne bâtit que là où l'on a vu.";
         return scouting || probe == null
             ? step("Explorez le disque de captage", $"{why} Sélectionnez votre Sonde solaire ou un Essaim, puis clic droit vers le Soleil.", GuideAction.None)
             : step("Explorez le disque de captage : formez une Sonde solaire", $"{why} La Forge stellaire forme la Sonde (touche {CommandGrid.Label(CommandGrid.SlotOf[GameContent.SolarProbeKey])}), rapide et presque gratuite ; un Essaim envoyé vers le Soleil le fait aussi.",

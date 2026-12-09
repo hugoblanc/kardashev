@@ -95,7 +95,7 @@ public static class OrbitMapGenerator
         long open = gap - (moonAngle - gap);
         Cluster(nodes, "asteroid", SeatRotation.Polar(c, open, reach * rng.Range(55, 85) / 100), open, rng.Range(4, 6), home: false);
         Cluster(nodes, MetalNode, SeatRotation.Polar(c, open + half * rng.Range(-15, 16) / 100, GeostationaryRadius + rng.Range(10, 24)), open, 4, home: false);
-        // Two lone pairs scattered over the seat's sector, out of its zone: found by scouting, not seen from the Dock (lot E2).
+        // Two lone pairs scattered over the seat's sector, out of its zone: found by scouting rather than at the Dock's door (lot E2).
         for (int i = 0; i < 2; i++)
         {
             long at = axis + half * rng.Range(-85, 86) / 100;

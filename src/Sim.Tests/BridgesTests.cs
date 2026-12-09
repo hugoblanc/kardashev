@@ -150,12 +150,12 @@ public class BridgesTests
     }
 
     [Fact]
-    public void The_system_has_metal_cores_beyond_each_seats_reach()
+    public void The_system_has_three_metal_cores_of_advanced_materials_per_gap()
     {
         var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = 3, Scenario = Scenarios.ScenarioCatalog.SolarSystem.Key });
         int solar = sim.TheatreIndex(GameContent.SolarTheatre);
         var cores = sim.Entities.Where(e => e.Alive && e.Kind == EntityKind.ResourceNode && e.Theatre == solar && sim.NodeDef(e).Key == SolarMapGenerator.CoreNode).ToList();
-        Assert.True(cores.Count >= 3 * sim.Players.Count / 2, $"{cores.Count} cores");
+        Assert.True(cores.Count >= 3 * sim.Players.Count, $"{cores.Count} cores");
         Assert.All(cores, n => Assert.Equal(ResourceKind.AdvancedMaterials, sim.NodeDef(n).Gives));
     }
 
@@ -225,23 +225,6 @@ public class BridgesTests
         late.SandboxOpenTheatre(0, GameContent.OrbitTheatre);
         late.Run(Minutes(def.CatchUpMaxMinutes + 15));
         Assert.Equal(def.CatchUpMaxMinutes, late.LateMinutes(1, orbit));
-    }
-
-    [Fact]
-    public void The_petal_costs_less_for_each_minute_an_enemy_holds_the_system_until_the_late_one_arrives()
-    {
-        var sim = Simulation.CreateSandbox(2, 64);
-        var solar = sim.Content.Theatres[GameContent.SolarTheatre];
-        var petal = sim.Content.Buildings[GameContent.PetalKey];
-        sim.SandboxOpenTheatre(0, GameContent.SolarTheatre);
-        Assert.Equal(petal.Cost, sim.BuildingCost(1, petal));
-        sim.Run(Minutes(4) + Seconds(1));
-        Assert.Equal(petal.Cost.Percent(100 - 4 * solar.GateDiscountPerMinute), sim.BuildingCost(1, petal));
-        Assert.Equal(petal.Cost, sim.BuildingCost(0, petal));
-        sim.Run(Minutes(solar.CatchUpMaxMinutes + 5));
-        Assert.Equal(petal.Cost.Percent(100 - solar.CatchUpMaxMinutes * solar.GateDiscountPerMinute), sim.BuildingCost(1, petal));
-        sim.SandboxOpenTheatre(1, GameContent.SolarTheatre);
-        Assert.Equal(petal.Cost, sim.BuildingCost(1, petal));
     }
 
     [Fact]

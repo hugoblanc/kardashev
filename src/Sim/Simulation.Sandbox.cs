@@ -111,7 +111,7 @@ public sealed partial class Simulation
         RecomputePlayerStats();
         int theatre = TheatreIndex(key);
         foreach (var e in _entities)
-            if (e.Alive && e.Owner == player && e.Theatre == theatre && e.Kind == EntityKind.Building) return e;
+            if (e.Alive && e.Owner == player && e.Theatre == theatre && e.DefIndex == _theatres[theatre].AnchorDef) return e;
         throw new System.InvalidOperationException($"No anchor for player {player} on {key}.");
     }
 

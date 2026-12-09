@@ -59,6 +59,9 @@ public sealed class ResourceTips
 
     private double EnergyRatio => SimBridge.ToFloat(_me.EnergyRatio);
 
+    /// <summary>The match goes beyond age 1: the texts may speak of the orbit and what serves there.</summary>
+    private bool HasOrbit => _sim.TheatreIndex(GameContent.OrbitTheatre) >= 0;
+
     private int Gatherers(ResourceKind kind) => _own.Count(e => e.Kind == EntityKind.Unit && e.Order is OrderKind.Gather or OrderKind.ReturnCargo && e.CarryKind == kind);
 
     private string Net(System.Func<(double Food, double Materials, double Credits), double> pick) =>
@@ -69,8 +72,8 @@ public sealed class ResourceTips
     public string Food() =>
         "Nourriture\n" +
         $"Vient des fermes (inépuisables, {_sim.Content.Buildings["farm"].FarmWorkerSlots} ouvriers par ferme), rapportée au Centre de gouvernement.\n" +
-        "Sert à former les ouvriers et les fantassins. En surplus : le Centre de recyclage la change en Matériaux ;\n" +
-        "à l'âge 2, le Ravitaillement orbital du Centre spatial l'envoie en orbite, puis celui du Dock vers le système.\n" +
+        "Sert à former les ouvriers et les fantassins. En surplus : le Centre de recyclage la change en Matériaux.\n" +
+        (HasOrbit ? "À l'âge 2, le Ravitaillement orbital du Centre spatial l'envoie en orbite, puis celui du Dock vers le système.\n" : "") +
         $"Ouvriers sur la nourriture : {Gatherers(ResourceKind.Food)}\n" +
         Net(r => r.Food);
 
@@ -168,7 +171,7 @@ public sealed class ResourceTips
         "Population\n" +
         "Habitants actuels / logements disponibles.\n" +
         $"Chaque Quartier résidentiel loge {_sim.BuildingPop(_me.Index, _sim.Content.Buildings["housing"])} habitants, le Centre de gouvernement {_sim.Content.Buildings["hq"].PopProvided}.\n" +
-        $"En orbite, chaque Dock loge {_sim.Content.Buildings[GameContent.OrbitalDockKey].PopProvided} et chaque Habitat orbital {_sim.Content.Buildings[GameContent.OrbitalHabitatKey].PopProvided} ; dans le système, chaque Forge {_sim.Content.Buildings[GameContent.StellarForgeKey].PopProvided} et chaque Anneau d'habitat {_sim.Content.Buildings[GameContent.SolarHabitatKey].PopProvided}.\n" +
+        (HasOrbit ? $"En orbite, chaque Dock loge {_sim.Content.Buildings[GameContent.OrbitalDockKey].PopProvided} et chaque Habitat orbital {_sim.Content.Buildings[GameContent.OrbitalHabitatKey].PopProvided} ; dans le système, chaque Forge {_sim.Content.Buildings[GameContent.StellarForgeKey].PopProvided} et chaque Anneau d'habitat {_sim.Content.Buildings[GameContent.SolarHabitatKey].PopProvided}.\n" : "") +
         $"Plafond absolu : {_sim.Content.PopulationHardCap} par carte. Une unité ne sort pas si la population est pleine.";
 
     public string Energy() =>
