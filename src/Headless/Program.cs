@@ -169,6 +169,6 @@ static void PrintStatus(Simulation sim)
         if (p.Age >= 2)
             Console.WriteLine($"      age2: calcul={p.Compute.ToIntFloor()} matav={p.AdvancedMaterials.ToIntFloor()} masse={p.OrbitalMass.ToIntFloor()} he3={p.Helium3.ToIntFloor()} " +
                               $"thermal={sim.ThermalLoad(p.Index)}m°/min maps={p.EnteredTheatres}");
-        if (sim.Theatres.Count > 2) Kardashev.Headless.SystemReport.PrintStatus(sim, p);
+        if (sim.TheatreIndex(Kardashev.Sim.Content.GameContent.SolarTheatre) >= 0) Kardashev.Headless.SystemReport.PrintStatus(sim, p);
     }
 }

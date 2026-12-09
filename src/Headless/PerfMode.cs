@@ -99,7 +99,7 @@ internal static class PerfMode
             Console.WriteLine($"   tick lent {t.Tick}: {t.Ms:0.0} ms, {t.Commands} ordres, {t.Searches} recherches A*, {t.Expanded} cases explorées");
         Console.WriteLine($"   fin à {MatchRunner.Clock(sim.Tick / Simulation.TicksPerSecond)}, unités au pic (relevé par minute) {peakUnits}, " +
                           $"population finale {string.Join(" ", sim.Players.Select(p => p.PopUsed))}, hash={sim.ComputeHash():x16}");
-        if (sim.Theatres.Count > 2) PrintMaps(sim, peakByMap);
+        if (sim.TheatreIndex(GameContent.SolarTheatre) >= 0) PrintMaps(sim, peakByMap);
     }
 
     /// <summary>

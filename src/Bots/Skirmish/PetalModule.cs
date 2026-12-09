@@ -60,7 +60,7 @@ internal sealed class PetalModule
             if (!e.Alive || e.Owner != c.Player || e.Theatre != orbit || e.Kind != EntityKind.Unit) continue;
             var def = c.Sim.UnitDef(e);
             if (def.CanBuild) _cargos.Add(e);
-            else if (def.Damage > 0 && def.Speed > Fix.Zero) _fleet.Add(e);
+            else if (FleetMath.IsWarship(def)) _fleet.Add(e);
         }
     }
 
