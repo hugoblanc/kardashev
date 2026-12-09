@@ -87,7 +87,10 @@ public sealed class SkirmishBot : IBot
         _orbit.Think(_ctx, Profile.Orbit);
         _solar.Think(_ctx, Profile.Solar);
         _army.Think(_ctx);
-        if (!Peaceful) _tactics.Think(_ctx);
+        if (!Peaceful && ReactsNow(sim.Tick + offset)) _tactics.Think(_ctx);
         return _out;
     }
+
+    /// <summary>The army is looked at every <see cref="DifficultyProfile.TacticsInterval"/> ticks only, on a think tick.</summary>
+    private bool ReactsNow(int tick) => Profile.TacticsInterval <= Profile.ThinkInterval || tick % Profile.TacticsInterval < Profile.ThinkInterval;
 }
