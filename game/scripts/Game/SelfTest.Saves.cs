@@ -10,7 +10,7 @@ public sealed partial class SelfTest
     /// <summary>F5 writes the save (in the capture folder, never over the player's own), and replaying it gives the same state.</summary>
     private async Task QuickSaveRoundTrip()
     {
-        QuickSave.QuickPath = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(_screenshot))!, "selftest.kdsave");
+        UseTestQuickSave();
         if (System.IO.File.Exists(QuickSave.QuickPath)) System.IO.File.Delete(QuickSave.QuickPath);
         _match.Driver.Paused = true;
         await Frames(2);
