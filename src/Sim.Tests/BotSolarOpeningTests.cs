@@ -64,7 +64,9 @@ public class BotSolarOpeningTests(ITestOutputHelper output)
             {
                 if (c.Units.Length > 0 && sim.Get(c.Units[0]) is { } u && u.Theatre == petals[0].Theatre && sim.UnitDef(u).Damage > 0) fleetOrders++;
                 Assert.DoesNotContain(petals, p => c.TargetId == p.Id);
-                if (c.Type is CommandType.Move or CommandType.AttackMove)
+                // The scout's stop may pass near a Petal (lot E1): only an armed unit would strike or guard it.
+                bool armed = c.Units.Length > 0 && sim.Get(c.Units[0]) is { } mover && sim.UnitDef(mover).Damage > 0;
+                if (armed && c.Type is CommandType.Move or CommandType.AttackMove)
                     Assert.DoesNotContain(petals, p => Math.FixVec2.Distance(c.TargetPos, p.Position) < Math.Fix.FromInt(10));
             }
             sim.Step(commands);
