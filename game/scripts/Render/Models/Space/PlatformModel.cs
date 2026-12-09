@@ -1,33 +1,43 @@
 using Godot;
-using static Kardashev.Client.Render.Models.ModelKit;
 
 namespace Kardashev.Client.Render.Models;
 
 /// <summary>
-/// Provisional defence platform (lot 6b, final model in lot 9): a flat hexagonal deck in metal, a band in the owner's
-/// colour, and a laser turret that turns toward its target.
+/// Plateforme de défense (3x3), built by art/models/defense_platform.py: a hexagonal deck, three shield pylons and a
+/// twin laser turret. The turret follows its target; without one it sweeps the sky slowly, so a platform at rest
+/// still reads as on watch. A shot shows the muzzle flash for a moment.
 /// </summary>
-public sealed class PlatformModel : Model
+public sealed class PlatformModel : GlbModel
 {
-    private readonly Node3D _turret;
-    private readonly MeshInstance3D _muzzle;
+    public static readonly ModelSpec Spec = new(Kardashev.Sim.Content.GameContent.DefensePlatformKey, ModelKind.Building, 1.2f, 3, (owner, seed) => new PlatformModel(owner, seed),
+    [
+        new("Chantier 40 %", ModelState.Default with { Progress = 0.4f }),
+        new("Veille", ModelState.Default, 4f),
+        new("Visée", ModelState.Default with { Aiming = true, AimYaw = -0.9f }, 1.2f),
+        new("Tir", ModelState.Default with { Aiming = true, AimYaw = 0.5f, Action = UnitAction.Attack, SinceShot = 0.03f }, 1.2f),
+        new("En feu", ModelState.Default with { Health = 0.2f }),
+    ]);
 
-    public PlatformModel(int owner, int seed) : base(Kardashev.Sim.Content.GameContent.DefensePlatformKey, owner, seed)
+    private readonly Node3D? _gun, _flash;
+
+    private PlatformModel(int owner, int seed) : base(Kardashev.Sim.Content.GameContent.DefensePlatformKey, owner, seed)
     {
-        Cyl(Root, 1.3f, 1.3f, 0.3f, new Vector3(0, 0.3f, 0), OrbitModels.Hull, 6);
-        Cyl(Root, 1.32f, 1.32f, 0.1f, new Vector3(0, 0.48f, 0), Team(owner), 6);
-        Cyl(Root, 0.5f, 0.7f, 0.4f, new Vector3(0, 0.7f, 0), OrbitModels.Dark, 10);
-        _turret = Pivot(Root, "Turret", new Vector3(0, 1.0f, 0));
-        Box(_turret, new Vector3(0.5f, 0.3f, 0.4f), Vector3.Zero, OrbitModels.Hull);
-        Cyl(_turret, 0.06f, 0.08f, 0.9f, new Vector3(0.6f, 0.02f, 0), OrbitModels.Dark).RotationDegrees = new Vector3(0, 0, 90);
-        _muzzle = Sphere(_turret, 0.08f, new Vector3(1.06f, 0.02f, 0), TeamGlow(owner), 8, 4);
+        _gun = Part("Gun");
+        _flash = Part("Flash");
+        if (_flash != null) _flash.Visible = false;
     }
 
     public override void Animate(in ModelState s)
     {
-        Grow(Root, s);
-        if (s.Aiming) _turret.Rotation = new Vector3(0, s.AimYaw, 0);
-        else _turret.Rotation = new Vector3(0, s.Time * 0.3f + Seed, 0);
-        _muzzle.Scale = Vector3.One * (s.SinceShot < 0.2f ? 2.2f : 1f);
+        ModelKit.Grow(Root, s);
+        if (_flash != null) _flash.Visible = s.SinceShot < 0.08f;
+        if (_gun == null) return;
+        var aim = s;
+        if (!s.Aiming && s.Complete)
+        {
+            aim.Aiming = true;
+            aim.AimYaw = 0.9f * Mathf.Sin(s.Time * 0.35f + Seed);
+        }
+        Turrets.Aim(_gun, aim);
     }
 }
