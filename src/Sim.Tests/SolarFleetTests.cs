@@ -17,9 +17,9 @@ public class SolarFleetTests
 {
     private static FixVec2 At(int x, int y) => FixVec2.TileCenter(x, y);
 
-    private static (Simulation Sim, int Solar) Solar()
+    private static (Simulation Sim, int Solar) Solar(GameContent? content = null)
     {
-        var sim = Simulation.CreateSandbox(2, 64);
+        var sim = Simulation.CreateSandbox(2, 64, content);
         int solar = sim.SandboxAddSolar(swarms: 0);
         for (int p = 0; p < 2; p++) sim.SandboxCompletePetal(p);
         return (sim, solar);
@@ -29,13 +29,15 @@ public class SolarFleetTests
 
     /// <summary>
     /// Two fleets of the same total price meet in open space, in the empty north-west corner of the system, far from
-    /// the Sun (so the Voile is at its plain speed); returns the price left on each side after the fight.
+    /// the Sun (so the Voile is at its plain speed); returns the price left on each side after the fight. 2,100 buys a
+    /// whole number of each ship of the triangle (15 Corvettes, 21 Nuées, 10 Frégates).
     /// </summary>
-    private static (int LeftA, int LeftB) EqualCostFight(string a, string b, int budget = 1200)
+    private static (int LeftA, int LeftB) EqualCostFight(string a, string b, GameContent? content = null)
     {
-        var (sim, solar) = Solar();
+        var (sim, solar) = Solar(content);
         var (da, db) = (sim.Content.Units[a], sim.Content.Units[b]);
         int x = 30, y = 12;
+        const int budget = 2100;
         var fleetA = Enumerable.Range(0, budget / Price(da)).Select(i => sim.SandboxSpawnUnit(a, 0, At(x + i % 5 * 2, y + i / 5 * 2), solar)).ToList();
         var fleetB = Enumerable.Range(0, budget / Price(db)).Select(i => sim.SandboxSpawnUnit(b, 1, At(x + i % 5 * 2, y + 22 + i / 5 * 2), solar)).ToList();
         for (int t = 0; t < Seconds(120) && fleetA.Any(u => u.Alive) && fleetB.Any(u => u.Alive); t++)
@@ -61,10 +63,33 @@ public class SolarFleetTests
     {
         var (left, leftLoser) = EqualCostFight(winner, loser);
         Assert.True(leftLoser == 0, $"{loser} wiped out: {leftLoser} left, {winner} {left} left");
-        Assert.True(left >= 400, $"{winner} wins clearly: {left} of 1200 left");
+        Assert.True(left >= 700, $"{winner} wins clearly: {left} of 2100 left");
         var (leftLoser2, left2) = EqualCostFight(loser, winner);
         Assert.True(leftLoser2 == 0, $"{loser} wiped out from the other side: {leftLoser2} left, {winner} {left2} left");
-        Assert.True(left2 >= 400, $"{winner} wins clearly from the other side: {left2} of 1200 left");
+        Assert.True(left2 >= 700, $"{winner} wins clearly from the other side: {left2} of 2100 left");
+    }
+
+    /// <summary>The same content with no damage bonus for the ships of the system: what is left is the bare stats.</summary>
+    private static GameContent WithoutSystemBonuses()
+    {
+        var c = GameContent.CreateDefault();
+        var bonuses = typeof(UnitDef).GetProperty(nameof(UnitDef.Bonuses))!;
+        foreach (var u in c.Units.All.Where(u => u.Theatre == GameContent.SolarTheatre)) bonuses.SetValue(u, System.Array.Empty<DamageBonus>());
+        return c;
+    }
+
+    [Theory]
+    [InlineData(GameContent.CorvetteKey, GameContent.DroneSwarmKey)]
+    [InlineData(GameContent.DroneSwarmKey, GameContent.StellarFrigateKey)]
+    [InlineData(GameContent.StellarFrigateKey, GameContent.CorvetteKey)]
+    public void The_triangle_is_won_by_the_bonuses_not_by_the_bare_stats(string winner, string loser)
+    {
+        // Without the bonuses, the bare stats of two ships of the triangle are close: neither side sweeps the other.
+        var bare = WithoutSystemBonuses();
+        var (left, leftLoser) = EqualCostFight(winner, loser, bare);
+        var (leftLoser2, left2) = EqualCostFight(loser, winner, bare);
+        System.Console.WriteLine($"{winner}/{loser} bare: {left}-{leftLoser}, swapped {left2}-{leftLoser2}");
+        Assert.False(leftLoser == 0 && left >= 700 && leftLoser2 == 0 && left2 >= 700, $"{winner} beats {loser} clearly without its bonus: {left}, {left2} of 2100 left");
     }
 
     [Fact]
@@ -145,8 +170,9 @@ public class SolarFleetTests
         player.Flux = Fix.FromInt(100);
         sim.Run(Seconds(20));
         Assert.False(corvette.Alive);
-        // Four shots of 30 for 100 hit points, plus the Forge's Flux of those 20 seconds.
-        Assert.Equal(Fix.FromInt(100 - 4) + Fix.FromInt(20) / 2, player.Flux);
+        // One Flux a shot until the Corvette falls, plus the Forge's Flux of those 20 seconds.
+        int damage = sim.BuildingDef(lance).Damage, shots = (sim.UnitDef(corvette).Hp + damage - 1) / damage;
+        Assert.Equal(Fix.FromInt(100 - shots) + Fix.FromInt(20) / 2, player.Flux);
     }
 
     /// <summary>Ticks a fleet of about 1,200 of <paramref name="key"/> takes to destroy an enemy building, or the limit.</summary>

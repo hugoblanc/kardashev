@@ -26,22 +26,22 @@ public sealed partial class GameContent
         c.Add(new UnitDef
         {
             // Fast and light: shreds the drones, and catches the slow Remorqueur.
-            Key = CorvetteKey, Name = "Corvette à laser", Theatre = SolarTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 80, Flux: 60), Hp = 100,
-            Armor = ArmorClass.Fighter, Speed = TilesPerSecond(600), Radius = Fix.Cents(40), Damage = 8, Range = Fix.FromInt(4), AttackCooldownTicks = 15,
+            Key = CorvetteKey, Name = "Corvette à laser", Theatre = SolarTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 80, Flux: 60), Hp = 130,
+            Armor = ArmorClass.Fighter, Speed = TilesPerSecond(600), Radius = Fix.Cents(40), Damage = 10, Range = Fix.FromInt(4), AttackCooldownTicks = 15,
             Bonuses = [new(ArmorClass.Drone, 100), new(ArmorClass.Siege, 100)], TrainTicks = Seconds(18), SightTiles = 10,
         });
         c.Add(new UnitDef
         {
             // Saturation: one swarm on screen that swallows the big hulls, but misses the nimble Corvettes, whose lasers sweep it.
-            Key = DroneSwarmKey, Name = "Nuée de drones", Theatre = SolarTheatre, Cost = new(0, 0, 0, Compute: 40, AdvancedMaterials: 60), Hp = 110,
-            Armor = ArmorClass.Drone, Speed = TilesPerSecond(450), Radius = Fix.Cents(55), Damage = 12, Range = Fix.FromInt(3), AttackCooldownTicks = 20,
+            Key = DroneSwarmKey, Name = "Nuée de drones", Theatre = SolarTheatre, Cost = new(0, 0, 0, Compute: 40, AdvancedMaterials: 60), Hp = 100,
+            Armor = ArmorClass.Drone, Speed = TilesPerSecond(450), Radius = Fix.Cents(55), Damage = 10, Range = Fix.FromInt(3), AttackCooldownTicks = 20,
             Bonuses = [new(ArmorClass.Ship, 100), new(ArmorClass.Fighter, -50)], TrainTicks = Seconds(22), Pop = 2, SightTiles = 9,
         });
         c.Add(new UnitDef
         {
             // The line of battle: an ice shield that holds, and close defence that burns the light hulls.
-            Key = StellarFrigateKey, Name = "Frégate à bouclier de glace", Theatre = SolarTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 150, Helium3: 60), Hp = 360,
-            Armor = ArmorClass.Ship, Speed = TilesPerSecond(300), Radius = Fix.Cents(60), Damage = 20, Range = Fix.FromInt(6), AttackCooldownTicks = 25,
+            Key = StellarFrigateKey, Name = "Frégate à bouclier de glace", Theatre = SolarTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 150, Helium3: 60), Hp = 300,
+            Armor = ArmorClass.Ship, Speed = TilesPerSecond(300), Radius = Fix.Cents(60), Damage = 16, Range = Fix.FromInt(5), AttackCooldownTicks = 25,
             Bonuses = [new(ArmorClass.Fighter, 75)], TrainTicks = Seconds(30), Pop = 2, SightTiles = 10,
         });
         c.Add(new UnitDef

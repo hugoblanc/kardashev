@@ -73,7 +73,7 @@ public static class CommandGrid
         // The system's economy (age 3, lot 6a): on the Essaim's row 1 after the Segment, the Station where the Earth has its mine (E).
         ["scoop_station"] = 2, ["compute_substrate"] = 3,
         // The system's fleet (age 3, lot 6b): the Chantier on the Essaim's row 2 where the Earth has its barracks (S),
-        // the Lance-faisceau at the Plateforme's D. The Chantier trains the triangle on Q W E, and, since its upgrades take
+        // the Lance-faisceau beside it on D. The Chantier trains the triangle on Q W E, and, since its upgrades take
         // R T Y (lot 6c), the Voile and the Remorqueur on row 2, like the Dock's Torpilleur.
         ["stellar_yard"] = 7, ["beam_lance"] = 8,
         ["corvette"] = 0, ["drone_swarm"] = 1, ["stellar_frigate"] = 2, ["solar_sail"] = 6, ["tug"] = 7,
