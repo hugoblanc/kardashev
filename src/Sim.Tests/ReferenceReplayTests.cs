@@ -40,8 +40,8 @@ public class ReferenceReplayTests
             [(BotLevel.Hard, BotProfile.Balanced), (BotLevel.Hard, BotProfile.Predator), (BotLevel.Normal, BotProfile.Virtuous), (BotLevel.Basic, BotProfile.Balanced)], 16),
         new("1v1-militaire-seed5", new MatchSetup { Seed = 5, Scenario = "militaire", MapSize = MapSizes.Medium },
             [(BotLevel.Hard, BotProfile.Virtuous), (BotLevel.Normal, BotProfile.Predator)], 10),
-        // Age 2 guard, on the orbit drawn from the seed (lot E1): a player loses the Earth, lands a Capsule back (19m30),
-        // and the Petal ends the match (21m06).
+        // Age 2 guard, on the orbit drawn from the seed (lot E1): a player loses the Earth, lands a Capsule back, and the
+        // Petal ends the match (21m26).
         new("1v1-orbite-seed23", new MatchSetup { Seed = 23, Scenario = "orbite", MaxAge = 2 },
             [(BotLevel.Normal, BotProfile.Balanced), (BotLevel.Normal, BotProfile.Balanced)], 30, VictoryKind.Petal, EarthReturn: true),
         // Age 3 guard (lot 10): from the open system, the Grand Faisceau ends the match.
