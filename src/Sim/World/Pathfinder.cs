@@ -29,6 +29,19 @@ public sealed class Pathfinder
     public long Searches { get; private set; }
     public long Expanded { get; private set; }
 
+    /// <summary>
+    /// Nodes a search may expand when its goal lies in another region than its start (walled in by buildings, rock or
+    /// water): it can only end on the closest tile found, so it no longer floods the whole budget to learn that. Eight
+    /// workers sent to a walled-in deposit cost two full searches each, 1 million nodes and 90 ms in one tick of an
+    /// 8-player match (lot 10).
+    /// </summary>
+    public const int UnreachableBudget = 1000;
+
+    /// <summary>Region of each tile free of any occupant (0 = blocked), by the moves of the search; rebuilt when the map changes.</summary>
+    private readonly int[] _region;
+    private int _regionVersion = -1;
+    private readonly Queue<int> _flood = new();
+
     public Pathfinder(Map map, int maxExpandedNodes = 8000, int blockedGoalRings = 8)
     {
         _map = map;
@@ -39,6 +52,7 @@ public sealed class Pathfinder
         _cameFrom = new int[n];
         _visitStamp = new int[n];
         _closed = new bool[n];
+        _region = new int[n];
     }
 
     private static int Heuristic(int x, int y, int gx, int gy)
@@ -83,9 +97,10 @@ public sealed class Pathfinder
         int best = start;
         int bestH = Heuristic(sx, sy, gx, gy);
         int expanded = 0;
+        int budget = Unreachable(sx, sy, gx, gy, ignoreOccupant) ? System.Math.Min(MaxExpandedNodes, UnreachableBudget) : MaxExpandedNodes;
         Searches++;
 
-        while (_open.Count > 0 && expanded < MaxExpandedNodes)
+        while (_open.Count > 0 && expanded < budget)
         {
             int current = _open.Dequeue();
             if (_closed[current]) continue;
@@ -143,6 +158,63 @@ public sealed class Pathfinder
             if (best != null) return best;
         }
         return null;
+    }
+
+    /// <summary>
+    /// True only when the goal surely cannot be reached: its tile is blocked for this search, or it lies in another
+    /// region than the start. With <paramref name="ignoreOccupant"/>, the goal inside that footprint is reachable when
+    /// any tile around the footprint is in the start's region; any other case with an ignored occupant, or a start on a
+    /// blocked tile, is left to the full search (false), since the footprint may join two regions.
+    /// </summary>
+    private bool Unreachable(int sx, int sy, int gx, int gy, int ignoreOccupant)
+    {
+        if (!Passable(gx, gy, ignoreOccupant)) return true;
+        EnsureRegions();
+        int w = _map.Width;
+        int from = _region[sy * w + sx];
+        if (from == 0) return false;
+        if (ignoreOccupant == 0) return _region[gy * w + gx] != from;
+        if (_map.GetOccupant(gx, gy) != ignoreOccupant) return false;
+        // The footprint of the ignored occupant around the goal: buildings and nodes are squares of at most a few tiles.
+        for (int y = gy - MaxFootprint; y <= gy + MaxFootprint; y++)
+            for (int x = gx - MaxFootprint; x <= gx + MaxFootprint; x++)
+            {
+                if (!_map.InBounds(x, y) || _map.GetOccupant(x, y) != ignoreOccupant) continue;
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                        if (_map.InBounds(x + dx, y + dy) && _region[(y + dy) * w + x + dx] == from) return false;
+            }
+        return true;
+    }
+
+    /// <summary>Largest side of a footprint, minus one: the search for the ignored occupant's tiles around the goal.</summary>
+    private const int MaxFootprint = 6;
+
+    /// <summary>Labels the regions of free tiles with the moves of the search (8 directions, no corner cutting), when the map changed.</summary>
+    private void EnsureRegions()
+    {
+        if (_regionVersion == _map.Version) return;
+        _regionVersion = _map.Version;
+        System.Array.Clear(_region);
+        int w = _map.Width, h = _map.Height, label = 0;
+        for (int i = 0; i < _region.Length; i++)
+        {
+            if (_region[i] != 0 || !Passable(i % w, i / w, 0)) continue;
+            _region[i] = ++label;
+            _flood.Enqueue(i);
+            while (_flood.TryDequeue(out int c))
+            {
+                int cx = c % w, cy = c / w;
+                for (int dir = 0; dir < 8; dir++)
+                {
+                    int nx = cx + Dx[dir], ny = cy + Dy[dir];
+                    if (nx < 0 || ny < 0 || nx >= w || ny >= h || _region[ny * w + nx] != 0 || !Passable(nx, ny, 0)) continue;
+                    if (dir >= 4 && (!Passable(cx + Dx[dir], cy, 0) || !Passable(cx, cy + Dy[dir], 0))) continue;
+                    _region[ny * w + nx] = label;
+                    _flood.Enqueue(ny * w + nx);
+                }
+            }
+        }
     }
 
     private bool Passable(int x, int y, int ignoreOccupant)

@@ -69,6 +69,59 @@ public class SolarFleetTests
         Assert.True(left2 >= 700, $"{winner} wins clearly from the other side: {left2} of 2100 left");
     }
 
+    /// <summary>
+    /// The price of the victim that one unit of the counter's price beats (decision 64; design, section 5: x1.5 to x2).
+    /// The victim's fleet stays at the budget; the counter's shrinks while it still keeps more price than the victim.
+    /// </summary>
+    private static double BreakEven(string counter, string victim)
+    {
+        var c = GameContent.CreateDefault();
+        int pc = Price(c.Units[counter]), pv = Price(c.Units[victim]);
+        int nv = 2100 / pv, nc = 2100 / pc;
+        while (nc > 1 && Wins(counter, nc - 1, victim, nv)) nc--;
+        return nv * pv / (double)(nc * pc);
+    }
+
+    private static bool Wins(string a, int na, string b, int nb)
+    {
+        var (a1, b1) = Fight(a, na, b, nb, swap: false);
+        var (a2, b2) = Fight(a, na, b, nb, swap: true);
+        return a1 + a2 > b1 + b2;
+    }
+
+    /// <summary>One fight of <paramref name="na"/> A against <paramref name="nb"/> B; the price left on each side, damage counted.</summary>
+    private static (int LeftA, int LeftB) Fight(string a, int na, string b, int nb, bool swap)
+    {
+        var (sim, solar) = Solar();
+        int x = 30, ya = swap ? 34 : 12, yb = swap ? 12 : 34;
+        var fleetA = Enumerable.Range(0, na).Select(i => sim.SandboxSpawnUnit(a, 0, At(x + i % 5 * 2, ya + i / 5 * 2), solar)).ToList();
+        var fleetB = Enumerable.Range(0, nb).Select(i => sim.SandboxSpawnUnit(b, 1, At(x + i % 5 * 2, yb + i / 5 * 2), solar)).ToList();
+        for (int t = 0; t < Seconds(120) && fleetA.Any(u => u.Alive) && fleetB.Any(u => u.Alive); t++)
+        {
+            if (t % Seconds(2) == 0)
+                sim.Step([Command.AttackMove(0, fleetA.Where(u => u.Alive).Select(u => u.Id).ToArray(), At(x + 4, yb)),
+                          Command.AttackMove(1, fleetB.Where(u => u.Alive).Select(u => u.Id).ToArray(), At(x + 4, ya))]);
+            else sim.Step([]);
+        }
+        int Left(List<Entity> fleet) => (int)fleet.Where(u => u.Alive).Sum(u => (long)Price(sim.UnitDef(u)) * u.Hp / sim.UnitDef(u).Hp);
+        return (Left(fleetA), Left(fleetB));
+    }
+
+    /// <summary>Nested so that xUnit runs these longer fights beside the other tests of the class.</summary>
+    public class Counters
+    {
+        [Theory]
+        [InlineData(GameContent.CorvetteKey, GameContent.DroneSwarmKey)]
+        [InlineData(GameContent.DroneSwarmKey, GameContent.StellarFrigateKey)]
+        [InlineData(GameContent.StellarFrigateKey, GameContent.CorvetteKey)]
+        public void Each_counter_of_the_triangle_beats_one_and_a_half_to_twice_its_price(string counter, string victim)
+        {
+            double ratio = BreakEven(counter, victim);
+            System.Console.WriteLine($"{counter} > {victim}: {ratio:0.00}");
+            Assert.InRange(ratio, 1.5, 2.0);
+        }
+    }
+
     /// <summary>The same content with no damage bonus for the ships of the system: what is left is the bare stats.</summary>
     private static GameContent WithoutSystemBonuses()
     {

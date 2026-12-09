@@ -94,6 +94,10 @@ internal static class SeriesMode
             SystemReport.PrintLevels(levels, results);
             Console.WriteLine();
             SystemReport.PrintAnchors(pairings, games, results);
+            Console.WriteLine();
+            WonderReport.Print(results);
+            Console.WriteLine();
+            SystemReport.PrintCurtain(results);
         }
 
         Console.WriteLine();

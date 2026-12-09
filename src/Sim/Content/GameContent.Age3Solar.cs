@@ -8,9 +8,10 @@ namespace Kardashev.Sim.Content;
 /// Stellar Forge, anchor of the map and a renewable trickle of Flux; the Construction swarm, its worker, paid without
 /// Flux so that a player whose Segments fell can always start again; the Swarm segment, on its seat's slots of the
 /// capture ring only; the deposits of the belt, the rocky planets and the gas giants. The fleet is trained at the
-/// Chantier stellaire (GameContent.Age3Fleet.cs). Costs settled by lot 6a: the design's (section 4) for the Forge, the Segment and the
-/// Essaim, which the age 2 economy already pays at its pace (a Dock is 400 Advanced materials and 600 Orbital mass);
-/// lot 10 measures them in headless once the bots play the system.
+/// Chantier stellaire (GameContent.Age3Fleet.cs). Costs settled by lot 6a: the design's (section 4) for the Segment and the
+/// Essaim, which the age 2 economy already pays at its pace (a Dock is 400 Advanced materials and 600 Orbital mass).
+/// Lot 10 moved half of the Forge's Advanced materials to Flux (same total): the Segment and the Essaim stay without
+/// Flux, so that a player whose Segments fell can always start again.
 /// </summary>
 public sealed partial class GameContent
 {
@@ -38,7 +39,7 @@ public sealed partial class GameContent
             // The only source of population of the map, like the Dock in orbit; 30 Flux a minute, like the Centre de
             // gouvernement's credit a second, so that a lone Forge always pays its way back (design, section 2.2).
             Key = StellarForgeKey, Name = "Forge stellaire", Theatre = SolarTheatre, Age = 3,
-            Cost = new(0, 0, 0, AdvancedMaterials: 600, Flux: 400), Hp = 6000, Size = SolarMapGenerator.ForgeSize, BuildTicks = Seconds(90),
+            Cost = new(0, 0, 0, AdvancedMaterials: 300, Flux: 700), Hp = 6000, Size = SolarMapGenerator.ForgeSize, BuildTicks = Seconds(90),
             PopProvided = 10, FluxPerMinute = 30, Trains = [ConstructionSwarmKey, ReturnShuttleKey],
             DropOff = [ResourceKind.AdvancedMaterials, ResourceKind.Helium3], SightTiles = 12,
         });
@@ -62,9 +63,9 @@ public sealed partial class GameContent
     /// The Seed is paid in what the Earth and the orbit make (Advanced materials, Orbital mass, Compute); the Shuttle in
     /// Flux alone, which a lone Forge makes forever: no return of the system hangs on a deposit that runs out.
     /// Immobile like the Module and the Capsule: they become an anchor on the other map at the end of their production.
-    /// The Seed costs about two thirds of what it brings back (a Forge, two Essaims and its stock: 920 Advanced
-    /// materials and 550 Flux), as the Module de station costs 700 for a 1,000 Dock; the 800 of lot 4 (300, 300 and 200
-    /// Compute) were barely more than the Module, for more than half again as much brought back.
+    /// The Seed costs about two thirds of what it brings back (a Forge, two Essaims and its stock: 620 Advanced
+    /// materials and 850 Flux since lot 10, 1,470 in all as before), as the Module de station costs 700 for a 1,000 Dock;
+    /// the 800 of lot 4 (300, 300 and 200 Compute) were barely more than the Module, for more than half again as much brought back.
     /// </summary>
     private static void AddAge3Returns(GameContent c)
     {

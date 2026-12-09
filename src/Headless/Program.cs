@@ -12,6 +12,7 @@ using Kardashev.Sim.Commands;
 // Network, replay and desync tools: see NetPlay (--host, --join, --replay, --diff).
 // Skirmish AI, balance and performance tools: see SkirmishTools (--bots, --series, --bench, --fight, --perf).
 // 2 to 8 players, teams, map types and start fairness: see TeamsMode (--teams 2v2, --players 4, --map lakes, --fairness).
+// --research tech@player,tech@all: those players also research these technologies as soon as they can (see ForcedResearch).
 var opts = new Dictionary<string, string>();
 for (int i = 0; i < args.Length; i++)
 {
@@ -44,6 +45,7 @@ if (Kardashev.Sim.Scenarios.ScenarioCatalog.Find(Kardashev.Headless.MatchRunner.
     Environment.ExitCode = 2;
     return;
 }
+if (opts.TryGetValue("research", out var research)) Kardashev.Headless.ForcedResearch.Parse(research, 8);
 if (Kardashev.Headless.SaveBench.Handles(opts))
 {
     Environment.ExitCode = Kardashev.Headless.SaveBench.Run(opts);
