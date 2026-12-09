@@ -121,15 +121,15 @@ internal static class SeriesMode
     private static void PrintMaps(List<(string A, string B)> pairings, int games, List<MatchResult> results)
     {
         var names = results.First(r => r.MapNames.Length > 1).MapNames;
-        Console.WriteLine("== Cartes par affrontement (fins : conquête / planétaire / pétale / temps écoulé ; dernière carte du vaincu ; pertes et reprises, toutes parties)");
-        Console.WriteLine($"affrontement         fins               dernière carte du vaincu              {string.Join("  ", names.Select(n => $"{n} perdue / reprise"))}   frappes sur Dock{(names.Length > 2 ? " / Forge" : "")}");
+        Console.WriteLine("== Cartes par affrontement (fins : conquête / planétaire / pétale / Grand Faisceau / temps écoulé ; dernière carte du vaincu ; pertes et reprises, toutes parties)");
+        Console.WriteLine($"affrontement         fins                    dernière carte du vaincu              {string.Join("  ", names.Select(n => $"{n} perdue / reprise"))}   frappes sur Dock{(names.Length > 2 ? " / Forge" : "")}");
         int k = 0;
         foreach (var (a, b) in pairings)
         {
             var batch = results.Skip(k).Take(games).ToList();
             k += games;
             int conquest = batch.Count(r => r.Victory == VictoryKind.Conquest), planetary = batch.Count(r => r.Victory == VictoryKind.Planetary),
-                petal = batch.Count(r => r.Victory == VictoryKind.Petal);
+                petal = batch.Count(r => r.Victory == VictoryKind.Petal), beam = batch.Count(r => r.Victory == VictoryKind.GreatBeam);
             var lastStand = batch.Where(r => r.WinningTeam >= 0).SelectMany(r => r.Players.Where((_, i) => i != r.WinningTeam))
                 .GroupBy(p => Maps(p.Maps, names)).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key}={g.Count()}");
             var perMap = names.Select((n, t) =>
@@ -139,7 +139,7 @@ internal static class SeriesMode
             });
             int strikes = batch.SelectMany(r => r.Players).Sum(p => p.OrbitAttacks);
             string forge = names.Length > 2 ? $" / {batch.SelectMany(r => r.Players).Sum(p => p.SolarAttacks)}" : "";
-            Console.WriteLine($"{a,-7} vs {b,-7}     {conquest,2} / {planetary,2} / {petal,2} / {games - conquest - planetary - petal,2}    {string.Join(" ", lastStand),-36}  {string.Join("      ", perMap)}       {strikes}{forge}");
+            Console.WriteLine($"{a,-7} vs {b,-7}     {conquest,2} / {planetary,2} / {petal,2} / {beam,2} / {games - conquest - planetary - petal - beam,2}    {string.Join(" ", lastStand),-36}  {string.Join("      ", perMap)}       {strikes}{forge}");
         }
         Console.WriteLine();
         Console.WriteLine("== Cartes tenues à la fin de chaque partie (vaincu : celles qu'il tenait juste avant sa défaite)");

@@ -158,13 +158,16 @@ internal sealed partial class SolarModule
         Raid(c, home.Position);
         if (_fleet.Count == 0) { _attacking = false; return; }
         var sun = FixVec2.TileCenter(SolarMapGenerator.Centre, SolarMapGenerator.Centre);
-        if (_threats.Count > 0 && !(_attacking && pursuit))
+        var enemyBeam = GreatBeamModule.EnemyBeam(c, _enemyBuildings);
+        // A Great Beam counting down wins the match: no raid at home is worth more than felling it.
+        bool countdown = enemyBeam is { IsComplete: true };
+        if (_threats.Count > 0 && !(_attacking && pursuit) && !countdown)
         {
             _attacking = false;
             foreach (var u in _fleet) AttackMove(c, u, c.Nearest(_threats, u.Position)!.Position);
             return;
         }
-        var target = GreatBeamModule.EnemyBeam(c, _enemyBuildings) ?? NearestOpenForge(c, home.Position);
+        var target = enemyBeam ?? NearestOpenForge(c, home.Position);
         if (target == null) { _attacking = false; Wait(c, home.Position, sun); return; }
         bool beam = c.Sim.BuildingDef(target).Key == GameContent.GreatBeamKey;
         if (_attacking && !beam && FallBack(c, p)) _attacking = false;

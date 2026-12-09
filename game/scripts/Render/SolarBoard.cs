@@ -126,8 +126,9 @@ public static class SolarBoard
         if (site.Seat == viewer)
         {
             var label = Label("Votre Grand Faisceau", new Color(1f, 0.88f, 0.5f), 13);
-            label.Position = new Vector3(0, 0.4f, 0);
-            label.Offset = new Vector2(0, 18);
+            // Above the Grand Faisceau's model (4 high), so the name never sits on the building once it stands.
+            label.Position = new Vector3(0, 5f, 0);
+            label.Offset = new Vector2(0, 10);
             square.AddChild(label);
         }
         return square;

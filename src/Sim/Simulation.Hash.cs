@@ -31,7 +31,7 @@ public sealed partial class Simulation
                 h.Add(p.Compute); h.Add(p.AdvancedMaterials); h.Add(p.OrbitalMass); h.Add(p.Helium3);
                 h.Add(p.PetalId); h.Add(p.PetalTicksDone);
             }
-            if (age3) { h.Add(p.PetalDone); h.Add(p.Flux); }
+            if (age3) { h.Add(p.PetalDone); h.Add(p.Flux); h.Add(p.GreatBeamId); h.Add(p.GreatBeamTicksDone); }
         }
         h.Add(_entities.Count);
         foreach (var e in _entities)

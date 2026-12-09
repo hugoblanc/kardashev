@@ -130,6 +130,16 @@ public sealed class MatchStats
             case SimEventType.PetalCancelled:
                 _moments.Add(new(s, MomentKind.Planetary, ev.B, $"Premier Pétale détruit : {Nation(ev.B)}"));
                 break;
+            // The Grand Faisceau (age 3, lot 6c): the same marker again.
+            case SimEventType.GreatBeamStarted:
+                _moments.Add(new(s, MomentKind.Planetary, ev.B, $"{Nation(ev.B)} ouvre le chantier du Grand Faisceau"));
+                break;
+            case SimEventType.GreatBeamCountdownStarted:
+                _moments.Add(new(s, MomentKind.Planetary, ev.B, $"Grand Faisceau achevé : {Nation(ev.B)}"));
+                break;
+            case SimEventType.GreatBeamCancelled:
+                _moments.Add(new(s, MomentKind.Planetary, ev.B, $"Grand Faisceau détruit : {Nation(ev.B)}"));
+                break;
             case SimEventType.RiotsStarted:
                 _moments.Add(new(s, MomentKind.Riots, ev.B, $"Émeutes : {Nation(ev.B)}"));
                 break;

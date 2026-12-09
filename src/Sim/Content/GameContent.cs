@@ -134,6 +134,8 @@ public sealed partial class GameContent
         AddAge3Solar(c);
         AddAge3Economy(c);
         AddAge3Fleet(c);
+        // Lot 6c: after every other definition, the fleet of lot 6b included, whose keys it reads.
+        AddAge3Techs(c);
         return c;
     }
 }

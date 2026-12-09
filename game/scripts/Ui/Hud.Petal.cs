@@ -80,7 +80,10 @@ public sealed partial class Hud
         }
     }
 
-    /// <summary>The alert points at the Petal when its map is the one shown; elsewhere it still warns.</summary>
+    /// <summary>
+    /// The alert points at the wonder (Petal or Grand Faisceau) when its map is the one shown; elsewhere it still warns,
+    /// without promising a jump it cannot make.
+    /// </summary>
     private void PetalAlert(SimEvent ev, string text)
     {
         if (_sim.Get(ev.A) is { } petal && _input.OnShownMap(petal))
@@ -88,7 +91,8 @@ public sealed partial class Hud
             var at = SimBridge.ToWorld(petal.Position);
             _minimap.Ping(at);
             _input.LastAlert = at;
+            ShowMessage(text, 0, () => _input.JumpToLastAlert(), UiTheme.Warning);
         }
-        ShowMessage(text, 0, () => _input.JumpToLastAlert(), UiTheme.Warning);
+        else ShowMessage(text.Replace(". Clic ou Origine : y aller", ""), 0, null, UiTheme.Warning);
     }
 }

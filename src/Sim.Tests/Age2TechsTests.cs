@@ -55,7 +55,9 @@ public class Age2TechsTests
         var techs = GameContent.CreateDefault().Techs.All;
         int first = techs.ToList().FindIndex(t => t.Age == 2);
         Assert.True(first > 0);
-        Assert.All(techs.Skip(first), t => Assert.Equal(2, t.Age));
+        // Each age's technologies after the previous ones: no index of an older age moves (age 3 since lot 6c).
+        Assert.All(techs.Skip(first), t => Assert.InRange(t.Age, 2, 3));
+        Assert.Equal(techs.Select(t => t.Age).Order(), techs.Select(t => t.Age));
     }
 
     [Fact]

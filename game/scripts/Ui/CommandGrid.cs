@@ -72,6 +72,8 @@ public static class CommandGrid
         ["swarm_seed"] = 7, ["return_shuttle"] = 8,
         // The system's economy (age 3, lot 6a): on the Essaim's row 1 after the Segment, the Station where the Earth has its mine (E).
         ["scoop_station"] = 2, ["compute_substrate"] = 3,
+        // The Grand Faisceau (age 3, lot 6c): T, after the Substrat, on the Essaim's row 1.
+        ["great_beam"] = 4,
         // The system's fleet (age 3, lot 6b): the Chantier on the Essaim's row 2 where the Earth has its barracks (S),
         // the Lance-faisceau beside it on D. The Chantier trains the triangle on Q W E, and, since its upgrades take
         // R T Y (lot 6c), the Voile and the Remorqueur on row 2, like the Dock's Torpilleur.

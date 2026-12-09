@@ -185,6 +185,7 @@ public static class ProgressionGuide
         if (!p.InTheatre(Simulation.Ground)) return BackToEarth(sim, player, orbit, Step);
         if (p.PetalDone && solar >= 0 && !system) return SeedBack(sim, player, orbit, Step);
         if (RunningPetal(sim, player, orbit, Step) is { } running) return running;
+        if (solar >= 0 && RunningGreatBeam(sim, player, solar, orbit, Step) is { } beam) return beam;
         if (system) return InSystem(sim, player, solar, shown, Step);
         return sim.Theatres[shown].Def.Key switch
         {
@@ -333,8 +334,8 @@ public static class ProgressionGuide
 
     /// <summary>
     /// The system's buildings after the first Segment, in the order of the design (section 4): the Compute substrate, the
-    /// Stellar yard, the Scoop station; a key the content does not have is skipped. The Grand Faisceau comes with its
-    /// rules in lot 6c, which adds its step.
+    /// Stellar yard, the Scoop station; a key the content does not have is skipped. The Grand Faisceau comes after the
+    /// Segments of every slot (<see cref="GreatBeamStep"/>).
     /// </summary>
     public static readonly (string Key, string Why)[] SystemChain =
     [
@@ -378,7 +379,55 @@ public static class ProgressionGuide
         if (FleetStep(sim, player, own, there) is { } fleet) return fleet;
         int slots = sim.Theatres[solar].Sites.Count(s => s.Kind == SiteKind.SwarmSegment && s.Seat == player);
         if (standing + rising < slots) return SegmentStep(sim, player, standing, first: false, there);
-        return EliminationStep(sim, player, there, solar);
+        return GreatBeamStep(sim, player, standing, there) ?? EliminationStep(sim, player, there, solar);
+    }
+
+    /// <summary>
+    /// A Grand Faisceau under way comes before the rest, on every map: an enemy's countdown to stop (in the system, or by
+    /// taking one of its maps), ours to defend, our site to finish.
+    /// </summary>
+    private static GuideStep? RunningGreatBeam(Simulation sim, int player, int solar, int orbit, MapStep step)
+    {
+        var me = sim.Players[player];
+        var foe = sim.Players.Where(f => !f.Defeated && f.GreatBeamActive && sim.AreEnemies(player, f.Index)).OrderBy(f => sim.GreatBeamTicksRemaining(f.Index)).FirstOrDefault();
+        if (foe != null)
+        {
+            string name = Texts.Nation(foe.Nation);
+            string clock = SystemsInfo.Clock(sim.GreatBeamTicksRemaining(foe.Index));
+            if (sim.GreatBeamSuspended(foe.Index))
+                return step($"Grand Faisceau de {name} arrêté à {clock}", "Son décompte attend tant qu'il ne tient pas toutes ses cartes : gardez-lui cette carte, et détruisez le Grand Faisceau dans le système solaire.",
+                    GuideAction.ShowMap, null, me.InTheatre(solar) ? solar : orbit);
+            return me.InTheatre(solar)
+                ? step($"Détruisez le Grand Faisceau de {name} : {clock}", $"À la fin du décompte, {name} gagne la partie. Il est sur l'anneau de captage ; prendre à {name} sa Terre ou son orbite l'arrête aussi.", GuideAction.ShowMap, null, solar)
+                : step($"Arrêtez le Grand Faisceau de {name} : {clock}", $"À la fin du décompte, {name} gagne la partie. Sans accès au système, prenez-lui l'orbite ou la Terre : son décompte s'arrête tant qu'il ne les tient pas.", GuideAction.ShowMap, null, orbit);
+        }
+        if (me.GreatBeamActive)
+            return sim.GreatBeamSuspended(player)
+                ? step($"Grand Faisceau arrêté à {SystemsInfo.Clock(sim.GreatBeamTicksRemaining(player))}", "Reprenez la carte perdue (Module de station, Capsule, Graine ou Navette) : le décompte repart où il en était.", GuideAction.None, null, solar)
+                : step($"Défendez votre Grand Faisceau : {SystemsInfo.Clock(sim.GreatBeamTicksRemaining(player))} avant la victoire",
+                    "Détruit, il perd tout son décompte ; une carte perdue l'arrête. Gardez une flotte sur l'anneau et vos trois ancres debout.", GuideAction.SelectBuilding, GameContent.GreatBeamKey, solar);
+        if (sim.FindGreatBeam(player) is { IsComplete: false } site)
+            return step($"Grand Faisceau en construction : {(int)(100 * SimBridge.ToFloat(site.BuildProgress) / sim.Content.Buildings[GameContent.GreatBeamKey].BuildTicks)} %",
+                "Des Essaims en plus le finissent plus vite. Achevé, il lance un décompte que chacun voit.", GuideAction.SelectBuilding, GameContent.GreatBeamKey, solar);
+        return null;
+    }
+
+    /// <summary>Every slot holds a Segment: the Grand Faisceau, or what it still waits for.</summary>
+    private static GuideStep? GreatBeamStep(Simulation sim, int player, int standing, MapStep step)
+    {
+        if (!sim.Content.Buildings.Contains(GameContent.GreatBeamKey)) return null;
+        var def = sim.Content.Buildings[GameContent.GreatBeamKey];
+        if (sim.GreatBeamRequirement(player) is { } segments)
+            return step($"Achevez vos Segments : {standing}/{sim.Content.GreatBeamSegments}", $"{segments} pour poser le Grand Faisceau, la victoire de l'âge 3.", GuideAction.None);
+        if (sim.GreatBeamBlocker(player) != null) return null;
+        var cost = sim.BuildingCost(player, def);
+        string missing = SystemsInfo.Missing(sim.Players[player], cost);
+        string path = sim.GreatBeamPathFor(player) == GreatBeamPath.Arche ? "Voie de l'Arche" : $"Voie de la Conquête (+{sim.Content.GreatBeamConquestPercent - 100} %)";
+        string countdown = SystemsInfo.Clock(sim.Content.GreatBeamCountdownTicks);
+        return missing.Length > 0
+            ? step("Réunissez le coût du Grand Faisceau", $"{path} : {Texts.CostText(cost)}. Encore {missing.Replace("il manque ", "")}.", GuideAction.None)
+            : step("Bâtissez le Grand Faisceau", $"Vos Essaims le bâtissent sur votre emplacement de l'anneau ; achevé, il donne la victoire après {countdown} de décompte, si vous tenez toutes vos cartes. {path} : {Texts.CostText(cost)}.",
+                GuideAction.Build, GameContent.GreatBeamKey);
     }
 
     /// <summary>A Chantier stellaire standing and no warship in the system yet: the Voiles come for the Segments (design, section 5).</summary>
@@ -409,7 +458,7 @@ public static class ProgressionGuide
         var cost = sim.BuildingCost(player, def);
         string missing = SystemsInfo.Missing(sim.Players[player], cost);
         string text = first ? "Posez un Segment d'essaim sur l'anneau" : $"Posez un autre Segment d'essaim : {standing * SystemsInfo.SunPercentPerSegment} % du Soleil capté";
-        string why = $"Un Essaim de construction le bâtit sur un de vos emplacements de l'anneau de captage : +{def.FluxPerMinute} Flux par minute et {SystemsInfo.SunPercentPerSegment} % du Soleil capté.";
+        string why = $"Un Essaim de construction le bâtit sur un de vos emplacements de l'anneau de captage : +{def.FluxPerMinute} Flux par minute et {SystemsInfo.SunPercentPerSegment} % du Soleil capté ; {sim.Content.GreatBeamSegments} ouvrent le Grand Faisceau.";
         return step(text, $"{why} Coût : {Texts.CostText(cost)}" + (missing.Length > 0 ? $" ({missing})." : "."), GuideAction.Build, GameContent.SwarmSegmentKey);
     }
 
