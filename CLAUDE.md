@@ -55,8 +55,12 @@ Symptôme à reconnaître : Godot qui affiche « Failed to load .NET runtime »,
 
 ```sh
 export PATH="$HOME/.dotnet:$PATH" DOTNET_ROOT="$HOME/.dotnet" DOTNET_CLI_TELEMETRY_OPTOUT=1   # seulement si besoin
-dotnet build Kardashev.slnx
-dotnet test Kardashev.slnx                                                   # simulation et réseau
+dotnet build Kardashev.slnx                                                  # toute la solution, client Godot compris (~2 s)
+dotnet test Kardashev.slnx                                                   # simulation et réseau (~1 min 35 s)
+tools/verify.sh quick age3                                                   # build, tests, selftest 1600x900 des sections données (age1, age2, age3) : une ligne VERIFY
+tools/verify.sh full                                                         # build, tests, selftest complet en 1600x900 et 1280x720 en parallèle (~4 min)
+tools/verify.sh build                                                        # build et tests seulement
+tools/lock.sh godot|tests COMMANDE                                           # verrou machine (4 Godot, 1 dotnet test à la fois) pour tout lancement hors verify.sh
 dotnet run --project src/Headless -c Release -- --seed 1 --minutes 30        # un match commenté minute par minute
 dotnet run --project src/Headless -c Release -- --games 20 --minutes 40       # 20 matchs, taux de victoire
 dotnet run --project src/Headless -c Release -- --games 40 --profiles virtuous,predator  # profils de bot, camps alternés
@@ -83,6 +87,7 @@ $GODOT --path game --autostart --scenario spatial                     # démarre
 $GODOT --path game --load rapide                                      # reprend la sauvegarde rapide (F5 en partie, F9 pour la recharger), ou --load FICHIER.kdsave
 $GODOT --path game --selftest /tmp/autotest.png                       # joue les contrôles, vérifie, capture
 $GODOT --path game --resolution 1280x720 --selftest /tmp/a.png        # idem dans la plus petite résolution supportée
+$GODOT --path game --selftest /tmp/a.png --selftest-only age2,age3    # seulement ces sections (age1 ~57 s, age2 ~54 s, age3 ~22 s) ; la ligne AUTOTEST dit « partiel »
 $GODOT --path game --teamcheck /tmp/equipes                          # partie à 4 (2v2 ; --teams 4v4, --players 4, --map lakes) : alliés, liste des joueurs, fin
 $GODOT --path game --menu setup --teams 3v3 --screenshot /tmp/m.png   # page du menu (home, setup, settings) pour une capture
 $GODOT --path game --endcheck /tmp/fin                                # joue une partie jusqu'au bout, vérifie et capture l'écran de fin
@@ -112,6 +117,13 @@ Un lancement sans focus saute le contrôle du défilement par le bord de l'autot
 - Chaque agent travaille dans son worktree (`.claude/worktrees/`), commite localement, ne pousse jamais ; l'intégrateur fusionne dans `main`.
 - Les conflits viennent presque toujours de `game/scripts/Ui/Hud.cs`, `game/scripts/Game/SelfTest.cs`, `art/lib/kit.py` et `art/lib/palette.py` : y faire des ajouts localisés, et après une fusion de `kit.py`, vérifier qu'aucune fonction n'a perdu de lignes.
 - Définition de « fini » : build sans avertissement, `dotnet test Kardashev.slnx` vert, `--selftest` OK en 1600x900 et 1280x720, chaque capture regardée, et une revue adverse par un sous-agent avant de rendre.
+- Vérifier avec `tools/verify.sh` : `quick <sections touchées>` pendant le travail, `full` une fois avant de rendre ; recopier la ligne `VERIFY` dans le rapport (elle porte le commit vérifié et dit `+modifs` s'il restait des fichiers non commités, nouveaux compris).
+- Un worktree neuf n'a besoin d'aucun cache : le build complet prend ~2 s et le jeu ne réimporte rien (mesuré le 09/12/2026).
+- Plusieurs agents partagent ce Mac : tout selftest, `--endcheck` ou dotnet test lancé à la main passe par `tools/lock.sh` ; ne jamais `pkill` ni tuer un processus qu'on n'a pas lancé.
+- Règle de fusion de l'intégrateur : avance rapide sur le commit d'une ligne `VERIFY full OK` sans `+modifs` : rien à relancer, c'est l'arbre déjà vérifié.
+- Toute autre fusion (vraie fusion, même sans conflit) : `tools/verify.sh full`, car un changement de simulation d'un côté peut casser un contrôle client de l'autre.
+- Pour rendre l'avance rapide possible, l'agent fusionne `main` dans sa branche juste avant son dernier `full`.
+- Un `verify.sh full` sur `main` au moins une fois par vague, et toujours pour déclarer un âge fini.
 - Le dossier `_sessions/` (ignoré par git) contient l'état de la session en cours, les rapports et les décisions d'Hugo : le lire avant de reprendre un sujet.
 - Les documents de conception dans `docs/design/` : `GDD.md` d'abord, puis les rapports thématiques (`design-ia.md`, `design-critique-sociale.md`, `direction-artistique.md`, les `rapport-*.md` des agents).
 - Les noms de personnes réelles (génies parodiques) vivent tous dans `src/Sim/Content/RealWorldNames.cs`.

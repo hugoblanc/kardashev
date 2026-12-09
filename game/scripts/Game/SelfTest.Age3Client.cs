@@ -157,10 +157,11 @@ public sealed partial class SelfTest
 
     /// <summary>
     /// F5 and F9 of a test write next to the captures, never over the player's own quick save: a run limited to one
-    /// part (--theatre) skips <see cref="QuickSaveRoundTrip"/>, which sets it for the whole run.
+    /// part (--theatre, --selftest-only) skips <see cref="QuickSaveRoundTrip"/>. One file per process: two selftests
+    /// writing their captures to the same folder must not read each other's save.
     /// </summary>
     private void UseTestQuickSave() =>
-        QuickSave.QuickPath = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(_screenshot))!, "selftest.kdsave");
+        QuickSave.QuickPath = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(_screenshot))!, $"selftest-{OS.GetProcessId()}.kdsave");
 
     /// <summary>
     /// The system lost: the guide asks for a Swarm seed at the Dock, which brings it back. Then the Earth and the orbit

@@ -1,0 +1,84 @@
+#!/bin/sh
+# Vérification d'un worktree, résumée en une ligne « VERIFY ... ».
+# Usage : tools/verify.sh quick [age1,age2,age3]   build, tests (sautés si rien n'a changé sous src/ depuis main), selftest en 1600x900 (sections données, toutes par défaut)
+#         tools/verify.sh full                     build, tests, selftest complet en 1600x900 et 1280x720
+#         tools/verify.sh build                    build et tests seulement (fusion sans conflit, voir CLAUDE.md)
+# Les tests et chaque selftest passent par tools/lock.sh (un seul à la fois sur la machine).
+# Chaque selftest a un délai maximal (VERIFY_TIMEOUT, 900 s par défaut) : au-delà, il est arrêté et compté en échec.
+# caffeinate empêche la mise en veille du Mac pendant la vérification.
+# Journaux : $VERIFY_LOGS, par défaut /tmp/kardashev-verify/<nom du worktree>.
+set -u
+LEVEL="${1:-quick}"
+SECTIONS="${2:-}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+GODOT="${GODOT:-/Applications/Godot_mono.app/Contents/MacOS/Godot}"
+TIMEOUT="${VERIFY_TIMEOUT:-900}"
+LOGS="${VERIFY_LOGS:-/tmp/kardashev-verify/$(basename "$ROOT")}"
+export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}" PATH="$HOME/.dotnet:$PATH" DOTNET_CLI_TELEMETRY_OPTOUT=1
+case "$LEVEL" in quick|full|build) ;; *) echo "niveau inconnu : $LEVEL (quick, full ou build)" >&2; exit 2 ;; esac
+[ "$LEVEL" = full ] && [ -n "$SECTIONS" ] && { echo "full ne prend pas de section" >&2; exit 2; }
+mkdir -p "$LOGS"
+cd "$ROOT" || exit 2
+START=$(date +%s)
+OK=1
+SUMMARY=""
+note() { SUMMARY="$SUMMARY | $1"; }
+elapsed() { echo "$(( ($(date +%s) - $1) / 60 )) min $(( ($(date +%s) - $1) % 60 )) s"; }
+
+T=$(date +%s)
+if caffeinate -i dotnet build Kardashev.slnx -nologo >"$LOGS/build.log" 2>&1; then
+    WARN=$(grep -Eo '[0-9]+ (Avertissement|Warning)' "$LOGS/build.log" | tail -1 | grep -Eo '^[0-9]+')
+    [ "${WARN:-0}" = 0 ] || OK=0
+    note "build ${WARN:-0} avert. ($(elapsed "$T"))"
+else
+    OK=0; note "build ÉCHEC (voir $LOGS/build.log)"
+fi
+
+# quick on a branch that changes nothing under src/ since main (committed or not): the tests cannot see game/, skip them.
+SRC_CHANGES=1
+if [ "$LEVEL" = quick ] && BASE=$(git merge-base HEAD main 2>/dev/null); then
+    [ -z "$(git diff --name-only "$BASE" -- src; git ls-files --others --exclude-standard -- src)" ] && SRC_CHANGES=0
+fi
+if [ "$OK" = 1 ] && [ "$SRC_CHANGES" = 0 ]; then
+    note "tests sautés (rien sous src/ depuis main)"
+elif [ "$OK" = 1 ]; then
+    T=$(date +%s)
+    caffeinate -i "$ROOT/tools/lock.sh" tests dotnet test Kardashev.slnx --no-build >"$LOGS/tests.log" 2>&1 || OK=0
+    # The French summary puts a non-breaking space before the colons: match digits, not spaces.
+    TESTS=$(grep -E '(ussite|Passed)' "$LOGS/tests.log" | LC_ALL=C sed -E 's/.*(ussite|Passed)[^0-9]*([0-9]+).*total[^0-9]*([0-9]+).* - ([A-Za-z]+)\.Tests\.dll.*/\4 \2\/\3/' | tr '\n' ' ')
+    [ -n "$TESTS" ] || OK=0
+    [ "$OK" = 1 ] && note "tests ${TESTS}($(elapsed "$T"))" || note "tests ÉCHEC ${TESTS}(voir $LOGS/tests.log)"
+fi
+
+# Writes one summary piece to $LOGS/selftest-<res>.note and returns non-zero on failure.
+selftest() {
+    RES="$1"
+    T=$(date +%s)
+    LOG="$LOGS/selftest-$RES.log"
+    ONLY=""
+    [ -n "$SECTIONS" ] && ONLY="--selftest-only $SECTIONS"
+    # perl alarm: the signal survives exec, so only this Godot is stopped at the deadline.
+    # shellcheck disable=SC2086
+    caffeinate -i "$ROOT/tools/lock.sh" godot perl -e 'alarm shift; exec @ARGV' "$TIMEOUT" \
+        "$GODOT" --path game --resolution "$RES" --selftest "$LOGS/selftest-$RES.png" $ONLY >"$LOG" 2>&1
+    CODE=$?
+    LINE=$(grep -Eo 'AUTOTEST [0-9]+/[0-9]+ OK.*' "$LOG" | tail -1 | sed 's/AUTOTEST //')
+    if [ "$CODE" = 142 ]; then echo "selftest $RES DÉLAI DÉPASSÉ ${TIMEOUT} s ($LOG)" >"$LOG.note"; return 1
+    elif [ "$CODE" != 0 ] || [ -z "$LINE" ]; then echo "selftest $RES ÉCHEC ${LINE:-sans résultat} (code $CODE, $LOG)" >"$LOG.note"; return 1
+    fi
+    echo "selftest $RES $LINE ($(elapsed "$T"))" >"$LOG.note"
+}
+
+if [ "$OK" = 1 ] && [ "$LEVEL" != build ]; then
+    RESOLUTIONS=1600x900
+    [ "$LEVEL" = full ] && RESOLUTIONS="1600x900 1280x720"
+    # Both resolutions at once: a selftest follows the clock, not the CPU (see tools/lock.sh).
+    PIDS=""
+    for R in $RESOLUTIONS; do rm -f "$LOGS/selftest-$R.log.note"; selftest "$R" & PIDS="$PIDS $!"; done
+    for P in $PIDS; do wait "$P" || OK=0; done
+    for R in $RESOLUTIONS; do note "$(cat "$LOGS/selftest-$R.log.note" 2>/dev/null || echo "selftest $R sans résultat")"; done
+fi
+
+STATE=OK; [ "$OK" = 1 ] || STATE=ÉCHEC
+echo "VERIFY $LEVEL${SECTIONS:+ $SECTIONS} $STATE$SUMMARY | $(elapsed "$START") | $(git rev-parse --short HEAD)$([ -z "$(git status --porcelain)" ] || echo '+modifs') | journaux $LOGS"
+[ "$OK" = 1 ]

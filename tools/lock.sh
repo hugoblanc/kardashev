@@ -1,0 +1,41 @@
+#!/bin/sh
+# Verrou machine partagé par tous les worktrees, avec un nombre de places par nom :
+#   tests : 1 place (un dotnet test occupe déjà ~7 cœurs ; deux en même temps finissent chacun deux fois plus tard)
+#   godot : 4 places (un selftest suit l'horloge, pas le processeur : 4 en parallèle + un dotnet test passent 310/310
+#           sans ralentir, mesuré le 09/12/2026 ; au-delà, on attend)
+# Usage : tools/lock.sh <godot|tests> <commande> [arguments...]   (LOCK_SLOTS=N pour changer le nombre de places)
+# Attend une place, lance la commande, libère la place à la sortie (même sur Ctrl+C ou kill).
+# Une place dont le processus est mort est reprise automatiquement : ne jamais la supprimer à la main, ne jamais pkill un Godot.
+NAME="${1:?nom du verrou : godot ou tests}"
+shift
+case "$NAME" in godot) DEFAULT=4 ;; *) DEFAULT=1 ;; esac
+SLOTS="${LOCK_SLOTS:-$DEFAULT}"
+BASE=/tmp/kardashev-locks
+mkdir -p "$BASE"
+SHOWN=0
+DIR=""
+while [ -z "$DIR" ]; do
+    i=1
+    while [ "$i" -le "$SLOTS" ]; do
+        D="$BASE/$NAME.$i"
+        if mkdir "$D" 2>/dev/null; then DIR="$D"; break; fi
+        HOLDER="$(cat "$D/pid" 2>/dev/null)"
+        if [ -n "$HOLDER" ] && ! kill -0 "$HOLDER" 2>/dev/null; then
+            # Re-read just before removing: another waiter may already have taken the place back.
+            [ "$(cat "$D/pid" 2>/dev/null)" = "$HOLDER" ] && rm -rf "$D"
+            continue
+        fi
+        i=$((i + 1))
+    done
+    [ -n "$DIR" ] && break
+    if [ "$SHOWN" = 0 ]; then
+        echo "verrou $NAME : $SLOTS place(s) prise(s), en attente ($(cat "$BASE/$NAME".*/who 2>/dev/null | tr '\n' ';'))" >&2
+        SHOWN=1
+    fi
+    sleep 2
+done
+echo $$ >"$DIR/pid"
+echo "pid $$, $(pwd), depuis $(date +%H:%M:%S)" >"$DIR/who"
+trap 'rm -rf "$DIR"' EXIT
+trap 'exit 130' INT TERM
+"$@"
