@@ -84,9 +84,30 @@ public static class SystemsInfo
     /// <summary>What the Planetary project brings in this match: "la victoire" or "l'ouverture de l'orbite".</summary>
     public static string ProjectGoal(Simulation sim) => ProjectOpensOrbit(sim) ? "l'ouverture de l'orbite" : "la victoire";
 
-    /// <summary>Launches toward the requirement: the launch is repeatable, the counter stops at the goal.</summary>
-    public static string LaunchCounter(Simulation sim, PlayerState p) =>
-        $"{System.Math.Min(p.Launches, sim.Content.Rules.RequiredLaunches)}/{sim.Content.Rules.RequiredLaunches}";
+    /// <summary>The launch button's counter: launches toward the project, then Earth sectors shown from orbit.</summary>
+    public static string LaunchBadge(Simulation sim, int player)
+    {
+        var next = sim.NextLaunchOutcome(player);
+        return $"{System.Math.Min(next.Done, next.Total)}/{next.Total}";
+    }
+
+    /// <summary>What the next launch brings, for the launch button's tooltip.</summary>
+    public static string NextLaunchText(Simulation sim, int player)
+    {
+        var next = sim.NextLaunchOutcome(player);
+        string project = $"Satellites lancés : {System.Math.Min(next.Done, next.Total)}/{next.Total} requis pour le Projet planétaire.\n";
+        string sectors = $"Secteurs de la Terre révélés depuis l'orbite : {System.Math.Min(next.Done, next.Total)}/{next.Total}.\n";
+        return next.Outcome switch
+        {
+            LaunchOutcome.TowardProject => project + $"Prochain lancement : {next.Done + 1}/{next.Total} pour le Projet planétaire.",
+            LaunchOutcome.ProjectLaunchesDone => project + (ProjectOpensOrbit(sim)
+                ? "Un lancement de plus ne sert à rien avant l'ouverture de l'orbite ;\nensuite, chacun y pose une Constellation qui révèle un secteur de la Terre."
+                : "Un lancement de plus ne sert à rien."),
+            LaunchOutcome.RevealsSector => sectors + $"Prochain lancement : une Constellation près de votre Dock orbital,\nqui révèle un nouveau secteur de la Terre ({next.Done + 1}/{next.Total}).",
+            LaunchOutcome.EarthAllShown => sectors + "Toute la Terre est déjà visible : ce lancement ne sert à rien.",
+            _ => "Plus de Dock orbital : ce lancement ne pose rien en orbite. Reprenez l'orbite d'abord.",
+        };
+    }
 
     public static int Cohesion(PlayerState p) => p.Cohesion.ToIntFloor();
     public static int CohesionTarget(PlayerState p) => p.CohesionTarget.ToIntFloor();
@@ -99,6 +120,19 @@ public static class SystemsInfo
             if (cost[k] - p.Get(k).ToIntFloor() is > 0 and var lacking) parts.Add($"{Texts.Count(lacking)} {StockStyle.Lower(k)}");
         return parts.Count == 0 ? "" : "il manque " + string.Join(", ", parts);
     }
+
+    /// <summary>The refusal of a purchase the player cannot pay, naming what is missing; null when affordable.</summary>
+    public static string? Unaffordable(PlayerState p, Cost cost) =>
+        Missing(p, cost) is { Length: > 0 } missing ? $"Ressources insuffisantes : {missing}" : null;
+
+    /// <summary>The Earth building an age 2 stock comes from, in a sentence; null for the stocks gathered or of the system.</summary>
+    public static string? EarthSource(ResourceKind kind) => kind switch
+    {
+        ResourceKind.Compute => "le calcul vient des Datacités, bâties sur Terre par vos ouvriers",
+        ResourceKind.AdvancedMaterials => "les matériaux avancés viennent des Nanofabriques, bâties sur Terre par vos ouvriers",
+        ResourceKind.OrbitalMass => "la masse orbitale vient du Pas de tir, bâti sur Terre par vos ouvriers",
+        _ => null,
+    };
 
     /// <summary>Technologies and launches queued in the player's buildings, in queue order.</summary>
     public static int QueuedCount(Simulation sim, int player, int tech) =>

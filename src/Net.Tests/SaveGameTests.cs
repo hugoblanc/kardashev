@@ -105,4 +105,25 @@ public class SaveGameTests
         using var ms = new MemoryStream([1, 2, 3, 4, 5, 6, 7, 8]);
         Assert.Throws<InvalidDataException>(() => SaveGame.Read(ms));
     }
+
+    [Fact]
+    public void A_finished_match_saved_as_its_replay_replays_to_the_end_without_its_bots()
+    {
+        // The client's replay of a whole match (user://replays, read by --inspect): the bots' orders are in the log.
+        var content = GameContent.CreateDefault();
+        var setup = new MatchSetup { Seed = 5 };
+        var sim = Simulation.Create(setup, content);
+        var bots = Bots(5);
+        var recorder = new ReplayRecorder(setup, content);
+        Play(sim, bots, 900, recorder);
+        var resign = new List<Command> { Command.Resign(1) };
+        recorder.Record(sim.Tick, resign);
+        sim.Step(resign);
+        Assert.True(sim.IsOver);
+
+        var reloaded = RoundTrip(new SaveGame { Replay = recorder.Snapshot(sim) }).Restore(content);
+        Assert.True(reloaded.IsOver);
+        Assert.Equal(sim.Tick, reloaded.Tick);
+        Assert.Equal(sim.ComputeHash(), reloaded.ComputeHash());
+    }
 }

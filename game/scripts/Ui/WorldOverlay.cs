@@ -236,11 +236,37 @@ public sealed partial class WorldOverlay : Control
         var cam = _camera.Camera;
         a.Y = b.Y = 0.05f;
         if (cam.IsPositionBehind(a) || cam.IsPositionBehind(b)) return;
-        var pa = cam.UnprojectPosition(a);
-        var pb = cam.UnprojectPosition(b);
+        if (Clip(cam.UnprojectPosition(a), cam.UnprojectPosition(b), Screen(20f)) is not { } seen) return;
+        var (pa, pb) = seen;
         if (pa.DistanceTo(pb) < 4f) return;
         DrawDashedLine(pa, pb, new Color(0, 0, 0, 0.35f), 3.5f, 7f);
         DrawDashedLine(pa, pb, new Color(color, 0.85f), 1.6f, 7f);
+    }
+
+    /// <summary>The viewport grown by <paramref name="margin"/> pixels.</summary>
+    private Rect2 Screen(float margin) => GetViewportRect().Grow(margin);
+
+    /// <summary>
+    /// The part of the segment inside <paramref name="area"/>, or null (Liang-Barsky). A point just in front of the camera
+    /// plane projects millions of pixels away: drawn as is, a pennant there collapses into a polygon Godot cannot
+    /// triangulate, and a dashed line asks for millions of dashes.
+    /// </summary>
+    public static (Vector2 A, Vector2 B)? Clip(Vector2 a, Vector2 b, Rect2 area)
+    {
+        if (!a.IsFinite() || !b.IsFinite()) return null;
+        float t0 = 0f, t1 = 1f;
+        var d = b - a;
+        float[] p = [-d.X, d.X, -d.Y, d.Y];
+        float[] q = [a.X - area.Position.X, area.End.X - a.X, a.Y - area.Position.Y, area.End.Y - a.Y];
+        for (int i = 0; i < 4; i++)
+        {
+            if (p[i] == 0f) { if (q[i] < 0f) return null; continue; }
+            float t = q[i] / p[i];
+            if (p[i] < 0f) t0 = Mathf.Max(t0, t);
+            else t1 = Mathf.Min(t1, t);
+            if (t0 > t1) return null;
+        }
+        return (a + d * t0, a + d * t1);
     }
 
     /// <summary>A small pennant planted on the ground; <paramref name="index"/> &gt; 0 prints its rank in the queue.</summary>
@@ -250,6 +276,8 @@ public sealed partial class WorldOverlay : Control
         at.Y = 0;
         if (cam.IsPositionBehind(at)) return;
         var p = cam.UnprojectPosition(at);
+        // Off screen, nothing to see; far off screen, the pennant would be degenerate (see Clip).
+        if (!p.IsFinite() || !Screen(30f).HasPoint(p)) return;
         if (!_flagsDrawn.Add(((int)p.X / 6, (int)p.Y / 6))) return;
         var top = p - new Vector2(0, 22);
         DrawLine(p + new Vector2(1, 0), top + new Vector2(1, 0), new Color(0, 0, 0, 0.5f), 2.5f);

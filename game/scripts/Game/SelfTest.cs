@@ -53,6 +53,7 @@ public sealed partial class SelfTest : Node
         if (_settled.TimeLeft > 0) await ToSignal(_settled, SceneTreeTimer.SignalName.Timeout);
         // --selftest --theatre test: the map switch checks only.
         if (_match.Options.Theatre != null) { await Theatres(); Finish(); return; }
+        TestArchive();
         // The real pointer must not drift the camera under the checks; EdgeScrolling() turns it back on for its own.
         _match.Camera.EdgeScroll = false;
         if (Wants(Age1)) await Age1Checks();
@@ -96,6 +97,7 @@ public sealed partial class SelfTest : Node
         await Government();
         await Spaceport(hq);
         await Upgrades(hq);
+        await MissingInRed();
         await GroundUnits();
         await Recycling(hq);
         await EdgeScrolling();
@@ -228,7 +230,7 @@ public sealed partial class SelfTest : Node
               $"Projet planétaire : grisé, bloqué par « {blocker} », checklist en infobulle");
         Check(Hud.GuideShown is { } g && g.Text.Contains("Lanceurs réutilisables") && g.Text.Contains("Centre spatial"), $"Prochaine étape : rechercher Lanceurs réutilisables ({Hud.GuideShown?.Text})");
         var launch = Slot(CommandGrid.TechSlotOf["launch"]);
-        Check(launch != null && launch.CurrentTooltip.Contains("0/3"), "Centre spatial : lancement de satellite, compteur 0/3");
+        Check(launch != null && launch.CurrentTooltip.Contains("0/3") && launch.CurrentTooltip.Contains("Prochain lancement : 1/3 pour le Projet planétaire"), "Centre spatial : lancement de satellite, compteur 0/3, ce que le prochain apporte");
         if (planet != null)
         {
             var at = planet.GetGlobalRect().GetCenter();

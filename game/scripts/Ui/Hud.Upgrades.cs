@@ -32,6 +32,7 @@ public sealed partial class Hud
                 Done = () => me.HasTech(tech.Index),
                 Blocker = () => ResearchBlocker(buildings, tech),
                 TooltipSource = () => UpgradeTooltip(buildings, tech, slot),
+                Price = () => _sim.TechCost(_player, tech), Payer = me,
             };
         }
     }

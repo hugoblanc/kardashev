@@ -77,6 +77,8 @@ public sealed partial class Main : Node
             Settings.GameSettings.ApplyDisplay(GetWindow());
         }
         Audio.AudioSettings.Persist = !IsTestRun;
+        // Automated runs leave no replay among the player's matches; the self-test points the archive elsewhere to check it.
+        if (IsAutomated) Game.MatchArchive.Folder = null;
         AddChild(new Audio.AudioManager { Name = "Audio" });
         if (IsAutomated && !BackgroundRun.Disabled) BackgroundRun.Apply(GetWindow());
         _screenshot = _args.GetValueOrDefault("screenshot");

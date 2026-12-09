@@ -48,12 +48,17 @@ public sealed partial class Hud
     {
         var c = _sim.Content;
         int Flux(string key) => c.Buildings.Contains(key) ? c.Buildings[key].FluxPerMinute : 0;
+        // Hugo looked for the Compute in space (retours-partie-hugo.md, point 6): the Earth sources come first, with their page.
+        string page = $"page « Âge 2 » de leur grille, touche {CommandGrid.Label(BuildPageSlot)}";
+        var datacity = c.Buildings[GameContent.DatacityKey];
         return kind switch
         {
-            ResourceKind.Compute => "Calcul : produit par les Datacités de la Terre, au rythme de leur réseau électrique.",
-            ResourceKind.AdvancedMaterials => "Matériaux avancés : les Nanofabriques les tirent des Crédits ; les Cargos en rapportent des astéroïdes. Tout ce qui se bâtit en orbite en coûte."
+            ResourceKind.Compute => $"Calcul : il vient des Datacités, bâties sur Terre par vos ouvriers ({page}).\n"
+                + $"Chacune en produit {datacity.ProducesPerMinute.Compute} par minute et consomme {-datacity.EnergyDelta} MW du réseau de la Terre : en déficit d'énergie, elle ralentit."
+                + (solar ? "\nDans le système solaire, le Substrat de calcul en tire aussi du Flux." : ""),
+            ResourceKind.AdvancedMaterials => $"Matériaux avancés : les Nanofabriques, bâties sur Terre par vos ouvriers ({page}), les tirent des Crédits ;\nen orbite, les Cargos en rapportent des astéroïdes. Tout ce qui se bâtit en orbite en coûte."
                 + (solar ? "\nDans le système solaire, les Essaims de construction en rapportent de la ceinture et des planètes rocheuses ; Segments et Forges en coûtent." : ""),
-            ResourceKind.OrbitalMass => "Masse orbitale : le Pas de tir la lance depuis la Terre à partir de Matériaux avancés. Elle paie les vaisseaux et les bâtiments de l'orbite."
+            ResourceKind.OrbitalMass => $"Masse orbitale : le Pas de tir, bâti sur Terre par vos ouvriers ({page}), la lance à partir de matériaux avancés.\nElle paie les vaisseaux et les bâtiments de l'orbite."
                 + (solar ? "\nElle paie aussi la Graine d'essaim, qui rend le système solaire perdu." : ""),
             ResourceKind.Helium3 => "Hélium-3 : les Cargos le rapportent de la Lune. Les Étoiles captives le brûlent ; sans lui, elles ne donnent que la moitié de leurs MW."
                 + (solar ? "\nDans le système solaire, les Essaims de construction l'écopent autour des géantes gazeuses." : ""),
@@ -142,6 +147,36 @@ public sealed partial class Hud
     /// <summary>The last slot (N), free on every grid: it opens the age 2 page and brings back the first one. Not H, which jumps to the headquarters.</summary>
     private const int BuildPageSlot = 17;
     private bool _age2Page;
+    /// <summary>The age 2 page was shown on a grid: its button stops calling for attention.</summary>
+    private bool _age2PageSeen;
+    /// <summary>The player's age at the last frame, -1 before the first: the passage to age 2 seen live opens the page.</summary>
+    private int _pageAge = -1;
+    /// <summary>The building the guide last asked to build: an age 2 one opens the page once, the player may go back.</summary>
+    private string? _guidePageKey;
+
+    /// <summary>The age 2 page is shown, for the self-test.</summary>
+    public bool Age2PageShown => _age2Page;
+
+    /// <summary>Each frame: back to the first page below age 2, the age 2 page opened when the age is reached.</summary>
+    private void SyncBuildPage()
+    {
+        int age = _sim.Players[_player].Age;
+        if (age < 2) _age2Page = false;
+        else if (_pageAge == 1) _age2Page = true;
+        _pageAge = age;
+    }
+
+    private bool IsEarthAge2(string key) =>
+        _sim.Content.Buildings.Contains(key) && _sim.Content.Buildings[key] is { Age: > 1, Theatre: GameContent.GroundTheatre };
+
+    /// <summary>The guide names an age 2 building of the Earth: its page opens, once per step.</summary>
+    private void FollowGuideToPage(GuideStep? step)
+    {
+        string? key = step is { Action: GuideAction.Build } ? step.Key : null;
+        if (key == _guidePageKey) return;
+        _guidePageKey = key;
+        if (key != null && IsEarthAge2(key) && _sim.Players[_player].Age >= 2) _age2Page = true;
+    }
 
     /// <summary>
     /// The age 1 buildings fill the first page; the age 2 ones have their own, only once the player reached age 2,
@@ -149,21 +184,29 @@ public sealed partial class Hud
     /// </summary>
     private bool OnBuildPage(BuildingDef d)
     {
-        if (_sim.Players[_player].Age < 2) _age2Page = false;
         bool earth = _sim.Theatres[_input.Theatre].Def.Key == GameContent.GroundTheatre;
         return !earth || d.Age > 1 == _age2Page;
     }
 
+    /// <summary>
+    /// The page button, named after the page it opens, with a "!" until the age 2 page has been seen: a bare "II" was
+    /// missed in play (retours-partie-hugo.md, point 9).
+    /// </summary>
     private void AddBuildPageButton(CommandButton?[] grid)
     {
         bool earth = _sim.Theatres[_input.Theatre].Def.Key == GameContent.GroundTheatre;
         if (_sim.Players[_player].Age < 2 || !earth || grid[BuildPageSlot] != null) return;
-        string tip = _age2Page ? "Retour aux bâtiments de l'âge 1" : "Bâtiments de l'âge 2 : Pas de tir, Nanofabrique, Datacité, Étoile captive";
-        grid[BuildPageSlot] = new CommandButton(null, _age2Page ? "◂" : "II", BuildPageSlot, "", tip, _ =>
+        if (_age2Page) _age2PageSeen = true;
+        string key = CommandGrid.Label(BuildPageSlot);
+        var names = _sim.Content.Buildings.All.Where(b => IsEarthAge2(b.Key)).Select(b => b.Name);
+        string tip = _age2Page
+            ? $"Retour aux bâtiments de l'âge 1   (touche {key})"
+            : $"Bâtiments de l'âge 2   (touche {key})\n{string.Join(", ", names)}.\nIls se bâtissent sur Terre : la Nanofabrique donne les matériaux avancés, la Datacité le Calcul, le Pas de tir la masse orbitale.";
+        string caption = $"[color=#{UiTheme.Accent.ToHtml(false)}]{(_age2Page ? "Âge 1" : "Âge 2")}[/color]";
+        grid[BuildPageSlot] = new CommandButton(null, _age2Page ? "◂" : "▸", BuildPageSlot, caption, tip, _ => _age2Page = !_age2Page)
         {
-            _age2Page = !_age2Page;
-            RebuildCommands();
-        });
+            Badge = () => _age2Page || _age2PageSeen ? "" : "!",
+        };
     }
 
     /// <summary>What a converter or a fuelled plant uses and makes, for its build tooltip.</summary>

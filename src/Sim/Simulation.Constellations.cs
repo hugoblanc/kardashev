@@ -10,6 +10,24 @@ public readonly record struct EarthSector(int X, int Y, int Width, int Height)
     public bool Contains(int x, int y) => x >= X && y >= Y && x < X + Width && y < Y + Height;
 }
 
+public enum LaunchOutcome
+{
+    /// <summary>The launch counts toward the Planetary project's requirement.</summary>
+    TowardProject,
+    /// <summary>The requirement is met and the orbit is not open: the launch brings nothing.</summary>
+    ProjectLaunchesDone,
+    /// <summary>A Constellation near the Dock shows one more Earth sector.</summary>
+    RevealsSector,
+    /// <summary>Every Earth sector is already shown: the launch brings nothing.</summary>
+    EarthAllShown,
+    /// <summary>The orbit was opened but no Dock stands there now: the satellite has nowhere to be placed.</summary>
+    NoDock,
+}
+
+/// <param name="Done">Launches counted toward the project, or living Constellations once the orbit is open.</param>
+/// <param name="Total">Launches the project requires, or Earth sectors.</param>
+public readonly record struct NextLaunch(LaunchOutcome Outcome, int Done, int Total);
+
 /// <summary>
 /// Vision from orbit (design-age2-planetaire.md, section 1, "Ce qui passe d'une carte à l'autre"): each Constellation of
 /// a player shows it one sector of the Earth map, the nearest to its own start first, then outward toward the enemy.
@@ -52,6 +70,30 @@ public sealed partial class Simulation
                 sectors.Add(new EarthSector(x0, y0, x1 - x0, y1 - y0));
             }
         return sectors;
+    }
+
+    /// <summary>
+    /// What one more satellite launch brings <paramref name="player"/> now (the launch button says it): a step toward the
+    /// Planetary project, then, once its orbit is open, a Constellation that shows one more Earth sector, until all
+    /// are shown. Only a query, like <see cref="ConstellationSectors"/>.
+    /// </summary>
+    public NextLaunch NextLaunchOutcome(int player)
+    {
+        var p = _players[player];
+        int orbit = TheatreIndex(GameContent.OrbitTheatre);
+        // Opened once, the orbit stays the launch's goal: lost, its satellite has nowhere to go.
+        if (orbit >= 0 && (p.InTheatre(orbit) || p.PlanetaryDone))
+        {
+            int sectors = Content.ConstellationSectorColumns * Content.ConstellationSectorRows;
+            int living = LivingConstellations(player);
+            var outcome = !p.InTheatre(orbit) || FirstAnchor(player, orbit) == null ? LaunchOutcome.NoDock
+                : living < sectors ? LaunchOutcome.RevealsSector : LaunchOutcome.EarthAllShown;
+            return new NextLaunch(outcome, living, sectors);
+        }
+        int required = Content.Rules.RequiredLaunches;
+        return p.Launches < required
+            ? new NextLaunch(LaunchOutcome.TowardProject, p.Launches, required)
+            : new NextLaunch(LaunchOutcome.ProjectLaunchesDone, required, required);
     }
 
     private int LivingConstellations(int player)

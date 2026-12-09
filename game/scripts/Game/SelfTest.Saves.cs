@@ -38,6 +38,7 @@ public sealed partial class SelfTest
         if (main.CurrentMatch is { } reloaded && reloaded != before) _match = reloaded;
         Check(_match != before && Sim.Tick >= savedTick && _match.RestoreTime > System.TimeSpan.Zero && _match.Options.PassiveFoe,
               $"F9 : partie reprise au tick {savedTick} en {_match.RestoreTime.TotalMilliseconds:0} ms");
+        ReplayOfLeftMatch(savedTick);
         _match.Camera.EdgeScroll = false;
     }
 
