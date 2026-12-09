@@ -22,6 +22,7 @@ internal sealed partial class OrbitModule
     private readonly List<Entity> _enemyFleet = new();
     private readonly List<Entity> _enemyDocks = new();
     private readonly List<Entity> _platforms = new();
+    private readonly List<Entity> _habitats = new();
     private readonly List<Entity> _enemyPlatforms = new();
     private readonly List<Entity> _nodes = new();
     private readonly List<Entity> _threats = new();
@@ -33,6 +34,8 @@ internal sealed partial class OrbitModule
     private const int PursuitDocks = 2;
     /// <summary>Credits in stock before a second Nanofabrique: what the army does not spend.</summary>
     private const int FloatingCredits = 1500;
+    /// <summary>Orbital mass under which the Earth sends supplies, and Food over which it sends them anyway (it would lie unused).</summary>
+    internal const int SupplyMassBelow = 1500, SpareFood = 2000;
     private bool _attacking;
 
     /// <summary>Strikes launched on an enemy Dock, for match summaries.</summary>
@@ -58,6 +61,9 @@ internal sealed partial class OrbitModule
         bool pursuit = EnemyOnlyInOrbit(c);
         // Mining comes before the capsule's savings: without the Earth, the Orbital mass left buys nothing but Cargos.
         Mine(c, p);
+        // The Earth's spare Food, Materials and Credits go up as Cargos and Orbital mass (lot E2).
+        Supplies.Launch(c, GameContent.OrbitSupplyKey, Simulation.Ground,
+            Supplies.Short(c.Me.OrbitalMass, SupplyMassBelow) || c.Me.Food > Fix.FromInt(SpareFood));
         if (!c.Me.InTheatre(Simulation.Ground)) ReturnToEarth(c);
         Expand(c, p, pursuit);
         Fortify(c, p);
@@ -71,7 +77,7 @@ internal sealed partial class OrbitModule
     private void Refresh(BotContext c)
     {
         _cargos.Clear(); _fleet.Clear(); _docks.Clear(); _enemyFleet.Clear(); _enemyDocks.Clear(); _nodes.Clear(); _gatherers.Clear();
-        _platforms.Clear(); _enemyPlatforms.Clear();
+        _platforms.Clear(); _enemyPlatforms.Clear(); _habitats.Clear();
         string anchor = c.Sim.Theatres[_orbit].Def.AnchorBuilding;
         foreach (var e in c.Sim.Entities)
         {
@@ -84,6 +90,7 @@ internal sealed partial class OrbitModule
                 string key = c.Sim.BuildingDef(e).Key;
                 if (key == anchor) (mine ? _docks : _enemyDocks).Add(e);
                 else if (key == GameContent.DefensePlatformKey) (mine ? _platforms : _enemyPlatforms).Add(e);
+                else if (mine && key == GameContent.OrbitalHabitatKey) _habitats.Add(e);
                 continue;
             }
             var def = c.Sim.UnitDef(e);
@@ -182,12 +189,23 @@ internal sealed partial class OrbitModule
         }
         if (nano == 0) return GameContent.NanofactoryKey;
         if (pads < p.LaunchPads && spaceports == 0) return pad.RequiresBuildings[0];
+        // One Pas de tir for the way back to the orbit; more only once the orbit's asteroids, which give Orbital mass
+        // for nothing but a Cargo's time, are worked out (lot E2: the Pas de tir pays two Advanced materials for one).
         if (pads == 0) return GameContent.LaunchPadKey;
         bool massShort = me.OrbitalMass <= me.AdvancedMaterials;
-        if (pads < p.LaunchPads && massShort) return GameContent.LaunchPadKey;
+        if (pads < p.LaunchPads && massShort && !OrbitHasMass(sim)) return GameContent.LaunchPadKey;
         // A Nanofabrique eats 240 Credits a minute whatever happens: another one only once the Earth floats them.
         if (nano < p.Nanofactories && !massShort && me.Credits > Fix.FromInt(FloatingCredits)) return GameContent.NanofactoryKey;
         return null;
+    }
+
+    /// <summary>Some deposit of the orbit still gives Orbital mass.</summary>
+    private static bool OrbitHasMass(Simulation sim)
+    {
+        int orbit = sim.TheatreIndex(GameContent.OrbitTheatre);
+        foreach (var e in sim.Entities)
+            if (e.Alive && e.Kind == EntityKind.ResourceNode && e.Theatre == orbit && e.Amount > 0 && sim.NodeDef(e).Gives == ResourceKind.OrbitalMass) return true;
+        return false;
     }
 
     /// <summary>Every stock the price needs (the orbit's own resources included), on top of what other modules reserved.</summary>
@@ -213,16 +231,16 @@ internal sealed partial class OrbitModule
         bool wantHelium = WantsHelium(c);
         foreach (var u in _cargos)
         {
-            // Helium-3 pays for a capsule only: once one is in stock, its Cargo goes back to the fleet's materials.
+            // Helium-3 pays for a capsule only: once one is in stock, its Cargo goes back to the fleet's Orbital mass.
             if (!wantHelium && u.Order == OrderKind.Gather && HeliumDone(c) && c.Sim.Get(u.GatherTargetId) is { } on && on.Theatre == _orbit
                 && on.Kind == EntityKind.ResourceNode && c.Sim.NodeDef(on).Gives == ResourceKind.Helium3
-                && PickNode(c, u.Position, ResourceKind.AdvancedMaterials) is { } ore)
+                && PickNode(c, u.Position, ResourceKind.OrbitalMass) is { } ore)
             {
                 c.Issue(Command.Interact(c.Player, [u.Id], ore.Id));
                 continue;
             }
             if (u.Order != OrderKind.Idle || c.Busy.Contains(u.Id)) continue;
-            var kind = wantHelium ? ResourceKind.Helium3 : ResourceKind.AdvancedMaterials;
+            var kind = wantHelium ? ResourceKind.Helium3 : MinedKind(c);
             var node = PickNode(c, u.Position, kind) ?? PickNode(c, u.Position, null);
             if (node == null) continue;
             if (c.Sim.NodeDef(node).Gives == ResourceKind.Helium3) wantHelium = false;
@@ -230,6 +248,13 @@ internal sealed partial class OrbitModule
             _gatherers[node.Id] = _gatherers.GetValueOrDefault(node.Id) + 1;
         }
     }
+
+    /// <summary>
+    /// What an idle Cargo goes for: Orbital mass, which the orbit spends twice as much of, unless Advanced materials run
+    /// shorter than half of it (the metal asteroids toward the globe, lot E2).
+    /// </summary>
+    private static ResourceKind MinedKind(BotContext c) =>
+        c.Me.AdvancedMaterials * 2 < c.Me.OrbitalMass ? ResourceKind.AdvancedMaterials : ResourceKind.OrbitalMass;
 
     private bool HasOre()
     {
@@ -239,7 +264,7 @@ internal sealed partial class OrbitModule
 
     /// <summary>
     /// Helium-3 pays only for the Return capsule (and the Étoile captive, which the bots do not build): one Cargo
-    /// goes for it while the stock is short of a capsule's, the others bring Advanced materials for the fleet.
+    /// goes for it while the stock is short of a capsule's, the others bring Orbital mass for the fleet.
     /// </summary>
     private bool WantsHelium(BotContext c)
     {
@@ -304,16 +329,21 @@ internal sealed partial class OrbitModule
     private bool PopRoom(BotContext c, int pop) => OrbitPopFree(c) >= pop;
 
     /// <summary>
-    /// One more Dock when the orbit's population runs short: the fleet needs room. Built by the nearest idle Cargo,
-    /// ring by ring around the first complete Dock.
+    /// One more Habitat orbital when the orbit's population runs short, up to the level's count (twice a Dock's room for
+    /// a fifth of its price, lot E2), then one more Dock: the fleet needs room, and a Dock is also a production line.
+    /// Built by the nearest idle Cargo, ring by ring around the first complete Dock.
     /// </summary>
     private void Expand(BotContext c, OrbitProfile p, bool pursuit)
     {
         foreach (var d in _docks) if (!d.IsComplete) { StaffSite(c, d); return; }
+        foreach (var h in _habitats) if (!h.IsComplete) { StaffSite(c, h); return; }
+        if (Home() is not { } home || OrbitPopFree(c) > 3) return;
         // Chasing an enemy left with only its orbit: the Earth pays for a bigger fleet than the level's usual one.
         int maxDocks = pursuit ? p.MaxDocks + PursuitDocks : p.MaxDocks;
-        if (Home() is not { } home || _docks.Count >= maxDocks || OrbitPopFree(c) > 3) return;
-        var def = c.Sim.Content.Buildings[c.Sim.Theatres[_orbit].Def.AnchorBuilding];
+        string? key = _habitats.Count < p.Habitats && c.Sim.Content.Buildings.Contains(GameContent.OrbitalHabitatKey) ? GameContent.OrbitalHabitatKey
+            : _docks.Count < maxDocks ? c.Sim.Theatres[_orbit].Def.AnchorBuilding : null;
+        if (key == null) return;
+        var def = c.Sim.Content.Buildings[key];
         var cost = c.Sim.BuildingCost(c.Player, def);
         if (!Affordable(c, cost)) return;
         var spot = c.Sim.FindSite(c.Player, _orbit, def.Index, home.TileX, home.TileY, fromRing: def.Size + 2);

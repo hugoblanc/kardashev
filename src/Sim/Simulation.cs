@@ -455,6 +455,10 @@ public enum SimEventType : byte
     GreatBeamCancelled,
     /// <summary>A = the Grand Faisceau, B = player. Wins the match (MatchOver follows).</summary>
     GreatBeamCompleted,
+    /// <summary>A = the anchor of a map opened late, B = player, C = minutes behind the first enemy there: it got the catch-up (lot E2).</summary>
+    CatchUpGranted,
+    /// <summary>A = the anchor a supply launch landed beside (its map is the event's theatre), B = player, C = the supply's unit def index (lot E2).</summary>
+    SupplyLanded,
 }
 
 /// <summary>

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kardashev.Sim.Math;
 
 namespace Kardashev.Sim.Entities;
@@ -62,6 +63,18 @@ public sealed partial class PlayerState
     public int Age => PetalDone ? 3 : PlanetaryDone ? 2 : 1;
 
     public bool InTheatre(int theatre) => (EnteredTheatres & (1 << theatre)) != 0;
+
+    /// <summary>Tick the player first entered each map beyond the Earth (index = theatre; -1 or missing: never), for the catch-up of lot E2.</summary>
+    internal List<int> ArrivalTicks { get; } = new();
+
+    /// <summary>Tick the player first entered this map, -1 when never (the Earth, held from the start, reads -1 too).</summary>
+    public int ArrivedAt(int theatre) => theatre < ArrivalTicks.Count ? ArrivalTicks[theatre] : -1;
+
+    internal void MarkArrival(int theatre, int tick)
+    {
+        while (ArrivalTicks.Count <= theatre) ArrivalTicks.Add(-1);
+        if (ArrivalTicks[theatre] < 0) ArrivalTicks[theatre] = tick;
+    }
 
     /// <summary>Population and grid of one map; an empty one for a theatre the simulation has not sized yet (added this step).</summary>
     public MapEconomy EconomyIn(int theatre) => theatre < Economies.Length ? Economies[theatre] : new();

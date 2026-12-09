@@ -15,7 +15,7 @@ public sealed partial class GameContent
     public const string DatacityKey = "datacity";
     public const string CaptiveStarKey = "captive_star";
 
-    /// <summary>Orbital mass a Pas de tir launches per minute, for as many Advanced materials.</summary>
+    /// <summary>Orbital mass a Pas de tir launches per minute, for twice as many Advanced materials (lot E2: the orbit's asteroids give it cheaper).</summary>
     public const int LaunchPadMassPerMinute = 60;
 
     /// <summary>Climate cost of the ground grid from age 2, in thousandths of a degree per minute for each full 100 MW.</summary>

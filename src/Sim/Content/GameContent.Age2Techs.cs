@@ -30,13 +30,14 @@ public sealed partial class GameContent
     /// <summary>
     /// The design's price (3 000 Advanced materials, 1 500 Compute) scaled to the economy of lot 6a, where one
     /// Nanofabrique makes 120 Advanced materials and one Datacité 60 Compute per minute. Building it takes three
-    /// minutes of one Cargo's work, as long as a Centre de gouvernement; Cargos together go faster.
+    /// minutes of one Cargo's work, as long as a Centre de gouvernement; Cargos together go faster. Lot E2 moved 400
+    /// Advanced materials to Orbital mass (same total): the orbit's own asteroids pay most of its wonder.
     /// </summary>
     private static void AddPetal(GameContent c) =>
         c.Add(new BuildingDef
         {
             Key = PetalKey, Name = "Premier Pétale", Theatre = OrbitTheatre, Age = 2,
-            Cost = new(0, 0, 0, Compute: 400, AdvancedMaterials: 1200, OrbitalMass: 600), Hp = 6000,
+            Cost = new(0, 0, 0, Compute: 400, AdvancedMaterials: 800, OrbitalMass: 1000), Hp = 6000,
             Size = World.OrbitMapGenerator.PetalSiteSize, BuildTicks = Seconds(180), SightTiles = 10,
         });
 

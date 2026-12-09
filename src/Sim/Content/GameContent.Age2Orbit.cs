@@ -35,7 +35,7 @@ public sealed partial class GameContent
     {
         c.Add(new UnitDef
         {
-            Key = CargoKey, Name = "Cargo", Theatre = OrbitTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 30, OrbitalMass: 40), Hp = 120, Armor = ArmorClass.Civilian,
+            Key = CargoKey, Name = "Cargo", Theatre = OrbitTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 20, OrbitalMass: 50), Hp = 120, Armor = ArmorClass.Civilian,
             Speed = TilesPerSecond(400), Radius = Fix.Cents(45), Damage = 0, CanGather = true, CanBuild = true,
             CarryCapacity = 20, GatherRate = Fix.Ratio(1, 10), TrainTicks = Seconds(15), SightTiles = 9,
         });
@@ -45,14 +45,16 @@ public sealed partial class GameContent
         // arrives first can no longer camp the start zone of the others with a light fleet.
         c.Add(new BuildingDef
         {
-            Key = OrbitalDockKey, Name = "Dock orbital", Theatre = OrbitTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 400, OrbitalMass: 600), Hp = 4000,
+            Key = OrbitalDockKey, Name = "Dock orbital", Theatre = OrbitTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 300, OrbitalMass: 700), Hp = 4000,
             Size = World.OrbitMapGenerator.DockSize, BuildTicks = Seconds(90), PopProvided = 10,
-            Trains = [CargoKey, OrbitalProbeKey, FighterKey, FrigateKey, TorpedoKey, ReturnCapsuleKey, SwarmSeedKey], DropOff = [ResourceKind.AdvancedMaterials, ResourceKind.Helium3], SightTiles = 12,
+            Trains = [CargoKey, OrbitalProbeKey, FighterKey, FrigateKey, TorpedoKey, ReturnCapsuleKey, SwarmSeedKey, SolarSupplyKey],
+            DropOff = [ResourceKind.OrbitalMass, ResourceKind.AdvancedMaterials, ResourceKind.Helium3], SightTiles = 12,
             Damage = AnchorDamage, Range = Fix.FromInt(AnchorRange), AttackCooldownTicks = AnchorCooldownTicks,
         });
 
         c.Add(new ResourceNodeDef { Key = "regolith", Name = "Régolithe lunaire", Kind = NodeKind.Ore, Gives = ResourceKind.Helium3, Amount = 800, MaxGatherers = 3 });
-        c.Add(new ResourceNodeDef { Key = "asteroid", Name = "Astéroïde", Kind = NodeKind.Ore, Gives = ResourceKind.AdvancedMaterials, Amount = 400, MaxGatherers = 2 });
+        // Mass already in orbit (lot E2): the Cargos gather what the Pas de tir launches from the Earth at a high price.
+        c.Add(new ResourceNodeDef { Key = "asteroid", Name = "Astéroïde", Kind = NodeKind.Ore, Gives = ResourceKind.OrbitalMass, Amount = 400, MaxGatherers = 2 });
         AddReturns(c);
     }
 
@@ -84,7 +86,7 @@ public sealed partial class GameContent
         {
             Key = LaunchPadKey, Name = "Pas de tir", Cost = new(0, 0, 300, AdvancedMaterials: 300), Hp = 1500, Size = 3, BuildTicks = Seconds(75),
             RequiresBuildings = ["spaceport"], Trains = [StationModuleKey], Age = 2, EnergyDelta = -20,
-            ConsumesPerMinute = new(0, 0, 0, AdvancedMaterials: LaunchPadMassPerMinute), ProducesPerMinute = new(0, 0, 0, OrbitalMass: LaunchPadMassPerMinute),
+            ConsumesPerMinute = new(0, 0, 0, AdvancedMaterials: 2 * LaunchPadMassPerMinute), ProducesPerMinute = new(0, 0, 0, OrbitalMass: LaunchPadMassPerMinute),
         });
     }
 }

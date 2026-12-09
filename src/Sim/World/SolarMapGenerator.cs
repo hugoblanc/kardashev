@@ -34,6 +34,8 @@ public static class SolarMapGenerator
     public const string BeltNode = "belt_asteroid";
     public const string PlanetNode = "planet_ore";
     public const string HeliumNode = "helium_cloud";
+    /// <summary>The rich deposits by the capture disk, one field in each gap (lot E2).</summary>
+    public const string CoreNode = "metal_core";
 
     /// <summary>Mixed into the seed so that the system draws from a stream of its own ("solar" in ASCII).</summary>
     private const ulong Stream = 0x736F6C6172UL;
@@ -77,6 +79,11 @@ public static class SolarMapGenerator
             long at = axis + half * rng.Range(-75, 76) / 100;
             Cluster(nodes, BeltNode, SeatRotation.Polar(c, at, belt + rng.Range(-3, 4)), at, 3, home: false);
         }
+
+        // Metal cores just off the capture disk, in the gap between two seats: the richest Advanced materials of the
+        // system, where the fleets meet over the Segments (lot E2).
+        long coreAngle = gap + half * rng.Range(-30, 31) / 100;
+        Cluster(nodes, CoreNode, SeatRotation.Polar(c, coreAngle, capture + rng.Range(8, 13)), coreAngle, 3, home: false);
 
         var bodies = new List<SolarBody>();
         long rockyAngle = gap + half * rng.Range(-45, 46) / 100;

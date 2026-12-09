@@ -120,7 +120,7 @@ public sealed partial class GameContent
         c.Add(new BuildingDef
         {
             Key = "spaceport", Name = "Centre spatial", Cost = new(0, 500, 400), Hp = 2000, Size = 4, BuildTicks = Seconds(80),
-            EnergyDelta = -20, RequiresBuildings = ["factory"],
+            EnergyDelta = -20, RequiresBuildings = ["factory"], Trains = [OrbitSupplyKey],
         });
 
         // Resource nodes ----------------------------------------------------------------
@@ -143,6 +143,8 @@ public sealed partial class GameContent
         AddAge3Techs(c);
         // Lot E1: the scouts of the orbit and the system, last so that no older index moves (saves, replays).
         AddScouts(c);
+        // Lot E2: the supply launches, the habitats, the Fonderie solaire and the rich deposits, last again.
+        AddBridges(c);
         return c;
     }
 

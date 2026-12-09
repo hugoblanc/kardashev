@@ -45,7 +45,9 @@ internal sealed class PlayerStats
     /// </summary>
     public int MaterialsWall = -1, LowMaterialsSeconds, SecondsFrom5;
     /// <summary>Food and Credits in stock, summed each second from minute 10, to average what lies unused.</summary>
-    public long IdleFoodSum, IdleCreditsSum;
+    public long IdleFoodSum, IdleCreditsSum, IdleFluxSum;
+    /// <summary>Resources the gatherers brought to a drop-off on each map (index = theatre), whatever the kind (lot E2).</summary>
+    public int[] GatheredOn = new int[3];
     public int SecondsFrom10;
     public int LowMaterialsRun;
     /// <summary>Materials of the nodes around the start (forests and ore of the start kit) at the start, and the second they fall under a tenth (-1 = never).</summary>
@@ -137,6 +139,7 @@ internal static class MatchRunner
         long slowThreshold = Stopwatch.Frequency * 5 / 1000;
         int peakEntities = 0;
         var wonders = new List<WonderSite>();
+        var carried = new Dictionary<int, int>();
         while (!sim.IsOver && sim.Tick < maxTicks)
         {
             commands.Clear();
@@ -150,6 +153,7 @@ internal static class MatchRunner
             if (el > slowThreshold) slow++;
             peakEntities = Math.Max(peakEntities, sim.Entities.Count);
             Observe(sim, stats);
+            if (sim.Theatres.Count > 1) ObserveGathering(sim, stats, carried);
             foreach (var ev in sim.Events)
                 if (ev.Type == SimEventType.GreatBeamStarted && ev.B >= 0 && ev.B < stats.Length)
                     wonders.Add(new WonderSite(sim.Tick / Simulation.TicksPerSecond, ev.B, WonderReport.Snapshot(sim, stats)));
@@ -250,6 +254,24 @@ internal static class MatchRunner
         s.SecondsFrom10++;
         s.IdleFoodSum += p.Food.ToIntFloor();
         s.IdleCreditsSum += p.Credits.ToIntFloor();
+        s.IdleFluxSum += p.Flux.ToIntFloor();
+    }
+
+    /// <summary>
+    /// What each gatherer beyond the Earth carried, tick by tick: a load that drops to nothing while the gatherer lives
+    /// was delivered (Simulation.UpdateReturnCargo empties it at the drop-off). Read only, like every observer.
+    /// </summary>
+    private static void ObserveGathering(Simulation sim, PlayerStats[] stats, Dictionary<int, int> carried)
+    {
+        foreach (var e in sim.Entities)
+        {
+            if (!e.Alive || e.Kind != EntityKind.Unit || e.Theatre == Simulation.Ground || e.Owner < 0 || e.Owner >= stats.Length) continue;
+            if (!sim.UnitDef(e).CanGather) continue;
+            int now = e.CarryAmount.ToIntFloor();
+            if (carried.TryGetValue(e.Id, out int before) && now == 0 && before > 0 && e.Theatre < stats[e.Owner].GatheredOn.Length)
+                stats[e.Owner].GatheredOn[e.Theatre] += before;
+            carried[e.Id] = now;
+        }
     }
 
     private static void ObserveSystems(Simulation sim, PlayerStats[] stats, SimEvent ev, int second)

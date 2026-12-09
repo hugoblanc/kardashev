@@ -213,8 +213,8 @@ internal static class SeriesMode
     /// </summary>
     public static void PrintAges(IEnumerable<string> levels, List<MatchResult> results)
     {
-        Console.WriteLine("== Jalons des âges par niveau (joueurs qui l'atteignent / heure moyenne ; Crédits : stock moyen à partir de 10 min)");
-        Console.WriteLine("niveau            projet planétaire   orbite ouverte      chantier du Pétale  système ouvert      Grand Faisceau      Crédits inutilisés");
+        Console.WriteLine("== Jalons des âges par niveau (joueurs qui l'atteignent / heure moyenne ; stocks inutilisés : moyenne à partir de 10 min ; récolté : par joueur et par partie)");
+        Console.WriteLine("niveau            projet planétaire   orbite ouverte      chantier du Pétale  système ouvert      Grand Faisceau      Crédits inutilisés  Nourriture inutilisée  Flux inutilisé  récolté orbite / système");
         foreach (var level in levels)
         {
             var ps = results.SelectMany(r => r.Players).Where(p => p.Bot == level).ToList();
@@ -226,7 +226,8 @@ internal static class SeriesMode
             }
             long from10 = Math.Max(1, ps.Sum(p => (long)p.SecondsFrom10));
             Console.WriteLine($"{level,-17} {When(p => p.PlanetarySecond),-19} {When(p => p.OrbitSecond),-19} {When(p => p.PetalSecond),-19} " +
-                              $"{When(p => p.SystemSecond),-19} {When(p => p.BeamSecond),-19} {ps.Sum(p => p.IdleCreditsSum) / from10,8}");
+                              $"{When(p => p.SystemSecond),-19} {When(p => p.BeamSecond),-19} {ps.Sum(p => p.IdleCreditsSum) / from10,8}            " +
+                              $"{ps.Sum(p => p.IdleFoodSum) / from10,8}              {ps.Sum(p => p.IdleFluxSum) / from10,8}     {ps.Average(p => p.GatheredOn[1]),6:0} / {ps.Average(p => p.GatheredOn[2]),6:0}");
         }
     }
 

@@ -18,6 +18,10 @@ public sealed record SolarProfile
     public required int Stations { get; init; }
     /// <summary>Forges held at most: each adds 10 population, the only source of it in the system, and a drop-off.</summary>
     public required int MaxForges { get; init; }
+    /// <summary>Anneaux d'habitat raised before another Forge when the population runs short (20 each, lot E2).</summary>
+    public required int Habitats { get; init; }
+    /// <summary>Fonderies solaires, each raised while Flux piles up unused (decision 75, lot E2).</summary>
+    public required int Foundries { get; init; }
     /// <summary>Fleet population the bot stops producing at, while every enemy still holds another map.</summary>
     public required int FleetPop { get; init; }
     /// <summary>Minute from which the fleet may strike an enemy Forge.</summary>
@@ -43,19 +47,19 @@ public sealed record SolarProfile
     /// </summary>
     public static readonly SolarProfile Easy = new()
     {
-        Swarms = 6, Segments = 20, SegmentSites = 2, Substrates = 1, Stations = 1, MaxForges = 2, FleetPop = 5,
+        Swarms = 6, Segments = 20, SegmentSites = 2, Substrates = 1, Stations = 1, MaxForges = 2, Habitats = 1, Foundries = 1, FleetPop = 5,
         FirstAttackMinute = 20, AttackValue = 600, AttackAdvantage = 0, RetreatRatio = 0, SwarmsFlee = false, Raiders = 0, Lances = 0, Upgrades = true,
     };
 
     public static readonly SolarProfile Normal = new()
     {
-        Swarms = 6, Segments = 20, SegmentSites = 2, Substrates = 1, Stations = 1, MaxForges = 2, FleetPop = 14,
+        Swarms = 6, Segments = 20, SegmentSites = 2, Substrates = 1, Stations = 1, MaxForges = 2, Habitats = 2, Foundries = 1, FleetPop = 20,
         FirstAttackMinute = 10, AttackValue = 1000, AttackAdvantage = 1.1, RetreatRatio = 0.5, SwarmsFlee = true, Raiders = 2, Lances = 1, Upgrades = true,
     };
 
     public static readonly SolarProfile Hard = new()
     {
-        Swarms = 8, Segments = 20, SegmentSites = 3, Substrates = 2, Stations = 1, MaxForges = 3, FleetPop = 20,
+        Swarms = 8, Segments = 20, SegmentSites = 3, Substrates = 2, Stations = 1, MaxForges = 3, Habitats = 3, Foundries = 2, FleetPop = 30,
         FirstAttackMinute = 6, AttackValue = 1400, AttackAdvantage = 1.25, RetreatRatio = 0.7, SwarmsFlee = true, Raiders = 3, Lances = 2, Upgrades = true,
     };
 }

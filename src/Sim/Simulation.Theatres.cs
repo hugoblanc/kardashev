@@ -80,22 +80,53 @@ public sealed partial class Simulation
     {
         var theatre = _theatres[TheatreIndex(key)];
         var anchor = SpawnStartAnchor(p.Index, theatre);
-        SpawnArrivalUnits(p, anchor, theatre.Def);
+        SpawnArrivalUnits(p, anchor, theatre.Def, theatre.Def.ArrivalUnitCount);
         p.Refund(theatre.Def.ArrivalStock);
+        CatchUp(p, anchor, theatre, events);
         EnterTheatre(p, anchor, events);
     }
 
-    private void SpawnArrivalUnits(PlayerState p, Entity anchor, TheatreDef def)
+    private void SpawnArrivalUnits(PlayerState p, Entity anchor, TheatreDef def, int count)
     {
         if (def.ArrivalUnit == null) return;
         int unit = Content.Units.IndexOf(def.ArrivalUnit);
-        for (int i = 0; i < def.ArrivalUnitCount; i++) SpawnUnitNear(unit, p.Index, anchor);
+        for (int i = 0; i < count; i++) SpawnUnitNear(unit, p.Index, anchor);
     }
 
     private void EnterTheatre(PlayerState p, Entity anchor, List<SimEvent> events)
     {
         p.EnteredTheatres |= 1 << anchor.Theatre;
+        p.MarkArrival(anchor.Theatre, Tick);
         events.Add(new SimEvent(SimEventType.TheatreOpened, anchor.Id, p.Index, Tick, anchor.Theatre, anchor.Theatre));
+    }
+
+    /// <summary>
+    /// Whole minutes since the first enemy entered this map, when the player has not entered it yet, capped at the map's
+    /// <see cref="TheatreDef.CatchUpMaxMinutes"/>; 0 when no enemy is there before it (lot E2: the late arrival's catch-up).
+    /// </summary>
+    public int LateMinutes(int player, int theatre)
+    {
+        var def = _theatres[theatre].Def;
+        if (_players[player].ArrivedAt(theatre) >= 0 || def.CatchUpMaxMinutes <= 0) return 0;
+        int first = -1;
+        foreach (var o in _players)
+            if (AreEnemies(player, o.Index) && o.ArrivedAt(theatre) is >= 0 and var at && (first < 0 || at < first)) first = at;
+        return first < 0 ? 0 : System.Math.Min((Tick - first) / (60 * TicksPerSecond), def.CatchUpMaxMinutes);
+    }
+
+    /// <summary>
+    /// A player who opens a map long after an enemy gets more on arrival (lot E2): stock for each minute late and an arrival
+    /// unit every few minutes, up to a cap. The first one keeps its head start, the time to take the best deposits; the
+    /// second one does not start from nothing against a grown economy.
+    /// </summary>
+    private void CatchUp(PlayerState p, Entity anchor, Theatre theatre, List<SimEvent> events)
+    {
+        var def = theatre.Def;
+        int late = LateMinutes(p.Index, theatre.Index);
+        if (late <= 0) return;
+        p.Refund(def.CatchUpPerMinute.Percent(100 * late));
+        if (def.CatchUpUnitEveryMinutes > 0) SpawnArrivalUnits(p, anchor, def, late / def.CatchUpUnitEveryMinutes);
+        events.Add(new SimEvent(SimEventType.CatchUpGranted, anchor.Id, p.Index, Tick, late, anchor.Theatre));
     }
 
     /// <summary>The player's last anchor on this map fell: it leaves the map and everything it had there is destroyed.</summary>
@@ -124,18 +155,25 @@ public sealed partial class Simulation
         Settlement,
         /// <summary>A site of the map's anchor and a few workers on the player's first Earth start (the Return capsule).</summary>
         GroundSite,
+        /// <summary>A supply launch (lot E2): its unit beside the player's first anchor of a map it already holds, and its stock.</summary>
+        Supply,
     }
 
-    /// <summary>Each return: the map it lands on, how, and what the blocker says when the player already holds that map.</summary>
-    private static readonly (Delivery Kind, string Theatre, Arrival Form, string AlreadyHeld)[] Deliveries =
+    /// <summary>
+    /// Each production for another map: the map it lands on, how, and what the blocker says when that map's state forbids
+    /// it (a return to a map the player already holds; a supply to a map it does not hold).
+    /// </summary>
+    private static readonly (Delivery Kind, string Theatre, Arrival Form, string Refusal)[] Deliveries =
     [
         (Delivery.StationModule, GameContent.OrbitTheatre, Arrival.Anchor, "Vous tenez déjà l'orbite"),
         (Delivery.ReturnCapsule, GameContent.GroundTheatre, Arrival.GroundSite, "Vous tenez déjà la Terre"),
         (Delivery.SwarmSeed, GameContent.SolarTheatre, Arrival.Settlement, "Vous tenez déjà le système solaire"),
         (Delivery.ReturnShuttle, GameContent.OrbitTheatre, Arrival.Anchor, "Vous tenez déjà l'orbite"),
+        (Delivery.OrbitSupply, GameContent.OrbitTheatre, Arrival.Supply, "Aucun Dock orbital à ravitailler"),
+        (Delivery.SolarSupply, GameContent.SolarTheatre, Arrival.Supply, "Aucune Forge stellaire à ravitailler"),
     ];
 
-    private static (Delivery Kind, string Theatre, Arrival Form, string AlreadyHeld) DeliveryOf(UnitDef unit)
+    private static (Delivery Kind, string Theatre, Arrival Form, string Refusal) DeliveryOf(UnitDef unit)
     {
         foreach (var d in Deliveries)
             if (d.Kind == unit.Delivers) return d;
@@ -162,9 +200,28 @@ public sealed partial class Simulation
         if (target < 0) return "Carte absente de cette partie";
         int age = DeliveryAge(unit);
         if (p.Age < age) return AgeRequirement(age);
-        if (p.InTheatre(target)) return DeliveryOf(unit).AlreadyHeld;
+        var delivery = DeliveryOf(unit);
+        // A supply goes to a map the player holds, one launch at a time per building (its queue); a return to a map it lost, one at a time.
+        if (delivery.Form == Arrival.Supply) return p.InTheatre(target) ? null : delivery.Refusal;
+        if (p.InTheatre(target)) return delivery.Refusal;
         if (IsTraining(player, unit.Index)) return "Déjà en production";
         return null;
+    }
+
+    /// <summary>Whether this production lands on another map the player already holds (a supply launch, lot E2).</summary>
+    public static bool IsSupply(UnitDef unit) => unit.Delivers is Delivery.OrbitSupply or Delivery.SolarSupply;
+
+    /// <summary>
+    /// The anchor a supply lands beside when it has no room for its unit yet (the population of that map is full), or null
+    /// when it may land now; it then waits, like any production, and tells the player which map is full.
+    /// </summary>
+    private Entity? SupplyWaitsFor(PlayerState p, UnitDef unit)
+    {
+        if (!IsSupply(unit) || unit.SupplyUnit == null) return null;
+        int target = DeliveryTheatre(unit);
+        if (target < 0 || !p.InTheatre(target) || FirstAnchor(p.Index, target) is not { } anchor) return null;
+        var grid = p.EconomyIn(target);
+        return grid.PopUsed + Content.Units[unit.SupplyUnit].Pop > grid.PopCap ? anchor : null;
     }
 
     /// <summary>Whether the match has the map this return lands on: the menus hide a return that could never be produced.</summary>
@@ -190,6 +247,11 @@ public sealed partial class Simulation
         int target = DeliveryTheatre(unit);
         Entity? anchor = null;
         var form = DeliveryOf(unit).Form;
+        if (form == Arrival.Supply)
+        {
+            LandSupply(from, p, unit, paid, target);
+            return;
+        }
         if (target >= 0 && !p.InTheatre(target))
             anchor = form == Arrival.GroundSite ? LandCapsule(p) : LandAnchor(p, _theatres[target]);
         if (anchor == null)
@@ -201,10 +263,32 @@ public sealed partial class Simulation
         RaiseArrivalShield(anchor);
         if (form == Arrival.Settlement)
         {
-            SpawnArrivalUnits(p, anchor, _theatres[target].Def);
+            SpawnArrivalUnits(p, anchor, _theatres[target].Def, _theatres[target].Def.ArrivalUnitCount);
             p.Refund(_theatres[target].Def.ReturnStock);
         }
         EnterTheatre(p, anchor, _events);
+    }
+
+    /// <summary>
+    /// A supply launch arrives (lot E2): its unit beside the player's first anchor of the map, its stock in the national
+    /// stocks. The map lost meanwhile (no anchor left): the price paid is given back, as for a return with no room.
+    /// </summary>
+    private void LandSupply(Entity from, PlayerState p, UnitDef unit, Cost paid, int target)
+    {
+        if (target < 0 || !p.InTheatre(target) || FirstAnchor(p.Index, target) is not { } anchor)
+        {
+            p.Refund(paid);
+            Emit(SimEventType.DeliveryFailed, from, p.Index, unit.Index);
+            return;
+        }
+        if (unit.SupplyUnit != null)
+        {
+            var landed = SpawnUnitNear(Content.Units.IndexOf(unit.SupplyUnit), p.Index, anchor);
+            p.EconomyIn(target).PopUsed += UnitDef(landed).Pop;
+            Emit(SimEventType.UnitTrained, landed, p.Index);
+        }
+        p.Refund(unit.SupplyStock);
+        Emit(SimEventType.SupplyLanded, anchor, p.Index, unit.Index);
     }
 
     private Entity? LandAnchor(PlayerState p, Theatre theatre)

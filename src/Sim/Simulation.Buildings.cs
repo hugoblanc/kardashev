@@ -44,6 +44,11 @@ public sealed partial class Simulation
 
         if (unit.Delivers != Delivery.None)
         {
+            if (SupplyWaitsFor(player, unit) is { } full)
+            {
+                if (Tick % TicksPerSecond == 0) Emit(SimEventType.PopulationCapped, full, b.Owner);
+                return; // waits for room on the other map, like any unit for a house
+            }
             var paid = b.ProductionPaid[0];
             b.ProductionItems.RemoveAt(0);
             b.ProductionPaidItems.RemoveAt(0);

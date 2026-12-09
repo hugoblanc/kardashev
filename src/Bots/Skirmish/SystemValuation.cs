@@ -37,7 +37,7 @@ internal static class SystemValuation
             if (!b.IsComplete) continue;
             var def = c.Sim.BuildingDef(b);
             if (def.IsFarm) farmSlots += def.FarmWorkerSlots;
-            if (def.Trains.Length > 0 && !def.IsHeadquarters) production++;
+            if (def.Trains.Length > 0 && !def.IsHeadquarters && !Supplies.OnlySupplies(c.Sim, def)) production++;
             passive += def.CreditsPerSecond * 60;
             if (!def.IsHeadquarters) business += def.CreditsPerSecond * 60;
         }

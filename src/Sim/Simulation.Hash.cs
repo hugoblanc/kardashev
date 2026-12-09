@@ -30,6 +30,7 @@ public sealed partial class Simulation
                 h.Add(p.EnteredTheatres); h.Add(p.PlanetaryDone);
                 h.Add(p.Compute); h.Add(p.AdvancedMaterials); h.Add(p.OrbitalMass); h.Add(p.Helium3);
                 h.Add(p.PetalId); h.Add(p.PetalTicksDone);
+                foreach (int tick in p.ArrivalTicks) h.Add(tick);
             }
             if (age3) { h.Add(p.PetalDone); h.Add(p.Flux); h.Add(p.GreatBeamId); h.Add(p.GreatBeamTicksDone); }
         }

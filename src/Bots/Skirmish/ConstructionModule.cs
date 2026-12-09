@@ -103,7 +103,7 @@ internal sealed class ConstructionModule
         else
         {
             var center = c.Hq!.Position;
-            bool military = def.Trains.Length > 0 && !def.IsHeadquarters;
+            bool military = def.Trains.Length > 0 && !def.IsHeadquarters && !Supplies.OnlySupplies(c.Sim, def);
             if (military && c.EnemyHq != null) center = BotContext.Toward(center, c.EnemyHq.Position, 7);
             spot = _placement.Find(c, def.Size, center, military ? 2 : 4, 22, 1, avoidResources: true)
                 ?? _placement.Find(c, def.Size, c.Hq.Position, 4, 26, 1, avoidResources: false);

@@ -32,6 +32,9 @@ public static class OrbitMapGenerator
     /// <summary>L1 stands this far in front of its Moon's edge, toward the globe.</summary>
     private const int L1BeforeMoon = 12;
 
+    /// <summary>The metal asteroids toward the globe (lot E2): the orbit's own Advanced materials, where plain asteroids give Orbital mass.</summary>
+    public const string MetalNode = "metal_asteroid";
+
     /// <summary>Mixed into the seed so that the orbit draws from a stream of its own ("orbit" in ASCII).</summary>
     private const ulong Stream = 0x6F72626974UL;
 
@@ -87,10 +90,17 @@ public static class OrbitMapGenerator
         foreach (int side in new[] { 1, -1 })
             foreach (var (a, b) in NearFace) nodes.Add(("regolith", SeatRotation.Along(moon, moonAngle, a, side * (moonRadius + b)), false));
         foreach (var (a, b) in FarSide) nodes.Add(("regolith", SeatRotation.Along(moon, moonAngle, moonRadius + a, b), false));
-        // A contested asteroid field out in the gap, and a rich one toward the globe, on the other side of the gap from the Moon.
+        // A contested asteroid field out in the gap, and metal asteroids toward the globe, on the other side of the gap
+        // from the Moon: the orbit's only Advanced materials, to dispute (lot E2).
         long open = gap - (moonAngle - gap);
         Cluster(nodes, "asteroid", SeatRotation.Polar(c, open, reach * rng.Range(55, 85) / 100), open, rng.Range(4, 6), home: false);
-        Cluster(nodes, "asteroid", SeatRotation.Polar(c, open + half * rng.Range(-15, 16) / 100, GeostationaryRadius + rng.Range(10, 24)), open, 6, home: false);
+        Cluster(nodes, MetalNode, SeatRotation.Polar(c, open + half * rng.Range(-15, 16) / 100, GeostationaryRadius + rng.Range(10, 24)), open, 4, home: false);
+        // Two lone pairs scattered over the seat's sector, out of its zone: found by scouting, not seen from the Dock (lot E2).
+        for (int i = 0; i < 2; i++)
+        {
+            long at = axis + half * rng.Range(-85, 86) / 100;
+            Cluster(nodes, "asteroid", SeatRotation.Polar(c, at, reach * rng.Range(40, 96) / 100), rng.Next(360) * 1000L, 2, home: false);
+        }
         return new Kit(dock, moon, moonRadius, l1, petal, geostationary, nodes);
     }
 

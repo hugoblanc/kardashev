@@ -43,6 +43,13 @@ public sealed class TheatreDef
     /// design-age3-stellaire.md, section 2.2): coming back is worth something even at 0 Flux.
     /// </summary>
     public Cost ReturnStock { get; init; }
+    /// <summary>
+    /// The catch-up of a late arrival (lot E2): stock given for each whole minute the player opens this map after the first
+    /// enemy, one more arrival unit every <see cref="CatchUpUnitEveryMinutes"/>, up to <see cref="CatchUpMaxMinutes"/> (0: none).
+    /// </summary>
+    public Cost CatchUpPerMinute { get; init; }
+    public int CatchUpUnitEveryMinutes { get; init; }
+    public int CatchUpMaxMinutes { get; init; }
     public int Index { get; internal set; }
 }
 
@@ -73,6 +80,7 @@ public sealed partial class GameContent
             // Two Cargos (design-age2-planetaire.md, section 0), the 200 Orbital mass of the design, and enough
             // Advanced materials for a first Cargo, since everything in orbit is also paid in them.
             ArrivalUnit = CargoKey, ArrivalUnitCount = 2, ArrivalStock = new(0, 0, 0, AdvancedMaterials: 100, OrbitalMass: 200),
+            CatchUpPerMinute = new(0, 0, 0, AdvancedMaterials: 20, OrbitalMass: 50), CatchUpUnitEveryMinutes = 3, CatchUpMaxMinutes = 10,
             PathSearchBudget = 22_000, BlockedGoalRings = World.OrbitMapGenerator.EarthRadius + 4,
             // The low orbit, where the Docks stand, out to halfway to the medium orbit (design-age2-planetaire.md, section 3).
             LeavesDebris = true,
@@ -87,6 +95,7 @@ public sealed partial class GameContent
             // Two Essaims and the stocks of design-age3-stellaire.md, sections 2.1 (opening) and 2.2 (Swarm seed).
             ArrivalUnit = ConstructionSwarmKey, ArrivalUnitCount = 2, ArrivalStock = new(0, 0, 0, AdvancedMaterials: 200, Flux: 300),
             ReturnStock = new(0, 0, 0, AdvancedMaterials: 200, Flux: 150),
+            CatchUpPerMinute = new(0, 0, 0, AdvancedMaterials: 50, Flux: 50), CatchUpUnitEveryMinutes = 3, CatchUpMaxMinutes = 10,
             PathSearchBudget = 22_000, BlockedGoalRings = World.SolarMapGenerator.SunRadius + 4,
         });
         return r;

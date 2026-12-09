@@ -36,14 +36,14 @@ public sealed partial class GameContent
         c.Add(new UnitDef
         {
             // Fast and light: hunts the Cargos, the Constellations and the slow Torpilleurs.
-            Key = FighterKey, Name = "Chasseur orbital", Theatre = OrbitTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 60, OrbitalMass: 60), Hp = 90, Armor = ArmorClass.Fighter,
+            Key = FighterKey, Name = "Chasseur orbital", Theatre = OrbitTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 40, OrbitalMass: 80), Hp = 90, Armor = ArmorClass.Fighter,
             Speed = TilesPerSecond(600), Radius = Fix.Cents(40), Damage = 8, Range = Fix.FromInt(4), AttackCooldownTicks = 15,
             Bonuses = [new(ArmorClass.Civilian, 100), new(ArmorClass.Torpedo, 100)], TrainTicks = Seconds(18), SightTiles = 10,
         });
         c.Add(new UnitDef
         {
             // The line of battle: its close defence lasers shred Chasseurs.
-            Key = FrigateKey, Name = "Frégate laser", Theatre = OrbitTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 120, OrbitalMass: 120), Hp = 320, Armor = ArmorClass.Ship,
+            Key = FrigateKey, Name = "Frégate laser", Theatre = OrbitTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 80, OrbitalMass: 160), Hp = 320, Armor = ArmorClass.Ship,
             Speed = TilesPerSecond(300), Radius = Fix.Cents(60), Damage = 20, Range = Fix.FromInt(6), AttackCooldownTicks = 25,
             Bonuses = [new(ArmorClass.Fighter, 50)], TrainTicks = Seconds(30), Pop = 2, SightTiles = 10,
         });
@@ -51,7 +51,7 @@ public sealed partial class GameContent
         {
             // Long range and slow: its kinetic shots break Frégates and orbital buildings, but miss the nimble Chasseurs.
             Key = TorpedoKey, Name = "Torpilleur cinétique", Theatre = OrbitTheatre,
-            Cost = new(0, 0, 0, Compute: 20, AdvancedMaterials: 80, OrbitalMass: 100), Hp = 200, Armor = ArmorClass.Torpedo,
+            Cost = new(0, 0, 0, Compute: 20, AdvancedMaterials: 60, OrbitalMass: 120), Hp = 200, Armor = ArmorClass.Torpedo,
             Speed = TilesPerSecond(220), Radius = Fix.Cents(55), Damage = 45, Range = Fix.FromInt(8), AttackCooldownTicks = 50,
             Bonuses = [new(ArmorClass.Ship, 75), new(ArmorClass.Building, 75), new(ArmorClass.Fighter, -50)],
             TrainTicks = Seconds(28), Pop = 2, SightTiles = 11,
@@ -60,7 +60,7 @@ public sealed partial class GameContent
         {
             // A laser turret that outranges every ship, Torpilleurs included; built by the Cargos anywhere in orbit.
             Key = DefensePlatformKey, Name = "Plateforme de défense", Theatre = OrbitTheatre, Age = 2,
-            Cost = new(0, 0, 0, AdvancedMaterials: 150, OrbitalMass: 150), Hp = 1500, Size = 3, BuildTicks = Seconds(40),
+            Cost = new(0, 0, 0, AdvancedMaterials: 100, OrbitalMass: 200), Hp = 1500, Size = 3, BuildTicks = Seconds(40),
             Damage = 25, Range = Fix.FromInt(10), AttackCooldownTicks = 25, SightTiles = 12,
         });
     }

@@ -66,7 +66,7 @@ public class StateHashCoverageTests
     }
 
     // Only hashed in a match with several maps, so that an age 1 match keeps its hashes.
-    private static readonly string[] HashedBeyondAge1 = ["EnteredTheatres", "PlanetaryDone", "Compute", "AdvancedMaterials", "OrbitalMass", "Helium3", "PetalId", "PetalTicksDone"];
+    private static readonly string[] HashedBeyondAge1 = ["EnteredTheatres", "PlanetaryDone", "Compute", "AdvancedMaterials", "OrbitalMass", "Helium3", "PetalId", "PetalTicksDone", "ArrivalTicks"];
     // Only hashed in a match that reaches the solar system, so that an age 2 match keeps its hashes (checked from lot 4 of plan-technique-age3.md).
     private static readonly string[] HashedFromAge3 = ["Flux", "PetalDone", "GreatBeamId", "GreatBeamTicksDone"];
 

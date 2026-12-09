@@ -108,6 +108,12 @@ public sealed class UnitDef
     /// </summary>
     public Delivery Delivers { get; init; }
     /// <summary>
+    /// A supply launch only (<see cref="Delivery.OrbitSupply"/>, <see cref="Delivery.SolarSupply"/>, lot E2): the unit it
+    /// lands beside the player's first anchor of the other map, null for none, and the stock it brings.
+    /// </summary>
+    public string? SupplyUnit { get; init; }
+    public Cost SupplyStock { get; init; }
+    /// <summary>
     /// Within this many tiles of its map's centre (<see cref="World.Theatre.Hub"/>, the Sun), the unit moves
     /// <see cref="FastNearHubPercent"/> faster: the Voile photonique rides the light (age 3). Zero for every other unit.
     /// </summary>
@@ -129,6 +135,10 @@ public enum Delivery : byte
     SwarmSeed,
     /// <summary>Built at a Stellar Forge: a Dock in the player's start zone of the orbit (age 3).</summary>
     ReturnShuttle,
+    /// <summary>Built at the Centre spatial: a Cargo and Orbital mass at the player's Dock (lot E2, the bridge from the Earth).</summary>
+    OrbitSupply,
+    /// <summary>Built at a Dock: an Essaim and Advanced materials at the player's Forge (lot E2, the bridge from the orbit).</summary>
+    SolarSupply,
 }
 
 public sealed class BuildingDef

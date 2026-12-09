@@ -36,6 +36,10 @@ internal sealed partial class SolarModule
     private const int HeliumTarget = 400;
     /// <summary>Segments standing before the module spends on anything but Essaims and Segments.</summary>
     private const int EconomyFirst = 4;
+    /// <summary>Advanced materials under which the orbit sends supplies to the system (lot E2).</summary>
+    private const int SupplyMaterialsBelow = 600;
+    /// <summary>Flux in stock from which a Fonderie solaire turns the surplus into Advanced materials (decision 75, lot E2).</summary>
+    private const int SpareFlux = 1500;
 
     /// <summary>Segments of the bot standing and finished, for the Great Beam and match summaries.</summary>
     public int CompleteSegments { get; private set; }
@@ -57,6 +61,9 @@ internal sealed partial class SolarModule
         }
         ReturnToOrbit(c);
         bool pursuit = EnemyOnlyInSystem(c);
+        // The orbit's Orbital mass and the Earth's Food sent on as an Essaim and Advanced materials (lot E2), from an idle Dock.
+        Supplies.Launch(c, GameContent.SolarSupplyKey, c.Sim.TheatreIndex(GameContent.OrbitTheatre),
+            Supplies.Short(c.Me.AdvancedMaterials, SupplyMaterialsBelow) || c.Me.Food > Fix.FromInt(OrbitModule.SpareFood));
         TrainSwarms(c, p);
         Gather(c, p);
         StaffSites(c);
@@ -64,6 +71,7 @@ internal sealed partial class SolarModule
         // Right after the 20th Segment, before the system spends on anything else.
         _beam.Think(c, this, Home());
         Expand(c, p);
+        BuildFoundry(c, p);
         BuildSubstrate(c, p);
         BuildStation(c, p);
         BuildYard(c);
@@ -392,14 +400,31 @@ internal sealed partial class SolarModule
         return FixVec2.FromInts(hub.X, hub.Y);
     }
 
-    /// <summary>One more Forge when the population runs short, between the home Forge and the nearest deposit: a closer drop-off too.</summary>
+    /// <summary>
+    /// When the population runs short: an Anneau d'habitat beside the home Forge up to the level's count (twice a Forge's
+    /// room for a fraction of its price, lot E2), then one more Forge between the home Forge and the nearest deposit, a
+    /// closer drop-off too.
+    /// </summary>
     private void Expand(BotContext c, SolarProfile p)
     {
-        if (_forges.Count >= p.MaxForges || CompleteSegments < EconomyFirst || PopFree(c) > 2 || Rising(GameContent.StellarForgeKey, c)) return;
-        if (Home() is not { } home) return;
+        if (CompleteSegments < EconomyFirst || PopFree(c) > 2 || Rising(GameContent.StellarForgeKey, c) || Home() is not { } home) return;
+        if (c.Sim.Content.Buildings.Contains(GameContent.SolarHabitatKey) && Count(c, GameContent.SolarHabitatKey) < p.Habitats)
+        {
+            if (!Rising(GameContent.SolarHabitatKey, c)) PlaceNear(c, GameContent.SolarHabitatKey, home.Position, 4);
+            return;
+        }
+        if (_forges.Count >= p.MaxForges) return;
         var ore = NearestNode(c, home.Position, ResourceKind.AdvancedMaterials);
         var toward = ore == null ? home.Position : BotContext.Toward(home.Position, ore.Position, (int)System.Math.Max(10, Tiles(home.Position, ore.Position) - 8));
         PlaceNear(c, GameContent.StellarForgeKey, toward, 0);
+    }
+
+    /// <summary>A Fonderie solaire beside the home Forge while Flux piles up unused, up to the level's count.</summary>
+    private void BuildFoundry(BotContext c, SolarProfile p)
+    {
+        if (!c.Sim.Content.Buildings.Contains(GameContent.SolarFoundryKey) || Count(c, GameContent.SolarFoundryKey) >= p.Foundries
+            || c.Me.Flux < Fix.FromInt(SpareFlux) || Rising(GameContent.SolarFoundryKey, c) || Home() is not { } home) return;
+        PlaceNear(c, GameContent.SolarFoundryKey, home.Position, 4);
     }
 
     /// <summary>Substrats beside the home Forge, each once enough Segments stand to keep it burning.</summary>
