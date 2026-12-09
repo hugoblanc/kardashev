@@ -66,6 +66,8 @@ public sealed record DifficultyProfile
     public required bool PlanetaryRace { get; init; }
     /// <summary>How the bot plays the orbit once it is open (see <see cref="OrbitModule"/>).</summary>
     public required OrbitProfile Orbit { get; init; }
+    /// <summary>How the bot plays the solar system once its Petal opened it (see <see cref="SolarModule"/>).</summary>
+    public required SolarProfile Solar { get; init; }
 
     public static DifficultyProfile For(BotDifficulty level) => level switch
     {
@@ -79,6 +81,7 @@ public sealed record DifficultyProfile
             SystemsFromMinute = 6, SystemsReviewSeconds = 120, ResearchHorizonMinutes = 6,
             PlanetaryPrepMinute = 18, PlanetaryCommitMinute = 24, PlanetaryRace = false,
             Orbit = OrbitProfile.Easy,
+            Solar = SolarProfile.Easy,
         },
         BotDifficulty.Normal => new DifficultyProfile
         {
@@ -90,6 +93,7 @@ public sealed record DifficultyProfile
             SystemsFromMinute = 3, SystemsReviewSeconds = 30, ResearchHorizonMinutes = 9,
             PlanetaryPrepMinute = 13, PlanetaryCommitMinute = 18, PlanetaryRace = true,
             Orbit = OrbitProfile.Normal,
+            Solar = SolarProfile.Normal,
         },
         _ => new DifficultyProfile
         {
@@ -101,6 +105,7 @@ public sealed record DifficultyProfile
             SystemsFromMinute = 2, SystemsReviewSeconds = 10, ResearchHorizonMinutes = 12,
             PlanetaryPrepMinute = 12, PlanetaryCommitMinute = 16, PlanetaryRace = true,
             Orbit = OrbitProfile.Hard,
+            Solar = SolarProfile.Hard,
         },
     };
 }

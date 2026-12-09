@@ -46,6 +46,7 @@ internal sealed class ConstructionModule
         if (WantsRecycling(c, eco)) return GameContent.RecyclingKey;
         if (p.BuildMines && eco.BestNode != null && eco.BestNodeDropOffTiles > 7 && !Building(c, "mine") && workers >= 8) return "mine";
         if (OrbitModule.EarthWish(c.Sim, c.Player, p.Orbit) is { } age2 && !Building(c, age2)) return age2;
+        if (SolarModule.EarthWish(c.Sim, c.Player) is { } age3 && !Building(c, age3)) return age3;
 
         int barracks = c.CountBuildings("barracks"), factories = c.CountBuildings("factory"), business = c.CountBuildings("business");
         if (barracks == 0 && workers >= 8) return "barracks";

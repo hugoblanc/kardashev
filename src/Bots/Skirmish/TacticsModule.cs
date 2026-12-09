@@ -354,7 +354,7 @@ internal sealed class TacticsModule
             {
                 if (BotContext.Dist2(e.Position, u.Position) > reach2) continue;
                 var ed = c.Sim.UnitDef(e);
-                double score = CombatModel.Preference(def.Key, ed.Key) * (1.5 - (double)e.Hp / ed.Hp);
+                double score = CombatModel.Preference(def.Key, ed.Key) * (1.5 - (double)e.Hp / c.Sim.MaxHp(e));
                 if (score > bestScore) { bestScore = score; best = e; }
             }
             if (best == null || best.Id == u.TargetId) continue;
@@ -362,7 +362,7 @@ internal sealed class TacticsModule
             if (current != null && current.Kind == EntityKind.Unit)
             {
                 var cd = c.Sim.UnitDef(current);
-                double currentScore = CombatModel.Preference(def.Key, cd.Key) * (1.5 - (double)current.Hp / cd.Hp);
+                double currentScore = CombatModel.Preference(def.Key, cd.Key) * (1.5 - (double)current.Hp / c.Sim.MaxHp(current));
                 if (currentScore * 1.3 >= bestScore) continue;
             }
             c.Issue(Command.Interact(c.Player, [u.Id], best.Id));
@@ -377,7 +377,7 @@ internal sealed class TacticsModule
         foreach (var u in _fighters)
         {
             var def = c.Sim.UnitDef(u);
-            if (BotContext.Value(def.Cost) < 110 || u.Hp * 10 > def.Hp * 3) continue;
+            if (BotContext.Value(def.Cost) < 110 || u.Hp * 10 > c.Sim.MaxHp(u) * 3) continue;
             if (!NearestEnemyWithin(c, u.Position, 9)) continue;
             c.Issue(Command.Move(c.Player, [u.Id], staging));
             _resting.Add(u.Id);
@@ -407,7 +407,7 @@ internal sealed class TacticsModule
         foreach (int id in _harass) squad.Add(c.OnEarth(id)!);
         var center = BotContext.Centroid(squad);
         bool hurt = false;
-        foreach (var d in squad) if (d.Hp * 2 < c.Sim.UnitDef(d).Hp) hurt = true;
+        foreach (var d in squad) if (d.Hp * 2 < c.Sim.MaxHp(d)) hurt = true;
         if (hurt || NearestEnemyWithin(c, center, 7))
         {
             var staging = StagingPoint(c);

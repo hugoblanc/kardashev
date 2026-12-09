@@ -35,6 +35,8 @@ internal sealed class PlayerStats
     public List<(int Second, int Theatre, bool Lost)> MapChanges = new();
     /// <summary>Strikes on an enemy Dock (SkirmishBot only).</summary>
     public int OrbitAttacks;
+    /// <summary>Strikes on an enemy Forge in the solar system (SkirmishBot only).</summary>
+    public int SolarAttacks;
     /// <summary>
     /// The Materials wall: first second (after the opening) that starts a full minute under <see cref="MatchRunner.LowMaterials"/>
     /// Materials (-1 = never), and the seconds spent under it from minute 5.
@@ -152,7 +154,7 @@ internal static class MatchRunner
             stats[p].UnitsKilled = ps.UnitsKilled;
             stats[p].UnitsLost = ps.UnitsLost;
             stats[p].Gathered = ps.TotalGathered.ToIntFloor();
-            if (bots[p] is SkirmishBot sb) { stats[p].Attacks = sb.Attacks; stats[p].Waves = sb.Waves.ToList(); stats[p].OrbitAttacks = sb.OrbitAttacks; }
+            if (bots[p] is SkirmishBot sb) { stats[p].Attacks = sb.Attacks; stats[p].Waves = sb.Waves.ToList(); stats[p].OrbitAttacks = sb.OrbitAttacks; stats[p].SolarAttacks = sb.SolarAttacks; }
             if (!ps.Defeated) stats[p].Maps = ps.EnteredTheatres;
         }
         double toMs = 1000.0 / Stopwatch.Frequency;

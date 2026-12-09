@@ -11,8 +11,8 @@ using Xunit.Abstractions;
 namespace Kardashev.Sim.Tests;
 
 /// <summary>
-/// The bots in a match where the First Petal opened the real solar system (plan-technique-age3.md, lot 4): until
-/// lot 7b plays it, they keep to the Earth and the orbit. Their Earth lists sort workers from army by
+/// The bots in a match where the First Petal opened the real solar system (plan-technique-age3.md, lot 4); the system
+/// itself is played by SolarModule (lot 7b, BotSolarTests). Their Earth lists sort workers from army by
 /// <see cref="UnitDef.CanGather"/>: the Essaims of the system gather too, so the sort must stay on the Earth's map.
 /// </summary>
 public class BotSolarOpeningTests(ITestOutputHelper output)
@@ -73,11 +73,10 @@ public class BotSolarOpeningTests(ITestOutputHelper output)
         Assert.True(fleetOrders > 0, "the bots command a fleet in orbit");
     }
 
+    /// <summary>The scripted reference bot keeps to the Earth and the orbit; the skirmish levels play the system (BotSolarTests).</summary>
     [Theory]
-    [InlineData(BotLevel.Easy)]
-    [InlineData(BotLevel.Hard)]
     [InlineData(BotLevel.Basic)]
-    public void From_the_system_start_a_bot_orders_nothing_in_the_system(BotLevel level)
+    public void From_the_system_start_the_scripted_bot_orders_nothing_in_the_system(BotLevel level)
     {
         var sim = SystemStart();
         int solar = sim.TheatreIndex(GameContent.SolarTheatre), orbit = sim.TheatreIndex(GameContent.OrbitTheatre);

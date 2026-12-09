@@ -1,0 +1,154 @@
+using System.Collections.Generic;
+using System.Linq;
+using Kardashev.Bots;
+using Kardashev.Sim.Commands;
+using Kardashev.Sim.Content;
+using Kardashev.Sim.Entities;
+using Kardashev.Sim.Math;
+using Kardashev.Sim.Scenarios;
+using Kardashev.Sim.World;
+using Xunit.Abstractions;
+
+namespace Kardashev.Sim.Tests;
+
+/// <summary>
+/// The bots in the solar system (plan-technique-age3.md, lot 7b), as short invariants from the "systeme" start: they raise
+/// Segments early, every order stays on the map of the unit it moves, a bot left with only the system flies home by the
+/// Return shuttle, a bot that lost the system comes back by the Swarm seed, and none lays the Great Beam before 20 Segments
+/// stand. Who wins and how fast is measured in headless (lot 10), not here.
+/// </summary>
+public class BotSolarTests(ITestOutputHelper output)
+{
+    private static Simulation SystemStart(GameContent? content = null, ulong seed = 7) =>
+        Simulation.Create(new MatchSetup { Seed = seed, MaxAge = 3, Scenario = ScenarioCatalog.SolarSystem.Key }, content);
+
+    private static int Solar(Simulation sim) => sim.TheatreIndex(GameContent.SolarTheatre);
+
+    private static int Segments(Simulation sim, int player, bool completeOnly) => sim.Entities.Count(e =>
+        e.Alive && e.Owner == player && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.SwarmSegmentKey && (!completeOnly || e.IsComplete));
+
+    /// <summary>
+    /// Plays the bots for that long, checking every order: the units it moves exist and stand on one map, what it targets or
+    /// raises is on that same map, and a production is asked of a building of the bot. Returns the orders given per map.
+    /// </summary>
+    private static int[] Play(Simulation sim, IBot?[] bots, int seconds, System.Func<Simulation, bool>? until = null,
+        System.Action<Simulation, Command>? watch = null)
+    {
+        var perTheatre = new int[sim.Theatres.Count];
+        var commands = new List<Command>();
+        int end = sim.Tick + seconds * Simulation.TicksPerSecond;
+        while (!sim.IsOver && sim.Tick < end && !(until?.Invoke(sim) ?? false))
+        {
+            commands.Clear();
+            foreach (var bot in bots) if (bot != null) commands.AddRange(bot.Think(sim));
+            foreach (var c in commands)
+            {
+                CheckOnOneMap(sim, c);
+                watch?.Invoke(sim, c);
+                if (c.Units.Length > 0 && sim.Get(c.Units[0]) is { } first) perTheatre[first.Theatre]++;
+            }
+            sim.Step(commands);
+        }
+        return perTheatre;
+    }
+
+    private static void CheckOnOneMap(Simulation sim, Command c)
+    {
+        int map = -1;
+        foreach (int id in c.Units)
+        {
+            var e = sim.Get(id);
+            Assert.True(e is { Alive: true } && e.Owner == c.Player, $"{c} at tick {sim.Tick} names entity {id}, not a live one of player {c.Player}");
+            Assert.True(map < 0 || e!.Theatre == map, $"{c} at tick {sim.Tick} mixes units of two maps");
+            map = e!.Theatre;
+        }
+        if (c.Type == CommandType.Interact)
+            Assert.True(sim.Get(c.TargetId) is { } t && t.Theatre == map, $"{c} at tick {sim.Tick} targets entity {c.TargetId} on another map than its units");
+        if (c.Type == CommandType.Build)
+            Assert.Equal(sim.Theatres[map].Def.Key, sim.Content.Buildings[c.DefIndex].Theatre);
+        if (c.Type == CommandType.Train)
+            Assert.Equal(EntityKind.Building, sim.Get(c.Units[0])!.Kind);
+    }
+
+    [Theory]
+    [InlineData(BotLevel.Easy)]
+    [InlineData(BotLevel.Normal)]
+    [InlineData(BotLevel.Hard)]
+    public void A_bot_raises_a_segment_within_three_minutes_and_orders_each_unit_on_its_own_map(BotLevel level)
+    {
+        var sim = SystemStart();
+        var perTheatre = Play(sim, [BotFactory.CreateBot(level, 0), BotFactory.CreateBot(level, 1)], 3 * 60);
+        output.WriteLine($"{level}: Segments {Segments(sim, 0, true)} and {Segments(sim, 1, true)}, orders per map {string.Join(" ", perTheatre)}");
+        Assert.All(sim.Players, p => Assert.True(Segments(sim, p.Index, completeOnly: true) >= 1, $"{level}: player {p.Index} has no Segment at 3 minutes"));
+        Assert.True(perTheatre[Solar(sim)] > 0, "the bots order their units of the system");
+    }
+
+    /// <summary>Earth and orbit lost (every building there felled): the bot flies home from its Forge by the Return shuttle.</summary>
+    [Theory]
+    [InlineData(BotLevel.Easy)]
+    [InlineData(BotLevel.Hard)]
+    public void A_bot_reduced_to_the_system_flies_back_to_the_orbit_by_the_return_shuttle(BotLevel level)
+    {
+        var sim = SystemStart();
+        int orbit = sim.TheatreIndex(GameContent.OrbitTheatre);
+        foreach (var e in sim.Entities.Where(e => e.Alive && e.Owner == 0 && e.Kind == EntityKind.Building && e.Theatre != Solar(sim))) e.Hp = 0;
+        sim.Step([]);
+        Assert.True(sim.Players[0].InTheatre(Solar(sim)) && !sim.Players[0].InTheatre(orbit) && !sim.Players[0].InTheatre(Simulation.Ground));
+
+        var shuttle = sim.Content.Units.IndexOf(GameContent.ReturnShuttleKey);
+        bool trained = false;
+        Play(sim, [BotFactory.CreateBot(level, 0), null], 3 * 60, s => s.Players[0].InTheatre(orbit),
+            (_, c) => trained |= c.Type == CommandType.Train && c.Player == 0 && c.DefIndex == shuttle);
+        Assert.True(trained, "the bot trains a Return shuttle");
+        Assert.True(sim.Players[0].InTheatre(orbit), $"{level}: back on the orbit within 3 minutes");
+    }
+
+    /// <summary>Every Forge felled: the bot saves for a Swarm seed at its Dock (a Datacité of the Earth makes the Compute) and lands again.</summary>
+    [Fact]
+    public void A_bot_that_lost_the_system_comes_back_by_a_swarm_seed()
+    {
+        var sim = SystemStart();
+        foreach (var e in sim.Entities.Where(e => e.Alive && e.Owner == 0 && e.Theatre == Solar(sim) && e.Kind == EntityKind.Building)) e.Hp = 0;
+        sim.Step([]);
+        Assert.False(sim.Players[0].InTheatre(Solar(sim)));
+        var me = sim.Players[0];
+        me.AdvancedMaterials = Fix.FromInt(800); me.OrbitalMass = Fix.FromInt(800); me.Compute = Fix.FromInt(200);
+
+        var seed = sim.Content.Units.IndexOf(GameContent.SwarmSeedKey);
+        bool trained = false;
+        Play(sim, [BotFactory.CreateBot(BotLevel.Normal, 0), null], 4 * 60, s => s.Players[0].InTheatre(Solar(s)),
+            (_, c) => trained |= c.Type == CommandType.Train && c.Player == 0 && c.DefIndex == seed);
+        Assert.True(trained, "the bot trains a Swarm seed");
+        Assert.True(sim.Players[0].InTheatre(Solar(sim)), "back in the system within 4 minutes");
+    }
+
+    /// <summary>
+    /// The Great Beam of lot 6c, stood in by a building on its slots when the content does not have it yet: the bot lays its
+    /// site only once 20 of its Segments stand finished, and does lay it then (stocks given, so the test does not wait on mining).
+    /// </summary>
+    [Fact]
+    public void A_bot_lays_the_great_beam_only_once_twenty_segments_stand()
+    {
+        var content = GameContent.CreateDefault();
+        if (!content.Buildings.Contains(GameContent.GreatBeamKey))
+            content.Add(new BuildingDef
+            {
+                Key = GameContent.GreatBeamKey, Name = "Grand Faisceau de test", Theatre = GameContent.SolarTheatre, Age = 3,
+                Cost = new(0, 0, 0, AdvancedMaterials: 500, Flux: 500), Hp = 3000, Size = SolarMapGenerator.GreatBeamSiteSize, BuildTicks = 60 * Simulation.TicksPerSecond,
+            });
+        var sim = SystemStart(content);
+        var me = sim.Players[0];
+        me.AdvancedMaterials = Fix.FromInt(20000); me.Flux = Fix.FromInt(20000); me.Compute = Fix.FromInt(5000);
+        me.OrbitalMass = Fix.FromInt(5000); me.Helium3 = Fix.FromInt(5000);
+        int beam = content.Buildings.IndexOf(GameContent.GreatBeamKey), laidAt = -1;
+
+        Play(sim, [BotFactory.CreateBot(BotLevel.Hard, 0), null], 12 * 60, _ => laidAt >= 0, (s, c) =>
+        {
+            if (c.Type != CommandType.Build || c.DefIndex != beam) return;
+            Assert.True(Segments(s, 0, completeOnly: true) >= 20, $"Great Beam laid with {Segments(s, 0, completeOnly: true)} Segments finished");
+            laidAt = s.Tick;
+        });
+        output.WriteLine($"Great Beam laid at {laidAt / Simulation.TicksPerSecond} s, Segments {Segments(sim, 0, true)}");
+        Assert.True(laidAt >= 0, "the bot lays the Great Beam once 20 Segments stand");
+    }
+}

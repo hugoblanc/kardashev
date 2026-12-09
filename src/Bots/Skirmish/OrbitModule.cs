@@ -89,7 +89,7 @@ internal sealed partial class OrbitModule
                 _cargos.Add(e);
                 if (e.Order is OrderKind.Gather or OrderKind.ReturnCargo) _gatherers[e.GatherTargetId] = _gatherers.GetValueOrDefault(e.GatherTargetId) + 1;
             }
-            else if (IsWarship(def)) (mine ? _fleet : _enemyFleet).Add(e);
+            else if (FleetMath.IsWarship(def)) (mine ? _fleet : _enemyFleet).Add(e);
         }
     }
 
@@ -110,16 +110,17 @@ internal sealed partial class OrbitModule
         return null;
     }
 
-    private static bool IsWarship(UnitDef def) => def.Damage > 0 && !def.CanGather && def.Speed > Fix.Zero;
-
     /// <summary>
     /// An enemy holds the orbit but has no standing Centre de gouvernement on the Earth (lost, or only a capsule's
-    /// site): the match ends only if its Dock falls.
+    /// site) nor a Forge in the solar system: the match ends only if its Dock falls. One that still holds the system is
+    /// not cornered here; SolarModule hunts it there once the orbit is cleared.
     /// </summary>
     private bool EnemyOnlyInOrbit(BotContext c)
     {
+        int solar = c.Sim.TheatreIndex(GameContent.SolarTheatre);
         foreach (var d in _enemyDocks)
         {
+            if (solar >= 0 && c.Sim.Players[d.Owner].InTheatre(solar)) continue;
             bool earth = false;
             foreach (var b in c.EnemyBuildings)
                 if (b.Owner == d.Owner && b.IsComplete && c.Sim.BuildingDef(b).IsHeadquarters) { earth = true; break; }
@@ -133,10 +134,10 @@ internal sealed partial class OrbitModule
     /// <summary>The Earth is lost: a Return capsule from a Dock, saved for before any ship.</summary>
     private void ReturnToEarth(BotContext c)
     {
-        var capsule = DeliveryUnit(c, Delivery.ReturnCapsule);
+        var capsule = Returns.Unit(c, Delivery.ReturnCapsule);
         if (capsule == null || c.Sim.DeliveryBlocker(c.Player, capsule) != null) return;
         foreach (var dock in _docks)
-            if (dock.IsComplete && dock.ProductionQueue.Count == 0) { TrainOrSave(c, dock, capsule); return; }
+            if (dock.IsComplete && dock.ProductionQueue.Count == 0) { Returns.TrainOrSave(c, dock, capsule); return; }
         // Every Dock busy: keep the price aside until one is free.
         c.Reserve(c.Price(capsule));
     }
@@ -147,12 +148,13 @@ internal sealed partial class OrbitModule
     /// </summary>
     private void ReturnToOrbit(BotContext c)
     {
-        var module = DeliveryUnit(c, Delivery.StationModule);
-        if (module == null || c.Hq == null || !c.Hq.IsComplete || c.Sim.DeliveryBlocker(c.Player, module) != null) return;
+        var module = Returns.Unit(c, Delivery.StationModule);
+        if (module == null || c.Hq == null || !c.Hq.IsComplete || c.Sim.DeliveryBlocker(c.Player, module) != null
+            || Returns.Underway(c, Delivery.ReturnShuttle)) return;
         foreach (var b in c.Buildings)
         {
             if (!b.IsComplete || System.Array.IndexOf(c.Sim.BuildingDef(b).Trains, module.Key) < 0) continue;
-            if (b.ProductionQueue.Count == 0) { TrainOrSave(c, b, module); return; }
+            if (b.ProductionQueue.Count == 0) { Returns.TrainOrSave(c, b, module); return; }
         }
     }
 
@@ -187,20 +189,6 @@ internal sealed partial class OrbitModule
         return null;
     }
 
-    private static UnitDef? DeliveryUnit(BotContext c, Delivery kind)
-    {
-        foreach (var u in c.Sim.Content.Units.All)
-            if (u.Delivers == kind) return u;
-        return null;
-    }
-
-    /// <summary>Trains it when affordable, otherwise keeps its price away from every later purchase.</summary>
-    private static void TrainOrSave(BotContext c, Entity building, UnitDef unit)
-    {
-        if (Affordable(c, c.Price(unit))) c.Issue(Command.Train(c.Player, building.Id, unit.Index));
-        c.Reserve(c.Price(unit));
-    }
-
     /// <summary>Every stock the price needs (the orbit's own resources included), on top of what other modules reserved.</summary>
     private static bool Affordable(BotContext c, Cost cost) => c.Me.CanAfford(cost) && c.CanAfford(cost);
 
@@ -212,7 +200,7 @@ internal sealed partial class OrbitModule
         int queued = 0;
         foreach (var d in _docks) foreach (int q in d.ProductionQueue) if (q == cargo.Index) queued++;
         // Outgunned (back on the orbit, or losing the fleet battle): ships first, mining once the fleet holds.
-        bool outgunned = Strength(c, _enemyFleet, _fleet) > Strength(c, _fleet, _enemyFleet) && _cargos.Count > 0;
+        bool outgunned = FleetMath.Strength(c, _enemyFleet, _fleet) > FleetMath.Strength(c, _fleet, _enemyFleet) && _cargos.Count > 0;
         if (!outgunned && _cargos.Count + queued < p.Cargos && HasOre() && PopRoom(c, cargo.Pop))
             foreach (var d in _docks)
                 if (d.IsComplete && d.ProductionQueue.Count == 0 && Affordable(c, c.Price(cargo)))
@@ -254,7 +242,7 @@ internal sealed partial class OrbitModule
     /// </summary>
     private bool WantsHelium(BotContext c)
     {
-        var capsule = DeliveryUnit(c, Delivery.ReturnCapsule);
+        var capsule = Returns.Unit(c, Delivery.ReturnCapsule);
         if (capsule == null || c.Me.Helium3 >= Fix.FromInt(c.Price(capsule).Helium3)) return false;
         foreach (var n in _nodes)
             if (c.Sim.NodeDef(n).Gives == ResourceKind.Helium3 && _gatherers.GetValueOrDefault(n.Id) > 0) return false;
@@ -262,7 +250,7 @@ internal sealed partial class OrbitModule
     }
 
     private static bool HeliumDone(BotContext c) =>
-        DeliveryUnit(c, Delivery.ReturnCapsule) is not { } capsule || c.Me.Helium3 >= Fix.FromInt(c.Price(capsule).Helium3);
+        Returns.Unit(c, Delivery.ReturnCapsule) is not { } capsule || c.Me.Helium3 >= Fix.FromInt(c.Price(capsule).Helium3);
 
     /// <summary>Node of that kind (any when null) with the shortest round trip to a Dock, not full, away from enemy ships and Docks.</summary>
     private Entity? PickNode(BotContext c, FixVec2 from, ResourceKind? kind)

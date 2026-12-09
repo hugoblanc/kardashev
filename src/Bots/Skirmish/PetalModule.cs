@@ -104,7 +104,7 @@ internal sealed class PetalModule
         var cost = c.Sim.BuildingCost(c.Player, def);
         // A guard fleet first (lot 7c): saved for from the start, the Petal left the orbit without a single ship, so
         // nothing could stop an enemy Petal nor guard this one.
-        if (FleetValue(c) < c.Profile.Orbit.AttackValue / 2) return;
+        if (FleetMath.Value(c, _fleet) < c.Profile.Orbit.AttackValue / 2) return;
         c.Reserve(cost);
         if (c.Sim.PetalBlocker(c.Player) != null || !c.Me.CanAfford(cost) || _cargos.Count == 0) return;
         var site = c.Sim.PetalSite(c.Player)!.Value;
@@ -150,13 +150,6 @@ internal sealed class PetalModule
         }
         if (ships.Count == 0) return;
         c.Issue(attack ? Command.Interact(c.Player, Ids(ships), petal.Id) : Command.AttackMove(c.Player, Ids(ships), petal.Position));
-    }
-
-    private int FleetValue(BotContext c)
-    {
-        int v = 0;
-        foreach (var u in _fleet) v += c.Value(u);
-        return v;
     }
 
     private static int[] Ids(List<Entity> units)

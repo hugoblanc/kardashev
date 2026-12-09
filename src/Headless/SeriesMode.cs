@@ -122,7 +122,7 @@ internal static class SeriesMode
     {
         var names = results.First(r => r.MapNames.Length > 1).MapNames;
         Console.WriteLine("== Cartes par affrontement (fins : conquête / planétaire / pétale / temps écoulé ; dernière carte du vaincu ; pertes et reprises, toutes parties)");
-        Console.WriteLine($"affrontement         fins               dernière carte du vaincu              {string.Join("  ", names.Select(n => $"{n} perdue / reprise"))}   frappes sur Dock");
+        Console.WriteLine($"affrontement         fins               dernière carte du vaincu              {string.Join("  ", names.Select(n => $"{n} perdue / reprise"))}   frappes sur Dock{(names.Length > 2 ? " / Forge" : "")}");
         int k = 0;
         foreach (var (a, b) in pairings)
         {
@@ -138,7 +138,8 @@ internal static class SeriesMode
                 return $"{players.Sum(p => p.MapChanges.Count(c => c.Lost && c.Theatre == t)),8} / {players.Sum(p => Returns(p, t)),-8}";
             });
             int strikes = batch.SelectMany(r => r.Players).Sum(p => p.OrbitAttacks);
-            Console.WriteLine($"{a,-7} vs {b,-7}     {conquest,2} / {planetary,2} / {petal,2} / {games - conquest - planetary - petal,2}    {string.Join(" ", lastStand),-36}  {string.Join("      ", perMap)}       {strikes}");
+            string forge = names.Length > 2 ? $" / {batch.SelectMany(r => r.Players).Sum(p => p.SolarAttacks)}" : "";
+            Console.WriteLine($"{a,-7} vs {b,-7}     {conquest,2} / {planetary,2} / {petal,2} / {games - conquest - planetary - petal,2}    {string.Join(" ", lastStand),-36}  {string.Join("      ", perMap)}       {strikes}{forge}");
         }
         Console.WriteLine();
         Console.WriteLine("== Cartes tenues à la fin de chaque partie (vaincu : celles qu'il tenait juste avant sa défaite)");

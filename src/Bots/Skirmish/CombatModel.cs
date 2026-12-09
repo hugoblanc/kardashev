@@ -39,7 +39,7 @@ internal static class CombatModel
             var def = sim.UnitDef(u);
             int t = TypeIndex(def.Key);
             if (t < 0) continue;
-            v[t] += BotContext.Value(def.Cost) * (double)u.Hp / def.Hp;
+            v[t] += BotContext.Value(def.Cost) * (double)u.Hp / sim.MaxHp(u);
         }
         return v;
     }

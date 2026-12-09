@@ -70,13 +70,13 @@ internal sealed partial class OrbitModule
             {
                 var def = c.Sim.UnitDef(e);
                 double v = BotContext.Value(def.Cost);
-                wanted[BestAgainst(ships, def.Armor)] += v;
+                wanted[FleetMath.BestAgainst(ships, def.Armor)] += v;
                 sum += v;
             }
             foreach (var e in _enemyPlatforms)
             {
                 double v = BotContext.Value(c.Sim.BuildingDef(e).Cost);
-                wanted[BestAgainst(ships, ArmorClass.Building)] += v;
+                wanted[FleetMath.BestAgainst(ships, ArmorClass.Building)] += v;
                 sum += v;
             }
         }
@@ -88,24 +88,6 @@ internal sealed partial class OrbitModule
         }
         for (int k = 0; k < wanted.Length; k++) wanted[k] /= sum;
         return wanted;
-    }
-
-    private static int BestAgainst(UnitDef[] ships, ArmorClass armor)
-    {
-        int best = 0;
-        double bestEdge = double.MinValue;
-        for (int k = 0; k < ships.Length; k++)
-        {
-            double edge = 1 + BonusPercent(ships[k], armor) / 100.0;
-            if (edge > bestEdge) { bestEdge = edge; best = k; }
-        }
-        return best;
-    }
-
-    private static int BonusPercent(UnitDef def, ArmorClass armor)
-    {
-        foreach (var b in def.Bonuses) if (b.Against == armor) return b.Percent;
-        return 0;
     }
 
     /// <summary>Defend the Docks and Cargos first; otherwise strike the nearest enemy Dock when strong enough, or wait beside our Dock.</summary>
@@ -153,13 +135,13 @@ internal sealed partial class OrbitModule
     private bool ReadyToStrike(BotContext c, OrbitProfile p, bool pursuit)
     {
         if (!pursuit && c.Minute < p.FirstAttackMinute) return false;
-        double mine = Strength(c, _fleet, _enemyFleet), theirs = Strength(c, _enemyFleet, _fleet) + PlatformStrength(c);
+        double mine = FleetMath.Strength(c, _fleet, _enemyFleet), theirs = FleetMath.Strength(c, _enemyFleet, _fleet) + PlatformStrength(c);
         int needed = pursuit ? p.AttackValue / 2 : p.AttackValue;
-        if (FleetValue(c) < needed && !(pursuit && OrbitPopFree(c) < 2)) return false;
+        if (FleetMath.Value(c, _fleet) < needed && !(pursuit && OrbitPopFree(c) < 2)) return false;
         if (p.AttackAdvantage <= 0) return true;
         double advantage = pursuit ? 1.0 : p.AttackAdvantage;
         // A full orbit goes anyway: two cautious bots must not wait for each other forever.
-        return mine >= advantage * theirs || OrbitPopFree(c) < 2 && FleetValue(c) >= 2 * needed;
+        return mine >= advantage * theirs || OrbitPopFree(c) < 2 && FleetMath.Value(c, _fleet) >= 2 * needed;
     }
 
     /// <summary>The strike is losing where it fights: back home to join the next one.</summary>
@@ -170,40 +152,7 @@ internal sealed partial class OrbitModule
         _local.Clear();
         foreach (var e in _enemyFleet) if (BotContext.Within(e.Position, center, 14)) _local.Add(e);
         if (_local.Count == 0) return false;
-        return Strength(c, _fleet, _local) < p.RetreatRatio * Strength(c, _local, _fleet);
-    }
-
-    private int FleetValue(BotContext c)
-    {
-        int v = 0;
-        foreach (var u in _fleet) v += c.Value(u);
-        return v;
-    }
-
-    /// <summary>
-    /// Value weighted by remaining hit points and by the triangle: each ship counts for its bonus against the ships it
-    /// faces, on average by their value (a Chasseur facing only Torpilleurs counts double).
-    /// </summary>
-    private static double Strength(BotContext c, List<Entity> ships, List<Entity> against)
-    {
-        double s = 0, faced = 0;
-        foreach (var e in against) faced += BotContext.Value(c.Sim.UnitDef(e).Cost);
-        foreach (var u in ships)
-        {
-            var def = c.Sim.UnitDef(u);
-            double edge = 1;
-            if (faced > 0)
-            {
-                edge = 0;
-                foreach (var e in against)
-                {
-                    var foe = c.Sim.UnitDef(e);
-                    edge += (1 + BonusPercent(def, foe.Armor) / 100.0) * BotContext.Value(foe.Cost) / faced;
-                }
-            }
-            s += BotContext.Value(def.Cost) * (double)u.Hp / def.Hp * edge;
-        }
-        return s;
+        return FleetMath.Strength(c, _fleet, _local) < p.RetreatRatio * FleetMath.Strength(c, _local, _fleet);
     }
 
     /// <summary>Enemy platforms guarding the Dock the fleet would strike: their value, by remaining hit points.</summary>
@@ -214,7 +163,7 @@ internal sealed partial class OrbitModule
         {
             if (!e.IsComplete || c.Nearest(_targets, e.Position) is not { } dock || !BotContext.Within(e.Position, dock.Position, 14)) continue;
             var def = c.Sim.BuildingDef(e);
-            s += BotContext.Value(def.Cost) * (double)e.Hp / def.Hp;
+            s += BotContext.Value(def.Cost) * (double)e.Hp / c.Sim.MaxHp(e);
         }
         return s;
     }
