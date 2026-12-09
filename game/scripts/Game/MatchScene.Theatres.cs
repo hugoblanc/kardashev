@@ -96,7 +96,7 @@ public sealed partial class MatchScene
             if (o.Theatre == SolarSandbox)
             {
                 t = sim.SandboxAddSolar();
-                SpawnFleets(sim, t, DockTile(sim, t, LocalPlayer), DockTile(sim, t, 1), GameContent.TestCorvetteKey, GameContent.TestFrigateKey);
+                SpawnFleets(sim, t, DockTile(sim, t, LocalPlayer), DockTile(sim, t, 1), GameContent.CorvetteKey, GameContent.StellarFrigateKey);
             }
             own = DockTile(sim, t, LocalPlayer);
         }

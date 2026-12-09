@@ -65,13 +65,18 @@ public static class CommandGrid
         // The First Petal (lot 6c), on the Cargo's grid: E, never H (select the Centre de gouvernement) nor a camera pan key.
         ["first_petal"] = 2,
         // The solar system (age 3, lot 3): the Forge first in the Essaim's build menu, the Segment beside it; the Forge
-        // trains the Essaim first, then the two test ships that lot 6b replaces.
-        ["stellar_forge"] = 0, ["swarm_segment"] = 1, ["construction_swarm"] = 0, ["test_corvette"] = 1, ["test_frigate"] = 2,
+        // trains the Essaim first.
+        ["stellar_forge"] = 0, ["swarm_segment"] = 1, ["construction_swarm"] = 0,
         // Returns between the orbit and the system (age 3, lot 4): the Graine at the Dock's free S, beside the Capsule (D);
         // the Navette at the Forge's D, the key of the Capsule, the other way back from a map.
         ["swarm_seed"] = 7, ["return_shuttle"] = 8,
         // The system's economy (age 3, lot 6a): on the Essaim's row 1 after the Segment, the Station where the Earth has its mine (E).
         ["scoop_station"] = 2, ["compute_substrate"] = 3,
+        // The system's fleet (age 3, lot 6b): the Chantier on the Essaim's row 2 where the Earth has its barracks (S),
+        // the Lance-faisceau beside it on D. The Chantier trains the triangle on Q W E, and, since its upgrades take
+        // R T Y (lot 6c), the Voile and the Remorqueur on row 2, like the Dock's Torpilleur.
+        ["stellar_yard"] = 7, ["beam_lance"] = 8,
+        ["corvette"] = 0, ["drone_swarm"] = 1, ["stellar_frigate"] = 2, ["solar_sail"] = 6, ["tug"] = 7,
     };
 
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>

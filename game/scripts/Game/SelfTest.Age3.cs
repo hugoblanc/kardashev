@@ -95,6 +95,7 @@ public sealed partial class SelfTest
               && _match.Camera.Focus.DistanceTo(solarFocus) < 0.01f,
               "onglet « Système solaire » : retour sur le système, sa caméra et sa sélection retrouvées");
         Check(_sent.Count >= 3 && _sent.All(SingleTheatre), $"trois cartes : aucun ordre envoyé ne mélange deux cartes ({_sent.Count} ordres)");
+        await Age3Fleet(solar);
     }
 
     /// <summary>The system's board, read from the real map: one square per slot, the four planets of a duel named, the Earth, and its minimap.</summary>

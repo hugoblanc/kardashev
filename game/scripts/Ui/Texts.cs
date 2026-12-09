@@ -79,6 +79,14 @@ public static class Texts
         ["swarm_segment"] = "Collecteur de Dyson, sur vos emplacements de l'anneau : du Flux en continu et 1 % du Soleil capté. Fragile.",
         ["swarm_seed"] = "Lancée depuis le Dock : rend une Forge stellaire, deux Essaims et un stock si vous avez perdu le système.",
         ["return_shuttle"] = "Lancée depuis la Forge stellaire : rend un Dock orbital achevé si vous avez perdu l'orbite.",
+        // Age 3: the war in the system (lot 6b).
+        ["stellar_yard"] = "Forme les vaisseaux de guerre du système : Corvettes, Nuées, Frégates, Voiles et Remorqueurs.",
+        ["beam_lance"] = "Tourelle à très longue portée, plus que tous les vaisseaux. Chaque tir coûte 1 Flux : sans Flux, elle se tait.",
+        ["corvette"] = "Rapide et légère : balaie les Nuées de drones et rattrape les Remorqueurs. Laissez-en sur l'anneau contre les Voiles.",
+        ["drone_swarm"] = "Des milliers de drones en une seule unité : submerge les Frégates, mais rate les Corvettes. Coûte du Calcul.",
+        ["stellar_frigate"] = "Ligne de bataille au bouclier de glace : encaisse et brûle les Corvettes. Coûte de l'Hélium-3.",
+        ["solar_sail"] = "Pillard poussé par la lumière : moitié plus rapide près du Soleil, chasse les Essaims et rase les Segments fragiles. Perd contre tout vaisseau de guerre.",
+        ["tug"] = "Lent, lance des astéroïdes de loin : abat les Forges et les bâtiments, sans défense contre les Corvettes.",
     };
 
     /// <summary>A map's name where room is short (end screen columns): "Orbite" for "Orbite terrestre".</summary>

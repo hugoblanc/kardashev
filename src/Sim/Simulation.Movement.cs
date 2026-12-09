@@ -61,7 +61,8 @@ public sealed partial class Simulation
 
         var delta = waypoint - u.Position;
         var dist = delta.Length();
-        if (dist <= def.Speed)
+        var speed = SpeedOf(u, def);
+        if (dist <= speed)
         {
             u.Position = waypoint;
             if (last) return true;
@@ -79,10 +80,22 @@ public sealed partial class Simulation
             if (u.PathIndex >= u.Path.Count && !map.IsWalkable(finalPos.TileX, finalPos.TileY) && !def.Flying) return true;
             return FollowPath(u, def, finalPos);
         }
-        var step = delta * (def.Speed / dist);
+        var step = delta * (speed / dist);
         u.Position += step;
         u.Facing = step.Normalized();
         return last && dist <= ArrivalEpsilon;
+    }
+
+    /// <summary>
+    /// Tiles per tick of a unit where it stands: its def's, plus <see cref="UnitDef.FastNearHubPercent"/> within
+    /// <see cref="UnitDef.FastNearHubTiles"/> of its map's centre, measured in whole tiles squared (no square root).
+    /// </summary>
+    public Fix SpeedOf(Entity u, UnitDef def)
+    {
+        if (def.FastNearHubTiles <= 0) return def.Speed;
+        var hub = TheatreOf(u).Hub;
+        int dx = u.Position.TileX - hub.X, dy = u.Position.TileY - hub.Y;
+        return dx * dx + dy * dy <= def.FastNearHubTiles * def.FastNearHubTiles ? def.Speed * (100 + def.FastNearHubPercent) / 100 : def.Speed;
     }
 
     private static readonly Fix CornerCheckStep = Fix.Cents(20);

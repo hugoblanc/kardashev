@@ -105,6 +105,13 @@ public sealed partial class Simulation
         var reach = BuildingRange(b.Owner, def) + Fix.FromInt(def.Size) / 2;
         var target = FindNearestEnemy(b, reach);
         if (target == null || target.Kind != EntityKind.Unit) return;
+        if (def.FluxPerShot > 0)
+        {
+            var player = _players[b.Owner];
+            var price = Fix.FromInt(def.FluxPerShot);
+            if (player.Flux < price) return;
+            player.Flux -= price;
+        }
         DealDamage(b, def.Damage, [], target);
         b.AttackCooldown = def.AttackCooldownTicks;
     }
