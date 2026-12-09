@@ -235,4 +235,8 @@ Rien de bloquant ; six constats importants et des mineurs, tous traités ainsi :
 
 ## 10. Vérifications
 
-VERIFS
+- `tools/verify.sh full` sur la branche, `main` fusionné (`1d2e174`, rien à fusionner de plus) :
+  `VERIFY full OK | build 0 avert. (0 min 1 s) | tests Net 83/83 Sim 576/578 (1 min 15 s) | selftest 1600x900 340/340 OK (3 min 8 s) | selftest 1280x720 340/340 OK (3 min 8 s) | 4 min 24 s | ca05984`
+- Captures d'âge 3 regardées dans les deux résolutions : alerte unique, messages de carte perdue sur deux lignes avant l'étiquette du Grand Faisceau, onglet « perdu, affiché ».
+- Tests ajoutés : `A_balanced_bot_buys_the_neutral_system_upgrades`, `A_predator_bot_buys_no_upgrade_that_brings_strikes` (`src/Sim.Tests/BotSolarTests.cs`) ; contrôle du selftest « une seule alerte d'attaque à l'écran ».
+- Séries headless de la section 6 relancées après la revue : `mesures-critique-gameplay-age3/revue/`.
