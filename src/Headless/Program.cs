@@ -46,6 +46,11 @@ if (Kardashev.Sim.Scenarios.ScenarioCatalog.Find(Kardashev.Headless.MatchRunner.
     return;
 }
 if (opts.TryGetValue("research", out var research)) Kardashev.Headless.ForcedResearch.Parse(research, 8);
+if (Kardashev.Headless.SaveInspect.Handles(opts))
+{
+    Environment.ExitCode = Kardashev.Headless.SaveInspect.Run(opts);
+    return;
+}
 if (Kardashev.Headless.SaveBench.Handles(opts))
 {
     Environment.ExitCode = Kardashev.Headless.SaveBench.Run(opts);
