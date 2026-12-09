@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Kardashev.Sim;
 using Kardashev.Sim.Content;
@@ -332,13 +333,13 @@ public static class ProgressionGuide
 
     /// <summary>
     /// The system's buildings after the first Segment, in the order of the design (section 4): the Compute substrate, the
-    /// Stellar yard, the Scoop station. The Yard's key is its model's until lot 6b adds its def; a key the content does
-    /// not have is skipped. The Grand Faisceau comes with its rules in lot 6c, which adds its step.
+    /// Stellar yard, the Scoop station; a key the content does not have is skipped. The Grand Faisceau comes with its
+    /// rules in lot 6c, which adds its step.
     /// </summary>
     public static readonly (string Key, string Why)[] SystemChain =
     [
         (GameContent.ComputeSubstrateKey, "Il change le Flux en Calcul, dans le système même."),
-        (Render.Models.StellarModels.Yard, "Il construit la flotte du système."),
+        (GameContent.StellarYardKey, "Il construit la flotte du système."),
         (GameContent.ScoopStationKey, "Elle reçoit l'Hélium-3 que les Essaims écopent autour des géantes gazeuses."),
     ];
 
@@ -374,9 +375,20 @@ public static class ProgressionGuide
             return there($"Construisez : {def.Name}", $"{why} Coût : {Texts.CostText(cost)}" + (missing.Length > 0 ? $" ({missing})." : "."), GuideAction.Build, key);
         }
 
+        if (FleetStep(sim, player, own, there) is { } fleet) return fleet;
         int slots = sim.Theatres[solar].Sites.Count(s => s.Kind == SiteKind.SwarmSegment && s.Seat == player);
         if (standing + rising < slots) return SegmentStep(sim, player, standing, first: false, there);
         return EliminationStep(sim, player, there, solar);
+    }
+
+    /// <summary>A Chantier stellaire standing and no warship in the system yet: the Voiles come for the Segments (design, section 5).</summary>
+    private static GuideStep? FleetStep(Simulation sim, int player, List<Entity> own, MapStep step)
+    {
+        if (!sim.Content.Buildings.Contains(GameContent.StellarYardKey) || SystemsInfo.OwnBuilding(sim, player, GameContent.StellarYardKey, complete: true) == null) return null;
+        if (own.Any(e => e.Kind == EntityKind.Unit && Match.MatchStats.IsMilitary(sim.UnitDef(e)))) return null;
+        return step("Formez une flotte au Chantier stellaire",
+            "Quelques Corvettes sur l'anneau arrêtent les Voiles qui viennent raser vos Segments ; Frégates et Nuées tiennent la ligne, le Remorqueur abat les Forges.",
+            GuideAction.SelectBuilding, GameContent.StellarYardKey);
     }
 
     /// <summary>No Construction swarm left in the system: the Forge trains one, paid without Flux (design, section 2.2).</summary>

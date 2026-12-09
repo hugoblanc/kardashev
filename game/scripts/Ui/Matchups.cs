@@ -18,7 +18,12 @@ public static class Matchups
     public static string Targets(GameContent content, ArmorClass armor, string theatre, UnitDef? except = null)
     {
         if (armor == ArmorClass.Building) return "bâtiments";
-        if (armor == ArmorClass.Civilian) return theatre == GameContent.GroundTheatre ? "ouvriers" : "Cargos et Constellations";
+        if (armor == ArmorClass.Civilian) return theatre switch
+        {
+            GameContent.GroundTheatre => "ouvriers",
+            GameContent.SolarTheatre => "Essaims de construction",
+            _ => "Cargos et Constellations",
+        };
         var names = content.Units.All.Where(u => u.Theatre == theatre && u.Armor == armor && u.Delivers == Delivery.None && u != except).Select(u => u.Name).ToList();
         return string.Join(", ", names);
     }
