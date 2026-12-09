@@ -152,6 +152,8 @@ public class BotSolarTests(ITestOutputHelper output)
         });
         output.WriteLine($"Great Beam laid at {laidAt / Simulation.TicksPerSecond} s, Segments {Segments(sim, 0, true)}");
         Assert.True(laidAt >= 0, "the bot lays the Great Beam once 20 Segments stand");
+        // The order is not enough: the site must stand on the bot's slot (a refused Build changes nothing).
+        Assert.NotNull(sim.FindGreatBeam(0));
     }
 
     /// <summary>System lost and no Compute in stock: the bot asks its Earth for a Datacité, which makes the Compute of the Swarm seed.</summary>
@@ -277,6 +279,8 @@ public class BotSolarTests(ITestOutputHelper output)
         });
         output.WriteLine($"Substrat at {substrateAt / Simulation.TicksPerSecond} s, Great Beam at {beamAt / Simulation.TicksPerSecond} s");
         Assert.True(substrateAt >= 0 && substrateAt < 60 * Simulation.TicksPerSecond, "a Substrat within the first minute");
-        Assert.True(beamAt >= 0, "then the Great Beam");
+        Assert.True(beamAt > substrateAt, "then the Great Beam");
+        // Its first order is the one that lays it: a Build sent before the Compute is there would be refused.
+        Assert.NotNull(sim.FindGreatBeam(0));
     }
 }

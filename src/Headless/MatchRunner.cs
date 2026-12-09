@@ -211,7 +211,7 @@ internal static class MatchRunner
             s.PeakArmyPop = Math.Max(s.PeakArmyPop, armyPop[p]);
             s.PeakWorkers = Math.Max(s.PeakWorkers, workers[p]);
         }
-        if (sim.Theatres.Count > 2) SystemObserver.Observe(sim, stats, second);
+        if (sim.TheatreIndex(GameContent.SolarTheatre) >= 0) SystemObserver.Observe(sim, stats, second);
     }
 
     /// <summary>Under this many Materials the bot can raise nothing but a farm: it is stuck.</summary>
@@ -292,7 +292,7 @@ internal static class MatchRunner
                               $"pop={p.PopUsed}/{p.PopCap} MW={p.EnergyProduced}/{p.EnergyConsumed} workers={workers} army={army} bld={blds} " +
                               $"kills={p.UnitsKilled} lost={p.UnitsLost}{phase}{(p.Defeated ? " DEFEATED" : "")}");
             if (p.Age >= 2) PrintAge2(sim, p);
-            if (sim.Theatres.Count > 2) SystemReport.PrintStatus(sim, p);
+            if (sim.TheatreIndex(GameContent.SolarTheatre) >= 0) SystemReport.PrintStatus(sim, p);
             if (p.PlanetaryDone)
             {
                 var petal = sim.FindPetal(p.Index);

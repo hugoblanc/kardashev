@@ -164,16 +164,16 @@ internal sealed partial class SolarModule
         if (_threats.Count > 0 && !(_attacking && pursuit) && !countdown)
         {
             _attacking = false;
-            foreach (var u in _fleet) AttackMove(c, u, c.Nearest(_threats, u.Position)!.Position);
+            foreach (var u in _fleet) FleetMath.AttackMove(c, u, c.Nearest(_threats, u.Position)!.Position);
             return;
         }
         var target = enemyBeam ?? NearestOpenForge(c, home.Position);
         if (target == null) { _attacking = false; Wait(c, home.Position, sun); return; }
         bool beam = c.Sim.BuildingDef(target).Key == GameContent.GreatBeamKey;
-        if (_attacking && !beam && FallBack(c, p)) _attacking = false;
+        if (_attacking && !beam && FleetMath.Losing(c, _fleet, _enemyFleet, _local, p.RetreatRatio)) _attacking = false;
         else if (!_attacking && (beam || ReadyToStrike(c, p, pursuit))) { _attacking = true; Attacks++; }
         if (!_attacking) { Wait(c, home.Position, sun); return; }
-        foreach (var u in _fleet) AttackMove(c, u, target.Position);
+        foreach (var u in _fleet) FleetMath.AttackMove(c, u, target.Position);
     }
 
     /// <summary>A shielded Forge takes no damage: shooting at it would only park the fleet on the enemy's doorstep.</summary>
@@ -201,36 +201,6 @@ internal sealed partial class SolarModule
         return mine >= p.AttackAdvantage * theirs || PopFree(c) < 2 && value >= 2 * p.AttackValue;
     }
 
-    /// <summary>The strike is losing where it fights: back home to join the next one.</summary>
-    private bool FallBack(BotContext c, SolarProfile p)
-    {
-        if (p.RetreatRatio <= 0) return false;
-        var center = BotContext.Centroid(_fleet);
-        _local.Clear();
-        foreach (var e in _enemyFleet) if (BotContext.Within(e.Position, center, 14)) _local.Add(e);
-        if (_local.Count == 0) return false;
-        return FleetMath.Strength(c, _fleet, _local) < p.RetreatRatio * FleetMath.Strength(c, _local, _fleet);
-    }
-
     /// <summary>Each ship waits at its own spot, between the home Forge and the ring, toward the Sun.</summary>
-    private void Wait(BotContext c, FixVec2 home, FixVec2 sun)
-    {
-        var staging = BotContext.Toward(home, sun, 8);
-        foreach (var u in _fleet)
-        {
-            int k = u.Id * 17 % 25;
-            var spot = new FixVec2(staging.X + Fix.Cents(150) * (k % 5 - 2), staging.Y + Fix.Cents(150) * (k / 5 - 2));
-            if (BotContext.Within(u.Position, spot, 2)) continue;
-            AttackMove(c, u, spot);
-        }
-    }
-
-    /// <summary>Re-issued only when the goal moved, so ships keep shooting what they engaged on the way.</summary>
-    private static void AttackMove(BotContext c, Entity u, FixVec2 goal)
-    {
-        if (c.Busy.Contains(u.Id)) return;
-        if (u.Order is OrderKind.AttackMove or OrderKind.Attack && BotContext.Within(u.TargetPos, goal, 3)) return;
-        if (u.Order == OrderKind.Attack && u.TargetId != 0) return;
-        c.Issue(Command.AttackMove(c.Player, [u.Id], goal));
-    }
+    private void Wait(BotContext c, FixVec2 home, FixVec2 sun) => FleetMath.Hold(c, _fleet, BotContext.Toward(home, sun, 8));
 }

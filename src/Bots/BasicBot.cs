@@ -51,7 +51,7 @@ public sealed partial class BasicBot : IBot
 
         // Workers.
         if (workers.Count < TargetWorkers && hq.IsComplete && hq.ProductionQueue.Count < 2 && popRoom(1))
-            _out.Add(Command.Train(Player, hq.Id, sim.Content.Units.IndexOf("worker")));
+            _out.Add(Command.Train(Player, hq.Id, sim.Content.Units.IndexOf(GameContent.WorkerKey)));
 
         // Construction plan, in priority order. One building at a time per bot.
         bool building = buildings.Any(b => !b.IsComplete);

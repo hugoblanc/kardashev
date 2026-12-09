@@ -71,6 +71,10 @@ public class GreatBeamTests
         // The site warns every player, as the First Petal's does.
         Assert.Single(events, e => e.Type == SimEventType.GreatBeamStarted && e.A == beam.Id && e.B == 0);
         Assert.Equal("Grand Faisceau déjà en chantier", sim.GreatBeamBlocker(0));
+        // A site does not count down: only the complete Grand Faisceau does.
+        sim.Run(Seconds(5));
+        Assert.False(beam.IsComplete);
+        Assert.False(sim.Players[0].GreatBeamActive);
     }
 
     [Fact]
@@ -141,6 +145,23 @@ public class GreatBeamTests
         Assert.Equal(VictoryKind.GreatBeam, sim.Victory);
     }
 
+    /// <summary>The Earth counts as the orbit does: an opponent stops the countdown from there without entering the system.</summary>
+    [Fact]
+    public void Losing_the_earth_suspends_the_countdown_too()
+    {
+        var sim = SystemStart();
+        RaiseBeam(sim, 0);
+        sim.Run(Minutes(1));
+        sim.Run(2, Command.Delete(0, [Building(sim, 0, sim.Theatres[Simulation.Ground].Def.AnchorBuilding).Id]));
+        Assert.False(sim.Players[0].InTheatre(Simulation.Ground));
+        Assert.False(sim.Players[0].Defeated);
+        int done = sim.Players[0].GreatBeamTicksDone;
+        Assert.True(sim.GreatBeamSuspended(0));
+        sim.Run(Minutes(5));
+        Assert.Equal(done, sim.Players[0].GreatBeamTicksDone);
+        Assert.False(sim.IsOver);
+    }
+
     [Fact]
     public void A_strike_on_the_great_beam_pauses_its_countdown()
     {
@@ -166,6 +187,10 @@ public class GreatBeamTests
         Assert.Equal(GreatBeamPath.Arche, sim.GreatBeamPathFor(0));
         Assert.Equal(def.Cost, sim.BuildingCost(0, def));
 
+        me.Cohesion = Fix.FromInt(sim.Content.GreatBeamArcheCohesion);
+        Assert.Equal(GreatBeamPath.Arche, sim.GreatBeamPathFor(0));
+        me.Cohesion = Fix.FromInt(sim.Content.GreatBeamArcheCohesion) - Fix.FromRaw(1);
+        Assert.Equal(GreatBeamPath.Conquest, sim.GreatBeamPathFor(0));
         me.Cohesion = Fix.FromInt(49);
         Assert.Equal(GreatBeamPath.Conquest, sim.GreatBeamPathFor(0));
         Assert.Equal(new Cost(0, 0, 0, Compute: 900, AdvancedMaterials: 2250, Flux: 3000), sim.BuildingCost(0, def));

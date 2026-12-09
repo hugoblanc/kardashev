@@ -54,9 +54,15 @@ public class PathfinderTests
         Assert.NotEqual((50, 50), pathfinder.FindPath(10, 50, 50, 50, ignoreOccupant: 99)[^1]);
         Assert.True(pathfinder.Expanded - before <= Pathfinder.UnreachableBudget);
 
-        // One building of the ring falls: the way is open, the search reaches the node.
+        // A rock wall makes the way a long detour, so that the search goes past the budget where it reads the regions;
+        // the goal stays walled in. Then one building of the ring falls (an occupant, as in a match, not the terrain):
+        // the regions must be rebuilt for the search to reach the node.
+        for (int y = 0; y < 98; y++) map.SetTerrain(30, y, Terrain.Rock);
+        Assert.NotEqual((50, 50), pathfinder.FindPath(10, 50, 50, 50, ignoreOccupant: 99)[^1]);
         map.SetOccupant(48, 50, 0);
+        before = pathfinder.Expanded;
         Assert.Equal((50, 50), pathfinder.FindPath(10, 50, 50, 50, ignoreOccupant: 99)[^1]);
+        Assert.True(pathfinder.Expanded - before > Pathfinder.UnreachableBudget, $"{pathfinder.Expanded - before} tiles expanded");
     }
 
     /// <summary>A goal across water that a longer way reaches is not cut short: only goals out of reach for good are.</summary>
