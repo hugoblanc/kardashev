@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 using Kardashev.Sim.Math;
 
@@ -92,14 +93,29 @@ public class StateHashCoverageTests
     {
         var failures = new List<string>();
         foreach (var f in StateFields(typeof(Entity)))
-        {
-            var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = maxAge });
-            // A second theatre: an age 1 match leaves the theatre out of the hash, to keep its age 1 value.
-            if (maxAge == 1) sim.AddTheatre(new Content.TheatreDef { Key = "test" }, new World.Map(16, 16));
-            var worker = sim.Entities.Last(e => e.Kind == EntityKind.Unit);
-            Check(sim, worker, f, failures);
-        }
+            foreach (var kind in CostKindsOf(f, maxAge))
+            {
+                _costKind = kind ?? ResourceKind.Credits;
+                var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = maxAge });
+                // A second theatre: an age 1 match leaves the theatre out of the hash, to keep its age 1 value.
+                if (maxAge == 1) sim.AddTheatre(new Content.TheatreDef { Key = "test" }, new World.Map(16, 16));
+                var worker = sim.Entities.Last(e => e.Kind == EntityKind.Unit);
+                Check(sim, worker, f, failures, kind);
+            }
         Assert.True(failures.Count == 0, string.Join("\n", failures));
+    }
+
+    /// <summary>
+    /// The stock changed in a price (<see cref="Different"/>): every one of a price field is checked in turn, since a stock
+    /// left out of the hash would desync as surely as a missing field. The Flux paid for research is only hashed from age 3.
+    /// </summary>
+    private static ResourceKind _costKind = ResourceKind.Credits;
+
+    private static IEnumerable<ResourceKind?> CostKindsOf(FieldInfo f, int maxAge)
+    {
+        bool cost = f.FieldType == typeof(Content.Cost) || f.FieldType.IsGenericType && f.FieldType.GetGenericArguments()[0] == typeof(Content.Cost);
+        if (!cost) return [null];
+        return Content.Cost.Kinds.Where(k => maxAge >= 3 || k != ResourceKind.Flux || Name(f) != "ResearchPaidItems").Cast<ResourceKind?>();
     }
 
     [Fact]
@@ -136,14 +152,14 @@ public class StateHashCoverageTests
     private static bool IsMutableCollection(Type t) =>
         t.IsArray || t.IsGenericType && t.GetGenericTypeDefinition() is var g && (g == typeof(List<>) || g == typeof(Dictionary<,>) || g == typeof(HashSet<>));
 
-    private static void Check(Simulation sim, object owner, FieldInfo f, List<string> failures)
+    private static void Check(Simulation sim, object owner, FieldInfo f, List<string> failures, ResourceKind? kind = null)
     {
         try
         {
             Fill(owner, f);
             ulong before = sim.ComputeHash();
             Change(owner, f);
-            if (sim.ComputeHash() == before) failures.Add($"{owner.GetType().Name}.{Name(f)} is not in ComputeHash (or list it as not hashed, with the reason)");
+            if (sim.ComputeHash() == before) failures.Add($"{owner.GetType().Name}.{Name(f)}{(kind is { } k ? $" ({k})" : "")} is not in ComputeHash (or list it as not hashed, with the reason)");
         }
         catch (NotSupportedException e) { failures.Add($"{owner.GetType().Name}.{Name(f)}: {e.Message}"); }
     }
@@ -184,6 +200,19 @@ public class StateHashCoverageTests
         }
     }
 
+    private static Content.Cost Bump(Content.Cost c, ResourceKind kind) => kind switch
+    {
+        ResourceKind.Food => c with { Food = c.Food + 1 },
+        ResourceKind.Materials => c with { Materials = c.Materials + 1 },
+        ResourceKind.Credits => c with { Credits = c.Credits + 1 },
+        ResourceKind.Compute => c with { Compute = c.Compute + 1 },
+        ResourceKind.AdvancedMaterials => c with { AdvancedMaterials = c.AdvancedMaterials + 1 },
+        ResourceKind.OrbitalMass => c with { OrbitalMass = c.OrbitalMass + 1 },
+        ResourceKind.Helium3 => c with { Helium3 = c.Helium3 + 1 },
+        ResourceKind.Flux => c with { Flux = c.Flux + 1 },
+        _ => throw Content.Cost.UnknownKind(kind),
+    };
+
     private static object NonNull(Type nullable) =>
         nullable == typeof(FixVec2?) ? new FixVec2(Fix.FromInt(3), Fix.FromInt(4))
         : throw new NotSupportedException($"no non-null value for {nullable.Name}: extend Change");
@@ -197,7 +226,7 @@ public class StateHashCoverageTests
         Fix x => Fix.FromRaw(x.Raw + 1),
         FixVec2 p => new FixVec2(p.X, Fix.FromRaw(p.Y.Raw + 1)),
         ValueTuple<int, int> t => (t.Item1, t.Item2 + 1),
-        Content.Cost c => c with { Credits = c.Credits + 1 },
+        Content.Cost c => Bump(c, _costKind),
         QueuedOrder q => q with { TargetPos = new FixVec2(q.TargetPos.X, Fix.FromRaw(q.TargetPos.Y.Raw + 1)) },
         DebrisField d => d with { Mass = d.Mass + 1 },
         Enum e => Enum.ToObject(e.GetType(), Convert.ToInt64(e) + 1),
