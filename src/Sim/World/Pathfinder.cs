@@ -31,9 +31,10 @@ public sealed class Pathfinder
 
     /// <summary>
     /// Nodes a search may expand when its goal lies in another region than its start (walled in by buildings, rock or
-    /// water): it can only end on the closest tile found, so it no longer floods the whole budget to learn that. Eight
-    /// workers sent to a walled-in deposit cost two full searches each, 1 million nodes and 90 ms in one tick of an
-    /// 8-player match (lot 10).
+    /// water): it can only end on the closest tile found, so it no longer floods the whole budget to learn that. The
+    /// workers of four players sent to one walled-in deposit cost two full searches each: 136 searches, 1 million nodes
+    /// and 90 ms in one tick of an 8-player match (lot 10). The regions are only looked at once a search reaches this
+    /// many nodes, so that the short searches never pay for rebuilding them after a building rose or fell.
     /// </summary>
     public const int UnreachableBudget = 1000;
 
@@ -97,11 +98,16 @@ public sealed class Pathfinder
         int best = start;
         int bestH = Heuristic(sx, sy, gx, gy);
         int expanded = 0;
-        int budget = Unreachable(sx, sy, gx, gy, ignoreOccupant) ? System.Math.Min(MaxExpandedNodes, UnreachableBudget) : MaxExpandedNodes;
+        bool regionsChecked = false;
         Searches++;
 
-        while (_open.Count > 0 && expanded < budget)
+        while (_open.Count > 0 && expanded < MaxExpandedNodes)
         {
+            if (expanded == UnreachableBudget && !regionsChecked)
+            {
+                regionsChecked = true;
+                if (Unreachable(sx, sy, gx, gy, ignoreOccupant)) break;
+            }
             int current = _open.Dequeue();
             if (_closed[current]) continue;
             _closed[current] = true;
@@ -188,7 +194,7 @@ public sealed class Pathfinder
     }
 
     /// <summary>Largest side of a footprint, minus one: the search for the ignored occupant's tiles around the goal.</summary>
-    private const int MaxFootprint = 6;
+    public const int MaxFootprint = 6;
 
     /// <summary>Labels the regions of free tiles with the moves of the search (8 directions, no corner cutting), when the map changed.</summary>
     private void EnsureRegions()

@@ -68,4 +68,12 @@ public class PathfinderTests
         var path = new Pathfinder(map).FindPath(45, 2, 55, 2);
         Assert.Equal((55, 2), path[^1]);
     }
+
+    /// <summary>The pathfinder looks for the tiles of a target within this reach of the goal: no building may be larger.</summary>
+    [Fact]
+    public void Every_footprint_fits_the_pathfinder_reach()
+    {
+        foreach (var def in Kardashev.Sim.Content.GameContent.CreateDefault().Buildings.All)
+            Assert.True(def.Size <= Pathfinder.MaxFootprint + 1, def.Key);
+    }
 }

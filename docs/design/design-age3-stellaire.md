@@ -142,12 +142,12 @@ Chaque bâtiment, sauf la merveille, propose deux ou trois améliorations achet�
 
 | Bâtiment | Coût provisoire | Rôle | Neutre | Vertueuse | Prédatrice |
 | --- | --- | --- | --- | --- | --- |
-| **Forge stellaire** (ancre) | Posée par le Pétale ; 600 Mat. av. + 400 Flux pour une seconde | Dépôt de tout, produit Essaims de construction et Navette de retour, +30 Flux/min, +10 de population (seule source de population du système, comme le Dock orbital) | Fonderie autonome : Essaims +20 % de récolte | Recyclage intégral : Essaims -20 % de coût, Cohésion +3 | Main-d'oeuvre jetable : Essaims -40 % de coût et -30 % de PV, Cohésion -4 |
+| **Forge stellaire** (ancre) | Posée par le Pétale ; 300 Mat. av. + 700 Flux pour une seconde (600 + 400 avant le lot 10) | Dépôt de tout, produit Essaims de construction et Navette de retour, +30 Flux/min, +10 de population (seule source de population du système, comme le Dock orbital) | Fonderie autonome : Essaims +20 % de récolte | Recyclage intégral : Essaims -20 % de coût, Cohésion +3 | Main-d'oeuvre jetable : Essaims -40 % de coût et -30 % de PV, Cohésion -4 |
 | **Segment d'essaim** | 150 Mat. av. | Sur ses emplacements de l'anneau de captage seulement (2 x 2 cases) : +60 Flux/min, +1 % de Soleil capté ; peu de PV, c'est la cible des Voiles | Miroirs autonettoyants : +20 % de Flux | Orbites inclinées : +10 % de Flux, Cohésion +1 par 5 Segments (au plus +4) | Rideau de lumière : +40 % de Flux, mais le Flux des Segments de tous les autres joueurs -10 %, Cohésion -5 |
-| **Chantier stellaire** | 300 Mat. av. + 200 Flux | Produit les vaisseaux de guerre | Coques modulaires : production -20 % de temps | Équipages volontaires : vaisseaux +15 % de PV, Cohésion +2 | Pilotes sous contrat : vaisseaux -25 % de coût, Cohésion -4 |
-| **Station d'écopage** | 200 Mat. av. + 100 Flux | Près d'une géante gazeuse : dépôt d'Hélium-3 | Écopes renforcées : +25 % de récolte d'Hélium-3 | Quotas d'écopage : vos Essaims épuisent les gisements d'Hélium-3 30 % moins vite (le gisement, partagé, dure plus longtemps pour tous), Cohésion +2 | Écopage profond : +50 % de récolte, Cohésion -3 |
-| **Substrat de calcul** | 250 Mat. av. + 150 Flux | +60 Calcul/min, consomme 30 Flux/min | Radiateurs à gouttelettes : +30 % de Calcul | Esprits citoyens : +10 % de Calcul, Cohésion +4 | Copies servantes : Calcul x2, Cohésion -6 (et donc grèves plus probables) |
-| **Lance-faisceau** (défense) | 250 Mat. av. + 150 Flux | Tourelle à longue portée (14), 1 Flux par tir | Optique adaptative : portée +20 % | Pointage fin : dégâts +25 % contre les vaisseaux | - |
+| **Chantier stellaire** | 150 Mat. av. + 350 Flux (300 + 200 avant le lot 10) | Produit les vaisseaux de guerre | Coques modulaires : production -20 % de temps | Équipages volontaires : vaisseaux +15 % de PV, Cohésion +2 | Pilotes sous contrat : vaisseaux -25 % de coût, Cohésion -4 |
+| **Station d'écopage** | 100 Mat. av. + 200 Flux | Près d'une géante gazeuse : dépôt d'Hélium-3 | Écopes renforcées : +25 % de récolte d'Hélium-3 | Quotas d'écopage : vos Essaims épuisent les gisements d'Hélium-3 30 % moins vite (le gisement, partagé, dure plus longtemps pour tous), Cohésion +2 | Écopage profond : +50 % de récolte, Cohésion -3 |
+| **Substrat de calcul** | 125 Mat. av. + 275 Flux | +60 Calcul/min, consomme 30 Flux/min | Radiateurs à gouttelettes : +30 % de Calcul | Esprits citoyens : +10 % de Calcul, Cohésion +4 | Copies servantes : Calcul x2, Cohésion -6 (et donc grèves plus probables) |
+| **Lance-faisceau** (défense) | 125 Mat. av. + 275 Flux | Tourelle à longue portée (14), 1 Flux par tir | Optique adaptative : portée +20 % | Pointage fin : dégâts +25 % contre les vaisseaux | - |
 | **Grand Faisceau** (merveille) | Voir section 6 | Victoire de l'âge 3 | - | - | - |
 
 Le Rideau de lumière est le dilemme de l'âge, version RTS de « l'ombre de l'essaim » du rapport des âges 3-4 : celui qui le prend gagne seul, tous les autres paient en Flux, comme le Climat.
@@ -161,12 +161,13 @@ Le Lance-faisceau n'a que deux améliorations neutres : une défense n'a pas de 
 | Unité | Coût provisoire | Population | Rôle | Fort contre (x1,5 à x2) | Faible contre |
 | --- | --- | --- | --- | --- | --- |
 | **Essaim de construction** (ouvrier) | 60 Mat. av. | 1 | Récolte astéroïdes et Hélium-3, construit et répare | - | Tout ce qui tire, surtout la Voile |
-| **Corvette à laser** | 80 Mat. av. + 60 Flux | 1 | Rapide, légère | Nuée de drones | Frégate |
-| **Nuée de drones** | 60 Mat. av. + 40 Calcul | 2 | Saturation, une seule unité à l'écran | Frégate | Corvette |
-| **Frégate à bouclier de glace** | 150 Mat. av. + 60 Hélium-3 | 2 | Ligne de bataille, encaisse | Corvette | Nuée |
-| **Voile photonique** | 50 Mat. av. + 80 Flux | 1 | Pillard ; +50 % de vitesse à moins de 60 cases du Soleil | Essaims de construction ; rase les Segments parce qu'ils ont peu de PV, sans bonus contre les bâtiments | Tout vaisseau de guerre |
-| **Remorqueur d'astéroïdes** (siège) | 200 Mat. av. + 100 Hélium-3 | 3 | Lent, lance des astéroïdes à longue portée | Bâtiments (x3) | Corvette |
+| **Corvette à laser** | 40 Mat. av. + 100 Flux | 1 | Rapide, légère | Nuée de drones | Frégate |
+| **Nuée de drones** | 30 Mat. av. + 30 Flux + 40 Calcul | 2 | Saturation, une seule unité à l'écran | Frégate | Corvette |
+| **Frégate à bouclier de glace** | 90 Mat. av. + 60 Flux + 60 Hélium-3 | 2 | Ligne de bataille, encaisse | Corvette | Nuée |
+| **Voile photonique** | 25 Mat. av. + 105 Flux | 1 | Pillard ; +50 % de vitesse à moins de 60 cases du Soleil | Essaims de construction ; rase les Segments parce qu'ils ont peu de PV, sans bonus contre les bâtiments | Tout vaisseau de guerre |
+| **Remorqueur d'astéroïdes** (siège) | 120 Mat. av. + 80 Flux + 100 Hélium-3 | 3 | Lent, lance des astéroïdes à longue portée | Bâtiments (x3) | Corvette |
 
+Prix du lot 10 : la moitié des Matériaux avancés passée en Flux, à prix total égal, pour que le Flux des Segments serve.
 La population vient des Forges seules (+10 chacune), comme le Dock orbital en orbite ; les valeurs se recalent en headless.
 
 - Triangle principal : **Corvette > Nuée > Frégate > Corvette**, sur le modèle de l'orbite (Chasseur > Torpilleur > Frégate > Chasseur), avec les mêmes écarts marqués que ceux gardés à l'âge 2 (`decisions-reveil.md`, point 45) pour que les contres se voient.

@@ -147,7 +147,7 @@ public class SolarEconomyTests
     /// fell can always start again.
     /// </summary>
     [Fact]
-    public void The_system_is_paid_mostly_in_flux_but_a_segment_needs_none()
+    public void The_system_is_paid_in_flux_but_a_segment_needs_none()
     {
         var c = GameContent.CreateDefault();
         string[] buildings = [GameContent.StellarForgeKey, GameContent.StellarYardKey, GameContent.BeamLanceKey, GameContent.ComputeSubstrateKey, GameContent.ScoopStationKey];

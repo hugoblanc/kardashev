@@ -12,7 +12,7 @@ namespace Kardashev.Sim.Content;
 /// Population comes from the Forges alone. Prices of lot 10: about half the Advanced materials of lot 6b moved to Flux,
 /// at the same total price, so that the Flux of the Segments pays the war (it lay unused, 21 000 to 27 000 at the end
 /// of a match) and the Advanced materials stay for the Segments, the Essaims and the Forges. Lot 10 measured the triangle (--bench-solar): one unit of a counter's price
-/// beats 1.5 to 1.9 units of its victim's, the design's x1.5 to x2 (the Nuée and the Frégate were at 1.4, the Corvette at 2.1).
+/// beats 1.6 to 1.9 units of its victim's, the design's x1.5 to x2 (the Nuée and the Frégate were at 1.4, the Corvette at 2.1).
 /// </summary>
 public sealed partial class GameContent
 {
@@ -38,7 +38,7 @@ public sealed partial class GameContent
             // Saturation: one swarm on screen that swallows the big hulls, but misses the nimble Corvettes, whose lasers sweep it.
             Key = DroneSwarmKey, Name = "Nuée de drones", Theatre = SolarTheatre, Cost = new(0, 0, 0, Compute: 40, AdvancedMaterials: 30, Flux: 30), Hp = 100,
             Armor = ArmorClass.Drone, Speed = TilesPerSecond(450), Radius = Fix.Cents(55), Damage = 10, Range = Fix.FromInt(3), AttackCooldownTicks = 20,
-            Bonuses = [new(ArmorClass.Ship, 125), new(ArmorClass.Fighter, -50)], TrainTicks = Seconds(22), Pop = 2, SightTiles = 9,
+            Bonuses = [new(ArmorClass.Ship, 150), new(ArmorClass.Fighter, -50)], TrainTicks = Seconds(22), Pop = 2, SightTiles = 9,
         });
         c.Add(new UnitDef
         {
