@@ -23,12 +23,13 @@ internal static class Returns
     }
 
     /// <summary>
-    /// This return is in a production queue of the bot, on any map: the orbit has two ways back (a Station module from the
-    /// Earth, a Return shuttle from the system), and two landings would waste one price.
+    /// This return is in a production queue of the bot, on any map, or ordered earlier in this think: the orbit has two
+    /// ways back (a Station module from the Earth, a Return shuttle from the system), and two landings would waste one price.
     /// </summary>
     public static bool Underway(BotContext c, Delivery kind)
     {
         if (Unit(c, kind) is not { } unit) return false;
+        foreach (var cmd in c.Out) if (cmd.Type == CommandType.Train && cmd.DefIndex == unit.Index) return true;
         foreach (var e in c.Sim.Entities)
             if (e.Alive && e.Owner == c.Player && e.Kind == EntityKind.Building)
                 foreach (int q in e.ProductionQueue) if (q == unit.Index) return true;

@@ -1,0 +1,84 @@
+using System.Collections.Generic;
+using Kardashev.Sim.Commands;
+using Kardashev.Sim.Content;
+using Kardashev.Sim.Entities;
+using Kardashev.Sim.Math;
+using Kardashev.Sim.World;
+
+namespace Kardashev.Bots.Skirmish;
+
+/// <summary>
+/// The ships of the system with a use beyond the line of battle (lot 6b), and the ring's towers: Remorqueurs that
+/// follow the line to fell enemy Forges, Voiles photoniques that raid the enemy's Segments and Essaims away from its
+/// fleet, Lance-faisceaux between the home Forge and the ring.
+/// </summary>
+internal sealed partial class SolarModule
+{
+    private readonly List<Entity> _raiders = new();
+    private readonly List<Entity> _raidTargets = new();
+
+    /// <summary>Remorqueurs held at most: a few are enough to fell a Forge once the line has cleared its guard.</summary>
+    private const int MaxTugs = 3;
+
+    /// <summary>Ship keys kept out of the line's mix (<see cref="Ships"/>), each trained and steered here.</summary>
+    private static readonly string[] Roles = [GameContent.SolarSailKey, GameContent.TugKey];
+
+    /// <summary>
+    /// The role ship this yard should train now, or null: a Voile while the raid group is short, a Remorqueur once the
+    /// line is worth half a strike and an enemy Forge stands (one per five line ships, up to <see cref="MaxTugs"/>).
+    /// </summary>
+    private UnitDef? RolePick(BotContext c, SolarProfile p, Entity yard)
+    {
+        var trains = c.Sim.BuildingDef(yard).Trains;
+        if (_raiders.Count < p.Raiders && System.Array.IndexOf(trains, GameContent.SolarSailKey) >= 0)
+            return c.Sim.Content.Units[GameContent.SolarSailKey];
+        int tugs = 0, line = 0;
+        foreach (var u in _fleet) if (c.Sim.UnitDef(u).Key == GameContent.TugKey) tugs++; else line++;
+        bool siege = _enemyForges.Count > 0 && FleetMath.Value(c, _fleet) >= p.AttackValue / 2;
+        if (siege && tugs < System.Math.Min(MaxTugs, 1 + line / 5) && System.Array.IndexOf(trains, GameContent.TugKey) >= 0)
+            return c.Sim.Content.Units[GameContent.TugKey];
+        return null;
+    }
+
+    /// <summary>
+    /// Voiles go for the nearest enemy Segment or Essaim that no enemy warship or tower guards, fast near the Sun where
+    /// the Segments stand; hurt or with nothing open to raid, they wait at home.
+    /// </summary>
+    private void Raid(BotContext c, FixVec2 home)
+    {
+        if (_raiders.Count == 0) return;
+        _raidTargets.Clear();
+        foreach (var b in _enemyBuildings)
+            if (c.Sim.BuildingDef(b).Key == GameContent.SwarmSegmentKey && !Guarded(c, b.Position)) _raidTargets.Add(b);
+        foreach (var e in _enemySwarms) if (!Guarded(c, e.Position)) _raidTargets.Add(e);
+        foreach (var u in _raiders)
+        {
+            if (c.Busy.Contains(u.Id)) continue;
+            var target = u.Hp * 2 < c.Sim.MaxHp(u) ? null : c.Nearest(_raidTargets, u.Position);
+            if (target == null)
+            {
+                if (!BotContext.Within(u.Position, home, 6)) c.Issue(Command.Move(c.Player, [u.Id], home));
+                continue;
+            }
+            if (u.TargetId != target.Id) c.Issue(Command.Interact(c.Player, [u.Id], target.Id));
+        }
+    }
+
+    /// <summary>An enemy warship or Lance-faisceau within reach of this spot: a raid there would only feed it Voiles.</summary>
+    private bool Guarded(BotContext c, FixVec2 at)
+    {
+        if (NearEnemyShip(at, 10)) return true;
+        foreach (var b in _enemyBuildings)
+            if (b.IsComplete && c.Sim.BuildingDef(b).Damage > 0 && BotContext.Within(at, b.Position, 16)) return true;
+        return false;
+    }
+
+    /// <summary>Lance-faisceaux between the home Forge and the ring, where raids on the Segments come through.</summary>
+    private void BuildLances(BotContext c, SolarProfile p)
+    {
+        if (!c.Sim.Content.Buildings.Contains(GameContent.BeamLanceKey) || Count(c, GameContent.BeamLanceKey) >= p.Lances
+            || CompleteSegments < 2 * EconomyFirst || Home() is not { } home) return;
+        var sun = FixVec2.TileCenter(SolarMapGenerator.Centre, SolarMapGenerator.Centre);
+        PlaceNear(c, GameContent.BeamLanceKey, BotContext.Toward(home.Position, sun, 9), 0);
+    }
+}

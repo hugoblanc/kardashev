@@ -28,6 +28,10 @@ public sealed record SolarProfile
     public required double AttackAdvantage { get; init; }
     /// <summary>A strike falls back when its local strength drops below this share of the enemy's (0 = never).</summary>
     public required double RetreatRatio { get; init; }
+    /// <summary>Voiles photoniques kept raiding the enemy's Segments and Essaims.</summary>
+    public required int Raiders { get; init; }
+    /// <summary>Lance-faisceaux between the home Forge and the ring.</summary>
+    public required int Lances { get; init; }
     /// <summary>Essaims run back to a Forge when enemy ships come near them.</summary>
     public required bool SwarmsFlee { get; init; }
 
@@ -35,18 +39,18 @@ public sealed record SolarProfile
     public static readonly SolarProfile Easy = new()
     {
         Swarms = 4, Segments = 8, SegmentSites = 1, Substrates = 0, Stations = 0, MaxForges = 1, FleetPop = 5,
-        FirstAttackMinute = 20, AttackValue = 600, AttackAdvantage = 0, RetreatRatio = 0, SwarmsFlee = false,
+        FirstAttackMinute = 20, AttackValue = 600, AttackAdvantage = 0, RetreatRatio = 0, SwarmsFlee = false, Raiders = 0, Lances = 0,
     };
 
     public static readonly SolarProfile Normal = new()
     {
         Swarms = 6, Segments = 20, SegmentSites = 2, Substrates = 1, Stations = 1, MaxForges = 2, FleetPop = 10,
-        FirstAttackMinute = 10, AttackValue = 1000, AttackAdvantage = 1.1, RetreatRatio = 0.5, SwarmsFlee = true,
+        FirstAttackMinute = 10, AttackValue = 1000, AttackAdvantage = 1.1, RetreatRatio = 0.5, SwarmsFlee = true, Raiders = 2, Lances = 1,
     };
 
     public static readonly SolarProfile Hard = new()
     {
         Swarms = 8, Segments = 20, SegmentSites = 3, Substrates = 2, Stations = 1, MaxForges = 3, FleetPop = 16,
-        FirstAttackMinute = 6, AttackValue = 1400, AttackAdvantage = 1.25, RetreatRatio = 0.7, SwarmsFlee = true,
+        FirstAttackMinute = 6, AttackValue = 1400, AttackAdvantage = 1.25, RetreatRatio = 0.7, SwarmsFlee = true, Raiders = 3, Lances = 2,
     };
 }

@@ -70,12 +70,14 @@ public sealed class SkirmishBot : IBot
         // Without the Earth, the bot still plays the orbit and the system, from where the ways back bring it home.
         if (_ctx.Hq == null)
         {
+            SolarModule.SaveForSeed(_ctx);
             _orbit.Think(_ctx, Profile.Orbit);
             _solar.Think(_ctx, Profile.Solar);
             return _out;
         }
         _systems.Plan.Update(_ctx);
         _construction.Think(_ctx, _economy);
+        SolarModule.SaveForSeed(_ctx);
         _systems.Think(_ctx);
         _economy.Think(_ctx, _army.InfantryShare);
         // Before the Earth army, so that a way back or the fleet is not starved by land units. The system after the orbit:

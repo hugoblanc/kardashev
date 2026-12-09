@@ -24,6 +24,7 @@ internal sealed partial class SolarModule
     private readonly List<Entity> _buildings = new();
     private readonly List<Entity> _fleet = new();
     private readonly List<Entity> _enemyFleet = new();
+    private readonly List<Entity> _enemySwarms = new();
     private readonly List<Entity> _enemyForges = new();
     private readonly List<Entity> _enemyBuildings = new();
     private readonly List<Entity> _nodes = new();
@@ -60,18 +61,20 @@ internal sealed partial class SolarModule
         Gather(c, p);
         StaffSites(c);
         RaiseSegments(c, p);
+        // Right after the Segments: from the 20th, its price is kept away from everything else of the system.
+        _beam.Think(c, this);
         Expand(c, p);
         BuildSubstrate(c, p);
         BuildStation(c, p);
         BuildYard(c);
+        BuildLances(c, p);
         BuildFleet(c, p, pursuit);
-        _beam.Think(c, this);
         Steer(c, p, pursuit);
     }
 
     private void Refresh(BotContext c)
     {
-        _swarms.Clear(); _forges.Clear(); _buildings.Clear(); _fleet.Clear(); _enemyFleet.Clear(); _enemyForges.Clear();
+        _swarms.Clear(); _forges.Clear(); _buildings.Clear(); _fleet.Clear(); _raiders.Clear(); _enemyFleet.Clear(); _enemySwarms.Clear(); _enemyForges.Clear();
         _enemyBuildings.Clear(); _nodes.Clear(); _gatherers.Clear();
         CompleteSegments = 0;
         foreach (var e in c.Sim.Entities)
@@ -94,7 +97,8 @@ internal sealed partial class SolarModule
                 _swarms.Add(e);
                 if (e.Order is OrderKind.Gather or OrderKind.ReturnCargo) _gatherers[e.GatherTargetId] = _gatherers.GetValueOrDefault(e.GatherTargetId) + 1;
             }
-            else if (FleetMath.IsWarship(def)) (mine ? _fleet : _enemyFleet).Add(e);
+            else if (!mine && def.CanGather) _enemySwarms.Add(e);
+            else if (FleetMath.IsWarship(def)) (mine ? def.Key == GameContent.SolarSailKey ? _raiders : _fleet : _enemyFleet).Add(e);
         }
     }
 
@@ -120,21 +124,40 @@ internal sealed partial class SolarModule
 
     // Ways back (design-age3-stellaire.md, section 2.2) ----------------------------------------------------
 
-    /// <summary>The system is lost while the orbit holds: a Swarm seed from a Dock, saved for before any ship.</summary>
+    /// <summary>
+    /// The Swarm seed the bot saves for, or null: the system is lost, the orbit holds and the seed may be trained. Its
+    /// price is set aside by <see cref="SaveForSeed"/> before the Earth and the orbit spend, which share its stocks.
+    /// </summary>
+    private static UnitDef? WantedSeed(BotContext c)
+    {
+        int solar = c.Sim.TheatreIndex(GameContent.SolarTheatre), orbit = c.Sim.TheatreIndex(GameContent.OrbitTheatre);
+        if (solar < 0 || orbit < 0 || !c.Me.PetalDone || c.Me.InTheatre(solar) || !c.Me.InTheatre(orbit)) return null;
+        var seed = Returns.Unit(c, Delivery.SwarmSeed);
+        return seed == null || c.Sim.DeliveryBlocker(c.Player, seed) != null ? null : seed;
+    }
+
+    /// <summary>
+    /// Called right after the Earth's construction (which sets the reserve anew): the systems, the economy and the orbit
+    /// that think next leave the Swarm seed's price alone, so that tight stocks still pay it.
+    /// </summary>
+    public static void SaveForSeed(BotContext c)
+    {
+        if (WantedSeed(c) is { } seed) c.Reserve(c.Price(seed));
+    }
+
+    /// <summary>The system is lost while the orbit holds: a Swarm seed from an idle Dock, with the stock kept aside since <see cref="SaveForSeed"/>.</summary>
     private void ReturnToSystem(BotContext c)
     {
-        var seed = Returns.Unit(c, Delivery.SwarmSeed);
+        if (WantedSeed(c) is not { } seed || !c.Me.CanAfford(c.Price(seed))) return;
         int orbit = c.Sim.TheatreIndex(GameContent.OrbitTheatre);
-        if (seed == null || orbit < 0 || c.Sim.DeliveryBlocker(c.Player, seed) != null) return;
         string dock = c.Sim.Theatres[orbit].Def.AnchorBuilding;
         foreach (var e in c.Sim.Entities)
         {
             if (!e.Alive || e.Owner != c.Player || e.Theatre != orbit || e.Kind != EntityKind.Building || !e.IsComplete) continue;
-            if (c.Sim.BuildingDef(e).Key != dock) continue;
-            if (e.ProductionQueue.Count == 0) { Returns.TrainOrSave(c, e, seed); return; }
+            if (c.Sim.BuildingDef(e).Key != dock || e.ProductionQueue.Count > 0) continue;
+            c.Issue(Command.Train(c.Player, e.Id, seed.Index));
+            return;
         }
-        // Every Dock busy: keep the price aside until one is free.
-        c.Reserve(c.Price(seed));
     }
 
     /// <summary>The orbit is lost while the system holds: a Return shuttle from a Forge, paid in Flux only.</summary>

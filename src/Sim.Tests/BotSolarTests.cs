@@ -67,7 +67,10 @@ public class BotSolarTests(ITestOutputHelper output)
         if (c.Type == CommandType.Build)
             Assert.Equal(sim.Theatres[map].Def.Key, sim.Content.Buildings[c.DefIndex].Theatre);
         if (c.Type == CommandType.Train)
+        {
             Assert.Equal(EntityKind.Building, sim.Get(c.Units[0])!.Kind);
+            Assert.Contains(sim.Content.Units[c.DefIndex].Key, sim.BuildingDef(sim.Get(c.Units[0])!).Trains);
+        }
     }
 
     [Theory]
@@ -103,7 +106,10 @@ public class BotSolarTests(ITestOutputHelper output)
         Assert.True(sim.Players[0].InTheatre(orbit), $"{level}: back on the orbit within 3 minutes");
     }
 
-    /// <summary>Every Forge felled: the bot saves for a Swarm seed at its Dock (a Datacité of the Earth makes the Compute) and lands again.</summary>
+    /// <summary>
+    /// Every Forge felled, with just the Swarm seed's price in stock: the bot keeps it away from the Earth and the orbit
+    /// (which spend the same stocks and think first), trains the seed at its Dock and lands again.
+    /// </summary>
     [Fact]
     public void A_bot_that_lost_the_system_comes_back_by_a_swarm_seed()
     {
@@ -112,7 +118,9 @@ public class BotSolarTests(ITestOutputHelper output)
         sim.Step([]);
         Assert.False(sim.Players[0].InTheatre(Solar(sim)));
         var me = sim.Players[0];
-        me.AdvancedMaterials = Fix.FromInt(800); me.OrbitalMass = Fix.FromInt(800); me.Compute = Fix.FromInt(200);
+        var price = sim.UnitCost(0, sim.Content.Units[GameContent.SwarmSeedKey]);
+        me.AdvancedMaterials = Fix.FromInt(price.AdvancedMaterials + 10); me.OrbitalMass = Fix.FromInt(price.OrbitalMass + 10);
+        me.Compute = Fix.FromInt(price.Compute + 10);
 
         var seed = sim.Content.Units.IndexOf(GameContent.SwarmSeedKey);
         bool trained = false;
@@ -150,5 +158,40 @@ public class BotSolarTests(ITestOutputHelper output)
         });
         output.WriteLine($"Great Beam laid at {laidAt / Simulation.TicksPerSecond} s, Segments {Segments(sim, 0, true)}");
         Assert.True(laidAt >= 0, "the bot lays the Great Beam once 20 Segments stand");
+    }
+
+    /// <summary>System lost and no Compute in stock: the bot asks its Earth for a Datacité, which makes the Compute of the Swarm seed.</summary>
+    [Fact]
+    public void A_bot_that_lost_the_system_without_compute_wants_a_datacity()
+    {
+        var sim = SystemStart();
+        Assert.Null(Bots.Skirmish.SolarModule.EarthWish(sim, 0));
+        foreach (var e in sim.Entities.Where(e => e.Alive && e.Owner == 0 && e.Theatre == Solar(sim) && e.Kind == EntityKind.Building)) e.Hp = 0;
+        sim.Step([]);
+        sim.Players[0].Compute = Fix.Zero;
+        Assert.Equal(GameContent.DatacityKey, Bots.Skirmish.SolarModule.EarthWish(sim, 0));
+        sim.Players[0].Compute = Fix.FromInt(1000);
+        Assert.Null(Bots.Skirmish.SolarModule.EarthWish(sim, 0));
+    }
+
+    /// <summary>
+    /// The fleet of lot 6b through the extension point: with stocks given, the bot raises a Chantier stellaire, trains
+    /// ships of the line and Voiles for raids, and a Lance-faisceau by the ring.
+    /// </summary>
+    [Fact]
+    public void A_bot_raises_a_yard_and_fields_a_fleet_with_raiders()
+    {
+        var sim = SystemStart();
+        var me = sim.Players[0];
+        me.AdvancedMaterials = Fix.FromInt(20000); me.Flux = Fix.FromInt(20000); me.Compute = Fix.FromInt(5000); me.Helium3 = Fix.FromInt(5000);
+        Play(sim, [BotFactory.CreateBot(BotLevel.Hard, 0), null], 8 * 60);
+        int Count(string key) => sim.Entities.Count(e => e.Alive && e.Owner == 0 && e.Theatre == Solar(sim)
+            && (e.Kind == EntityKind.Building ? sim.BuildingDef(e).Key : sim.UnitDef(e).Key) == key);
+        string[] line = [GameContent.CorvetteKey, GameContent.DroneSwarmKey, GameContent.StellarFrigateKey];
+        output.WriteLine($"yards {Count(GameContent.StellarYardKey)}, line {line.Sum(Count)}, sails {Count(GameContent.SolarSailKey)}, lances {Count(GameContent.BeamLanceKey)}");
+        Assert.True(Count(GameContent.StellarYardKey) >= 1, "a Chantier stellaire");
+        Assert.True(line.Sum(Count) >= 3, "ships of the line");
+        Assert.True(Count(GameContent.SolarSailKey) >= 1, "Voiles for raids");
+        Assert.True(Count(GameContent.BeamLanceKey) >= 1, "a Lance-faisceau");
     }
 }

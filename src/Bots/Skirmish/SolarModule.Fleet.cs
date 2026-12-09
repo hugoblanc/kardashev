@@ -9,11 +9,10 @@ using Kardashev.Sim.World;
 namespace Kardashev.Bots.Skirmish;
 
 /// <summary>
-/// The system's fleet: which ships to build, when to guard the ring, when to strike an enemy Forge. It names no ship:
-/// it builds the warships that its own buildings of the system train, and raises the first building of the system that
-/// trains one when it has none. Today that is the Forge and the two test ships of lot 3; once lot 6b lands, its
-/// Chantier stellaire and its triangle (Corvette, Nuée, Frégate, Voile, Remorqueur) come in the same way, and
-/// <see cref="Roles"/> is where their particular uses (Voiles raiding Segments, Remorqueurs on Forges) plug in.
+/// The system's fleet: which ships to build, when to guard the ring, when to strike an enemy Forge. The line names no
+/// ship: it builds the warships that its own buildings of the system train (the Chantier stellaire's Corvettes, Nuées and
+/// Frégates of lot 6b), against what the enemy fields, and raises the first building of the content that trains one
+/// when it has none. The ships with a role of their own (<see cref="Roles"/>: Voiles, Remorqueurs) are in SolarModule.Roles.cs.
 /// </summary>
 internal sealed partial class SolarModule
 {
@@ -21,12 +20,6 @@ internal sealed partial class SolarModule
     private readonly List<Entity> _local = new();
     private readonly List<UnitDef> _ships = new();
     private bool _attacking;
-
-    /// <summary>
-    /// Ship keys with a role beyond the line of battle, empty until lot 6b: each entry would name a ship and the module
-    /// that steers it (a raid on Segments, a siege of Forges). Kept here so the fleet's extension point is one place.
-    /// </summary>
-    private static readonly string[] Roles = [];
 
     /// <summary>The warships the bot can train now in the system, in content order: what its complete buildings there train.</summary>
     private List<UnitDef> Ships(BotContext c)
@@ -79,9 +72,8 @@ internal sealed partial class SolarModule
         if (CompleteSegments < EconomyFirst && _threats.Count == 0 && !pursuit) return;
         int fleetPop = 0;
         foreach (var u in _fleet) fleetPop += c.Sim.UnitDef(u).Pop;
-        if (!pursuit && fleetPop >= p.FleetPop) return;
+        bool full = !pursuit && fleetPop >= p.FleetPop;
         var ships = Ships(c).ToArray();
-        if (ships.Length == 0) return;
         var wanted = WantedShares(c, ships);
         var have = new double[ships.Length];
         double total = 1;
@@ -95,6 +87,14 @@ internal sealed partial class SolarModule
         foreach (var b in _buildings)
         {
             if (!b.IsComplete || b.ProductionQueue.Count > 0) continue;
+            var role = RolePick(c, p, b);
+            if (role != null && (!full || role.Key == GameContent.SolarSailKey) && Affordable(c, c.Price(role)) && PopFree(c) >= role.Pop)
+            {
+                c.Issue(Command.Train(c.Player, b.Id, role.Index));
+                c.Reserve(c.Price(role));
+                continue;
+            }
+            if (full) continue;
             UnitDef? pick = null;
             double gap = double.MinValue;
             for (int k = 0; k < ships.Length; k++)
@@ -152,7 +152,9 @@ internal sealed partial class SolarModule
     /// </summary>
     private void Steer(BotContext c, SolarProfile p, bool pursuit)
     {
-        if (_fleet.Count == 0 || Home() is not { } home) { _attacking = false; return; }
+        if (Home() is not { } home) { _attacking = false; return; }
+        Raid(c, home.Position);
+        if (_fleet.Count == 0) { _attacking = false; return; }
         var sun = FixVec2.TileCenter(SolarMapGenerator.Centre, SolarMapGenerator.Centre);
         if (_threats.Count > 0 && !(_attacking && pursuit))
         {

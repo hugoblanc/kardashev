@@ -112,15 +112,13 @@ internal sealed partial class OrbitModule
 
     /// <summary>
     /// An enemy holds the orbit but has no standing Centre de gouvernement on the Earth (lost, or only a capsule's
-    /// site) nor a Forge in the solar system: the match ends only if its Dock falls. One that still holds the system is
-    /// not cornered here; SolarModule hunts it there once the orbit is cleared.
+    /// site): the match ends only if its Dock falls. One that also holds the solar system is hunted here all the same:
+    /// with its Dock down it is left with the system, where SolarModule hunts it in turn (lot 7b).
     /// </summary>
     private bool EnemyOnlyInOrbit(BotContext c)
     {
-        int solar = c.Sim.TheatreIndex(GameContent.SolarTheatre);
         foreach (var d in _enemyDocks)
         {
-            if (solar >= 0 && c.Sim.Players[d.Owner].InTheatre(solar)) continue;
             bool earth = false;
             foreach (var b in c.EnemyBuildings)
                 if (b.Owner == d.Owner && b.IsComplete && c.Sim.BuildingDef(b).IsHeadquarters) { earth = true; break; }
