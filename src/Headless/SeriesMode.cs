@@ -208,7 +208,8 @@ internal static class SeriesMode
 
     /// <summary>
     /// How fast each level climbs the ages (Hugo's 2026-12-09 match: the Easy bot never reached space), and the Credits
-    /// it leaves unused on the way: joueurs qui l'atteignent / heure moyenne de chaque jalon.
+    /// it leaves unused on the way: players who reach each milestone, and its average time. A milestone already reached
+    /// by the --scenario start (a Petal or a project done) is not counted.
     /// </summary>
     public static void PrintAges(IEnumerable<string> levels, List<MatchResult> results)
     {

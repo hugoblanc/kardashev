@@ -13,7 +13,7 @@ public sealed record DifficultyProfile
     public required BotDifficulty Level { get; init; }
     /// <summary>Ticks between two decisions (20 ticks = 1 s): the economy's pace.</summary>
     public required int ThinkInterval { get; init; }
-    /// <summary>Ticks between two looks at the Earth army's fights, a multiple of <see cref="ThinkInterval"/> (0 = every decision): the reaction time.</summary>
+    /// <summary>Ticks between two looks at the Earth army's fights, at the first decision past it (0 = every decision): the reaction time.</summary>
     public int TacticsInterval { get; init; }
     /// <summary>Buildings rising at once on the Earth (one more once committed to the Planetary project).</summary>
     public required int ConstructionSites { get; init; }
@@ -66,9 +66,9 @@ public sealed record DifficultyProfile
     public required int SystemsReviewSeconds { get; init; }
     /// <summary>A technology is bought when it pays back its cost within this many minutes.</summary>
     public required double ResearchHorizonMinutes { get; init; }
-    /// <summary>Minute from which the bot builds its spaceport, researches the required technology and launches satellites.</summary>
+    /// <summary>Minute from which the bot builds its spaceport, researches the required technology and launches satellites (see <see cref="PlanetaryVictoryDelayMinutes"/>).</summary>
     public required int PlanetaryPrepMinute { get; init; }
-    /// <summary>Minute from which the bot may commit to the Planetary victory (-1 = never).</summary>
+    /// <summary>Minute from which the bot may commit to the Planetary victory (-1 = never; see <see cref="PlanetaryVictoryDelayMinutes"/>).</summary>
     public required int PlanetaryCommitMinute { get; init; }
     /// <summary>
     /// Minutes added to the two above when the Planetary project wins the match (a match whose last age is 1): there it is

@@ -76,20 +76,17 @@ public class SkirmishBotTests(ITestOutputHelper output)
 
     /// <summary>
     /// Hugo's 2026-12-09 match: an Easy bot that mined far forests without a Mine and never reached space felt like
-    /// playing alone. Easy is easy through its army only: it mines by Mines, fills its workers and opens the orbit.
+    /// playing alone. Easy is easy through its army only: it mines by Mines and opens the orbit.
     /// </summary>
     [Fact]
     public void Easy_builds_mines_and_opens_the_orbit()
     {
         var sim = Simulation.Create(new MatchSetup { Seed = 1, MaxAge = 2 });
         var bots = new[] { new SkirmishBot(0, BotDifficulty.Easy, 1), new SkirmishBot(1, BotDifficulty.Easy, 1) };
-        var events = new List<SimEvent>();
-        Run(sim, 27, events, bots);
+        Run(sim, 27, null, bots);
         int mine = sim.Content.Buildings.IndexOf("mine");
         foreach (var p in sim.Players)
         {
-            var opened = events.FirstOrDefault(e => e.Type == SimEventType.PlanetaryProjectCompleted && e.B == p.Index);
-            output.WriteLine($"p{p.Index}: orbit at {(opened.Type == SimEventType.PlanetaryProjectCompleted ? opened.Tick / Simulation.TicksPerSecond : -1)} s");
             Assert.Contains(sim.Entities, e => e.Owner == p.Index && e.Kind == EntityKind.Building && e.DefIndex == mine);
             Assert.True(p.PlanetaryDone, $"p{p.Index} opened the orbit within 27 minutes");
         }

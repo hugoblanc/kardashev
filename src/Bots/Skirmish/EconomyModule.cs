@@ -155,7 +155,8 @@ internal sealed class EconomyModule
 
     /// <summary>
     /// Food the army still to train would eat at most (all infantry, up to the level's cap): with a small army (Easy), any
-    /// Food beyond it lies unused, and the gatherers do better on Materials.
+    /// Food beyond it lies unused, and the gatherers do better on Materials. Normal and Hard have no army cap (1000):
+    /// this never holds for them.
     /// </summary>
     private static int FoodForArmy(BotContext c)
     {
