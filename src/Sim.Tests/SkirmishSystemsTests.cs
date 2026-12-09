@@ -35,7 +35,9 @@ public class SkirmishSystemsTests(ITestOutputHelper output)
         output.WriteLine($"{sim.Victory} by team {sim.WinningTeam} at {sim.Tick / Simulation.TicksPerSecond / 60} min, projects at {string.Join(", ", projects.ConvertAll(p => p.Tick / Simulation.TicksPerSecond))} s");
         Assert.True(sim.IsOver, "two Easy bots must finish their match");
         Assert.NotEmpty(projects);
-        Assert.True(projects[0].Tick >= 24 * 60 * Simulation.TicksPerSecond, "Easy commits to the project at minute 24 at the earliest");
+        var easy = DifficultyProfile.For(BotDifficulty.Easy);
+        int commit = easy.PlanetaryCommitMinute + easy.PlanetaryVictoryDelayMinutes;
+        Assert.True(projects[0].Tick >= commit * 60 * Simulation.TicksPerSecond, $"in an age 1 match, Easy commits to the project at minute {commit} at the earliest");
     }
 
     [Fact]

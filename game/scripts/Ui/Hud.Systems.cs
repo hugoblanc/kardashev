@@ -164,6 +164,7 @@ public sealed partial class Hud
     {
         _guideStep = ProgressionGuide.Next(_sim, _player, _input.Theatre);
         _guide.Visible = _guideStep != null && !GuideCovered && !_sim.IsOver;
+        FollowGuideToPage(_guideStep);
         if (_guideStep is not { } s) return;
         _guideHeader.Text = s.Total > 0 ? $"PROCHAINE ÉTAPE   ·   Projet planétaire {s.Done}/{s.Total}" : $"PROCHAINE ÉTAPE   ·   {MapName(s.Map >= 0 ? s.Map : _input.Theatre)}";
         _guideText.Text = s.Text;
@@ -211,6 +212,7 @@ public sealed partial class Hud
                 var def = _sim.Content.Buildings[s.Key];
                 // The Petal and the Grand Faisceau have one slot: every idle builder of the map goes, with no footprint to aim.
                 bool petal = def.Key == GameContent.PetalKey, beam = def.Key == GameContent.GreatBeamKey;
+                if (IsEarthAge2(def.Key)) _age2Page = true;
                 _input.Select((petal || beam) && workers.Count > 0 ? workers.Select(w => w.Id).ToArray() : new[] { worker.Id });
                 _input.CenterOnSelection();
                 if (petal) _input.BuildPetal(def.Index);
@@ -301,7 +303,7 @@ public sealed partial class Hud
     {
         var me = _sim.Players[_player];
         int researched = Enumerable.Range(0, _sim.Content.Techs.Count).Count(me.HasTech);
-        return $"|t{researched}l{me.Launches}g{me.GeniusHosted}p{(int)me.PlanetaryPath}{(int)_sim.PlanetaryPathFor(_player)}";
+        return $"|t{researched}l{me.Launches}g{me.GeniusHosted}p{(int)me.PlanetaryPath}{(int)_sim.PlanetaryPathFor(_player)}a{me.Age}{(_age2Page ? "II" : "I")}";
     }
 
     // Research and launch buttons ---------------------------------------------------------------------
@@ -324,7 +326,8 @@ public sealed partial class Hud
             {
                 Blocker = () => ResearchBlocker(buildings, tech),
                 TooltipSource = () => ResearchTooltip(buildings, tech, slot),
-                Badge = tech.IsLaunch ? () => SystemsInfo.LaunchCounter(_sim, me) : null,
+                Badge = tech.IsLaunch ? () => SystemsInfo.LaunchBadge(_sim, _player) : null,
+                Price = () => _sim.TechCost(_player, tech), Payer = me,
             };
         }
         if (bdef.Key == _sim.Content.Rules.SpaceportKey) grid[CommandGrid.PlanetarySlot] = PlanetaryButton(buildings);
@@ -367,10 +370,7 @@ public sealed partial class Hud
         if (!tech.IsLaunch) sb.Append(SystemsInfo.TagText(tech.Tag)).Append(" : ");
         sb.Append(tech.Description).Append('\n');
         sb.Append("Coût : ").Append(Texts.CostText(_sim.TechCost(_player, tech))).Append("   Durée : ").Append(SystemsInfo.Seconds(tech.ResearchTicks)).Append('\n');
-        if (tech.IsLaunch)
-            sb.Append($"Satellites en orbite : {SystemsInfo.LaunchCounter(_sim, _sim.Players[_player])} requis pour le Projet planétaire.\n");
-        if (tech.IsLaunch && SystemsInfo.ProjectOpensOrbit(_sim))
-            sb.Append("Si vous tenez l'orbite, chaque lancement y pose une Constellation près de votre Dock.\n");
+        if (tech.IsLaunch) sb.Append(SystemsInfo.NextLaunchText(_sim, _player)).Append('\n');
         if (tech.Key == rules.RequiredTech) sb.Append("Requise pour le Projet planétaire.\n");
         if (SystemsInfo.Researching(_sim, _player, tech.Index) is { } r) sb.Append($"En cours : {(int)(r.Progress * 100)} %\n");
         var blocker = ResearchBlocker(buildings, tech);
@@ -386,6 +386,7 @@ public sealed partial class Hud
         {
             Blocker = () => spaceports.Any(b => b.IsComplete) ? PlanetaryButtonBlocker() : "Centre spatial en construction",
             TooltipSource = () => PlanetaryTooltip(slot),
+            Price = () => _sim.PlanetaryCost(_player, _sim.PlanetaryPathFor(_player)), Payer = _sim.Players[_player],
         };
     }
 

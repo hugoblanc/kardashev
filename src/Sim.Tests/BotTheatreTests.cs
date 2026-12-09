@@ -71,7 +71,8 @@ public class BotTheatreTests(ITestOutputHelper output)
         var bots = new[] { BotFactory.CreateBot(level, 0), BotFactory.CreateBot(level, 1) };
         int orders = 0, interacts = 0, attackOrders = 0;
         var commands = new List<Command>();
-        while (!sim.IsOver && sim.Tick < 14 * 60 * Simulation.TicksPerSecond)
+        // Past the first attack of every level (Easy: minute 14).
+        while (!sim.IsOver && sim.Tick < 16 * 60 * Simulation.TicksPerSecond)
         {
             commands.Clear();
             foreach (var bot in bots) commands.AddRange(bot.Think(sim));

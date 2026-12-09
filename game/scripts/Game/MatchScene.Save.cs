@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Godot;
 using Kardashev.Bots;
 using Kardashev.Net.Replays;
 using Kardashev.Sim.Content;
@@ -39,6 +40,32 @@ public sealed partial class MatchScene
     }
 
     public void RequestLoad() => LoadRequested?.Invoke();
+
+    private readonly DateTime _startedAt = DateTime.Now;
+    private int _archivedTick = -1;
+    /// <summary>The replay written last by <see cref="ArchiveReplay"/>, for the self-test.</summary>
+    public string? ArchivedReplay { get; private set; }
+
+    /// <summary>
+    /// The whole solo match into user://replays (<see cref="MatchArchive"/>): at its end, and when the player leaves it.
+    /// A network match is the host's to save; a map sandbox is not a match.
+    /// </summary>
+    public void ArchiveReplay()
+    {
+        if (_sim == null || Driver == null || !Driver.IsSolo || TheatreSandbox || _sim.Tick == 0 || _sim.Tick == _archivedTick) return;
+        try
+        {
+            ArchivedReplay = MatchArchive.Write(CreateSave(), _startedAt) ?? ArchivedReplay;
+            _archivedTick = _sim.Tick;
+            if (ArchivedReplay != null) GD.Print($"replay : {ArchivedReplay} (tick {_sim.Tick}, empreinte {_sim.ComputeHash():x16})");
+        }
+        catch (Exception ex) // also runs on leaving the match: a failed replay must never break the way out
+        {
+            GD.PushWarning($"replay non enregistré : {ex.Message}");
+        }
+    }
+
+    public override void _ExitTree() => ArchiveReplay();
 
     /// <summary>The match as it stands, with what the client needs to rebuild it.</summary>
     public SaveGame CreateSave() => new()

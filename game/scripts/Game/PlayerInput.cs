@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Kardashev.Client.Match;
 using Kardashev.Client.Render;
+using Kardashev.Client.Ui;
 using Kardashev.Sim;
 using Kardashev.Sim.Commands;
 using Kardashev.Sim.Entities;
@@ -156,7 +157,7 @@ public sealed partial class PlayerInput : Node
     {
         if (_sim.PetalSite(_player) is not { } site) return;
         if (_sim.PetalBlocker(_player) is { } reason) { Message?.Invoke(reason); return; }
-        if (!_sim.Players[_player].CanAfford(_sim.BuildingCost(_player, _sim.Content.Buildings[buildingDef]))) { Message?.Invoke("Ressources insuffisantes"); return; }
+        if (SystemsInfo.Unaffordable(_sim.Players[_player], _sim.BuildingCost(_player, _sim.Content.Buildings[buildingDef])) is { } poor) { Message?.Invoke(poor); return; }
         var builders = BuilderIds();
         if (builders.Length == 0) return;
         _driver.Submit(Command.Build(_player, builders, buildingDef, site.TileX, site.TileY));
@@ -169,7 +170,7 @@ public sealed partial class PlayerInput : Node
     {
         if (_sim.GreatBeamSite(_player) is not { } site) return;
         if (_sim.GreatBeamBlocker(_player) is { } reason) { Message?.Invoke(reason); return; }
-        if (!_sim.Players[_player].CanAfford(_sim.BuildingCost(_player, _sim.Content.Buildings[buildingDef]))) { Message?.Invoke("Ressources insuffisantes"); return; }
+        if (SystemsInfo.Unaffordable(_sim.Players[_player], _sim.BuildingCost(_player, _sim.Content.Buildings[buildingDef])) is { } poor) { Message?.Invoke(poor); return; }
         var builders = _sim.Theatres[Theatre].Def.Key == Kardashev.Sim.Content.GameContent.SolarTheatre ? BuilderIds() : [];
         if (builders.Length == 0) { Message?.Invoke("Sélectionnez des Essaims de construction dans le système solaire"); return; }
         _driver.Submit(Command.Build(_player, builders, buildingDef, site.TileX, site.TileY));
@@ -522,7 +523,7 @@ public sealed partial class PlayerInput : Node
         if (_camera.GroundPoint(MousePos) is not { } g) return;
         var (tx, ty) = FootprintAt(g, def.Size);
         if (!CanPlaceHere(tx, ty, def.Size)) { Message?.Invoke("Emplacement impossible"); return; }
-        if (!_sim.Players[_player].CanAfford(_sim.BuildingCost(_player, def))) { Message?.Invoke("Ressources insuffisantes"); return; }
+        if (SystemsInfo.Unaffordable(_sim.Players[_player], _sim.BuildingCost(_player, def)) is { } poor) { Message?.Invoke(poor); return; }
         var workers = BuilderIds();
         if (workers.Length == 0) { CancelMode(); return; }
         var cmd = Command.Build(_player, workers, BuildDef, tx, ty);

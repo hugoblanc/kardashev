@@ -78,6 +78,9 @@ public sealed partial class Main : Node
             Settings.GameSettings.ApplyDisplay(GetWindow());
         }
         Audio.AudioSettings.Persist = !IsTestRun;
+        // Automated runs and games launched by agents (tools/lock.sh) leave no replay among the player's matches; the
+        // self-test points the archive elsewhere to check it.
+        if (IsAutomated || OS.GetEnvironment("KARDASHEV_NO_REPLAY") == "1") Game.MatchArchive.Folder = null;
         AddChild(new Audio.AudioManager { Name = "Audio" });
         if (IsAutomated && !BackgroundRun.Disabled) BackgroundRun.Apply(GetWindow());
         _screenshot = _args.GetValueOrDefault("screenshot");

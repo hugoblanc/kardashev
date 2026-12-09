@@ -145,4 +145,32 @@ public class OrbitFleetTests
         sim.Run(1);
         Assert.Equal(seen.Take(2), sim.ConstellationSectors(0));
     }
+
+    [Fact]
+    public void The_next_launch_counts_for_the_project_then_reveals_a_sector_until_the_whole_earth_is_shown()
+    {
+        var sim = Simulation.CreateSandbox(2, 64);
+        Assert.Equal(new NextLaunch(LaunchOutcome.TowardProject, 0, 3), sim.NextLaunchOutcome(0));
+        sim.Players[0].Launches = 3;
+        Assert.Equal(new NextLaunch(LaunchOutcome.ProjectLaunchesDone, 3, 3), sim.NextLaunchOutcome(0));
+
+        int orbit = sim.SandboxAddOrbit(cargos: 0);
+        Assert.Equal(new NextLaunch(LaunchOutcome.RevealsSector, 0, 6), sim.NextLaunchOutcome(0));
+        var dock = sim.Entities.Single(e => e.Owner == 0 && e.Kind == EntityKind.Building && e.Theatre == orbit);
+        var constellations = Enumerable.Range(0, 6).Select(i => sim.SandboxSpawnUnit(GameContent.ConstellationKey, 0, new FixVec2(dock.Position.X + Fix.FromInt(4 + i), dock.Position.Y), orbit)).ToList();
+        sim.Run(1);
+        Assert.Equal(new NextLaunch(LaunchOutcome.EarthAllShown, 6, 6), sim.NextLaunchOutcome(0));
+        Assert.Equal(new NextLaunch(LaunchOutcome.RevealsSector, 0, 6), sim.NextLaunchOutcome(1));
+
+        // One shot down: the next launch shows its sector again.
+        constellations[0].Hp = 0;
+        sim.Run(1);
+        Assert.Equal(new NextLaunch(LaunchOutcome.RevealsSector, 5, 6), sim.NextLaunchOutcome(0));
+
+        // Without a Dock, the orbit opened by the project is lost: the satellite has nowhere to go.
+        sim.Players[0].PlanetaryDone = true;
+        dock.Hp = 0;
+        sim.Run(1);
+        Assert.Equal(LaunchOutcome.NoDock, sim.NextLaunchOutcome(0).Outcome);
+    }
 }

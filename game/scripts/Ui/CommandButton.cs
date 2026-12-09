@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using Godot;
+using Kardashev.Sim.Content;
+using Kardashev.Sim.Entities;
 
 namespace Kardashev.Client.Ui;
 
@@ -21,6 +24,14 @@ public sealed partial class CommandButton : Button
     /// <summary>An acquired upgrade: the button stays on the grid, ticked in green, and can no longer be used.</summary>
     public Func<bool>? Done { get; set; }
     public bool IsDone { get; private set; }
+    /// <summary>What the button buys, read live: each amount <see cref="Payer"/> lacks turns red, on the button and in the tooltip.</summary>
+    public Func<Cost>? Price { get; set; }
+    public PlayerState? Payer { get; set; }
+    /// <summary>Red of an amount the player cannot pay, apart from the orange of the Materials.</summary>
+    public static readonly Color Lacking = new(1f, 0.27f, 0.25f);
+    private string? _costShown;
+    private Cost _priceShown;
+    private int _lackingShown;
     private Control? _doneMark;
     /// <summary>Times the button was used, by click or key (self-test).</summary>
     public int Uses { get; private set; }
@@ -157,7 +168,54 @@ public sealed partial class CommandButton : Button
         Modulate = reason != null ? new Color(1, 1, 1, 0.55f) : Colors.White;
         UpdateBadge();
         UpdateDoneMark();
+        UpdateCost();
     }
+
+    private void UpdateCost()
+    {
+        if (Price == null || Payer == null) return;
+        // Runs every frame for each button: the text is rebuilt only when the price or the lacking amounts change.
+        var price = Price();
+        int lacking = 0;
+        if (!IsDone)
+            foreach (var k in Cost.Kinds)
+                if (price[k] > 0 && Payer.Get(k).ToIntFloor() < price[k]) lacking |= 1 << (int)k;
+        if (_costShown != null && price.Equals(_priceShown) && lacking == _lackingShown) return;
+        _priceShown = price;
+        _lackingShown = lacking;
+        _costShown = FitCost(CostLine(price, IsDone ? null : Payer));
+        _cost.Text = $"[center]{_costShown}[/center]";
+    }
+
+    /// <summary>
+    /// The cost line in BBCode: each amount in the colour of its resource in the top bar, or in red when
+    /// <paramref name="payer"/> has less of it.
+    /// </summary>
+    public static string CostLine(Cost c, PlayerState? payer)
+    {
+        var parts = new List<string>();
+        foreach (var k in Cost.Kinds)
+        {
+            if (c[k] <= 0) continue;
+            var colour = payer != null && payer.Get(k).ToIntFloor() < c[k] ? Lacking : StockStyle.Color(k);
+            parts.Add($"[color=#{colour.ToHtml(false)}]{c[k]}[/color]");
+        }
+        return string.Join(" ", parts);
+    }
+
+    /// <summary>The amounts drawn in red on the button right now, by resource (self-test).</summary>
+    public List<ResourceKind> LackingKinds()
+    {
+        var kinds = new List<ResourceKind>();
+        if (Price == null || Payer == null || IsDone) return kinds;
+        var c = Price();
+        foreach (var k in Cost.Kinds)
+            if (c[k] > 0 && Payer.Get(k).ToIntFloor() < c[k]) kinds.Add(k);
+        return kinds;
+    }
+
+    /// <summary>The cost line as drawn, in BBCode (self-test).</summary>
+    public string CostBbcode => _cost.Text;
 
     private void UpdateDoneMark()
     {
@@ -183,7 +241,57 @@ public sealed partial class CommandButton : Button
         _doneMark.Visible = true;
     }
 
-    public override string _GetTooltip(Vector2 atPosition) => TooltipSource?.Invoke() ?? TooltipText;
+    public override string _GetTooltip(Vector2 atPosition)
+    {
+        string text = TooltipSource?.Invoke() ?? TooltipText;
+        // What is missing, said once: a research tooltip already ends on it.
+        if (Price == null || Payer == null || IsDone || SystemsInfo.Missing(Payer, Price()) is not { Length: > 0 } missing || text.Contains(missing)) return text;
+        return text.TrimEnd() + "\n" + Texts.Capitalized(missing);
+    }
+
+    /// <summary>
+    /// A purchase the player cannot pay gets a rich tooltip, the amounts it lacks and the "il manque" sentence in red.
+    /// Any other tooltip stays Godot's plain one.
+    /// </summary>
+    public override GodotObject? _MakeCustomTooltip(string forText)
+    {
+        if (Price == null || Payer == null || IsDone) return null;
+        var cost = Price();
+        if (Payer.CanAfford(cost)) return null;
+        var label = new RichTextLabel
+        {
+            BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.Off,
+            Text = TooltipBbcode(forText, cost, Payer), MouseFilter = MouseFilterEnum.Ignore,
+        };
+        label.AddThemeFontSizeOverride("normal_font_size", 14);
+        label.AddThemeColorOverride("default_color", UiTheme.Text);
+        return label;
+    }
+
+    /// <summary>The plain tooltip in BBCode, the lacking amounts of its cost line and the missing sentence in red.</summary>
+    public static string TooltipBbcode(string text, Cost cost, PlayerState payer)
+    {
+        string red = Lacking.ToHtml(false);
+        string bb = text.Replace("[", "[lb]");
+        var parts = new List<string>();
+        foreach (var k in Cost.Kinds)
+        {
+            if (cost[k] <= 0) continue;
+            string part = $"{Texts.Count(cost[k])} {StockStyle.Lower(k)}";
+            parts.Add(payer.Get(k).ToIntFloor() < cost[k] ? $"[color=#{red}]{part}[/color]" : part);
+        }
+        string plain = Texts.CostText(cost);
+        int at = bb.IndexOf(plain, StringComparison.Ordinal);
+        if (at >= 0) bb = bb[..at] + string.Join(", ", parts) + bb[(at + plain.Length)..];
+        string missing = SystemsInfo.Missing(payer, cost);
+        if (missing.Length == 0) return bb;
+        foreach (var sentence in new[] { missing, Texts.Capitalized(missing) })
+        {
+            int m = bb.LastIndexOf(sentence, StringComparison.Ordinal);
+            if (m >= 0) return bb[..m] + $"[color=#{red}]{sentence}[/color]" + bb[(m + sentence.Length)..];
+        }
+        return bb;
+    }
 
     /// <summary>The text the tooltip shows right now (also read by the self-test).</summary>
     public string CurrentTooltip => _GetTooltip(Vector2.Zero);

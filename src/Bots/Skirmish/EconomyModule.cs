@@ -136,15 +136,34 @@ internal sealed class EconomyModule
         }
     }
 
+    /// <summary>Food kept on top of what the army still to train would eat, for the workers and the decrees.</summary>
+    private const int SpareFood = 800;
+
     /// <summary>Share of gatherers on food, from planned spending, corrected by the stockpiles.</summary>
     private static double FoodShare(BotContext c, double infantryShare)
     {
         bool trainingWorkers = c.Workers.Count < c.Profile.MaxWorkers;
+        if (!trainingWorkers && c.Me.Food > Fix.FromInt(FoodForArmy(c) + SpareFood)) return MinFoodShare;
         double share = (trainingWorkers ? 0.35 : 0.15) + 0.35 * infantryShare;
         double f = c.Me.Food.ToIntFloor(), m = c.Me.Materials.ToIntFloor();
         if (f > 2 * m + 300) share -= 0.15;
         else if (m > 2 * f + 300) share += 0.15;
-        return System.Math.Clamp(share, 0.1, 0.7);
+        return System.Math.Clamp(share, MinFoodShare, 0.7);
+    }
+
+    private const double MinFoodShare = 0.1;
+
+    /// <summary>
+    /// Food the army still to train would eat at most (all infantry, up to the level's cap): with a small army (Easy), any
+    /// Food beyond it lies unused, and the gatherers do better on Materials. Normal and Hard have no army cap (1000):
+    /// this never holds for them.
+    /// </summary>
+    private static int FoodForArmy(BotContext c)
+    {
+        int pop = 0;
+        foreach (var u in c.Army) pop += c.Sim.UnitDef(u).Pop;
+        var infantry = c.Sim.Content.Units[CombatModel.Types[0]];
+        return System.Math.Max(0, c.Profile.MaxArmyPop - pop) * infantry.Cost.Food / infantry.Pop;
     }
 
     private Entity? FreeFarm(BotContext c, FixVec2 from)

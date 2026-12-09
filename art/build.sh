@@ -15,5 +15,8 @@ for key in "$@"; do
     if [ ! -f "$script" ]; then echo "pas de script $script"; status=1; continue; fi
     out=$("$BLENDER" -b --factory-startup --python-exit-code 1 -P "$script" 2>&1) || { echo "$out" | tail -30; echo "ÉCHEC : $key"; status=1; continue; }
     echo "$out" | grep "^\[art\]" || true
+    # Godot reads the .glb as a raw file (GlbModel): importer="keep" puts it as is in an exported game.
+    import="$ROOT/game/assets/models/$key.glb.import"
+    [ -f "$import" ] || printf '[remap]\n\nimporter="keep"\n' >"$import"
 done
 exit $status
