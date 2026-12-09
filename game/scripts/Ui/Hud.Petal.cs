@@ -68,9 +68,9 @@ public sealed partial class Hud
                 else PetalAlert(ev, $"ALERTE : l'adversaire ({nation}) bâtit son Premier Pétale sur L1. Clic ou Origine : y aller");
                 break;
             case SimEventType.PetalCountdownStarted:
+                // Ours: the countdown banner, shown from this tick on, is the one message (no toast repeating it).
                 string duration = SystemsInfo.Duration(_sim.Content.PetalCountdownTicks);
-                if (mine) ShowMessage(PetalOpensSystem ? $"Premier Pétale achevé : tenez {duration} pour ouvrir le système solaire" : $"Premier Pétale achevé : tenez {duration} pour l'emporter", 0);
-                else PetalAlert(ev, PetalOpensSystem
+                if (!mine) PetalAlert(ev, PetalOpensSystem
                     ? $"ALERTE : le Premier Pétale de l'adversaire ({nation}) est achevé, il lui ouvre le système solaire dans {duration}. Clic ou Origine : y aller"
                     : $"ALERTE : le Premier Pétale de l'adversaire ({nation}) est achevé, il gagne dans {duration}. Clic ou Origine : y aller");
                 break;

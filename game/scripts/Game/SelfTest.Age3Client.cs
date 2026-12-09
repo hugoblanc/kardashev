@@ -12,7 +12,7 @@ namespace Kardashev.Client.Game;
 
 /// <summary>
 /// The client follows three maps (lot 5b of plan-technique-age3.md), from the real "systeme" start: the top bar of the
-/// system (Flux, the player's share of the Sun, every other stock kept), the guide's system chain from every map, an
+/// system (Flux, the player's share of the Sun, only the stocks spent there), the guide's system chain from every map, an
 /// alert from a hidden map named first, F5 then F9 on three maps, the way back to a lost system and to the orbit from
 /// the system alone, and the end screen with three maps. Captures age3-client-*.
 /// </summary>
@@ -42,14 +42,17 @@ public sealed partial class SelfTest
         LayoutCheck("âge 3, Terre");
         Save(Shot("age3-client-terre"));
 
-        // The system: its stocks first, then the Sun's share; nothing hidden, the energy box shows the Earth's grid.
+        // The system: its stocks first, then the Sun's share; only what serves there, the energy box shows the Earth's grid.
         Click(tabs.TabButton(solar).GetGlobalRect().GetCenter());
         await Until(() => views.Current == solar, 20, "onglet du système");
         await Settled();
         items = Hud.TopBarItems().ToList();
-        Check(items.Take(4).SequenceEqual(["Flux", "Mat. avancés", "Hélium-3", "Calcul"]) && items.Count == 14
-              && new[] { "Population", "Soleil capté", "Nourriture", "Matériaux", "Crédits", "Masse orbitale", "Cohésion", "Kardashev", "Énergie" }.All(items.Contains),
-              $"système : Flux, Matériaux avancés, Hélium-3 et Calcul en tête, rien de caché ({string.Join(", ", items)})");
+        Check(items.Take(4).SequenceEqual(["Flux", "Mat. avancés", "Hélium-3", "Calcul"]) && items.Count == 10
+              && new[] { "Population", "Soleil capté", "Cohésion", "Kardashev", "Énergie" }.All(items.Contains)
+              && !new[] { "Nourriture", "Matériaux", "Crédits", "Masse orbitale" }.Any(items.Contains),
+              $"système : Flux, Matériaux avancés, Hélium-3 et Calcul en tête, rien des stocks de la Terre ({string.Join(", ", items)})");
+        float barHeight = Hud.LayoutBoxes().First(b => b.Name == "barre du haut").Box.Size.Y;
+        Check(barHeight < 100, $"système : barre du haut sur trois rangées ({barHeight} px)");
         var grid = Me.EconomyIn(earth);
         Check(Hud.EnergyText == $"{grid.EnergyProduced} / {grid.EnergyConsumed} MW", $"système : la case Énergie montre le réseau de la Terre ({Hud.EnergyText})");
         await Until(() => Hud.StockTip(ResourceKind.Flux).Contains("Bilan :"), 60, "bulle du Flux : bilan en direct (lot 6a)");
@@ -176,6 +179,7 @@ public sealed partial class SelfTest
         await Frames(3);
         Check(!Me.Defeated && Hud.GuideShown is { Action: Ui.GuideAction.SelectBuilding, Key: GameContent.OrbitalDockKey } g && g.Map == orbit && g.Text.Contains("Graine d'essaim"),
               $"système perdu : le guide mène à la Graine d'essaim, au Dock ({Hud.GuideShown?.Text})");
+        Save(Shot("age3-client-systeme-perdu"));
         var dock = Own(e => e.Theatre == orbit && e.Kind == EntityKind.Building && Sim.BuildingDef(e).Key == GameContent.OrbitalDockKey).First();
         Submit(Command.Train(me, dock.Id, Sim.Content.Units[GameContent.SwarmSeedKey].Index));
         _match.Driver.Speed = 30;

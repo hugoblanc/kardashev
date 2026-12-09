@@ -33,7 +33,26 @@ public static class Texts
     public static string SeatName(Kardashev.Sim.Simulation sim, int player, int local) =>
         player == local ? Nation(sim.Players[player].Nation) : PlayerName(sim, player, -1);
 
-    public static readonly Dictionary<string, string> Blurb = new()
+    /// <summary>
+    /// The role of a unit, building or deposit in one or two sentences, or null. Figures that the balance may move (a
+    /// countdown, a share of the Sun, a price per shot, a speed bonus) are read from <paramref name="content"/>.
+    /// </summary>
+    public static string? BlurbOf(GameContent content, string key) => key switch
+    {
+        GameContent.PetalKey when content.Buildings.Contains(key) =>
+            $"Premier collecteur de Dyson, bâti sur L1. S'il tient {SystemsInfo.Duration(content.PetalCountdownTicks)} : la victoire, ou le système solaire à l'âge 3.",
+        GameContent.SwarmSegmentKey =>
+            $"Collecteur de Dyson, sur vos emplacements de l'anneau : du Flux en continu et {SystemsInfo.SunPercentPerSegment} % du Soleil capté. Fragile.",
+        GameContent.GreatBeamKey when content.Buildings.Contains(key) =>
+            $"Merveille de l'âge 3 : un laser géant pousse une sonde vers une autre étoile. Achevé, il gagne au bout de {SystemsInfo.Duration(content.GreatBeamCountdownTicks)} de décompte.",
+        GameContent.BeamLanceKey when content.Buildings.Contains(key) =>
+            $"Tourelle à très longue portée, plus que tous les vaisseaux. Chaque tir coûte {content.Buildings[key].FluxPerShot} Flux : sans Flux, elle se tait.",
+        GameContent.SolarSailKey when content.Units.Contains(key) =>
+            $"Pillard poussé par la lumière : {content.Units[key].FastNearHubPercent} % plus rapide près du Soleil, chasse les Essaims et rase les Segments fragiles. Perd contre tout vaisseau de guerre.",
+        _ => Blurb.GetValueOrDefault(key),
+    };
+
+    private static readonly Dictionary<string, string> Blurb = new()
     {
         ["hq"] = "Siège du pouvoir. Forme les ouvriers, reçoit nourriture et matériaux. Le perdre, c'est perdre la partie.",
         ["housing"] = "Loge 10 habitants de plus.",
@@ -72,21 +91,16 @@ public static class Texts
         ["return_capsule"] = "Lancée depuis le Dock : pose un chantier de Centre de gouvernement et trois ouvriers si vous avez perdu la Terre.",
         ["regolith"] = "Régolithe lunaire : l'Hélium-3 que récoltent les Cargos.",
         ["asteroid"] = "Astéroïde : matériaux avancés à récolter par les Cargos, vite épuisé.",
-        ["first_petal"] = "Premier collecteur de Dyson, bâti sur L1. S'il tient 4 minutes : la victoire, ou le système solaire à l'âge 3.",
         // Age 3: the solar system and the ways back to it.
         ["stellar_forge"] = "Ancre du système : forme les Essaims et reçoit leurs récoltes. Tant qu'elle tient, vous tenez le système.",
         ["construction_swarm"] = "Récolte la ceinture, les planètes et les géantes, bâtit les Segments et les bâtiments du système. Sans arme.",
-        ["swarm_segment"] = "Collecteur de Dyson, sur vos emplacements de l'anneau : du Flux en continu et 1 % du Soleil capté. Fragile.",
         ["swarm_seed"] = "Lancée depuis le Dock : rend une Forge stellaire, deux Essaims et un stock si vous avez perdu le système.",
         ["return_shuttle"] = "Lancée depuis la Forge stellaire : rend un Dock orbital achevé si vous avez perdu l'orbite.",
-        ["great_beam"] = "Merveille de l'âge 3 : un laser géant pousse une sonde vers une autre étoile. Achevé, il gagne au bout de son décompte.",
         // Age 3: the war in the system (lot 6b).
         ["stellar_yard"] = "Forme les vaisseaux de guerre du système : Corvettes, Nuées, Frégates, Voiles et Remorqueurs.",
-        ["beam_lance"] = "Tourelle à très longue portée, plus que tous les vaisseaux. Chaque tir coûte 1 Flux : sans Flux, elle se tait.",
         ["corvette"] = "Rapide et légère : balaie les Nuées de drones et rattrape les Remorqueurs. Laissez-en sur l'anneau contre les Voiles.",
         ["drone_swarm"] = "Des milliers de drones en une seule unité : submerge les Frégates, mais rate les Corvettes. Coûte du Calcul.",
         ["stellar_frigate"] = "Ligne de bataille au bouclier de glace : encaisse et brûle les Corvettes. Coûte de l'Hélium-3.",
-        ["solar_sail"] = "Pillard poussé par la lumière : moitié plus rapide près du Soleil, chasse les Essaims et rase les Segments fragiles. Perd contre tout vaisseau de guerre.",
         ["tug"] = "Lent, lance des astéroïdes de loin : abat les Forges et les bâtiments, sans défense contre les Corvettes.",
     };
 

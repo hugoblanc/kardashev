@@ -8,10 +8,11 @@ namespace Kardashev.Client.Ui;
 
 /// <summary>
 /// The stocks of the ages after the first, in the top bar: Compute, Advanced materials, Orbital mass and Helium-3 from
-/// age 2 on, then Flux and the player's share of the Sun once the solar system is open (age 3). Nothing is ever hidden
-/// ("regrouper sans rien cacher"): the bar only reorders, so that the stocks used on the map shown come first. On the
-/// Earth and in orbit, the order of age 2; in the solar system, Flux, Advanced materials, Helium-3 and Compute lead,
-/// then the Sun's share, and the Earth's stocks and grid come last.
+/// age 2 on, then Flux and the player's share of the Sun once the solar system is open (age 3). On the Earth and in
+/// orbit, every stock in the order of age 2. In the solar system, only what is spent or watched there: Flux, Advanced
+/// materials, Helium-3 and Compute (nothing of the system costs Food, Materials, Credits or Orbital mass), then the
+/// population, the Sun's share, the index, the climate, the cohesion (it picks the Grand Faisceau's path) and the
+/// Earth's grid, which runs the Datacités; three rows instead of four (lot 10).
 /// </summary>
 public sealed partial class Hud
 {
@@ -126,8 +127,7 @@ public sealed partial class Hud
             [
                 Box(ResourceKind.Flux), Box(ResourceKind.AdvancedMaterials), Box(ResourceKind.Helium3), Box(ResourceKind.Compute),
                 _popBox, _sunBox, _kardashevBox, _climate,
-                _foodBox, _materialsBox, _creditsBox, _cohesionBox,
-                _energyBox, Box(ResourceKind.OrbitalMass),
+                _cohesionBox, _energyBox,
             ]
             : [_foodBox, _materialsBox, _creditsBox, _popBox, _energyBox, _cohesionBox, _kardashevBox, _climate];
         if (!system && age2) order.AddRange(age2Boxes);

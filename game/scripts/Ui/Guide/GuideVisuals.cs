@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Kardashev.Sim;
 using Kardashev.Sim.Content;
+using Kardashev.Sim.World;
 
 namespace Kardashev.Client.Ui.Guide;
 
@@ -104,7 +105,7 @@ public static class GuideVisuals
             var col = new VBoxContainer();
             col.AddThemeConstantOverride("separation", 5);
             var visual = new Vector2(width, 112);
-            col.AddChild(e.FlowBuilding != null ? FlowTile(content.Buildings[e.FlowBuilding], visual) : Picture(art, e.Image!, visual));
+            col.AddChild(e.Diagram?.Invoke(visual) ?? (e.FlowBuilding != null ? FlowTile(content.Buildings[e.FlowBuilding], visual) : Picture(art, e.Image!, visual)));
             col.AddChild(Wrapped(e.Term, 17, UiTheme.Accent, width, true));
             col.AddChild(Wrapped(e.Sentence, 14, UiTheme.Text, width));
             card.AddChild(col);
@@ -144,6 +145,7 @@ public static class GuideVisuals
         var inputs = Chips(b.ConsumesPerMinute).ToList();
         if (b.DrawsLargestStock && inputs.Count > 1) inputs.Insert(1, UiTheme.Label("ou", 13, UiTheme.TextDim));
         var outputs = Chips(b.ProducesPerMinute).ToList();
+        if (b.FluxPerMinute > 0) outputs.Insert(0, Chip($"{b.FluxPerMinute} {StockStyle.Title(ResourceKind.Flux)}", StockStyle.Color(ResourceKind.Flux)));
         if (b.EnergyDelta < 0) inputs.Add(Chip($"{-b.EnergyDelta} MW", UiTheme.Energy));
         if (b.EnergyDelta > 0) outputs.Add(Chip($"{b.EnergyDelta} MW", UiTheme.Energy));
         return (inputs, outputs);
@@ -175,6 +177,18 @@ public static class GuideVisuals
         return col;
     }
 
+    /// <summary>The Light curtain in two chips: the Flux it gives its owner, the shade it casts on every other player.</summary>
+    public static Control ShadeTile(GameContent content, Vector2 size)
+    {
+        var mods = content.Techs[GameContent.LightCurtainKey].Modifiers;
+        int own = mods.Where(m => m.Stat == Stat.FluxYield).Sum(m => m.Value), others = mods.Where(m => m.Stat == Stat.OthersFluxYield).Sum(m => m.Value);
+        var col = new VBoxContainer { CustomMinimumSize = size, Alignment = BoxContainer.AlignmentMode.Center };
+        col.AddThemeConstantOverride("separation", 8);
+        col.AddChild(Line([UiTheme.Label("Vous", 14, UiTheme.TextDim, true), Chip($"Flux {own:+0;-0} %", UiTheme.Good)]));
+        col.AddChild(Line([UiTheme.Label("Tous les autres", 14, UiTheme.TextDim, true), Chip($"Flux {others:+0;-0} %", UiTheme.Warning)]));
+        return col;
+    }
+
     private static HBoxContainer Line(IEnumerable<Control> items)
     {
         var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
@@ -191,25 +205,7 @@ public static class GuideVisuals
 
         var earth = Column("Sur Terre, par minute à plein régime");
         foreach (var key in new[] { GameContent.NanofactoryKey, GameContent.LaunchPadKey, GameContent.DatacityKey, GameContent.CaptiveStarKey })
-        {
-            var b = content.Buildings[key];
-            var (inputs, outputs) = Flow(b);
-            var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 62) };
-            row.AddThemeConstantOverride("separation", 10);
-            var left = Line(inputs);
-            left.CustomMinimumSize = new Vector2(220, 0);
-            left.Alignment = BoxContainer.AlignmentMode.End;
-            row.AddChild(left);
-            row.AddChild(Arrow());
-            var station = Station(b.Name, 170);
-            station.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-            row.AddChild(station);
-            row.AddChild(Arrow());
-            var right = Line(outputs);
-            right.Alignment = BoxContainer.AlignmentMode.Begin;
-            row.AddChild(right);
-            earth.AddChild(row);
-        }
+            earth.AddChild(FlowRow(content.Buildings[key], 220));
         columns.AddChild(earth);
 
         var orbit = Column("En orbite, les Cargos récoltent");
@@ -226,6 +222,81 @@ public static class GuideVisuals
         }
         columns.AddChild(orbit);
         return columns;
+    }
+
+    /// <summary>One building's flow on a line: what it takes, the building, what it gives (per minute at full power).</summary>
+    private static Control FlowRow(BuildingDef b, float inputsWidth)
+    {
+        var (inputs, outputs) = Flow(b);
+        var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 62) };
+        row.AddThemeConstantOverride("separation", 10);
+        var left = Line(inputs);
+        left.CustomMinimumSize = new Vector2(inputsWidth, 0);
+        left.Alignment = BoxContainer.AlignmentMode.End;
+        row.AddChild(left);
+        row.AddChild(Arrow());
+        var station = Station(b.Name, 170);
+        station.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        row.AddChild(station);
+        row.AddChild(Arrow());
+        var right = Line(outputs);
+        right.Alignment = BoxContainer.AlignmentMode.Begin;
+        row.AddChild(right);
+        return row;
+    }
+
+    /// <summary>
+    /// The solar system's economy: what makes Flux and what turns it into Compute (per minute, read from the content),
+    /// then what the Construction swarms gather, where, and where they bring it.
+    /// </summary>
+    public static Control SystemFlows(GameContent content)
+    {
+        var columns = new HBoxContainer { CustomMinimumSize = Size, Alignment = BoxContainer.AlignmentMode.Center };
+        columns.AddThemeConstantOverride("separation", 40);
+        var made = Column("Dans le système, par minute");
+        foreach (var key in new[] { GameContent.SwarmSegmentKey, GameContent.StellarForgeKey, GameContent.ComputeSubstrateKey })
+            if (content.Buildings.Contains(key)) made.AddChild(FlowRow(content.Buildings[key], 120));
+        columns.AddChild(made);
+
+        var gathered = Column("Les Essaims de construction récoltent");
+        foreach (var node in new[] { SolarMapGenerator.BeltNode, SolarMapGenerator.PlanetNode, SolarMapGenerator.HeliumNode }.Where(content.Nodes.Contains).Select(k => content.Nodes[k]))
+        {
+            var depots = content.Buildings.All.Where(b => b.Theatre == GameContent.SolarTheatre && b.DropOff.Contains(node.Gives)).Select(b => b.Name).ToList();
+            var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 62) };
+            row.AddThemeConstantOverride("separation", 10);
+            var name = Station(node.Name, 200);
+            name.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+            row.AddChild(name);
+            row.AddChild(Arrow());
+            row.AddChild(Chip(StockStyle.Title(node.Gives), StockStyle.Color(node.Gives)));
+            row.AddChild(Wrapped("livré à : " + string.Join(", ", depots), 14, UiTheme.TextDim, 170));
+            gathered.AddChild(row);
+        }
+        columns.AddChild(gathered);
+        return columns;
+    }
+
+    /// <summary>The upgrades of one building, a card each: name, path (neutral, virtuous, predatory) and effect, from the content.</summary>
+    public static Control Upgrades(GameContent content, string building)
+    {
+        var techs = content.Techs.All.Where(t => t.IsUpgrade && t.Building == building).ToList();
+        var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, CustomMinimumSize = Size };
+        row.AddThemeConstantOverride("separation", 14);
+        float width = (Size.X - 14 * (techs.Count - 1)) / techs.Count - 20;
+        foreach (var t in techs)
+        {
+            var card = Card(width + 20);
+            var col = new VBoxContainer();
+            col.AddThemeConstantOverride("separation", 8);
+            string path = t.Tag switch { EthicsTag.Virtuous => "Voie vertueuse", EthicsTag.Predatory => "Voie prédatrice", _ => "Neutre" };
+            col.AddChild(Wrapped(path, 15, t.Tag == EthicsTag.Neutral ? UiTheme.Accent : SystemsInfo.TagColor(t.Tag), width, true));
+            col.AddChild(Wrapped(t.Name, 20, UiTheme.Text, width, true));
+            col.AddChild(Wrapped(t.Description, 15, UiTheme.Text, width));
+            col.AddChild(Wrapped("Coût : " + Texts.CostText(t.Cost), 14, UiTheme.TextDim, width));
+            card.AddChild(col);
+            row.AddChild(card);
+        }
+        return row;
     }
 
     private static VBoxContainer Column(string title)
@@ -308,7 +379,7 @@ public static class GuideVisuals
         {
             ("but-terre", "Âge 1 - Contemporain", "Kardashev 0,7 à 0,8", "La Terre"),
             ("but-orbite", "Âge 2 - Planétaire", "Type I", "L'orbite terrestre"),
-            (null, "Âge 3 - Stellaire", "Type II", "Le système solaire (bientôt)"),
+            ("but-systeme", "Âge 3 - Stellaire", "Type II", "Le système solaire"),
             (null, "Âge 4 - Galactique", "Type III", "La galaxie (bientôt)"),
         };
         float width = 250;
@@ -348,6 +419,13 @@ public static class GuideVisuals
         new MatchupGraph(art, content, GameContent.GroundTheatre, "Sur Terre",
             [("infantry", 0.3f, 0.1f), ("sniper", 0.7f, 0.1f), ("antiair", 0.1f, 0.37f), ("drone", 0.45f, 0.37f),
              ("tank", 0.85f, 0.37f), ("recon", 0.3f, 0.64f), ("artillery", 0.65f, 0.64f)], null,
+            new Vector2(Size.X, Size.Y), 372, 2);
+
+    /// <summary>The system's triangle (Corvette, Nuée, Frégate), the raider and the siege ship beside it, the Lance-faisceau below.</summary>
+    public static Control SystemMatchups(GuideArt art, GameContent content) =>
+        new MatchupGraph(art, content, GameContent.SolarTheatre, "Dans le système",
+            [(GameContent.CorvetteKey, 0.5f, 0.1f), (GameContent.DroneSwarmKey, 0.3f, 0.52f), (GameContent.StellarFrigateKey, 0.7f, 0.52f),
+             (GameContent.TugKey, 0.16f, 0.1f), (GameContent.SolarSailKey, 0.92f, 0.3f)], (GameContent.BeamLanceKey, 0.84f, 0.1f),
             new Vector2(Size.X, Size.Y), 372, 2);
 
     public static Control OrbitMatchups(GuideArt art, GameContent content)
@@ -394,13 +472,21 @@ public sealed partial class MatchupGraph : Control
         {
             var b = content.Buildings[bk.Key];
             AddNode(art, b.Key, $"unit-{b.Key}", b.Name, new Vector2(bk.X, bk.Y) * graphSize);
-            legend.AddChild(Note(b.Name, $"tire à {SimBridge.ToFloat(b.Range):0} cases, plus loin que tout vaisseau", graphSize.X / legendColumns));
+            legend.AddChild(Note(b.Name, TurretNote(content, b, theatre), graphSize.X / legendColumns));
         }
         AddChild(legend);
         foreach (var def in units)
             foreach (var b in def.Bonuses.Where(b => b.Percent > 0))
                 foreach (var target in units.Where(u => u.Armor == b.Against && u != def))
                     AddTag(def.Key, target.Key, $"+{b.Percent} %");
+    }
+
+    /// <summary>"tire à 14 cases, plus loin que tout vaisseau, 1 Flux par tir": the range compared with the map's ships.</summary>
+    private static string TurretNote(GameContent content, BuildingDef b, string theatre)
+    {
+        float range = SimBridge.ToFloat(b.Range);
+        float longest = Matchups.CombatUnits(content, theatre).Select(u => SimBridge.ToFloat(u.Range)).DefaultIfEmpty(0).Max();
+        return $"tire à {range:0} cases" + (range > longest ? ", plus loin que tout vaisseau" : "") + (b.FluxPerShot > 0 ? $", {b.FluxPerShot} Flux par tir" : "");
     }
 
     /// <summary>A unit: its picture centred on <paramref name="at"/>, its name below.</summary>

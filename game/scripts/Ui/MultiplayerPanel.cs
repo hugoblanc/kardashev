@@ -271,13 +271,16 @@ public sealed partial class MultiplayerPanel : PanelContainer
         col.AddChild(Row("Graine", _seed));
         _stock = Choice(Stocks.Select(s => s.Name), 1);
         col.AddChild(Row("Ressources", _stock));
-        _age = Choice(["1 - Contemporain", "2 - Planétaire"], 0);
-        _age.TooltipText = "Âge 2 : le Projet planétaire ouvre l'orbite.";
+        _age = Choice(MatchSetupPanel.Ages.Take(MatchSetupPanel.ClientMaxAge), 0);
+        _age.TooltipText = MatchSetupPanel.MaxAgeTip(1);
         col.AddChild(Row("Âge maximal", _age));
         _start = Choice(ScenarioCatalog.All.Select(s => s.Name), 0);
-        // The start of an age the menu does not offer yet (the solar system) stays greyed, as in MatchSetupPanel.
+        // The start of an age the menu does not offer yet stays greyed, as in MatchSetupPanel.
         for (int i = 0; i < ScenarioCatalog.All.Count; i++)
             if (ScenarioCatalog.All[i].MinAge > MatchSetupPanel.ClientMaxAge) _start.SetItemDisabled(i, true);
+        // A start that needs a later age ("Orbite", "Système solaire") raises the last age rather than refusing the match.
+        _start.ItemSelected += i => { if (ScenarioCatalog.All[(int)i].MinAge > _age.Selected + 1) _age.Selected = ScenarioCatalog.All[(int)i].MinAge - 1; _age.TooltipText = MatchSetupPanel.MaxAgeTip(_age.Selected + 1); };
+        _age.ItemSelected += i => _age.TooltipText = MatchSetupPanel.MaxAgeTip((int)i + 1);
         col.AddChild(Row("Départ", _start));
         return col;
     }

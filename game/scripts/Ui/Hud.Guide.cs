@@ -18,8 +18,13 @@ public sealed partial class Hud
     public GuidePanel? Guide { get; private set; }
     public BriefingScreen? BriefingReplay { get; private set; }
 
-    /// <summary>The guide page of the map shown: the orbit's on the orbit, the Earth's first page otherwise.</summary>
-    public string GuidePageForMap => _sim.Theatres[_input.Theatre].Def.Key == Kardashev.Sim.Content.GameContent.OrbitTheatre ? "orbite" : "ressources";
+    /// <summary>The guide page of the map shown: the orbit's, the system's, or the Earth's first page.</summary>
+    public string GuidePageForMap => _sim.Theatres[_input.Theatre].Def.Key switch
+    {
+        Kardashev.Sim.Content.GameContent.OrbitTheatre => "orbite",
+        Kardashev.Sim.Content.GameContent.SolarTheatre => "systeme",
+        _ => "ressources",
+    };
 
     private Button BuildGuideButton()
     {

@@ -227,7 +227,7 @@ public static class ProgressionGuide
         var def = sim.Content.Buildings[GameContent.PetalKey];
         var cost = sim.BuildingCost(player, def);
         string missing = SystemsInfo.Missing(sim.Players[player], cost);
-        string countdown = SystemsInfo.Clock(sim.Content.PetalCountdownTicks);
+        string countdown = SystemsInfo.Duration(sim.Content.PetalCountdownTicks);
         string gives = PetalOpensSystem(sim) ? "ouvre le système solaire" : "donne la victoire";
         if (missing.Length > 0 && MissingProducer(sim, player, cost, step) is { } producer) return producer;
         return missing.Length > 0
@@ -423,7 +423,7 @@ public static class ProgressionGuide
         var cost = sim.BuildingCost(player, def);
         string missing = SystemsInfo.Missing(sim.Players[player], cost);
         string path = sim.GreatBeamPathFor(player) == GreatBeamPath.Arche ? "Voie de l'Arche" : $"Voie de la Conquête (+{sim.Content.GreatBeamConquestPercent - 100} %)";
-        string countdown = SystemsInfo.Clock(sim.Content.GreatBeamCountdownTicks);
+        string countdown = SystemsInfo.Duration(sim.Content.GreatBeamCountdownTicks);
         return missing.Length > 0
             ? step("Réunissez le coût du Grand Faisceau", $"{path} : {Texts.CostText(cost)}. Encore {missing.Replace("il manque ", "")}.", GuideAction.None)
             : step("Bâtissez le Grand Faisceau", $"Vos Essaims le bâtissent sur votre emplacement de l'anneau ; achevé, il donne la victoire après {countdown} de décompte, si vous tenez toutes vos cartes. {path} : {Texts.CostText(cost)}.",

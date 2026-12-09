@@ -73,13 +73,13 @@ public sealed partial class Hud
     }
 
     /// <summary>
-    /// What an age 3 building of ours cannot say by itself: a Lance-faisceau with no Flux does not fire (1 Flux a shot,
-    /// lot 6b), and a Flux maker in the shade of another player's Light curtain makes less.
+    /// What an age 3 building of ours cannot say by itself: a Lance-faisceau with no Flux does not fire (its price per
+    /// shot, lot 6b), and a Flux maker in the shade of another player's Light curtain makes less.
     /// </summary>
     private string? Age3BuildingLine(Kardashev.Sim.Content.BuildingDef b)
     {
-        if (b.Key == Kardashev.Sim.Content.GameContent.BeamLanceKey &&_sim.Players[_player].Flux < Kardashev.Sim.Math.Fix.One)
-            return "Ne tire pas : plus de Flux (1 Flux par tir)";
+        if (b.Key == Kardashev.Sim.Content.GameContent.BeamLanceKey && _sim.Players[_player].Flux < Kardashev.Sim.Math.Fix.FromInt(b.FluxPerShot))
+            return $"Ne tire pas : plus de Flux ({b.FluxPerShot} Flux par tir)";
         int shade = _sim.LightShade(_player);
         if (b.FluxPerMinute > 0 && shade < 0) return $"Dans l'ombre d'un Rideau de lumière adverse : Flux {shade} %";
         return null;
@@ -121,8 +121,8 @@ public sealed partial class Hud
                 else PetalAlert(ev, $"ALERTE : l'adversaire ({nation}) bâtit son Grand Faisceau dans le système solaire. Clic ou Origine : y aller");
                 break;
             case SimEventType.GreatBeamCountdownStarted:
-                if (mine) ShowMessage($"Grand Faisceau achevé : tenez-le {duration}, et vos trois cartes, pour l'emporter", 0);
-                else PetalAlert(ev, $"ALERTE : le Grand Faisceau de l'adversaire ({nation}) est achevé, il gagne dans {duration}. Clic ou Origine : y aller");
+                // Ours: the countdown banner, shown from this tick on, is the one message (no toast repeating it).
+                if (!mine) PetalAlert(ev, $"ALERTE : le Grand Faisceau de l'adversaire ({nation}) est achevé, il gagne dans {duration}. Clic ou Origine : y aller");
                 break;
             case SimEventType.GreatBeamCancelled:
                 ShowMessage(mine ? "Grand Faisceau détruit : son décompte est perdu" : $"Grand Faisceau adverse ({nation}) détruit", 0, null, mine ? UiTheme.Warning : UiTheme.Good);

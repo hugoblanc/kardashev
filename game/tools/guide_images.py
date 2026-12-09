@@ -9,6 +9,7 @@ The captures come from the game's own modes, all at 1600x900:
 See game/tools/guide_captures.sh, which takes them all and runs this script.
 
 Usage: guide_images.py SELFTEST AUTO SHOTS GALLERY OUT
+       guide_images.py --age3 SELFTEST GALLERY OUT     (only the solar system's pictures)
 """
 import sys
 from pathlib import Path
@@ -176,9 +177,49 @@ def main(st, auto, shots, gallery, out):
     Pic(auto / "eco.png", (720, 22, 900, 52), 2.0).save(out / "lex-kardashev.png")
     Pic(S("compte-a-rebours"), (0, 0, 800, 450)).save(out / "but-terre.png")
     Pic(shots / "orbite-carte.png", (200, 60, 1500, 820)).save(out / "but-orbite.png")
+    age3(st, gallery, out)
+
+
+def age3(st, gallery, out):
+    """The pictures of the solar system (lot 10 of plan-technique-age3.md), from the age 3 captures of the selftest."""
+    S = lambda name: st / f"st-{name}.png"
+    whole = S("age3-rendu-systeme-entier")
+    Pic(whole, (300, 90, 1300, 650)).save(out / "but-systeme.png")
+    Pic(whole).circle(801, 200, 34).label(860, 190, "Votre Forge", anchor="lm") \
+        .rect(758, 230, 842, 290).label(740, 255, "Vos emplacements de Segment", anchor="rm") \
+        .circle(928, 322, 24, GOLD).label(800, 475, "L'anneau de captage, autour du Soleil", GOLD) \
+        .label(1225, 395, "Géantes : Hélium-3", anchor="mt").label(500, 605, "Ceinture et planètes : matériaux avancés", anchor="mt") \
+        .save(out / "systeme.png")
+    Pic(S("age3-client-systeme")).circle(782, 190, 70).label(870, 190, "Forge stellaire et Essaims", anchor="lm") \
+        .rect(655, 285, 865, 465, GOLD).label(880, 380, "Vos emplacements de Segment", GOLD, anchor="lm").save(out / "forge.png")
+    ready = S("age3-faisceau-a-batir")
+    Pic(ready).rect(540, 28, 700, 52, GOLD).label(720, 120, "Soleil capté : votre part du Soleil", GOLD, anchor="lm") \
+        .circle(762, 370, 125).save(out / "segments.png")
+    decompte = S("age3-faisceau-decompte")
+    Pic(decompte).rect(440, 86, 1160, 134, GOLD).circle(800, 395, 75, GOLD) \
+        .label(800, 520, "Le décompte, vu de tous les joueurs", GOLD).save(out / "faisceau.png")
+    Pic(decompte, (380, 60, 1240, 560)).circle(800, 395, 75, GOLD).rect(440, 86, 1160, 134, GOLD) \
+        .label(800, 552, "Grand Faisceau : le décompte, vu de tous", GOLD, anchor="md").save(out / "gagner-faisceau.png")
+    Pic(S("age3-faisceau-chantier")).circle(800, 395, 75, GOLD).rect(1258, 88, 1588, 175) \
+        .label(800, 520, "Vos Essaims le bâtissent sur votre emplacement", GOLD).save(out / "faisceau-chantier.png")
+    alone = S("age3-client-systeme-seul")
+    Pic(alone).rect(8, 145, 173, 231, WARN).rect(1258, 88, 1588, 195) \
+        .label(195, 188, "Terre et orbite perdues : la partie continue", WARN, anchor="lm").save(out / "retour3.png")
+    Pic(ready, (540, 28, 700, 52), 2.4).save(out / "lex-soleil.png")
+    Pic(whole, (640, 220, 960, 460)).save(out / "lex-anneau.png")
+    Pic(S("age3-client-systeme-perdu"), (1258, 88, 1588, 215), 1.4).save(out / "lex-graine.png")
+    Pic(alone, (1258, 88, 1588, 195), 1.4).save(out / "lex-navette.png")
+    for key, name in [("corvette", "unit-corvette"), ("drone_swarm", "unit-drone_swarm"), ("stellar_frigate", "unit-stellar_frigate"),
+                      ("solar_sail", "unit-solar_sail"), ("tug", "unit-tug"), ("beam_lance", "unit-beam_lance"),
+                      ("stellar_forge", "lex-forge"), ("construction_swarm", "lex-essaim"), ("swarm_segment", "lex-segment"),
+                      ("beam_lance", "lex-lance"), ("great_beam", "lex-faisceau")]:
+        model(gallery, key, out / f"{name}.png")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 6:
+    if len(sys.argv) == 5 and sys.argv[1] == "--age3":
+        age3(*(Path(a) for a in sys.argv[2:]))
+    elif len(sys.argv) == 6:
+        main(*(Path(a) for a in sys.argv[1:]))
+    else:
         sys.exit(__doc__)
-    main(*(Path(a) for a in sys.argv[1:]))

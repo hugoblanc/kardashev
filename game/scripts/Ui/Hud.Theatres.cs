@@ -69,6 +69,8 @@ public sealed partial class Hud
     /// <summary>A building of ours is done: on another map, the message says which and leads there.</summary>
     private void BuildingDone(Entity b)
     {
+        // A wonder's countdown banner says it is complete, with what to do next: a toast would only repeat it.
+        if (_sim.BuildingDef(b).Key is GameContent.PetalKey or GameContent.GreatBeamKey) return;
         string name = _sim.BuildingDef(b).Name;
         if (_input.OnShownMap(b)) ShowMessage($"Construction terminée : {name}", 0);
         else ShowMessage(OnMap(b.Theatre, $"construction terminée, {name}.  Clic : y aller"), 0, () => GoTo(b));
@@ -101,6 +103,8 @@ public sealed partial class Hud
                     _ => "Retour sur Terre : vos ouvriers bâtissent un Centre de gouvernement",
                 };
                 _everEntered[theatre] = true;
+                // At tick 0 the maps a start ("orbite", "systeme") opens are the starting position, not news.
+                if (ev.Tick == 0) break;
                 if (anchor == null || theatre == _input.Theatre) ShowMessage(what, 0, anchor == null ? null : () => GoTo(anchor), UiTheme.Good);
                 else ShowMessage($"{what}.  Clic ou F6 : y aller", 0, () => GoTo(anchor), UiTheme.Good);
                 break;
@@ -149,7 +153,7 @@ public sealed partial class Hud
         };
         var sb = new System.Text.StringBuilder();
         sb.Append(u.Name).Append("   (touche ").Append(CommandGrid.Label(slot)).Append(")\n");
-        if (Texts.Blurb.TryGetValue(u.Key, out var blurb)) sb.Append(blurb).Append('\n');
+        if (Texts.BlurbOf(_sim.Content, u.Key) is { } blurb) sb.Append(blurb).Append('\n');
         sb.Append("Coût : ").Append(Texts.CostText(_sim.UnitCost(_player, u))).Append("   Durée : ").Append(SystemsInfo.Seconds(u.TrainTicks)).Append('\n');
         sb.Append(arrival).Append('\n');
         sb.Append("Une seule à la fois ; remboursé s'il n'y a plus de place à l'arrivée.");

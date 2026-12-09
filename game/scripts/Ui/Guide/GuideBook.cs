@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Kardashev.Sim;
 using Kardashev.Sim.Content;
+using Kardashev.Sim.World;
 
 namespace Kardashev.Client.Ui.Guide;
 
@@ -12,8 +13,8 @@ public sealed record GuidePage(string Key, string Title, string[] Lines, Func<Gu
 
 public sealed record GuideChapter(string Key, string Title, IReadOnlyList<GuidePage> Pages);
 
-/// <summary>A word of the game, its picture (or the building whose flow it draws) and one sentence.</summary>
-public sealed record LexiconEntry(string Term, string Sentence, string? Image = null, string? FlowBuilding = null);
+/// <summary>A word of the game, its picture (or the building whose flow it draws, or a diagram) and one sentence.</summary>
+public sealed record LexiconEntry(string Term, string Sentence, string? Image = null, string? FlowBuilding = null, Func<Vector2, Control>? Diagram = null);
 
 /// <summary>
 /// The content of the "Comment jouer" guide: what a player who knows RTS games cannot guess. One idea per page,
@@ -45,21 +46,31 @@ public static class GuideBook
         return Chapters[c].Pages[p];
     }
 
-    private static string Minutes(int ticks) => $"{ticks / Simulation.TicksPerSecond / 60} minutes";
+    private static string Minutes(int ticks) => SystemsInfo.Duration(ticks);
+
+    /// <summary>A modifier of a technology, as a whole percentage (0 if it has none of that stat).</summary>
+    private static int Percent(string tech, Stat stat) =>
+        Content.Techs.Contains(tech) ? Content.Techs[tech].Modifiers.Where(m => m.Stat == stat).Sum(m => m.Value) : 0;
 
     private static GuideChapter[] Build()
     {
         var rules = Content.Rules;
         var petal = Content.Buildings[GameContent.PetalKey];
+        var beam = Content.Buildings[GameContent.GreatBeamKey];
+        var forge = Content.Buildings[GameContent.StellarForgeKey];
+        var segment = Content.Buildings[GameContent.SwarmSegmentKey];
         string petalTime = Minutes(Content.PetalCountdownTicks);
         string projectTime = Minutes(rules.PlanetaryTicks);
+        string beamTime = Minutes(Content.GreatBeamCountdownTicks);
+        int beamSegments = Content.GreatBeamSegments;
         int shield = Simulation.ArrivalShieldTicks / Simulation.TicksPerSecond;
         string Row(int first) => string.Join(" ", Enumerable.Range(first, CommandGrid.Columns).Select(CommandGrid.Label));
         string orders = string.Join(" ", Enumerable.Range(CommandGrid.OrdersRow, CommandGrid.RepairSlot - CommandGrid.OrdersRow + 1).Select(CommandGrid.Label));
+        string curtain = Content.Techs[GameContent.LightCurtainKey].Name;
 
         var conquest = new GuidePage("conquete", "Battre un pays sur toutes ses cartes",
         [
-            "Un pays tient une carte tant qu'il y garde son ancre : le Centre de gouvernement sur Terre, un Dock orbital en orbite.",
+            "Un pays tient une carte tant qu'il y garde son ancre : le Centre de gouvernement sur Terre, un Dock orbital en orbite, une Forge stellaire dans le système solaire.",
             "Perdre une carte détruit tout ce qu'on y avait, mais le pays reste en jeu sur ses autres cartes.",
             "Il n'est éliminé que quand il n'en tient plus aucune : allez le chercher partout.",
         ], a => GuideVisuals.Picture(a, "conquete-cartes"));
@@ -71,28 +82,35 @@ public static class GuideBook
                 new("but", "Monter l'échelle de Kardashev",
                 [
                     "L'échelle de Kardashev mesure l'énergie qu'une civilisation maîtrise : votre pays part de 0,7.",
-                    "Chaque âge ouvre une nouvelle carte : la Terre, puis l'orbite ; le système solaire et la galaxie viendront ensuite.",
+                    "Chaque âge ouvre une nouvelle carte : la Terre, puis l'orbite, puis le système solaire ; la galaxie viendra ensuite.",
                     "Les cartes déjà ouvertes restent vivantes : on y construit et on s'y bat toujours.",
                 ], GuideVisuals.Ladder),
             ]),
             new("gagner", "Comment gagner",
             [
-                new("gagner", "Quatre façons de finir une partie",
+                new("gagner", "Cinq façons de finir une partie",
                 [
-                    "Le Projet planétaire et le Pétale préviennent tous les joueurs : l'adversaire a le temps de venir les détruire.",
+                    "Chaque merveille prévient tous les joueurs : l'adversaire a le temps de venir la détruire. Seule celle du dernier âge de la partie fait gagner.",
                 ], a => GuideVisuals.Cards(a,
                 [
-                    ("gagner-projet", "Projet planétaire", $"Partie limitée à l'âge 1 : lancez-le au Centre spatial et tenez {projectTime}. Âge 2 ouvert : il ouvre l'orbite au lieu de gagner."),
-                    ("gagner-petale", "Premier Pétale", $"Âge 2 : vos Cargos le bâtissent sur L1. S'il reste debout {petalTime}, vous gagnez."),
-                    ("gagner-conquete", "Conquête", "Détruisez l'ancre de chaque adversaire sur chacune de ses cartes : Centre de gouvernement, Dock orbital."),
+                    ("gagner-projet", "Projet planétaire", $"Âge 1 : lancez-le au Centre spatial et tenez {projectTime}. Plus loin, il ouvre l'orbite."),
+                    ("gagner-petale", "Premier Pétale", $"Âge 2 : bâti sur L1, il gagne s'il tient {petalTime}. À l'âge 3, il ouvre le système solaire."),
+                    ("gagner-faisceau", "Grand Faisceau", $"Âge 3 : bâti dans le système sur {beamSegments} Segments, il gagne s'il tient {beamTime}."),
+                    ("gagner-conquete", "Conquête", "Détruisez l'ancre de chaque adversaire sur chacune de ses cartes."),
                     ("gagner-abandon", "Abandon", "Un adversaire qui abandonne a perdu. « Abandonner », en haut à droite, demande deux clics."),
                 ])),
                 new("petale", "Le Premier Pétale",
                 [
-                    "La première voile d'un essaim de Dyson, le nuage de capteurs qui finira par entourer le Soleil.",
-                    $"Vos Cargos le bâtissent sur votre emplacement de L1, pour {Texts.CostText(petal.Cost)}.",
+                    $"La première voile d'un essaim de Dyson, bâtie par vos Cargos sur votre emplacement de L1, pour {Texts.CostText(petal.Cost)}.",
                     $"Achevé, il lance un décompte de {petalTime} vu de tous : défendez-le ; détruit, il est à refaire au prix plein.",
+                    "Au bout du décompte : la victoire si la partie s'arrête à l'âge 2, l'ouverture du système solaire si elle va jusqu'à l'âge 3.",
                 ], a => GuideVisuals.Picture(a, "petale")),
+                new("faisceau", "Le Grand Faisceau",
+                [
+                    "Un laser géant qui pousse une sonde vers une autre étoile : la merveille de l'âge 3, bâtie dans le système solaire.",
+                    $"Il faut {beamSegments} Segments d'essaim debout pour le poser. Achevé, il lance un décompte de {beamTime} vu de tous, puis donne la victoire.",
+                    "Le décompte s'arrête tant que vous ne tenez pas toutes vos cartes ; détruit, le Grand Faisceau perd tout son décompte.",
+                ], a => GuideVisuals.Picture(a, "faisceau")),
                 conquest,
             ]),
             new("age1", "Âge 1",
@@ -152,6 +170,11 @@ public static class GuideBook
                     "Même lecture en orbite : chaque flèche est un bonus de dégâts.",
                     "L'infobulle de chaque unité rappelle contre quoi elle est forte et faible.",
                 ], a => GuideVisuals.OrbitMatchups(a, Content)),
+                new("qui-bat-qui-systeme", "Qui bat qui dans le système",
+                [
+                    "Corvette, Nuée et Frégate forment un triangle ; la Voile pille les Essaims et les Segments, le Remorqueur abat les bâtiments.",
+                    "Chaque flèche est un bonus de dégâts ; sous le schéma, ce que chacun vise en dehors des vaisseaux.",
+                ], a => GuideVisuals.SystemMatchups(a, Content)),
             ]),
             new("age2", "Âge 2",
             [
@@ -198,6 +221,50 @@ public static class GuideBook
                 ], a => GuideVisuals.Picture(a, "retour")),
                 conquest with { Key = "conquete-age2" },
             ]),
+            new("age3", "Âge 3",
+            [
+                new("systeme", "Le système solaire",
+                [
+                    "Le Premier Pétale achevé vous ouvre le système : le Soleil au centre, l'anneau de captage autour, puis les planètes, la ceinture et les géantes.",
+                    "Chaque joueur y reçoit une Forge stellaire et deux Essaims de construction dans son secteur ; un adversaire n'y entre qu'avec son propre Pétale.",
+                    $"Sur l'anneau, face à votre secteur : vos {SolarMapGenerator.SegmentsPerSeat} emplacements de Segment et celui de votre Grand Faisceau.",
+                ], a => GuideVisuals.Picture(a, "systeme")),
+                new("forge", "Forge et Essaims",
+                [
+                    $"La Forge stellaire est votre ancre dans le système : elle forme les Essaims, reçoit leurs récoltes, loge {forge.PopProvided} de population et donne {forge.FluxPerMinute} Flux par minute.",
+                    "Les Essaims de construction sont les ouvriers du système : ils récoltent la ceinture, les planètes et les géantes, et bâtissent.",
+                    "Perdre sa dernière Forge fait perdre le système et tout ce qu'on y avait.",
+                ], a => GuideVisuals.Picture(a, "forge")),
+                new("segments", "Segments et part du Soleil",
+                [
+                    $"Un Segment d'essaim ne se bâtit que sur vos emplacements de l'anneau. Chacun donne {segment.FluxPerMinute} Flux par minute et {SystemsInfo.SunPercentPerSegment} % du Soleil capté.",
+                    "La part du Soleil, en haut de l'écran, fait monter l'indice Kardashev au-delà du type I.",
+                    "Les Segments sont fragiles : les Voiles adverses viennent les raser. Gardez une flotte sur l'anneau.",
+                ], a => GuideVisuals.Picture(a, "segments")),
+                new("ressources3", "L'économie du système",
+                [
+                    "Le Flux est la lumière captée : rien hors du système n'en produit, et il paie presque tout ce qui s'y bâtit.",
+                    "Le Substrat de calcul change le Flux en Calcul ; la Station d'écopage reçoit l'Hélium-3 des géantes, plus près que la Forge.",
+                ], a => GuideVisuals.SystemFlows(Content)),
+                new("rideau", "Le Rideau de lumière",
+                [
+                    $"Le dilemme de l'âge : le {curtain} donne à vos Segments {Percent(GameContent.LightCurtainKey, Stat.FluxYield):+0;-0} % de Flux, et retire {-Percent(GameContent.LightCurtainKey, Stat.OthersFluxYield)} % à ceux de chaque autre joueur du système.",
+                    "Il ferme la voie de l'Arche du Grand Faisceau, la moins chère. Les Orbites inclinées, la voie vertueuse, l'excluent.",
+                ], a => GuideVisuals.Upgrades(Content, GameContent.SwarmSegmentKey)),
+                new("faisceau-chantier", "Bâtir le Grand Faisceau",
+                [
+                    $"Avec {beamSegments} Segments debout, cliquez la carte « Prochaine étape » : vos Essaims le bâtissent sur votre emplacement de l'anneau.",
+                    $"Voie de l'Arche (Cohésion au moins {Content.GreatBeamArcheCohesion}, aucun {curtain}) : {Texts.CostText(beam.Cost)}. Voie de la Conquête : +{Content.GreatBeamConquestPercent - 100} %.",
+                    $"Le décompte de {beamTime} commence à l'achèvement, vu de tous les joueurs.",
+                ], a => GuideVisuals.Picture(a, "faisceau-chantier")),
+                new("retour3", "Revenir dans le système",
+                [
+                    $"Système perdu : produisez une Graine d'essaim au Dock ; elle rend une Forge, deux Essaims et un stock, pour {Texts.CostText(Content.Units[GameContent.SwarmSeedKey].Cost)}.",
+                    $"Orbite perdue : une Navette de retour, produite à la Forge pour {Texts.CostText(Content.Units[GameContent.ReturnShuttleKey].Cost)}, rend un Dock ; le Module de station marche aussi depuis la Terre.",
+                    "Terre perdue : la Capsule de retour, au Dock, comme à l'âge 2.",
+                ], a => GuideVisuals.Picture(a, "retour3")),
+                conquest with { Key = "conquete-age3" },
+            ]),
             new("controles", "Contrôles",
             [
                 new("selection", "Sélectionner et donner des ordres",
@@ -232,9 +299,11 @@ public static class GuideBook
     {
         var rules = Content.Rules;
         int shield = Simulation.ArrivalShieldTicks / Simulation.TicksPerSecond;
+        var segment = Content.Buildings[GameContent.SwarmSegmentKey];
+        var lance = Content.Buildings[GameContent.BeamLanceKey];
         return
         [
-            new("Premier Pétale", $"La première voile d'un essaim de Dyson : {Minutes(Content.PetalCountdownTicks)} sur pied et vous gagnez.", "lex-petale"),
+            new("Premier Pétale", $"La première voile d'un essaim de Dyson : {Minutes(Content.PetalCountdownTicks)} sur pied et vous gagnez, ou, à l'âge 3, le système solaire s'ouvre.", "lex-petale"),
             new("L1", "Point d'équilibre entre la Terre et la Lune, au milieu de l'orbite : on y bâtit les Pétales.", "lex-l1"),
             new("Dock orbital", "L'ancre de l'orbite : il produit Cargos et vaisseaux. Le dernier perdu, l'orbite est perdue.", "lex-dock"),
             new("Cargo", "L'ouvrier de l'orbite : il récolte, bâtit, et livre au Dock.", "lex-cargo"),
@@ -248,16 +317,29 @@ public static class GuideBook
             new("Climat", "Le réchauffement que tous partagent : chaque palier franchi coûte des récoltes ou des bâtiments à chacun.", "lex-climat"),
             new("Vertueux ou prédateur", "Les deux voies des décrets et des améliorations : le gain tout de suite, ou la solidité ensuite.", "lex-ethique"),
             new("Indice Kardashev", $"L'énergie de votre civilisation sur l'échelle de Kardashev : 0,80 demande {rules.RequiredMegawatts} MW.", "lex-kardashev"),
-            new("Calcul", "Produit par les Datacités : il paie les Torpilleurs, les améliorations d'âge 2 et le Pétale.", null, GameContent.DatacityKey),
-            new("Matériaux avancés", "Récoltés sur les astéroïdes par les Cargos, ou fabriqués sur Terre par la Nanofabrique.", "lex-materiaux-avances"),
+            new("Calcul", "Produit par les Datacités, et dans le système par les Substrats : il paie les Torpilleurs, les Nuées, les améliorations et les merveilles.", null, GameContent.DatacityKey),
+            new("Matériaux avancés", "Récoltés sur les astéroïdes par les Cargos et dans le système par les Essaims, ou fabriqués sur Terre par la Nanofabrique.", "lex-materiaux-avances"),
             new("Masse orbitale", "Ce que la Terre envoie en orbite par le Pas de tir : la matière des vaisseaux et des Docks.", null, GameContent.LaunchPadKey),
-            new("Hélium-3", "Récolté sur le régolithe lunaire : le combustible de l'Étoile captive et de la Capsule de retour.", "lex-helium3"),
+            new("Hélium-3", "Récolté sur le régolithe lunaire et autour des géantes gazeuses : le combustible de l'Étoile captive, des Frégates et des Remorqueurs.", "lex-helium3"),
             new("Étoile captive", "La centrale à fusion de l'âge 2 : pleine puissance en brûlant de l'Hélium-3, moitié sans.", null, GameContent.CaptiveStarKey),
             new("Centre de recyclage", "Bâtiment d'âge 1 : change le plus gros de vos stocks de Nourriture ou de Crédits en Matériaux, quand les gisements s'épuisent.", null, GameContent.RecyclingKey),
             new("Nanofabrique", "Bâtiment terrestre d'âge 2 : change les Crédits en Matériaux avancés.", null, GameContent.NanofactoryKey),
             new("Datacité", "Bâtiment terrestre d'âge 2 : produit du Calcul, consomme beaucoup d'énergie et réchauffe un peu le Climat.", null, GameContent.DatacityKey),
-            new("Bouclier d'arrivée", $"{shield} secondes d'invulnérabilité pour le Dock du Module et le chantier de la Capsule ; les ouvriers ne sont pas protégés.", "lex-bouclier"),
+            new("Bouclier d'arrivée", $"{shield} secondes d'invulnérabilité pour l'ancre ou le chantier qui arrive sur une carte perdue ; les ouvriers ne sont pas protégés.", "lex-bouclier"),
             new("Plateforme de défense", "Tourelle orbitale bâtie par les Cargos : sa portée dépasse celle de tous les vaisseaux.", "unit-defense_platform"),
+            new("Flux", "La lumière du Soleil captée par vos Segments et votre Forge : la monnaie du système solaire. Rien d'autre n'en produit.", null, GameContent.SwarmSegmentKey),
+            new("Segment d'essaim", $"Collecteur de Dyson posé sur un emplacement de l'anneau : {segment.FluxPerMinute} Flux par minute et {SystemsInfo.SunPercentPerSegment} % du Soleil. Fragile.", "lex-segment"),
+            new("Part du Soleil", $"« Soleil capté » en haut de l'écran : {SystemsInfo.SunPercentPerSegment} % par Segment debout. Elle porte l'indice Kardashev au-delà du type I.", "lex-soleil"),
+            new("Anneau de captage", "Le cercle autour du Soleil où chaque joueur a ses emplacements de Segment et de Grand Faisceau, face à son secteur.", "lex-anneau"),
+            new("Forge stellaire", "L'ancre du système : elle forme les Essaims et la Navette de retour. La dernière perdue, le système est perdu.", "lex-forge"),
+            new("Essaim de construction", "L'ouvrier du système : il récolte la ceinture, les planètes et les géantes, et bâtit Segments et bâtiments.", "lex-essaim"),
+            new("Substrat de calcul", "Bâtiment du système : change le Flux en Calcul, sans passer par l'énergie de la Terre.", null, GameContent.ComputeSubstrateKey),
+            new("Lance-faisceau", $"Tourelle du système qui tire plus loin que tout vaisseau ; chaque tir coûte {lance.FluxPerShot} Flux.", "lex-lance"),
+            new("Grand Faisceau", $"La merveille de l'âge 3 : {Content.GreatBeamSegments} Segments pour la poser, {Minutes(Content.GreatBeamCountdownTicks)} de décompte, et la sonde part : victoire.", "lex-faisceau"),
+            new(Content.Techs[GameContent.LightCurtainKey].Name, "Amélioration prédatrice du Segment : plus de Flux pour vous, de l'ombre sur les Segments de tous les autres.",
+                Diagram: size => GuideVisuals.ShadeTile(Content, size)),
+            new("Graine d'essaim", "Produite au Dock quand le système est perdu : elle y rend une Forge, deux Essaims et un stock.", "lex-graine"),
+            new("Navette de retour", "Produite à la Forge quand l'orbite est perdue : elle y rend un Dock, payée en Flux seulement.", "lex-navette"),
         ];
     }
 

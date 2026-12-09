@@ -52,6 +52,7 @@ public sealed partial class GuideCheck : Node
         var menu = _main.Menu!;
         await Guide(menu);
         await BriefingAndMatch(menu);
+        await SystemBriefing();
         await OrbitBriefing();
         await NoBriefing();
         GD.Print(_failures.Count == 0 ? $"GUIDECHECK OK ({_checks} contrôles)" : $"GUIDECHECK ÉCHEC ({_checks - _failures.Count}/{_checks}) :\n - " + string.Join("\n - ", _failures));
@@ -162,6 +163,50 @@ public sealed partial class GuideCheck : Node
         Key(Godot.Key.Escape);
         await Frames(20);
         Check(hud.Guide == null && match.Sim.Tick > tick, "Échap ferme le guide et la partie reprend");
+    }
+
+    /// <summary>
+    /// The solar system, playable from the menu since lot 10: age 3 can be picked, the "systeme" start's briefing recalls
+    /// the system's pages and the Grand Faisceau, and "?" on the system opens the guide at its page.
+    /// </summary>
+    private async Task SystemBriefing()
+    {
+        _main.ShowMenuForCheck();
+        await Frames(10);
+        var menu = _main.Menu!;
+        menu.Show(MainMenu.Page.Setup);
+        await Frames(4);
+        var ages = Find<OptionButton>(menu.Setup, o => o.ItemCount == MatchSetupPanel.Ages.Length && o.GetItemText(0) == MatchSetupPanel.Ages[0]);
+        Check(ages != null && !ages.IsItemDisabled(2) && ages.GetItemText(2) == MatchSetupPanel.Ages[2] && ages.IsItemDisabled(3),
+              "menu : l'âge 3 se choisit, l'âge 4 reste « bientôt »");
+        if (ages != null)
+        {
+            ages.Select(2);
+            ages.EmitSignal(OptionButton.SignalName.ItemSelected, 2);
+            await Frames(2);
+            Check(ages.TooltipText.Contains("Grand Faisceau") && ages.TooltipText.Contains("Premier Pétale ouvre le système solaire"),
+                  "menu, âge 3 : la bulle « Âge maximal » cite le Grand Faisceau et le Pétale qui ouvre le système");
+            ages.Select(0);
+            ages.EmitSignal(OptionButton.SignalName.ItemSelected, 0);
+        }
+        var options = menu.Setup.Options with { MaxAge = 3, Scenario = "systeme" };
+        _main.StartFromMenu(options);
+        var briefing = await WaitBriefing();
+        if (briefing == null) return;
+        Check(briefing.CardKeys.SequenceEqual(["systeme", "segments", "faisceau-chantier"]) && briefing.WinText.Contains("Grand Faisceau"),
+              $"départ systeme : le briefing rappelle le système et le Grand Faisceau ({string.Join(", ", briefing.CardKeys)})");
+        Check(UiTheme.TextsTooSmall(briefing).Count == 0, "briefing du système : aucun texte trop petit");
+        await Shot("guide-briefing-systeme.png");
+        Key(Godot.Key.Enter);
+        await Frames(30);
+        var match = _main.Match!;
+        int solar = match.Sim.TheatreIndex(Kardashev.Sim.Content.GameContent.SolarTheatre);
+        for (int i = 0; i < 3 && match.Views.Current != solar; i++)
+        {
+            Key(MatchScene.SwitchKey);
+            await Frames(60);
+        }
+        await GuideInMatch(match, "systeme", "guide-en-partie-systeme.png");
     }
 
     private async Task OrbitBriefing()

@@ -27,7 +27,7 @@ public sealed partial class SelfTest
         var lanceSlot = Slot(CommandGrid.SlotOf[GameContent.BeamLanceKey]);
         Check(yardSlot != null && yardSlot.TooltipText.Contains("Chantier stellaire") && yardSlot.TooltipText.Contains(flux),
               $"Essaim : Chantier stellaire en {CommandGrid.Label(CommandGrid.SlotOf[GameContent.StellarYardKey])}, coût en Flux en infobulle");
-        Check(lanceSlot != null && lanceSlot.TooltipText.Contains("Lance-faisceau") && lanceSlot.TooltipText.Contains("1 Flux"),
+        Check(lanceSlot != null && lanceSlot.TooltipText.Contains("Lance-faisceau") && lanceSlot.TooltipText.Contains($"{Sim.Content.Buildings[GameContent.BeamLanceKey].FluxPerShot} Flux"),
               $"Essaim : Lance-faisceau en {CommandGrid.Label(CommandGrid.SlotOf[GameContent.BeamLanceKey])}, tir payé en Flux en infobulle");
 
         var forge = Own(e => e.Theatre == solar && e.Kind == EntityKind.Building && Sim.BuildingDef(e).Key == GameContent.StellarForgeKey).First();

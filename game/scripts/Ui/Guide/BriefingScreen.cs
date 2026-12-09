@@ -61,14 +61,16 @@ public sealed partial class BriefingScreen : Control
     public static IReadOnlyList<string> Cards(MatchOptions o)
     {
         var start = ScenarioCatalog.Find(o.Scenario);
+        if (start is { SystemOpen: true }) return ["systeme", "segments", "faisceau-chantier"];
         if (start is { OrbitOpen: true }) return ["dock", "petale-chantier", "onglets"];
         bool age2 = o.MaxAge >= 2 && o.PlanetaryVictory;
-        string goal = age2 ? "petale" : o.PlanetaryVictory ? "projet" : "conquete";
+        // The wonder that wins this match: the Grand Faisceau once the system is in play.
+        string goal = age2 ? (o.MaxAge >= 3 ? "faisceau" : "petale") : o.PlanetaryVictory ? "projet" : "conquete";
         return o.Scenario switch
         {
             "militaire" => ["armee", age2 ? "projet" : goal, "groupes"],
-            "spatial" or "fin-age1" => age2 ? ["projet", "orbite", "petale"] : [goal, "genies", "ethique"],
-            _ => age2 ? ["ressources", "projet", "petale"] : ["ressources", goal, "armee"],
+            "spatial" or "fin-age1" => age2 ? ["projet", "orbite", goal] : [goal, "genies", "ethique"],
+            _ => age2 ? ["ressources", "projet", goal] : ["ressources", goal, "armee"],
         };
     }
 

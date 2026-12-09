@@ -534,7 +534,7 @@ public sealed partial class Hud : Control
                 if (e.CarryAmount > Kardashev.Sim.Math.Fix.Zero) lines.Add($"Transporte {e.CarryAmount.ToIntFloor()} {Texts.Resource(e.CarryKind)}");
                 if (e.Owner == _player && u.CanBuild) lines.Add("Clic droit sur un chantier : aider   sur un bâtiment endommagé : réparer");
                 lines.Add($"Dégâts {u.Damage}   Portée {SimBridge.ToFloat(u.Range):0.#}   Vision {u.SightTiles}" + (u.EnergyUpkeep > 0 ? $"   Énergie -{u.EnergyUpkeep} MW" : ""));
-                if (Texts.Blurb.TryGetValue(u.Key, out var unitBlurb)) lines.Add(unitBlurb);
+                if (Texts.BlurbOf(_sim.Content, u.Key) is { } unitBlurb) lines.Add(unitBlurb);
                 break;
             case EntityKind.Building:
                 var b = _sim.BuildingDef(e);
@@ -549,7 +549,7 @@ public sealed partial class Hud : Control
                 if (b.FluxPerMinute > 0) stats.Add($"Flux +{b.FluxPerMinute}/min");
                 if (b.EmissionsMilliDegPerMinute > 0) stats.Add("Émet du CO2");
                 if (stats.Count > 0) lines.Add(string.Join("   ", stats));
-                if (Texts.Blurb.TryGetValue(b.Key, out var blurb)) lines.Add(blurb);
+                if (Texts.BlurbOf(_sim.Content, b.Key) is { } blurb) lines.Add(blurb);
                 if (e.Owner == _player && e.IsComplete && b.DrawsLargestStock) lines.Add(DrawingNow(b));
                 else if (e.Owner == _player && e.IsComplete && b.ConsumesPerMinute.Flux > 0 && !_sim.ConverterFed(_player, b)) lines.Add("À l'arrêt : plus de Flux");
                 if (e.Owner == _player && e.IsComplete && Age3BuildingLine(b) is { } age3) lines.Add(age3);
@@ -558,7 +558,7 @@ public sealed partial class Hud : Control
                 break;
             default:
                 lines.Add($"Réserve : {e.Amount} {Texts.Resource(_sim.NodeDef(e).Gives)}");
-                if (Texts.Blurb.TryGetValue(_sim.NodeDef(e).Key, out var nodeBlurb)) lines.Add(nodeBlurb);
+                if (Texts.BlurbOf(_sim.Content, _sim.NodeDef(e).Key) is { } nodeBlurb) lines.Add(nodeBlurb);
                 break;
         }
         return string.Join("\n", lines);
@@ -740,7 +740,7 @@ public sealed partial class Hud : Control
     {
         var sb = new StringBuilder();
         sb.Append(d.Name).Append("   (touche ").Append(CommandGrid.Label(slot)).Append(", Maj + clic : en poser plusieurs)\n");
-        if (Texts.Blurb.TryGetValue(d.Key, out var blurb)) sb.Append(blurb).Append('\n');
+        if (Texts.BlurbOf(_sim.Content, d.Key) is { } blurb) sb.Append(blurb).Append('\n');
         sb.Append("Coût : ").Append(Texts.CostText(_sim.BuildingCost(_player, d))).Append('\n');
         // With the player's upgrades, as the selection panel shows them (a Captive Star's output, a mine's lighter bill).
         int energy = _sim.BuildingEnergy(_player, d);
@@ -775,7 +775,7 @@ public sealed partial class Hud : Control
         sb.Append($"Points de vie {_sim.UnitMaxHp(_player, u)}   Dégâts {u.Damage}   Population {u.Pop}\n");
         if (u.EnergyUpkeep > 0) sb.Append($"Consomme {u.EnergyUpkeep} MW\n");
         foreach (var line in Matchups.Lines(_sim.Content, u)) sb.Append(line).Append('\n');
-        if (Texts.Blurb.TryGetValue(u.Key, out var blurb)) sb.Append(blurb);
+        if (Texts.BlurbOf(_sim.Content, u.Key) is { } blurb) sb.Append(blurb);
         return sb.ToString().TrimEnd();
     }
 

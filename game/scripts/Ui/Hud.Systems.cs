@@ -456,7 +456,8 @@ public sealed partial class Hud
             case SimEventType.GeniusReady when mine:
                 ShowMessage($"Votre génie {_sim.GeniusOf(_player)?.Name} est prêt : Gouvernement (F4) pour l'accueillir", 0, OpenGovernment);
                 break;
-            case SimEventType.GeniusArrived when mine:
+            // A start that comes with the genius already welcomed ("fin-age1", "orbite", "systeme") does not announce it.
+            case SimEventType.GeniusArrived when mine && ev.Tick > 0:
                 ShowMessage($"{_sim.Content.Geniuses[ev.C].Name} rejoint votre pays", 0);
                 break;
             case SimEventType.Strike when mine:
