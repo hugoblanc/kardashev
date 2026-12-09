@@ -61,16 +61,38 @@ public class SkirmishBotTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Easy_waits_until_minute_12_and_sends_small_spaced_waves()
+    public void Easy_waits_for_its_first_attack_minute_and_sends_small_spaced_waves()
     {
         var easy = new SkirmishBot(0, BotDifficulty.Easy, 3);
         Play(3, easy, new SkirmishBot(1, BotDifficulty.Easy, 3), 30);
         output.WriteLine(string.Join(", ", easy.Waves));
         Assert.NotEmpty(easy.Waves);
-        Assert.True(easy.Waves[0].Second >= 12 * 60);
+        Assert.True(easy.Waves[0].Second >= easy.Profile.FirstAttackMinute * 60);
+        Assert.True(easy.Profile.FirstAttackMinute > DifficultyProfile.For(BotDifficulty.Normal).FirstAttackMinute, "Easy attacks later than Normal");
         foreach (var w in easy.Waves)
             Assert.True(w.Pop <= easy.Profile.MaxWavePop + (w.Second / 60 - easy.Profile.FirstAttackMinute) + 2, $"wave of {w.Pop} pop at {w.Second}s");
         for (int i = 1; i < easy.Waves.Count; i++) Assert.True(easy.Waves[i].Second - easy.Waves[i - 1].Second >= easy.Profile.WaveIntervalSeconds);
+    }
+
+    /// <summary>
+    /// Hugo's 2026-12-09 match: an Easy bot that mined far forests without a Mine and never reached space felt like
+    /// playing alone. Easy is easy through its army only: it mines by Mines, fills its workers and opens the orbit.
+    /// </summary>
+    [Fact]
+    public void Easy_builds_mines_and_opens_the_orbit()
+    {
+        var sim = Simulation.Create(new MatchSetup { Seed = 1, MaxAge = 2 });
+        var bots = new[] { new SkirmishBot(0, BotDifficulty.Easy, 1), new SkirmishBot(1, BotDifficulty.Easy, 1) };
+        var events = new List<SimEvent>();
+        Run(sim, 27, events, bots);
+        int mine = sim.Content.Buildings.IndexOf("mine");
+        foreach (var p in sim.Players)
+        {
+            var opened = events.FirstOrDefault(e => e.Type == SimEventType.PlanetaryProjectCompleted && e.B == p.Index);
+            output.WriteLine($"p{p.Index}: orbit at {(opened.Type == SimEventType.PlanetaryProjectCompleted ? opened.Tick / Simulation.TicksPerSecond : -1)} s");
+            Assert.Contains(sim.Entities, e => e.Owner == p.Index && e.Kind == EntityKind.Building && e.DefIndex == mine);
+            Assert.True(p.PlanetaryDone, $"p{p.Index} opened the orbit within 27 minutes");
+        }
     }
 
     [Fact]
