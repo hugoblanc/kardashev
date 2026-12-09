@@ -78,7 +78,7 @@ public sealed partial class Hud
     /// </summary>
     private string? Age3BuildingLine(Kardashev.Sim.Content.BuildingDef b)
     {
-        if (b.Key == Render.Models.StellarModels.Lance && _sim.Players[_player].Flux < Kardashev.Sim.Math.Fix.One)
+        if (b.Key == Kardashev.Sim.Content.GameContent.BeamLanceKey &&_sim.Players[_player].Flux < Kardashev.Sim.Math.Fix.One)
             return "Ne tire pas : plus de Flux (1 Flux par tir)";
         int shade = _sim.LightShade(_player);
         if (b.FluxPerMinute > 0 && shade < 0) return $"Dans l'ombre d'un Rideau de lumière adverse : Flux {shade} %";
@@ -91,7 +91,7 @@ public sealed partial class Hud
         var c = _sim.Content;
         int standing = _sim.StandingSegments(_player);
         bool arche = _sim.GreatBeamPathFor(_player) == GreatBeamPath.Arche;
-        string path = arche ? "Voie de l'Arche (Cohésion au moins 50, aucun Rideau de lumière)"
+        string path = arche ? $"Voie de l'Arche (Cohésion au moins {c.GreatBeamArcheCohesion}, aucun Rideau de lumière)"
             : $"Voie de la Conquête : +{c.GreatBeamConquestPercent - 100} % (Cohésion sous {c.GreatBeamArcheCohesion} ou Rideau de lumière)";
         return $"{(standing >= c.GreatBeamSegments ? "✓" : "✗")} {c.GreatBeamSegments} Segments d'essaim debout ({standing}/{c.GreatBeamSegments})\n"
             + $"Sur votre emplacement de l'anneau de captage, face à l'adversaire.\n{path}.\n"

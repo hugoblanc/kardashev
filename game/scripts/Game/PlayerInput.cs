@@ -170,8 +170,8 @@ public sealed partial class PlayerInput : Node
         if (_sim.GreatBeamSite(_player) is not { } site) return;
         if (_sim.GreatBeamBlocker(_player) is { } reason) { Message?.Invoke(reason); return; }
         if (!_sim.Players[_player].CanAfford(_sim.BuildingCost(_player, _sim.Content.Buildings[buildingDef]))) { Message?.Invoke("Ressources insuffisantes"); return; }
-        var builders = BuilderIds();
-        if (builders.Length == 0) return;
+        var builders = _sim.Theatres[Theatre].Def.Key == Kardashev.Sim.Content.GameContent.SolarTheatre ? BuilderIds() : [];
+        if (builders.Length == 0) { Message?.Invoke("Sélectionnez des Essaims de construction dans le système solaire"); return; }
         _driver.Submit(Command.Build(_player, builders, buildingDef, site.TileX, site.TileY));
         _world.SpawnMarker(new Vector3(site.TileX + site.Size / 2f, 0, site.TileY + site.Size / 2f), WorldView.OwnColor);
         Message?.Invoke("Vos Essaims partent bâtir le Grand Faisceau sur votre emplacement de l'anneau de captage");

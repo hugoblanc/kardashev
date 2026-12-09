@@ -251,7 +251,8 @@ public sealed partial class GovernmentPanel : PanelContainer
         info.AddThemeConstantOverride("separation", 2);
         row.AddChild(info);
         info.AddChild(UiTheme.Label($"{genius.Name}, {genius.Title}", 15, UiTheme.Text, true));
-        info.AddChild(Wrapped(genius.Description, 13, UiTheme.TextDim, 350));
+        string age3 = _sim.TopAge >= 3 && genius.Age3Description.Length > 0 ? " " + genius.Age3Description : "";
+        info.AddChild(Wrapped(genius.Description + age3, 13, UiTheme.TextDim, 350));
 
         var gaugeRow = new HBoxContainer();
         gaugeRow.AddThemeConstantOverride("separation", 10);

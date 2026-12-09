@@ -61,6 +61,26 @@ public class Age3TechsTests
         Assert.Equal(30, sim.Players[1].Modifier(Stat.FluxYield));
     }
 
+    /// <summary>With two players a sum and a minimum agree: three are needed to see that two curtains do not add up.</summary>
+    [Fact]
+    public void Two_curtains_shade_a_third_player_once_and_a_defeated_one_no_more()
+    {
+        var sim = Simulation.CreateSandbox(3, 64);
+        sim.SandboxAddSolar(swarms: 0);
+        for (int p = 0; p < 3; p++) sim.SandboxCompletePetal(p);
+        sim.GrantTech(0, GameContent.LightCurtainKey);
+        sim.GrantTech(1, GameContent.LightCurtainKey);
+        sim.Run(1);
+        Assert.Equal(-10, sim.LightShade(2));
+        Assert.Equal(-10, sim.Players[2].Modifier(Stat.FluxYield));
+
+        sim.Players[0].Defeated = true;
+        sim.Players[1].Defeated = true;
+        sim.Run(1);
+        Assert.Equal(0, sim.LightShade(2));
+        Assert.Equal(0, sim.Players[2].Modifier(Stat.FluxYield));
+    }
+
     [Fact]
     public void A_player_out_of_the_system_casts_no_shade()
     {
@@ -102,18 +122,11 @@ public class Age3TechsTests
     // Forge, Station, Substrat ------------------------------------------------------------------------------
 
     [Fact]
-    public void The_forge_upgrades_change_the_price_health_and_gathering_of_the_construction_swarms()
+    public void The_forge_upgrades_change_the_price_and_health_of_the_construction_swarms()
     {
         var (sim, _) = Solar();
         var swarm = sim.Content.Units[GameContent.ConstructionSwarmKey];
         var out0 = sim.UnitsOf(0, GameContent.ConstructionSwarmKey).Single();
-        var node = sim.Entities.First(e => e.Kind == EntityKind.ResourceNode);
-        var amount = Fix.FromInt(10);
-
-        sim.GrantTech(0, "forge_foundry");
-        sim.Run(1);
-        Assert.Equal(Fix.FromInt(12), sim.Age3GatherAmount(sim.Players[0], swarm, node, amount));
-        Assert.Equal(amount, sim.Age3GatherAmount(sim.Players[1], swarm, node, amount));
 
         sim.GrantTech(0, "forge_disposable");
         sim.Run(2);
@@ -128,18 +141,42 @@ public class Age3TechsTests
         Assert.Equal(swarm.Hp, sim.UnitMaxHp(1, swarm));
     }
 
-    [Fact]
-    public void Deep_scooping_raises_the_helium_brought_back_and_not_the_rest()
+    /// <summary>
+    /// The gathering upgrades, played end to end: ticks one Essaim spends filling its first load, from its first unit
+    /// carried to its way back, with and without the upgrade, on the same map (the trip is the same, the stock moves by
+    /// whole loads). Without its line in the gathering, each of these tests fails.
+    /// </summary>
+    private static int TicksToFill(string? tech, string node)
     {
         var (sim, _) = Solar();
-        var swarm = sim.Content.Units[GameContent.ConstructionSwarmKey];
-        var helium = sim.Entities.First(e => e.Kind == EntityKind.ResourceNode && e.Theatre > 0 && sim.Content.Nodes[e.DefIndex].Gives == ResourceKind.Helium3);
-        var belt = sim.Entities.First(e => e.Kind == EntityKind.ResourceNode && sim.Content.Nodes[e.DefIndex].Key == SolarMapGenerator.BeltNode);
-        var amount = Fix.FromInt(10);
-        sim.GrantTech(0, "scoop_deep");
-        sim.Run(1);
-        Assert.Equal(Fix.FromInt(15), sim.Age3GatherAmount(sim.Players[0], swarm, helium, amount));
-        Assert.Equal(amount, sim.Age3GatherAmount(sim.Players[0], swarm, belt, amount));
+        if (tech != null) sim.GrantTech(0, tech);
+        var swarm = sim.UnitsOf(0, GameContent.ConstructionSwarmKey).Single();
+        sim.Step([Command.Interact(0, [swarm.Id], sim.NearestNode(Forge(sim, 0), node).Id)]);
+        int deadline = sim.Tick + Minutes(3);
+        while (swarm.CarryAmount == Fix.Zero && sim.Tick < deadline) sim.Step([]);
+        int start = sim.Tick;
+        while (swarm.Order != OrderKind.ReturnCargo && sim.Tick < deadline) sim.Step([]);
+        Assert.True(sim.Tick < deadline, "a full load");
+        return sim.Tick - start;
+    }
+
+    [Fact]
+    public void The_foundry_fills_an_essaim_faster()
+    {
+        int plain = TicksToFill(null, SolarMapGenerator.BeltNode);
+        int foundry = TicksToFill("forge_foundry", SolarMapGenerator.BeltNode);
+        Assert.True(foundry * 112 <= plain * 100, $"Fonderie +20 % : {foundry} ticks contre {plain}");
+    }
+
+    [Fact]
+    public void The_scoop_upgrades_fill_an_essaim_with_helium_faster_and_not_with_the_belt()
+    {
+        int plain = TicksToFill(null, SolarMapGenerator.HeliumNode);
+        int reinforced = TicksToFill("scoop_reinforced", SolarMapGenerator.HeliumNode);
+        int deep = TicksToFill("scoop_deep", SolarMapGenerator.HeliumNode);
+        Assert.True(reinforced * 115 <= plain * 100, $"Écopes renforcées +25 % : {reinforced} ticks contre {plain}");
+        Assert.True(deep < reinforced, $"Écopage profond +50 % : {deep} ticks contre {reinforced}");
+        Assert.Equal(TicksToFill(null, SolarMapGenerator.BeltNode), TicksToFill("scoop_deep", SolarMapGenerator.BeltNode));
     }
 
     [Fact]
@@ -184,21 +221,20 @@ public class Age3TechsTests
         Assert.Single(sim.UnitsOf(1, GameContent.ConstructionSwarmKey));
     }
 
-    /// <summary>The fleet's upgrades exist only with lot 6b's Chantier and Lance-faisceau; this checks their content once they do.</summary>
     [Fact]
     public void The_fleet_upgrades_target_the_ships_of_the_yard_and_the_lance()
     {
         var c = GameContent.CreateDefault();
-        Assert.Equal(c.Buildings.Contains("stellar_yard"), c.Techs.Contains("yard_modular"));
-        Assert.Equal(c.Buildings.Contains("beam_lance"), c.Techs.Contains("lance_optics"));
-        if (c.Buildings.Contains("stellar_yard"))
-        {
-            var ships = c.Buildings["stellar_yard"].Trains;
-            Assert.Equal(ships.Order(), c.Techs["yard_volunteers"].Modifiers.Where(m => m.Unit != null).Select(m => m.Unit!).Order());
-            Assert.Equal(ships.Order(), c.Techs["yard_contract"].Modifiers.Where(m => m.Unit != null).Select(m => m.Unit!).Order());
-        }
-        if (c.Buildings.Contains("beam_lance"))
-            Assert.Contains(c.Techs["lance_aim"].Modifiers, m => m.Against == ArmorClass.Ship);
+        var ships = c.Buildings[GameContent.StellarYardKey].Trains;
+        Assert.Contains(GameContent.SolarSailKey, ships);
+        Assert.Equal(ships.Order(), c.Techs["yard_volunteers"].Modifiers.Where(m => m.Unit != null).Select(m => m.Unit!).Order());
+        Assert.Equal(ships.Order(), c.Techs["yard_contract"].Modifiers.Where(m => m.Unit != null).Select(m => m.Unit!).Order());
+        Assert.Equal([GameContent.StellarYardKey], c.Techs["yard_modular"].Modifiers.Select(m => m.Building));
+        // Every armour class of the fleet's ships is a target of the Pointage fin.
+        var armours = ships.Select(k => c.Units[k].Armor).Distinct();
+        Assert.All(armours, a => Assert.Contains(c.Techs["lance_aim"].Modifiers, m => m.Against == a));
+        Assert.Contains(c.Techs["lance_aim"].Modifiers, m => m.Against == ArmorClass.Drone);
+        Assert.Contains(c.Geniuses["usa_genius"].Age3Modifiers, m => m.Unit == GameContent.SolarSailKey);
     }
 
     // Geniuses ----------------------------------------------------------------------------------------------
@@ -226,8 +262,8 @@ public class Age3TechsTests
         Assert.Equal(new Cost(0, 0, 0, AdvancedMaterials: 127), sim.BuildingCost(0, segment));
         Assert.Equal(new Cost(0, 0, 0, Flux: 112), sim.UnitCost(1, shuttle));
         Assert.Equal(segment.Cost, sim.BuildingCost(1, segment));
-        Assert.Contains("Âge 3", china.Description);
-        Assert.Contains("Âge 3", usa.Description);
+        Assert.StartsWith("Âge 3", china.Age3Description);
+        Assert.Contains("Voiles photoniques", usa.Age3Description);
     }
 
     private static void Host(Simulation sim, int player, GeniusDef genius)

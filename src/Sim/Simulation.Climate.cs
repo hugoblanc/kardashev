@@ -85,9 +85,10 @@ public sealed partial class Simulation
     private Fix GatherAmount(Entity worker, UnitDef def, Entity source)
     {
         var p = _players[worker.Owner];
-        var amount = p.Scale(Stat.GatherRate, def.GatherRate);
+        // The upgrades scoped to the unit (age 3's Fonderie) add to the national ones: zero before age 3.
+        var amount = def.GatherRate * System.Math.Max(0, 100 + p.Modifier(Stat.GatherRate) + p.UnitModifier(def.Index, Stat.GatherRate)) / 100;
         if (def.Theatre == GameContent.OrbitTheatre) amount = p.Scale(Stat.OrbitalGather, amount);
-        amount = Age3GatherAmount(p, def, source, amount);
+        amount = Helium3GatherAmount(p, source, amount);
         if (source.Kind != EntityKind.Building)
             return NodeDef(source).Gives == ResourceKind.Materials ? p.Scale(Stat.MaterialsGather, amount) : amount;
         if (source.IsOnStrike(Tick)) return Fix.Zero;

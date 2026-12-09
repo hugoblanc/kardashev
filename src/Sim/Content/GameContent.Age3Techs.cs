@@ -9,16 +9,10 @@ namespace Kardashev.Sim.Content;
 /// Faisceau, wonder and victory of the age, the upgrades of the system's buildings (a neutral one, then an exclusive
 /// virtuous or predatory one, as in ages 1 and 2) and the age 3 effect of each genius. Registered after every other
 /// definition, so that no index of ages 1 and 2 nor of the other age 3 lots moves.
-/// The fleet of lot 6b (Chantier stellaire, Lance-faisceau, Voile photonique) is read by key and only when present:
-/// this file compiles and runs with or without it.
+/// Registered after the fleet of lot 6b, whose Chantier, Lance-faisceau and Voile it upgrades.
 /// </summary>
 public sealed partial class GameContent
 {
-    // Keys of lot 6b (GameContent.Age3Fleet.cs), read here by value so that each lot builds alone.
-    private const string StellarYard = "stellar_yard";
-    private const string BeamLance = "beam_lance";
-    private const string SolarSail = "solar_sail";
-
     /// <summary>The predatory Segment upgrade: it shades the others, and rules out the Arche path of the Grand Faisceau.</summary>
     public const string LightCurtainKey = "segment_curtain";
 
@@ -38,8 +32,8 @@ public sealed partial class GameContent
         AddSegmentUpgrades(c);
         AddScoopUpgrades(c);
         AddSubstrateUpgrades(c);
-        if (c.Buildings.Contains(StellarYard)) AddYardUpgrades(c);
-        if (c.Buildings.Contains(BeamLance)) AddLanceUpgrades(c);
+        AddYardUpgrades(c);
+        AddLanceUpgrades(c);
         AddAge3Geniuses(c);
     }
 
@@ -129,36 +123,35 @@ public sealed partial class GameContent
     private static void AddYardUpgrades(GameContent c)
     {
         var ships = YardShips(c);
-        Upgrade3(c, StellarYard, "yard_modular", "Coques modulaires", EthicsTag.Neutral,
+        Upgrade3(c, StellarYardKey, "yard_modular", "Coques modulaires", EthicsTag.Neutral,
             "Des coques assemblées comme des briques : Chantiers stellaires -20 % de temps de production.",
-            new(0, 0, 0, Compute: 100, AdvancedMaterials: 150, Flux: 100), 45, [new(Stat.UnitProductionSpeed, 25, Building: StellarYard)]);
-        Upgrade3(c, StellarYard, "yard_volunteers", "Équipages volontaires", EthicsTag.Virtuous,
+            new(0, 0, 0, Compute: 100, AdvancedMaterials: 150, Flux: 100), 45, [new(Stat.UnitProductionSpeed, 25, Building: StellarYardKey)]);
+        Upgrade3(c, StellarYardKey, "yard_volunteers", "Équipages volontaires", EthicsTag.Virtuous,
             "Des équipages engagés et formés, qui savent pourquoi ils partent : vaisseaux du Chantier +15 % de PV, Cohésion +2.",
             new(0, 0, 0, Compute: 120, AdvancedMaterials: 120), 40,
             [.. ships.Select(s => new Modifier(Stat.UnitHealth, 15, Unit: s)), new(Stat.CohesionTarget, 2)], excludes: "yard_contract");
-        Upgrade3(c, StellarYard, "yard_contract", "Pilotes sous contrat", EthicsTag.Predatory,
+        Upgrade3(c, StellarYardKey, "yard_contract", "Pilotes sous contrat", EthicsTag.Predatory,
             "Des mercenaires payés à la mission, sans retraite ni questions : vaisseaux du Chantier -25 % de coût, Cohésion -4.",
             new(0, 0, 0, AdvancedMaterials: 120), 25,
             [.. ships.Select(s => new Modifier(Stat.UnitCost, -25, Unit: s)), new(Stat.CohesionTarget, -4)]);
     }
 
-    private static List<string> YardShips(GameContent c) => c.Buildings[StellarYard].Trains.Where(c.Units.Contains).ToList();
+    private static List<string> YardShips(GameContent c) => c.Buildings[StellarYardKey].Trains.Where(c.Units.Contains).ToList();
 
     /// <summary>
     /// The Lance-faisceau has two neutral upgrades only: a defense has no natural ethical path (design, section 4).
-    /// "Against the ships": every armour class of the system's fleet, the Nuée's Drone class when lot 6b has it.
+    /// "Against the ships": every armour class of the system's fleet.
     /// </summary>
     private static void AddLanceUpgrades(GameContent c)
     {
-        Upgrade3(c, BeamLance, "lance_optics", "Optique adaptative", EthicsTag.Neutral,
+        Upgrade3(c, BeamLanceKey, "lance_optics", "Optique adaptative", EthicsTag.Neutral,
             "Des miroirs qui corrigent la turbulence du faisceau : Lance-faisceaux +20 % de portée.",
-            new(0, 0, 0, Compute: 100, AdvancedMaterials: 150, Flux: 100), 40, [new(Stat.BuildingRange, 20, Building: BeamLance)]);
-        var ships = new List<ArmorClass> { ArmorClass.Fighter, ArmorClass.Ship, ArmorClass.Siege };
-        if (System.Enum.TryParse<ArmorClass>("Drone", out var drone)) ships.Add(drone);
-        Upgrade3(c, BeamLance, "lance_aim", "Pointage fin", EthicsTag.Neutral,
+            new(0, 0, 0, Compute: 100, AdvancedMaterials: 150, Flux: 100), 40, [new(Stat.BuildingRange, 20, Building: BeamLanceKey)]);
+        ArmorClass[] ships = [ArmorClass.Fighter, ArmorClass.Ship, ArmorClass.Siege, ArmorClass.Drone];
+        Upgrade3(c, BeamLanceKey, "lance_aim", "Pointage fin", EthicsTag.Neutral,
             "Le faisceau suit sa cible au lieu de balayer : Lance-faisceaux +25 % de dégâts contre les vaisseaux.",
             new(0, 0, 0, Compute: 120, AdvancedMaterials: 150, Flux: 100), 45,
-            [.. ships.Select(a => new Modifier(Stat.BuildingDamage, 25, Building: BeamLance, Against: a))]);
+            [.. ships.Select(a => new Modifier(Stat.BuildingDamage, 25, Building: BeamLanceKey, Against: a))]);
     }
 
     /// <summary>
@@ -168,13 +161,11 @@ public sealed partial class GameContent
     private static void AddAge3Geniuses(GameContent c)
     {
         var usa = c.Geniuses["usa_genius"];
-        var launchers = new List<Modifier> { new(Stat.UnitCost, -25, Unit: ReturnShuttleKey) };
-        if (c.Units.Contains(SolarSail)) launchers.Add(new(Stat.UnitCost, -25, Unit: SolarSail));
-        usa.Age3Modifiers = [.. launchers];
-        usa.Description += " Âge 3 : lanceurs à bas prix, Voiles photoniques et Navettes de retour -25 %.";
+        usa.Age3Modifiers = [new(Stat.UnitCost, -25, Unit: ReturnShuttleKey), new(Stat.UnitCost, -25, Unit: SolarSailKey)];
+        usa.Age3Description = "Âge 3 : lanceurs à bas prix, Voiles photoniques et Navettes de retour -25 %.";
 
         var china = c.Geniuses["china_genius"];
         china.Age3Modifiers = [new(Stat.BuildingCost, -15, Building: SwarmSegmentKey)];
-        china.Description += " Âge 3 : stockage d'énergie en masse, Segments d'essaim -15 %.";
+        china.Age3Description = "Âge 3 : stockage d'énergie en masse, Segments d'essaim -15 %.";
     }
 }

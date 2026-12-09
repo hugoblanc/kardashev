@@ -32,11 +32,9 @@ public sealed partial class Simulation
         return shade;
     }
 
-    /// <summary>The Forge's Fonderie (<see cref="Stat.GatherRate"/> scoped to a unit) and the Station's Helium-3 upgrades.</summary>
-    internal Fix Age3GatherAmount(PlayerState p, UnitDef def, Entity source, Fix amount)
+    /// <summary>The Station's Helium-3 upgrades, on every Helium-3 gathered (as the Quotas of lot 6p).</summary>
+    private Fix Helium3GatherAmount(PlayerState p, Entity source, Fix amount)
     {
-        int unit = p.UnitModifier(def.Index, Stat.GatherRate);
-        if (unit != 0) amount = amount * System.Math.Max(0, 100 + unit) / 100;
         int helium = p.Modifier(Stat.Helium3Gather);
         if (helium != 0 && source.Kind == EntityKind.ResourceNode && NodeDef(source).Gives == ResourceKind.Helium3)
             amount = amount * System.Math.Max(0, 100 + helium) / 100;
