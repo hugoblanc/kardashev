@@ -1,0 +1,181 @@
+using System.Linq;
+using Kardashev.Sim.Commands;
+using Kardashev.Sim.Content;
+using Kardashev.Sim.Entities;
+using Kardashev.Sim.Math;
+using Kardashev.Sim.World;
+using static Kardashev.Sim.Tests.SystemsTestUtil;
+
+namespace Kardashev.Sim.Tests;
+
+/// <summary>
+/// The war in the solar system (plan-technique-age3.md, lot 6b): the Chantier stellaire and its ships, the triangle
+/// Corvette > Nuée > Frégate > Corvette, the Voile that rides the light near the Sun, the Remorqueur that breaks the
+/// Forges, and the Lance-faisceau whose shots are paid in Flux.
+/// </summary>
+public class SolarFleetTests
+{
+    private static FixVec2 At(int x, int y) => FixVec2.TileCenter(x, y);
+
+    private static (Simulation Sim, int Solar) Solar()
+    {
+        var sim = Simulation.CreateSandbox(2, 64);
+        int solar = sim.SandboxAddSolar(swarms: 0);
+        for (int p = 0; p < 2; p++) sim.SandboxCompletePetal(p);
+        return (sim, solar);
+    }
+
+    private static int Price(UnitDef d) => d.Cost.AdvancedMaterials + d.Cost.Flux + d.Cost.Helium3 + d.Cost.Compute;
+
+    /// <summary>
+    /// Two fleets of the same total price meet in open space, in the empty north-west corner of the system, far from
+    /// the Sun (so the Voile is at its plain speed); returns the price left on each side after the fight.
+    /// </summary>
+    private static (int LeftA, int LeftB) EqualCostFight(string a, string b, int budget = 1200)
+    {
+        var (sim, solar) = Solar();
+        var (da, db) = (sim.Content.Units[a], sim.Content.Units[b]);
+        int x = 30, y = 12;
+        var fleetA = Enumerable.Range(0, budget / Price(da)).Select(i => sim.SandboxSpawnUnit(a, 0, At(x + i % 5 * 2, y + i / 5 * 2), solar)).ToList();
+        var fleetB = Enumerable.Range(0, budget / Price(db)).Select(i => sim.SandboxSpawnUnit(b, 1, At(x + i % 5 * 2, y + 22 + i / 5 * 2), solar)).ToList();
+        for (int t = 0; t < Seconds(120) && fleetA.Any(u => u.Alive) && fleetB.Any(u => u.Alive); t++)
+        {
+            if (t % Seconds(2) == 0)
+                sim.Step([Command.AttackMove(0, fleetA.Where(u => u.Alive).Select(u => u.Id).ToArray(), At(x + 4, y + 22)),
+                          Command.AttackMove(1, fleetB.Where(u => u.Alive).Select(u => u.Id).ToArray(), At(x + 4, y))]);
+            else sim.Step([]);
+        }
+        return (fleetA.Count(u => u.Alive) * Price(da), fleetB.Count(u => u.Alive) * Price(db));
+    }
+
+    [Theory]
+    [InlineData(GameContent.CorvetteKey, GameContent.DroneSwarmKey)]
+    [InlineData(GameContent.DroneSwarmKey, GameContent.StellarFrigateKey)]
+    [InlineData(GameContent.StellarFrigateKey, GameContent.CorvetteKey)]
+    // The Voile loses to every warship, and the Remorqueur to the Corvette (design, section 5).
+    [InlineData(GameContent.CorvetteKey, GameContent.SolarSailKey)]
+    [InlineData(GameContent.DroneSwarmKey, GameContent.SolarSailKey)]
+    [InlineData(GameContent.StellarFrigateKey, GameContent.SolarSailKey)]
+    [InlineData(GameContent.CorvetteKey, GameContent.TugKey)]
+    public void Each_ship_beats_the_one_it_counters_at_equal_cost(string winner, string loser)
+    {
+        var (left, leftLoser) = EqualCostFight(winner, loser);
+        Assert.True(leftLoser == 0, $"{loser} wiped out: {leftLoser} left, {winner} {left} left");
+        Assert.True(left >= 400, $"{winner} wins clearly: {left} of 1200 left");
+        var (leftLoser2, left2) = EqualCostFight(loser, winner);
+        Assert.True(leftLoser2 == 0, $"{loser} wiped out from the other side: {leftLoser2} left, {winner} {left2} left");
+        Assert.True(left2 >= 400, $"{winner} wins clearly from the other side: {left2} of 1200 left");
+    }
+
+    [Fact]
+    public void Each_ship_of_the_triangle_has_its_own_armour_and_the_bonuses_hit_only_their_target()
+    {
+        var c = GameContent.CreateDefault();
+        var (corvette, swarm, frigate) = (c.Units[GameContent.CorvetteKey], c.Units[GameContent.DroneSwarmKey], c.Units[GameContent.StellarFrigateKey]);
+        Assert.Equal(ArmorClass.Drone, swarm.Armor);
+        Assert.Equal(3, new[] { corvette.Armor, swarm.Armor, frigate.Armor }.Distinct().Count());
+        Assert.Contains(corvette.Bonuses, b => b.Against == swarm.Armor && b.Percent > 0);
+        Assert.Contains(swarm.Bonuses, b => b.Against == frigate.Armor && b.Percent > 0);
+        Assert.Contains(frigate.Bonuses, b => b.Against == corvette.Armor && b.Percent > 0);
+        // No unit of another map wears the Drone class: the Corvette's bonus reaches the Nuée alone.
+        Assert.Equal([GameContent.DroneSwarmKey], c.Units.All.Where(u => u.Armor == ArmorClass.Drone).Select(u => u.Key));
+        // The Voile has no bonus against buildings (plan, section 4): the Segments are fragile, that is enough.
+        Assert.DoesNotContain(c.Units[GameContent.SolarSailKey].Bonuses, b => b.Against == ArmorClass.Building);
+    }
+
+    [Fact]
+    public void The_yard_trains_the_five_ships_of_the_system()
+    {
+        var (sim, solar) = Solar();
+        var forge = sim.Entities.First(e => e.Owner == 0 && e.Kind == EntityKind.Building && e.Theatre == solar);
+        var yard = sim.SandboxSpawnBuilding(GameContent.StellarYardKey, 0, forge.TileX + 8, forge.TileY, solar)!;
+        sim.Give(0, new Cost(0, 0, 0, Compute: 1000, AdvancedMaterials: 2000, Helium3: 1000, Flux: 1000));
+        string[] ships = [GameContent.CorvetteKey, GameContent.DroneSwarmKey, GameContent.StellarFrigateKey, GameContent.SolarSailKey, GameContent.TugKey];
+        Assert.Equal(ships, sim.BuildingDef(yard).Trains);
+
+        sim.Run(Seconds(150), ships.Select(k => Command.Train(0, yard.Id, sim.Content.Units.IndexOf(k))).ToArray());
+
+        foreach (var key in ships)
+            Assert.Equal(solar, Assert.Single(sim.UnitsOf(0, key)).Theatre);
+    }
+
+    /// <summary>Ticks a unit takes to cross ten tiles from <paramref name="from"/>, straight across open space.</summary>
+    private static int CrossTen(string key, (int X, int Y) from)
+    {
+        var (sim, solar) = Solar();
+        var unit = sim.SandboxSpawnUnit(key, 0, At(from.X, from.Y), solar);
+        var goal = At(from.X, from.Y + 10);
+        sim.Step([Command.Move(0, [unit.Id], goal)]);
+        int ticks = 1;
+        for (; ticks < Seconds(30) && unit.Position != goal; ticks++) sim.Step([]);
+        Assert.Equal(goal, unit.Position);
+        return ticks;
+    }
+
+    [Fact]
+    public void A_sail_goes_half_again_as_fast_within_sixty_tiles_of_the_sun()
+    {
+        int c = SolarMapGenerator.Centre;
+        // About 50 tiles from the Sun's centre (from 53 to 46), then about 90 (from 92 to 85).
+        int near = CrossTen(GameContent.SolarSailKey, (c - 35, c - 40));
+        int far = CrossTen(GameContent.SolarSailKey, (c - 65, c - 65));
+        Assert.True(near * 3 <= far * 2 + 3, $"near the Sun {near} ticks, far {far}");
+        // Every other ship keeps its speed wherever it is.
+        Assert.Equal(CrossTen(GameContent.CorvetteKey, (c - 35, c - 40)), CrossTen(GameContent.CorvetteKey, (c - 65, c - 65)));
+    }
+
+    [Fact]
+    public void A_beam_lance_holds_fire_without_flux_and_pays_one_flux_a_shot()
+    {
+        var (sim, solar) = Solar();
+        var lance = sim.SandboxSpawnBuilding(GameContent.BeamLanceKey, 0, 30, 12, solar)!;
+        // A Corvette parked 13 tiles beyond the lance's edge: inside its reach of 14, far beyond its own 4.
+        var edge = lance.Position.X + Fix.Ratio(sim.BuildingDef(lance).Size, 2);
+        var corvette = sim.SandboxSpawnUnit(GameContent.CorvetteKey, 1, new FixVec2(edge + Fix.FromInt(13), lance.Position.Y), solar);
+        var player = sim.Players[0];
+
+        // The Forge's trickle never reaches a whole unit of Flux: the stock is emptied before each tick.
+        for (int t = 0; t < Seconds(20); t++)
+        {
+            player.Flux = Fix.Zero;
+            sim.Step([]);
+        }
+        Assert.Equal(sim.UnitDef(corvette).Hp, corvette.Hp);
+
+        player.Flux = Fix.FromInt(100);
+        sim.Run(Seconds(20));
+        Assert.False(corvette.Alive);
+        // Four shots of 30 for 100 hit points, plus the Forge's Flux of those 20 seconds.
+        Assert.Equal(Fix.FromInt(100 - 4) + Fix.FromInt(20) / 2, player.Flux);
+    }
+
+    /// <summary>Ticks a fleet of about 1,200 of <paramref name="key"/> takes to destroy an enemy building, or the limit.</summary>
+    private static int TimeToRaze(string key, string building, int budget)
+    {
+        var (sim, solar) = Solar();
+        var target = sim.SandboxSpawnBuilding(building, 1, 30, 12, solar)!;
+        var def = sim.Content.Units[key];
+        var fleet = Enumerable.Range(0, System.Math.Max(1, budget / Price(def)))
+            .Select(i => sim.SandboxSpawnUnit(key, 0, At(30 + i % 5 * 2, 30 + i / 5 * 2), solar)).ToList();
+        sim.Step([Command.Interact(0, fleet.Select(u => u.Id).ToArray(), target.Id)]);
+        int ticks = 1;
+        for (; ticks < Seconds(300) && target.Alive; ticks++) sim.Step([]);
+        return ticks;
+    }
+
+    [Fact]
+    public void A_tug_fleet_breaks_a_forge_faster_than_a_frigate_fleet_of_the_same_price()
+    {
+        int tugs = TimeToRaze(GameContent.TugKey, GameContent.StellarForgeKey, 1200);
+        int frigates = TimeToRaze(GameContent.StellarFrigateKey, GameContent.StellarForgeKey, 1200);
+        Assert.True(tugs * 2 < frigates, $"tugs {tugs} ticks, frigates {frigates}");
+    }
+
+    [Fact]
+    public void A_sail_razes_a_segment_faster_than_a_corvette()
+    {
+        int sail = TimeToRaze(GameContent.SolarSailKey, GameContent.SwarmSegmentKey, 0);
+        int corvette = TimeToRaze(GameContent.CorvetteKey, GameContent.SwarmSegmentKey, 0);
+        Assert.True(sail < corvette, $"sail {sail} ticks, corvette {corvette}");
+    }
+}

@@ -19,8 +19,6 @@ public static class ModelFactory
     {
         ["stellar_forge"] = "orbital_dock",
         ["construction_swarm"] = "cargo",
-        ["test_corvette"] = "fighter",
-        ["test_frigate"] = "frigate",
         ["belt_asteroid"] = "asteroid",
         ["planet_ore"] = "asteroid",
         ["helium_cloud"] = "regolith",

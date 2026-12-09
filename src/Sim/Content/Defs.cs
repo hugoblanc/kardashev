@@ -9,8 +9,12 @@ namespace Kardashev.Sim.Content;
 /// </summary>
 public enum ResourceKind : byte { Food = 0, Materials = 1, Credits = 2, Compute = 3, AdvancedMaterials = 4, OrbitalMass = 5, Helium3 = 6, Flux = 7 }
 
-/// <summary>Ship (the Frégate), Fighter and Torpedo: warships of the orbit (age 2), one class each for the triangle, outside the armor upgrades of the ground army.</summary>
-public enum ArmorClass : byte { Civilian, Infantry, Vehicle, Air, Siege, Building, Ship, Fighter, Torpedo }
+/// <summary>
+/// Ship (the Frégate), Fighter and Torpedo: warships of the orbit (age 2), one class each for the triangle, outside the
+/// armor upgrades of the ground army. Drone: the Nuée de drones of the solar system (age 3), so that only it takes the
+/// Corvette's bonus. Appended, so that the earlier values never move.
+/// </summary>
+public enum ArmorClass : byte { Civilian, Infantry, Vehicle, Air, Siege, Building, Ship, Fighter, Torpedo, Drone }
 
 /// <summary>
 /// An amount of every stock: a price, or a flow per minute (<see cref="BuildingDef.ConsumesPerMinute"/>).
@@ -103,6 +107,12 @@ public sealed class UnitDef
     /// what it delivers appears on that map instead. None for every ordinary unit.
     /// </summary>
     public Delivery Delivers { get; init; }
+    /// <summary>
+    /// Within this many tiles of its map's centre (<see cref="World.Theatre.Hub"/>, the Sun), the unit moves
+    /// <see cref="FastNearHubPercent"/> faster: the Voile photonique rides the light (age 3). Zero for every other unit.
+    /// </summary>
+    public int FastNearHubTiles { get; init; }
+    public int FastNearHubPercent { get; init; }
 
     public int Index { get; internal set; }
 }
@@ -152,6 +162,8 @@ public sealed class BuildingDef
     public int Damage { get; init; }
     public Fix Range { get; init; } = Fix.Zero;
     public int AttackCooldownTicks { get; init; } = 30;
+    /// <summary>Flux paid by each shot of its defence (the Lance-faisceau): without it in stock, the building holds fire.</summary>
+    public int FluxPerShot { get; init; }
     /// <summary>Climate cost in thousandths of a degree per minute (fossil plants).</summary>
     public int EmissionsMilliDegPerMinute { get; init; }
     public EnergySource Source { get; internal set; }

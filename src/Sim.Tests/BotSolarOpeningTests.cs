@@ -27,7 +27,7 @@ public class BotSolarOpeningTests(ITestOutputHelper output)
         int solar = sim.TheatreIndex(GameContent.SolarTheatre);
         // What would end up among the workers or the army if the sort read every map: Essaims and Cargos gather.
         Assert.Contains(sim.Entities, e => e.Theatre == solar && e.Kind == EntityKind.Unit && sim.UnitDef(e).CanGather);
-        sim.SpawnUnit(sim.Content.Units.IndexOf(GameContent.TestCorvetteKey), 1, sim.Entities.First(e => e.Owner == 1 && e.Theatre == solar).Position, solar);
+        sim.SpawnUnit(sim.Content.Units.IndexOf(GameContent.CorvetteKey), 1, sim.Entities.First(e => e.Owner == 1 && e.Theatre == solar).Position, solar);
 
         var c = new BotContext();
         c.Refresh(sim, 0, new List<Command>());

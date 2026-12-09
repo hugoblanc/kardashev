@@ -11,7 +11,7 @@ namespace Kardashev.Sim.Tests;
 /// <summary>
 /// The solar system in the simulation (plan-technique-age3.md, lot 3), reached through the sandbox (a match opens it
 /// with the First Petal since lot 4, SolarOpeningTests): the Forge and its Flux, the Construction swarm that gathers and builds without Flux, the Segments
-/// on their seat's slots only, and ships that go round the Sun.
+/// on their seat's slots only, and ships that go round the Sun. The fleet itself is in SolarFleetTests.
 /// </summary>
 public class SolarTheatreTests
 {
@@ -180,31 +180,29 @@ public class SolarTheatreTests
     }
 
     [Fact]
-    public void The_forge_trains_swarms_for_advanced_materials_alone_and_the_test_ships()
+    public void The_forge_trains_swarms_for_advanced_materials_alone_and_no_warship()
     {
         var (sim, solar) = Solar(swarms: 0);
         var forge = Forge(sim, 0);
         var swarm = sim.Content.Units[GameContent.ConstructionSwarmKey];
         Assert.Equal(new Cost(0, 0, 0, AdvancedMaterials: swarm.Cost.AdvancedMaterials), swarm.Cost);
+        Assert.Equal([GameContent.ConstructionSwarmKey, GameContent.ReturnShuttleKey], sim.BuildingDef(forge).Trains);
         sim.Give(0, new Cost(0, 0, 0, AdvancedMaterials: 1000, Helium3: 1000, Flux: 1000));
 
-        sim.Run(Seconds(40), Command.Train(0, forge.Id, swarm.Index), Command.Train(0, forge.Id, sim.Content.Units.IndexOf(GameContent.TestCorvetteKey)));
-        sim.Run(Seconds(40), Command.Train(0, forge.Id, sim.Content.Units.IndexOf(GameContent.TestFrigateKey)));
+        sim.Run(Seconds(40), Command.Train(0, forge.Id, swarm.Index), Command.Train(0, forge.Id, sim.Content.Units.IndexOf(GameContent.CorvetteKey)));
 
-        foreach (var key in new[] { GameContent.ConstructionSwarmKey, GameContent.TestCorvetteKey, GameContent.TestFrigateKey })
-            Assert.All(sim.UnitsOf(0, key), u => Assert.Equal(solar, u.Theatre));
-        Assert.Single(sim.UnitsOf(0, GameContent.ConstructionSwarmKey));
-        Assert.Single(sim.UnitsOf(0, GameContent.TestCorvetteKey));
-        Assert.Single(sim.UnitsOf(0, GameContent.TestFrigateKey));
+        var built = Assert.Single(sim.UnitsOf(0, GameContent.ConstructionSwarmKey));
+        Assert.Equal(solar, built.Theatre);
+        Assert.Empty(sim.UnitsOf(0, GameContent.CorvetteKey));
     }
 
     [Fact]
-    public void A_test_frigate_goes_round_the_sun_without_crossing_it()
+    public void A_frigate_goes_round_the_sun_without_crossing_it()
     {
         var (sim, solar) = Solar(swarms: 0);
         var map = sim.Theatres[solar].Map;
         int c = SolarMapGenerator.Centre;
-        var frigate = sim.SandboxSpawnUnit(GameContent.TestFrigateKey, 0, new FixVec2(Fix.FromInt(c) + Fix.Half, Fix.FromInt(c - 34)), solar);
+        var frigate = sim.SandboxSpawnUnit(GameContent.StellarFrigateKey, 0, new FixVec2(Fix.FromInt(c) + Fix.Half, Fix.FromInt(c - 34)), solar);
         var goal = new FixVec2(Fix.FromInt(c) + Fix.Half, Fix.FromInt(c + 34));
 
         sim.Step([Command.Move(0, [frigate.Id], goal)]);
