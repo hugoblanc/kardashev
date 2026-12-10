@@ -25,7 +25,8 @@ internal static class Returns
     /// <summary>
     /// This return is in a production queue of the bot, on any map, or ordered earlier in this think: the orbit has two
     /// ways back (a Station module from the Earth, a Return shuttle from the system), and two landings would waste one price.
-    /// The galaxy's buildings are not read (<see cref="BotContext.Galaxy"/>).
+    /// The galaxy's buildings are not read (<see cref="BotContext.Galaxy"/>): none trains these returns; lot 7b lifts the
+    /// filter if one of its own does, or a return queued there would be paid twice.
     /// </summary>
     public static bool Underway(BotContext c, Delivery kind)
     {

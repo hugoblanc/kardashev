@@ -44,10 +44,11 @@ internal sealed class GreatBeamModule
 
     /// <summary>
     /// This player's complete Great Beam still waits more than <see cref="AlarmSeconds"/> for its enemies (lot 0 of
-    /// plan-technique-age4.md): no victory is near, so the bot keeps its usual priorities rather than throw its fleet at it.
+    /// plan-technique-age4.md), or the match has the galaxy, which its countdown opens instead of winning (lot 7a): no
+    /// victory is near, so the bot keeps its usual priorities rather than throw its fleet at it.
     /// </summary>
     public static bool FarFromCountdown(BotContext c, int owner) =>
-        c.Sim.GreatBeamWaitLeft(owner) > AlarmSeconds * Kardashev.Sim.Simulation.TicksPerSecond;
+        c.Galaxy >= 0 || c.Sim.GreatBeamWaitLeft(owner) > AlarmSeconds * Kardashev.Sim.Simulation.TicksPerSecond;
 
     /// <summary>
     /// An enemy Great Beam among these enemy buildings of the system: near its countdown first, then complete and waiting,

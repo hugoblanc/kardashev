@@ -141,6 +141,25 @@ public class BotGalaxyTests(ITestOutputHelper output)
     }
 
     /// <summary>
+    /// An enemy Grand Faisceau whose countdown runs is the fleet's first target, as a victory is near; in a match with the
+    /// galaxy its countdown only opens that map, so it is struck like a Forge, when the fleet is ready.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void With_the_galaxy_an_enemy_countdown_is_no_alarm(bool galaxy)
+    {
+        var sim = galaxy ? StandInGalaxy() : Simulation.Create(new MatchSetup { Seed = 7, MaxAge = 3, Scenario = ScenarioCatalog.SolarSystem.Key });
+        sim.Run(sim.Content.GreatBeamGraceTicks);
+        RaiseBeam(sim, 1);
+        sim.Run(Seconds(2));
+        Assert.True(sim.Players[1].GreatBeamActive && !sim.GreatBeamWaiting(1), "the countdown runs");
+        var c = new BotContext { Profile = DifficultyProfile.For(BotDifficulty.Hard), Rng = new DetRandom(1) };
+        c.Refresh(sim, 0, new List<Command>());
+        Assert.Equal(galaxy, GreatBeamModule.FarFromCountdown(c, 1));
+    }
+
+    /// <summary>
     /// The same on the real galaxy of lot 3, opened by both Grand Faisceaux in a match set to age 4. Before lot 3 the
     /// content has no galaxy and the match none (lot 1): nothing to play yet, and the test says so; it plays itself once
     /// the content has the map, and fails if the content has it but the match does not.

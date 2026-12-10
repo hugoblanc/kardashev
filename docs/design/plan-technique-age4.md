@@ -259,6 +259,9 @@ Les mesures headless se recopient dans le rapport du lot avec la commande exacte
 **Lot 7a. Les bots restent hors de la galaxie** (après le lot 1 ; son test à quatre cartes après la fusion du lot 3).
 - Aucun module ne lit ni ne commande une entité de la galaxie ; `EnemyOnlyInOrbit`, `Returns.cs`, `Supplies.cs` revus pour un ennemi qui ne tient que la galaxie.
 - Tests : `--series` au départ `systeme` avec `--max-age 3` identique à graine égale ; aucun ordre de bot vers une entité du théâtre `galaxy` (bac à sable à quatre cartes).
+- Fait (rapport `rapport-age4-lot7a.md`) : pas de second Grand Faisceau après l'ouverture, Grand Faisceau ennemi ouvert ignoré par la flotte, décompte ennemi sans alarme quand la partie a une galaxie (il ouvre une carte, ne gagne pas), `Returns.Underway` ne lit plus la galaxie ; tests sur une galaxie de remplacement (`BotGalaxyTests`).
+- Reste pour le lot 3 : `No_bot_orders_an_entity_of_the_real_galaxy` ne joue rien tant que le contenu n'a pas de galaxie ; le lot 3 vérifie qu'il joue vraiment (sortie « orders per map », pas « nothing to play »).
+- Reste pour le lot 7b : un ennemi qui ne tient que la galaxie n'est poursuivi par personne, donc une partie de bots d'âge 4 ne finit plus dès que le lot 4 rend ce cas possible (mesures `--series` d'âge 4 faussées jusque-là) ; lever le filtre de `Returns.Underway` si un bâtiment de la galaxie entraîne un retour ; une flotte qui garde son propre Grand Faisceau (lot « rattrapage armé ») doit cesser de le garder une fois `GreatBeamDone` posé.
 
 ### Vague 4 : après les lots 3 et 7a
 
