@@ -216,6 +216,7 @@ public sealed partial class MatchScene
         ApplyEnvironment();
         if (!_views.Several) return;
         _tabs = _hud.AddTheatreTabs(CanShow, t => SwitchTheatre(t), (t, at) => SwitchTheatre(t, at));
+        ReadyGovernors();
         var layer = new CanvasLayer { Name = "Cut", Layer = _ui.Layer - 1 };
         AddChild(layer);
         _cut = new TextureRect { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale };
@@ -299,6 +300,7 @@ public sealed partial class MatchScene
             StartCut(frame, up);
         }
         AdvanceCut((float)delta);
+        Governors?.Update();
     }
 
     private void ShowTheatre(int target)

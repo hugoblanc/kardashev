@@ -41,6 +41,8 @@ public sealed class MapGovernor
     public IReadOnlyList<GovernorNote> Notes => _notes;
     /// <summary>Workers sent, buildings started or repaired since the governor was made, by action.</summary>
     public int[] Totals { get; } = new int[4];
+    /// <summary>Idle gatherers left idle at the last think: no seen resource that a drop-off of the map takes.</summary>
+    public int Unemployed { get; private set; }
 
     private readonly List<GovernorNote> _notes = new();
     private HashSet<int> _idleBefore = new();
@@ -304,6 +306,7 @@ public sealed class MapGovernor
     /// <summary>Each idle gatherer to the seen resource nearest to its own drop-off (the one nearest to it) that has room.</summary>
     private void Gather(Simulation sim, Func<int, int, bool> explored, List<Entity> ready, List<Command> commands)
     {
+        Unemployed = 0;
         if (ready.Count == 0) return;
         var depots = new List<Entity>();
         var sources = new List<Entity>();
@@ -321,7 +324,7 @@ public sealed class MapGovernor
             else if (IsOwnUnit(sim, e) && e.Order is OrderKind.Gather or OrderKind.ReturnCargo && e.GatherTargetId != 0)
                 workers[e.GatherTargetId] = workers.GetValueOrDefault(e.GatherTargetId) + 1;
         }
-        if (depots.Count == 0) return;
+        if (depots.Count == 0) { Unemployed = ready.Count; return; }
         var sent = new SortedDictionary<int, List<int>>();
         foreach (var w in ready)
         {
@@ -329,7 +332,7 @@ public sealed class MapGovernor
             var home = Nearest(depots, w.Position, _ => true)!;
             var source = BestSource(sim, sources, workers, depots, home, true) ?? BestSource(sim, sources, workers, depots, null, true)
                 ?? BestSource(sim, sources, workers, depots, home, false) ?? BestSource(sim, sources, workers, depots, null, false);
-            if (source == null) continue;
+            if (source == null) { Unemployed++; continue; }
             workers[source.Id] = workers.GetValueOrDefault(source.Id) + 1;
             if (!sent.TryGetValue(source.Id, out var list)) sent[source.Id] = list = new List<int>();
             list.Add(w.Id);

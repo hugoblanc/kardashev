@@ -45,6 +45,8 @@ public sealed partial class SelfTest
             catch (System.Exception e) { Check(false, $"trois cartes : exception {e.GetType().Name} : {e.Message}"); }
             try { await Age3SystemStart(); }
             catch (System.Exception e) { Check(false, $"départ systeme : exception {e.GetType().Name} : {e.Message}"); }
+            try { await GovernorCheck(); }
+            catch (System.Exception e) { Check(false, $"gouverneur : exception {e.GetType().Name} : {e.Message}"); }
             // Last of the age 3 section: it plays a match to its victory.
             try { await Age3BeamVictory(); }
             catch (System.Exception e) { Check(false, $"victoire par le Grand Faisceau : exception {e.GetType().Name} : {e.Message}"); }
