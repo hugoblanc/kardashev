@@ -31,6 +31,8 @@ internal sealed class PlayerStats
     public int OrbitSecond = -1, PetalSecond = -1, SystemSecond = -1, BeamSecond = -1;
     /// <summary>Seconds its complete Grand Faisceau waited for the enemies, over the match (lot 0).</summary>
     public int BeamWaitSeconds;
+    /// <summary>Times its complete Grand Faisceau was destroyed while it waited for the enemies, and while it counted down.</summary>
+    public int BeamsLostWaiting, BeamsLostCounting;
     /// <summary>Times the player's Planetary project was cancelled (spaceport destroyed).</summary>
     public int PlanetaryCancelled;
     /// <summary>Maps held (bit per theatre) at the end, or at the last second before the player was beaten.</summary>
@@ -147,6 +149,7 @@ internal static class MatchRunner
             commands.Clear();
             foreach (var bot in bots) commands.AddRange(bot.Think(sim));
             ForcedResearch.AddOrders(sim, commands);
+            var waiting = RaceReport.BeamsWaiting(sim);
             sw.Restart();
             sim.Step(commands);
             long el = sw.ElapsedTicks;
@@ -155,6 +158,7 @@ internal static class MatchRunner
             if (el > slowThreshold) slow++;
             peakEntities = Math.Max(peakEntities, sim.Entities.Count);
             Observe(sim, stats);
+            RaceReport.CountBeamLosses(sim, waiting, stats);
             if (sim.Theatres.Count > 1) ObserveGathering(sim, stats, carried);
             foreach (var ev in sim.Events)
                 if (ev.Type == SimEventType.GreatBeamStarted && ev.B >= 0 && ev.B < stats.Length)

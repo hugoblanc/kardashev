@@ -18,6 +18,22 @@ internal static class RaceReport
         var beams = decided.Where(r => r.Victory == Kardashev.Sim.VictoryKind.GreatBeam).ToList();
         if (beams.Count > 0)
             Console.WriteLine($"   Grand Faisceau vainqueur : attente des adversaires {beams.Average(r => r.Players.Where((_, i) => r.Teams[i] == r.WinningTeam).Max(p => p.BeamWaitSeconds)) / 60:0.0} min en moyenne ({beams.Count} parties)");
+        Console.WriteLine($"   Grand Faisceau achevé détruit : {results.Sum(r => r.Players.Sum(p => p.BeamsLostWaiting))} pendant l'attente des adversaires, "
+            + $"{results.Sum(r => r.Players.Sum(p => p.BeamsLostCounting))} pendant le décompte");
+    }
+
+    /// <summary>Whose complete Grand Faisceau waits for its enemies, before a step: a loss in that step is a loss during the wait.</summary>
+    public static bool[] BeamsWaiting(Kardashev.Sim.Simulation sim) => sim.Players.Select(p => sim.GreatBeamWaiting(p.Index)).ToArray();
+
+    /// <summary>Counts each complete Grand Faisceau destroyed in the last step, by whether it was waiting (lot 0) or counting down.</summary>
+    public static void CountBeamLosses(Kardashev.Sim.Simulation sim, bool[] waiting, PlayerStats[] stats)
+    {
+        foreach (var ev in sim.Events)
+        {
+            if (ev.Type != Kardashev.Sim.SimEventType.GreatBeamCancelled || ev.B < 0 || ev.B >= stats.Length) continue;
+            if (waiting[ev.B]) stats[ev.B].BeamsLostWaiting++;
+            else stats[ev.B].BeamsLostCounting++;
+        }
     }
 
     private static void Print(List<MatchResult> results, string map, Func<PlayerStats, int> arrival)

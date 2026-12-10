@@ -25,6 +25,7 @@ internal static class ArrivalReport
         string[] maps = [GameContent.OrbitTheatre, GameContent.SolarTheatre];
         var rows = new List<(string Map, int First, int Second, bool FirstWon, bool Decided)>();
         var waits = new List<int>();
+        var losses = new PlayerStats[] { new(), new() };
         Console.WriteLine($"== arrivées : {games} duels {string.Join(" contre ", specs)}, départ {MatchRunner.Scenario}, âge max {MatchRunner.MaxAge}, {minutes} min");
         for (int g = 0; g < games; g++)
         {
@@ -37,7 +38,9 @@ internal static class ArrivalReport
             {
                 commands.Clear();
                 foreach (var bot in bots) commands.AddRange(bot.Think(sim));
+                var waiting = RaceReport.BeamsWaiting(sim);
                 sim.Step(commands);
+                RaceReport.CountBeamLosses(sim, waiting, losses);
                 foreach (var ev in sim.Events)
                     if (ev.Type == SimEventType.TheatreOpened && ev.C != Simulation.Ground) arrived.TryAdd((ev.C, ev.B), sim.Tick);
             }
@@ -70,6 +73,7 @@ internal static class ArrivalReport
                 + $"le premier arrivé gagne {decided.Count(x => x.FirstWon)} parties décidées sur {decided.Count}");
         }
         PrintWaits(waits);
+        Console.WriteLine($"== Grand Faisceau achevé détruit : {losses.Sum(p => p.BeamsLostWaiting)} pendant l'attente des adversaires, {losses.Sum(p => p.BeamsLostCounting)} pendant le décompte");
     }
 
     private static void PrintWaits(List<int> waits) =>
