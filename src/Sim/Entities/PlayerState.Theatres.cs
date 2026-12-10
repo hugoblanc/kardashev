@@ -68,7 +68,7 @@ public sealed partial class PlayerState
     internal List<int> ArrivalTicks { get; } = new();
 
     /// <summary>Tick the player first entered this map, -1 when never (the Earth, held from the start, reads -1 too).</summary>
-    public int ArrivedAt(int theatre) => theatre < ArrivalTicks.Count ? ArrivalTicks[theatre] : -1;
+    public int ArrivedAt(int theatre) => theatre >= 0 && theatre < ArrivalTicks.Count ? ArrivalTicks[theatre] : -1;
 
     internal void MarkArrival(int theatre, int tick)
     {

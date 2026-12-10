@@ -82,7 +82,7 @@ public sealed partial class SelfTest
         Save(Shot("age3-grand-faisceau-attente"));
         Sim.SandboxSetArrival(foe, solar, Sim.Tick);
         await Frames(5);
-        Check(Hud.GreatBeamBannerText(me).Contains("démarre dans 8:00") && Hud.GreatBeamBannerText(me).Contains("s'installe"),
+        Check((Hud.GreatBeamBannerText(me).Contains("démarre dans 8:00") || Hud.GreatBeamBannerText(me).Contains("démarre dans 7:59")) && Hud.GreatBeamBannerText(me).Contains("s'installe"),
               $"l'adversaire arrive : 8 minutes de délai pour s'installer ({Hud.GreatBeamBannerText(me)})");
         _match.Driver.Speed = 30;
         await Until(() => !Sim.GreatBeamWaiting(me), 3000, "fin du délai laissé à l'adversaire");

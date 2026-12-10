@@ -489,7 +489,7 @@ public static class ProgressionGuide
         string countdown = SystemsInfo.Duration(sim.Content.GreatBeamCountdownTicks);
         return missing.Length > 0
             ? step("Réunissez le coût du Grand Faisceau", $"{path} : {Texts.CostText(cost)}. Encore {missing.Replace("il manque ", "")}.", GuideAction.None)
-            : step("Bâtissez le Grand Faisceau", $"Vos Essaims le bâtissent où vous le posez dans le disque de captage ; achevé, il donne la victoire après {countdown} de décompte, si vous tenez toutes vos cartes. {path} : {Texts.CostText(cost)}.",
+            : step("Bâtissez le Grand Faisceau", $"Vos Essaims le bâtissent où vous le posez dans le disque de captage ; achevé et les adversaires installés, il donne la victoire après {countdown} de décompte, si vous tenez toutes vos cartes. {path} : {Texts.CostText(cost)}.",
                 GuideAction.Build, GameContent.GreatBeamKey);
     }
 

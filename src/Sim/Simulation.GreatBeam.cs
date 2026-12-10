@@ -19,6 +19,7 @@ public enum GreatBeamPath : byte { Arche, Conquest }
 /// It also waits for the enemies (lot 0 of plan-technique-age4.md): it only runs once every living enemy has been in the
 /// system for <see cref="GameContent.GreatBeamGraceTicks"/>, or once it has waited <see cref="GameContent.GreatBeamRivalWaitTicks"/>
 /// in all, whichever comes first.
+/// The wait is counted from completion, even while the countdown would be suspended (a map lost), and never goes back to zero.
 /// Nothing here runs in a match without the solar system, so ages 1 and 2 are unchanged.
 /// </summary>
 public sealed partial class Simulation

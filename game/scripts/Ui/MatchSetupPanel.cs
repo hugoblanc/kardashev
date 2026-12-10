@@ -283,7 +283,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
             1 => $"Âge 1 : la partie se joue sur Terre. Le Projet planétaire, tenu {project}, donne la victoire.\nOn gagne aussi en détruisant le Centre de gouvernement de chaque adversaire.",
             2 => $"Âge 2 : le Projet planétaire ouvre l'orbite, une deuxième carte. Le Premier Pétale, bâti en orbite et tenu {petal}, donne la victoire.\nOn gagne aussi en éliminant chaque adversaire sur toutes ses cartes.",
             _ => "Âge 3 : le Projet planétaire ouvre l'orbite, le Premier Pétale ouvre le système solaire, une troisième carte. "
-                + $"Le Grand Faisceau, bâti dans le système une fois {c.GreatBeamSegments} Segments d'essaim debout, puis tenu {SystemsInfo.Duration(c.GreatBeamCountdownTicks)}, donne la victoire."
+                + $"Le Grand Faisceau, bâti dans le système une fois {c.GreatBeamSegments} Segments d'essaim debout, puis tenu {SystemsInfo.Duration(c.GreatBeamCountdownTicks)} une fois les adversaires installés, donne la victoire."
                 + "\nOn gagne aussi en éliminant chaque adversaire sur toutes ses cartes.",
         };
     }

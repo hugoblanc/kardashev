@@ -45,16 +45,17 @@ internal sealed class GreatBeamModule
     public static bool FarFromCountdown(BotContext c, int owner) =>
         c.Sim.GreatBeamWaitLeft(owner) > AlarmSeconds * Kardashev.Sim.Simulation.TicksPerSecond;
 
-    /// <summary>An enemy Great Beam among these enemy buildings of the system, counting down first, then rising; null when none.</summary>
+    /// <summary>An enemy Great Beam among these enemy buildings of the system: near its countdown first, then complete and waiting, then rising; null when none.</summary>
     public static Entity? EnemyBeam(BotContext c, List<Entity> enemyBuildings)
     {
-        Entity? rising = null;
+        Entity? waiting = null, rising = null;
         foreach (var b in enemyBuildings)
         {
             if (c.Sim.BuildingDef(b).Key != GameContent.GreatBeamKey || c.Sim.IsShielded(b)) continue;
-            if (b.IsComplete) return b;
-            rising ??= b;
+            if (!b.IsComplete) rising ??= b;
+            else if (FarFromCountdown(c, b.Owner)) waiting ??= b;
+            else return b;
         }
-        return rising;
+        return waiting ?? rising;
     }
 }

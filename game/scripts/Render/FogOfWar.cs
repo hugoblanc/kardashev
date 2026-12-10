@@ -113,10 +113,10 @@ public sealed partial class FogOfWar : Node3D
         foreach (var e in _sim.Entities)
         {
             if (!e.Alive || e.Theatre != _theatre || e.Owner < 0) continue;
-            // The First Petal and the Grand Faisceau are wonders seen by all (lot 6c, lot 0): an enemy one shows itself,
+            // The First Petal and the completed Grand Faisceau are wonders seen by all (lot 6c, lot 0): an enemy one shows itself,
             // not what guards it, so that the alert's "Clic ou Origine : y aller" leads somewhere.
             bool enemy = _sim.AreEnemies(_player, e.Owner);
-            if (enemy && !_sim.IsPetal(e) && !_sim.IsGreatBeam(e)) continue;
+            if (enemy && !_sim.IsPetal(e) && !(_sim.IsGreatBeam(e) && e.IsComplete)) continue;
             int sight = enemy ? _sim.BuildingDef(e).Size / 2 + 1
                 : e.Kind == EntityKind.Unit ? _sim.UnitDef(e).SightTiles : _sim.BuildingDef(e).SightTiles + _sim.BuildingDef(e).Size / 2;
             int cx = e.Position.TileX, cy = e.Position.TileY;

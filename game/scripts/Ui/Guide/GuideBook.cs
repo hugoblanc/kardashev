@@ -95,7 +95,7 @@ public static class GuideBook
                 [
                     ("gagner-projet", "Projet planétaire", $"Âge 1 : lancez-le au Centre spatial et tenez {projectTime}. Plus loin, il ouvre l'orbite."),
                     ("gagner-petale", "Premier Pétale", $"Âge 2 : bâti sur L1, il gagne s'il tient {petalTime}. À l'âge 3, il ouvre le système solaire."),
-                    ("gagner-faisceau", "Grand Faisceau", $"Âge 3 : bâti dans le système sur {beamSegments} Segments, il gagne s'il tient {beamTime}."),
+                    ("gagner-faisceau", "Grand Faisceau", $"Âge 3 : bâti dans le système sur {beamSegments} Segments, il gagne s'il tient {beamTime}, une fois les adversaires installés."),
                     ("gagner-conquete", "Conquête", "Détruisez l'ancre de chaque adversaire sur chacune de ses cartes."),
                     ("gagner-abandon", "Abandon", "Un adversaire qui abandonne a perdu. « Abandonner », en haut à droite, demande deux clics."),
                 ])),
@@ -337,7 +337,7 @@ public static class GuideBook
             new("Essaim de construction", "L'ouvrier du système : il récolte la ceinture, les planètes et les géantes, et bâtit Segments et bâtiments.", "lex-essaim"),
             new("Substrat de calcul", "Bâtiment du système : change le Flux en Calcul, sans passer par l'énergie de la Terre.", null, GameContent.ComputeSubstrateKey),
             new("Lance-faisceau", $"Tourelle du système qui tire plus loin que tout vaisseau ; chaque tir coûte {lance.FluxPerShot} Flux.", "lex-lance"),
-            new("Grand Faisceau", $"La merveille de l'âge 3 : {Content.GreatBeamSegments} Segments pour la poser, {Minutes(Content.GreatBeamCountdownTicks)} de décompte, et la sonde part : victoire.", "lex-faisceau"),
+            new("Grand Faisceau", $"La merveille de l'âge 3 : {Content.GreatBeamSegments} Segments pour la poser, un délai laissé aux adversaires, {Minutes(Content.GreatBeamCountdownTicks)} de décompte, et la sonde part : victoire.", "lex-faisceau"),
             new(Content.Techs[GameContent.LightCurtainKey].Name, "Amélioration prédatrice du Segment : plus de Flux pour vous, de l'ombre sur les Segments de tous les autres.",
                 Diagram: size => GuideVisuals.ShadeTile(Content, size)),
             new("Graine d'essaim", "Produite au Dock quand le système est perdu : elle y rend une Forge, deux Essaims et un stock.", "lex-graine"),
