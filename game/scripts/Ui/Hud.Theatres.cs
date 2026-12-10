@@ -45,8 +45,9 @@ public sealed partial class Hud
     /// </summary>
     private string CatchUpText(int theatre, int late)
     {
-        var (stock, units) = _sim.CatchUpGift(_sim.Theatres[theatre].Def, late);
+        var (stock, units, housing, rooms) = _sim.CatchUpGift(_sim.Theatres[theatre].Def, late);
         var parts = units.Select(u => $"{u.Unit.Name.Split(' ')[0]} ×{u.Count}").ToList();
+        if (housing != null && rooms > 0) parts.Add($"{housing.Name.Split(' ')[0]} ×{rooms}");
         if (stock != default) parts.Add(Texts.CostText(stock));
         return OnMap(theatre, $"arrivée {late} min après l'adversaire, rattrapage livré :\n{string.Join(", ", parts)}");
     }

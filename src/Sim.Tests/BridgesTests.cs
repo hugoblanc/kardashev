@@ -240,7 +240,7 @@ public class BridgesTests
 
     /// <summary>
     /// Decision 83: a late arrival in the system also gets warships for each whole minute late, taken in turn from the
-    /// map's list, up to the cap; the first one gets none. What lands is what <see cref="Simulation.CatchUpGift"/> tells the HUD.
+    /// map's list, up to the cap, with the housing they need; the first one gets none. What lands is what <see cref="Simulation.CatchUpGift"/> tells the HUD.
     /// </summary>
     [Fact]
     public void A_late_arrival_in_the_system_gets_a_warship_for_each_minute_late_up_to_a_cap()
@@ -266,5 +266,9 @@ public class BridgesTests
         late.Run(Minutes(def.CatchUpMaxMinutes + 5));
         late.SandboxOpenTheatre(1, GameContent.SolarTheatre);
         Assert.Equal(def.CatchUpMaxMinutes * def.CatchUpWarshipsPerMinute, ships.Distinct().Sum(key => Count(late, 1, key, solar)));
+        // Housed: even at the cap, the late arrival still has room to train an Essaim.
+        late.Step([]);
+        var economy = late.Players[1].EconomyIn(solar);
+        Assert.True(economy.PopUsed + late.Content.Units[def.ArrivalUnit!].Pop <= economy.PopCap, $"population {economy.PopUsed}/{economy.PopCap}");
     }
 }

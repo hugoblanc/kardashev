@@ -323,7 +323,9 @@ public class BotSolarTests(ITestOutputHelper output)
         for (int i = 0; i < 12; i++) sim.SpawnUnit(frigate, 1, FixVec2.TileCenter(theirForge.TileX + 4 + i % 4, theirForge.TileY + 4 + i / 4), solar);
         bool struck = false;
         Play(sim, [BotFactory.CreateBot(BotLevel.Hard, 0), null], 30, _ => struck, (s, c) =>
-            struck |= c.Type == CommandType.AttackMove && c.Units.Any(id => s.Get(id) is { Owner: 0 } u && !s.UnitDef(u).CanGather)
+            // Only while the countdown is still far: under 90 s the bots strike it whatever the guard (lot 0).
+            struck |= s.GreatBeamWaitLeft(1) > 95 * Simulation.TicksPerSecond
+                && c.Type == CommandType.AttackMove && c.Units.Any(id => s.Get(id) is { Owner: 0 } u && !s.UnitDef(u).CanGather)
                 && FixVec2.DistanceSquared(c.TargetPos, beam.Position) < Fix.FromInt(64));
         Assert.True(struck, "the catch-up fleet goes for the waiting Grand Faisceau");
     }

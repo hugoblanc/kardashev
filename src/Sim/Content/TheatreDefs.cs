@@ -60,6 +60,8 @@ public sealed class TheatreDef
     /// </summary>
     public string[] CatchUpWarships { get; init; } = [];
     public int CatchUpWarshipsPerMinute { get; init; } = 1;
+    /// <summary>The map's housing, given complete beside the anchor as many times as the catch-up's units need (null: none).</summary>
+    public string? CatchUpHousing { get; init; }
     public int Index { get; internal set; }
 }
 
@@ -111,7 +113,7 @@ public sealed partial class GameContent
             // Two warships a minute late (decision 83): Difficile duels where both arrive, the first one wins 64 % of them
             // (83 % with none; one a minute changed nothing, three fell to 27 %). The Remorqueur breaks the Beam, the
             // Frégate holds the line, the Corvette answers the Nuées and the enemy Remorqueurs.
-            CatchUpWarships = [StellarFrigateKey, TugKey, CorvetteKey], CatchUpWarshipsPerMinute = 2,
+            CatchUpWarships = [StellarFrigateKey, TugKey, CorvetteKey], CatchUpWarshipsPerMinute = 2, CatchUpHousing = SolarHabitatKey,
             PathSearchBudget = 22_000, BlockedGoalRings = World.SolarMapGenerator.SunRadius + 4,
         });
         return r;

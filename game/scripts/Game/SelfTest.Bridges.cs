@@ -109,7 +109,8 @@ public sealed partial class SelfTest
 
     /// <summary>
     /// Decision 83: a late arrival in the system gets warships with its catch-up, and the alert says all that landed. The
-    /// ships are taken away afterwards, so that the rest of the section plays the sandbox as before.
+    /// ships are taken away afterwards, so that the rest of the section plays the sandbox's fleets as before (the stock and
+    /// the Anneaux d'habitat stay).
     /// </summary>
     private async Task ArmedCatchUp(int solar)
     {
@@ -121,13 +122,14 @@ public sealed partial class SelfTest
         // Between two ticks: the sandbox's event reaches the HUD the way a step's would.
         _match.Driver.PendingEvents.AddRange(Sim.Events.Where(e => e.Type == Kardashev.Sim.SimEventType.CatchUpGranted));
         await Frames(5);
-        var landed = Own(e => e.Theatre == solar && e.Kind == EntityKind.Unit && !before.Contains(e.Id)).ToList();
+        var gifted = Sim.CatchUpGift(Sim.Theatres[solar].Def, late).Units.Select(u => u.Unit.Key).ToHashSet();
+        var landed = Own(e => e.Theatre == solar && e.Kind == EntityKind.Unit && !before.Contains(e.Id) && gifted.Contains(Sim.UnitDef(e).Key)).ToList();
         int ships = landed.Count(e => !Sim.UnitDef(e).CanGather);
         var def = Sim.Theatres[solar].Def;
         string stock = Texts.CostText(Sim.CatchUpGift(def, late).Stock);
         var label = FindControl(Hud, c => c is Godot.Label l && l.Text.Contains($"arrivée {late} min après l'adversaire, rattrapage livré")) as Godot.Label;
         string? alert = label?.Text;
-        Check(ships == late * def.CatchUpWarshipsPerMinute && alert != null && alert.StartsWith("Système solaire : ") && alert.Contains("Frégate ×") && alert.Contains(stock),
+        Check(ships == late * def.CatchUpWarshipsPerMinute && alert != null && alert.StartsWith("Système solaire : ") && alert.Contains("Frégate ×") && alert.Contains("Anneau ×") && alert.Contains(stock),
               $"rattrapage armé : {ships} vaisseaux de guerre pour {late} min de retard, l'alerte dit tout ce qui arrive ({alert})");
         var forge = Own(e => e.Theatre == solar && e.Kind == EntityKind.Building && Sim.BuildingDef(e).Key == GameContent.StellarForgeKey).First();
         In.Select([]);
