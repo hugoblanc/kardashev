@@ -110,7 +110,7 @@ public sealed partial class GameContent
             ArrivalUnit = ConstructionSwarmKey, ArrivalUnitCount = 2, ArrivalStock = new(0, 0, 0, AdvancedMaterials: 200, Flux: 300),
             ReturnStock = new(0, 0, 0, AdvancedMaterials: 200, Flux: 150),
             CatchUpPerMinute = new(0, 0, 0, AdvancedMaterials: 120, Flux: 60), CatchUpUnitEveryMinutes = 2, CatchUpMaxMinutes = 10,
-            // Two warships a minute late (decision 83): Difficile duels where both arrive, the first one wins 64 % of them
+            // Two warships a minute late (decision 83): Difficile duels where both arrive, the first one wins 65 % of them
             // (83 % with none; one a minute changed nothing, three fell to 27 %). The Remorqueur breaks the Beam, the
             // Frégate holds the line, the Corvette answers the Nuées and the enemy Remorqueurs.
             CatchUpWarships = [StellarFrigateKey, TugKey, CorvetteKey], CatchUpWarshipsPerMinute = 2, CatchUpHousing = SolarHabitatKey,
