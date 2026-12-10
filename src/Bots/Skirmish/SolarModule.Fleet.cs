@@ -169,12 +169,15 @@ internal sealed partial class SolarModule
             foreach (var u in _fleet) FleetMath.AttackMove(c, u, c.Nearest(_threats, u.Position)!.Position);
             return;
         }
-        var target = enemyBeam ?? NearestOpenForge(c, home.Position);
-        if (target == null) { _attacking = false; Wait(c, home.Position, sun); return; }
+        // Our own Grand Faisceau stands (decision 83): the match is ours if it lasts, so the fleet guards it rather than
+        // strike a Forge, and the late enemy's catch-up fleet finds it there.
+        var ownBeam = c.Sim.FindGreatBeam(c.Player) is { IsComplete: true } b ? b : null;
+        var target = enemyBeam ?? (ownBeam == null ? NearestOpenForge(c, home.Position) : null);
+        if (target == null) { _attacking = false; Guard(c, home.Position, sun, ownBeam); return; }
         bool beam = c.Sim.BuildingDef(target).Key == GameContent.GreatBeamKey && !waiting;
         if (_attacking && !beam && FleetMath.Losing(c, _fleet, _enemyFleet, _local, p.RetreatRatio)) _attacking = false;
-        else if (!_attacking && (beam || ReadyToStrike(c, p, pursuit))) { _attacking = true; Attacks++; }
-        if (!_attacking) { Wait(c, home.Position, sun); return; }
+        else if (!_attacking && (beam || waiting && ReadyForWaitingBeam(c, p, target) || ReadyToStrike(c, p, pursuit))) { _attacking = true; Attacks++; }
+        if (!_attacking) { Guard(c, home.Position, sun, ownBeam); return; }
         foreach (var u in _fleet) FleetMath.AttackMove(c, u, target.Position);
     }
 
@@ -205,6 +208,29 @@ internal sealed partial class SolarModule
         return mine >= p.AttackAdvantage * theirs || PopFree(c) < 2 && value >= 2 * p.AttackValue;
     }
 
-    /// <summary>Each ship waits at its own spot, between the home Forge and the ring, toward the Sun.</summary>
-    private void Wait(BotContext c, FixVec2 home, FixVec2 sun) => FleetMath.Hold(c, _fleet, BotContext.Toward(home, sun, 8));
+    private readonly List<Entity> _guards = new();
+
+    /// <summary>
+    /// An enemy Grand Faisceau waits for us (lot 0): striking it before its countdown is the late arrival's only way back
+    /// (decision 83), so half a usual strike goes as soon as it outweighs what guards the Beam, its ships and towers
+    /// nearby, rather than the whole enemy fleet; the retreat still holds if the strike is lost.
+    /// </summary>
+    private bool ReadyForWaitingBeam(BotContext c, SolarProfile p, Entity beam)
+    {
+        if (c.Minute < p.FirstAttackMinute || FleetMath.Value(c, _fleet) < p.AttackValue / 2) return false;
+        _guards.Clear();
+        foreach (var e in _enemyFleet) if (BotContext.Within(e.Position, beam.Position, GuardRadius)) _guards.Add(e);
+        double mine = FleetMath.Strength(c, _fleet, _guards), theirs = FleetMath.Strength(c, _guards, _fleet);
+        foreach (var b in _enemyBuildings)
+            if (b.IsComplete && c.Sim.BuildingDef(b).Damage > 0 && BotContext.Within(b.Position, beam.Position, GuardRadius))
+                theirs += BotContext.Value(c.Sim.BuildingDef(b).Cost);
+        return mine >= theirs;
+    }
+
+    /// <summary>Tiles around a Grand Faisceau within which a ship or a tower counts as its guard.</summary>
+    private const int GuardRadius = 20;
+
+    /// <summary>Each ship waits at its own spot: by our complete Grand Faisceau, else between the home Forge and the ring, toward the Sun.</summary>
+    private void Guard(BotContext c, FixVec2 home, FixVec2 sun, Entity? ownBeam) =>
+        FleetMath.Hold(c, _fleet, ownBeam == null ? BotContext.Toward(home, sun, 8) : BotContext.Toward(ownBeam.Position, home, SolarMapGenerator.GreatBeamSize + 2));
 }

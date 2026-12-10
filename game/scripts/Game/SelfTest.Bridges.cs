@@ -106,4 +106,41 @@ public sealed partial class SelfTest
         In.Select([]);
         await ShowMap(shown);
     }
+
+    /// <summary>
+    /// Decision 83: a late arrival in the system gets warships with its catch-up, and the alert says all that landed. The
+    /// ships are taken away afterwards, so that the rest of the section plays the sandbox as before.
+    /// </summary>
+    private async Task ArmedCatchUp(int solar)
+    {
+        const int late = 7;
+        int me = MatchScene.LocalPlayer, shown = _match.Views.Current;
+        await ShowMap(solar);
+        var before = Own(e => e.Theatre == solar && e.Kind == EntityKind.Unit).Select(e => e.Id).ToHashSet();
+        Sim.SandboxCatchUp(me, solar, late);
+        // Between two ticks: the sandbox's event reaches the HUD the way a step's would.
+        _match.Driver.PendingEvents.AddRange(Sim.Events.Where(e => e.Type == Kardashev.Sim.SimEventType.CatchUpGranted));
+        await Frames(5);
+        var landed = Own(e => e.Theatre == solar && e.Kind == EntityKind.Unit && !before.Contains(e.Id)).ToList();
+        int ships = landed.Count(e => !Sim.UnitDef(e).CanGather);
+        var def = Sim.Theatres[solar].Def;
+        string stock = Texts.CostText(Sim.CatchUpGift(def, late).Stock);
+        var label = FindControl(Hud, c => c is Godot.Label l && l.Text.Contains($"arrivée {late} min après l'adversaire, rattrapage livré")) as Godot.Label;
+        string? alert = label?.Text;
+        Check(ships == late * def.CatchUpWarshipsPerMinute && alert != null && alert.StartsWith("Système solaire : ") && alert.Contains("Frégate ×") && alert.Contains(stock),
+              $"rattrapage armé : {ships} vaisseaux de guerre pour {late} min de retard, l'alerte dit tout ce qui arrive ({alert})");
+        var forge = Own(e => e.Theatre == solar && e.Kind == EntityKind.Building && Sim.BuildingDef(e).Key == GameContent.StellarForgeKey).First();
+        In.Select([]);
+        _match.Camera.JumpTo(SimBridge.ToWorld(forge.Position));
+        await Frames(10);
+        LayoutCheck("rattrapage armé à l'arrivée");
+        // The message panel is not clipped by the layout check: its text must end inside the window.
+        var window = Hud.GetViewportRect().Size;
+        Check(label != null && label.GetGlobalRect().End.X <= window.X && label.GetGlobalRect().End.Y <= window.Y,
+              $"rattrapage armé : l'alerte tient dans la fenêtre ({label?.GetGlobalRect()} dans {window})");
+        Save(Shot("rattrapage-arme-arrivee"));
+        Submit(Kardashev.Sim.Commands.Command.Delete(me, landed.Select(e => e.Id).ToArray()));
+        await Ticks(2);
+        await ShowMap(shown);
+    }
 }
