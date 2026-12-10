@@ -89,6 +89,8 @@ internal static class SeriesMode
             PrintAges(levels, results);
             Console.WriteLine();
             PrintMaps(pairings, games, results);
+            Console.WriteLine();
+            RaceReport.Print(results);
         }
         if (SystemReport.HasSystem(results))
         {

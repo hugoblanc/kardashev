@@ -64,8 +64,9 @@ internal static class TeamsMode
         Console.WriteLine($"victoires {string.Join(" ", wins.Select(w => $"équipe {w.Key}={w.Value}"))} nuls={draws} " +
                           $"durée moyenne {results.Average(r => r.Ticks) / Simulation.TicksPerSecond / 60.0:0.0} min, " +
                           $"fins {string.Join(" ", results.Where(r => r.WinningTeam >= 0).GroupBy(r => r.Victory).OrderBy(k => k.Key).Select(k => $"{k.Key}={k.Count()}"))}");
-        if (!SystemReport.HasSystem(results)) return;
         var list = results.ToList();
+        if (results.Any(r => r.MapNames.Length > 1)) { Console.WriteLine(); RaceReport.Print(list); }
+        if (!SystemReport.HasSystem(results)) return;
         Console.WriteLine();
         SystemReport.PrintLevels(bots.Distinct(), list);
         Console.WriteLine();
