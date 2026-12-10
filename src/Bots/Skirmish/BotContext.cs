@@ -124,6 +124,13 @@ internal sealed class BotContext
     public Entity? OnEarth(int id) => Sim.Get(id) is { Theatre: Simulation.Ground } e ? e : null;
 
     /// <summary>
+    /// Index of the galaxy of age 4, or -1 in a match without it. No bot plays it yet (plan-technique-age4.md, lot 7a; lot 7b
+    /// gives it its module): every module keeps its own lists of the Earth, the orbit or the system, and the only scan over
+    /// every map (<see cref="Returns.Underway"/>) skips it, so no bot reads or orders an entity of the galaxy.
+    /// </summary>
+    public int Galaxy => Sim.TheatreIndex(GameContent.GalaxyTheatre);
+
+    /// <summary>
     /// The last age whose technologies and buildings the research of <see cref="SystemsModule"/> weighs (plan-technique-age3.md,
     /// lot 7a): content of age 3 never enters an age 1 choice, so a match of age 1 or 2 plays the same once it is there.
     /// The solar system itself is played by <see cref="SolarModule"/>, with its own lists: none of the lists here ever

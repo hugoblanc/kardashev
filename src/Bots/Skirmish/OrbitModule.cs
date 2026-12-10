@@ -123,7 +123,8 @@ internal sealed partial class OrbitModule
     /// <summary>
     /// An enemy holds the orbit but has no standing Centre de gouvernement on the Earth (lost, or only a capsule's
     /// site): the match ends only if its Dock falls. One that also holds the solar system is hunted here all the same:
-    /// with its Dock down it is left with the system, where SolarModule hunts it in turn (lot 7b).
+    /// with its Dock down it is left with the system, where SolarModule hunts it in turn (lot 7b). The galaxy is not looked
+    /// at either (lot 7a of plan-technique-age4.md): an enemy that holds only the galaxy has no Dock and is no pursuit here.
     /// </summary>
     private bool EnemyOnlyInOrbit(BotContext c)
     {

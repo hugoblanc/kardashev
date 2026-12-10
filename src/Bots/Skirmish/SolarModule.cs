@@ -123,7 +123,9 @@ internal sealed partial class SolarModule
 
     /// <summary>
     /// An enemy that holds nothing but the system (no Centre de gouvernement, no Dock): the match ends only if its Forges
-    /// fall, so the fleet goes for them whatever the level's caution.
+    /// fall, so the fleet goes for them whatever the level's caution. Its galaxy is not looked at (lot 7a of
+    /// plan-technique-age4.md): one that also holds it is hunted here all the same, and is then left with the galaxy, where
+    /// no bot goes before lot 7b.
     /// </summary>
     private bool EnemyOnlyInSystem(BotContext c)
     {
@@ -208,7 +210,8 @@ internal sealed partial class SolarModule
     private static int? ComputeWanted(Simulation sim, int player, int solar)
     {
         if (!sim.Players[player].InTheatre(solar)) return sim.UnitCost(player, sim.Content.Units[GameContent.SwarmSeedKey]).Compute;
-        if (!sim.Content.Buildings.Contains(GameContent.GreatBeamKey) || sim.FindGreatBeam(player) != null) return null;
+        // A Grand Faisceau that opened the galaxy is never raised again (GreatBeamModule.Wanted): no Compute saved for it.
+        if (!sim.Content.Buildings.Contains(GameContent.GreatBeamKey) || sim.Players[player].GreatBeamDone || sim.FindGreatBeam(player) != null) return null;
         if (sim.StandingSegments(player) < BeamComputeSegments) return null;
         return sim.BuildingCost(player, sim.Content.Buildings[GameContent.GreatBeamKey]).Compute;
     }
