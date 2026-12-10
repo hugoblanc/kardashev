@@ -64,7 +64,7 @@ public sealed partial class Main
             string reason = ex switch
             {
                 FileNotFoundException or DirectoryNotFoundException => "fichier introuvable",
-                InvalidDataException => ex.Message,
+                InvalidDataException or UnshowableMatchException => ex.Message,
                 _ => "sauvegarde illisible",
             };
             if (_match != null) _match.Hud.ShowMessage("Reprise impossible : " + reason);

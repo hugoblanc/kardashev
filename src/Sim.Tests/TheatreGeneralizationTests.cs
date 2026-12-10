@@ -14,6 +14,7 @@ public class TheatreGeneralizationTests
     [InlineData(1, new[] { GameContent.GroundTheatre })]
     [InlineData(2, new[] { GameContent.GroundTheatre, GameContent.OrbitTheatre })]
     [InlineData(3, new[] { GameContent.GroundTheatre, GameContent.OrbitTheatre, GameContent.SolarTheatre })]
+    [InlineData(4, new[] { GameContent.GroundTheatre, GameContent.OrbitTheatre, GameContent.SolarTheatre, GameContent.GalaxyTheatre })]
     public void A_match_holds_the_maps_up_to_its_max_age(int maxAge, string[] keys)
     {
         var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = maxAge });
@@ -22,10 +23,7 @@ public class TheatreGeneralizationTests
         Assert.Equal(maxAge, sim.TopAge);
     }
 
-    /// <summary>
-    /// Lot 1 of plan-technique-age4.md: a match may be set to age 4, not 5. Until the galaxy's map exists (lot 3), it holds
-    /// the three maps of age 3 and plays as an age 3 match.
-    /// </summary>
+    /// <summary>Lot 1 of plan-technique-age4.md: a match may be set to age 4, not 5; since lot 3 it then holds the galaxy, fourth.</summary>
     [Fact]
     public void The_fourth_age_is_accepted_and_the_fifth_refused()
     {
@@ -33,28 +31,28 @@ public class TheatreGeneralizationTests
         new MatchSetup { MaxAge = 4 }.Validate();
         Assert.Throws<ArgumentException>(new MatchSetup { MaxAge = 5 }.Validate);
         var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = 4 });
-        Assert.Equal([GameContent.GroundTheatre, GameContent.OrbitTheatre, GameContent.SolarTheatre], sim.Theatres.Select(t => t.Def.Key));
-        Assert.Equal(-1, sim.TheatreIndex(GameContent.GalaxyTheatre));
-        Assert.Equal(3, sim.TopAge);
-        Assert.Equal(Simulation.Create(new MatchSetup { Seed = 3, MaxAge = 3 }).ComputeHash(), sim.ComputeHash());
+        Assert.Equal(3, sim.TheatreIndex(GameContent.GalaxyTheatre));
+        Assert.Equal(4, sim.TopAge);
     }
 
-    /// <summary>Until the galaxy exists, a match set to age 4 plays move for move as an age 3 one: bots in the system, same hash.</summary>
+    /// <summary>
+    /// Until someone opens it, the galaxy changes nothing to the three other maps: an age 4 match left to run for three
+    /// minutes from the system's start ends with the same stocks and the same buildings and units as an age 3 one. The
+    /// galaxy's deposits take their ids first, so the state is compared without the ids; for the same reason the bots, whose
+    /// choices follow the ids, do not play move for move the same (lot 3 of plan-technique-age4.md).
+    /// </summary>
     [Fact]
-    public void A_match_set_to_age_4_plays_as_an_age_3_one_until_the_galaxy_exists()
+    public void A_match_set_to_age_4_plays_as_an_age_3_one_until_the_galaxy_opens()
     {
-        ulong Play(int maxAge)
+        string Play(int maxAge)
         {
             var sim = Simulation.Create(new MatchSetup { Seed = 5, MaxAge = maxAge, Scenario = ScenarioCatalog.SolarSystem.Key });
-            Kardashev.Bots.IBot[] bots = [Kardashev.Bots.BotFactory.CreateBot(Kardashev.Bots.BotLevel.Hard, 0, seed: 5), Kardashev.Bots.BotFactory.CreateBot(Kardashev.Bots.BotLevel.Hard, 1, seed: 5)];
-            var commands = new List<Commands.Command>();
-            for (int t = 0; t < 3 * 60 * Simulation.TicksPerSecond; t++)
-            {
-                commands.Clear();
-                foreach (var bot in bots) commands.AddRange(bot.Think(sim));
-                sim.Step(commands);
-            }
-            return sim.ComputeHash();
+            for (int t = 0; t < 3 * 60 * Simulation.TicksPerSecond; t++) sim.Step([]);
+            int galaxy = sim.TheatreIndex(GameContent.GalaxyTheatre);
+            var stocks = sim.Players.Select(p => string.Join(",", Cost.Kinds.Select(k => p.Get(k).Raw)));
+            var things = sim.Entities.Where(e => e.Alive && e.Theatre != galaxy)
+                .Select(e => $"{e.Kind}:{e.DefIndex}:{e.Owner}:{e.Theatre}:{e.Position}:{e.Hp}").Order(System.StringComparer.Ordinal);
+            return string.Join("|", stocks) + "\n" + string.Join("\n", things);
         }
         Assert.Equal(Play(3), Play(4));
     }
@@ -137,12 +135,11 @@ public class TheatreGeneralizationTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new Entities.PlayerState(0, "usa", 0).Get(unknown));
     }
 
-    /// <summary>The Exotic matter and the Grand Faisceau done stay out of the hash of a match without a map of age 4, even one set to age 4.</summary>
+    /// <summary>The Exotic matter and the Grand Faisceau done stay out of the hash of a match without a map of age 4.</summary>
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    [InlineData(4)]
     public void The_state_of_age_4_stays_out_of_the_hash_below_it(int maxAge)
     {
         var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = maxAge });
@@ -155,12 +152,10 @@ public class TheatreGeneralizationTests
         Assert.Equal(before, sim.ComputeHash());
     }
 
-    /// <summary>Until the galaxy exists (lot 3), a test map of age 4 stands in for it.</summary>
     [Fact]
     public void The_state_of_age_4_is_in_the_hash_once_a_map_of_age_4_is_there()
     {
-        var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = 3 });
-        sim.AddTheatre(new TheatreDef { Key = "age4-test", Age = 4 }, new World.Map(16, 16));
+        var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = 4 });
         Assert.Equal(4, sim.TopAge);
 
         ulong h0 = sim.ComputeHash();

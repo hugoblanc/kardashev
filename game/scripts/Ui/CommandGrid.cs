@@ -87,6 +87,9 @@ public static class CommandGrid
         // neighbour (W on the Cargo, Y on the Essaim, after the Grand Faisceau), the Fonderie opening the Essaim's row 2.
         ["orbit_supply"] = 6, ["solar_supply"] = 17,
         ["orbital_habitat"] = 1, ["solar_habitat"] = 5, ["solar_foundry"] = 6,
+        // The galaxy (lot 3 of plan-technique-age4.md), as the system: the Citadel first in the Replicator's build menu, the
+        // Collector beside it; the Citadel trains the Replicator first and its Sonde on B, like the Dock and the Forge.
+        ["citadel"] = 0, ["stellar_collector"] = 1, ["replicator"] = 0, ["galactic_probe"] = 16,
     };
 
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>

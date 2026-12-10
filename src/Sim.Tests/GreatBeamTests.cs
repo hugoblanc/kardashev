@@ -232,18 +232,32 @@ public class GreatBeamTests
         Assert.Equal(VictoryKind.GreatBeam, first.Item3);
         Assert.Equal(first, Play());
     }
-    /// <summary>Lot 1 of plan-technique-age4.md: set to age 4 but without the galaxy's map (lot 3), the Grand Faisceau wins as at age 3.</summary>
+    /// <summary>
+    /// Lot 3 of plan-technique-age4.md: in a match set to age 4, the Grand Faisceau opens the real galaxy instead of winning:
+    /// the Citadel in the player's start zone, two Replicators beside it, the arrival stock of the map.
+    /// </summary>
     [Fact]
-    public void Without_a_galaxy_the_great_beam_wins_even_at_max_age_4()
+    public void At_max_age_4_the_great_beam_opens_the_real_galaxy()
     {
         var sim = Simulation.Create(new MatchSetup { Seed = 7, MaxAge = 4, Scenario = ScenarioCatalog.SolarSystem.Key });
+        int galaxy = sim.TheatreIndex(GameContent.GalaxyTheatre);
+        var def = sim.Theatres[galaxy].Def;
         sim.Run(sim.Content.GreatBeamGraceTicks);
         RaiseBeam(sim, 1);
+        var p = sim.Players[1];
+        var flux = p.Flux;
         sim.Run(Minutes(5) + Seconds(3));
-        Assert.True(sim.IsOver);
-        Assert.Equal(VictoryKind.GreatBeam, sim.Victory);
-        Assert.False(sim.Players[1].GreatBeamDone);
-        Assert.Equal(3, sim.Players[1].Age);
+        Assert.False(sim.IsOver);
+        Assert.True(p.GreatBeamDone);
+        Assert.Equal(4, p.Age);
+        Assert.True(p.InTheatre(galaxy));
+        Assert.False(sim.Players[0].InTheatre(galaxy));
+        var zone = sim.Theatres[galaxy].StartZones[1];
+        var citadel = Building(sim, 1, GameContent.CitadelKey);
+        Assert.Equal((galaxy, zone.AnchorX, zone.AnchorY), (citadel.Theatre, citadel.TileX, citadel.TileY));
+        Assert.Equal(def.ArrivalUnitCount, sim.Entities.Count(e => e.Alive && e.Owner == 1 && e.Theatre == galaxy && e.Kind == EntityKind.Unit && sim.UnitDef(e).Key == GameContent.ReplicatorKey));
+        Assert.Equal(def.ArrivalStock.ExoticMatter, p.ExoticMatter.ToIntFloor());
+        Assert.True(p.Flux >= flux + Fix.FromInt(def.ArrivalStock.Flux), "the arrival's Flux on top of the system's");
     }
 
     /// <summary>

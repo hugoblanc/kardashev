@@ -88,14 +88,20 @@ public sealed partial class Simulation
 
     /// <summary>
     /// Tiles per tick of a unit where it stands: its def's, plus <see cref="UnitDef.FastNearHubPercent"/> within
-    /// <see cref="UnitDef.FastNearHubTiles"/> of its map's centre, measured in whole tiles squared (no square root).
+    /// <see cref="UnitDef.FastNearHubTiles"/> of its map's centre, measured in whole tiles squared (no square root); only
+    /// <see cref="GameContent.NebulaSpeedPercent"/> of that on a tile of a nebula (the galaxy, lot 3 of plan-technique-age4.md).
     /// </summary>
     public Fix SpeedOf(Entity u, UnitDef def)
     {
-        if (def.FastNearHubTiles <= 0) return def.Speed;
-        var hub = TheatreOf(u).Hub;
-        int dx = u.Position.TileX - hub.X, dy = u.Position.TileY - hub.Y;
-        return dx * dx + dy * dy <= def.FastNearHubTiles * def.FastNearHubTiles ? def.Speed * (100 + def.FastNearHubPercent) / 100 : def.Speed;
+        var speed = def.Speed;
+        var theatre = TheatreOf(u);
+        if (def.FastNearHubTiles > 0)
+        {
+            var hub = theatre.Hub;
+            int dx = u.Position.TileX - hub.X, dy = u.Position.TileY - hub.Y;
+            if (dx * dx + dy * dy <= def.FastNearHubTiles * def.FastNearHubTiles) speed = def.Speed * (100 + def.FastNearHubPercent) / 100;
+        }
+        return theatre.Map.IsSlow(u.Position.TileX, u.Position.TileY) ? speed * Content.NebulaSpeedPercent / 100 : speed;
     }
 
     private static readonly Fix CornerCheckStep = Fix.Cents(20);

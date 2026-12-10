@@ -24,6 +24,19 @@ public sealed partial class TheatreViews : Node3D
     /// <summary>More than one map in the match: only then can the player switch.</summary>
     public bool Several => _views.Count > 1;
 
+    /// <summary>
+    /// Why this client cannot show a match of this setup, worded for the player, or null when it can: a map of the match has
+    /// no board yet (the galaxy until lot 5a of plan-technique-age4.md). The menu does not offer such a match, but
+    /// --max-age, a save or a remote host may bring one: it is refused before anything is built.
+    /// </summary>
+    public static string? Unshowable(Kardashev.Sim.Content.GameContent content, MatchSetup setup)
+    {
+        foreach (var def in content.Theatres.All)
+            if (def.Age <= setup.MaxAge && !WorldView.HasBoard(def.Generator))
+                return $"cette partie va jusqu'à l'âge {def.Age}, et cette version du jeu ne sait pas encore afficher la carte « {def.Name} »";
+        return null;
+    }
+
     /// <param name="isSpace">Theatres drawn as a space board rather than terrain.</param>
     public void Init(Simulation sim, MatchDriver driver, int player, bool revealAll, Func<int, bool> isSpace, int shown = Simulation.Ground)
     {

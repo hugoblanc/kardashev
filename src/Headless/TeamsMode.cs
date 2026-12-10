@@ -13,7 +13,7 @@ namespace Kardashev.Headless;
 ///   --bots normal | easy,hard,...                 one level for every seat, or one per seat
 ///   --games G --seed N --minutes M               G matches on seeds N..N+G-1
 ///   --nations usa,china,...                       nation per seat (default usa,china repeated)
-///   --fairness                                    only the start check, on G seeds, without playing (orbit and system too with --max-age)
+///   --fairness                                    only the start check, on G seeds, without playing (orbit, system and galaxy too with --max-age)
 /// </summary>
 internal static class TeamsMode
 {
@@ -39,8 +39,9 @@ internal static class TeamsMode
 
         Console.WriteLine($"== {teams.Count} joueurs, équipes {string.Join(" ", teams)}, carte {type} {size}x{size}");
         for (int g = 0; g < games; g++) PrintFairness(Simulation.Create(SetupFor(seed + (ulong)g)));
-        if (FairnessSpreads.Count > 0)
-            Console.WriteLine($"== écart le plus grand entre départs, orbite et système, sur {games} graines : {FairnessSpreads.Max()} (cases, ou gisements pour « à 30 », hors « ennemi » en équipes ; moyenne des pires {FairnessSpreads.Average():0.0})");
+        foreach (var map in FairnessSpreads.GroupBy(s => s.Map))
+            Console.WriteLine($"== {map.Key} : écart le plus grand entre départs sur {games} graines : {map.Max(s => s.Spread)} " +
+                              $"(cases, ou gisements pour « à 30 », hors « ennemi » en équipes ; moyenne des pires {map.Average(s => s.Spread):0.0})");
         if (opts.ContainsKey("fairness")) return;
 
         var results = new MatchResult[games];
@@ -125,6 +126,7 @@ internal static class TeamsMode
         }
         if (sim.TheatreIndex(GameContent.OrbitTheatre) >= 0) PrintOrbitFairness(sim);
         if (sim.TheatreIndex(GameContent.SolarTheatre) >= 0) PrintSystemFairness(sim);
+        if (sim.TheatreIndex(GameContent.GalaxyTheatre) >= 0) PrintGalaxyFairness(sim);
     }
 
     /// <summary>
@@ -137,7 +139,7 @@ internal static class TeamsMode
         var theatre = sim.Theatres[orbit];
         Console.WriteLine($"   orbite {theatre.Map.Width}x{theatre.Map.Height} : marche du Dock à l'astéroïde et au régolithe le plus proche, gisements à 30 cases, " +
                           "au Pétale, au globe, au Dock ennemi le plus proche");
-        PrintRows(sim, orbit, OrbitMapGenerator.DockSize, ["astéroïde", "régolithe", "à 30", "Pétale", "globe", "ennemi"], (p, dist) =>
+        PrintRows(sim, "orbite", orbit, OrbitMapGenerator.DockSize, ["astéroïde", "régolithe", "à 30", "Pétale", "globe", "ennemi"], (p, dist) =>
         {
             var petal = sim.PetalSite(p)!.Value;
             return
@@ -160,7 +162,7 @@ internal static class TeamsMode
         var disk = theatre.Solar!;
         Console.WriteLine($"   système {theatre.Map.Width}x{theatre.Map.Height}, disque de captage {disk.CaptureInner}-{disk.CaptureOuter} : marche de la Forge " +
                           "au gisement le plus proche (ceinture, planète, hélium), gisements à 30 cases, au disque, à la Forge ennemie la plus proche");
-        PrintRows(sim, solar, SolarMapGenerator.ForgeSize, ["ceinture", "planète", "hélium", "à 30", "disque", "ennemi"], (p, dist) =>
+        PrintRows(sim, "système", solar, SolarMapGenerator.ForgeSize, ["ceinture", "planète", "hélium", "à 30", "disque", "ennemi"], (p, dist) =>
         [
             Deposit(sim, solar, dist, SolarMapGenerator.BeltNode), Deposit(sim, solar, dist, SolarMapGenerator.PlanetNode),
             Deposit(sim, solar, dist, SolarMapGenerator.HeliumNode), Within(sim, solar, dist, 30),
@@ -168,8 +170,40 @@ internal static class TeamsMode
         ]);
     }
 
+    /// <summary>
+    /// The galaxy's starts (lot 3 of plan-technique-age4.md, design-age4-galactique.md, section 1.2): from each Citadel, the
+    /// walk to the farthest of its three stars, to the nearest blue giant, to the nearest deposit of the dead stars and of the
+    /// accretion disk, to the nearest ruin open to all, to the accretion disk and to the nearest enemy Citadel.
+    /// </summary>
+    private static void PrintGalaxyFairness(Simulation sim)
+    {
+        int galaxy = sim.TheatreIndex(GameContent.GalaxyTheatre);
+        var theatre = sim.Theatres[galaxy];
+        Console.WriteLine($"   galaxie {theatre.Map.Width}x{theatre.Map.Height}, {theatre.Stars.Count} étoiles : marche de la Citadelle à la plus lointaine de ses " +
+                          "trois étoiles, à la géante bleue, à la matière d'étoile morte et du disque d'accrétion, à la ruine libre, au disque d'accrétion, " +
+                          "à la Citadelle ennemie, les plus proches");
+        PrintRows(sim, "galaxie", galaxy, GalaxyMapGenerator.CitadelSize, ["étoiles", "géante", "morte", "accrétion", "ruine", "centre", "ennemi"], (p, dist) =>
+        [
+            theatre.Stars.Where(s => s.Seat == p).Max(s => ToStar(theatre, dist, s)),
+            theatre.Stars.Where(s => s.Kind == StarKind.BlueGiant).Min(s => ToStar(theatre, dist, s)),
+            Deposit(sim, galaxy, dist, GalaxyMapGenerator.DeadStarNode), Deposit(sim, galaxy, dist, GalaxyMapGenerator.AccretionNode),
+            theatre.Sites.Where(s => s.Kind == SiteKind.Ruin && s.Seat < 0).Min(s => NearestTo(sim, galaxy, dist, s.TileX + 1, s.TileY + 1)),
+            ToDisk(theatre, dist, GalaxyMapGenerator.AccretionOuter), EnemyAnchor(sim, galaxy, p, dist, GalaxyMapGenerator.CitadelSize),
+        ]);
+    }
+
+    /// <summary>Walk to the nearest tile of a star's disk.</summary>
+    private static int ToStar(Theatre theatre, int[] dist, StarDisk star)
+    {
+        int best = int.MaxValue, w = theatre.Map.Width, cx = star.Centre.X.ToIntFloor(), cy = star.Centre.Y.ToIntFloor();
+        for (int y = cy - star.Outer - 1; y <= cy + star.Outer + 1; y++)
+            for (int x = cx - star.Outer - 1; x <= cx + star.Outer + 1; x++)
+                if (theatre.Map.InBounds(x, y) && new TileDisk(star.Centre, star.Outer).Covers(x, y)) best = Math.Min(best, dist[y * w + x]);
+        return best;
+    }
+
     /// <summary>One row of figures per player, walked from its start zone's anchor, then the spread of each column (max - min).</summary>
-    private static void PrintRows(Simulation sim, int theatre, int anchorSize, string[] columns, Func<int, int[], int[]> row)
+    private static void PrintRows(Simulation sim, string map, int theatre, int anchorSize, string[] columns, Func<int, int[], int[]> row)
     {
         var rows = new List<int[]>();
         foreach (var p in sim.Players)
@@ -183,11 +217,11 @@ internal static class TeamsMode
         Console.WriteLine("   écart  " + string.Join("  ", columns.Select((c, i) => $"{c} {spread[i],3}")));
         // In teams, a seat between two allies is farther from the enemy by design (allies side by side): that column is no measure of fairness there.
         bool teams = sim.Players.GroupBy(p => p.Team).Any(g => g.Count() > 1);
-        FairnessSpreads.Add(spread.Where((_, i) => !(teams && columns[i] == "ennemi")).Max());
+        FairnessSpreads.Add((map, spread.Where((_, i) => !(teams && columns[i] == "ennemi")).Max()));
     }
 
     /// <summary>Largest spread of every table printed by this run: the line that sums up the fairness of all seeds.</summary>
-    private static readonly List<int> FairnessSpreads = new();
+    private static readonly List<(string Map, int Spread)> FairnessSpreads = new();
 
     private static int Deposit(Simulation sim, int theatre, int[] dist, string key) =>
         sim.Entities.Where(e => e.Kind == EntityKind.ResourceNode && e.Theatre == theatre && sim.NodeDef(e).Key == key)

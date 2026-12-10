@@ -37,6 +37,7 @@ public sealed partial class Simulation
         {
             TheatreGenerator.Orbit => OrbitMapGenerator.Generate(teams, Setup.Seed, Setup.MapSize),
             TheatreGenerator.Solar => SolarMapGenerator.Generate(teams, Setup.Seed, Setup.MapSize),
+            TheatreGenerator.Galaxy => GalaxyMapGenerator.Generate(teams, Setup.Seed, Setup.MapSize),
             _ => throw new System.NotSupportedException($"No generator for the {def.Key} theatre ({def.Generator})."),
         };
         var theatre = AddTheatre(def, layout.Map, layout);

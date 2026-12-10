@@ -24,6 +24,12 @@ public sealed class Map
         _occupant = new int[width * height];
     }
 
+    /// <summary>Tiles of the galaxy's nebulae, where ships go slower (Simulation.SpeedOf); null on a map without any.</summary>
+    private bool[]? _slow;
+
+    public bool IsSlow(int x, int y) => _slow != null && InBounds(x, y) && _slow[y * Width + x];
+    internal void SetSlow(int x, int y) => (_slow ??= new bool[Width * Height])[y * Width + x] = true;
+
     public bool InBounds(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;
     public Terrain GetTerrain(int x, int y) => _terrain[y * Width + x];
     internal void SetTerrain(int x, int y, Terrain t) { _terrain[y * Width + x] = t; Version++; }

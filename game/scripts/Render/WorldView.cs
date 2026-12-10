@@ -114,6 +114,10 @@ public sealed partial class WorldView : Node3D
 
     private TheatreGenerator Generator => _sim.Theatres[Theatre].Def.Generator;
 
+    /// <summary>Whether <see cref="Board"/> can draw a map of this generator: the galaxy waits for its board (lot 5a of plan-technique-age4.md).</summary>
+    public static bool HasBoard(TheatreGenerator generator) =>
+        generator is TheatreGenerator.Ground or TheatreGenerator.Orbit or TheatreGenerator.Solar;
+
     private System.NotSupportedException NoBoard() =>
         new($"No board draws the {_sim.Theatres[Theatre].Def.Key} map (generator {Generator}): add its case to WorldView.Board and MinimapImage.");
 

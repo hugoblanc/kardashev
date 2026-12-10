@@ -102,6 +102,36 @@ public sealed partial class Simulation
     }
 
     /// <summary>
+    /// Sandbox only: adds the real galaxy map (age 4) with its deposits, a complete Citadel for each player in its start
+    /// zone and <paramref name="replicators"/> Replicators beside it, and returns the map's index. Every player holds the
+    /// galaxy from then on; its age stays what it was (<see cref="SandboxCompleteGreatBeam"/> opens age 4).
+    /// A real match opens the galaxy with the Grand Faisceau (MatchSetup.MaxAge 4).
+    /// </summary>
+    public int SandboxAddGalaxy(int replicators = 2)
+    {
+        RequireSandbox();
+        var galaxy = AddTheatreFor(Content.Theatres[GameContent.GalaxyTheatre]);
+        var replicator = Content.Units.IndexOf(GameContent.ReplicatorKey);
+        foreach (var p in _players)
+        {
+            var citadel = SpawnStartAnchor(p.Index, galaxy);
+            for (int i = 0; i < replicators; i++) SpawnUnitNear(replicator, p.Index, citadel);
+            p.EnteredTheatres |= 1 << galaxy.Index;
+            p.MarkArrival(galaxy.Index, Tick);
+        }
+        RecomputePlayerStats();
+        return galaxy.Index;
+    }
+
+    /// <summary>Sandbox only: the player's Planetary project, First Petal and Grand Faisceau count as done, so age 4 is open to it.</summary>
+    public void SandboxCompleteGreatBeam(int player)
+    {
+        RequireSandbox();
+        SandboxCompletePetal(player);
+        _players[player].GreatBeamDone = true;
+    }
+
+    /// <summary>
     /// Sandbox only: this map opens to the player as its gate would open it (anchor, arrival units and stock, the late
     /// arrival's catch-up), the map being added first if the match lacks it. Returns the player's anchor there.
     /// </summary>

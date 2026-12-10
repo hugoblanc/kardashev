@@ -145,6 +145,8 @@ public sealed partial class GameContent
         AddScouts(c);
         // Lot E2: the supply launches, the habitats, the Fonderie solaire and the rich deposits, last again.
         AddBridges(c);
+        // Age 4 (lot 3 of plan-technique-age4.md): after everything else, so that no index of ages 1 to 3 moves.
+        AddAge4Galaxy(c);
         return c;
     }
 

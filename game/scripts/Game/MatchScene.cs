@@ -61,6 +61,9 @@ public sealed record MatchOptions
     };
 }
 
+/// <summary>A match this client cannot show (<see cref="TheatreViews.Unshowable"/>); its message is worded for the player.</summary>
+public sealed class UnshowableMatchException(string message) : System.InvalidOperationException(message);
+
 /// <summary>One match on screen: scene setup, the fixed-step driver, the view, the input and the HUD.</summary>
 public sealed partial class MatchScene : Node3D
 {
@@ -91,6 +94,8 @@ public sealed partial class MatchScene : Node3D
         _options = options;
         LocalPlayer = options.LocalPlayer;
         var content = options.Rich ? GameContent.CreateDefault(MatchOptions.RichCost) : GameContent.CreateDefault();
+        var setup = options.Net?.Lobby.Match.Setup ?? save?.Replay.Setup ?? options.ToSetup();
+        if (TheatreViews.Unshowable(content, setup) is { } why) throw new UnshowableMatchException(why);
         if (options.Net is { } net) { SetupNet(options, net, content); return; }
         _sim = save?.Begin(content) ?? CreateSimulation(options, content);
         Driver = new MatchDriver(_sim, new LocalCommandChannel()) { Speed = options.Speed };

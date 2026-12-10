@@ -34,6 +34,27 @@ internal sealed class LayoutCheck
     }
 
     /// <summary>
+    /// Claims the open tiles of a disk for slot k (-1 for a shared place): false if it reaches the map's edge, or a tile is
+    /// already claimed by another slot (a slot may claim its own tiles again: a start zone made of several disks). Solid
+    /// tiles inside it (a star's body) stay unclaimed.
+    /// </summary>
+    public bool ClaimDisk(TileDisk disk, int slot)
+    {
+        int value = slot < 0 ? -1 : slot + 1, cx = disk.Centre.X.ToIntFloor(), cy = disk.Centre.Y.ToIntFloor(), r = disk.Radius + 1;
+        for (int y = cy - r; y <= cy + r; y++)
+            for (int x = cx - r; x <= cx + r; x++)
+            {
+                if (!disk.Covers(x, y)) continue;
+                if (x < 1 || y < 1 || x >= _map.Width - 1 || y >= _map.Height - 1) return false;
+                int i = y * _map.Width + x;
+                if (_map.GetTerrain(x, y) != Terrain.Grass) continue;
+                if (_claim[i] != 0 && (_claim[i] != value || slot < 0)) return false;
+                _claim[i] = value;
+            }
+        return true;
+    }
+
+    /// <summary>
     /// A resource at (x, y): free open space, not already a resource, outside every claim but the start zone of
     /// <paramref name="homeSlot"/> (-1 for a shared resource), and not touching the anchor footprint at (ax, ay).
     /// </summary>

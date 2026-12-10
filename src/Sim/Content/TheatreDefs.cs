@@ -2,7 +2,7 @@ namespace Kardashev.Sim.Content;
 
 /// <summary>
 /// A playable map of a match (docs/design/plan-technique-age2.md, section 3.1): the Earth at age 1, the
-/// orbit at age 2, the solar system at age 3 (the galaxy of age 4 comes with lot 3 of plan-technique-age4.md). Every theatre of a match lives in the same simulation, at the same tick. A match holds every
+/// orbit at age 2, the solar system at age 3, the galactic arm at age 4. Every theatre of a match lives in the same simulation, at the same tick. A match holds every
 /// theatre whose <see cref="Age"/> is at most its <see cref="MatchSetup.MaxAge"/> (Simulation.Create).
 /// </summary>
 public sealed class TheatreDef
@@ -56,15 +56,15 @@ public sealed class TheatreDef
     public int Index { get; internal set; }
 }
 
-/// <summary>Generator of a theatre's map: the Earth, the orbit and the solar system, each from the match's seed and Earth size.</summary>
-public enum TheatreGenerator : byte { Ground, Orbit, Solar }
+/// <summary>Generator of a theatre's map: the Earth, the orbit, the solar system and the galaxy, each from the match's seed and Earth size.</summary>
+public enum TheatreGenerator : byte { Ground, Orbit, Solar, Galaxy }
 
 public sealed partial class GameContent
 {
     public const string GroundTheatre = "ground";
     public const string OrbitTheatre = "orbit";
     public const string SolarTheatre = "solar";
-    /// <summary>Key of the galaxy of age 4 (plan-technique-age4.md), reserved: its map comes with lot 3, no match has it yet.</summary>
+    /// <summary>Key of the galactic arm of age 4 (plan-technique-age4.md), in every match whose maximum age is 4.</summary>
     public const string GalaxyTheatre = "galaxy";
 
     /// <summary>Theatres in index order. Index 0 is always the Earth, whose size comes from <see cref="MatchSetup.MapSize"/>.</summary>
@@ -102,6 +102,17 @@ public sealed partial class GameContent
             ReturnStock = new(0, 0, 0, AdvancedMaterials: 200, Flux: 150),
             CatchUpPerMinute = new(0, 0, 0, AdvancedMaterials: 120, Flux: 60), CatchUpUnitEveryMinutes = 2, CatchUpMaxMinutes = 10,
             PathSearchBudget = 22_000, BlockedGoalRings = World.SolarMapGenerator.SunRadius + 4,
+        });
+        // The galactic arm (lot 3 of plan-technique-age4.md, section 3.1; design-age4-galactique.md, sections 2.2 and 2.3).
+        // The path search budget is the system's, grown with the map (GalaxyMapTests sweeps it).
+        AddTheatre(r, new TheatreDef
+        {
+            Key = GalaxyTheatre, Name = "Bras galactique", Where = "dans la galaxie", Age = 4, AnchorBuilding = CitadelKey,
+            Generator = TheatreGenerator.Galaxy,
+            ArrivalUnit = ReplicatorKey, ArrivalUnitCount = 2, ArrivalStock = new(0, 0, 0, Flux: 400, ExoticMatter: 150),
+            ReturnStock = new(0, 0, 0, Flux: 200, ExoticMatter: 100),
+            CatchUpPerMinute = new(0, 0, 0, Flux: 150, ExoticMatter: 30), CatchUpUnitEveryMinutes = 2, CatchUpMaxMinutes = 10,
+            PathSearchBudget = 22_000, BlockedGoalRings = World.GalaxyMapGenerator.BlackHoleRadius + 4,
         });
         return r;
     }

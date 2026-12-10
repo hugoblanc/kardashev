@@ -283,7 +283,7 @@ public sealed partial class Main : Node
             ShowMenu();
             return null;
         }
-        match.Setup(chosen with
+        var options = chosen with
         {
             Speed = speed,
             Autoplay = autoplay,
@@ -297,7 +297,17 @@ public sealed partial class Main : Node
             PassiveFoe = _args.ContainsKey("selftest") || _args.ContainsKey("unitcheck"),
             // The unit check needs a sandbox to raise its armies: the one of --theatre test.
             Theatre = _args.ContainsKey("unitcheck") ? MatchScene.TestTheatre : _args.TryGetValue("theatre", out var theatre) ? theatre : chosen.Theatre,
-        });
+        };
+        try { match.Setup(options); }
+        catch (UnshowableMatchException e)
+        {
+            // A map of the match has no board yet (the galaxy): back to the menu with the reason, nothing built.
+            match.Free();
+            GD.PushError($"Partie impossible : {e.Message}");
+            ShowMenu();
+            if (_current is Ui.MainMenu menu) menu.ResumeFailed("Partie impossible : " + e.Message);
+            return null;
+        }
         Swap(match);
         match.Exit += () => CallDeferred(MethodName.ShowMenu);
         match.LoadRequested += LoadQuickSaveLater;

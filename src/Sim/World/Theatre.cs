@@ -29,6 +29,10 @@ public sealed class Theatre
     public (int X, int Y) Hub { get; }
     /// <summary>The solar system's bodies and capture disk; null on every other map.</summary>
     public SolarGeometry? Solar { get; }
+    /// <summary>The disks where Flux is captured, in layout order: the Sun's in the system, every star's in the galaxy; empty elsewhere.</summary>
+    public IReadOnlyList<StarDisk> Stars { get; }
+    /// <summary>The galaxy's black hole, dead stars and nebulae; null on every other map.</summary>
+    public GalaxyGeometry? Galaxy { get; }
 
     internal Theatre(int index, TheatreDef def, Map map, int anchorDef, TheatreLayout? layout = null)
     {
@@ -40,6 +44,8 @@ public sealed class Theatre
         Sites = layout?.Sites ?? [];
         Hub = layout?.Hub ?? (0, 0);
         Solar = layout?.Solar;
+        Stars = layout?.Stars ?? [];
+        Galaxy = layout?.Galaxy;
         Pathfinder = new Pathfinder(map, SearchBudget(def, map), def.BlockedGoalRings);
     }
 
@@ -58,7 +64,7 @@ public sealed class Theatre
     public bool InOtherStartZone(int player, int x, int y, int size)
     {
         for (int seat = 0; seat < StartZones.Count; seat++)
-            if (seat != player && StartZones[seat].Area.Overlaps(x, y, size)) return true;
+            if (seat != player && StartZones[seat].Overlaps(x, y, size)) return true;
         return false;
     }
 

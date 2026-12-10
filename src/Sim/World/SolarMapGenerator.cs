@@ -155,7 +155,9 @@ public static class SolarMapGenerator
                 nodes.Add(new NodeSpot(key, x, y));
             }
         var geometry = new SolarGeometry(bodies, CaptureInner, capture, kit.BeltRadius);
-        return new TheatreLayout(map, nodes, zones, [], (side / 2, side / 2), geometry);
+        // The capture disk is the system's only star disk (Simulation.Capture.cs), around the Sun's centre, a tile corner.
+        StarDisk[] stars = [new(StarKind.Sun, FixVec2.FromInts(side / 2, side / 2), SunRadius, CaptureInner, capture, 100)];
+        return new TheatreLayout(map, nodes, zones, [], (side / 2, side / 2), geometry, stars);
     }
 
     /// <summary>The map's border and every body. The Sun is centred on a tile corner and computed in half tiles, exact under every turn.</summary>
