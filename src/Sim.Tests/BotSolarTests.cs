@@ -292,6 +292,62 @@ public class BotSolarTests(ITestOutputHelper output)
             : "the fleet's first order is onto the enemy Great Beam, not the Corvettes at home");
     }
 
+    /// <summary>Player 1's complete Grand Faisceau, with its 20 Segments, after six minutes of a match where both arrived at once: it waits two minutes more.</summary>
+    private static Entity WaitingBeam(Simulation sim)
+    {
+        sim.Run(Simulation.TicksPerSecond * 360);
+        RaiseSegments(sim, 1, 20);
+        var site = sim.CaptureSpot(1, GameContent.GreatBeamKey);
+        var beam = sim.SpawnBuilding(sim.Content.Buildings.IndexOf(GameContent.GreatBeamKey), 1, site.TileX, site.TileY, complete: true, Solar(sim));
+        sim.Step([]);
+        Assert.True(sim.GreatBeamWaiting(1));
+        return beam;
+    }
+
+    /// <summary>
+    /// Decision 83: a late arrival's catch-up fleet strikes the enemy Grand Faisceau during its grace once it outweighs what
+    /// guards it, even when the enemy's whole fleet, away at its Forge, is stronger than it.
+    /// </summary>
+    [Fact]
+    public void A_late_bot_strikes_a_waiting_great_beam_with_its_catch_up_fleet()
+    {
+        var sim = SystemStart();
+        int solar = Solar(sim);
+        var beam = WaitingBeam(sim);
+        var forge = sim.Entities.First(e => e.Owner == 0 && e.Theatre == solar && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.StellarForgeKey);
+        foreach (var (unit, count) in sim.CatchUpGift(sim.Content.Theatres[GameContent.SolarTheatre], 4).Units)
+            for (int i = 0; i < count; i++) sim.SpawnUnit(unit.Index, 0, FixVec2.TileCenter(forge.TileX + 4 + i, forge.TileY + 4 + unit.Index % 4), solar);
+        var theirForge = sim.Entities.First(e => e.Owner == 1 && e.Theatre == solar && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.StellarForgeKey);
+        Assert.True(FixVec2.DistanceSquared(theirForge.Position, beam.Position) > Fix.FromInt(30 * 30), "the enemy fleet waits far from its Grand Faisceau");
+        int frigate = sim.Content.Units.IndexOf(GameContent.StellarFrigateKey);
+        for (int i = 0; i < 12; i++) sim.SpawnUnit(frigate, 1, FixVec2.TileCenter(theirForge.TileX + 4 + i % 4, theirForge.TileY + 4 + i / 4), solar);
+        bool struck = false;
+        Play(sim, [BotFactory.CreateBot(BotLevel.Hard, 0), null], 30, _ => struck, (s, c) =>
+            // Only while the countdown is still far: under 90 s the bots strike it whatever the guard (lot 0).
+            struck |= s.GreatBeamWaitLeft(1) > 95 * Simulation.TicksPerSecond
+                && c.Type == CommandType.AttackMove && c.Units.Any(id => s.Get(id) is { Owner: 0 } u && !s.UnitDef(u).CanGather)
+                && FixVec2.DistanceSquared(c.TargetPos, beam.Position) < Fix.FromInt(64));
+        Assert.True(struck, "the catch-up fleet goes for the waiting Grand Faisceau");
+    }
+
+    /// <summary>Decision 83: a bot whose Grand Faisceau stands keeps its fleet by it rather than strike an open enemy Forge.</summary>
+    [Fact]
+    public void A_bot_guards_its_standing_great_beam_rather_than_strike()
+    {
+        var sim = SystemStart();
+        int solar = Solar(sim);
+        var beam = WaitingBeam(sim);
+        var forge = sim.Entities.First(e => e.Owner == 1 && e.Theatre == solar && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.StellarForgeKey);
+        int frigate = sim.Content.Units.IndexOf(GameContent.StellarFrigateKey);
+        var fleet = Enumerable.Range(0, 12).Select(i => sim.SpawnUnit(frigate, 1, FixVec2.TileCenter(forge.TileX + 4 + i % 4, forge.TileY + 4 + i / 4), solar)).ToList();
+        var enemyForge = sim.Entities.First(e => e.Owner == 0 && e.Theatre == solar && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.StellarForgeKey);
+        bool struck = false;
+        Play(sim, [null, BotFactory.CreateBot(BotLevel.Hard, 1)], 60, watch: (s, c) =>
+            struck |= c.Type == CommandType.AttackMove && FixVec2.DistanceSquared(c.TargetPos, enemyForge.Position) < Fix.FromInt(100));
+        Assert.False(struck, "no strike on the enemy Forge while our Grand Faisceau stands");
+        Assert.All(fleet.Where(u => u.Alive), u => Assert.True(FixVec2.DistanceSquared(u.Position, beam.Position) < Fix.FromInt(15 * 15), "the fleet waits by the Grand Faisceau"));
+    }
+
     /// <summary>15 Segments stand and no Compute for the Great Beam: the bot asks its Earth for a Datacité.</summary>
     [Fact]
     public void A_bot_near_twenty_segments_wants_a_datacity_for_the_great_beam()

@@ -6,9 +6,9 @@ namespace Kardashev.Headless;
 
 /// <summary>
 /// Who arrives first on the orbit and in the solar system, and does it win (decision 79, lot E1):
-///   --arrivals [--games G] [--minutes M] [--bots hard,hard] [--scenario spatial --max-age 3] [--peaceful]
+///   --arrivals [--games G] [--seed-from S] [--minutes M] [--bots hard,hard] [--scenario spatial --max-age 3] [--peaceful]
 /// (--peaceful: no army on the Earth, so that the race to space decides, not a conquest on the ground)
-/// Duels on seeds 1 to G, sides as given. For each map: the minute the first and the second player arrive, the gap
+/// Duels on seeds S (1 by default) to S + G - 1, sides as given. For each map: the minute the first and the second player arrive, the gap
 /// between them, and how often the first one wins the match; a player who never arrives counts as never.
 /// </summary>
 internal static class ArrivalReport
@@ -18,15 +18,16 @@ internal static class ArrivalReport
     public static void Run(Dictionary<string, string> opts)
     {
         MatchRunner.Peaceful = opts.ContainsKey("peaceful");
-        int games = int.Parse(opts.GetValueOrDefault("games", "10"));
+        int games = int.Parse(opts.GetValueOrDefault("games", "10")), firstSeed = int.Parse(opts.GetValueOrDefault("seed-from", "1"));
         int minutes = int.Parse(opts.GetValueOrDefault("minutes", "45"));
         var specs = opts.GetValueOrDefault("bots", "hard,hard").Split(',');
         var rows = new List<(string Map, int First, int Second, bool FirstWon, bool Decided)>();
         var waits = new List<int>();
+        var losses = new PlayerStats[] { new(), new() };
         Console.WriteLine($"== arrivées : {games} duels {string.Join(" contre ", specs)}, départ {MatchRunner.Scenario}, âge max {MatchRunner.MaxAge}, {minutes} min");
         for (int g = 0; g < games; g++)
         {
-            ulong seed = (ulong)g + 1;
+            ulong seed = (ulong)(g + firstSeed);
             var sim = Simulation.Create(new MatchSetup { Seed = seed, Scenario = MatchRunner.Scenario, MaxAge = MatchRunner.MaxAge });
             var bots = specs.Select((s, p) => MatchRunner.CreateBot(s, p, seed)).ToArray();
             var arrived = new Dictionary<(int Theatre, int Player), int>();
@@ -35,7 +36,9 @@ internal static class ArrivalReport
             {
                 commands.Clear();
                 foreach (var bot in bots) commands.AddRange(bot.Think(sim));
+                var waiting = RaceReport.BeamsWaiting(sim);
                 sim.Step(commands);
+                RaceReport.CountBeamLosses(sim, waiting, losses);
                 foreach (var ev in sim.Events)
                     if (ev.Type == SimEventType.TheatreOpened && ev.C != Simulation.Ground) arrived.TryAdd((ev.C, ev.B), sim.Tick);
             }
@@ -69,6 +72,7 @@ internal static class ArrivalReport
                 + $"le premier arrivé gagne {decided.Count(x => x.FirstWon)} parties décidées sur {decided.Count}");
         }
         PrintWaits(waits);
+        Console.WriteLine($"== Grand Faisceau achevé détruit : {losses.Sum(p => p.BeamsLostWaiting)} pendant l'attente des adversaires, {losses.Sum(p => p.BeamsLostCounting)} pendant le décompte");
     }
 
     private static void PrintWaits(List<int> waits) =>

@@ -237,4 +237,38 @@ public class BridgesTests
         Assert.Equal(sim.Players[0].OrbitalMass, sim.Players[1].OrbitalMass);
         Assert.Equal(Count(sim, 0, GameContent.CargoKey, orbit), Count(sim, 1, GameContent.CargoKey, orbit));
     }
+
+    /// <summary>
+    /// Decision 83: a late arrival in the system also gets warships for each whole minute late, taken in turn from the
+    /// map's list, up to the cap, with the housing they need; the first one gets none. What lands is what <see cref="Simulation.CatchUpGift"/> tells the HUD.
+    /// </summary>
+    [Fact]
+    public void A_late_arrival_in_the_system_gets_a_warship_for_each_minute_late_up_to_a_cap()
+    {
+        var sim = Simulation.CreateSandbox(2, 64);
+        var def = sim.Content.Theatres[GameContent.SolarTheatre];
+        var ships = def.CatchUpWarships;
+        Assert.NotEmpty(ships);
+        Assert.Empty(sim.Content.Theatres[GameContent.OrbitTheatre].CatchUpWarships);
+        sim.SandboxOpenTheatre(0, GameContent.SolarTheatre);
+        int solar = sim.TheatreIndex(GameContent.SolarTheatre);
+        Assert.All(ships, key => Assert.Equal(0, Count(sim, 0, key, solar)));
+
+        sim.Run(Minutes(5) + Seconds(10));
+        sim.SandboxOpenTheatre(1, GameContent.SolarTheatre);
+        foreach (var key in ships.Distinct())
+            Assert.Equal(Enumerable.Range(0, 5 * def.CatchUpWarshipsPerMinute).Count(m => ships[m % ships.Length] == key), Count(sim, 1, key, solar));
+        var gift = sim.CatchUpGift(def, 5);
+        Assert.All(gift.Units, u => Assert.Equal(u.Count, Count(sim, 1, u.Unit.Key, solar) - (u.Unit.Key == def.ArrivalUnit ? def.ArrivalUnitCount : 0)));
+
+        var late = Simulation.CreateSandbox(2, 64);
+        late.SandboxOpenTheatre(0, GameContent.SolarTheatre);
+        late.Run(Minutes(def.CatchUpMaxMinutes + 5));
+        late.SandboxOpenTheatre(1, GameContent.SolarTheatre);
+        Assert.Equal(def.CatchUpMaxMinutes * def.CatchUpWarshipsPerMinute, ships.Distinct().Sum(key => Count(late, 1, key, solar)));
+        // Housed: even at the cap, the late arrival still has room to train an Essaim.
+        late.Step([]);
+        var economy = late.Players[1].EconomyIn(solar);
+        Assert.True(economy.PopUsed + late.Content.Units[def.ArrivalUnit!].Pop <= economy.PopCap, $"population {economy.PopUsed}/{economy.PopCap}");
+    }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Kardashev.Client.Render;
 using Kardashev.Sim;
@@ -37,6 +38,19 @@ public sealed partial class Hud
     }
 
     private string MapName(int theatre) => _sim.Theatres[theatre].Def.Name;
+
+    /// <summary>
+    /// The late arrival's catch-up (lot E2, decision 83): the map and the minutes late, then what came with the anchor on a
+    /// second line, each unit by the first word of its name so that the line holds in 1280 x 720.
+    /// </summary>
+    private string CatchUpText(int theatre, int late)
+    {
+        var (stock, units, housing, rooms) = _sim.CatchUpGift(_sim.Theatres[theatre].Def, late);
+        var parts = units.Select(u => $"{u.Unit.Name.Split(' ')[0]} ×{u.Count}").ToList();
+        if (housing != null && rooms > 0) parts.Add($"{housing.Name.Split(' ')[0]} ×{rooms}");
+        if (stock != default) parts.Add(Texts.CostText(stock));
+        return OnMap(theatre, $"arrivée {late} min après l'adversaire, rattrapage livré :\n{string.Join(", ", parts)}");
+    }
 
     /// <summary>A message about another map: the map's name leads, so that three maps' alerts read apart at a glance.</summary>
     private string OnMap(int theatre, string text) => $"{MapName(theatre)} : {text}";
@@ -133,7 +147,7 @@ public sealed partial class Hud
                 else ShowMessage(OnMap(at.Theatre, landed + ".  Clic : y aller"), 0, () => GoTo(at), key: "supply");
                 break;
             case SimEventType.CatchUpGranted when mine:
-                ShowMessage($"Arrivée {ev.C} min après l'adversaire : stock de rattrapage livré ({MapName(_sim.Get(ev.A)?.Theatre ?? Simulation.Ground)})", 0, null, UiTheme.Good);
+                ShowMessage(CatchUpText(ev.Theatre, ev.C), 0, null, UiTheme.Good);
                 break;
         }
     }

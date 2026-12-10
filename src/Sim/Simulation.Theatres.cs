@@ -83,7 +83,7 @@ public sealed partial class Simulation
         var anchor = SpawnStartAnchor(p.Index, theatre);
         SpawnArrivalUnits(p, anchor, theatre.Def, theatre.Def.ArrivalUnitCount);
         p.Refund(theatre.Def.ArrivalStock);
-        CatchUp(p, anchor, theatre, events);
+        CatchUp(p, anchor, LateMinutes(p.Index, theatre.Index), events);
         EnterTheatre(p, anchor, events);
     }
 
@@ -117,17 +117,45 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// A player who opens a map long after an enemy gets more on arrival (lot E2): stock for each minute late and an arrival
-    /// unit every few minutes, up to a cap. The first one keeps its head start, the time to take the best deposits; the
-    /// second one does not start from nothing against a grown economy.
+    /// What a player who opens this map <paramref name="late"/> whole minutes after an enemy gets on top of the usual
+    /// arrival (at most <see cref="TheatreDef.CatchUpMaxMinutes"/>): the stock, each unit with its count (arrival units
+    /// first, then warships in list order), and the housing those units need, so that they do not fill the population.
     /// </summary>
-    private void CatchUp(PlayerState p, Entity anchor, Theatre theatre, List<SimEvent> events)
+    public (Cost Stock, List<(UnitDef Unit, int Count)> Units, BuildingDef? Housing, int HousingCount) CatchUpGift(TheatreDef def, int late)
     {
-        var def = theatre.Def;
-        int late = LateMinutes(p.Index, theatre.Index);
+        var units = new List<(UnitDef Unit, int Count)>();
+        late = System.Math.Min(late, def.CatchUpMaxMinutes);
+        if (late <= 0) return (default, units, null, 0);
+        if (def.ArrivalUnit != null && def.CatchUpUnitEveryMinutes > 0 && late / def.CatchUpUnitEveryMinutes > 0)
+            units.Add((Content.Units[def.ArrivalUnit], late / def.CatchUpUnitEveryMinutes));
+        var ships = def.CatchUpWarships;
+        int total = late * def.CatchUpWarshipsPerMinute;
+        for (int k = 0; k < ships.Length && k < total; k++)
+            units.Add((Content.Units[ships[k]], (total - k + ships.Length - 1) / ships.Length));
+        var housing = def.CatchUpHousing == null ? null : Content.Buildings[def.CatchUpHousing];
+        int pop = 0;
+        foreach (var (unit, count) in units) pop += unit.Pop * count;
+        int rooms = housing == null || housing.PopProvided <= 0 ? 0 : (pop + housing.PopProvided - 1) / housing.PopProvided;
+        return (def.CatchUpPerMinute.Percent(100 * late), units, housing, rooms);
+    }
+
+    /// <summary>
+    /// A player who opens a map long after an enemy gets more on arrival (lot E2): stock for each minute late, an arrival
+    /// unit every few minutes and warships each minute (decision 83), housed, up to a cap. The first one keeps its head
+    /// start, the time to take the best deposits; the second one does not start from nothing against a grown economy, and
+    /// can strike a Grand Faisceau that waits for it.
+    /// </summary>
+    private void CatchUp(PlayerState p, Entity anchor, int late, List<SimEvent> events)
+    {
         if (late <= 0) return;
-        p.Refund(def.CatchUpPerMinute.Percent(100 * late));
-        if (def.CatchUpUnitEveryMinutes > 0) SpawnArrivalUnits(p, anchor, def, late / def.CatchUpUnitEveryMinutes);
+        var gift = CatchUpGift(_theatres[anchor.Theatre].Def, late);
+        p.Refund(gift.Stock);
+        // The housing first, complete beside the anchor, so that the units land around what is left free.
+        for (int i = 0; i < gift.HousingCount; i++)
+            if (FindSite(p.Index, anchor.Theatre, gift.Housing!.Index, anchor.TileX, anchor.TileY) is { } spot)
+                SpawnBuilding(gift.Housing.Index, p.Index, spot.X, spot.Y, complete: true, anchor.Theatre);
+        foreach (var (unit, count) in gift.Units)
+            for (int i = 0; i < count; i++) SpawnUnitNear(unit.Index, p.Index, anchor);
         events.Add(new SimEvent(SimEventType.CatchUpGranted, anchor.Id, p.Index, Tick, late, anchor.Theatre));
     }
 

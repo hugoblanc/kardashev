@@ -56,6 +56,7 @@ public sealed partial class SelfTest
         await SegmentGhost(solar);
         await Age3Economy(solar);
         await SolarBridges(solar, orbit);
+        await ArmedCatchUp(solar);
 
         // An order in the system: the fleet moves, nothing moves on the other maps.
         await BoxAround(fleet);
