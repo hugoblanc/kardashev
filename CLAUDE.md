@@ -76,7 +76,7 @@ dotnet run --project src/Headless -c Release -- --teams 2v2 --map highlands --ga
 dotnet run --project src/Headless -c Release -- --players 6 --fairness                  # équité des départs seulement (ressources, marche vers le centre et l'ennemi)
 ```
 
-Godot .NET : `/Applications/Godot_mono.app/Contents/MacOS/Godot` (version 4.7.2).
+Godot .NET : `/Applications/Godot_mono.app/Contents/MacOS/Godot` (version 4.7.2), qu'un agent ne lance jamais directement : toujours `tools/godot.sh` (voir plus bas).
 Pour Hugo : `Jouer.command` à la racine compile et lance le jeu en double-clic.
 
 Client (`game/`), à lancer depuis la racine du dépôt après `dotnet build game/Game.csproj` :
@@ -115,10 +115,12 @@ Le seul passage float vers `Fix` du client est `SimBridge.ToFix`.
 Hugo travaille sur ce Mac pendant que les agents testent : un lancement d'agent ne doit jamais lui prendre le focus clavier ni passer devant ses fenêtres.
 - Tout lancement de Godot par un agent ou un script passe par `tools/godot.sh` (`tools/lock.sh godot` le substitue au binaire Godot, et `game/tools/*.sh` l'utilisent par défaut).
   Il charge dans Godot `tools/nofocus/nofocus.m` (compilé à la première utilisation) : l'application n'est jamais activée, sa fenêtre s'ouvre derrière les autres et elle est quand même dessinée (captures identiques).
+  Il pose aussi `KARDASHEV_NO_REPLAY=1`, et refuse de lancer une fenêtre s'il ne peut pas garantir l'absence de focus (bibliothèque non compilable, binaire qui refuse l'injection).
   Le binaire Godot lancé directement, lui, prend le focus dès sa création, avant tout script : `game/scripts/BackgroundRun.cs` ne fait que le rendre ensuite.
 - `--headless` : aucune fenêtre du tout, et tout tourne (autotest complet, contrôles d'interface, réseau, sauvegardes, replays) sauf les captures, sautées avec « capture sautée (sans fenêtre) » (`game/scripts/NoWindow.cs`).
   C'est le mode par défaut de `tools/verify.sh quick` et de `game/tools/nettest.sh` ; une fenêtre ne sert qu'aux captures (`verify.sh full`, `VERIFY_WINDOW=1`, `--screenshot`, les `--*check` dont on regarde les images).
-  Ce que `--headless` ne contrôle pas : l'image elle-même (shaders, modèles, éclairage, captures à regarder) ; `verify.sh full` le contrôle avant de rendre.
+  Ce que `--headless` ne contrôle pas : l'image elle-même (shaders, modèles, éclairage, captures à regarder) et la disposition du clavier (sans fenêtre, les touches sont en QWERTY ; fenêtré, celle d'Hugo, AZERTY) ; `verify.sh full` contrôle les deux avant de rendre.
+  À l'inverse, le défilement réel par le bord de l'écran ne joue que sans fenêtre (une fenêtre sans focus le saute).
 - Les lancements automatiques sont aussi muets et s'ouvrent sur un écran autre que l'écran principal (`BackgroundRun.cs`).
   `KARDASHEV_FOREGROUND=1` les remet au premier plan, avec le son.
   Un lancement sans focus saute le contrôle du défilement par le bord de l'autotest : c'est attendu.

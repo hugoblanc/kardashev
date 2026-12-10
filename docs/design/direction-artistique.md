@@ -142,7 +142,7 @@ Commandes, depuis la racine du dépôt :
 ```sh
 art/build.sh worker                                   # régénère worker.glb et art/renders/worker.png
 export DOTNET_ROOT="$HOME/.dotnet"; dotnet build game/Game.csproj
-GODOT=/Applications/Godot_mono.app/Contents/MacOS/Godot
+GODOT=tools/godot.sh   # sans prendre le focus (CLAUDE.md)
 $GODOT --path game --gallery worker --screenshot /tmp/worker.png          # planche : vue de jeu, silhouette, gros plan, poses
 $GODOT --path game --gallery worker --anim --screenshot /tmp/anim.png     # chaque pose à 4 instants de son cycle
 $GODOT --path game --gallery all --screenshot /tmp/tous.png               # tous les modèles, triangles

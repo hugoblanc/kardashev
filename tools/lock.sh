@@ -44,10 +44,14 @@ trap '[ "$(cat "$DIR/pid" 2>/dev/null)" = $$ ] && rm -rf "$DIR"' EXIT
 trap 'exit 130' INT TERM
 # Un jeu lancé par un agent n'écrit pas de replay dans user://replays, le dossier des vraies parties d'Hugo.
 export KARDASHEV_NO_REPLAY=1
-# Godot passe par tools/godot.sh, qui ne prend jamais le focus d'Hugo : le binaire donné en premier est remplacé,
-# et les scripts qui lisent $GODOT (game/tools/*.sh) le reçoivent.
+# Godot passe par tools/godot.sh, qui ne prend jamais le focus d'Hugo : le binaire Godot est remplacé où qu'il soit
+# dans la commande (derrière perl ou caffeinate aussi), et les scripts qui lisent $GODOT (game/tools/*.sh) le reçoivent.
 if [ "$NAME" = godot ]; then
-    export GODOT="$(cd "$(dirname "$0")" && pwd)/godot.sh"
-    if [ "$(basename "$1")" = Godot ]; then shift; set -- "$GODOT" "$@"; fi
+    GODOT="$(cd "$(dirname "$0")" && pwd)/godot.sh"
+    export GODOT
+    for a in "$@"; do
+        shift
+        if [ "$(basename -- "$a")" = Godot ] && [ -f "$a" ] && [ -x "$a" ]; then export GODOT_BIN="$a"; set -- "$@" "$GODOT"; else set -- "$@" "$a"; fi
+    done
 fi
 "$@"

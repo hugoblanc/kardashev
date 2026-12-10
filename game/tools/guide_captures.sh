@@ -6,8 +6,9 @@
 set -e
 WORK="${1:?dossier de travail}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-# tools/godot.sh : les fenêtres de capture s'ouvrent derrière les autres, sans prendre le focus.
-GODOT="${2:-${GODOT:-$ROOT/tools/godot.sh}}"
+# Toujours par tools/godot.sh : les fenêtres de capture s'ouvrent derrière les autres, sans prendre le focus.
+[ -n "${2:-}" ] && export GODOT_BIN="$2"
+GODOT="$ROOT/tools/godot.sh"
 export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}" PATH="$HOME/.dotnet:$PATH"
 dotnet build "$ROOT/game/Game.csproj" -v q -nologo
 # Each run must exit cleanly and say no ÉCHEC; a stale or missing capture would silently become a wrong picture.

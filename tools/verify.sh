@@ -77,8 +77,7 @@ selftest() {
     LOG="$LOGS/selftest-$RES.log"
     ONLY=""
     [ -n "$SECTIONS" ] && ONLY="--selftest-only $SECTIONS"
-    # Without a window nothing waits for the screen refresh: 60 images per second, as a windowed run.
-    DISPLAY_ARGS="--headless --max-fps 60"; MODE=" sans fenêtre"
+    DISPLAY_ARGS="--headless"; MODE=" sans fenêtre"
     [ "$WINDOW" = 1 ] && { DISPLAY_ARGS=""; MODE=""; }
     # perl alarm: the signal survives exec, so only this Godot is stopped at the deadline.
     # shellcheck disable=SC2086

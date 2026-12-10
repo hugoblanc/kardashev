@@ -7,14 +7,15 @@
 #   game/tools/nettest.sh /tmp/nettest 120 40
 #   HOST_ARGS="--net-bots 1 --seed 4" game/tools/nettest.sh   # réglages de plus pour l'hôte
 #   NETTEST_WINDOWS=1 game/tools/nettest.sh                     # avec fenêtres (derrière les autres) et captures
+#   GODOT_BIN=CHEMIN game/tools/nettest.sh                      # un autre binaire Godot, toujours lancé par tools/godot.sh
 #
-# Code de sortie 0 si les deux verdicts sont OK. Journaux, verdicts et captures dans DOSSIER.
+# Code de sortie 0 si les deux verdicts sont OK. Journaux et verdicts dans DOSSIER (et captures avec NETTEST_WINDOWS=1).
 # Ne tue que ses deux processus, jamais les autres Godot de la machine.
 set -u
 DIR=${1:-/tmp/nettest}
 GAME_SECONDS=${2:-120}
 DROP_AT=${3:-40}
-GODOT=${GODOT:-$(cd "$(dirname "$0")/../.." && pwd)/tools/godot.sh}
+GODOT=$(cd "$(dirname "$0")/../.." && pwd)/tools/godot.sh
 # Sans fenêtre par défaut : le réseau ne dépend pas de l'image.
 DISPLAY_ARGS="--headless"
 [ "${NETTEST_WINDOWS:-}" = 1 ] && DISPLAY_ARGS=""

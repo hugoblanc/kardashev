@@ -168,7 +168,7 @@ Le présent rapport ne modifie pas ces documents ; il faut les mettre à jour un
 
 ```sh
 dotnet build game/Game.csproj
-GODOT=/Applications/Godot_mono.app/Contents/MacOS/Godot
+GODOT=tools/godot.sh   # sans prendre le focus (CLAUDE.md)
 $GODOT --path game --proto space-board                                      # visite commentée, puis jeu libre
 $GODOT --path game --proto space-board --board 3                            # directement sur le système solaire, en jeu libre
 $GODOT --path game --fixed-fps 60 --proto space-board --screenshot-series /tmp/plateaux   # rejoue la visite à pas fixe et enregistre les 14 images

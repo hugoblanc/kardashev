@@ -75,7 +75,7 @@ Pour un personnage animé, `art/models/worker.py` et `Models/Characters/WorkerMo
 
 ```sh
 art/build.sh [clé...]                                                  # .glb + vignette art/renders/<clé>.png
-GODOT=/Applications/Godot_mono.app/Contents/MacOS/Godot
+GODOT=tools/godot.sh   # sans prendre le focus (CLAUDE.md)
 $GODOT --path game --gallery worker --screenshot /tmp/worker.png       # planche d'un modèle
 $GODOT --path game --gallery worker --anim --screenshot /tmp/anim.png  # poses à 4 instants
 $GODOT --path game --gallery all --screenshot /tmp/tous.png            # tous les modèles et leurs triangles

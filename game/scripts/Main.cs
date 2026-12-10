@@ -71,8 +71,9 @@ public sealed partial class Main : Node
         GetWindow().Title = "Kardashev";
         GetWindow().MinSize = new Vector2I(1280, 720);
         if (_args.ContainsKey("help")) GD.Print(Usage);
-        // Test runs keep the defaults: a player's settings must not change captures or the self-test.
-        if (!IsTestRun)
+        // Test and automated runs keep the defaults: a player's settings must not change captures or the self-test,
+        // nor put an agent's run in full screen.
+        if (!IsAutomated)
         {
             Settings.GameSettings.Load();
             Settings.GameSettings.ApplyDisplay(GetWindow());
@@ -340,12 +341,10 @@ public sealed partial class Main : Node
         }
         if (_settleFrames-- > 0) return;
         string path = System.IO.Path.GetFullPath(_screenshot);
-        if (NoWindow.Capture(GetViewport(), path) is { } img)
-        {
-            var err = img.SavePng(path);
-            GD.Print(err == Error.Ok ? $"capture : {path} ({img.GetWidth()}x{img.GetHeight()}, tick {_match?.Sim.Tick})" : $"échec de la capture : {err}");
-        }
+        var img = NoWindow.Capture(GetViewport(), path);
+        var err = img?.SavePng(path) ?? Error.Unavailable;
+        if (img != null) GD.Print(err == Error.Ok ? $"capture : {path} ({img.GetWidth()}x{img.GetHeight()}, tick {_match?.Sim.Tick})" : $"échec de la capture : {err}");
         _screenshot = null;
-        GetTree().Quit();
+        GetTree().Quit(err == Error.Ok ? 0 : 1);
     }
 }
