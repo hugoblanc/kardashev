@@ -437,7 +437,7 @@ public static class ProgressionGuide
         var foe = sim.Players.Where(f => !f.Defeated && f.GreatBeamActive && sim.AreEnemies(player, f.Index)).OrderBy(f => sim.GreatBeamTicksRemaining(f.Index)).FirstOrDefault();
         if (foe != null)
         {
-            string name = Texts.Nation(foe.Nation);
+            string name = Texts.PlayerName(sim, foe.Index, player);
             string clock = SystemsInfo.Clock(sim.GreatBeamTicksRemaining(foe.Index));
             if (sim.GreatBeamWaiting(foe.Index))
             {
@@ -464,14 +464,14 @@ public static class ProgressionGuide
                     "Détruit, il perd tout son décompte ; une carte perdue l'arrête. Gardez une flotte dans le disque et vos trois ancres debout.", GuideAction.SelectBuilding, GameContent.GreatBeamKey, solar);
         if (sim.FindGreatBeam(player) is { IsComplete: false } site)
             return step($"Grand Faisceau en construction : {(int)(100 * SimBridge.ToFloat(site.BuildProgress) / sim.Content.Buildings[GameContent.GreatBeamKey].BuildTicks)} %",
-                "Des Essaims en plus le finissent plus vite. Achevé, il lance un décompte que chacun voit.", GuideAction.SelectBuilding, GameContent.GreatBeamKey, solar);
+                "Des Essaims en plus le finissent plus vite. Achevé, il attend les adversaires puis lance un décompte que chacun voit.", GuideAction.SelectBuilding, GameContent.GreatBeamKey, solar);
         return null;
     }
 
     /// <summary>"Chine", "Chine et Inde": the enemies a complete Grand Faisceau of the player still waits for (lot 0).</summary>
     private static string AwaitedRivals(Simulation sim, int player)
     {
-        var names = sim.GreatBeamAwaitedRivals(player).Select(o => Texts.Nation(o.Nation)).ToList();
+        var names = sim.GreatBeamAwaitedRivals(player).Select(o => Texts.PlayerName(sim, o.Index, player)).ToList();
         return names.Count <= 1 ? $"l'adversaire ({names.FirstOrDefault()})" : $"les adversaires ({string.Join(", ", names.Take(names.Count - 1))} et {names[^1]})";
     }
 

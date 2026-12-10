@@ -57,7 +57,7 @@ public sealed partial class Hud
     private string BeamBannerText(int player, bool suspended)
     {
         string remaining = SystemsInfo.Clock(_sim.GreatBeamTicksRemaining(player));
-        string nation = Texts.Nation(_sim.Players[player].Nation);
+        string nation = Texts.PlayerName(_sim, player, _player);
         bool mine = player == _player;
         if (!suspended)
             return mine ? $"Grand Faisceau achevé : la sonde part dans {remaining}, victoire. Défendez-le et tenez vos trois cartes !"
@@ -77,7 +77,7 @@ public sealed partial class Hud
     {
         if (!_sim.GreatBeamWaiting(player)) return null;
         string left = SystemsInfo.Clock(_sim.GreatBeamWaitLeft(player));
-        string nation = Texts.Nation(_sim.Players[player].Nation);
+        string nation = Texts.PlayerName(_sim, player, _player);
         bool mine = player == _player;
         int solar = _sim.TheatreIndex(GameContent.SolarTheatre);
         var awaited = _sim.GreatBeamAwaitedRivals(player).ToList();
@@ -132,7 +132,7 @@ public sealed partial class Hud
     private void AnnounceBeamPause(int player, bool suspended)
     {
         bool mine = player == _player;
-        string nation = Texts.Nation(_sim.Players[player].Nation);
+        string nation = Texts.PlayerName(_sim, player, _player);
         if (mine) ShowMessage(suspended ? "Décompte du Grand Faisceau arrêté : il faut tenir toutes vos cartes" : "Décompte du Grand Faisceau reparti", 0, null,
             suspended ? UiTheme.Warning : UiTheme.Good);
         else ShowMessage(suspended ? $"Décompte du Grand Faisceau adverse ({nation}) arrêté" : $"ALERTE : le décompte du Grand Faisceau adverse ({nation}) repart", 0, null,
@@ -144,14 +144,14 @@ public sealed partial class Hud
     {
         string duration = SystemsInfo.Clock(_sim.GreatBeamTicksRemaining(player));
         if (player == _player) ShowMessage($"Décompte du Grand Faisceau lancé : victoire dans {duration}", 0, null, UiTheme.Good);
-        else ShowMessage($"ALERTE : le décompte du Grand Faisceau adverse ({Texts.Nation(_sim.Players[player].Nation)}) démarre : il gagne dans {duration}", 0, null, UiTheme.Warning);
+        else ShowMessage($"ALERTE : le décompte du Grand Faisceau adverse ({Texts.PlayerName(_sim, player, _player)}) démarre : il gagne dans {duration}", 0, null, UiTheme.Warning);
     }
 
     private void HandleGreatBeamEvent(SimEvent ev)
     {
         bool mine = ev.B == _player;
         if (!mine && !_sim.AreEnemies(_player, ev.B)) return;
-        string nation = Texts.Nation(_sim.Players[ev.B].Nation);
+        string nation = Texts.PlayerName(_sim, ev.B, _player);
         string duration = SystemsInfo.Duration(_sim.Content.GreatBeamCountdownTicks);
         switch (ev.Type)
         {
