@@ -10,8 +10,13 @@ internal static class RaceReport
     public static void Print(List<MatchResult> results)
     {
         Console.WriteLine("== Course aux cartes : le premier arrivé (son équipe) gagne-t-il ?");
-        Print(results, "orbite", p => p.OrbitSecond);
-        Print(results, "système", p => p.SystemSecond);
+        // One line per map beyond the Earth, in theatre order, read from the match with the most maps.
+        var names = results.Select(r => r.MapNames).MaxBy(n => n.Length) ?? [];
+        for (int t = 1; t < names.Length; t++)
+        {
+            int theatre = t;
+            Print(results, names[t], p => p.ArrivedOn(theatre));
+        }
         var decided = results.Where(r => r.WinningTeam >= 0).ToList();
         string length = decided.Count == 0 ? "-" : $"{decided.Average(r => r.Ticks) / (double)Kardashev.Sim.Simulation.TicksPerSecond / 60:0.0} min";
         Console.WriteLine($"   parties décidées {decided.Count} sur {results.Count}, durée moyenne des parties décidées {length}");
@@ -36,7 +41,7 @@ internal static class RaceReport
             var tally = arrived.Count == seconds.Length ? all : missing;
             tally.Add(r, first, arrived.Count == seconds.Length ? arrived.Max() - seconds[first] : -1);
         }
-        Console.WriteLine($"   {map,-8} tous arrivés : {all} ; un joueur jamais arrivé : {missing} ; arrivés à la même seconde : {together}");
+        Console.WriteLine($"   {map,-17} tous arrivés : {all} ; un joueur jamais arrivé : {missing} ; arrivés à la même seconde : {together}");
     }
 
     private sealed class Tally

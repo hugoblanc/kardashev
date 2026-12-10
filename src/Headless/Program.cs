@@ -39,6 +39,7 @@ if (opts.TryGetValue("max-age", out var maxAgeArg))
         return;
     }
     Kardashev.Headless.MatchRunner.MaxAge = maxAge;
+    if (Kardashev.Headless.MatchRunner.MissingMapsWarning(maxAge) is { } warning) Console.Error.WriteLine(warning);
 }
 if (Kardashev.Sim.Scenarios.ScenarioCatalog.Find(Kardashev.Headless.MatchRunner.Scenario) is { } start && start.MinAge > Kardashev.Headless.MatchRunner.MaxAge)
 {

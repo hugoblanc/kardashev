@@ -227,9 +227,9 @@ internal static class SeriesMode
                 return v.Count == 0 ? $"0/{ps.Count}" : $"{v.Count}/{ps.Count} {MatchRunner.Clock((int)v.Average()).Trim()}";
             }
             long from10 = Math.Max(1, ps.Sum(p => (long)p.SecondsFrom10));
-            Console.WriteLine($"{level,-17} {When(p => p.PlanetarySecond),-19} {When(p => p.OrbitSecond),-19} {When(p => p.PetalSecond),-19} " +
-                              $"{When(p => p.SystemSecond),-19} {When(p => p.BeamSecond),-19} {ps.Sum(p => p.IdleCreditsSum) / from10,8}            " +
-                              $"{ps.Sum(p => p.IdleFoodSum) / from10,8}              {ps.Sum(p => p.IdleFluxSum) / from10,8}     {ps.Average(p => p.GatheredOn[1]),6:0} / {ps.Average(p => p.GatheredOn[2]),6:0}");
+            Console.WriteLine($"{level,-17} {When(p => p.PlanetarySecond),-19} {When(p => p.ArrivedOn(1)),-19} {When(p => p.PetalSecond),-19} " +
+                              $"{When(p => p.ArrivedOn(2)),-19} {When(p => p.BeamSecond),-19} {ps.Sum(p => p.IdleCreditsSum) / from10,8}            " +
+                              $"{ps.Sum(p => p.IdleFoodSum) / from10,8}              {ps.Sum(p => p.IdleFluxSum) / from10,8}     {ps.Average(p => p.GatheredOn.ElementAtOrDefault(1)),6:0} / {ps.Average(p => p.GatheredOn.ElementAtOrDefault(2)),6:0}");
         }
     }
 

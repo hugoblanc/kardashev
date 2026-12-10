@@ -74,7 +74,7 @@ internal static class WonderReport
         Console.WriteLine($"   chantiers posés {sites}, dont {lost} sans victoire (détruits, ou partie finie avant) ; " +
                           $"poseurs qui ne gagnent pas : {results.Count(r => r.Wonders.Any(w => r.WinningTeam >= 0 && r.Players.Length > w.Player && Team(r, w.Player) != r.WinningTeam))} parties");
         if (byWonder.Count == 0) return;
-        Console.WriteLine("   graine  gagnant  chantier  cartes (lui / ennemi max)  armée Terre+Orbite+Système (lui / ennemi max)  Segments (lui / ennemi max)  menait nettement ?");
+        Console.WriteLine($"   graine  gagnant  chantier  cartes (lui / ennemi max)  armée {string.Join("+", byWonder[0].MapNames)} (lui / ennemi max)  Segments (lui / ennemi max)  menait nettement ?");
         int clear = 0;
         foreach (var r in byWonder)
         {

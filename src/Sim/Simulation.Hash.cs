@@ -17,11 +17,12 @@ public sealed partial class Simulation
         h.Add(IsOver); h.Add(WinningTeam); h.Add((int)Victory);
         h.Add(ClimateNanoDeg); h.Add(ClimateTier);
         foreach (int tick in _tierReachedTick) h.Add(tick);
-        // An age 1 match (one theatre) keeps the exact hash it had before theatres existed, and an age 2 match the
-        // one it had before age 3: the reference matches (ReferenceReplayTests) prove that later work changed nothing there.
+        // An age 1 match (one theatre) keeps the exact hash it had before theatres existed, an age 2 match the one it had
+        // before age 3, and an age 3 match the one it had before age 4: the reference matches (ReferenceReplayTests) prove
+        // that later work changed nothing there.
         bool theatres = _theatres.Count > 1;
         int topAge = TopAge;
-        bool age3 = topAge >= 3;
+        bool age3 = topAge >= 3, age4 = topAge >= 4;
         foreach (var p in _players)
         {
             HashPlayer(ref h, p, Content, ageCap: topAge);
@@ -34,16 +35,18 @@ public sealed partial class Simulation
                 foreach (int tick in p.ArrivalTicks) h.Add(tick);
             }
             if (age3) { h.Add(p.PetalDone); h.Add(p.Flux); h.Add(p.GreatBeamId); h.Add(p.GreatBeamTicksDone); h.Add(p.GreatBeamWaitTicks); }
+            if (age4) { h.Add(p.GreatBeamDone); h.Add(p.ExoticMatter); }
         }
         h.Add(_entities.Count);
         foreach (var e in _entities)
         {
             HashEntity(ref h, e);
-            HashProductionPaid(ref h, e);
+            HashProductionPaid(ref h, e, age4);
             if (!theatres) continue;
             h.Add(e.Theatre); h.Add(e.ShieldUntilTick);
             foreach (var c in e.ResearchPaid) { h.Add(c.Compute); h.Add(c.AdvancedMaterials); h.Add(c.OrbitalMass); h.Add(c.Helium3); }
             if (age3) foreach (var c in e.ResearchPaid) h.Add(c.Flux);
+            if (age4) foreach (var c in e.ResearchPaid) h.Add(c.ExoticMatter);
         }
         // Only orbital losses leave debris: an age 1 match never has any, and keeps its hash.
         if (_debris.Count > 0)
@@ -56,9 +59,10 @@ public sealed partial class Simulation
 
     /// <summary>
     /// Only the prices that differ from the unit's list price go in (a discount, lot 6p of plan-technique-age3.md): a match
-    /// without a unit cost modifier keeps the hash it had before the prices paid were kept.
+    /// without a unit cost modifier keeps the hash it had before the prices paid were kept. The Exotic matter only from age 4,
+    /// so that an age 3 match keeps its hash.
     /// </summary>
-    private void HashProductionPaid(ref StateHasher h, Entity e)
+    private void HashProductionPaid(ref StateHasher h, Entity e, bool age4)
     {
         var paid = e.ProductionPaid;
         for (int i = 0; i < paid.Count; i++)
@@ -68,6 +72,7 @@ public sealed partial class Simulation
             var c = paid[i];
             h.Add(i); h.Add(c.Food); h.Add(c.Materials); h.Add(c.Credits); h.Add(c.Compute);
             h.Add(c.AdvancedMaterials); h.Add(c.OrbitalMass); h.Add(c.Helium3); h.Add(c.Flux);
+            if (age4) h.Add(c.ExoticMatter);
         }
     }
 

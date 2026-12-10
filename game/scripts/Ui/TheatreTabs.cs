@@ -126,8 +126,8 @@ public sealed partial class TheatreTabs : VBoxContainer
         }
     }
 
-    /// <summary>Feminine ending of the words about a map: « Système solaire » is masculine, the Earth and the orbit feminine.</summary>
-    private string Ending(int theatre) => _sim.Theatres[theatre].Def.Key == GameContent.SolarTheatre ? "" : "e";
+    /// <summary>Feminine ending of the words about a map: « Système solaire » and « Bras galactique » are masculine, the Earth and the orbit feminine.</summary>
+    private string Ending(int theatre) => _sim.Theatres[theatre].Def.Key is GameContent.SolarTheatre or GameContent.GalaxyTheatre ? "" : "e";
 
     /// <summary>Civilisations holding the map: entering a map is announced to every player, so this reveals nothing.</summary>
     private void UpdateDots(HBoxContainer dots, int theatre)
@@ -159,10 +159,13 @@ public sealed partial class TheatreTabs : VBoxContainer
         return $"{def.Name}   (clic ou F6 : changer de carte)\n{state}\n{who}{figures}";
     }
 
-    /// <summary>How a locked map opens: the Planetary project for the orbit, the First Petal for the solar system.</summary>
-    public static string UnlockHint(string theatreKey) => theatreKey == GameContent.SolarTheatre
-        ? "Achevez le Premier Pétale en orbite pour y entrer avec une Forge stellaire et deux Essaims de construction."
-        : "Achevez le Projet planétaire au Centre spatial pour y entrer avec un Dock orbital et deux Cargos.";
+    /// <summary>How a locked map opens: the Planetary project for the orbit, the First Petal for the solar system, the Grand Faisceau for the galaxy.</summary>
+    public static string UnlockHint(string theatreKey) => theatreKey switch
+    {
+        GameContent.SolarTheatre => "Achevez le Premier Pétale en orbite pour y entrer avec une Forge stellaire et deux Essaims de construction.",
+        GameContent.GalaxyTheatre => "Achevez le Grand Faisceau dans le système solaire pour y entrer.",
+        _ => "Achevez le Projet planétaire au Centre spatial pour y entrer avec un Dock orbital et deux Cargos.",
+    };
 
     /// <summary>
     /// How to come back to a lost map (section 3.7 of the age 2 plan, section 2.2 of the age 3 design), from the maps the
@@ -183,8 +186,10 @@ public sealed partial class TheatreTabs : VBoxContainer
             GameContent.OrbitTheatre => $"Pour y revenir : {module}.",
             GameContent.SolarTheatre when orbit || !earth => "Pour y revenir : une Graine d'essaim (Dock orbital).",
             GameContent.SolarTheatre => $"Pour y revenir : {module},\npuis une Graine d'essaim (Dock orbital).",
-            _ when orbit || !system => "Pour y revenir : une Capsule de retour (Dock orbital).",
-            _ => $"Pour y revenir : {shuttle},\npuis une Capsule de retour (Dock orbital).",
+            GameContent.GroundTheatre when orbit || !system => "Pour y revenir : une Capsule de retour (Dock orbital).",
+            GameContent.GroundTheatre => $"Pour y revenir : {shuttle},\npuis une Capsule de retour (Dock orbital).",
+            // The way back to the galaxy (its Seed) comes with lot 4 of plan-technique-age4.md.
+            _ => "",
         };
     }
 }

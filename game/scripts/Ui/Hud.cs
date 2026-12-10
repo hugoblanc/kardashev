@@ -575,7 +575,9 @@ public sealed partial class Hud : Control
     {
         GameContent.SolarTheatre => "Essaims",
         GameContent.OrbitTheatre => "Cargos",
-        _ => "ouvriers",
+        GameContent.GroundTheatre => "ouvriers",
+        // A map without its own words yet (the galaxy's Réplicateurs come with lot 3 of plan-technique-age4.md).
+        _ => "récolteurs",
     };
 
     private void MultiInfo(List<Entity> list)

@@ -101,17 +101,29 @@ public sealed partial class WorldView : Node3D
         Sync(0f);
     }
 
-    /// <summary>What the map is drawn as, chosen by its generator: terrain, the orbit's board or the solar system's.</summary>
-    private Node3D Board() => !Space ? TerrainBuilder.Build(Map, Fog)
-        : Generator == TheatreGenerator.Solar ? SolarBoard.Build(_sim.Theatres[Theatre])
-        : SpaceBoard.Build(Map, _sim.Theatres[Theatre].Sites, _player, p => Ui.Texts.PlayerName(_sim, p, _player));
+    /// <summary>
+    /// What the map is drawn as, chosen by its generator: terrain, the orbit's board or the solar system's. A generator
+    /// without a board (the galaxy until lot 5a of plan-technique-age4.md) stops here rather than be drawn as another map.
+    /// </summary>
+    private Node3D Board() => !Space ? TerrainBuilder.Build(Map, Fog) : Generator switch
+    {
+        TheatreGenerator.Solar => SolarBoard.Build(_sim.Theatres[Theatre]),
+        TheatreGenerator.Orbit => SpaceBoard.Build(Map, _sim.Theatres[Theatre].Sites, _player, p => Ui.Texts.PlayerName(_sim, p, _player)),
+        _ => throw NoBoard(),
+    };
 
     private TheatreGenerator Generator => _sim.Theatres[Theatre].Def.Generator;
 
+    private System.NotSupportedException NoBoard() =>
+        new($"No board draws the {_sim.Theatres[Theatre].Def.Key} map (generator {Generator}): add its case to WorldView.Board and MinimapImage.");
+
     /// <summary>The minimap's picture of this map, one pixel per tile, drawn as the map itself is.</summary>
-    public Godot.Image MinimapImage() => !Space ? TerrainBuilder.MinimapImage(Map)
-        : Generator == TheatreGenerator.Solar ? SolarBoard.MinimapImage(_sim.Theatres[Theatre])
-        : SpaceBoard.MinimapImage(Map);
+    public Godot.Image MinimapImage() => !Space ? TerrainBuilder.MinimapImage(Map) : Generator switch
+    {
+        TheatreGenerator.Solar => SolarBoard.MinimapImage(_sim.Theatres[Theatre]),
+        TheatreGenerator.Orbit => SpaceBoard.MinimapImage(Map),
+        _ => throw NoBoard(),
+    };
 
     public void SetSelection(IEnumerable<int> ids)
     {

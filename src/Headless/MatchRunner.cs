@@ -27,8 +27,11 @@ internal sealed class PlayerStats
     public int Techs, DecreeChanges, Launches;
     /// <summary>Second the genius arrived and the Planetary project first started (-1 = never).</summary>
     public int GeniusSecond = -1, PlanetarySecond = -1;
-    /// <summary>Second the orbit opened, the Petal site was laid, the solar system opened and a Grand Faisceau site was laid (-1 = never; a map open from the start counts as 0).</summary>
-    public int OrbitSecond = -1, PetalSecond = -1, SystemSecond = -1, BeamSecond = -1;
+    /// <summary>Second the Petal site and a Grand Faisceau site were laid (-1 = never).</summary>
+    public int PetalSecond = -1, BeamSecond = -1;
+    /// <summary>Second the player first entered each map (index = theatre, -1 = never; a map open from the start counts as 0, the Earth stays -1).</summary>
+    public int[] ArrivalSecond = [];
+    public int ArrivedOn(int theatre) => theatre < ArrivalSecond.Length ? ArrivalSecond[theatre] : -1;
     /// <summary>Seconds its complete Grand Faisceau waited for the enemies, over the match (lot 0).</summary>
     public int BeamWaitSeconds;
     /// <summary>Times the player's Planetary project was cancelled (spaceport destroyed).</summary>
@@ -49,7 +52,7 @@ internal sealed class PlayerStats
     /// <summary>Food and Credits in stock, summed each second from minute 10, to average what lies unused.</summary>
     public long IdleFoodSum, IdleCreditsSum, IdleFluxSum;
     /// <summary>Resources the gatherers brought to a drop-off on each map (index = theatre), whatever the kind (lot E2).</summary>
-    public int[] GatheredOn = new int[3];
+    public int[] GatheredOn = [];
     public int SecondsFrom10;
     public int LowMaterialsRun;
     /// <summary>Materials of the nodes around the start (forests and ore of the start kit) at the start, and the second they fall under a tenth (-1 = never).</summary>
@@ -109,6 +112,17 @@ internal static class MatchRunner
     public static int MaxAge = MatchSetup.FirstAge;
 
     /// <summary>"--max-age N": null with the reason when this build cannot play that age.</summary>
+    /// <summary>
+    /// A warning when --max-age goes beyond the last map of the content (age 4 before the galaxy exists, lot 1 of
+    /// plan-technique-age4.md): the match is created without the missing maps and plays as the last age that has one.
+    /// </summary>
+    public static string? MissingMapsWarning(int maxAge)
+    {
+        int last = GameContent.CreateDefault().Theatres.All.Max(t => t.Age);
+        return maxAge <= last ? null
+            : $"avertissement : --max-age {maxAge}, mais le contenu n'a aucune carte au-delà de l'âge {last} : la partie se crée sans elles et se joue comme une partie d'âge {last}.";
+    }
+
     public static int? ParseMaxAge(string value, out string? error)
     {
         error = null;
@@ -132,7 +146,7 @@ internal static class MatchRunner
         var sim = Simulation.Create(setup);
         var bots = new IBot[botSpecs.Length];
         var stats = new PlayerStats[botSpecs.Length];
-        for (int p = 0; p < bots.Length; p++) { bots[p] = CreateBot(botSpecs[p], p, seed); stats[p] = new PlayerStats { Bot = botSpecs[p] }; }
+        for (int p = 0; p < bots.Length; p++) { bots[p] = CreateBot(botSpecs[p], p, seed); stats[p] = new PlayerStats { Bot = botSpecs[p], GatheredOn = new int[sim.Theatres.Count], ArrivalSecond = Enumerable.Repeat(-1, sim.Theatres.Count).ToArray() }; }
 
         var commands = new List<Command>();
         int maxTicks = minutes * 60 * Simulation.TicksPerSecond;
@@ -301,8 +315,7 @@ internal static class MatchRunner
             case SimEventType.PlanetaryProjectCancelled: p.PlanetaryCancelled++; break;
             case SimEventType.PetalStarted: if (p.PetalSecond < 0) p.PetalSecond = second; break;
             case SimEventType.GreatBeamStarted: if (p.BeamSecond < 0) p.BeamSecond = second; break;
-            case SimEventType.TheatreOpened when ev.C == sim.TheatreIndex(GameContent.OrbitTheatre): if (p.OrbitSecond < 0) p.OrbitSecond = second; break;
-            case SimEventType.TheatreOpened when ev.C == sim.TheatreIndex(GameContent.SolarTheatre): if (p.SystemSecond < 0) p.SystemSecond = second; break;
+            case SimEventType.TheatreOpened when ev.C != Simulation.Ground && ev.C < p.ArrivalSecond.Length: if (p.ArrivalSecond[ev.C] < 0) p.ArrivalSecond[ev.C] = second; break;
         }
     }
 

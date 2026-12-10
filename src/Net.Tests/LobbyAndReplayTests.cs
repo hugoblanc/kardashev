@@ -46,6 +46,26 @@ public class LobbyAndReplayTests
         Assert.Contains("GatherRate", ContentFingerprint.Describe(GameContent.CreateDefault()));
     }
 
+    /// <summary>
+    /// Lot 1 of plan-technique-age4.md: the Exotic matter added to every price and the maps' "Where" text keep the
+    /// fingerprint of content that does not use them, so the saves and replays of ages 1 to 3 stay readable; a price in
+    /// Exotic matter is fingerprinted as soon as one exists.
+    /// </summary>
+    [Fact]
+    public void Content_fingerprint_skips_what_the_older_content_does_not_use()
+    {
+        string text = ContentFingerprint.Describe(GameContent.CreateDefault());
+        Assert.DoesNotContain("Where=", text);
+        Assert.DoesNotContain("ExoticMatter=0;", text);
+        Assert.Contains("Flux=0;", text);
+
+        var content = GameContent.CreateDefault();
+        var worker = content.Units["worker"];
+        typeof(UnitDef).GetProperty(nameof(UnitDef.Cost))!.SetValue(worker, worker.Cost with { ExoticMatter = 5 });
+        Assert.Contains("ExoticMatter=5;", ContentFingerprint.Describe(content));
+        Assert.NotEqual(ContentFingerprint.Compute(GameContent.CreateDefault()), ContentFingerprint.Compute(content));
+    }
+
     [Fact]
     public void Clients_receive_the_match_and_their_seat()
     {

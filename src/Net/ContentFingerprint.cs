@@ -13,7 +13,8 @@ namespace Kardashev.Net;
 /// <summary>
 /// SHA-256 of every public value of a <see cref="GameContent"/>, walked by reflection so that a
 /// new field in a definition is covered without touching this code. Two machines with different
-/// content would desync, so the lobby refuses them up front.
+/// content would desync, so the lobby refuses them up front. Two marks keep the fingerprint of older content when a
+/// field is added: <see cref="FingerprintSkipsDefaultAttribute"/> and <see cref="NotInFingerprintAttribute"/>.
 /// </summary>
 public static class ContentFingerprint
 {
@@ -57,10 +58,16 @@ public static class ContentFingerprint
         sb.Append('{');
         foreach (var p in props)
         {
+            if (p.IsDefined(typeof(NotInFingerprintAttribute))) continue;
+            object? v = p.GetValue(value);
+            if (p.IsDefined(typeof(FingerprintSkipsDefaultAttribute)) && IsDefault(v, p.PropertyType)) continue;
             sb.Append(p.Name).Append('=');
-            Append(sb, p.GetValue(value), depth + 1);
+            Append(sb, v, depth + 1);
             sb.Append(';');
         }
         sb.Append('}');
     }
+
+    private static bool IsDefault(object? value, Type type) =>
+        value == null || type.IsValueType && value.Equals(Activator.CreateInstance(type));
 }

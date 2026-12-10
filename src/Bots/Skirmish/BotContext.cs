@@ -181,7 +181,8 @@ internal sealed class BotContext
     }
 
     /// <summary>
-    /// 0 for the age 1 stocks, 1 for those of age 2 (Compute, Advanced materials, Orbital mass, Helium-3), 2 for the Flux.
+    /// 0 for the age 1 stocks, 1 for those of age 2 (Compute, Advanced materials, Orbital mass, Helium-3), 2 for the Flux,
+    /// 3 for the Exotic matter of age 4: a saving in it never blocks a purchase in Flux (no bot spends it before lot 7b).
     /// Every stock has its budget: a stock added later throws here (<see cref="Cost.UnknownKind"/>) instead of joining one silently.
     /// </summary>
     internal static int BudgetOf(ResourceKind kind) => kind switch
@@ -189,6 +190,7 @@ internal sealed class BotContext
         ResourceKind.Food or ResourceKind.Materials or ResourceKind.Credits => 0,
         ResourceKind.Compute or ResourceKind.AdvancedMaterials or ResourceKind.OrbitalMass or ResourceKind.Helium3 => 1,
         ResourceKind.Flux => 2,
+        ResourceKind.ExoticMatter => 3,
         _ => throw Cost.UnknownKind(kind),
     };
 
@@ -206,11 +208,13 @@ internal sealed class BotContext
     {
         int Have(ResourceKind kind) => System.Math.Min(cost[kind], System.Math.Max(0, Me.Get(kind).ToIntFloor()));
         return new(Have(ResourceKind.Food), Have(ResourceKind.Materials), Have(ResourceKind.Credits), Have(ResourceKind.Compute),
-            Have(ResourceKind.AdvancedMaterials), Have(ResourceKind.OrbitalMass), Have(ResourceKind.Helium3), Have(ResourceKind.Flux));
+            Have(ResourceKind.AdvancedMaterials), Have(ResourceKind.OrbitalMass), Have(ResourceKind.Helium3), Have(ResourceKind.Flux),
+            Have(ResourceKind.ExoticMatter));
     }
 
     public static Cost Sum(Cost a, Cost b) => new(a.Food + b.Food, a.Materials + b.Materials, a.Credits + b.Credits,
-        a.Compute + b.Compute, a.AdvancedMaterials + b.AdvancedMaterials, a.OrbitalMass + b.OrbitalMass, a.Helium3 + b.Helium3, a.Flux + b.Flux);
+        a.Compute + b.Compute, a.AdvancedMaterials + b.AdvancedMaterials, a.OrbitalMass + b.OrbitalMass, a.Helium3 + b.Helium3, a.Flux + b.Flux,
+        a.ExoticMatter + b.ExoticMatter);
 
     public bool PopRoom(int pop) => Me.PopUsed + pop <= Me.PopCap;
 

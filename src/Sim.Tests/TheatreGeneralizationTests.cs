@@ -22,12 +22,21 @@ public class TheatreGeneralizationTests
         Assert.Equal(maxAge, sim.TopAge);
     }
 
+    /// <summary>
+    /// Lot 1 of plan-technique-age4.md: a match may be set to age 4, not 5. Until the galaxy's map exists (lot 3), it holds
+    /// the three maps of age 3 and plays as an age 3 match.
+    /// </summary>
     [Fact]
-    public void The_third_age_is_the_last_one_played()
+    public void The_fourth_age_is_accepted_and_the_fifth_refused()
     {
-        Assert.Equal(3, MatchSetup.MaxSupportedAge);
-        new MatchSetup { MaxAge = 3 }.Validate();
-        Assert.Throws<ArgumentException>(new MatchSetup { MaxAge = 4 }.Validate);
+        Assert.Equal(4, MatchSetup.MaxSupportedAge);
+        new MatchSetup { MaxAge = 4 }.Validate();
+        Assert.Throws<ArgumentException>(new MatchSetup { MaxAge = 5 }.Validate);
+        var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = 4 });
+        Assert.Equal([GameContent.GroundTheatre, GameContent.OrbitTheatre, GameContent.SolarTheatre], sim.Theatres.Select(t => t.Def.Key));
+        Assert.Equal(-1, sim.TheatreIndex(GameContent.GalaxyTheatre));
+        Assert.Equal(3, sim.TopAge);
+        Assert.Equal(Simulation.Create(new MatchSetup { Seed = 3, MaxAge = 3 }).ComputeHash(), sim.ComputeHash());
     }
 
     [Fact]
@@ -55,6 +64,8 @@ public class TheatreGeneralizationTests
         Assert.Equal(2, p.Age);
         p.PetalDone = true;
         Assert.Equal(3, p.Age);
+        p.GreatBeamDone = true;
+        Assert.Equal(4, p.Age);
     }
 
     [Fact]
@@ -76,12 +87,87 @@ public class TheatreGeneralizationTests
     }
 
     [Fact]
+    public void The_exotic_matter_is_a_stock_of_its_own()
+    {
+        var cost = new Cost(1, 2, 3, 4, 5, 6, 7, 8, ExoticMatter: 9);
+        Assert.Equal(9, cost[ResourceKind.ExoticMatter]);
+        Assert.Equal(8, cost[ResourceKind.Flux]);
+        Assert.Equal(ResourceKind.ExoticMatter, Cost.Kinds[^1]);
+        Assert.Equal(Cost.Kinds.Count, Cost.Kinds.Distinct().Count());
+        Assert.Equal(40, Cost.Of(ResourceKind.ExoticMatter, 40).ExoticMatter);
+        Assert.Equal(0, Cost.Of(ResourceKind.ExoticMatter, 40).Flux);
+        Assert.Equal(0, Cost.Of(ResourceKind.Flux, 40).ExoticMatter);
+        Assert.Equal(4, cost.Percent(50).ExoticMatter);
+
+        var p = new Entities.PlayerState(0, "usa", 0);
+        p.Refund(new Cost(0, 0, 0, ExoticMatter: 30));
+        Assert.Equal(30, p.Get(ResourceKind.ExoticMatter).ToIntFloor());
+        Assert.Equal(0, p.Flux.ToIntFloor());
+        Assert.False(p.CanAfford(new Cost(0, 0, 0, ExoticMatter: 31)));
+        p.Pay(new Cost(0, 0, 0, ExoticMatter: 30));
+        Assert.Equal(0, p.ExoticMatter.ToIntFloor());
+    }
+
+    [Fact]
     public void An_unknown_stock_throws_instead_of_reading_another()
     {
         var unknown = (ResourceKind)99;
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Cost(1, 1, 1, 1, 1, 1, 1, 1)[unknown]);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Cost(1, 1, 1, 1, 1, 1, 1, 1, 1)[unknown]);
         Assert.Throws<ArgumentOutOfRangeException>(() => Cost.Of(unknown, 1));
         Assert.Throws<ArgumentOutOfRangeException>(() => new Entities.PlayerState(0, "usa", 0).Get(unknown));
+    }
+
+    /// <summary>The Exotic matter and the Grand Faisceau done stay out of the hash of a match without a map of age 4, even one set to age 4.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void The_state_of_age_4_stays_out_of_the_hash_below_it(int maxAge)
+    {
+        var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = maxAge });
+        var worker = sim.Entities.First(e => e.Kind == Entities.EntityKind.Unit);
+        worker.ResearchPaidItems.Add(new Cost(0, 0, 0));
+        ulong before = sim.ComputeHash();
+        sim.Players[0].ExoticMatter = Math.Fix.FromInt(500);
+        sim.Players[1].GreatBeamDone = true;
+        worker.ResearchPaidItems[^1] = new Cost(0, 0, 0, ExoticMatter: 2);
+        Assert.Equal(before, sim.ComputeHash());
+    }
+
+    /// <summary>Until the galaxy exists (lot 3), a test map of age 4 stands in for it.</summary>
+    [Fact]
+    public void The_state_of_age_4_is_in_the_hash_once_a_map_of_age_4_is_there()
+    {
+        var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = 3 });
+        sim.AddTheatre(new TheatreDef { Key = "age4-test", Age = 4 }, new World.Map(16, 16));
+        Assert.Equal(4, sim.TopAge);
+
+        ulong h0 = sim.ComputeHash();
+        sim.Players[0].ExoticMatter = Math.Fix.FromInt(500);
+        ulong h1 = sim.ComputeHash();
+        sim.Players[1].GreatBeamDone = true;
+        ulong h2 = sim.ComputeHash();
+        var worker = sim.Entities.First(e => e.Kind == Entities.EntityKind.Unit);
+        worker.ResearchPaidItems.Add(new Cost(0, 0, 0, ExoticMatter: 1));
+        ulong h3 = sim.ComputeHash();
+        worker.ResearchPaidItems[^1] = new Cost(0, 0, 0, ExoticMatter: 2);
+        Assert.NotEqual(h0, h1);
+        Assert.NotEqual(h1, h2);
+        Assert.NotEqual(h2, h3);
+        Assert.NotEqual(h3, sim.ComputeHash());
+    }
+
+    /// <summary>The supplies are read from the table of deliveries: a new one is a row there (lot 4 adds the galaxy's).</summary>
+    [Fact]
+    public void Supplies_and_their_arrival_are_read_from_the_table_of_deliveries()
+    {
+        var content = GameContent.CreateDefault();
+        var supplies = content.Units.All.Where(Simulation.IsSupply).Select(u => u.Delivers).ToHashSet();
+        Assert.Equal([Delivery.OrbitSupply, Delivery.SolarSupply], supplies.Order());
+        foreach (var unit in content.Units.All.Where(u => u.Delivers != Delivery.None))
+            Assert.StartsWith(unit.Delivers == Delivery.ReturnCapsule ? "Atterrit" : "Arrive", Simulation.ArrivalText(unit));
+        Assert.Equal("", Simulation.ArrivalText(content.Units[GameContent.WorkerKey]));
     }
 
     [Theory]
