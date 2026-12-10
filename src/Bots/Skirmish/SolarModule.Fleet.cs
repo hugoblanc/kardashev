@@ -170,8 +170,8 @@ internal sealed partial class SolarModule
             return;
         }
         // Our own Grand Faisceau stands (decision 83): the match is ours if it lasts, so the fleet guards it rather than
-        // strike a Forge, and the late enemy's catch-up fleet finds it there.
-        var ownBeam = c.Sim.FindGreatBeam(c.Player) is { IsComplete: true } b ? b : null;
+        // strike a Forge, and the late enemy's catch-up fleet finds it there. Not once it opened the galaxy (lot 7a): it has nothing left to win.
+        var ownBeam = !c.Me.GreatBeamDone && c.Sim.FindGreatBeam(c.Player) is { IsComplete: true } b ? b : null;
         var target = enemyBeam ?? (ownBeam == null ? NearestOpenForge(c, home.Position) : null);
         if (target == null) { _attacking = false; Guard(c, home.Position, sun, ownBeam); return; }
         bool beam = c.Sim.BuildingDef(target).Key == GameContent.GreatBeamKey && !waiting;

@@ -69,7 +69,8 @@ public sealed class SkirmishBot : IBot
         _ctx.ForbiddenTechs = ForbiddenTechs;
         _ctx.Rng = _rng;
         _ctx.Refresh(sim, Player, _out);
-        // Without the Earth, the bot still plays the orbit and the system, from where the ways back bring it home.
+        // Without the Earth, the bot still plays the orbit and the system, from where the ways back bring it home. Left with
+        // only the galaxy, it waits: no module plays that map before lot 7b of plan-technique-age4.md.
         if (_ctx.Hq == null)
         {
             SolarModule.SaveForSolar(_ctx);
