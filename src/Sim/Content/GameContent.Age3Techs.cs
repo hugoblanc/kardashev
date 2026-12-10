@@ -18,6 +18,16 @@ public sealed partial class GameContent
 
     /// <summary>Countdown of a complete Grand Faisceau, seen by every player (design, section 6.2): 5 minutes.</summary>
     public int GreatBeamCountdownTicks { get; init; } = Seconds(300);
+    /// <summary>
+    /// Grace left to the last living enemy (lot 0 of plan-technique-age4.md): a complete Grand Faisceau only counts down
+    /// once every one of them has been in the system this long, so that the second to arrive has time to raise a fleet.
+    /// </summary>
+    public int GreatBeamGraceTicks { get; init; } = Seconds(480);
+    /// <summary>
+    /// The safety valve of that wait: once its Grand Faisceau has waited this long in all, the countdown runs whoever is
+    /// missing, so that an enemy who stays away (or can no longer come) blocks nobody's victory for ever.
+    /// </summary>
+    public int GreatBeamRivalWaitTicks { get; init; } = Seconds(600);
     /// <summary>Segments standing needed to lay the Grand Faisceau: 20 % of the Sun captured.</summary>
     public int GreatBeamSegments { get; init; } = 20;
     /// <summary>The Arche path (the cheaper one) needs at least this Cohesion, and no Light curtain.</summary>

@@ -33,7 +33,7 @@ public sealed partial class Simulation
                 h.Add(p.ArrivalTicks.Count);
                 foreach (int tick in p.ArrivalTicks) h.Add(tick);
             }
-            if (age3) { h.Add(p.PetalDone); h.Add(p.Flux); h.Add(p.GreatBeamId); h.Add(p.GreatBeamTicksDone); }
+            if (age3) { h.Add(p.PetalDone); h.Add(p.Flux); h.Add(p.GreatBeamId); h.Add(p.GreatBeamTicksDone); h.Add(p.GreatBeamWaitTicks); }
         }
         h.Add(_entities.Count);
         foreach (var e in _entities)

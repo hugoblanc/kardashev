@@ -73,6 +73,7 @@ public sealed partial class Simulation
             var dock = SpawnStartAnchor(p.Index, orbit);
             for (int i = 0; i < cargos; i++) SpawnUnitNear(cargo, p.Index, dock);
             p.EnteredTheatres |= 1 << orbit.Index;
+            p.MarkArrival(orbit.Index, Tick);
         }
         RecomputePlayerStats();
         return orbit.Index;
@@ -94,6 +95,7 @@ public sealed partial class Simulation
             var forge = SpawnStartAnchor(p.Index, solar);
             for (int i = 0; i < swarms; i++) SpawnUnitNear(swarm, p.Index, forge);
             p.EnteredTheatres |= 1 << solar.Index;
+            p.MarkArrival(solar.Index, Tick);
         }
         RecomputePlayerStats();
         return solar.Index;
@@ -121,6 +123,18 @@ public sealed partial class Simulation
         RequireSandbox();
         _players[player].PlanetaryDone = true;
         _players[player].PetalDone = true;
+    }
+
+    /// <summary>
+    /// Sandbox only: the tick the player arrived on this map, -1 for never, whatever it was (client self-test of lot 0:
+    /// a Grand Faisceau waiting for an enemy who has not come, then for one who just arrived).
+    /// </summary>
+    public void SandboxSetArrival(int player, int theatre, int tick)
+    {
+        RequireSandbox();
+        var p = _players[player];
+        p.MarkArrival(theatre, tick);
+        p.ArrivalTicks[theatre] = tick;
     }
 
     /// <summary>Sandbox only: adds these stocks to a player, outside the rules (client self-test of lot 6c).</summary>

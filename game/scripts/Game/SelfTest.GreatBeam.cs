@@ -11,7 +11,9 @@ namespace Kardashev.Client.Game;
 /// The Grand Faisceau in the client (lot 6c of plan-technique-age3.md), at the end of the --theatre solar sandbox: with
 /// 20 Segments standing, the Essaim's button lays it on our slot; the guide follows its site, then its countdown; losing
 /// the orbit stops the countdown and the banner says what resumes it, the Return shuttle brings the orbit back and it
-/// resumes; at the end the end screen says the probe left. Captures age3-grand-faisceau-chantier, -decompte, -arrete
+/// resumes; at the end the end screen says the probe left. Before that, the wait for the enemies (lot 0 of
+/// plan-technique-age4.md): an enemy's complete Grand Faisceau waits for our arrival, ours for an enemy who has not come,
+/// then for one who just arrived. Captures age3-grand-faisceau-adverse-attente, -chantier, -attente, -decompte, -arrete
 /// and age3-fin-grand-faisceau.
 /// </summary>
 public sealed partial class SelfTest
@@ -27,6 +29,7 @@ public sealed partial class SelfTest
         Sim.SandboxGive(me, Sim.BuildingCost(me, def));
         Sim.SandboxGive(me, new Cost(0, 0, 0, Flux: 500));
         await Ticks(2);
+        await EnemyBeamWaiting(solar, me);
 
         var swarms = Own(e => e.Theatre == solar && e.Kind == EntityKind.Unit && Sim.UnitDef(e).Key == GameContent.ConstructionSwarmKey).Select(e => e.Id).ToArray();
         In.Select(swarms);
@@ -64,10 +67,28 @@ public sealed partial class SelfTest
         LayoutCheck("Grand Faisceau en chantier");
         Save(Shot("age3-grand-faisceau-chantier"));
 
+        // Lot 0: the enemy has not come to the system yet, so the countdown will wait for it.
+        int foe = Sim.Players.First(p => Sim.AreEnemies(me, p.Index)).Index;
+        Sim.SandboxSetArrival(foe, solar, -1);
         _match.Driver.Speed = 30;
         await Until(() => Me.GreatBeamActive, 6000, "Grand Faisceau achevé");
         _match.Driver.Speed = 1;
         await Frames(10);
+        string waiting = Hud.GreatBeamBannerText(me);
+        Check(Sim.GreatBeamWaiting(me) && waiting.Contains("démarrera 8 minutes après l'arrivée de l'adversaire") && waiting.Contains("au plus tard dans")
+              && Hud.GuideShown?.Text.StartsWith("Défendez votre Grand Faisceau : décompte dans") == true,
+              $"Grand Faisceau achevé, adversaire absent du système : le bandeau dit quand le décompte démarrera ({waiting} / {Hud.GuideShown?.Text})");
+        LayoutCheck("Grand Faisceau en attente");
+        Save(Shot("age3-grand-faisceau-attente"));
+        Sim.SandboxSetArrival(foe, solar, Sim.Tick);
+        await Frames(5);
+        Check(Hud.GreatBeamBannerText(me).Contains("démarre dans 8:00") && Hud.GreatBeamBannerText(me).Contains("s'installe"),
+              $"l'adversaire arrive : 8 minutes de délai pour s'installer ({Hud.GreatBeamBannerText(me)})");
+        _match.Driver.Speed = 30;
+        await Until(() => !Sim.GreatBeamWaiting(me), 3000, "fin du délai laissé à l'adversaire");
+        _match.Driver.Speed = 1;
+        await Frames(10);
+        Check(Message("Décompte du Grand Faisceau lancé") != null, "fin du délai : un message dit que le décompte est lancé");
         Check(Hud.GreatBeamBannersShown.Contains(me) && Hud.GreatBeamBannerText(me).Contains("victoire") && Hud.GuideShown?.Text.StartsWith("Défendez votre Grand Faisceau") == true,
               $"Grand Faisceau achevé : décompte en haut, le guide dit de le défendre ({Hud.GuideShown?.Text})");
         LayoutCheck("Grand Faisceau en décompte");
@@ -100,5 +121,32 @@ public sealed partial class SelfTest
               && FindControl(end, c => c is Godot.Label l && l.Text == "Votre Grand Faisceau a tenu : la première sonde part vers une autre étoile.") != null,
               "victoire par le Grand Faisceau : l'écran de fin dit que la sonde part");
         Save(Shot("age3-fin-grand-faisceau"));
+    }
+
+    /// <summary>
+    /// An enemy's Grand Faisceau completes while we have not reached the system (lot 0): red banner, alert and guide say
+    /// its countdown starts 8 minutes after our arrival, 10 minutes at the latest; then it is destroyed and we are back.
+    /// </summary>
+    private async Task EnemyBeamWaiting(int solar, int me)
+    {
+        int foe = Sim.Players.First(p => Sim.AreEnemies(me, p.Index)).Index;
+        var spot = CaptureSpot(solar, foe, GameContent.GreatBeamKey);
+        Sim.SandboxSetArrival(me, solar, -1);
+        var theirs = Sim.SandboxSpawnBuilding(GameContent.GreatBeamKey, foe, spot.X, spot.Y, solar);
+        await Until(() => Sim.Players[foe].GreatBeamActive, 200, "Grand Faisceau adverse achevé");
+        await Frames(10);
+        string banner = Hud.GreatBeamBannerText(foe);
+        Check(Sim.GreatBeamWaiting(foe) && banner.Contains("8 minutes après votre arrivée dans le système") && Message("démarre au plus tard dans") != null
+              && Hud.GuideShown?.Text.Contains("décompte dans") == true && Hud.GuideShown.Text.EndsWith("au plus"),
+              $"Grand Faisceau adverse achevé, nous hors du système : bandeau, alerte et guide disent quand son décompte démarrera ({banner} / {Hud.GuideShown?.Text})");
+        if (theirs != null) { In.Select([theirs.Id]); _match.Camera.JumpTo(SimBridge.ToWorld(theirs.Position)); }
+        await Frames(20);
+        LayoutCheck("Grand Faisceau adverse en attente");
+        Save(Shot("age3-grand-faisceau-adverse-attente"));
+        In.Select([]);
+        if (theirs != null) Submit(Kardashev.Sim.Commands.Command.Delete(foe, [theirs.Id]));
+        await Until(() => !Sim.Players[foe].GreatBeamActive, 120, "Grand Faisceau adverse détruit");
+        Sim.SandboxSetArrival(me, solar, Sim.Tick);
+        await Frames(5);
     }
 }

@@ -29,6 +29,8 @@ internal sealed class PlayerStats
     public int GeniusSecond = -1, PlanetarySecond = -1;
     /// <summary>Second the orbit opened, the Petal site was laid, the solar system opened and a Grand Faisceau site was laid (-1 = never; a map open from the start counts as 0).</summary>
     public int OrbitSecond = -1, PetalSecond = -1, SystemSecond = -1, BeamSecond = -1;
+    /// <summary>Seconds its complete Grand Faisceau waited for the enemies, over the match (lot 0).</summary>
+    public int BeamWaitSeconds;
     /// <summary>Times the player's Planetary project was cancelled (spaceport destroyed).</summary>
     public int PlanetaryCancelled;
     /// <summary>Maps held (bit per theatre) at the end, or at the last second before the player was beaten.</summary>
@@ -165,6 +167,7 @@ internal static class MatchRunner
             stats[p].UnitsKilled = ps.UnitsKilled;
             stats[p].UnitsLost = ps.UnitsLost;
             stats[p].Gathered = ps.TotalGathered.ToIntFloor();
+            stats[p].BeamWaitSeconds = ps.GreatBeamWaitTicks / Simulation.TicksPerSecond;
             if (bots[p] is SkirmishBot sb) { stats[p].Attacks = sb.Attacks; stats[p].Waves = sb.Waves.ToList(); stats[p].OrbitAttacks = sb.OrbitAttacks; stats[p].SolarAttacks = sb.SolarAttacks; }
             if (!ps.Defeated) stats[p].Maps = ps.EnteredTheatres;
         }

@@ -11,7 +11,8 @@ namespace Kardashev.Bots.Skirmish;
 /// laid on the best free spot of the capture disk on the bot's side (<see cref="SolarModule.CaptureSpot"/>) as soon as the
 /// simulation allows it (<see cref="Kardashev.Sim.Simulation.GreatBeamBlocker"/>: 20 Segments standing, the system held), its price (Arche or Conquest way, <see cref="Kardashev.Sim.Simulation.BuildingCost"/>)
 /// saved for from then on before the orbit and the rest of the system (not the Earth's construction, which thinks
-/// first); and an enemy one, rising or counting down, is the first target of the fleet.
+/// first); and an enemy one, rising or counting down, is the first target of the fleet (one that waits for its enemies,
+/// lot 0, only once the fleet is ready to strike).
 /// </summary>
 internal sealed class GreatBeamModule
 {
@@ -33,6 +34,16 @@ internal sealed class GreatBeamModule
         // Its site is then staffed like any other of the system (SolarModule.StaffSites).
         c.Issue(Command.Build(c.Player, [builder.Id], def.Index, spot.X, spot.Y));
     }
+
+    /// <summary>Time a fleet needs to cross the system to a Great Beam: within it, a waiting countdown is as good as running.</summary>
+    private const int AlarmSeconds = 90;
+
+    /// <summary>
+    /// This player's complete Great Beam still waits more than <see cref="AlarmSeconds"/> for its enemies (lot 0 of
+    /// plan-technique-age4.md): no victory is near, so the bot keeps its usual priorities rather than throw its fleet at it.
+    /// </summary>
+    public static bool FarFromCountdown(BotContext c, int owner) =>
+        c.Sim.GreatBeamWaitLeft(owner) > AlarmSeconds * Kardashev.Sim.Simulation.TicksPerSecond;
 
     /// <summary>An enemy Great Beam among these enemy buildings of the system, counting down first, then rising; null when none.</summary>
     public static Entity? EnemyBeam(BotContext c, List<Entity> enemyBuildings)

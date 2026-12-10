@@ -31,7 +31,7 @@ public static class StateDump
                      $"cohesion={p.Cohesion.Raw}/{p.CohesionTarget.Raw} riots={p.Rioting} {Grids(sim, p)} defeated={p.Defeated} " +
                      $"genius={p.GeniusGauge.Raw}:{p.GeniusHosted}@{p.GeniusHostedTick} launches={p.Launches} emitted={p.EmittedNanoDeg} " +
                      $"planetary={p.PlanetaryPath}:{p.PlanetarySpaceportId}:{p.PlanetaryTicksDone} planetaryDone={p.PlanetaryDone} petal={p.PetalId}:{p.PetalTicksDone} maps={p.EnteredTheatres} gathered={p.TotalGathered.Raw} lost={p.UnitsLost} killed={p.UnitsKilled}" +
-                     (sim.TopAge >= 3 ? $" flux={p.Flux.Raw} petalDone={p.PetalDone} greatBeam={p.GreatBeamId}:{p.GreatBeamTicksDone} fluxYield={p.Modifier(Kardashev.Sim.Content.Stat.FluxYield)}" : ""));
+                     (sim.TopAge >= 3 ? $" flux={p.Flux.Raw} petalDone={p.PetalDone} greatBeam={p.GreatBeamId}:{p.GreatBeamTicksDone}:{p.GreatBeamWaitTicks} fluxYield={p.Modifier(Kardashev.Sim.Content.Stat.FluxYield)}" : ""));
         foreach (var e in sim.Entities)
             Line(sb, $"entity #{e.Id} {e.Kind}[{e.DefIndex}] p{e.Owner} theatre={e.Theatre} pos=({e.Position.X.Raw},{e.Position.Y.Raw}) hp={e.Hp} " +
                      $"order={e.Order} target={e.TargetId} targetPos=({e.TargetPos.X.Raw},{e.TargetPos.Y.Raw}) queued={e.OrderQueue.Count} " +

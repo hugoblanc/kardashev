@@ -108,7 +108,7 @@ public static class GuideBook
                 new("faisceau", "Le Grand Faisceau",
                 [
                     "Un laser géant qui pousse une sonde vers une autre étoile : la merveille de l'âge 3, bâtie dans le système solaire.",
-                    $"Il faut {beamSegments} Segments d'essaim debout pour le poser. Achevé, il lance un décompte de {beamTime} vu de tous, puis donne la victoire.",
+                    $"Il faut {beamSegments} Segments d'essaim debout pour le poser. Achevé, il attend {Minutes(Content.GreatBeamGraceTicks)} après l'arrivée du dernier adversaire dans le système ({Minutes(Content.GreatBeamRivalWaitTicks)} au plus), puis lance un décompte de {beamTime} vu de tous : la victoire.",
                     "Le décompte s'arrête tant que vous ne tenez pas toutes vos cartes ; détruit, le Grand Faisceau perd tout son décompte.",
                 ], a => GuideVisuals.Picture(a, "faisceau")),
                 conquest,
@@ -192,10 +192,9 @@ public static class GuideBook
                 ], a => GuideVisuals.Picture(a, "onglets")),
                 new("dock", "Dock et Cargos",
                 [
-                    "Le Dock orbital est votre ancre en orbite : il produit Cargos et vaisseaux et reçoit ce qu'ils récoltent.",
+                    "Le Dock orbital est votre ancre en orbite : il produit Cargos et vaisseaux et reçoit leurs récoltes. Perdre le dernier, c'est perdre l'orbite et tout ce qu'on y avait.",
                     "Les Cargos sont les ouvriers de l'orbite : ils récoltent astéroïdes et régolithe lunaire, et bâtissent.",
                     "Population pleine en orbite : un Habitat orbital loge deux fois plus qu'un Dock, pour bien moins cher.",
-                    "Perdre son dernier Dock fait perdre l'orbite et tout ce qu'on y avait.",
                 ], a => GuideVisuals.Picture(a, "dock")),
                 new("ressources2", "Les ressources de l'âge 2",
                 [
@@ -233,10 +232,9 @@ public static class GuideBook
                 ], a => GuideVisuals.Picture(a, "systeme")),
                 new("forge", "Forge et Essaims",
                 [
-                    $"La Forge stellaire est votre ancre dans le système : elle forme les Essaims, reçoit leurs récoltes, loge {forge.PopProvided} de population et donne {forge.FluxPerMinute} Flux par minute.",
+                    $"La Forge stellaire est votre ancre dans le système : elle forme les Essaims, reçoit leurs récoltes, loge {forge.PopProvided} de population et donne {forge.FluxPerMinute} Flux par minute. Perdre la dernière, c'est perdre le système et tout ce qu'on y avait.",
                     "Les Essaims de construction sont les ouvriers du système : ils récoltent la ceinture, les planètes et les géantes, et bâtissent.",
-                    "Les noyaux métalliques, dans les trouées entre les secteurs, sont les gisements les plus riches : disputés. Le Flux en trop passe à la Fonderie solaire, et un Anneau d'habitat loge 20 de population.",
-                    "Perdre sa dernière Forge fait perdre le système et tout ce qu'on y avait.",
+                    "Les noyaux métalliques, dans les trouées entre secteurs, sont les gisements les plus riches et les plus disputés. La Fonderie solaire change le Flux en trop ; un Anneau d'habitat loge 20 de population.",
                 ], a => GuideVisuals.Picture(a, "forge")),
                 new("segments", "Segments et part du Soleil",
                 [
@@ -258,7 +256,7 @@ public static class GuideBook
                 [
                     $"Avec {beamSegments} Segments debout, cliquez sur la carte « Prochaine étape », puis posez-le dans le disque de captage : vos Essaims le bâtissent.",
                     $"Voie de l'Arche (Cohésion au moins {Content.GreatBeamArcheCohesion}, aucun {curtain}) : {Texts.CostText(beam.Cost)}. Voie de la Conquête : +{Content.GreatBeamConquestPercent - 100} %.",
-                    $"Le décompte de {beamTime} commence à l'achèvement, vu de tous les joueurs.",
+                    $"Achevé, il attend le dernier adversaire ({Minutes(Content.GreatBeamGraceTicks)} après son arrivée dans le système, {Minutes(Content.GreatBeamRivalWaitTicks)} au plus), puis lance un décompte de {beamTime} vu de tous.",
                 ], a => GuideVisuals.Picture(a, "faisceau-chantier")),
                 new("retour3", "Revenir dans le système",
                 [

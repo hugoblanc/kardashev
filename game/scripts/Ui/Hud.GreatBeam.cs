@@ -2,20 +2,23 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Kardashev.Sim;
+using Kardashev.Sim.Content;
 
 namespace Kardashev.Client.Ui;
 
 /// <summary>
 /// The Grand Faisceau in the HUD (plan-technique-age3.md, lot 6c), on the model of the First Petal (Hud.Petal.cs): a
 /// banner per running countdown, ours in the accent colour and an enemy's in red, which says when the countdown waits
-/// (a map lost, a strike) and what resumes it; an alert at each step of an enemy's, from its site on, as Age of Empires
-/// announces a Wonder; a message when a countdown stops or starts again.
+/// (a map lost, a strike, the enemies not settled in the system yet, lot 0) and what starts it; an alert at each step of
+/// an enemy's, from its site on, as Age of Empires announces a Wonder; a message when a countdown stops or starts.
 /// </summary>
 public sealed partial class Hud
 {
     private readonly Dictionary<int, (PanelContainer Panel, Label Text, ProgressBar Bar)> _beamBanners = new();
     /// <summary>Countdowns seen suspended at the last frame, to tell the player when one stops or resumes.</summary>
     private readonly HashSet<int> _beamsSuspended = new();
+    /// <summary>Complete Grand Faisceaux seen waiting for the enemies at the last frame, to tell when their countdown starts.</summary>
+    private readonly HashSet<int> _beamsWaiting = new();
 
     /// <summary>Players whose Grand Faisceau banner is shown, for the self-test.</summary>
     public IEnumerable<int> GreatBeamBannersShown => _beamBanners.Where(b => b.Value.Panel.Visible).Select(b => b.Key);
@@ -38,11 +41,13 @@ public sealed partial class Hud
                 _beamBanners[p.Index] = c;
             }
             c.Panel.Visible = active && !_government.Visible;
-            if (!active) { _beamsSuspended.Remove(p.Index); continue; }
-            bool suspended = _sim.GreatBeamSuspended(p.Index);
-            c.Text.Text = BeamBannerText(p.Index, suspended);
+            if (!active) { _beamsSuspended.Remove(p.Index); _beamsWaiting.Remove(p.Index); continue; }
+            bool suspended = _sim.GreatBeamSuspended(p.Index), waiting = _sim.GreatBeamWaiting(p.Index);
+            c.Text.Text = BeamWaitText(p.Index) ?? BeamBannerText(p.Index, suspended);
             c.Bar.Value = _sim.GreatBeamProgressPercent(p.Index);
-            c.Bar.Modulate = suspended ? new Color(1, 1, 1, 0.45f) : Colors.White;
+            c.Bar.Modulate = suspended || waiting ? new Color(1, 1, 1, 0.45f) : Colors.White;
+            if (!waiting && _beamsWaiting.Remove(p.Index)) AnnounceBeamCountdown(p.Index);
+            else if (waiting) _beamsWaiting.Add(p.Index);
             if (suspended == _beamsSuspended.Contains(p.Index)) continue;
             if (suspended) _beamsSuspended.Add(p.Index); else _beamsSuspended.Remove(p.Index);
             AnnounceBeamPause(p.Index, suspended);
@@ -62,6 +67,37 @@ public sealed partial class Hud
             return lost.Length > 0 ? $"Grand Faisceau : décompte arrêté à {remaining}. Reprenez {lost} pour qu'il reparte."
                 : $"Grand Faisceau en grève : décompte arrêté à {remaining}.";
         return $"Grand Faisceau de l'adversaire ({nation}) : décompte arrêté à {remaining}" + (lost.Length > 0 ? $" tant qu'il n'a pas repris {lost}." : " (grève).");
+    }
+
+    /// <summary>
+    /// Why the complete Grand Faisceau of this player does not count down yet (lot 0 of plan-technique-age4.md): an enemy
+    /// not in the system, whose arrival starts the grace, or the grace left to the last one; null once it counts down.
+    /// </summary>
+    private string? BeamWaitText(int player)
+    {
+        if (!_sim.GreatBeamWaiting(player)) return null;
+        string left = SystemsInfo.Clock(_sim.GreatBeamWaitLeft(player));
+        string nation = Texts.Nation(_sim.Players[player].Nation);
+        bool mine = player == _player;
+        int solar = _sim.TheatreIndex(GameContent.SolarTheatre);
+        var awaited = _sim.GreatBeamAwaitedRivals(player).ToList();
+        var absent = awaited.Where(o => o.ArrivedAt(solar) < 0).ToList();
+        if (absent.Count > 0)
+        {
+            string grace = SystemsInfo.Duration(_sim.Content.GreatBeamGraceTicks);
+            string arrival = absent.Any(o => o.Index == _player) ? "votre arrivée" : $"l'arrivée {Rivals(absent, "de l'adversaire", "des adversaires")}";
+            return mine ? $"Grand Faisceau achevé : le décompte démarrera {grace} après {arrival} dans le système, au plus tard dans {left}."
+                : $"Grand Faisceau de l'adversaire ({nation}) achevé : son décompte démarrera {grace} après {arrival} dans le système, au plus tard dans {left}.";
+        }
+        if (mine) return $"Grand Faisceau achevé : le décompte démarre dans {left}, le temps que {Rivals(awaited, "l'adversaire", "les adversaires")} s'installe{(awaited.Count > 1 ? "nt" : "")}. Défendez-le !";
+        return $"ALERTE : le décompte du Grand Faisceau de l'adversaire ({nation}) démarre dans {left}. Détruisez-le avant !";
+    }
+
+    /// <summary>"l'adversaire (Chine)", "les adversaires (Chine et Inde)": these enemies, with their nations.</summary>
+    private static string Rivals(List<Kardashev.Sim.Entities.PlayerState> players, string one, string several)
+    {
+        var names = players.Select(o => Texts.Nation(o.Nation)).ToList();
+        return names.Count <= 1 ? $"{one} ({names.FirstOrDefault()})" : $"{several} ({string.Join(", ", names.Take(names.Count - 1))} et {names[^1]})";
     }
 
     /// <summary>The maps this player's age opened and that it no longer holds, "la Terre et l'orbite".</summary>
@@ -95,7 +131,8 @@ public sealed partial class Hud
             : $"Voie de la Conquête : +{c.GreatBeamConquestPercent - 100} % (Cohésion sous {c.GreatBeamArcheCohesion} ou Rideau de lumière)";
         return $"{(standing >= c.GreatBeamSegments ? "✓" : "✗")} {c.GreatBeamSegments} Segments d'essaim debout ({standing}/{c.GreatBeamSegments})\n"
             + $"Où vous voulez dans le disque de captage, autour du Soleil.\n{path}.\n"
-            + $"Décompte : {SystemsInfo.Duration(c.GreatBeamCountdownTicks)}, arrêté tant que vous ne tenez pas toutes vos cartes ; détruit, tout est perdu.";
+            + $"Décompte : {SystemsInfo.Duration(c.GreatBeamCountdownTicks)}, arrêté tant que vous ne tenez pas toutes vos cartes ; détruit, tout est perdu.\n"
+            + $"Il démarre {SystemsInfo.Duration(c.GreatBeamGraceTicks)} après l'arrivée du dernier adversaire dans le système, au plus tard {SystemsInfo.Duration(c.GreatBeamRivalWaitTicks)} après l'achèvement.";
     }
 
     private void AnnounceBeamPause(int player, bool suspended)
@@ -106,6 +143,14 @@ public sealed partial class Hud
             suspended ? UiTheme.Warning : UiTheme.Good);
         else ShowMessage(suspended ? $"Décompte du Grand Faisceau adverse ({nation}) arrêté" : $"ALERTE : le décompte du Grand Faisceau adverse ({nation}) repart", 0, null,
             suspended ? UiTheme.Good : UiTheme.Warning);
+    }
+
+    /// <summary>The wait for the enemies is over (lot 0): the countdown to the victory starts.</summary>
+    private void AnnounceBeamCountdown(int player)
+    {
+        string duration = SystemsInfo.Clock(_sim.GreatBeamTicksRemaining(player));
+        if (player == _player) ShowMessage($"Décompte du Grand Faisceau lancé : victoire dans {duration}", 0, null, UiTheme.Good);
+        else ShowMessage($"ALERTE : le décompte du Grand Faisceau adverse ({Texts.Nation(_sim.Players[player].Nation)}) démarre : il gagne dans {duration}", 0, null, UiTheme.Warning);
     }
 
     private void HandleGreatBeamEvent(SimEvent ev)
@@ -122,7 +167,10 @@ public sealed partial class Hud
                 break;
             case SimEventType.GreatBeamCountdownStarted:
                 // Ours: the countdown banner, shown from this tick on, is the one message (no toast repeating it).
-                if (!mine) PetalAlert(ev, $"ALERTE : le Grand Faisceau de l'adversaire ({nation}) est achevé, il gagne dans {duration}. Clic ou Origine : y aller");
+                if (mine) break;
+                if (_sim.GreatBeamWaiting(ev.B))
+                    PetalAlert(ev, $"ALERTE : le Grand Faisceau de l'adversaire ({nation}) est achevé ; son décompte de {duration} démarre au plus tard dans {SystemsInfo.Clock(_sim.GreatBeamWaitLeft(ev.B))}. Clic ou Origine : y aller");
+                else PetalAlert(ev, $"ALERTE : le Grand Faisceau de l'adversaire ({nation}) est achevé, il gagne dans {duration}. Clic ou Origine : y aller");
                 break;
             case SimEventType.GreatBeamCancelled:
                 ShowMessage(mine ? "Grand Faisceau détruit : son décompte est perdu" : $"Grand Faisceau adverse ({nation}) détruit", 0, null, mine ? UiTheme.Warning : UiTheme.Good);

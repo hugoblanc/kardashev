@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 using Kardashev.Sim.Math;
@@ -15,6 +16,9 @@ public enum GreatBeamPath : byte { Arche, Conquest }
 /// The countdown only runs while the player holds every map its age opened (the Earth, the orbit and the system): an
 /// opponent stops it from the Earth or the orbit without entering the system, and it resumes where it was when the
 /// player holds them all again (the design's proposed rule, to be confirmed by Hugo).
+/// It also waits for the enemies (lot 0 of plan-technique-age4.md): it only runs once every living enemy has been in the
+/// system for <see cref="GameContent.GreatBeamGraceTicks"/>, or once it has waited <see cref="GameContent.GreatBeamRivalWaitTicks"/>
+/// in all, whichever comes first.
 /// Nothing here runs in a match without the solar system, so ages 1 and 2 are unchanged.
 /// </summary>
 public sealed partial class Simulation
@@ -82,6 +86,54 @@ public sealed partial class Simulation
         return !HoldsEveryOpenedMap(p) || Get(p.GreatBeamId) is { } beam && beam.IsOnStrike(Tick);
     }
 
+    /// <summary>
+    /// Ticks until every living enemy of the player has been on this map for the grace of
+    /// <see cref="GameContent.GreatBeamGraceTicks"/> (0: they all have); <see cref="int.MaxValue"/> while one has never
+    /// come. An enemy driven out after its arrival counts as arrived; an ally or a beaten enemy does not count.
+    /// </summary>
+    public int RivalsGraceLeft(int player, int theatre)
+    {
+        int left = 0;
+        foreach (var o in _players)
+        {
+            if (o.Defeated || !AreEnemies(player, o.Index)) continue;
+            int at = o.ArrivedAt(theatre);
+            if (at < 0) return int.MaxValue;
+            left = System.Math.Max(left, at + Content.GreatBeamGraceTicks - Tick);
+        }
+        return left;
+    }
+
+    /// <summary>Every living enemy has had its grace on this map: a victory countdown there may run.</summary>
+    public bool RivalsSettled(int player, int theatre) => RivalsGraceLeft(player, theatre) == 0;
+
+    /// <summary>
+    /// Ticks before the complete Grand Faisceau of the player may count down: the grace of the last enemy, or what remains
+    /// of the safety valve, whichever is shorter; 0 when it runs (or there is none).
+    /// </summary>
+    public int GreatBeamWaitLeft(int player)
+    {
+        var p = _players[player];
+        if (!p.GreatBeamActive) return 0;
+        int valve = System.Math.Max(0, Content.GreatBeamRivalWaitTicks - p.GreatBeamWaitTicks);
+        return System.Math.Min(valve, RivalsGraceLeft(player, TheatreIndex(GameContent.SolarTheatre)));
+    }
+
+    /// <summary>The complete Grand Faisceau waits for the enemies before counting down (lot 0).</summary>
+    public bool GreatBeamWaiting(int player) => GreatBeamWaitLeft(player) > 0;
+
+    /// <summary>The enemies the player's Grand Faisceau waits for: alive, and not in the system for the whole grace yet.</summary>
+    public IEnumerable<PlayerState> GreatBeamAwaitedRivals(int player)
+    {
+        int solar = TheatreIndex(GameContent.SolarTheatre);
+        foreach (var o in _players)
+        {
+            if (o.Defeated || !AreEnemies(player, o.Index)) continue;
+            int at = o.ArrivedAt(solar);
+            if (at < 0 || at + Content.GreatBeamGraceTicks > Tick) yield return o;
+        }
+    }
+
     /// <summary>Every map whose age the player reached is held: the Earth, then the orbit at age 2, then the system at age 3.</summary>
     private bool HoldsEveryOpenedMap(PlayerState p)
     {
@@ -104,6 +156,7 @@ public sealed partial class Simulation
             if (!p.GreatBeamActive) { StartGreatBeamCountdown(p); continue; }
             var beam = Get(p.GreatBeamId);
             if (beam == null) { CancelGreatBeam(p); continue; }
+            if (GreatBeamWaiting(p.Index)) { p.GreatBeamWaitTicks++; continue; }
             if (beam.IsOnStrike(Tick) || !HoldsEveryOpenedMap(p)) continue;
             p.GreatBeamTicksDone++;
             if (p.GreatBeamTicksDone < Content.GreatBeamCountdownTicks) continue;

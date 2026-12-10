@@ -439,6 +439,13 @@ public static class ProgressionGuide
         {
             string name = Texts.Nation(foe.Nation);
             string clock = SystemsInfo.Clock(sim.GreatBeamTicksRemaining(foe.Index));
+            if (sim.GreatBeamWaiting(foe.Index))
+            {
+                string wait = SystemsInfo.Clock(sim.GreatBeamWaitLeft(foe.Index));
+                return me.ArrivedAt(solar) >= 0
+                    ? step($"Grand Faisceau de {name} : décompte dans {wait}", "Il ne compte pas encore : bâtissez une flotte et détruisez-le dans le disque de captage avant.", GuideAction.ShowMap, null, solar)
+                    : step($"Grand Faisceau de {name} : décompte dans {wait} au plus", $"Son décompte démarrera {SystemsInfo.Duration(sim.Content.GreatBeamGraceTicks)} après votre arrivée dans le système : achevez votre Premier Pétale.", GuideAction.ShowMap, null, orbit);
+            }
             if (sim.GreatBeamSuspended(foe.Index))
                 return step($"Grand Faisceau de {name} arrêté à {clock}", "Son décompte attend tant qu'il ne tient pas toutes ses cartes : gardez-lui cette carte, et détruisez le Grand Faisceau dans le système solaire.",
                     GuideAction.ShowMap, null, me.InTheatre(solar) ? solar : orbit);
@@ -446,6 +453,10 @@ public static class ProgressionGuide
                 ? step($"Détruisez le Grand Faisceau de {name} : {clock}", $"À la fin du décompte, {name} gagne la partie. Il est dans le disque de captage ; prendre à {name} sa Terre ou son orbite l'arrête aussi.", GuideAction.ShowMap, null, solar)
                 : step($"Arrêtez le Grand Faisceau de {name} : {clock}", $"À la fin du décompte, {name} gagne la partie. Sans accès au système, prenez-lui l'orbite ou la Terre : son décompte s'arrête tant qu'il ne les tient pas.", GuideAction.ShowMap, null, orbit);
         }
+        if (me.GreatBeamActive && sim.GreatBeamWaiting(player))
+            return step($"Défendez votre Grand Faisceau : décompte dans {SystemsInfo.Clock(sim.GreatBeamWaitLeft(player))}",
+                $"Il attend que chaque adversaire soit dans le système depuis {SystemsInfo.Duration(sim.Content.GreatBeamGraceTicks)}, {SystemsInfo.Duration(sim.Content.GreatBeamRivalWaitTicks)} au plus. Gardez une flotte dans le disque.",
+                GuideAction.SelectBuilding, GameContent.GreatBeamKey, solar);
         if (me.GreatBeamActive)
             return sim.GreatBeamSuspended(player)
                 ? step($"Grand Faisceau arrêté à {SystemsInfo.Clock(sim.GreatBeamTicksRemaining(player))}", "Reprenez la carte perdue (Module de station, Capsule, Graine ou Navette) : le décompte repart où il en était.", GuideAction.None, null, solar)

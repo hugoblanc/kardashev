@@ -449,7 +449,7 @@ public enum SimEventType : byte
     Healed,
     /// <summary>A = the Grand Faisceau site on the capture ring, B = player. Every player is told.</summary>
     GreatBeamStarted,
-    /// <summary>A = the complete Grand Faisceau, B = player. Its countdown to the victory starts; every player is told.</summary>
+    /// <summary>A = the complete Grand Faisceau, B = player. Its countdown to the victory starts, or first waits for the enemies (lot 0); every player is told.</summary>
     GreatBeamCountdownStarted,
     /// <summary>A = the destroyed Grand Faisceau, B = player. The countdown is lost.</summary>
     GreatBeamCancelled,

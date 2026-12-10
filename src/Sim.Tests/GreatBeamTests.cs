@@ -19,6 +19,14 @@ public class GreatBeamTests
     private static Simulation SystemStart(ulong seed = 7) =>
         Simulation.Create(new MatchSetup { Seed = seed, MaxAge = 3, Scenario = ScenarioCatalog.SolarSystem.Key });
 
+    /// <summary>The system start once every player's grace is over (lot 0): a complete Grand Faisceau counts down at once.</summary>
+    private static Simulation SettledStart()
+    {
+        var sim = SystemStart();
+        sim.Run(sim.Content.GreatBeamGraceTicks);
+        return sim;
+    }
+
     private static int Solar(Simulation sim) => sim.TheatreIndex(GameContent.SolarTheatre);
     private static int BeamDef(Simulation sim) => sim.Content.Buildings.IndexOf(GameContent.GreatBeamKey);
 
@@ -78,7 +86,7 @@ public class GreatBeamTests
     [Fact]
     public void A_complete_great_beam_counts_down_five_minutes_and_wins()
     {
-        var sim = SystemStart();
+        var sim = SettledStart();
         RaiseBeam(sim, 1);
         var events = sim.RunCollect(Seconds(60));
         Assert.True(sim.Players[1].GreatBeamActive);
@@ -97,7 +105,7 @@ public class GreatBeamTests
     [Fact]
     public void Destroying_the_great_beam_cancels_its_countdown()
     {
-        var sim = SystemStart();
+        var sim = SettledStart();
         var beam = RaiseBeam(sim, 0);
         sim.Run(Minutes(3));
         Assert.True(sim.Players[0].GreatBeamTicksDone > Minutes(2));
@@ -117,7 +125,7 @@ public class GreatBeamTests
     [Fact]
     public void Losing_a_map_suspends_the_countdown_and_retaking_it_resumes_it()
     {
-        var sim = SystemStart();
+        var sim = SettledStart();
         int orbit = sim.TheatreIndex(GameContent.OrbitTheatre);
         RaiseBeam(sim, 0);
         sim.Run(Minutes(1));
@@ -147,7 +155,7 @@ public class GreatBeamTests
     [Fact]
     public void Losing_the_earth_suspends_the_countdown_too()
     {
-        var sim = SystemStart();
+        var sim = SettledStart();
         RaiseBeam(sim, 0);
         sim.Run(Minutes(1));
         sim.Run(2, Command.Delete(0, [Building(sim, 0, sim.Theatres[Simulation.Ground].Def.AnchorBuilding).Id]));
@@ -163,7 +171,7 @@ public class GreatBeamTests
     [Fact]
     public void A_strike_on_the_great_beam_pauses_its_countdown()
     {
-        var sim = SystemStart();
+        var sim = SettledStart();
         var beam = RaiseBeam(sim, 0);
         sim.Run(Seconds(10));
         int done = sim.Players[0].GreatBeamTicksDone;
@@ -217,7 +225,7 @@ public class GreatBeamTests
             var site = sim.CaptureSpot(0, GameContent.GreatBeamKey);
             sim.Give(0, sim.BuildingCost(0, sim.Content.Buildings[GameContent.GreatBeamKey]));
             sim.Step([Command.Build(0, Swarms(sim, 0), BeamDef(sim), site.TileX, site.TileY)]);
-            for (int t = 0; t < Minutes(12) && !sim.IsOver; t++) sim.Step([]);
+            for (int t = 0; t < Minutes(16) && !sim.IsOver; t++) sim.Step([]);
             return (sim.ComputeHash(), sim.Tick, sim.Victory);
         }
         var first = Play();

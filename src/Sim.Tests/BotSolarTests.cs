@@ -259,20 +259,24 @@ public class BotSolarTests(ITestOutputHelper output)
 
     /// <summary>
     /// An enemy Great Beam counting down wins the match in 5 minutes: the bot's fleet leaves everything for it, even two
-    /// enemy Corvettes at its home Forge, and an age 3 match between bots ends.
+    /// enemy Corvettes at its home Forge, and an age 3 match between bots ends. One still waiting for the bot's grace in
+    /// the system (lot 0) wins nothing yet: the fleet first deals with the Corvettes at home.
     /// </summary>
     [Theory]
-    [InlineData(BotLevel.Normal)]
-    [InlineData(BotLevel.Hard)]
-    public void A_bot_fleet_strikes_an_enemy_great_beam_in_countdown(BotLevel level)
+    [InlineData(BotLevel.Normal, false)]
+    [InlineData(BotLevel.Hard, false)]
+    [InlineData(BotLevel.Hard, true)]
+    public void A_bot_fleet_strikes_an_enemy_great_beam_in_countdown(BotLevel level, bool waiting)
     {
         var sim = SystemStart();
+        if (!waiting) sim.Run(sim.Content.GreatBeamGraceTicks);
         int solar = Solar(sim);
         RaiseSegments(sim, 1, 20);
         var site = sim.CaptureSpot(1, GameContent.GreatBeamKey);
         var beam = sim.SpawnBuilding(sim.Content.Buildings.IndexOf(GameContent.GreatBeamKey), 1, site.TileX, site.TileY, complete: true, solar);
         sim.Step([]);
         Assert.True(sim.Players[1].GreatBeamActive);
+        Assert.Equal(waiting, sim.GreatBeamWaiting(1));
         var forge = sim.Entities.First(e => e.Owner == 0 && e.Theatre == solar && e.Kind == EntityKind.Building);
         int corvette = sim.Content.Units.IndexOf(GameContent.CorvetteKey);
         for (int i = 0; i < 4; i++) sim.SpawnUnit(corvette, 0, FixVec2.TileCenter(forge.TileX + 4 + i, forge.TileY + 4), solar);
@@ -284,7 +288,8 @@ public class BotSolarTests(ITestOutputHelper output)
                 && c.Units.Any(id => s.Get(id) is { Owner: 0 } u && u.DefIndex == corvette))
                 struck = c.TargetId == beam.Id || FixVec2.DistanceSquared(c.TargetPos, beam.Position) < Fix.FromInt(64);
         });
-        Assert.True(struck == true, "the fleet's first order is onto the enemy Great Beam, not the Corvettes at home");
+        Assert.True(struck == !waiting, waiting ? "a waiting Great Beam does not pull the fleet from the Corvettes at home"
+            : "the fleet's first order is onto the enemy Great Beam, not the Corvettes at home");
     }
 
     /// <summary>15 Segments stand and no Compute for the Great Beam: the bot asks its Earth for a Datacité.</summary>

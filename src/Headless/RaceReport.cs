@@ -15,6 +15,9 @@ internal static class RaceReport
         var decided = results.Where(r => r.WinningTeam >= 0).ToList();
         string length = decided.Count == 0 ? "-" : $"{decided.Average(r => r.Ticks) / (double)Kardashev.Sim.Simulation.TicksPerSecond / 60:0.0} min";
         Console.WriteLine($"   parties décidées {decided.Count} sur {results.Count}, durée moyenne des parties décidées {length}");
+        var beams = decided.Where(r => r.Victory == Kardashev.Sim.VictoryKind.GreatBeam).ToList();
+        if (beams.Count > 0)
+            Console.WriteLine($"   Grand Faisceau vainqueur : attente des adversaires {beams.Average(r => r.Players.Where((_, i) => r.Teams[i] == r.WinningTeam).Max(p => p.BeamWaitSeconds)) / 60:0.0} min en moyenne ({beams.Count} parties)");
     }
 
     private static void Print(List<MatchResult> results, string map, Func<PlayerStats, int> arrival)

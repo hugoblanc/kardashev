@@ -159,8 +159,10 @@ internal sealed partial class SolarModule
         if (_fleet.Count == 0) { _attacking = false; return; }
         var sun = Sun(c);
         var enemyBeam = GreatBeamModule.EnemyBeam(c, _enemyBuildings);
-        // A Great Beam counting down wins the match: no raid at home is worth more than felling it.
-        bool countdown = enemyBeam is { IsComplete: true };
+        // A Great Beam counting down wins the match: no raid at home is worth more than felling it. One still waiting for
+        // the enemies (lot 0) is a target like a Forge, struck once ready, until its countdown is about to start.
+        bool waiting = enemyBeam is { IsComplete: true } && GreatBeamModule.FarFromCountdown(c, enemyBeam.Owner);
+        bool countdown = enemyBeam is { IsComplete: true } && !waiting;
         if (_threats.Count > 0 && !(_attacking && pursuit) && !countdown)
         {
             _attacking = false;
@@ -169,7 +171,7 @@ internal sealed partial class SolarModule
         }
         var target = enemyBeam ?? NearestOpenForge(c, home.Position);
         if (target == null) { _attacking = false; Wait(c, home.Position, sun); return; }
-        bool beam = c.Sim.BuildingDef(target).Key == GameContent.GreatBeamKey;
+        bool beam = c.Sim.BuildingDef(target).Key == GameContent.GreatBeamKey && !waiting;
         if (_attacking && !beam && FleetMath.Losing(c, _fleet, _enemyFleet, _local, p.RetreatRatio)) _attacking = false;
         else if (!_attacking && (beam || ReadyToStrike(c, p, pursuit))) { _attacking = true; Attacks++; }
         if (!_attacking) { Wait(c, home.Position, sun); return; }

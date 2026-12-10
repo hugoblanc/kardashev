@@ -24,6 +24,7 @@ internal static class ArrivalReport
         var specs = opts.GetValueOrDefault("bots", "hard,hard").Split(',');
         string[] maps = [GameContent.OrbitTheatre, GameContent.SolarTheatre];
         var rows = new List<(string Map, int First, int Second, bool FirstWon, bool Decided)>();
+        var waits = new List<int>();
         Console.WriteLine($"== arrivées : {games} duels {string.Join(" contre ", specs)}, départ {MatchRunner.Scenario}, âge max {MatchRunner.MaxAge}, {minutes} min");
         for (int g = 0; g < games; g++)
         {
@@ -54,6 +55,8 @@ internal static class ArrivalReport
                 line.Add($"{key} p{first} {Minute(times[first])} puis {Minute(times[1 - first])}");
             }
             string end = sim.IsOver ? $"gagnant équipe {sim.WinningTeam} ({sim.Victory}) à {sim.Tick / (60 * Simulation.TicksPerSecond)} min" : "pas de fin";
+            int wait = sim.Players.Max(p => p.GreatBeamWaitTicks);
+            if (wait > 0) { end += $", Grand Faisceau en attente {Minute(wait)} min"; waits.Add(wait); }
             Console.WriteLine($"   graine {seed} : {string.Join(" ; ", line)} ; {end}");
         }
         foreach (var key in maps)
@@ -66,7 +69,11 @@ internal static class ArrivalReport
                 + $"second à {Avg(both.Select(x => x.Second))} min ({both.Count} parties où les deux arrivent), écart moyen {Avg(both.Select(x => x.Second - x.First))} min ; "
                 + $"le premier arrivé gagne {decided.Count(x => x.FirstWon)} parties décidées sur {decided.Count}");
         }
+        PrintWaits(waits);
     }
+
+    private static void PrintWaits(List<int> waits) =>
+        Console.WriteLine($"== Grand Faisceau en attente des adversaires (lot 0) : {waits.Count} parties, {Avg(waits)} min en moyenne");
 
     private static string Minute(int tick) => tick == int.MaxValue ? "jamais" : $"{tick / (60.0 * Simulation.TicksPerSecond):0.0}";
 
