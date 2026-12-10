@@ -38,6 +38,6 @@ public sealed class GovernorBudget
 
     private void Forget(int tick) => _spent.RemoveAll(s => s.Tick <= tick - WindowTicks);
 
-    private static Cost Add(Cost a, Cost b) => new(a.Food + b.Food, a.Materials + b.Materials, a.Credits + b.Credits, a.Compute + b.Compute,
+    public static Cost Add(Cost a, Cost b) => new(a.Food + b.Food, a.Materials + b.Materials, a.Credits + b.Credits, a.Compute + b.Compute,
         a.AdvancedMaterials + b.AdvancedMaterials, a.OrbitalMass + b.OrbitalMass, a.Helium3 + b.Helium3, a.Flux + b.Flux, a.ExoticMatter + b.ExoticMatter);
 }

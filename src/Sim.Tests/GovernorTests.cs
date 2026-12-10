@@ -149,6 +149,18 @@ public class GovernorTests
     }
 
     [Fact]
+    public void A_worker_idle_for_two_thinks_is_still_left_alone_while_the_player_just_ordered_it()
+    {
+        var sim = TestUtil.NewMatch();
+        var governor = new MapGovernor(0, Simulation.Ground);
+        var workers = sim.UnitsOf(0, GameContent.WorkerKey).Select(w => w.Id).ToHashSet();
+        Assert.Empty(governor.Think(sim, (_, _) => true));
+        Assert.Empty(governor.Think(sim, (_, _) => true, workers.Contains));
+        Assert.Empty(governor.Think(sim, (_, _) => true));
+        Assert.NotEmpty(governor.Think(sim, (_, _) => true));
+    }
+
+    [Fact]
     public void A_governor_of_a_map_the_player_does_not_hold_does_nothing()
     {
         var sim = Simulation.Create(new MatchSetup { Seed = 3, MapSize = 96, MaxAge = 2 });

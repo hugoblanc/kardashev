@@ -58,7 +58,8 @@ public sealed class MapGovernor
     /// <summary>The player deleted these on purpose: never rebuilt.</summary>
     public void NoteDeleted(IEnumerable<int> ids)
     {
-        foreach (int id in ids) _deleted.Add(id);
+        foreach (int id in ids)
+            if (_economy.ContainsKey(id)) _deleted.Add(id);
     }
 
     /// <summary>
@@ -75,6 +76,7 @@ public sealed class MapGovernor
             _economy.Clear();
             return commands;
         }
+        _reserved = Cost.None;
         var ready = ReadyWorkers(sim, busy);
         RememberEconomy(sim);
         Housing(sim, explored, ready, commands);
@@ -389,11 +391,15 @@ public sealed class MapGovernor
 
     // Budget and notes --------------------------------------------------------------------------
 
-    private bool CanSpend(Simulation sim, Cost cost) => Budget.Allows(sim.Tick, cost) && sim.Players[Player].CanAfford(cost);
+    /// <summary>Spent by the orders of this think: the stocks only fall when the next step runs them.</summary>
+    private Cost _reserved = Cost.None;
+
+    private bool CanSpend(Simulation sim, Cost cost) => Budget.Allows(sim.Tick, cost) && sim.Players[Player].CanAfford(GovernorBudget.Add(_reserved, cost));
 
     private void Spend(Simulation sim, Cost cost, GovernorAction action, int defIndex)
     {
         Budget.Charge(sim.Tick, cost);
+        _reserved = GovernorBudget.Add(_reserved, cost);
         Note(sim, action, 1, defIndex);
     }
 
