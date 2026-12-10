@@ -35,8 +35,12 @@ public sealed partial class MatchSetupPanel : PanelContainer
         (MapType.Highlands, "Montagnes et cols", "Une crête entre chaque base voisine, franchie par un col étroit : les combats s'y jouent."),
     ];
     private static readonly (ResourceLevel Level, string Name)[] Stocks = [(ResourceLevel.Low, "Réduites"), (ResourceLevel.Standard, "Standard"), (ResourceLevel.High, "Abondantes")];
-    /// <summary>Last age the menu offers: every age the simulation plays (the solar system since lot 10 of plan-technique-age3.md).</summary>
-    public const int ClientMaxAge = MatchSetup.MaxSupportedAge;
+    /// <summary>
+    /// Last age the menu offers (the solar system since lot 10 of plan-technique-age3.md). Not MatchSetup.MaxSupportedAge:
+    /// the simulation accepts age 4 from lot 1 of plan-technique-age4.md, but the menu keeps it greyed until lot 10, since
+    /// Hugo and his friends play main.
+    /// </summary>
+    public const int ClientMaxAge = 3;
     /// <summary>Index i is age i + 1 (GDD, section 4). Ages above ClientMaxAge are shown greyed out.</summary>
     public static readonly string[] Ages = ["1 - Contemporain", "2 - Planétaire", "3 - Stellaire", "4 - Galactique"];
     private static readonly (double Speed, string Name)[] Speeds = [(0.75, "Lente"), (1.0, "Normale"), (1.5, "Rapide")];

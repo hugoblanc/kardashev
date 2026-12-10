@@ -46,6 +46,40 @@ public class LobbyAndReplayTests
         Assert.Contains("GatherRate", ContentFingerprint.Describe(GameContent.CreateDefault()));
     }
 
+    /// <summary>
+    /// Lot 1 of plan-technique-age4.md: the Exotic matter added to every price and the maps' "Where" text keep the
+    /// fingerprint of content that does not use them, so the saves and replays of ages 1 to 3 stay readable; a price in
+    /// Exotic matter is fingerprinted as soon as one exists.
+    /// </summary>
+    [Fact]
+    public void Content_fingerprint_skips_what_the_older_content_does_not_use()
+    {
+        string text = ContentFingerprint.Describe(GameContent.CreateDefault());
+        Assert.DoesNotContain("Where=", text);
+        Assert.DoesNotContain("ExoticMatter=0;", text);
+        Assert.Contains("Flux=0;", text);
+
+        var content = GameContent.CreateDefault();
+        var worker = content.Units["worker"];
+        typeof(UnitDef).GetProperty(nameof(UnitDef.Cost))!.SetValue(worker, worker.Cost with { ExoticMatter = 5 });
+        Assert.Contains("ExoticMatter=5;", ContentFingerprint.Describe(content));
+        Assert.NotEqual(ContentFingerprint.Compute(GameContent.CreateDefault()), ContentFingerprint.Compute(content));
+    }
+
+    /// <summary>
+    /// What leaves the content fingerprint must never be read by the simulation: only the display texts listed here, each
+    /// checked by a reviewer. A property added to the list is a protocol decision, not a convenience.
+    /// </summary>
+    [Fact]
+    public void Only_listed_display_texts_leave_the_content_fingerprint()
+    {
+        var marked = typeof(GameContent).Assembly.GetTypes()
+            .SelectMany(t => t.GetProperties())
+            .Where(p => p.IsDefined(typeof(NotInFingerprintAttribute), false))
+            .Select(p => $"{p.DeclaringType!.Name}.{p.Name}").Order().ToList();
+        Assert.Equal(["TheatreDef.Where"], marked);
+    }
+
     [Fact]
     public void Clients_receive_the_match_and_their_seat()
     {

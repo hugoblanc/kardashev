@@ -69,18 +69,30 @@ public class StateHashCoverageTests
     private static readonly string[] HashedBeyondAge1 = ["EnteredTheatres", "PlanetaryDone", "Compute", "AdvancedMaterials", "OrbitalMass", "Helium3", "PetalId", "PetalTicksDone", "ArrivalTicks"];
     // Only hashed in a match that reaches the solar system, so that an age 2 match keeps its hashes (checked from lot 4 of plan-technique-age3.md).
     private static readonly string[] HashedFromAge3 = ["Flux", "PetalDone", "GreatBeamId", "GreatBeamTicksDone", "GreatBeamWaitTicks"];
+    // Only hashed in a match that has a map of age 4, so that an age 3 match keeps its hashes (lot 1 of plan-technique-age4.md).
+    private static readonly string[] HashedFromAge4 = ["ExoticMatter", "GreatBeamDone"];
+
+    /// <summary>A match whose maps reach this age; age 4 has no map yet (lot 3), so a test map of age 4 stands in for it.</summary>
+    private static Simulation MatchOfAge(int age)
+    {
+        var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = System.Math.Min(age, 3) });
+        if (age >= 4) sim.AddTheatre(new Content.TheatreDef { Key = "age4-test", Age = 4 }, new World.Map(16, 16));
+        return sim;
+    }
 
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
+    [InlineData(4)]
     public void Every_player_field_changes_the_hash(int maxAge)
     {
         var failures = new List<string>();
         foreach (var f in StateFields(typeof(PlayerState)))
         {
-            if (NotHashedPlayer.ContainsKey(Name(f)) || maxAge == 1 && HashedBeyondAge1.Contains(Name(f)) || maxAge < 3 && HashedFromAge3.Contains(Name(f))) continue;
-            var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = maxAge });
+            if (NotHashedPlayer.ContainsKey(Name(f)) || maxAge == 1 && HashedBeyondAge1.Contains(Name(f)) || maxAge < 3 && HashedFromAge3.Contains(Name(f))
+                || maxAge < 4 && HashedFromAge4.Contains(Name(f))) continue;
+            var sim = MatchOfAge(maxAge);
             Check(sim, sim.Players[1], f, failures);
         }
         Assert.True(failures.Count == 0, string.Join("\n", failures));
@@ -89,6 +101,7 @@ public class StateHashCoverageTests
     [Theory]
     [InlineData(1)]
     [InlineData(3)]
+    [InlineData(4)]
     public void Every_entity_field_changes_the_hash(int maxAge)
     {
         var failures = new List<string>();
@@ -96,7 +109,7 @@ public class StateHashCoverageTests
             foreach (var kind in CostKindsOf(f, maxAge))
             {
                 _costKind = kind ?? ResourceKind.Credits;
-                var sim = Simulation.Create(new MatchSetup { Seed = 3, MaxAge = maxAge });
+                var sim = MatchOfAge(maxAge);
                 // A second theatre: an age 1 match leaves the theatre out of the hash, to keep its age 1 value.
                 if (maxAge == 1) sim.AddTheatre(new Content.TheatreDef { Key = "test" }, new World.Map(16, 16));
                 var worker = sim.Entities.Last(e => e.Kind == EntityKind.Unit);
@@ -110,13 +123,15 @@ public class StateHashCoverageTests
 
     /// <summary>
     /// Every stock of a price field is checked in turn, since a stock left out of the hash would desync as surely as a
-    /// missing field; a field of another type is checked once. The Flux paid for research is only hashed from age 3.
+    /// missing field; a field of another type is checked once. The Flux paid for research is only hashed from age 3, and
+    /// the Exotic matter of any price from age 4.
     /// </summary>
     private static IEnumerable<ResourceKind?> CostKindsOf(FieldInfo f, int maxAge)
     {
         bool cost = f.FieldType == typeof(Content.Cost) || f.FieldType.IsGenericType && f.FieldType.GetGenericArguments()[0] == typeof(Content.Cost);
         if (!cost) return [null];
-        return Content.Cost.Kinds.Where(k => maxAge >= 3 || k != ResourceKind.Flux || Name(f) != "ResearchPaidItems").Cast<ResourceKind?>();
+        return Content.Cost.Kinds.Where(k => (maxAge >= 3 || k != ResourceKind.Flux || Name(f) != "ResearchPaidItems")
+                                             && (maxAge >= 4 || k != ResourceKind.ExoticMatter)).Cast<ResourceKind?>();
     }
 
     [Fact]
@@ -216,6 +231,7 @@ public class StateHashCoverageTests
         ResourceKind.OrbitalMass => c with { OrbitalMass = c.OrbitalMass + 1 },
         ResourceKind.Helium3 => c with { Helium3 = c.Helium3 + 1 },
         ResourceKind.Flux => c with { Flux = c.Flux + 1 },
+        ResourceKind.ExoticMatter => c with { ExoticMatter = c.ExoticMatter + 1 },
         _ => throw Content.Cost.UnknownKind(kind),
     };
 

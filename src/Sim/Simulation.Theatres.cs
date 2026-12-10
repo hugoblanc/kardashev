@@ -179,25 +179,32 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// Each production for another map: the map it lands on, how, and what the blocker says when that map's state forbids
-    /// it (a return to a map the player already holds; a supply to a map it does not hold).
+    /// Each production for another map: the map it lands on, how, what the blocker says when that map's state forbids
+    /// it (a return to a map the player already holds; a supply to a map it does not hold), and where it arrives, for its
+    /// tooltip (French). A new return or supply is one more row here, nothing else in the rules.
     /// </summary>
-    private static readonly (Delivery Kind, string Theatre, Arrival Form, string Refusal)[] Deliveries =
+    private readonly record struct DeliveryRoute(Delivery Kind, string Theatre, Arrival Form, string Refusal, string Arrives);
+
+    private static readonly DeliveryRoute[] Deliveries =
     [
-        (Delivery.StationModule, GameContent.OrbitTheatre, Arrival.Anchor, "Vous tenez déjà l'orbite"),
-        (Delivery.ReturnCapsule, GameContent.GroundTheatre, Arrival.GroundSite, "Vous tenez déjà la Terre"),
-        (Delivery.SwarmSeed, GameContent.SolarTheatre, Arrival.Settlement, "Vous tenez déjà le système solaire"),
-        (Delivery.ReturnShuttle, GameContent.OrbitTheatre, Arrival.Anchor, "Vous tenez déjà l'orbite"),
-        (Delivery.OrbitSupply, GameContent.OrbitTheatre, Arrival.Supply, "Aucun Dock orbital à ravitailler"),
-        (Delivery.SolarSupply, GameContent.SolarTheatre, Arrival.Supply, "Aucune Forge stellaire à ravitailler"),
+        new(Delivery.StationModule, GameContent.OrbitTheatre, Arrival.Anchor, "Vous tenez déjà l'orbite", "Arrive dans votre zone de départ de l'orbite."),
+        new(Delivery.ReturnCapsule, GameContent.GroundTheatre, Arrival.GroundSite, "Vous tenez déjà la Terre", "Atterrit près de votre coin de départ sur Terre, ou au plus près s'il est occupé."),
+        new(Delivery.SwarmSeed, GameContent.SolarTheatre, Arrival.Settlement, "Vous tenez déjà le système solaire",
+            "Arrive dans votre secteur du système solaire : une Forge stellaire, deux Essaims de construction et un stock."),
+        new(Delivery.ReturnShuttle, GameContent.OrbitTheatre, Arrival.Anchor, "Vous tenez déjà l'orbite", "Arrive dans votre zone de départ de l'orbite."),
+        new(Delivery.OrbitSupply, GameContent.OrbitTheatre, Arrival.Supply, "Aucun Dock orbital à ravitailler", "Arrive à votre premier Dock orbital."),
+        new(Delivery.SolarSupply, GameContent.SolarTheatre, Arrival.Supply, "Aucune Forge stellaire à ravitailler", "Arrive à votre première Forge stellaire."),
     ];
 
-    private static (Delivery Kind, string Theatre, Arrival Form, string Refusal) DeliveryOf(UnitDef unit)
+    private static DeliveryRoute DeliveryOf(UnitDef unit)
     {
         foreach (var d in Deliveries)
             if (d.Kind == unit.Delivers) return d;
         throw new System.InvalidOperationException($"No arrival for the return {unit.Key} ({unit.Delivers}).");
     }
+
+    /// <summary>Where a return or a supply arrives, for its tooltip (French); "" for an ordinary unit.</summary>
+    public static string ArrivalText(UnitDef unit) => unit.Delivers == Delivery.None ? "" : DeliveryOf(unit).Arrives;
 
     /// <summary>
     /// The age a return needs: the one that opens the later of its two maps (the Capsule from the orbit to the Earth
@@ -207,7 +214,12 @@ public sealed partial class Simulation
         System.Math.Max(Content.Theatres[unit.Theatre].Age, Content.Theatres[DeliveryOf(unit).Theatre].Age);
 
     /// <summary>The gate that gives this age, for a blocker (French).</summary>
-    public static string AgeRequirement(int age) => age <= 2 ? "Projet planétaire achevé requis" : "Premier Pétale achevé requis";
+    public static string AgeRequirement(int age) => age switch
+    {
+        <= 2 => "Projet planétaire achevé requis",
+        3 => "Premier Pétale achevé requis",
+        _ => "Grand Faisceau achevé requis",
+    };
 
     /// <summary>Why this return cannot be produced now, or null when it can (null too for an ordinary unit).</summary>
     public string? DeliveryBlocker(int player, UnitDef unit)
@@ -227,8 +239,8 @@ public sealed partial class Simulation
         return null;
     }
 
-    /// <summary>Whether this production lands on another map the player already holds (a supply launch, lot E2).</summary>
-    public static bool IsSupply(UnitDef unit) => unit.Delivers is Delivery.OrbitSupply or Delivery.SolarSupply;
+    /// <summary>Whether this production lands on another map the player already holds (a supply launch, lot E2): read from <see cref="Deliveries"/>.</summary>
+    public static bool IsSupply(UnitDef unit) => unit.Delivers != Delivery.None && DeliveryOf(unit).Form == Arrival.Supply;
 
     /// <summary>
     /// The anchor a supply lands beside when it has no room for its unit yet (the population of that map is full), or null

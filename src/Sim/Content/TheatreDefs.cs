@@ -2,7 +2,7 @@ namespace Kardashev.Sim.Content;
 
 /// <summary>
 /// A playable map of a match (docs/design/plan-technique-age2.md, section 3.1): the Earth at age 1, the
-/// orbit at age 2, the solar system at age 3. Every theatre of a match lives in the same simulation, at the same tick. A match holds every
+/// orbit at age 2, the solar system at age 3 (the galaxy of age 4 comes with lot 3 of plan-technique-age4.md). Every theatre of a match lives in the same simulation, at the same tick. A match holds every
 /// theatre whose <see cref="Age"/> is at most its <see cref="MatchSetup.MaxAge"/> (Simulation.Create).
 /// </summary>
 public sealed class TheatreDef
@@ -10,6 +10,9 @@ public sealed class TheatreDef
     public string Key { get; init; } = "";
     /// <summary>Shown to the player (French).</summary>
     public string Name { get; init; } = "";
+    /// <summary>"Where" in a sentence shown to the player (French): "sur Terre", "en orbite", "dans le système".</summary>
+    [NotInFingerprint]
+    public string Where { get; init; } = "";
     /// <summary>The age that opens this theatre.</summary>
     public int Age { get; init; } = 1;
     /// <summary>
@@ -68,6 +71,8 @@ public sealed partial class GameContent
     public const string GroundTheatre = "ground";
     public const string OrbitTheatre = "orbit";
     public const string SolarTheatre = "solar";
+    /// <summary>Key of the galaxy of age 4 (plan-technique-age4.md), reserved: its map comes with lot 3, no match has it yet.</summary>
+    public const string GalaxyTheatre = "galaxy";
 
     /// <summary>Theatres in index order. Index 0 is always the Earth, whose size comes from <see cref="MatchSetup.MapSize"/>.</summary>
     public Registry<TheatreDef> Theatres { get; } = DefaultTheatres();
@@ -75,14 +80,14 @@ public sealed partial class GameContent
     private static Registry<TheatreDef> DefaultTheatres()
     {
         var r = new Registry<TheatreDef>();
-        AddTheatre(r, new TheatreDef { Key = GroundTheatre, Name = "Terre", Age = 1, AnchorBuilding = "hq" });
+        AddTheatre(r, new TheatreDef { Key = GroundTheatre, Name = "Terre", Where = "sur Terre", Age = 1, AnchorBuilding = "hq" });
         // A sweep over 44 000 start and goal pairs expanded at most 10 742 nodes on the 220 x 200 orbit of lot 3 (a corner to
         // behind the Moon), above the Earth's 8 000: a search that gives up halfway would leave a fleet stuck on the near side.
         // The budget is twice that, grown with the map's area past 240 x 240 (Theatre.SearchBudget); a goal inside the globe
         // (radius 20) is moved to its edge first (OrbitTheatreTests).
         AddTheatre(r, new TheatreDef
         {
-            Key = OrbitTheatre, Name = "Orbite terrestre", Age = 2, AnchorBuilding = OrbitalDockKey,
+            Key = OrbitTheatre, Name = "Orbite terrestre", Where = "en orbite", Age = 2, AnchorBuilding = OrbitalDockKey,
             Generator = TheatreGenerator.Orbit,
             // Two Cargos (design-age2-planetaire.md, section 0), the 200 Orbital mass of the design, and enough
             // Advanced materials for a first Cargo, since everything in orbit is also paid in them.
@@ -97,7 +102,7 @@ public sealed partial class GameContent
         // 13 100 nodes, corner to corner around the Sun (SolarMapTests); the orbit's 22 000 keeps a third in hand, and grows with the map.
         AddTheatre(r, new TheatreDef
         {
-            Key = SolarTheatre, Name = "Système solaire", Age = 3, AnchorBuilding = StellarForgeKey,
+            Key = SolarTheatre, Name = "Système solaire", Where = "dans le système", Age = 3, AnchorBuilding = StellarForgeKey,
             Generator = TheatreGenerator.Solar,
             // Two Essaims and the stocks of design-age3-stellaire.md, sections 2.1 (opening) and 2.2 (Swarm seed).
             ArrivalUnit = ConstructionSwarmKey, ArrivalUnitCount = 2, ArrivalStock = new(0, 0, 0, AdvancedMaterials: 200, Flux: 300),

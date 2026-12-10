@@ -232,4 +232,44 @@ public class GreatBeamTests
         Assert.Equal(VictoryKind.GreatBeam, first.Item3);
         Assert.Equal(first, Play());
     }
+    /// <summary>Lot 1 of plan-technique-age4.md: set to age 4 but without the galaxy's map (lot 3), the Grand Faisceau wins as at age 3.</summary>
+    [Fact]
+    public void Without_a_galaxy_the_great_beam_wins_even_at_max_age_4()
+    {
+        var sim = Simulation.Create(new MatchSetup { Seed = 7, MaxAge = 4, Scenario = ScenarioCatalog.SolarSystem.Key });
+        sim.Run(sim.Content.GreatBeamGraceTicks);
+        RaiseBeam(sim, 1);
+        sim.Run(Minutes(5) + Seconds(3));
+        Assert.True(sim.IsOver);
+        Assert.Equal(VictoryKind.GreatBeam, sim.Victory);
+        Assert.False(sim.Players[1].GreatBeamDone);
+        Assert.Equal(3, sim.Players[1].Age);
+    }
+
+    /// <summary>
+    /// Lot 1 of plan-technique-age4.md: in a match with the galaxy, the complete Grand Faisceau opens it instead of winning,
+    /// gives age 4 and never counts down again. A stand-in map plays the galaxy until lot 3; its anchor already stands, since
+    /// opening it for real needs the start zones of its generator (lot 4).
+    /// </summary>
+    [Fact]
+    public void With_a_galaxy_the_great_beam_opens_it_once_instead_of_winning()
+    {
+        var sim = SettledStart();
+        var galaxy = sim.AddTheatre(new TheatreDef { Key = GameContent.GalaxyTheatre, Age = 4, AnchorBuilding = GameContent.StellarForgeKey }, new Map(32, 32));
+        var p = sim.Players[1];
+        sim.SpawnBuilding(sim.Content.Buildings.IndexOf(GameContent.StellarForgeKey), 1, 10, 10, complete: true, galaxy.Index);
+        p.EnteredTheatres |= 1 << galaxy.Index;
+        RaiseBeam(sim, 1);
+        var events = sim.RunCollect(Minutes(5) + Seconds(3));
+        Assert.False(sim.IsOver);
+        Assert.Single(events, e => e.Type == SimEventType.GreatBeamCompleted && e.B == 1);
+        Assert.True(p.GreatBeamDone);
+        Assert.False(p.GreatBeamActive);
+        Assert.Equal(4, p.Age);
+
+        events = sim.RunCollect(Minutes(6));
+        Assert.DoesNotContain(events, e => e.Type is SimEventType.GreatBeamCountdownStarted or SimEventType.GreatBeamCompleted);
+        Assert.False(sim.IsOver);
+        Assert.Equal(GameContent.GreatBeamKey, sim.BuildingDef(sim.FindGreatBeam(1)!).Key);
+    }
 }

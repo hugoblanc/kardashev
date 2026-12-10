@@ -20,7 +20,8 @@ public enum GreatBeamPath : byte { Arche, Conquest }
 /// system for <see cref="GameContent.GreatBeamGraceTicks"/>, or once it has waited <see cref="GameContent.GreatBeamRivalWaitTicks"/>
 /// in all, whichever comes first.
 /// The wait is counted from completion, even while the countdown would be suspended (a map lost), and never goes back to zero.
-/// Nothing here runs in a match without the solar system, so ages 1 and 2 are unchanged.
+/// Nothing here runs in a match without the solar system, so ages 1 and 2 are unchanged. In a match that has the
+/// galaxy, the Grand Faisceau opens it instead of winning (<see cref="CompleteGreatBeam"/>).
 /// </summary>
 public sealed partial class Simulation
 {
@@ -153,7 +154,8 @@ public sealed partial class Simulation
         if (IsOver || TheatreIndex(GameContent.SolarTheatre) < 0) return;
         foreach (var p in _players)
         {
-            if (p.Defeated) continue;
+            // A Grand Faisceau that opened the galaxy is done: its countdown never starts again, whatever becomes of it.
+            if (p.Defeated || p.GreatBeamDone) continue;
             if (!p.GreatBeamActive) { StartGreatBeamCountdown(p); continue; }
             var beam = Get(p.GreatBeamId);
             if (beam == null) { CancelGreatBeam(p); continue; }
@@ -162,7 +164,7 @@ public sealed partial class Simulation
             p.GreatBeamTicksDone++;
             if (p.GreatBeamTicksDone < Content.GreatBeamCountdownTicks) continue;
             CompleteGreatBeam(p, beam);
-            return;
+            if (IsOver) return;
         }
     }
 
@@ -184,10 +186,23 @@ public sealed partial class Simulation
         p.GreatBeamTicksDone = 0;
     }
 
-    /// <summary>The probe leaves for another star: the match is won (age 4, the galaxy, would open here once it exists).</summary>
+    /// <summary>
+    /// The probe leaves for another star. In a match that has the galaxy (<see cref="MatchSetup.MaxAge"/> 4, once its map
+    /// exists: lot 3 of plan-technique-age4.md), it opens that map to the player and stays done, like the First Petal
+    /// opens the system; lot 4 adds what comes with it. Otherwise it wins the match, as it always has.
+    /// </summary>
     private void CompleteGreatBeam(PlayerState p, Entity beam)
     {
         Emit(SimEventType.GreatBeamCompleted, beam, p.Index);
+        int galaxy = TheatreIndex(GameContent.GalaxyTheatre);
+        if (galaxy >= 0)
+        {
+            p.GreatBeamDone = true;
+            p.GreatBeamId = 0;
+            p.GreatBeamTicksDone = 0;
+            if (!p.InTheatre(galaxy)) OpenTheatre(p, GameContent.GalaxyTheatre, _events);
+            return;
+        }
         IsOver = true;
         WinningTeam = p.Team;
         Victory = VictoryKind.GreatBeam;

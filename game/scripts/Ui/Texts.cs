@@ -122,12 +122,13 @@ public static class Texts
         _ => map.Name,
     };
 
-    /// <summary>A map in a sentence: "la Terre", "l'orbite", "le système solaire".</summary>
+    /// <summary>A map in a sentence: "la Terre", "l'orbite", "le système solaire", "le bras galactique".</summary>
     public static string MapWithArticle(TheatreDef map) => map.Key switch
     {
         GameContent.GroundTheatre => "la Terre",
         GameContent.OrbitTheatre => "l'orbite",
         GameContent.SolarTheatre => "le système solaire",
+        GameContent.GalaxyTheatre => "le bras galactique",
         _ => map.Name,
     };
 

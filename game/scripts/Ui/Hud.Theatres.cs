@@ -118,7 +118,9 @@ public sealed partial class Hud
                     GameContent.OrbitTheatre => "Orbite ouverte : votre Dock orbital et deux Cargos vous attendent",
                     GameContent.SolarTheatre when again => "Retour dans le système solaire : votre nouvelle Forge stellaire est en service",
                     GameContent.SolarTheatre => "Système solaire ouvert : votre Forge stellaire et deux Essaims de construction vous attendent",
-                    _ => "Retour sur Terre : vos ouvriers bâtissent un Centre de gouvernement",
+                    GameContent.GroundTheatre => "Retour sur Terre : vos ouvriers bâtissent un Centre de gouvernement",
+                    // A map without its own words yet (the galaxy, until lot 4 of plan-technique-age4.md).
+                    _ => $"Carte « {map} » ouverte",
                 };
                 _everEntered[theatre] = true;
                 // At tick 0 the maps a start ("orbite", "systeme") opens are the starting position, not news.
@@ -167,21 +169,19 @@ public sealed partial class Hud
     private void PopulationCapped(Entity? building)
     {
         if (building == null || building.Theatre == Simulation.Ground) { ShowMessage("Population maximale : construisez des logements", 6); return; }
-        string housing = _sim.Theatres[building.Theatre].Def.Key == GameContent.SolarTheatre ? "un Anneau d'habitat" : "un Habitat orbital";
+        string housing = _sim.Theatres[building.Theatre].Def.Key switch
+        {
+            GameContent.SolarTheatre => "un Anneau d'habitat",
+            GameContent.OrbitTheatre => "un Habitat orbital",
+            _ => "des logements",
+        };
         ShowMessage(OnMap(building.Theatre, $"population maximale, bâtissez {housing}"), 6);
     }
 
     /// <summary>Hover text of a return to another map: what it brings, where, and why it is refused now.</summary>
     private string DeliveryTooltip(UnitDef u, int slot)
     {
-        string arrival = u.Delivers switch
-        {
-            Delivery.StationModule or Delivery.ReturnShuttle => "Arrive dans votre zone de départ de l'orbite.",
-            Delivery.SwarmSeed => "Arrive dans votre secteur du système solaire : une Forge stellaire, deux Essaims de construction et un stock.",
-            Delivery.OrbitSupply => "Arrive à votre premier Dock orbital.",
-            Delivery.SolarSupply => "Arrive à votre première Forge stellaire.",
-            _ => "Atterrit près de votre coin de départ sur Terre, ou au plus près s'il est occupé.",
-        };
+        string arrival = Simulation.ArrivalText(u);
         var sb = new System.Text.StringBuilder();
         sb.Append(u.Name).Append("   (touche ").Append(CommandGrid.Label(slot)).Append(")\n");
         if (Texts.BlurbOf(_sim.Content, u.Key) is { } blurb) sb.Append(blurb).Append('\n');

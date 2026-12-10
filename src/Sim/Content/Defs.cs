@@ -5,9 +5,10 @@ namespace Kardashev.Sim.Content;
 
 /// <summary>
 /// Stocks of a player. The first three are age 1; the next four come with age 2 (design-age2-planetaire.md, section 1),
-/// the Flux with age 3 (design-age3-stellaire.md, section 3); each age is appended so that the earlier values never move.
+/// the Flux with age 3 (design-age3-stellaire.md, section 3), the Exotic matter with age 4 (design-age4-galactique.md,
+/// section 3); each age is appended so that the earlier values never move.
 /// </summary>
-public enum ResourceKind : byte { Food = 0, Materials = 1, Credits = 2, Compute = 3, AdvancedMaterials = 4, OrbitalMass = 5, Helium3 = 6, Flux = 7 }
+public enum ResourceKind : byte { Food = 0, Materials = 1, Credits = 2, Compute = 3, AdvancedMaterials = 4, OrbitalMass = 5, Helium3 = 6, Flux = 7, ExoticMatter = 8 }
 
 /// <summary>
 /// Ship (the Frégate), Fighter and Torpedo: warships of the orbit (age 2), one class each for the triangle, outside the
@@ -19,15 +20,17 @@ public enum ArmorClass : byte { Civilian, Infantry, Vehicle, Air, Siege, Buildin
 /// <summary>
 /// An amount of every stock: a price, or a flow per minute (<see cref="BuildingDef.ConsumesPerMinute"/>).
 /// Energy is not a stock: it is a capacity in MW (see PlayerState). The stocks of later ages default to zero, so an
-/// age 1 price reads as before.
+/// age 1 price reads as before. The Exotic matter stays out of the content fingerprint while it is zero, so that content
+/// which never costs it keeps the fingerprint it had before age 4 (saves and replays stay readable).
 /// </summary>
 public readonly record struct Cost(int Food, int Materials, int Credits,
-    int Compute = 0, int AdvancedMaterials = 0, int OrbitalMass = 0, int Helium3 = 0, int Flux = 0)
+    int Compute = 0, int AdvancedMaterials = 0, int OrbitalMass = 0, int Helium3 = 0, int Flux = 0,
+    [property: FingerprintSkipsDefault] int ExoticMatter = 0)
 {
     public static readonly Cost None = new(0, 0, 0);
     /// <summary>Every stock, in display order.</summary>
     public static readonly System.Collections.Generic.IReadOnlyList<ResourceKind> Kinds =
-        [ResourceKind.Food, ResourceKind.Materials, ResourceKind.Credits, ResourceKind.Compute, ResourceKind.AdvancedMaterials, ResourceKind.OrbitalMass, ResourceKind.Helium3, ResourceKind.Flux];
+        [ResourceKind.Food, ResourceKind.Materials, ResourceKind.Credits, ResourceKind.Compute, ResourceKind.AdvancedMaterials, ResourceKind.OrbitalMass, ResourceKind.Helium3, ResourceKind.Flux, ResourceKind.ExoticMatter];
 
     /// <summary>A stock missing from a switch throws instead of reading another one (plan-technique-age3.md, B1).</summary>
     public int this[ResourceKind kind] => kind switch
@@ -40,6 +43,7 @@ public readonly record struct Cost(int Food, int Materials, int Credits,
         ResourceKind.OrbitalMass => OrbitalMass,
         ResourceKind.Helium3 => Helium3,
         ResourceKind.Flux => Flux,
+        ResourceKind.ExoticMatter => ExoticMatter,
         _ => throw UnknownKind(kind),
     };
 
@@ -54,12 +58,14 @@ public readonly record struct Cost(int Food, int Materials, int Credits,
         ResourceKind.OrbitalMass => new(0, 0, 0, OrbitalMass: amount),
         ResourceKind.Helium3 => new(0, 0, 0, Helium3: amount),
         ResourceKind.Flux => new(0, 0, 0, Flux: amount),
+        ResourceKind.ExoticMatter => new(0, 0, 0, ExoticMatter: amount),
         _ => throw UnknownKind(kind),
     };
 
     /// <summary>Each amount times <paramref name="percent"/> / 100, rounded down like every other scaled cost.</summary>
     public Cost Percent(int percent) => new(Food * percent / 100, Materials * percent / 100, Credits * percent / 100,
-        Compute * percent / 100, AdvancedMaterials * percent / 100, OrbitalMass * percent / 100, Helium3 * percent / 100, Flux * percent / 100);
+        Compute * percent / 100, AdvancedMaterials * percent / 100, OrbitalMass * percent / 100, Helium3 * percent / 100, Flux * percent / 100,
+        ExoticMatter * percent / 100);
 
     public static System.ArgumentOutOfRangeException UnknownKind(ResourceKind kind) =>
         new(nameof(kind), kind, "Unknown stock: add it to every switch on ResourceKind.");

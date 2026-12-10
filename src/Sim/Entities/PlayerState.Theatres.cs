@@ -58,9 +58,10 @@ public sealed partial class PlayerState
 
     /// <summary>
     /// The highest age the player reached, for good: each gate passed opens the next one (2 with the Planetary
-    /// project, 3 with the First Petal). It unlocks that age's buildings and the maps whose age it reaches.
+    /// project, 3 with the First Petal, 4 with the Grand Faisceau in a match that has the galaxy). It unlocks that age's
+    /// buildings and the maps whose age it reaches.
     /// </summary>
-    public int Age => PetalDone ? 3 : PlanetaryDone ? 2 : 1;
+    public int Age => GreatBeamDone ? 4 : PetalDone ? 3 : PlanetaryDone ? 2 : 1;
 
     public bool InTheatre(int theatre) => (EnteredTheatres & (1 << theatre)) != 0;
 

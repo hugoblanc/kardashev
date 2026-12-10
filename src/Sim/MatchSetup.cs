@@ -28,10 +28,12 @@ public sealed record MatchSetup
     /// <summary>Age of the first map (contemporary Earth).</summary>
     public const int FirstAge = 1;
     /// <summary>
-    /// Highest <see cref="MaxAge"/> the game can play today; raised when the next age's map exists. The menu may offer
-    /// less while an age is unfinished (the client's ClientMaxAge); the headless runs and the tests use them all.
+    /// Highest <see cref="MaxAge"/> a match accepts. 4 since lot 1 of plan-technique-age4.md, so that the lots of age 4
+    /// create real matches of age 4; until the galaxy's map exists (lot 3), such a match holds the maps of the content
+    /// up to age 3 and plays exactly as an age 3 one. The menu offers less while an age is unfinished (the client's
+    /// ClientMaxAge, 3 until lot 10); the headless runs and the tests use them all.
     /// </summary>
-    public const int MaxSupportedAge = 3;
+    public const int MaxSupportedAge = 4;
 
     public ulong Seed { get; init; } = 1;
     public int MapSize { get; init; } = MapSizes.Small;
@@ -42,7 +44,8 @@ public sealed record MatchSetup
     /// <summary>
     /// Last age the match can reach. While it is 1, completing the Planetary project wins the match;
     /// above, it opens the orbit instead (plan-technique-age2.md, section 3.8). Likewise the First Petal wins at 2
-    /// and opens the solar system at 3 (plan-technique-age3.md, section 3.2).
+    /// and opens the solar system at 3 (plan-technique-age3.md, section 3.2), and the Grand Faisceau wins at 3 and will
+    /// open the galaxy at 4 (plan-technique-age4.md, lot 4).
     /// </summary>
     public int MaxAge { get; init; } = FirstAge;
     /// <summary>One entry per player, in player index order. Players sharing a team number are allies.</summary>

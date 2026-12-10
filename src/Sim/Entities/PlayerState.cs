@@ -19,6 +19,8 @@ public sealed partial class PlayerState
     public Fix Helium3 { get; internal set; }
     /// <summary>Age 3 stock (design-age3-stellaire.md, section 3): the sunlight caught by the swarm, zero until the solar system opens.</summary>
     public Fix Flux { get; internal set; }
+    /// <summary>Age 4 stock (design-age4-galactique.md, section 3): rare and disputed, zero until the galaxy opens.</summary>
+    public Fix ExoticMatter { get; internal set; }
 
     /// <summary>0 to 100, national social cohesion (ethics axis, see design docs).</summary>
     public Fix Cohesion { get; internal set; } = Fix.FromInt(60);
@@ -47,6 +49,7 @@ public sealed partial class PlayerState
         ResourceKind.OrbitalMass => OrbitalMass,
         ResourceKind.Helium3 => Helium3,
         ResourceKind.Flux => Flux,
+        ResourceKind.ExoticMatter => ExoticMatter,
         _ => throw Cost.UnknownKind(kind),
     };
 
@@ -62,6 +65,7 @@ public sealed partial class PlayerState
             case ResourceKind.OrbitalMass: OrbitalMass += amount; break;
             case ResourceKind.Helium3: Helium3 += amount; break;
             case ResourceKind.Flux: Flux += amount; break;
+            case ResourceKind.ExoticMatter: ExoticMatter += amount; break;
             default: throw Cost.UnknownKind(kind);
         }
     }

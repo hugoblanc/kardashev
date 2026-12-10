@@ -18,14 +18,14 @@ public sealed partial class Hud
     /// <summary>The red of the Sun's disc: the Flux is now pale sunlight (lot 6a) and the two may sit side by side.</summary>
     private static readonly Color SunColor = new(1f, 0.42f, 0.30f);
 
-    private static readonly ResourceKind[] LaterKinds = [ResourceKind.Compute, ResourceKind.AdvancedMaterials, ResourceKind.OrbitalMass, ResourceKind.Helium3, ResourceKind.Flux];
+    private static readonly ResourceKind[] LaterKinds = [ResourceKind.Compute, ResourceKind.AdvancedMaterials, ResourceKind.OrbitalMass, ResourceKind.Helium3, ResourceKind.Flux, ResourceKind.ExoticMatter];
 
     private readonly Dictionary<ResourceKind, (Label Value, Control Box)> _laterStocks = new();
     private Label _sun = null!;
     private Control _sunBox = null!;
     private GridContainer _stockGrid = null!;
-    /// <summary>The layout applied last (map shown, stocks of age 2, of age 3), so the grid is reordered only on a change.</summary>
-    private (string Map, bool Age2, bool Age3)? _stockLayout;
+    /// <summary>The layout applied last (map shown, age of the stocks in play), so the grid is reordered only on a change.</summary>
+    private (string Map, int Age)? _stockLayout;
     /// <summary>Stocks in play but not spent on the map shown, behind the "Autres stocks" box, in the order of <see cref="Cost.Kinds"/>.</summary>
     private readonly List<ResourceKind> _otherStocks = new();
     private Label _othersName = null!, _othersValue = null!;
@@ -36,17 +36,31 @@ public sealed partial class Hud
 
     /// <summary>
     /// The stocks spent on a map at an age, in their order in the top bar. The Earth: what its buildings and its army
-    /// cost, plus the Advanced materials of its age 2 buildings. The orbit and the system: what their ships and buildings
-    /// cost. The Earth makes the Compute and the Orbital mass mostly for the orbit: they stay behind "Autres stocks"
-    /// there, even if a few upgrades and the Station module spend them (in red when they block one).
+    /// cost, plus the Advanced materials of its age 2 buildings. The orbit, the system and the galaxy: what their ships
+    /// and buildings cost (the galaxy's Flux and Exotic matter, design-age4-galactique.md, section 3.3). The Earth makes
+    /// the Compute and the Orbital mass mostly for the orbit: they stay behind "Autres stocks" there, even if a few
+    /// upgrades and the Station module spend them (in red when they block one).
     /// </summary>
-    public static ResourceKind[] MapStocks(string map, bool age2) => map switch
+    public static ResourceKind[] MapStocks(string map, int age) => map switch
     {
         GameContent.OrbitTheatre => [ResourceKind.AdvancedMaterials, ResourceKind.OrbitalMass, ResourceKind.Helium3, ResourceKind.Compute],
         GameContent.SolarTheatre => [ResourceKind.Flux, ResourceKind.AdvancedMaterials, ResourceKind.Helium3, ResourceKind.Compute],
-        _ when age2 => [ResourceKind.Food, ResourceKind.Materials, ResourceKind.Credits, ResourceKind.AdvancedMaterials],
+        GameContent.GalaxyTheatre => [ResourceKind.Flux, ResourceKind.ExoticMatter],
+        _ when age >= 2 => [ResourceKind.Food, ResourceKind.Materials, ResourceKind.Credits, ResourceKind.AdvancedMaterials],
         _ => [ResourceKind.Food, ResourceKind.Materials, ResourceKind.Credits],
     };
+
+    /// <summary>
+    /// The age of the stocks in play: the player's, or more on a map of a later age shown or held (a sandbox, a start that
+    /// opens a map): never less than the map shown, so that its own stocks are always there.
+    /// </summary>
+    private int StockAge(PlayerState me, int shown)
+    {
+        int age = System.Math.Max(me.Age, _sim.Theatres[shown].Def.Age);
+        foreach (var t in _sim.Theatres)
+            if (me.InTheatre(t.Index)) age = System.Math.Max(age, t.Def.Age);
+        return age;
+    }
 
     private void BuildLaterStocks(GridContainer grid)
     {
@@ -109,6 +123,7 @@ public sealed partial class Hud
                 + (solar ? "\nDans le système solaire, les Essaims de construction l'écopent autour des géantes gazeuses." : ""),
             ResourceKind.Flux => $"Flux : la lumière du Soleil captée dans le système solaire, {Flux(GameContent.SwarmSegmentKey)} par minute par Segment d'essaim, {Flux(GameContent.StellarForgeKey)} par la Forge stellaire."
                 + "\nRien hors du système n'en produit. Il paie presque tout dans le système, et la Navette de retour.",
+            ResourceKind.ExoticMatter => "Matière exotique : la ressource rare du bras galactique (âge 4), disputée autour des étoiles mortes, du trou noir et des ruines.",
             _ => throw Cost.UnknownKind(kind),
         };
     }
@@ -156,11 +171,8 @@ public sealed partial class Hud
     private void UpdateLaterStocks(PlayerState me)
     {
         string map = _sim.Theatres[_input.Theatre].Def.Key;
-        // The stocks of a map are in play once the player holds it, whatever its age (a sandbox, a lost Earth).
-        bool Holds(string key) => _sim.TheatreIndex(key) is var t && t >= 0 && me.InTheatre(t);
-        bool age3 = map == GameContent.SolarTheatre || me.Age >= 3 || Holds(GameContent.SolarTheatre);
-        bool age2 = age3 || me.Age >= 2 || Holds(GameContent.OrbitTheatre);
-        if (_stockLayout != (map, age2, age3)) ArrangeStocks(map, age2, age3);
+        int age = StockAge(me, _input.Theatre);
+        if (_stockLayout != (map, age)) ArrangeStocks(map, age);
         _blocking = _shortages.Blocking(_guideStep, _input.Mode == Kardashev.Client.Game.InputMode.Build ? _input.BuildDef : -1);
         // A slow blink: a stock in shortage catches the eye without flickering.
         float pulse = 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.GetTicksMsec() / 1000f * 2.5f));
@@ -172,7 +184,7 @@ public sealed partial class Hud
             Shortage(value, _blocking.ContainsKey(k), UiTheme.Text, pulse);
         }
         UpdateOtherStocks(me, pulse);
-        if (age3)
+        if (age >= 3)
         {
             string share = $"{OwnSegments() * SystemsInfo.SunPercentPerSegment} %";
             if (_sun.Text != share)
@@ -223,15 +235,10 @@ public sealed partial class Hud
         return string.Join("\n", lines);
     }
 
-    /// <summary>Where a stock is spent ("sur Terre", "en orbite", "dans le système"), among the maps of the match.</summary>
+    /// <summary>Where a stock is spent (<see cref="TheatreDef.Where"/>: "sur Terre", "en orbite"...), among the maps of the match.</summary>
     private IEnumerable<string> SpentOn(ResourceKind k) =>
-        _sim.Theatres.Where(t => MapStocks(t.Def.Key, age2: true).Contains(k) || t.Def.Key == GameContent.GroundTheatre && SpentOnEarthToo(k))
-            .Select(t => t.Def.Key switch
-            {
-                GameContent.OrbitTheatre => "en orbite",
-                GameContent.SolarTheatre => "dans le système",
-                _ => "sur Terre",
-            });
+        _sim.Theatres.Where(t => MapStocks(t.Def.Key, Kardashev.Sim.MatchSetup.MaxSupportedAge).Contains(k) || t.Def.Key == GameContent.GroundTheatre && SpentOnEarthToo(k))
+            .Select(t => t.Def.Where).Where(w => w.Length > 0);
 
     /// <summary>Made on the Earth for the orbit, but also spent there: upgrades of the age 2 buildings, the Station module.</summary>
     private static bool SpentOnEarthToo(ResourceKind k) => k is ResourceKind.Compute or ResourceKind.OrbitalMass;
@@ -239,19 +246,19 @@ public sealed partial class Hud
     /// <summary>
     /// Puts the boxes in the order of the map shown, four to a row: its stocks first (<see cref="MapStocks"/>), then the
     /// population, the energy, the cohesion and the climate gauge (closing its row: it is the widest), then the index,
-    /// the Sun's share in age 3 and the other stocks. In age 1, the Earth's eight boxes on two rows, as before. The
-    /// population is the map shown's (section 3.6 of plan-technique-age2.md); in the system, the energy box shows the
-    /// Earth's grid (<see cref="EnergyShown"/>).
+    /// the Sun's share from age 3 and the other stocks in play at this age (<see cref="StockStyle.AgeOf"/>). In age 1, the
+    /// Earth's eight boxes on two rows, as before. The population is the map shown's (section 3.6 of
+    /// plan-technique-age2.md); in the system, the energy box shows the Earth's grid (<see cref="EnergyShown"/>).
     /// </summary>
-    private void ArrangeStocks(string map, bool age2, bool age3)
+    private void ArrangeStocks(string map, int age)
     {
-        _stockLayout = (map, age2, age3);
-        var stocks = MapStocks(map, age2);
+        _stockLayout = (map, age);
+        var stocks = MapStocks(map, age);
         var order = stocks.Select(k => StockBox(k).Box).ToList();
         _otherStocks.Clear();
-        _otherStocks.AddRange(Cost.Kinds.Where(k => !stocks.Contains(k) && (age2 || k <= ResourceKind.Credits) && (age3 || k != ResourceKind.Flux)));
-        if (!age2) order.AddRange([_popBox, _energyBox, _cohesionBox, _kardashevBox, _climate]);
-        else order.AddRange(age3 ? [_popBox, _energyBox, _cohesionBox, _climate, _kardashevBox, _sunBox] : [_popBox, _energyBox, _cohesionBox, _climate, _kardashevBox]);
+        _otherStocks.AddRange(Cost.Kinds.Where(k => !stocks.Contains(k) && StockStyle.AgeOf(k) <= age));
+        if (age < 2) order.AddRange([_popBox, _energyBox, _cohesionBox, _kardashevBox, _climate]);
+        else order.AddRange(age >= 3 ? [_popBox, _energyBox, _cohesionBox, _climate, _kardashevBox, _sunBox] : [_popBox, _energyBox, _cohesionBox, _climate, _kardashevBox]);
         if (_otherStocks.Count > 0) order.Add(_othersBox);
         _othersBox.TooltipText = "";
         var shown = new HashSet<Control>(order);

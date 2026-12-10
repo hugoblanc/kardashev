@@ -1,7 +1,6 @@
 using Kardashev.Bots;
 using Kardashev.Sim;
 using Kardashev.Sim.Commands;
-using Kardashev.Sim.Content;
 
 namespace Kardashev.Headless;
 
@@ -22,7 +21,6 @@ internal static class ArrivalReport
         int games = int.Parse(opts.GetValueOrDefault("games", "10")), firstSeed = int.Parse(opts.GetValueOrDefault("seed-from", "1"));
         int minutes = int.Parse(opts.GetValueOrDefault("minutes", "45"));
         var specs = opts.GetValueOrDefault("bots", "hard,hard").Split(',');
-        string[] maps = [GameContent.OrbitTheatre, GameContent.SolarTheatre];
         var rows = new List<(string Map, int First, int Second, bool FirstWon, bool Decided)>();
         var waits = new List<int>();
         var losses = new PlayerStats[] { new(), new() };
@@ -45,10 +43,11 @@ internal static class ArrivalReport
                     if (ev.Type == SimEventType.TheatreOpened && ev.C != Simulation.Ground) arrived.TryAdd((ev.C, ev.B), sim.Tick);
             }
             var line = new List<string>();
-            foreach (var key in maps)
+            foreach (var theatre in sim.Theatres)
             {
-                int t = sim.TheatreIndex(key);
-                if (t < 0) continue;
+                if (theatre.Index == Simulation.Ground) continue;
+                int t = theatre.Index;
+                string key = theatre.Def.Key;
                 var times = Enumerable.Range(0, 2).Select(p => arrived.TryGetValue((t, p), out int at) ? at : int.MaxValue).ToArray();
                 if (times.All(x => x == int.MaxValue)) { line.Add($"{key} personne"); continue; }
                 int first = times[0] <= times[1] ? 0 : 1;
@@ -62,7 +61,7 @@ internal static class ArrivalReport
             if (wait > 0) { end += $", Grand Faisceau en attente {Minute(wait)} min"; waits.Add(wait); }
             Console.WriteLine($"   graine {seed} : {string.Join(" ; ", line)} ; {end}");
         }
-        foreach (var key in maps)
+        foreach (var key in rows.Select(x => x.Map).Distinct())
         {
             var r = rows.Where(x => x.Map == key).ToList();
             if (r.Count == 0) continue;
