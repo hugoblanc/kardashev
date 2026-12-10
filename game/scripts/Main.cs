@@ -293,7 +293,8 @@ public sealed partial class Main : Node
             FoeProfile = profiles[1],
             FoeResignsAt = _args.TryGetValue("foe-resigns-at", out var r) ? double.Parse(r, System.Globalization.CultureInfo.InvariantCulture) : endcheck ? 18 * 60 : -1,
             Rich = _args.ContainsKey("rich") || _args.ContainsKey("selftest"),
-            PassiveFoe = _args.ContainsKey("selftest"),
+            // The unit check plays both armies itself: a bot on the other side would call its army home (lot B, Easy bot).
+            PassiveFoe = _args.ContainsKey("selftest") || _args.ContainsKey("unitcheck"),
             // The unit check needs a sandbox to raise its armies: the one of --theatre test.
             Theatre = _args.ContainsKey("unitcheck") ? MatchScene.TestTheatre : _args.TryGetValue("theatre", out var theatre) ? theatre : chosen.Theatre,
         });

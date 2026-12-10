@@ -26,6 +26,8 @@ public sealed partial class UnitCheck : Node
     private readonly MatchScene _match;
     private readonly string _dir;
     private readonly HashSet<string> _acted = new();
+    /// <summary>The tick of the last look at the units (<see cref="Watch"/>).</summary>
+    private int _watchedTick;
 
     public UnitCheck(MatchScene match, string dir)
     {
@@ -68,6 +70,7 @@ public sealed partial class UnitCheck : Node
         _match.Driver.Submit(Command.AttackMove(MatchScene.LocalPlayer, own, FixVec2.TileCenter(60, 48)));
         _match.Driver.Submit(Command.AttackMove(1, foe, FixVec2.TileCenter(36, 48)));
         _match.Driver.Speed = 1;
+        _watchedTick = sim.Tick;
         await SimSeconds(5);
         await Shot("unites-combat-mixte.png");
         await SimSeconds(6);
@@ -85,12 +88,16 @@ public sealed partial class UnitCheck : Node
         GetTree().Quit(missing.Count == 0 ? 0 : 1);
     }
 
-    /// <summary>Every unit that fired or healed during the last tick (both set LastAttackTick).</summary>
+    /// <summary>
+    /// Every unit that fired or healed since the last look (both set LastAttackTick): a frame may run several ticks when
+    /// the machine is busy, so the window is the ticks run since then, not the last one.
+    /// </summary>
     private void Watch()
     {
         var sim = _match.Sim;
         foreach (var e in sim.Entities)
-            if (e.Alive && e.Kind == EntityKind.Unit && sim.Tick - e.LastAttackTick <= 1) _acted.Add(sim.UnitDef(e).Key);
+            if (e.Alive && e.Kind == EntityKind.Unit && e.LastAttackTick >= _watchedTick) _acted.Add(sim.UnitDef(e).Key);
+        _watchedTick = sim.Tick;
     }
 
     /// <summary>One army in ranks, front toward the enemy: fighters ahead, artillery and medics behind.</summary>
