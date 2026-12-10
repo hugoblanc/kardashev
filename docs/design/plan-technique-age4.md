@@ -211,6 +211,8 @@ Les mesures headless se recopient dans le rapport du lot avec la commande exacte
   - `--arrivals --peaceful --bots hard,hard --scenario spatial --max-age 3 --games 12 --minutes 60` : écart d'arrivée et temps d'attente moyen ;
   - cible, mesurée seulement sur les parties où tous les joueurs sont arrivés dans le système : premier arrivé vainqueur dans 55 à 75 % des parties décidées ; la part des parties où un joueur n'est jamais arrivé est donnée à part ; parties allongées de 8 minutes au plus en moyenne ;
   - si la cible n'est pas atteinte, le rapport le dit et propose le levier suivant (des unités armées dans le rattrapage du retardataire), sans l'appliquer.
+  - Suite (décision 83, rattrapage armé) : le retardataire du système reçoit 2 vaisseaux de guerre par minute de retard (Frégate, Remorqueur, Corvette tour à tour, plafond 10 minutes) et les Anneaux d'habitat qui les logent ; les bots frappent un Grand Faisceau qui attend dès que leur flotte pèse plus que sa garde, et gardent le leur.
+    Duel pacifique Difficile, 24 graines : le premier arrivé gagne 15 parties sur 23 où les deux arrivent (65 %), contre 19 sur 23 (83 %) avant ; constantes dans `TheatreDefs.cs`.
 - Conflits : `Simulation.GreatBeam.cs` et `Hud.GreatBeam.cs` ne sont touchés par aucun autre lot avant le lot 1.
 
 ### Vague 2 : après la fusion du lot 0, le lot 1 seul
