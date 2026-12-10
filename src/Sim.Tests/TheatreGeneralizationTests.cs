@@ -39,6 +39,26 @@ public class TheatreGeneralizationTests
         Assert.Equal(Simulation.Create(new MatchSetup { Seed = 3, MaxAge = 3 }).ComputeHash(), sim.ComputeHash());
     }
 
+    /// <summary>Until the galaxy exists, a match set to age 4 plays move for move as an age 3 one: bots in the system, same hash.</summary>
+    [Fact]
+    public void A_match_set_to_age_4_plays_as_an_age_3_one_until_the_galaxy_exists()
+    {
+        ulong Play(int maxAge)
+        {
+            var sim = Simulation.Create(new MatchSetup { Seed = 5, MaxAge = maxAge, Scenario = ScenarioCatalog.SolarSystem.Key });
+            Kardashev.Bots.IBot[] bots = [Kardashev.Bots.BotFactory.CreateBot(Kardashev.Bots.BotLevel.Hard, 0, seed: 5), Kardashev.Bots.BotFactory.CreateBot(Kardashev.Bots.BotLevel.Hard, 1, seed: 5)];
+            var commands = new List<Commands.Command>();
+            for (int t = 0; t < 3 * 60 * Simulation.TicksPerSecond; t++)
+            {
+                commands.Clear();
+                foreach (var bot in bots) commands.AddRange(bot.Think(sim));
+                sim.Step(commands);
+            }
+            return sim.ComputeHash();
+        }
+        Assert.Equal(Play(3), Play(4));
+    }
+
     [Fact]
     public void Opening_the_orbit_reads_its_arrival_from_the_theatre()
     {

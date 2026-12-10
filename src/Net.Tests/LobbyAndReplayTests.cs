@@ -66,6 +66,20 @@ public class LobbyAndReplayTests
         Assert.NotEqual(ContentFingerprint.Compute(GameContent.CreateDefault()), ContentFingerprint.Compute(content));
     }
 
+    /// <summary>
+    /// What leaves the content fingerprint must never be read by the simulation: only the display texts listed here, each
+    /// checked by a reviewer. A property added to the list is a protocol decision, not a convenience.
+    /// </summary>
+    [Fact]
+    public void Only_listed_display_texts_leave_the_content_fingerprint()
+    {
+        var marked = typeof(GameContent).Assembly.GetTypes()
+            .SelectMany(t => t.GetProperties())
+            .Where(p => p.IsDefined(typeof(NotInFingerprintAttribute), false))
+            .Select(p => $"{p.DeclaringType!.Name}.{p.Name}").Order().ToList();
+        Assert.Equal(["TheatreDef.Where"], marked);
+    }
+
     [Fact]
     public void Clients_receive_the_match_and_their_seat()
     {

@@ -111,7 +111,6 @@ internal static class MatchRunner
     /// <summary>Last age of every match (--max-age), see MatchSetup.MaxAge.</summary>
     public static int MaxAge = MatchSetup.FirstAge;
 
-    /// <summary>"--max-age N": null with the reason when this build cannot play that age.</summary>
     /// <summary>
     /// A warning when --max-age goes beyond the last map of the content (age 4 before the galaxy exists, lot 1 of
     /// plan-technique-age4.md): the match is created without the missing maps and plays as the last age that has one.
@@ -123,6 +122,7 @@ internal static class MatchRunner
             : $"avertissement : --max-age {maxAge}, mais le contenu n'a aucune carte au-delà de l'âge {last} : la partie se crée sans elles et se joue comme une partie d'âge {last}.";
     }
 
+    /// <summary>"--max-age N": null with the reason when this build cannot play that age.</summary>
     public static int? ParseMaxAge(string value, out string? error)
     {
         error = null;

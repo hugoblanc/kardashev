@@ -238,7 +238,7 @@ public sealed partial class Hud
     /// <summary>Where a stock is spent (<see cref="TheatreDef.Where"/>: "sur Terre", "en orbite"...), among the maps of the match.</summary>
     private IEnumerable<string> SpentOn(ResourceKind k) =>
         _sim.Theatres.Where(t => MapStocks(t.Def.Key, Kardashev.Sim.MatchSetup.MaxSupportedAge).Contains(k) || t.Def.Key == GameContent.GroundTheatre && SpentOnEarthToo(k))
-            .Select(t => t.Def.Where);
+            .Select(t => t.Def.Where).Where(w => w.Length > 0);
 
     /// <summary>Made on the Earth for the orbit, but also spent there: upgrades of the age 2 buildings, the Station module.</summary>
     private static bool SpentOnEarthToo(ResourceKind k) => k is ResourceKind.Compute or ResourceKind.OrbitalMass;
