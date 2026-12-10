@@ -137,6 +137,24 @@ public sealed partial class Simulation
         p.ArrivalTicks[theatre] = tick;
     }
 
+    /// <summary>
+    /// Sandbox only: the catch-up of a player who opened this map <paramref name="late"/> minutes after an enemy, landed
+    /// at its first anchor there (client self-test of decision 83).
+    /// </summary>
+    public void SandboxCatchUp(int player, int theatre, int late)
+    {
+        RequireSandbox();
+        string anchor = _theatres[theatre].Def.AnchorBuilding;
+        foreach (var e in _entities)
+            if (e.Alive && e.Owner == player && e.Theatre == theatre && e.Kind == EntityKind.Building && BuildingDef(e).Key == anchor)
+            {
+                CatchUp(_players[player], e, late, _events);
+                RecomputePlayerStats();
+                return;
+            }
+        throw new System.InvalidOperationException($"Player {player} has no anchor on theatre {theatre}.");
+    }
+
     /// <summary>Sandbox only: adds these stocks to a player, outside the rules (client self-test of lot 6c).</summary>
     public void SandboxGive(int player, Cost stock)
     {

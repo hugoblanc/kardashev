@@ -53,6 +53,15 @@ public sealed class TheatreDef
     public Cost CatchUpPerMinute { get; init; }
     public int CatchUpUnitEveryMinutes { get; init; }
     public int CatchUpMaxMinutes { get; init; }
+    /// <summary>
+    /// The armed part of the catch-up (decision 83): <see cref="CatchUpWarshipsPerMinute"/> warships of this map for each
+    /// whole minute late, taken in turn from this list, up to the same cap; empty for none. Enough to threaten a Grand
+    /// Faisceau that waits for the late arrival (lot 0), not to win the war alone.
+    /// </summary>
+    public string[] CatchUpWarships { get; init; } = [];
+    public int CatchUpWarshipsPerMinute { get; init; } = 1;
+    /// <summary>The map's housing, given complete beside the anchor as many times as the catch-up's units need (null: none).</summary>
+    public string? CatchUpHousing { get; init; }
     public int Index { get; internal set; }
 }
 
@@ -101,6 +110,10 @@ public sealed partial class GameContent
             ArrivalUnit = ConstructionSwarmKey, ArrivalUnitCount = 2, ArrivalStock = new(0, 0, 0, AdvancedMaterials: 200, Flux: 300),
             ReturnStock = new(0, 0, 0, AdvancedMaterials: 200, Flux: 150),
             CatchUpPerMinute = new(0, 0, 0, AdvancedMaterials: 120, Flux: 60), CatchUpUnitEveryMinutes = 2, CatchUpMaxMinutes = 10,
+            // Two warships a minute late (decision 83): Difficile duels where both arrive, the first one wins 65 % of them
+            // (83 % with none; one a minute changed nothing, three fell to 27 %). The Remorqueur breaks the Beam, the
+            // Frégate holds the line, the Corvette answers the Nuées and the enemy Remorqueurs.
+            CatchUpWarships = [StellarFrigateKey, TugKey, CorvetteKey], CatchUpWarshipsPerMinute = 2, CatchUpHousing = SolarHabitatKey,
             PathSearchBudget = 22_000, BlockedGoalRings = World.SolarMapGenerator.SunRadius + 4,
         });
         return r;
