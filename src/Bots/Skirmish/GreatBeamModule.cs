@@ -16,10 +16,14 @@ namespace Kardashev.Bots.Skirmish;
 /// </summary>
 internal sealed class GreatBeamModule
 {
-    /// <summary>The Grand Faisceau's definition when the bot may lay it now, costs aside; null otherwise.</summary>
+    /// <summary>
+    /// The Grand Faisceau's definition when the bot may lay it now, costs aside; null otherwise. Never again once it opened
+    /// the galaxy (age 4, lot 7a of plan-technique-age4.md): the simulation would let a felled one be raised anew, but it
+    /// would never count down.
+    /// </summary>
     public static BuildingDef? Wanted(BotContext c)
     {
-        if (!c.Sim.Content.Buildings.Contains(GameContent.GreatBeamKey) || c.Sim.GreatBeamBlocker(c.Player) != null) return null;
+        if (c.Me.GreatBeamDone || !c.Sim.Content.Buildings.Contains(GameContent.GreatBeamKey) || c.Sim.GreatBeamBlocker(c.Player) != null) return null;
         var def = c.Sim.Content.Buildings[GameContent.GreatBeamKey];
         return c.Sim.MeetsRequirements(c.Player, def) ? def : null;
     }
@@ -40,18 +44,23 @@ internal sealed class GreatBeamModule
 
     /// <summary>
     /// This player's complete Great Beam still waits more than <see cref="AlarmSeconds"/> for its enemies (lot 0 of
-    /// plan-technique-age4.md): no victory is near, so the bot keeps its usual priorities rather than throw its fleet at it.
+    /// plan-technique-age4.md), or the match has the galaxy, which its countdown opens instead of winning (lot 7a): no
+    /// victory is near, so the bot keeps its usual priorities rather than throw its fleet at it.
     /// </summary>
     public static bool FarFromCountdown(BotContext c, int owner) =>
-        c.Sim.GreatBeamWaitLeft(owner) > AlarmSeconds * Kardashev.Sim.Simulation.TicksPerSecond;
+        c.Galaxy >= 0 || c.Sim.GreatBeamWaitLeft(owner) > AlarmSeconds * Kardashev.Sim.Simulation.TicksPerSecond;
 
-    /// <summary>An enemy Great Beam among these enemy buildings of the system: near its countdown first, then complete and waiting, then rising; null when none.</summary>
+    /// <summary>
+    /// An enemy Great Beam among these enemy buildings of the system: near its countdown first, then complete and waiting,
+    /// then rising; null when none. One that already opened the galaxy threatens nothing any more (lot 7a): it is left
+    /// standing, or the fleet would throw itself at it as at a countdown.
+    /// </summary>
     public static Entity? EnemyBeam(BotContext c, List<Entity> enemyBuildings)
     {
         Entity? waiting = null, rising = null;
         foreach (var b in enemyBuildings)
         {
-            if (c.Sim.BuildingDef(b).Key != GameContent.GreatBeamKey || c.Sim.IsShielded(b)) continue;
+            if (c.Sim.BuildingDef(b).Key != GameContent.GreatBeamKey || c.Sim.IsShielded(b) || c.Sim.Players[b.Owner].GreatBeamDone) continue;
             if (!b.IsComplete) rising ??= b;
             else if (FarFromCountdown(c, b.Owner)) waiting ??= b;
             else return b;
