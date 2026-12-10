@@ -160,6 +160,29 @@ public class BotGalaxyTests(ITestOutputHelper output)
     }
 
     /// <summary>
+    /// A strong fleet beside its own complete Grand Faisceau guards it while it may still win (decision 83), and strikes the
+    /// enemy's Forge again once it opened the galaxy.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_fleet_stops_guarding_a_great_beam_that_opened_the_galaxy(bool opened)
+    {
+        var sim = StandInGalaxy();
+        // Past the first strike minute of the Hard bot (6).
+        sim.Run(Minutes(6));
+        RaiseBeam(sim, 0);
+        sim.Players[0].GreatBeamDone = opened;
+        var forge = sim.Entities.First(e => e.Alive && e.Owner == 0 && e.Theatre == Solar(sim) && sim.BuildingDef(e).Key == GameContent.StellarForgeKey);
+        int frigate = sim.Content.Units.IndexOf(GameContent.StellarFrigateKey);
+        for (int i = 0; i < 12; i++) sim.SpawnUnitNear(frigate, 0, forge);
+        var bot = (SkirmishBot)BotFactory.CreateBot(BotLevel.Hard, 0);
+        PlayOutsideGalaxy(sim, [bot], 90);
+        output.WriteLine($"opened {opened}: strikes on a Forge {bot.SolarAttacks}");
+        Assert.Equal(opened, bot.SolarAttacks > 0);
+    }
+
+    /// <summary>
     /// The same on the real galaxy of lot 3, opened by both Grand Faisceaux in a match set to age 4. Before lot 3 the
     /// content has no galaxy and the match none (lot 1): nothing to play yet, and the test says so; it plays itself once
     /// the content has the map, and fails if the content has it but the match does not.
