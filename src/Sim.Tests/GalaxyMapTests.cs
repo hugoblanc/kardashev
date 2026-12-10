@@ -18,6 +18,19 @@ public class GalaxyMapTests
     public static TheatreLayout Generate(int[] teams, ulong seed = 1, int? size = null) =>
         GalaxyMapGenerator.Generate(teams, seed, size ?? MapSizes.MinFor(teams.Length));
 
+    /// <summary>
+    /// Simulation.Create generates the galaxy for every match of age 4: every player count fits at every map size it may
+    /// pick, from the smallest to Huge, whatever the seed.
+    /// </summary>
+    [Fact]
+    public void Every_player_count_fits_at_every_map_size()
+    {
+        foreach (int n in Enumerable.Range(MatchSetup.MinPlayers, MatchSetup.MaxPlayers - MatchSetup.MinPlayers + 1))
+            foreach (int size in new[] { MapSizes.Small, MapSizes.Medium, MapSizes.Large, MapSizes.Huge }.Where(s => s >= MapSizes.MinFor(n)))
+                for (ulong seed = 1; seed <= 8; seed++)
+                    Assert.Equal(n, Generate(Enumerable.Range(0, n).ToArray(), seed, size).StartZones.Count);
+    }
+
     private static FixVec2 Centre(TheatreLayout layout) => FixVec2.FromInts(layout.Hub.X, layout.Hub.Y);
     private static FixVec2 Citadel(TheatreLayout layout, int p) =>
         new(Fix.FromInt(layout.StartZones[p].AnchorX) + Fix.Ratio(GalaxyMapGenerator.CitadelSize, 2),

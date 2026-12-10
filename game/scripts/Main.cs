@@ -304,6 +304,13 @@ public sealed partial class Main : Node
             // A map of the match has no board yet (the galaxy): back to the menu with the reason, nothing built.
             match.Free();
             GD.PushError($"Partie impossible : {e.Message}");
+            if (IsAutomated)
+            {
+                // A check (--selftest, --endcheck...) would otherwise wait for its timeout on the menu.
+                GD.Print($"AUTOTEST ÉCHEC partie impossible : {e.Message}");
+                GetTree().Quit(1);
+                return null;
+            }
             ShowMenu();
             if (_current is Ui.MainMenu menu) menu.ResumeFailed("Partie impossible : " + e.Message);
             return null;

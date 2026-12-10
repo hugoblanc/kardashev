@@ -25,6 +25,13 @@ public static class ModelFactory
         // The supplies of lot E2 are launches: the Pas de tir's Module for the one leaving the Earth, the Graine for the Dock's.
         ["orbit_supply"] = "station_module",
         ["solar_supply"] = "swarm_seed",
+        // The galaxy (lot 3 of plan-technique-age4.md) until its own models (lot 5a): the system's piece of the same role.
+        ["citadel"] = "stellar_forge",
+        ["stellar_collector"] = "swarm_segment",
+        ["replicator"] = "construction_swarm",
+        ["galactic_probe"] = "fighter",
+        ["dead_star_matter"] = "asteroid",
+        ["accretion_matter"] = "regolith",
     };
 
     /// <summary>The key whose model draws this content key: its own, else its stand-in, else itself (the grey placeholder).</summary>

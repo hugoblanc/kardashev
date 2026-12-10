@@ -10,8 +10,8 @@ using static Kardashev.Sim.Tests.SystemsTestUtil;
 namespace Kardashev.Sim.Tests;
 
 /// <summary>
-/// The galaxy in the simulation (lot 3 of plan-technique-age4.md), reached through the sandbox until lot 4 opens it in a
-/// real match: the Citadel that shoots and makes Flux, the Replicator that gathers Exotic matter, the Stellar collector in a
+/// The galaxy in the simulation (lot 3 of plan-technique-age4.md), reached here through the sandbox (the Grand Faisceau
+/// opens it in a real match, see GreatBeamTests): the Citadel that shoots and makes Flux, the Replicator that gathers Exotic matter, the Stellar collector in a
 /// star's disk only, its yield by type of star and distance, the stars held, disputed and lost, the start zones that no one
 /// else builds in, the nebulae that slow ships, and ships that go round the black hole.
 /// </summary>
