@@ -116,6 +116,7 @@ public sealed partial class Hud
     {
         _government.Visible = !_government.Visible;
         if (_government.Visible && _help != null) _help.Visible = false;
+        if (_government.Visible && GovernorPanel != null) GovernorPanel.Visible = false;
         if (_government.Visible) _government.Refresh();
         _systemsTick = -1;
     }
@@ -123,6 +124,7 @@ public sealed partial class Hud
     private bool CloseOverlay()
     {
         if (_government.Visible) { _government.Visible = false; return true; }
+        if (GovernorPanel is { Visible: true }) { GovernorPanel.Visible = false; return true; }
         if (_help is { Visible: true }) { _help.Visible = false; return true; }
         return false;
     }

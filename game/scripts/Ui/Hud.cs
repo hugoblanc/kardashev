@@ -824,7 +824,7 @@ public sealed partial class Hud : Control
                     break;
             }
         }
-        foreach (var ev in events) { HandleSystemsEvent(ev); HandleTheatreEvent(ev); }
+        foreach (var ev in events) { HandleSystemsEvent(ev); HandleTheatreEvent(ev); OfferGovernor(ev); }
         EnergyDeficits();
     }
 

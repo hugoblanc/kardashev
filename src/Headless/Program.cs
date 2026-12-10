@@ -13,6 +13,7 @@ using Kardashev.Sim.Commands;
 // Skirmish AI, balance and performance tools: see SkirmishTools (--bots, --series, --bench, --fight, --perf).
 // 2 to 8 players, teams, map types and start fairness: see TeamsMode (--teams 2v2, --players 4, --map lakes, --fairness).
 // Who arrives first on the orbit and the system, and does it win: see ArrivalReport (--arrivals).
+// The map governor alone on a seat against a bot: see GovernorMode (--governor ground [--trains] [--budget 200]).
 // --research tech@player,tech@all: those players also research these technologies as soon as they can (see ForcedResearch).
 var opts = new Dictionary<string, string>();
 for (int i = 0; i < args.Length; i++)
@@ -71,6 +72,11 @@ if (Kardashev.Headless.TeamsMode.Handles(opts))
 if (Kardashev.Headless.ArrivalReport.Handles(opts))
 {
     Kardashev.Headless.ArrivalReport.Run(opts);
+    return;
+}
+if (Kardashev.Headless.GovernorMode.Handles(opts))
+{
+    Environment.ExitCode = Kardashev.Headless.GovernorMode.Run(opts);
     return;
 }
 if (Kardashev.Headless.SkirmishTools.Handles(opts))

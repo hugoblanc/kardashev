@@ -50,6 +50,17 @@ public sealed partial class TheatreTabs : VBoxContainer
     }
 
     public Button TabButton(int theatre) => _tabs[theatre].Button;
+
+    /// <summary>
+    /// A control just right of the map's tab (the governor's gear), hung on the tab so that the column keeps the width of
+    /// the buttons above it.
+    /// </summary>
+    public void AddBeside(int theatre, Control control, int gap)
+    {
+        var tab = _tabs[theatre].Button;
+        control.Position = new Vector2(tab.CustomMinimumSize.X + gap, 0);
+        tab.AddChild(control);
+    }
     /// <summary>The state word under the map's name ("affichée", "perdue", "attaquée"...), read by the self-test.</summary>
     public string StateOf(int theatre)
     {
