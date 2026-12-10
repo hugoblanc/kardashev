@@ -455,7 +455,7 @@ public static class ProgressionGuide
         }
         if (me.GreatBeamActive && sim.GreatBeamWaiting(player))
             return step($"Défendez votre Grand Faisceau : décompte dans {SystemsInfo.Clock(sim.GreatBeamWaitLeft(player))}",
-                $"Il attend que chaque adversaire soit dans le système depuis {SystemsInfo.Duration(sim.Content.GreatBeamGraceTicks)}, {SystemsInfo.Duration(sim.Content.GreatBeamRivalWaitTicks)} au plus. Gardez une flotte dans le disque.",
+                $"Il attend que {AwaitedRivals(sim, player)} soit dans le système depuis {SystemsInfo.Duration(sim.Content.GreatBeamGraceTicks)} ({SystemsInfo.Duration(sim.Content.GreatBeamRivalWaitTicks)} au plus). Gardez une flotte dans le disque.",
                 GuideAction.SelectBuilding, GameContent.GreatBeamKey, solar);
         if (me.GreatBeamActive)
             return sim.GreatBeamSuspended(player)
@@ -466,6 +466,13 @@ public static class ProgressionGuide
             return step($"Grand Faisceau en construction : {(int)(100 * SimBridge.ToFloat(site.BuildProgress) / sim.Content.Buildings[GameContent.GreatBeamKey].BuildTicks)} %",
                 "Des Essaims en plus le finissent plus vite. Achevé, il lance un décompte que chacun voit.", GuideAction.SelectBuilding, GameContent.GreatBeamKey, solar);
         return null;
+    }
+
+    /// <summary>"Chine", "Chine et Inde": the enemies a complete Grand Faisceau of the player still waits for (lot 0).</summary>
+    private static string AwaitedRivals(Simulation sim, int player)
+    {
+        var names = sim.GreatBeamAwaitedRivals(player).Select(o => Texts.Nation(o.Nation)).ToList();
+        return names.Count <= 1 ? $"l'adversaire ({names.FirstOrDefault()})" : $"les adversaires ({string.Join(", ", names.Take(names.Count - 1))} et {names[^1]})";
     }
 
     /// <summary>Every slot holds a Segment: the Grand Faisceau, or what it still waits for.</summary>

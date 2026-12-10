@@ -75,7 +75,7 @@ public sealed partial class SelfTest
         _match.Driver.Speed = 1;
         await Frames(10);
         string waiting = Hud.GreatBeamBannerText(me);
-        Check(Sim.GreatBeamWaiting(me) && waiting.Contains("démarrera 8 minutes après l'arrivée de l'adversaire") && waiting.Contains("au plus tard dans")
+        Check(Sim.GreatBeamWaiting(me) && waiting.Contains("décompte 8 min après l'arrivée adverse dans le système, au plus tard")
               && Hud.GuideShown?.Text.StartsWith("Défendez votre Grand Faisceau : décompte dans") == true,
               $"Grand Faisceau achevé, adversaire absent du système : le bandeau dit quand le décompte démarrera ({waiting} / {Hud.GuideShown?.Text})");
         LayoutCheck("Grand Faisceau en attente");
@@ -136,11 +136,12 @@ public sealed partial class SelfTest
         await Until(() => Sim.Players[foe].GreatBeamActive, 200, "Grand Faisceau adverse achevé");
         await Frames(10);
         string banner = Hud.GreatBeamBannerText(foe);
-        Check(Sim.GreatBeamWaiting(foe) && banner.Contains("8 minutes après votre arrivée dans le système") && Message("démarre au plus tard dans") != null
+        Check(Sim.GreatBeamWaiting(foe) && banner.Contains("décompte 8 min après votre arrivée au système") && Message("son décompte démarre dans") != null
               && Hud.GuideShown?.Text.Contains("décompte dans") == true && Hud.GuideShown.Text.EndsWith("au plus"),
               $"Grand Faisceau adverse achevé, nous hors du système : bandeau, alerte et guide disent quand son décompte démarrera ({banner} / {Hud.GuideShown?.Text})");
         if (theirs != null) { In.Select([theirs.Id]); _match.Camera.JumpTo(SimBridge.ToWorld(theirs.Position)); }
         await Frames(20);
+        Check(theirs != null && _match.World.Fog.CanSee(theirs) && _match.World.Fog.InSight(theirs), "brouillard : le Grand Faisceau adverse se voit de partout, en direct");
         LayoutCheck("Grand Faisceau adverse en attente");
         Save(Shot("age3-grand-faisceau-adverse-attente"));
         In.Select([]);

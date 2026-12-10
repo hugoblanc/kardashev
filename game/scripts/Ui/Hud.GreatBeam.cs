@@ -81,23 +81,17 @@ public sealed partial class Hud
         bool mine = player == _player;
         int solar = _sim.TheatreIndex(GameContent.SolarTheatre);
         var awaited = _sim.GreatBeamAwaitedRivals(player).ToList();
-        var absent = awaited.Where(o => o.ArrivedAt(solar) < 0).ToList();
-        if (absent.Count > 0)
+        string grace = $"{_sim.Content.GreatBeamGraceTicks / (60 * Simulation.TicksPerSecond)} min";
+        // One line as long as the running countdown's at most: the guide card names the players awaited.
+        if (awaited.Any(o => o.ArrivedAt(solar) < 0))
         {
-            string grace = SystemsInfo.Duration(_sim.Content.GreatBeamGraceTicks);
-            string arrival = absent.Any(o => o.Index == _player) ? "votre arrivée" : $"l'arrivée {Rivals(absent, "de l'adversaire", "des adversaires")}";
-            return mine ? $"Grand Faisceau achevé : le décompte démarrera {grace} après {arrival} dans le système, au plus tard dans {left}."
-                : $"Grand Faisceau de l'adversaire ({nation}) achevé : son décompte démarrera {grace} après {arrival} dans le système, au plus tard dans {left}.";
+            if (mine) return $"Grand Faisceau achevé : décompte {grace} après l'arrivée adverse dans le système, au plus tard {left}";
+            return awaited.Any(o => o.Index == _player && o.ArrivedAt(solar) < 0)
+                ? $"Grand Faisceau adverse ({nation}) : décompte {grace} après votre arrivée au système, {left} au plus"
+                : $"Grand Faisceau adverse ({nation}) : décompte {grace} après l'arrivée du dernier joueur, au plus tard {left}";
         }
-        if (mine) return $"Grand Faisceau achevé : le décompte démarre dans {left}, le temps que {Rivals(awaited, "l'adversaire", "les adversaires")} s'installe{(awaited.Count > 1 ? "nt" : "")}. Défendez-le !";
-        return $"ALERTE : le décompte du Grand Faisceau de l'adversaire ({nation}) démarre dans {left}. Détruisez-le avant !";
-    }
-
-    /// <summary>"l'adversaire (Chine)", "les adversaires (Chine et Inde)": these enemies, with their nations.</summary>
-    private static string Rivals(List<Kardashev.Sim.Entities.PlayerState> players, string one, string several)
-    {
-        var names = players.Select(o => Texts.Nation(o.Nation)).ToList();
-        return names.Count <= 1 ? $"{one} ({names.FirstOrDefault()})" : $"{several} ({string.Join(", ", names.Take(names.Count - 1))} et {names[^1]})";
+        if (mine) return $"Grand Faisceau achevé : le décompte démarre dans {left}, le temps que {(awaited.Count > 1 ? "les adversaires s'installent" : "l'adversaire s'installe")}.";
+        return $"ALERTE : le décompte du Grand Faisceau adverse ({nation}) démarre dans {left}. Détruisez-le avant !";
     }
 
     /// <summary>The maps this player's age opened and that it no longer holds, "la Terre et l'orbite".</summary>
@@ -169,7 +163,7 @@ public sealed partial class Hud
                 // Ours: the countdown banner, shown from this tick on, is the one message (no toast repeating it).
                 if (mine) break;
                 if (_sim.GreatBeamWaiting(ev.B))
-                    PetalAlert(ev, $"ALERTE : le Grand Faisceau de l'adversaire ({nation}) est achevé ; son décompte de {duration} démarre au plus tard dans {SystemsInfo.Clock(_sim.GreatBeamWaitLeft(ev.B))}. Clic ou Origine : y aller");
+                    PetalAlert(ev, $"ALERTE : Grand Faisceau adverse ({nation}) achevé, son décompte démarre dans {SystemsInfo.Clock(_sim.GreatBeamWaitLeft(ev.B))} au plus. Clic ou Origine : y aller");
                 else PetalAlert(ev, $"ALERTE : le Grand Faisceau de l'adversaire ({nation}) est achevé, il gagne dans {duration}. Clic ou Origine : y aller");
                 break;
             case SimEventType.GreatBeamCancelled:
