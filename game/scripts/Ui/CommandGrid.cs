@@ -100,7 +100,7 @@ public static class CommandGrid
     public static string Label(int slot)
     {
         if (slot < 0 || slot >= Slots) return "";
-        var logical = DisplayServer.KeyboardGetKeycodeFromPhysical(PhysicalKeys[slot]);
+        var logical = NoWindow.Logical(PhysicalKeys[slot]);
         return OS.GetKeycodeString(logical == Key.None ? PhysicalKeys[slot] : logical);
     }
 

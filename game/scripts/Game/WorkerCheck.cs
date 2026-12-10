@@ -89,8 +89,8 @@ public sealed partial class WorkerCheck : Node
     private async Task Shot(string name)
     {
         await Frames(2);
-        var img = GetViewport().GetTexture().GetImage();
         string path = System.IO.Path.Combine(_dir, name);
+        if (NoWindow.Capture(GetViewport(), path) is not { } img) return;
         var err = img.SavePng(path);
         GD.Print(err == Error.Ok ? $"capture : {path} (tick {_match.Sim.Tick})" : $"échec de la capture {name} : {err}");
     }

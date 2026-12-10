@@ -58,14 +58,16 @@ mkdir -p "$CHECK"
 ditto -x -k "$ZIP" "$CHECK"
 APP=$CHECK/Kardashev.app
 BIN=$APP/Contents/MacOS/Kardashev
+# Through tools/godot.sh: the exported app never takes the focus either.
+RUN="env GODOT_BIN=$BIN tools/godot.sh"
 "$BIN" --headless --version > /dev/null || { echo "L'application exportée ne démarre pas (signature ?)"; exit 1; }
 
-"$BIN" --resolution 1280x720 --menu heberger --name Verif --screenshot "$(pwd)/$CHECK/menu.png" --frames 240 > "$CHECK/menu.log" 2>&1
+$RUN --resolution 1280x720 --menu heberger --name Verif --screenshot "$(pwd)/$CHECK/menu.png" --frames 240 > "$CHECK/menu.log" 2>&1
 [ -s "$CHECK/menu.png" ] || { echo "L'application exportée ne s'affiche pas, voir $CHECK/menu.log"; exit 1; }
 echo "Menu affiché : $(pwd)/$CHECK/menu.png"
 
 # Assets read as raw files (models, sounds, guide images) must be in the package: their .import says importer="keep".
-"$BIN" --autostart --seed 3 --sim-seconds 20 --screenshot "$(pwd)/$CHECK/partie.png" > "$CHECK/partie.log" 2>&1
+$RUN --autostart --seed 3 --sim-seconds 20 --screenshot "$(pwd)/$CHECK/partie.png" > "$CHECK/partie.log" 2>&1
 if grep -qE "illisible|Can't open file" "$CHECK/partie.log"; then
     grep -E "illisible|Can't open file" "$CHECK/partie.log" | head -5
     echo "Fichiers manquants dans l'export : passer leur .import en importer=\"keep\"." >&2
@@ -75,10 +77,10 @@ fi
 echo "Partie affichée avec ses modèles : $(pwd)/$CHECK/partie.png"
 
 PORT=$((47950 + $$ % 40))
-"$BIN" --resolution 1280x720 --host "$PORT" --name Hote --nettest "$(pwd)/$CHECK" --nettest-seconds 30 --fast 4 > "$CHECK/hote.log" 2>&1 &
+$RUN --headless --resolution 1280x720 --host "$PORT" --name Hote --nettest "$(pwd)/$CHECK" --nettest-seconds 30 --fast 4 > "$CHECK/hote.log" 2>&1 &
 HOST_PID=$!
 sleep 4
-"$BIN" --resolution 1280x720 --join "127.0.0.1:$PORT" --name Invite --nettest "$(pwd)/$CHECK" --fast 4 > "$CHECK/invite.log" 2>&1 &
+$RUN --headless --resolution 1280x720 --join "127.0.0.1:$PORT" --name Invite --nettest "$(pwd)/$CHECK" --fast 4 > "$CHECK/invite.log" 2>&1 &
 GUEST_PID=$!
 HOST_CODE=0; GUEST_CODE=0
 wait "$HOST_PID" || HOST_CODE=$?

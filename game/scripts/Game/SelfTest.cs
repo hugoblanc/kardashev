@@ -610,7 +610,8 @@ public sealed partial class SelfTest : Node
     private void Save(string path)
     {
         string full = System.IO.Path.GetFullPath(path);
-        GetViewport().GetTexture().GetImage().SavePng(full);
+        if (NoWindow.Capture(GetViewport(), full) is not { } img) return;
+        img.SavePng(full);
         GD.Print($"capture : {full}");
     }
 
@@ -845,7 +846,7 @@ public sealed partial class SelfTest : Node
     /// <summary>A key press. Letters are sent by physical position, like a real keyboard does.</summary>
     private static void Key(Godot.Key key, bool ctrl = false, bool shift = false)
     {
-        var logical = CommandGrid.IsSlotKey(key) ? DisplayServer.KeyboardGetKeycodeFromPhysical(key) : key;
+        var logical = CommandGrid.IsSlotKey(key) ? NoWindow.Logical(key) : key;
         if (logical == Godot.Key.None) logical = key;
         Send(new InputEventKey { Keycode = logical, PhysicalKeycode = key, Pressed = true, CtrlPressed = ctrl, ShiftPressed = shift });
         Send(new InputEventKey { Keycode = logical, PhysicalKeycode = key, Pressed = false, CtrlPressed = ctrl, ShiftPressed = shift });

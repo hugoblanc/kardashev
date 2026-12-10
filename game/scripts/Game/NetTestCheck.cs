@@ -65,7 +65,8 @@ public sealed partial class NetTestCheck(Main main, string dir, double dropAtSec
         string folder = System.IO.Path.GetFullPath(dir);
         Directory.CreateDirectory(folder);
         File.WriteAllText(System.IO.Path.Combine(folder, $"nettest-{me}.txt"), verdict + "\n");
-        GetViewport().GetTexture().GetImage().SavePng(System.IO.Path.Combine(folder, $"nettest-{me}.png"));
+        string shot = System.IO.Path.Combine(folder, $"nettest-{me}.png");
+        NoWindow.Capture(GetViewport(), shot)?.SavePng(shot);
         GetTree().Quit(ok ? 0 : 1);
     }
 

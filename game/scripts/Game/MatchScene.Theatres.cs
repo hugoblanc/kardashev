@@ -292,7 +292,7 @@ public sealed partial class MatchScene
         {
             int target = _switchPending;
             _switchPending = -1;
-            var frame = GetViewport().GetTexture().GetImage();
+            var frame = NoWindow.Active ? null : GetViewport().GetTexture().GetImage();
             _ui.Visible = true;
             bool up = target > _views.Current;
             ShowTheatre(target);
@@ -328,10 +328,11 @@ public sealed partial class MatchScene
     /// HUD and grows (going down to an older map) or shrinks (going up) while it fades, and the camera of the new map
     /// starts from the matching zoom and settles.
     /// </summary>
-    private void StartCut(Image frame, bool up)
+    private void StartCut(Image? frame, bool up)
     {
         if (_cut == null) return;
-        _cut.Texture = ImageTexture.CreateFromImage(frame);
+        // Without a window nothing was drawn: the cut runs on an empty picture, the camera settles all the same.
+        _cut.Texture = frame == null ? null : ImageTexture.CreateFromImage(frame);
         _cut.Visible = true;
         _cut.Modulate = Colors.White;
         _cut.Scale = Vector2.One;

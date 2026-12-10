@@ -3,8 +3,9 @@
 # Usage : game/tools/captures.sh <dossier> [godot]
 set -e
 OUT="${1:?dossier de sortie}"
-GODOT="${2:-/Applications/Godot_mono.app/Contents/MacOS/Godot}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# tools/godot.sh : les fenêtres de capture s'ouvrent derrière les autres, sans prendre le focus.
+GODOT="${2:-${GODOT:-$ROOT/tools/godot.sh}}"
 export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}" PATH="$HOME/.dotnet:$PATH"
 mkdir -p "$OUT"
 dotnet build "$ROOT/game/Game.csproj" -v q -nologo | tail -2

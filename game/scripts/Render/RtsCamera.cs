@@ -255,7 +255,7 @@ public sealed partial class RtsCamera : Node3D
     private bool Held(Key physical)
     {
         if (!Input.IsPhysicalKeyPressed(physical)) return false;
-        var logical = DisplayServer.KeyboardGetKeycodeFromPhysical(physical);
+        var logical = NoWindow.Logical(physical);
         return IsKeyReserved == null || !IsKeyReserved(physical, logical);
     }
 

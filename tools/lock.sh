@@ -4,6 +4,7 @@
 #   godot : 4 places (un selftest suit l'horloge, pas le processeur : 4 en parallèle + un dotnet test passent 310/310
 #           sans ralentir, mesuré le 09/12/2026 ; au-delà, on attend)
 # Usage : tools/lock.sh <godot|tests> <commande> [arguments...]   (LOCK_SLOTS=N pour changer le nombre de places)
+# Avec godot, un binaire Godot en premier argument est remplacé par tools/godot.sh (jamais de focus volé).
 # Attend une place, lance la commande, libère la place à la sortie (même sur Ctrl+C ou kill).
 # Une place dont le processus est mort est reprise automatiquement : ne jamais la supprimer à la main, ne jamais pkill un Godot.
 NAME="${1:?nom du verrou : godot ou tests}"
@@ -43,4 +44,10 @@ trap '[ "$(cat "$DIR/pid" 2>/dev/null)" = $$ ] && rm -rf "$DIR"' EXIT
 trap 'exit 130' INT TERM
 # Un jeu lancé par un agent n'écrit pas de replay dans user://replays, le dossier des vraies parties d'Hugo.
 export KARDASHEV_NO_REPLAY=1
+# Godot passe par tools/godot.sh, qui ne prend jamais le focus d'Hugo : le binaire donné en premier est remplacé,
+# et les scripts qui lisent $GODOT (game/tools/*.sh) le reçoivent.
+if [ "$NAME" = godot ]; then
+    export GODOT="$(cd "$(dirname "$0")" && pwd)/godot.sh"
+    if [ "$(basename "$1")" = Godot ]; then shift; set -- "$GODOT" "$@"; fi
+fi
 "$@"

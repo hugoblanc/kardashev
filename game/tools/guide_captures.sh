@@ -5,8 +5,9 @@
 # Les recadrages de guide_images.py sont réglés sur ces captures : si l'interface bouge, regarder chaque image produite.
 set -e
 WORK="${1:?dossier de travail}"
-GODOT="${2:-/Applications/Godot_mono.app/Contents/MacOS/Godot}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# tools/godot.sh : les fenêtres de capture s'ouvrent derrière les autres, sans prendre le focus.
+GODOT="${2:-${GODOT:-$ROOT/tools/godot.sh}}"
 export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}" PATH="$HOME/.dotnet:$PATH"
 dotnet build "$ROOT/game/Game.csproj" -v q -nologo
 # Each run must exit cleanly and say no ÉCHEC; a stale or missing capture would silently become a wrong picture.

@@ -339,10 +339,12 @@ public sealed partial class Main : Node
             else _settleFrames = 0;
         }
         if (_settleFrames-- > 0) return;
-        var img = GetViewport().GetTexture().GetImage();
         string path = System.IO.Path.GetFullPath(_screenshot);
-        var err = img.SavePng(path);
-        GD.Print(err == Error.Ok ? $"capture : {path} ({img.GetWidth()}x{img.GetHeight()}, tick {_match?.Sim.Tick})" : $"échec de la capture : {err}");
+        if (NoWindow.Capture(GetViewport(), path) is { } img)
+        {
+            var err = img.SavePng(path);
+            GD.Print(err == Error.Ok ? $"capture : {path} ({img.GetWidth()}x{img.GetHeight()}, tick {_match?.Sim.Tick})" : $"échec de la capture : {err}");
+        }
         _screenshot = null;
         GetTree().Quit();
     }

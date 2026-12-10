@@ -1,11 +1,15 @@
 #!/bin/sh
 # Vérification d'un worktree, résumée en une ligne « VERIFY ... ».
 # Usage : tools/verify.sh quick [age1,age2,age3]   build, tests (seulement ceux qui lisent game/ si rien n'a changé sous src/ depuis main),
-#                                                  selftest en 1600x900 (sections données, toutes par défaut)
-#         tools/verify.sh full                     build, tests, selftest complet en 1600x900 et 1280x720 en parallèle
+#                                                  selftest en 1600x900 sans fenêtre (sections données, toutes par défaut)
+#         tools/verify.sh full                     build, tests, selftest complet en 1600x900 et 1280x720 en parallèle, fenêtrés,
+#                                                  avec leurs captures
 #         tools/verify.sh build                    build et tests seulement
 # Les tests et chaque selftest passent par tools/lock.sh (places machine : 1 dotnet test, 4 Godot).
 # La dernière ligne VERIFY est aussi écrite dans $VERIFY_LOGS/last-verify, que l'intégrateur lit pour la règle de fusion.
+# Sans fenêtre (Godot --headless) : tous les contrôles tournent, seules les captures sont sautées ;
+# VERIFY_WINDOW=1 tools/verify.sh quick ... pour avoir aussi les captures.
+# Les selftests fenêtrés passent par tools/godot.sh : jamais de focus pris, la fenêtre s'ouvre derrière les autres.
 # Chaque selftest a un délai maximal (VERIFY_TIMEOUT, 900 s par défaut) : au-delà, il est arrêté et compté en échec.
 # caffeinate empêche la mise en veille du Mac pendant la vérification.
 # Journaux : $VERIFY_LOGS, par défaut /tmp/kardashev-verify/<nom du worktree>.
@@ -13,7 +17,7 @@ set -u
 LEVEL="${1:-quick}"
 SECTIONS="${2:-}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-GODOT="${GODOT:-/Applications/Godot_mono.app/Contents/MacOS/Godot}"
+WINDOW=0; [ "$LEVEL" = full ] || [ "${VERIFY_WINDOW:-}" = 1 ] && WINDOW=1
 TIMEOUT="${VERIFY_TIMEOUT:-900}"
 LOGS="${VERIFY_LOGS:-/tmp/kardashev-verify/$(basename "$ROOT")}"
 export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}" PATH="$HOME/.dotnet:$PATH" DOTNET_CLI_TELEMETRY_OPTOUT=1
@@ -73,16 +77,19 @@ selftest() {
     LOG="$LOGS/selftest-$RES.log"
     ONLY=""
     [ -n "$SECTIONS" ] && ONLY="--selftest-only $SECTIONS"
+    # Without a window nothing waits for the screen refresh: 60 images per second, as a windowed run.
+    DISPLAY_ARGS="--headless --max-fps 60"; MODE=" sans fenêtre"
+    [ "$WINDOW" = 1 ] && { DISPLAY_ARGS=""; MODE=""; }
     # perl alarm: the signal survives exec, so only this Godot is stopped at the deadline.
     # shellcheck disable=SC2086
     caffeinate -i "$ROOT/tools/lock.sh" godot perl -e 'alarm shift; exec @ARGV' "$TIMEOUT" \
-        "$GODOT" --path game --resolution "$RES" --selftest "$LOGS/selftest-$RES.png" $ONLY >"$LOG" 2>&1
+        "$ROOT/tools/godot.sh" $DISPLAY_ARGS --path game --resolution "$RES" --selftest "$LOGS/selftest-$RES.png" $ONLY >"$LOG" 2>&1
     CODE=$?
     LINE=$(grep -Eo 'AUTOTEST [0-9]+/[0-9]+ OK.*' "$LOG" | tail -1 | sed 's/AUTOTEST //')
     if [ "$CODE" = 142 ]; then echo "selftest $RES DÉLAI DÉPASSÉ ${TIMEOUT} s ($LOG)" >"$LOG.note"; return 1
     elif [ "$CODE" != 0 ] || [ -z "$LINE" ]; then echo "selftest $RES ÉCHEC ${LINE:-sans résultat} (code $CODE, $LOG)" >"$LOG.note"; return 1
     fi
-    echo "selftest $RES $LINE ($(elapsed "$T"))" >"$LOG.note"
+    echo "selftest $RES$MODE $LINE ($(elapsed "$T"))" >"$LOG.note"
 }
 
 if [ "$OK" = 1 ] && [ "$LEVEL" != build ]; then

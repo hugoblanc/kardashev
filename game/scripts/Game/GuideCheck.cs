@@ -275,8 +275,10 @@ public sealed partial class GuideCheck : Node
 
     private async Task Shot(string name)
     {
-        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         string path = System.IO.Path.Combine(_dir, name);
+        // Without a window no frame is ever drawn: the signal below would never come.
+        if (NoWindow.Skips(path)) return;
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         GetViewport().GetTexture().GetImage().SavePng(path);
         GD.Print($"capture : {path}");
     }

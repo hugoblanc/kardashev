@@ -64,8 +64,10 @@ public sealed partial class GuideShots : Node
         _match.Camera.SetZoom(distance);
         _match.Camera.LookAtPoint(focus);
         for (int i = 0; i < 30; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         string path = System.IO.Path.Combine(_dir, name);
+        // Without a window no frame is ever drawn: the signal below would never come.
+        if (NoWindow.Skips(path)) return;
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         GetViewport().GetTexture().GetImage().SavePng(path);
         GD.Print($"capture : {path} (focus {_match.Camera.Focus}, distance {_match.Camera.Distance})");
     }
