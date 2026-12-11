@@ -34,6 +34,7 @@ public class SiteTests
         Assert.DoesNotContain("unsafe", csp);
         Assert.Equal("nosniff", page.Headers.GetValues("X-Content-Type-Options").Single());
         Assert.Equal("no-referrer", page.Headers.GetValues("Referrer-Policy").Single());
+        Assert.Equal("max-age=31536000", page.Headers.GetValues("Strict-Transport-Security").Single());
         Assert.True(page.Headers.CacheControl?.NoCache);
     }
 
@@ -85,6 +86,42 @@ public class SiteTests
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    /// <summary>Sent by hand: HttpClient would tidy these paths before sending them.</summary>
+    [Theory]
+    [InlineData("/../CLAUDE.md")]
+    [InlineData("/img/../../CLAUDE.md")]
+    [InlineData("//tools/captures.sh")]
+    [InlineData("/TOOLS/captures.sh")]
+    [InlineData("/tools%2Fcaptures.sh")]
+    [InlineData("/%2e%2e/%2e%2e/src/Server/Program.cs")]
+    [InlineData("/..%5c..%5cCLAUDE.md")]
+    public async Task A_raw_request_cannot_leave_the_page(string path)
+    {
+        await using var server = await StartAsync();
+        using var tcp = new System.Net.Sockets.TcpClient();
+        await tcp.ConnectAsync(server.Address.Http.Host, server.Address.Http.Port);
+        await using var stream = tcp.GetStream();
+        await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes($"GET {path} HTTP/1.1\r\nHost: {server.Address.Http.Authority}\r\nConnection: close\r\n\r\n"));
+        using var reader = new StreamReader(stream);
+        string answer = await reader.ReadToEndAsync();
+        string status = answer.Split('\r')[0];
+        Assert.True(status.Contains(" 404 ") || status.Contains(" 400 "), $"{path} : {status}");
+        Assert.DoesNotContain("SITESHOTS", answer);
+        Assert.DoesNotContain("Kardashev - RTS", answer);
+    }
+
+    [Fact]
+    public void Hidden_paths_are_recognized_however_written()
+    {
+        Assert.True(SiteFiles.IsHidden("/tools/captures.sh"));
+        Assert.True(SiteFiles.IsHidden("//Tools//images.sh"));
+        Assert.True(SiteFiles.IsHidden("/.git/config"));
+        Assert.True(SiteFiles.IsHidden("/img/../x"));
+        Assert.False(SiteFiles.IsHidden("/"));
+        Assert.False(SiteFiles.IsHidden("/img/hero-1600.webp"));
+        Assert.False(SiteFiles.IsHidden("/css/site.css"));
+    }
+
     [Fact]
     public async Task The_routes_of_the_game_still_answer()
     {
@@ -96,6 +133,7 @@ public class SiteTests
         Assert.Equal("[]", await rooms.Content.ReadAsStringAsync());
         // Not the page's policy on the game's routes: they are read by the game, not by a browser.
         Assert.False(rooms.Headers.Contains("Content-Security-Policy"));
+        Assert.Equal("nosniff", rooms.Headers.GetValues("X-Content-Type-Options").Single());
         using var host = await server.HostAsync();
         Assert.True(RelayProtocol.IsValidRoomId(host.RoomId));
         // A plain GET on the WebSocket path is still refused as before, not answered by a file.

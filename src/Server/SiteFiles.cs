@@ -28,10 +28,14 @@ public static class SiteFiles
     public static string? Find(string configured)
     {
         if (configured.Trim().Length > 0) return HasPage(configured) ? Path.GetFullPath(configured) : null;
+        string beside = Path.Combine(AppContext.BaseDirectory, "site");
+        if (HasPage(beside)) return beside;
+        // Only up to the repository this binary was built in, known by its solution file: never a stray site/ higher up.
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
         {
+            if (!File.Exists(Path.Combine(dir.FullName, "Kardashev.slnx"))) continue;
             string site = Path.Combine(dir.FullName, "site");
-            if (HasPage(site)) return site;
+            return HasPage(site) ? site : null;
         }
         return null;
     }
@@ -47,7 +51,9 @@ public static class SiteFiles
         // The tools that make the pictures live in site/tools: they are not part of the page.
         app.Use((ctx, next) =>
         {
-            if (!ctx.Request.Path.StartsWithSegments("/tools")) return next(ctx);
+            // On every answer, the game's routes and the 404 included: they share the page's origin.
+            ctx.Response.Headers.XContentTypeOptions = "nosniff";
+            if (!IsHidden(ctx.Request.Path.Value ?? "")) return next(ctx);
             ctx.Response.StatusCode = StatusCodes.Status404NotFound;
             return System.Threading.Tasks.Task.CompletedTask;
         });
@@ -60,6 +66,14 @@ public static class SiteFiles
         });
     }
 
+    /// <summary>A path with a segment "tools" or one that starts with a dot, however it is written (case, doubled slashes).</summary>
+    internal static bool IsHidden(string path)
+    {
+        foreach (string segment in path.Split('/', '\\'))
+            if (segment.StartsWith('.') || segment.Equals("tools", StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
     /// <summary>
     /// Pictures, fonts and films keep a week; the page, its style and its script are asked again each time (a 304 when
     /// unchanged), so a new version of the site shows at once.
@@ -69,9 +83,10 @@ public static class SiteFiles
         var headers = response.Headers;
         headers.CacheControl = Path.GetExtension(file) is ".html" or ".css" or ".js" ? Revalidate : Week;
         headers.ContentSecurityPolicy = ContentSecurityPolicy;
-        headers.XContentTypeOptions = "nosniff";
+        // Browsers only heed it over HTTPS, which the proxy in front of the server provides.
+        headers.StrictTransportSecurity = "max-age=31536000";
         headers["Referrer-Policy"] = "no-referrer";
-        headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), interest-cohort=()";
+        headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
         headers["Cross-Origin-Opener-Policy"] = "same-origin";
     }
 }
