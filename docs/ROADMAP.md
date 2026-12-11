@@ -44,6 +44,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Voir pourquoi la recherche ou la production ralentit | en cours | énergie, grève |
 | Menu principal moderne | en cours | |
 | Catastrophes climatiques par biome | en cours | biomes v2 |
+| Cartes variées : nouvelle graine par partie, coin de départ et kit tirés au sort | en cours | retour d'Hugo du 11/12 : « comme si les graines ne servaient à rien » |
 | Améliorations d'armée par paliers (M8) | à faire | |
 | Marché, échange et don (M9) | à faire | Hugo a fini une partie avec 13 709 Crédits inutilisés |
 | Voir son économie : répartition des ouvriers, file globale (M12) | à faire | |
