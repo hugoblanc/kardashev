@@ -54,6 +54,9 @@ public sealed partial class SelfTest
 
         string? ambience = _match.Sound.AmbienceKey;
         Check(ambience != null && AudioCatalog.Ambience(ambience).Length >= 2, $"audio : ambiance de la carte en boucle ({ambience ?? "aucune"})");
+        MusicMoodChecks(audio);
+        NationVoiceChecks(audio);
+        BiomeAmbienceChecks();
 
         await FogSilence(audio);
         await VoiceLimitAndPeak(audio);
