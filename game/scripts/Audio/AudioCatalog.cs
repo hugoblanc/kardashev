@@ -102,7 +102,7 @@ public static class AudioCatalog
     public static AudioStream[] Streams(Cue cue)
     {
         if (Variants.TryGetValue(cue.Name, out var cached)) return cached;
-        var streams = cue.Sources.SelectMany(VariantPaths).Select(Load).OfType<AudioStream>().ToArray();
+        var streams = cue.Sources.SelectMany(s => LoadVariants(s)).ToArray();
         if (streams.Length == 0) GD.PushWarning($"Son {cue.Name} : aucun fichier sous {Root}/{string.Join(", ", cue.Sources)} (lancer tools/gen-sfx.py)");
         return Variants[cue.Name] = streams;
     }
@@ -129,8 +129,27 @@ public static class AudioCatalog
         string dir = $"voice/{nation}";
         _files ??= ListFiles();
         if (!_files.ContainsKey(dir)) _files[dir] = DirAccess.DirExistsAbsolute($"{Root}/{dir}") ? DirAccess.GetFilesAt($"{Root}/{dir}").ToList() : [];
-        var own = VariantPaths($"{dir}/{cue.Name}").Select(Load).OfType<AudioStream>().ToArray();
+        var own = LoadVariants($"{dir}/{cue.Name}");
         return Variants[key] = own.Length > 0 ? own : Streams(cue);
+    }
+
+    /// <summary>The character who says a unit line (<see cref="VoiceCast"/>); null for an announcer, an effect or a file outside the table.</summary>
+    public static string? SpeakerOf(AudioStream stream) => Speakers.GetValueOrDefault(stream);
+
+    private static readonly Dictionary<AudioStream, string> Speakers = new();
+
+    /// <summary>The loaded variants of a prefix; a unit line also remembers its character, read from its file name.</summary>
+    private static AudioStream[] LoadVariants(string prefix)
+    {
+        var paths = VariantPaths(prefix).ToList();
+        var streams = new List<AudioStream>();
+        foreach (var path in paths)
+        {
+            if (Load(path) is not { } stream) continue;
+            if (VoiceCast.SpeakerOf(path[(Root.Length + 1)..], paths.Count) is { } speaker) Speakers[stream] = speaker;
+            streams.Add(stream);
+        }
+        return streams.ToArray();
     }
 
     /// <summary>The variants of an ambience (ambience/amb_&lt;key&gt;_N.ogg), loaded once.</summary>
@@ -148,15 +167,19 @@ public static class AudioCatalog
         return AudioStreamOggVorbis.LoadFromFile(path);
     }
 
-    /// <summary>Files named &lt;prefix&gt;_&lt;digits&gt;.ogg, sorted, for a prefix like "fx/shot_tank".</summary>
+    /// <summary>
+    /// Files named &lt;prefix&gt;_&lt;digits&gt;.ogg for a prefix like "fx/shot_tank", in take order (2 before 10): a unit
+    /// line's characters then come in the script's order, the same for every cue of a family (AudioManager.SpeakerFor).
+    /// </summary>
     private static IEnumerable<string> VariantPaths(string prefix)
     {
         _files ??= ListFiles();
         string dir = prefix.Contains('/') ? prefix[..prefix.LastIndexOf('/')] : "";
         string stem = prefix[(prefix.LastIndexOf('/') + 1)..];
         if (!_files.TryGetValue(dir, out var names)) return [];
-        return names.Where(n => n.StartsWith(stem + "_") && n.EndsWith(".ogg") && n[(stem.Length + 1)..^4].All(char.IsAsciiDigit))
-            .Order().Select(n => $"{Root}/{dir}/{n}");
+        static bool Digits(string s) => s.Length is > 0 and < 6 && s.All(char.IsAsciiDigit);
+        return names.Where(n => n.StartsWith(stem + "_") && n.EndsWith(".ogg") && Digits(n[(stem.Length + 1)..^4]))
+            .OrderBy(n => int.Parse(n[(stem.Length + 1)..^4])).Select(n => $"{Root}/{dir}/{n}");
     }
 
     private static Dictionary<string, List<string>> ListFiles()
