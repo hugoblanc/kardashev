@@ -62,6 +62,17 @@ public sealed record DifficultyProfile
     /// <summary>Army population the bot stops producing at (beginner levels keep a small army).</summary>
     public int MaxArmyPop { get; init; } = 1000;
     /// <summary>
+    /// Army population allowed per minute past <see cref="ArmyRampFromMinute"/>, up to <see cref="MaxArmyPop"/> (0 = no ramp):
+    /// an army that grows at a human's pace (Hugo's 2026-12-11 match: Easy had 42 units at minute 10, he had 13). Facing an
+    /// army that may be bigger, the bot skips the ramp (see <see cref="ArmyModule"/>).
+    /// </summary>
+    public int ArmyRampPerMinute { get; init; }
+    public int ArmyRampFromMinute { get; init; }
+
+    /// <summary>Army population the bot trains up to at this minute when left in peace.</summary>
+    public int ArmyCeiling(int minute) =>
+        ArmyRampPerMinute > 0 ? System.Math.Min(MaxArmyPop, ArmyRampPerMinute * System.Math.Max(0, minute - ArmyRampFromMinute)) : MaxArmyPop;
+    /// <summary>
     /// Army population on the Earth the bot stops at unless the enemy's army there is bigger: what the old ceiling of 120
     /// left it beside its workers. Beyond, the credits go to the genius, the launches, the Nanofabriques and the fleet
     /// (lot E3: with a ceiling of 500, the bots raised Earth armies of 180, hosted their genius less and no longer played
@@ -126,8 +137,8 @@ public sealed record DifficultyProfile
             Level = level, ThinkInterval = 20, TacticsInterval = 40, ConstructionSites = 2, BuildersPerBigSite = 1,
             MaxWorkers = 26, MaxBarracks = 2, MaxFactories = 1, MaxBusiness = 2, MaxRecyclers = 3, BuildMines = true, HouseMargin = 3,
             SystemsFromMinute = 3, SystemsReviewSeconds = 40, ResearchHorizonMinutes = 9,
-            PlanetaryPrepMinute = 13, PlanetaryCommitMinute = 18, PlanetaryVictoryDelayMinutes = 6, PlanetaryRace = false,
-            MaxArmyPop = 70, MaxWavePop = 20, WaveIntervalSeconds = 180, CounterAttackMinute = 14,
+            PlanetaryPrepMinute = 13, PlanetaryCommitMinute = 18, PlanetaryVictoryDelayMinutes = 9, PlanetaryRace = false,
+            MaxArmyPop = 50, ArmyRampPerMinute = 4, ArmyRampFromMinute = 3, MaxWavePop = 16, WaveIntervalSeconds = 240, CounterAttackMinute = 14,
             CounterStrength = 0.3, CompositionRefreshSeconds = 75, EarliestAttackMinute = 8, ProbePop = 5, RushPop = 8,
             FirstScoutSecond = 120, ScoutIntervalSeconds = 200,
             AttackValueBase = 1300, AttackValuePerMinute = 60, AttackAdvantage = 0, RetreatRatio = 0.4,
