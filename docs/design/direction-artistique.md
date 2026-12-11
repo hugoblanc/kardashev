@@ -61,7 +61,8 @@ La galerie affiche le nombre de triangles de chaque modèle (pièces visibles se
 
 | Type | Triangles | Matériaux (surfaces) |
 | --- | --- | --- |
-| Personnage | 800 à 1 800 (ouvrier : 1 590) | 14 au plus |
+| Personnage figé (pièces rigides) | 800 à 1 800 (ouvrier : 1 590) | 14 au plus |
+| Personnage squeletté (`<rôle>_<nation>`) | 3 200 au plus, pièces montrées selon l'état comprises (fantassin : 2 730) | 12 au plus |
 | Véhicule | 800 à 2 500 | 10 au plus |
 | Bâtiment 2x2 | 1 500 à 4 000 | 12 au plus |
 | Bâtiment 3x3 | 2 500 à 6 000 | 14 au plus |
@@ -106,7 +107,8 @@ Les unités sont dessinées à leur taille « modèle » puis agrandies de 1,35 
 
 Les animations restent courtes (12 à 48 images à 24 par seconde), bouclent proprement (la dernière clé égale la première) et lisent le geste de loin : on exagère l'amplitude, on accélère la frappe et on marque l'impact.
 Toutes bouclent en jeu, sauf une action Blender dont le nom finit par `_once` (geste joué une fois).
-Il n'y a pas d'animation de mort dans le modèle : quand une entité disparaît, `WorldView` joue l'éclair et les débris, puis `WorldView.Deaths.cs` garde le modèle comme dépouille.
+Il n'y a pas d'animation de mort dans les modèles figés : quand une entité disparaît, `WorldView` joue l'éclair et les débris, puis `WorldView.Deaths.cs` garde le modèle comme dépouille.
+Un personnage squeletté joue son clip `death_once` à la place de la bascule (`docs/design/personnages-kit.md`).
 Un fantassin ou un ouvrier bascule sur le côté et reste couché, une épave fume, un drone tombe en vrille, un bâtiment s'affaisse ; puis tout s'enfonce dans le sol et le nœud est libéré.
 La grève (piquet devant le bâtiment) et les dégâts (fumée sous 60 % de vie, feu sous 30 %) sont communs à tous les bâtiments et aux véhicules marqués `Machine` : `ModelDressing` les ajoute, aucun modèle n'a à les gérer.
 Les améliorations achetées se voient : un groupe Blender `upg_neutral`, `upg_virtuous` ou `upg_predatory` n'apparaît que lorsque le propriétaire possède une amélioration de cette orientation pour ce type de bâtiment.
@@ -236,7 +238,7 @@ Une couleur manquante s'ajoute à la fin de sa section dans `palette.py` (et dan
 
 ## 11. Limites connues
 
-- Le squelette scripté est rigide (pas de pliage de genou ni de coude) : c'est voulu pour le style figurine et cela reste robuste à générer.
-  Si un personnage demande des déformations souples, l'alternative est de partir d'un personnage CC0 déjà riggé (Quaternius, Kenney, licence à vérifier pour chaque pack) et de le repeindre à notre palette dans Blender.
+- Le squelette scripté des modèles figés est rigide (pas de pliage de genou ni de coude) : c'est voulu pour le style figurine et cela reste robuste à générer.
+  Les personnages à déformations souples partent du mannequin CC0 de Quaternius, repeint à notre palette : `docs/design/personnages-kit.md` et `docs/design/personnages-nations.md`.
 - Les `.glb` sont lus à l'exécution par `GltfDocument`, sans l'import de l'éditeur ; pour un export du jeu, il faudra inclure `assets/models/*.glb` dans le filtre d'export.
 - Les icônes du HUD (`Ui/IconFactory.cs`) cadrent le modèle entier : l'ouvrier y paraît petit, un cadrage en buste serait plus lisible.

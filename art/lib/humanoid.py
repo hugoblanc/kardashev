@@ -49,6 +49,10 @@ ZONES = {
 }
 ZONE_OF = {bone: zone for zone, bones in ZONES.items() for bone in bones}
 
+# Budget d'un personnage squeletté (direction artistique, section 5), vérifié à chaque génération : peau et pièces
+# montrées selon l'état comprises ; chaque matériau coûte un appel de dessin par personnage à l'écran.
+TRIANGLES, MATERIALS_MAX = 3200, 12
+
 # Épaisseur commune à tous les personnages (mètres du mannequin), avant celle de la tenue : la figurine trapue se lit
 # de loin, le mannequin d'origine est fin comme un écorché.
 BULK = {"neck": 0.012, "chest": 0.03, "belly": 0.03, "hips": 0.022, "upperarm": 0.03, "forearm": 0.026,
@@ -763,7 +767,7 @@ class Humanoid(Kit):
         result = super().assemble()
         rigid = next((o for o in result if o.name == self.key), None)
         body = self.body
-        parts = sum(len(o.data.polygons) for o in result if o is not rigid and o.type == "MESH")
+        parts = sum(len(f.vertices) - 2 for o in result if o is not rigid and o.type == "MESH" for f in o.data.polygons)
         if rigid is not None:
             rigid.modifiers.clear()
             with bpy.context.temp_override(active_object=body, selected_editable_objects=[body, rigid], selected_objects=[body, rigid]):
@@ -774,8 +778,12 @@ class Humanoid(Kit):
             bpy.ops.object.vertex_group_normalize_all(group_select_mode="ALL", lock_active=False)
         self._check_skin(body)
         body.data.calc_loop_triangles()
-        print(f"[art] {self.key}: peau {len(body.data.loop_triangles)} triangles, {len(self.armature.data.bones)} os, "
-              f"{len(body.data.materials)} matériaux ; pièces montrées selon l'état : {parts} faces")
+        skin = len(body.data.loop_triangles)
+        print(f"[art] {self.key}: peau {skin} triangles, {len(self.armature.data.bones)} os, "
+              f"{len(body.data.materials)} matériaux ; pièces montrées selon l'état : {parts} triangles")
+        if skin + parts > TRIANGLES:
+            raise SystemExit(f"[art] {self.key}: {skin + parts} triangles, {TRIANGLES} au plus (direction artistique, "
+                             "section 5) : moins de découpes, des pièces sans biseau, des cylindres à moins de côtés")
         return [o for o in result if o is not rigid]
 
     def _check_skin(self, body):
@@ -806,8 +814,8 @@ class Humanoid(Kit):
             where = sorted({f"{body.data.materials[f.material_index].name} en {tuple(round(x, 2) for x in f.calc_center_median())}" for f in flipped})
             problems.append(f"{len(flipped)} faces retournées (normale vers l'intérieur) : {', '.join(where[:6])}")
         bm.free()
-        if len(body.data.materials) > 14:
-            problems.append(f"{len(body.data.materials)} matériaux (14 au plus)")
+        if len(body.data.materials) > MATERIALS_MAX:
+            problems.append(f"{len(body.data.materials)} matériaux ({MATERIALS_MAX} au plus : un appel de dessin chacun)")
         print(f"[art] {self.key}: contrôle de la peau : {'; '.join(problems) or 'poids, os et normales en ordre'}")
         if problems:
             raise SystemExit(f"[art] {self.key}: peau à corriger")
