@@ -75,6 +75,8 @@ public sealed partial class Hud
         }
         (_sun, _sunBox) = Resource(grid, "Soleil capté", SunColor, StockWidth);
         _sunBox.Visible = false;
+        (_stars, _starsBox) = Resource(grid, StarsTitle, StarColour, PopulationWidth);
+        _starsBox.Visible = false;
         (_othersValue, _othersBox) = Resource(grid, "Autres stocks", UiTheme.TextDim, StockWidth);
         _othersName = (Label)_othersBox.GetChild(1);
         _othersDot = (StyleBoxFlat)((Panel)_othersBox.GetChild(0)).GetThemeStylebox("panel");
@@ -137,9 +139,10 @@ public sealed partial class Hud
         return _segments.Count;
     }
 
-    /// <summary>The system has no power grid: there the energy box shows the Earth's, the one that can run short.</summary>
-    private MapEconomy EnergyShown => _sim.Theatres[_input.Theatre].Def.Key == GameContent.SolarTheatre
-        ? _sim.Players[_player].EconomyIn(Kardashev.Sim.Simulation.Ground) : ShownEconomy;
+    /// <summary>The system and the galaxy have no power grid: there the energy box shows the Earth's, the one that can run short.</summary>
+    private MapEconomy EnergyShown => NoGrid(_input.Theatre) ? _sim.Players[_player].EconomyIn(Kardashev.Sim.Simulation.Ground) : ShownEconomy;
+
+    private bool NoGrid(int theatre) => _sim.Theatres[theatre].Def.Key is GameContent.SolarTheatre or GameContent.GalaxyTheatre;
 
     /// <summary>The Sun's share shown in the top bar, for the self-test.</summary>
     public string SunShareText => _sunBox.Visible ? _sun.Text : "";
@@ -184,6 +187,7 @@ public sealed partial class Hud
             Shortage(value, _blocking.ContainsKey(k), UiTheme.Text, pulse);
         }
         UpdateOtherStocks(me, pulse);
+        UpdateStarsBox();
         if (age >= 3)
         {
             string share = $"{OwnSegments() * SystemsInfo.SunPercentPerSegment} %";
@@ -257,9 +261,12 @@ public sealed partial class Hud
         var order = stocks.Select(k => StockBox(k).Box).ToList();
         _otherStocks.Clear();
         _otherStocks.AddRange(Cost.Kinds.Where(k => !stocks.Contains(k) && StockStyle.AgeOf(k) <= age));
-        if (age < 2) order.AddRange([_popBox, _energyBox, _cohesionBox, _kardashevBox, _climate]);
+        // The galaxy (design-age4-galactique.md, section 3.3): its two stocks, the stars held in place of the index (which
+        // moves by hundredths there: it waits in the tooltip), then the state of the civilisation on the second row.
+        if (map == GameContent.GalaxyTheatre) order.AddRange([_starsBox, _popBox, _energyBox, _cohesionBox, _climate]);
+        else if (age < 2) order.AddRange([_popBox, _energyBox, _cohesionBox, _kardashevBox, _climate]);
         else order.AddRange(age >= 3 ? [_popBox, _energyBox, _cohesionBox, _climate, _kardashevBox, _sunBox] : [_popBox, _energyBox, _cohesionBox, _climate, _kardashevBox]);
-        if (_otherStocks.Count > 0) order.Add(_othersBox);
+        if (_otherStocks.Count > 0) order.Insert(map == GameContent.GalaxyTheatre ? stocks.Length + 1 : order.Count, _othersBox);
         _othersBox.TooltipText = "";
         var shown = new HashSet<Control>(order);
         for (int i = 0; i < order.Count; i++) _stockGrid.MoveChild(order[i], i);

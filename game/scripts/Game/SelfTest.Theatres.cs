@@ -58,6 +58,9 @@ public sealed partial class SelfTest
             catch (System.Exception e) { Check(false, $"quatre cartes : exception {e.GetType().Name} : {e.Message}"); }
             try { await Age4GalaxyStart(); }
             catch (System.Exception e) { Check(false, $"départ galaxie : exception {e.GetType().Name} : {e.Message}"); }
+            // Last of the age 4 section: it ends the match.
+            try { await Age4ClientFollows(); }
+            catch (System.Exception e) { Check(false, $"le client suit quatre cartes : exception {e.GetType().Name} : {e.Message}"); }
         }
         if (only is not null && only != MatchScene.OrbitTheatre || !age2) return;
         if (only is null) Section(Age2 + " (partie)");
