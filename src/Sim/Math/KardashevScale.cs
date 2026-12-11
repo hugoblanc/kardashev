@@ -25,6 +25,18 @@ public static class KardashevScale
     /// </summary>
     public static Fix IndexOfSegments(int segments) => (Log2(Fix.FromInt(segments)) * Log10Of2 + SegmentOffset) / 10;
 
+    /// <summary>
+    /// The index of a team that holds <paramref name="held"/> stars of the galaxy, when <paramref name="threshold"/> of them
+    /// make the Type III (lot 4 of plan-technique-age4.md, section 3.4): exactly 3.00 at the threshold, a tenth of a decade
+    /// of power per factor of ten, as Sagan's scale: 2.93 for one star of five.
+    /// </summary>
+    public static Fix IndexOfStars(int held, int threshold)
+    {
+        if (held < 1) held = 1;
+        if (threshold < 1) threshold = 1;
+        return Fix.FromInt(3) + (Log2(Fix.FromInt(held)) - Log2(Fix.FromInt(threshold))) * Log10Of2 / 10;
+    }
+
     /// <summary>Binary logarithm by repeated squaring: integer-only, identical on every CPU.</summary>
     public static Fix Log2(Fix x)
     {

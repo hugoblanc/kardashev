@@ -41,6 +41,11 @@ public sealed partial class Simulation
             foreach (var hq in hqs) OpenSystemAtStart(_players[hq.Owner]);
             RecomputePlayerStats();
         }
+        if (scenario.GalaxyOpen)
+        {
+            foreach (var hq in hqs) OpenGalaxyAtStart(_players[hq.Owner]);
+            RecomputePlayerStats();
+        }
         if (!scenario.PlanetaryStarted || !Setup.PlanetaryVictory) return;
         foreach (var hq in hqs)
         {
@@ -67,6 +72,43 @@ public sealed partial class Simulation
         SpawnBuilding(Content.Buildings.IndexOf(GameContent.PetalKey), p.Index, site.TileX, site.TileY, complete: true, TheatreIndex(GameContent.OrbitTheatre));
         p.PetalDone = true;
         OpenTheatre(p, GameContent.SolarTheatre, _scenarioEvents);
+    }
+
+    /// <summary>
+    /// The Grand Faisceau done "before" tick 0: it stands in the capture disk, the nearest free spot to the player's Forge,
+    /// and the galaxy opens as at the end of its countdown.
+    /// </summary>
+    private void OpenGalaxyAtStart(PlayerState p)
+    {
+        int solar = TheatreIndex(GameContent.SolarTheatre);
+        var beam = Content.Buildings[GameContent.GreatBeamKey];
+        var forge = FirstAnchor(p.Index, solar) ?? throw new System.InvalidOperationException($"No Forge for player {p.Index}.");
+        var (x, y) = NearestStarSite(p.Index, solar, beam, forge.TileX, forge.TileY)
+            ?? throw new System.InvalidOperationException($"No room for the Grand Faisceau of player {p.Index}.");
+        SpawnBuilding(beam.Index, p.Index, x, y, complete: true, solar);
+        p.GreatBeamDone = true;
+        OpenTheatre(p, GameContent.GalaxyTheatre, _scenarioEvents);
+    }
+
+    /// <summary>
+    /// The tile of a star disk of this map nearest to (x, y) where the player may raise this building, by y then x on ties;
+    /// null when none. Scans the square around each disk only.
+    /// </summary>
+    private (int X, int Y)? NearestStarSite(int player, int theatre, BuildingDef def, int x, int y)
+    {
+        (int, int)? best = null;
+        long bestD = long.MaxValue;
+        foreach (var star in _theatres[theatre].Stars)
+        {
+            int cx = star.Centre.X.ToIntFloor(), cy = star.Centre.Y.ToIntFloor(), r = star.Outer + def.Size;
+            for (int ty = cy - r; ty <= cy + r; ty++)
+                for (int tx = cx - r; tx <= cx + r; tx++)
+                {
+                    long dx = tx - x, dy = ty - y, d = dx * dx + dy * dy;
+                    if (d < bestD && CanBuildAt(player, theatre, def.Index, tx, ty)) { bestD = d; best = (tx, ty); }
+                }
+        }
+        return best;
     }
 
     private void AnnounceScenario()

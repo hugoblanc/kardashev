@@ -14,6 +14,7 @@ public sealed partial class GameContent
 {
     public const string OrbitSupplyKey = "orbit_supply";
     public const string SolarSupplyKey = "solar_supply";
+    public const string GalacticSupplyKey = "galactic_supply";
     public const string OrbitalHabitatKey = "orbital_habitat";
     public const string SolarHabitatKey = "solar_habitat";
     public const string SolarFoundryKey = "solar_foundry";
@@ -62,5 +63,20 @@ public sealed partial class GameContent
         // the only Advanced materials not made on the Earth, in the system the richest of them.
         c.Add(new ResourceNodeDef { Key = MetalAsteroidKey, Name = "Astéroïde métallique", Kind = NodeKind.Ore, Gives = ResourceKind.AdvancedMaterials, Amount = 800, MaxGatherers = 3 });
         c.Add(new ResourceNodeDef { Key = MetalCoreKey, Name = "Noyau métallique", Kind = NodeKind.Ore, Gives = ResourceKind.AdvancedMaterials, Amount = 1200, MaxGatherers = 3 });
+    }
+
+    /// <summary>
+    /// The bridge from the system to the galaxy (lot 4 of plan-technique-age4.md; design-age4-galactique.md, section 2.4):
+    /// the Advanced materials and the Helium-3 that lie unused at the end of age 3 become two Replicators and a little Exotic
+    /// matter at the Citadel. About four times less than its price, like the supplies of lot E2. After the galaxy's content.
+    /// </summary>
+    private static void AddGalacticSupply(GameContent c)
+    {
+        c.Add(new UnitDef
+        {
+            Key = GalacticSupplyKey, Name = "Ravitaillement galactique", Theatre = SolarTheatre, Cost = new(0, 0, 0, AdvancedMaterials: 300, Helium3: 150), Hp = 1,
+            Armor = ArmorClass.Civilian, Speed = Fix.Zero, Pop = 0, TrainTicks = Seconds(60), Delivers = Delivery.GalacticSupply,
+            SupplyUnit = ReplicatorKey, SupplyUnitCount = 2, SupplyStock = new(0, 0, 0, ExoticMatter: 80),
+        });
     }
 }

@@ -199,7 +199,8 @@ public class SolarTheatreTests
         var forge = Forge(sim, 0);
         var swarm = sim.Content.Units[GameContent.ConstructionSwarmKey];
         Assert.Equal(new Cost(0, 0, 0, AdvancedMaterials: swarm.Cost.AdvancedMaterials), swarm.Cost);
-        Assert.Equal([GameContent.ConstructionSwarmKey, GameContent.SolarProbeKey, GameContent.ReturnShuttleKey], sim.BuildingDef(forge).Trains);
+        Assert.Equal([GameContent.ConstructionSwarmKey, GameContent.SolarProbeKey, GameContent.ReturnShuttleKey, GameContent.GalacticSeedKey, GameContent.GalacticSupplyKey],
+            sim.BuildingDef(forge).Trains);
         sim.Give(0, new Cost(0, 0, 0, AdvancedMaterials: 1000, Helium3: 1000, Flux: 1000));
 
         sim.Run(Seconds(40), Command.Train(0, forge.Id, swarm.Index), Command.Train(0, forge.Id, sim.Content.Units.IndexOf(GameContent.CorvetteKey)));
