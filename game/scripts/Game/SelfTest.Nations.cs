@@ -19,9 +19,14 @@ public sealed partial class SelfTest
     private async Task NationChecks()
     {
         NationCatalogRules();
-        try { await NationUnitOnScreen(); }
+        var before = _match.Options;
+        try
+        {
+            await NationUnitOnScreen();
+            await NationTechOnScreen();
+        }
         catch (System.Exception e) { Check(false, $"nations : exception {e.GetType().Name} : {e.Message}"); }
-        finally { if (_match.Options.Bench) await Restart(_match.Options with { Bench = false }); }
+        finally { if (_match.Options.Bench || _match.Options.Seats != before.Seats) await Restart(before with { Bench = false }); }
     }
 
     private void NationCatalogRules()
@@ -71,21 +76,32 @@ public sealed partial class SelfTest
         await Frames(4);
         LayoutCheck("nation-unite");
         Save(Shot("nation-unite"));
-        await NationTechOnScreen(hq);
     }
 
-    /// <summary>The nation's own technology, if it has one, on its building's grid at its slot. Capture nation-technologie.</summary>
-    private async Task NationTechOnScreen(Entity hq)
+    /// <summary>
+    /// A nation's own technology on its building's grid at its slot: the local player's nation when it has one, else the
+    /// first nation of the content that has one, played from seat 0 for this check. Capture nation-technologie.
+    /// </summary>
+    private async Task NationTechOnScreen()
     {
-        string nation = Sim.Players[MatchScene.LocalPlayer].Nation;
-        var tech = Sim.Content.Techs.All.FirstOrDefault(t => t.Nation == nation && t.Building == Sim.BuildingDef(hq).Key);
+        string mine = Sim.Players[MatchScene.LocalPlayer].Nation;
+        var tech = Sim.Content.Techs.All.FirstOrDefault(t => t.Nation == mine)
+                   ?? Sim.Content.Techs.All.FirstOrDefault(t => t.Nation != null && t.Building == "hq");
         if (tech == null) return;
-        In.Select(new[] { hq.Id });
+        if (tech.Nation != mine)
+        {
+            var seats = _match.Options.Seats.Select((s, p) => p == 0 ? s with { Nation = tech.Nation! } : s).ToList();
+            await Restart(_match.Options with { Bench = true, Seats = seats, Scenario = Kardashev.Sim.Scenarios.ScenarioCatalog.Default });
+        }
+        var where = Own(e => e.Kind == EntityKind.Building && Sim.BuildingDef(e).Key == tech.Building).FirstOrDefault();
+        Check(where != null, $"nations : un {Sim.Content.Buildings[tech.Building].Name} pour {tech.Name}");
+        if (where == null) return;
+        In.Select(new[] { where.Id });
         In.CenterOnSelection();
         await Frames(6);
         bool shown = CommandGrid.TechSlotOf.TryGetValue(tech.Key, out int slot)
             && Hud.Buttons.Any(b => b.Slot == slot && b.TooltipText.StartsWith(tech.Name));
-        Check(shown, $"nations : {tech.Name} au {Sim.BuildingDef(hq).Name} ({string.Join(" | ", Hud.Buttons.Select(b => b.TooltipText.Split('\n')[0]))})");
+        Check(shown, $"nations : {tech.Name} ({tech.Nation}) au {Sim.BuildingDef(where).Name} ({string.Join(" | ", Hud.Buttons.Select(b => b.TooltipText.Split('\n')[0]))})");
         Save(Shot("nation-technologie"));
     }
 }

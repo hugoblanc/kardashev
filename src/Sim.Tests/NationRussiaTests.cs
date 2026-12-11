@@ -70,6 +70,8 @@ public class NationRussiaTests
         var sim = Simulation.CreateBench(new MatchSetup { Seed = 3, Players = [new("russia", 0), new("usa", 1)] });
         var tech = sim.Content.Techs[GameContent.NorthernRouteTechKey];
         Assert.Equal(EthicsTag.Predatory, tech.Tag);
+        sim.Give(0, 0, 0, 1000);
+        sim.Give(1, 0, 0, 1000);
         Assert.NotNull(sim.ResearchBlocker(1, sim.Hq(1), tech));
         Assert.Null(sim.ResearchBlocker(0, sim.Hq(0), tech));
 
@@ -79,6 +81,7 @@ public class NationRussiaTests
         sim.Run(1);
         Assert.Equal(10, sim.Players[0].Modifier(Stat.BusinessIncome));
         Assert.Equal(15, sim.Players[0].Modifier(Stat.Emissions));
+        Assert.Equal(-3, sim.Players[0].Modifier(Stat.CohesionTarget));
     }
 
     [Fact]
@@ -96,6 +99,10 @@ public class NationRussiaTests
         Assert.Equal(spaceport.Cost.Percent(80), sim.BuildingCost(0, spaceport));
         Assert.Equal(-5, sim.Players[0].Modifier(Stat.ResearchSpeed));
         Assert.Equal(-15, sim.Players[0].Modifier(Stat.LaunchCost));
+        Assert.Equal(0, sim.Players[0].Modifier(Stat.CreditsCentiPerSecond));
+        Assert.True(genius.SignatureInService(launches: 3, age: 1) && !genius.SignatureInService(launches: 2, age: 4));
+        Assert.Equal([new Modifier(Stat.CreditsCentiPerSecond, 250)], genius.SignatureModifiers);
+        Assert.Equal([new Modifier(Stat.UnitCost, -15, Unit: GameContent.IcebreakerTugKey)], genius.Age3Modifiers);
     }
 
     /// <summary>A 12 by 8 tile field of the galaxy, free and out of every nebula, far from the Citadels.</summary>

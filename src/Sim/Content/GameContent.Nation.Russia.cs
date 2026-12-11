@@ -21,15 +21,15 @@ public sealed partial class GameContent
         {
             Key = "russia_genius", Name = RealWorldNames.RussiaGeniusName, Title = RealWorldNames.RussiaGeniusTitle,
             Inspiration = RealWorldNames.RussiaGeniusInspiration,
-            Description = "Centre spatial -20 %, lancements -15 %. Secret d'État : recherche -5 %. Après 3 lancements, ses capsules se louent à l'étranger : +2,5 Crédits/s, et son nom est enfin déclassifié.",
+            Description = "Centre spatial -20 %, lancements -15 %. Secret d'État : recherche -5 %. Après 3 lancements, ses capsules se louent à l'étranger : +2,5 Crédits/s.",
             // The design asks for a new condition (a finished Complexe industriel); the shared one of the space programme
             // stands in until a generic condition exists (russia.md, section 5).
             HostCost = new(0, 0, 250), Accelerator = GeniusCondition.HasSpaceport,
             Modifiers = [new(Stat.BuildingCost, -20, Building: "spaceport"), new(Stat.LaunchCost, -15), new(Stat.ResearchSpeed, -5)],
             SignatureLaunches = 3,
             SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 250)],
-            Age3Modifiers = [new(Stat.UnitCost, -20, Unit: IcebreakerTugKey)],
-            Age3Description = "Âge 3 : l'héritier de la fusée, Brise-glace d'astéroïdes -20 %.",
+            Age3Modifiers = [new(Stat.UnitCost, -15, Unit: IcebreakerTugKey)],
+            Age3Description = "Âge 3 : l'héritier de la fusée, Brise-glace d'astéroïdes -15 %.",
         });
         c.Add(new NationDef
         {
@@ -56,7 +56,7 @@ public sealed partial class GameContent
         c.Add(new UnitDef
         {
             Key = GrenadierKey, Name = "Grenadier", Nation = "russia", BaseUnit = "infantry",
-            Description = "Lance-grenades : ses obus lents brisent l'infanterie en paquet, mais ratent ce qui bouge et jamais un drone.",
+            Description = "Lance-grenades : ses obus lents brisent l'infanterie en paquet, mais ratent ce qui bouge et n'atteignent jamais un drone.",
             Cost = new(55, 20, 35), Hp = 55, Armor = ArmorClass.Infantry,
             Speed = TilesPerSecond(200), Damage = 18, Range = Fix.FromInt(6), AttackCooldownTicks = 50, SightTiles = 8,
             MinRange = Fix.FromInt(2), SplashRadius = Fix.Cents(80), SplashEdgePercent = 30, ShellSpeed = TilesPerSecond(500),
@@ -77,7 +77,7 @@ public sealed partial class GameContent
         {
             Key = IcebreakerTugKey, Name = "Brise-glace d'astéroïdes", Nation = "russia", BaseUnit = TugKey, Theatre = SolarTheatre, Age = 3,
             Description = "Remorqueur à étrave de brise-glace : moins de portée, beaucoup plus de coque, il assiège sous le feu des Forges.",
-            Cost = new(0, 0, 0, AdvancedMaterials: 130, Helium3: 110, Flux: 90), Hp = 400, Armor = ArmorClass.Siege,
+            Cost = new(0, 0, 0, AdvancedMaterials: 130, Helium3: 110, Flux: 90), Hp = 380, Armor = ArmorClass.Siege,
             Speed = TilesPerSecond(180), Radius = Fix.Cents(65), Damage = 44, Range = Fix.FromInt(8), AttackCooldownTicks = 60,
             Bonuses = [new(ArmorClass.Building, 200), new(ArmorClass.Fighter, -25), new(ArmorClass.Drone, -25)], TrainTicks = Seconds(38), Pop = 3, SightTiles = 11,
         });
@@ -94,12 +94,13 @@ public sealed partial class GameContent
             Bonuses = [new(ArmorClass.Ship, 200), new(ArmorClass.Fighter, -50)], TrainTicks = Seconds(24), Pop = 2, SightTiles = 10,
         });
 
-        // Optional technology (russia.md, section 4): it turns the rent economy's weakness into an ethical choice.
+        // Optional technology (russia.md, section 4): it turns the rent economy's weakness into an ethical choice. 400
+        // Credits rather than the design's 200: at 200 the rent malus vanished in the first minutes (review, finding 3).
         c.Add(new TechDef
         {
             Key = NorthernRouteTechKey, Name = "Route maritime du Nord", Nation = "russia", Tag = EthicsTag.Predatory,
             Description = "La banquise recule : vos cargos passent par le nord. Centres d'affaires +25 %, émissions +15 %, Cohésion -3. Plus personne ne demande pourquoi elle recule.",
-            Cost = new(0, 0, 200), ResearchTicks = Seconds(40), Building = "hq",
+            Cost = new(0, 0, 400), ResearchTicks = Seconds(60), Building = "hq",
             Modifiers = [new(Stat.BusinessIncome, 25), new(Stat.Emissions, 15), new(Stat.CohesionTarget, -3)],
         });
     }
