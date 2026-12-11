@@ -50,6 +50,7 @@ public sealed partial class TheatreViews : Node3D
         Current = shown;
         ShowGround();
         if (Game.BiomeShots.Requested is { } shots) AddChild(new Game.BiomeShots(shots));
+        if (Game.MapShots.Requested is { } mapShots) AddChild(new Game.MapShots(mapShots));
     }
 
     /// <summary>Clicks land on the relief of the map shown.</summary>

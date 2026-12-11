@@ -151,7 +151,7 @@ public sealed class HostLobbyRunner : IDisposable
             Announce(relay, Listing(settings, open: false));
             room = new OnlineRoom(Server!, relay.RoomId, relay.Key);
         }
-        return new NetLaunch { Lobby = result, Names = names, Room = room };
+        return new NetLaunch { Lobby = result, Names = names, Room = room, MapTypeDrawn = ResumeMatch == null && settings.RandomMap };
     }
 
     /// <summary>Online: the room's internal id, once open (tests write it for the guests they start).</summary>
@@ -192,7 +192,9 @@ public sealed class HostLobbyRunner : IDisposable
         var mode = setup != null ? (setup.Players.Select(p => p.Team).Distinct().Count() < setup.Players.Count ? RoomMode.Teams : RoomMode.FreeForAll)
             : settings.Together ? RoomMode.TogetherVsAi : RoomMode.FreeForAll;
         return new RoomAnnouncement(HostName, 1 + Guests.Count, humans, mode,
-            (setup?.MapType ?? settings.MapType).ToString().ToLowerInvariant(), setup?.MaxAge ?? settings.MaxAge, open);
+            // "Aléatoire" is listed as such: the type is drawn at the start, and the room list must not give it away wrong.
+            setup != null ? setup.MapType.ToString().ToLowerInvariant() : settings.RandomMap ? Ui.MapPicker.RandomKey : settings.MapType.ToString().ToLowerInvariant(),
+            setup?.MaxAge ?? settings.MaxAge, open);
     }
 
     private void Announce(RelayHostTransport relay, RoomAnnouncement a)

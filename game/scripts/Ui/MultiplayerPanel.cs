@@ -42,7 +42,6 @@ public sealed partial class MultiplayerPanel : PanelContainer
     private static readonly (string Key, string Name)[] Nations = [("usa", "États-Unis"), ("china", "Chine")];
     private static readonly (BotLevel Level, string Name)[] Levels = [(BotLevel.Easy, "Facile"), (BotLevel.Normal, "Normale"), (BotLevel.Hard, "Difficile")];
     private static readonly (int Size, string Name)[] Sizes = [(MapSizes.Small, "Petite"), (MapSizes.Medium, "Moyenne"), (MapSizes.Large, "Grande"), (MapSizes.Huge, "Très grande")];
-    private static readonly (MapType Type, string Name, string Tip)[] Types = MapTypeNames.All;
     private static readonly (ResourceLevel Level, string Name)[] Stocks = [(ResourceLevel.Low, "Réduites"), (ResourceLevel.Standard, "Standard"), (ResourceLevel.High, "Abondantes")];
 
     private readonly GameContent _content = GameContent.CreateDefault();
@@ -57,8 +56,10 @@ public sealed partial class MultiplayerPanel : PanelContainer
     private VBoxContainer _hostPlayers = null!;
     private Control _hostSettings = null!;
     private Button _launch = null!;
-    private OptionButton _mode = null!, _bots = null!, _level = null!, _nation = null!, _size = null!, _type = null!, _stock = null!, _age = null!, _start = null!;
+    private OptionButton _mode = null!, _bots = null!, _level = null!, _nation = null!, _size = null!, _stock = null!, _age = null!, _start = null!;
     private LineEdit _seed = null!;
+    private MapPicker _map = null!;
+    private Control _hostMap = null!;
     private int _shownGuests = -1;
 
     private LanBrowser? _browser;
@@ -68,6 +69,8 @@ public sealed partial class MultiplayerPanel : PanelContainer
     private string _foundKey = "";
 
     public Page Current { get; private set; } = Page.Choice;
+    /// <summary>The host page's map type picker (captures, client checks).</summary>
+    public MapPicker Map => _map;
 
     public override void _Ready()
     {
@@ -234,6 +237,13 @@ public sealed partial class MultiplayerPanel : PanelContainer
         _hostPlayers = new VBoxContainer();
         _hostPlayers.AddThemeConstantOverride("separation", 4);
         left.AddChild(_hostPlayers);
+        // The map type at the bottom of this column, which has room for its picture; hidden with the other settings.
+        _hostMap = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill, Alignment = BoxContainer.AlignmentMode.End };
+        _hostMap.AddThemeConstantOverride("separation", 8);
+        _hostMap.AddChild(new Control { CustomMinimumSize = new Vector2(0, 10) });
+        _hostMap.AddChild(UiTheme.Label("Type de carte", 15, UiTheme.TextDim, true));
+        _hostMap.AddChild(_map = new MapPicker());
+        left.AddChild(_hostMap);
 
         columns.AddChild(new VSeparator());
         _hostSettings = HostSettingsColumn();
@@ -251,7 +261,12 @@ public sealed partial class MultiplayerPanel : PanelContainer
         buttons.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         _launch = BigButton("Lancer la partie");
         _launch.CustomMinimumSize = new Vector2(280, 46);
-        _launch.Pressed += Launch;
+        _launch.Pressed += () =>
+        {
+            // As in the solo menu: "Aléatoire" with a fresh seed, else the same seed would always give the same type.
+            if (_map.Choice == null) _seed.Text = MatchSetupPanel.NewSeed();
+            Launch();
+        };
         buttons.AddChild(_launch);
         return col;
     }
@@ -273,10 +288,6 @@ public sealed partial class MultiplayerPanel : PanelContainer
         col.AddChild(Row("Votre pays", _nation));
         _size = Choice(Sizes.Select(s => $"{s.Name} ({s.Size} x {s.Size})"), 0);
         col.AddChild(Row("Taille", _size));
-        _type = Choice(Types.Select(t => t.Name), 0);
-        _type.ItemSelected += i => _type.TooltipText = Types[(int)i].Tip;
-        _type.TooltipText = Types[0].Tip;
-        col.AddChild(Row("Carte", _type));
         _seed = new LineEdit { Text = "1", CustomMinimumSize = new Vector2(0, 34), MaxLength = 18 };
         _seed.TextChanged += t =>
         {
@@ -313,7 +324,8 @@ public sealed partial class MultiplayerPanel : PanelContainer
         HostNation = Nations[_nation.Selected].Key,
         Seed = ulong.TryParse(_seed.Text, out var s) ? s : 1,
         MapSize = Sizes[_size.Selected].Size,
-        MapType = Types[_type.Selected].Type,
+        MapType = _map.Choice ?? MapType.Continent,
+        RandomMap = _map.Choice == null,
         Resources = Stocks[_stock.Selected].Level,
         MaxAge = _age.Selected + 1,
         Scenario = ScenarioCatalog.All[_start.Selected].Key,
@@ -332,7 +344,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
             return;
         }
         _hostTitle.Text = resume != null ? "Reprendre la partie réseau" : server != null ? "Créer une partie en ligne" : "Héberger une partie";
-        _hostSettings.Visible = resume == null && AutoHost == null;
+        _hostSettings.Visible = _hostMap.Visible = resume == null && AutoHost == null;
         _shownGuests = -1;
         _hostAddressTitle.Text = server != null ? "Partie en ligne sur le serveur" : "Adresse à donner à votre ami";
         if (server != null)

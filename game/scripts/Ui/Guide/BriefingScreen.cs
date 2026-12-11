@@ -104,7 +104,8 @@ public sealed partial class BriefingScreen : Control
         var me = _options.Seats[_options.LocalPlayer];
         var foes = _options.Seats.Skip(1).Where(s => s.Team != me.Team).Select(s => Texts.Nation(s.Nation)).Distinct();
         var start = ScenarioCatalog.Find(_options.Scenario);
-        return $"{Texts.Nation(me.Nation)} contre {string.Join(", ", foes)}   ·   âge maximal {_options.MaxAge}   ·   départ « {start?.Name ?? _options.Scenario} »";
+        return $"{Texts.Nation(me.Nation)} contre {string.Join(", ", foes)}   ·   âge maximal {_options.MaxAge}   ·   départ « {start?.Name ?? _options.Scenario} »"
+            + $"   ·   carte « {MapTypeNames.Name(_options.MapType)} »{(_options.MapTypeDrawn ? " tirée au sort" : "")}";
     }
 
     private Control Win()
