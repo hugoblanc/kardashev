@@ -110,13 +110,15 @@ internal static class PerfMode
         if (sim.TheatreIndex(GameContent.SolarTheatre) >= 0) PrintMaps(sim, peakByMap);
         if (!galaxy) return;
         // The bar of the HUD reads the index of its player at every refresh, MatchStats every player's (lot 4, M13).
-        var sorted = indexCalls.OrderBy(x => x).ToList();
-        Console.WriteLine($"   indice de Kardashev par étoiles (un appel, relevé chaque seconde) : moyenne {indexCalls.Average():0.0} µs, " +
-                          $"p99 {sorted[Math.Min(sorted.Count - 1, (int)(0.99 * sorted.Count))]:0.0} µs, max {sorted[^1]:0.0} µs ; étoiles tenues à la fin " +
-                          $"{string.Join(" ", sim.Players.Select(p => sim.StarsHeld(p.Index)))} (seuil {sim.TypeIIIThreshold} sur {sim.GalaxyStars})");
+        // The first sample runs the JIT: left out.
+        var sorted = indexCalls.Skip(1).OrderBy(x => x).ToList();
+        if (sorted.Count > 0)
+            Console.WriteLine($"   indice de Kardashev par étoiles (un appel, relevé chaque seconde, {sorted.Count} relevés) : moyenne {sorted.Average():0.0} µs, " +
+                              $"médiane {sorted[sorted.Count / 2]:0.0} µs, max {sorted[^1]:0.0} µs ; étoiles tenues à la fin " +
+                              $"{string.Join(" ", sim.Players.Select(p => sim.StarsHeld(p.Index)))} (seuil {sim.TypeIIIThreshold} sur {sim.GalaxyStars})");
         if (sim.Players.All(p => p.Defeated || !p.InTheatre(sim.TheatreIndex(GameContent.GalaxyTheatre)) || sim.StarsHeld(p.Index) == 0))
             Console.WriteLine("   aucune étoile tenue : les bots ne jouent pas la galaxie avant le lot 7b, la charge de cette carte est celle du départ");
-        Console.WriteLine($"   {GalaxyReport.CapNotice(minutes)}");
+        if (!sim.IsOver) Console.WriteLine($"   {GalaxyReport.CapNotice(minutes)}");
     }
 
     /// <summary>One call of the Kardashev index per player, in microseconds per call: what the HUD pays at each refresh.</summary>

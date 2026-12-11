@@ -24,6 +24,7 @@ internal static class ArrivalReport
         var specs = opts.GetValueOrDefault("bots", "hard,hard").Split(',');
         var rows = new List<(string Map, int First, int Second, bool FirstWon, bool Decided)>();
         var waits = new List<int>();
+        int undecided = 0;
         var losses = new PlayerStats[] { new(), new() };
         Console.WriteLine($"== arrivées : {games} duels {string.Join(" contre ", specs)}, départ {MatchRunner.Scenario}, âge max {MatchRunner.MaxAge}, {minutes} min");
         for (int g = 0; g < games; g++)
@@ -56,6 +57,7 @@ internal static class ArrivalReport
                 rows.Add((key, times[first], times[1 - first], won, decided));
                 line.Add($"{key} p{first} {Minute(times[first])} puis {Minute(times[1 - first])}");
             }
+            if (!sim.IsOver) undecided++;
             string end = sim.IsOver ? $"gagnant équipe {sim.WinningTeam} ({sim.Victory}) à {sim.Tick / (60 * Simulation.TicksPerSecond)} min"
                 : sim.GreatBeamOpensGalaxy ? "pas de fin (âge 4 plafonné)" : "pas de fin";
             int wait = sim.Players.Max(p => p.GreatBeamWaitTicks);
@@ -73,7 +75,7 @@ internal static class ArrivalReport
                 + $"le premier arrivé gagne {decided.Count(x => x.FirstWon)} parties décidées sur {decided.Count}");
         }
         PrintWaits(waits);
-        if (MatchRunner.MaxAge >= 4) Console.WriteLine($"== {GalaxyReport.CapNotice(minutes)}");
+        if (MatchRunner.MaxAge >= 4 && undecided > 0) Console.WriteLine($"== {GalaxyReport.CapNotice(minutes)} : {undecided} parties sur {games} arrêtées par la limite");
         Console.WriteLine($"== Grand Faisceau achevé détruit : {losses.Sum(p => p.BeamsLostWaiting)} pendant l'attente des adversaires, {losses.Sum(p => p.BeamsLostCounting)} pendant le décompte");
     }
 

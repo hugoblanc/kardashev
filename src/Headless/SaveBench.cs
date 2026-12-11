@@ -16,7 +16,7 @@ namespace Kardashev.Headless;
 /// </summary>
 internal static class SaveBench
 {
-    public const int TargetSeconds = 60;
+    public const int TargetSeconds = 60, TargetMinutes = 90;
 
     public static bool Handles(Dictionary<string, string> opts) => opts.ContainsKey("save-bench");
 
@@ -75,9 +75,13 @@ internal static class SaveBench
         File.Delete(path);
         if (sim.Theatres.Count > 3)
         {
-            Console.WriteLine($"cible du lot 8 (âge 4) : reprise en moins de {TargetSeconds} s : {(slowest < TargetSeconds ? "atteinte" : "NON atteinte")} " +
-                              $"({slowest:0.0} s au pire, {slowestCpu:0.0} s de processeur)");
-            Console.WriteLine($"   {GalaxyReport.CapNotice(minutes)} ; les bots ne jouent pas la galaxie avant le lot 7b : la galaxie de cette partie reste presque vide.");
+            // The target is about a 90 minute match: a shorter bench says nothing about it.
+            if (sim.Tick >= TargetMinutes * 60 * Simulation.TicksPerSecond)
+                Console.WriteLine($"cible du lot 8 (âge 4) : reprise en moins de {TargetSeconds} s : {(slowest < TargetSeconds ? "atteinte" : "NON atteinte")} " +
+                                  $"({slowest:0.0} s au pire, {slowestCpu:0.0} s de processeur)");
+            else
+                Console.WriteLine($"cible du lot 8 (âge 4) non mesurée : elle porte sur {TargetMinutes} min de jeu (--minutes {TargetMinutes})");
+            Console.WriteLine("   les bots ne jouent pas la galaxie avant le lot 7b : la galaxie de cette partie reste presque vide.");
         }
         return failures == 0 ? 0 : 1;
     }

@@ -13,8 +13,8 @@ internal sealed class GalaxyStats
     public int FirstStar = -1;
     /// <summary>Exotic matter in stock at the end.</summary>
     public int ExoticMatter;
-    /// <summary>Finished buildings and units in the galaxy at the end.</summary>
-    public int Citadels, Collectors, Replicators, Ships;
+    /// <summary>Finished buildings and units in the galaxy at the end; OtherUnits: every unit but the Replicators (probes, ships).</summary>
+    public int Citadels, Collectors, Replicators, OtherUnits;
     /// <summary>The galaxy's theatre index in this match.</summary>
     public int Theatre;
 }
@@ -57,7 +57,7 @@ internal static class GalaxyObserver
             g.Threshold = threshold;
             g.Theatre = galaxy;
             g.ExoticMatter = player.ExoticMatter.ToIntFloor();
-            (g.Citadels, g.Collectors, g.Replicators, g.Ships) = (citadels[p], collectors[p], replicators[p], ships[p]);
+            (g.Citadels, g.Collectors, g.Replicators, g.OtherUnits) = (citadels[p], collectors[p], replicators[p], ships[p]);
         }
     }
 }
@@ -65,15 +65,30 @@ internal static class GalaxyObserver
 /// <summary>The galaxy's tables in --series, --bots and --teams: printed only when the matches have four maps.</summary>
 internal static class GalaxyReport
 {
-    /// <summary>Default --minutes of a match that can reach age 4: no such match ends before lots 6c (victories) and 7b (bots in the galaxy).</summary>
+    /// <summary>
+    /// Default --minutes of a bot match at age 4 that starts with the system or the galaxy open: none ends by a galactic
+    /// victory before lots 6c (victories) and 7b (bots in the galaxy).
+    /// </summary>
     public const int CappedMinutes = 30;
+
+    /// <summary>
+    /// --minutes is capped for the bot match modes only (--series, --bots, --teams, --players, --arrivals, --perf), at
+    /// age 4, from the "systeme" or "galaxie" start, and when --minutes is not given. Fairness plays nothing.
+    /// </summary>
+    public static bool CapsDefaultLength(Dictionary<string, string> opts)
+    {
+        if (MatchRunner.MaxAge < 4 || opts.ContainsKey("minutes") || opts.ContainsKey("fairness")) return false;
+        if ((Kardashev.Sim.Scenarios.ScenarioCatalog.Find(MatchRunner.Scenario)?.MinAge ?? 1) < 3) return false;
+        string[] modes = ["series", "bots", "teams", "players", "arrivals", "perf"];
+        return modes.Any(opts.ContainsKey);
+    }
 
     public static bool HasGalaxy(IEnumerable<MatchResult> results) => results.Any(r => r.MapNames.Length > 3);
 
-    /// <summary>What every age 4 output says first: the matches stop at the time limit, their length is no measure.</summary>
+    /// <summary>What every age 4 output says with its results: matches stopped by the time limit, whose length is no measure.</summary>
     public static string CapNotice(int minutes) =>
-        $"âge 4 : parties plafonnées à {minutes} min ; aucune ne finit avant les lots 6c (victoires galactiques) et 7b (bots dans la galaxie), " +
-        "une durée égale à ce plafond n'est donc pas une durée de partie";
+        $"âge 4 : parties arrêtées à {minutes} min ; aucune ne finit par une victoire galactique avant les lots 6c (victoires) et 7b (bots dans la galaxie), " +
+        "une durée égale à cette limite n'est donc pas une durée de partie";
 
     /// <summary>By level: arrival, stars held against the Type III threshold, Exotic matter and what stands in the galaxy at the end.</summary>
     public static void PrintLevels(IEnumerable<string> levels, List<MatchResult> results)
@@ -81,8 +96,8 @@ internal static class GalaxyReport
         if (results.SelectMany(r => r.Players).Select(p => p.Galaxy).OfType<GalaxyStats>().FirstOrDefault() is not { } any) return;
         int galaxy = any.Theatre;
         Console.WriteLine("== Galaxie par niveau (moyennes par joueur ; à la fin, ou juste avant la défaite ; étoiles : celles de son équipe)");
-        string[] header = ["niveau", "galaxie ouverte (joueurs / heure moy.)", "1re étoile tenue", "étoiles pic / fin / seuil", "Matière exotique stock / récoltée",
-            "Citadelles / Collecteurs / Réplicateurs / vaisseaux"];
+        string[] header = ["niveau", "galaxie ouverte (joueurs / heure moy.)", "1re étoile tenue", "étoiles pic / fin / seuil", "Matière exotique stock / rapportée",
+            "Citadelles / Collecteurs / Réplicateurs / autres unités"];
         int[] widths = header.Select(h => h.Length).ToArray();
         widths[0] = 17;
         Console.WriteLine(Row(header, widths));
@@ -91,12 +106,15 @@ internal static class GalaxyReport
             var players = results.SelectMany(r => r.Players).Where(p => p.Bot == level).ToList();
             var ps = players.Select(p => p.Galaxy).OfType<GalaxyStats>().ToList();
             if (ps.Count == 0) continue;
+            // Every player of the level, like the arrival column: brought back to a Citadel on the galaxy, whatever the kind
+            // (only the Exotic matter is gathered there today).
+            var brought = players.Select(p => p.GatheredOn.ElementAtOrDefault(galaxy)).ToList();
             string arrived = When(players.Select(p => p.ArrivedOn(galaxy)).ToList());
             string first = When(ps.Select(g => g.FirstStar).ToList());
             Console.WriteLine(Row([level, arrived, first,
                 $"{ps.Average(g => g.PeakStars):0.0} / {ps.Average(g => g.Stars):0.0} / {ps.Average(g => g.Threshold):0}",
-                $"{ps.Average(g => g.ExoticMatter):0} / {players.Average(p => p.GatheredOn.ElementAtOrDefault(galaxy)):0}",
-                $"{ps.Average(g => g.Citadels):0.0} / {ps.Average(g => g.Collectors):0.0} / {ps.Average(g => g.Replicators):0.0} / {ps.Average(g => g.Ships):0.0}"], widths));
+                $"{ps.Average(g => g.ExoticMatter):0} / {brought.Average():0}",
+                $"{ps.Average(g => g.Citadels):0.0} / {ps.Average(g => g.Collectors):0.0} / {ps.Average(g => g.Replicators):0.0} / {ps.Average(g => g.OtherUnits):0.0}"], widths));
         }
         if (results.SelectMany(r => r.Players).All(p => p.Galaxy is not { PeakStars: > 0 }))
             Console.WriteLine("   aucune étoile tenue dans ces parties : les bots ne jouent pas encore la galaxie (lot 7b), seuls le départ et le Grand Faisceau y posent quelque chose.");
@@ -115,7 +133,7 @@ internal static class GalaxyReport
     {
         if (p.Galaxy is not { } g) return;
         Console.WriteLine($"      galaxie : ouverte {MatchRunner.Clock(p.ArrivedOn(g.Theatre)).Trim()}, étoiles {g.Stars} (pic {g.PeakStars}, seuil {g.Threshold}, 1re {MatchRunner.Clock(g.FirstStar).Trim()}), " +
-                          $"Matière exotique {g.ExoticMatter}, Citadelles {g.Citadels}, Collecteurs {g.Collectors}, Réplicateurs {g.Replicators}, vaisseaux {g.Ships}");
+                          $"Matière exotique {g.ExoticMatter}, Citadelles {g.Citadels}, Collecteurs {g.Collectors}, Réplicateurs {g.Replicators}, autres unités {g.OtherUnits}");
     }
 
     /// <summary>The minute line of a player in a match with four maps (--bots): what it holds in the galaxy.</summary>
@@ -126,7 +144,8 @@ internal static class GalaxyReport
         foreach (var e in sim.Entities)
         {
             if (!e.Alive || e.Owner != p.Index || e.Theatre != galaxy) continue;
-            if (e.Kind == EntityKind.Building)
+            // Finished buildings only, like GalaxyObserver: the two lines of a match agree.
+            if (e.Kind == EntityKind.Building && e.IsComplete)
             {
                 string key = sim.BuildingDef(e).Key;
                 if (key == GameContent.CitadelKey) citadels++;

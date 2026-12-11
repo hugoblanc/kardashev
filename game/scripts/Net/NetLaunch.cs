@@ -56,7 +56,7 @@ public sealed record NetLaunch
 
 /// <summary>
 /// The automatic save of a network match, one file per role so that a machine that both hosted and joined keeps
-/// both. Written in the game's user folder only. The host resumes its file in a new lobby; a guest uses its file
+/// both. Written in the game's user folder, or in <see cref="NetSaves.Folder"/> for test runs. The host resumes its file in a new lobby; a guest uses its file
 /// to take its seat back (host address, seat and token) after its game closed.
 /// </summary>
 public static class NetSaves

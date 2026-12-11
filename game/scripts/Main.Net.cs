@@ -43,6 +43,7 @@ public sealed partial class Main
         if (save == null || NetSaves.Rejoin(save) is not { } r)
         {
             GD.PushError($"--join {address} : pas une sauvegarde d'invité d'une partie réseau");
+            if (_args.ContainsKey("nettest")) GetTree().Quit(1);
             return null;
         }
         return new NetJoinTarget($"{r.Host}:{r.Port}", (r.Seat, r.Token));
@@ -73,10 +74,15 @@ public sealed partial class Main
         if (_args.TryGetValue("net-resume", out var resumePath))
         {
             resume = LoadNetSave(resumePath);
-            if (resume == null) return null;
-            if (Kardashev.Net.ContentFingerprint.Compute(Kardashev.Sim.Content.GameContent.CreateDefault()) != resume.Replay.ContentFingerprint)
+            string? problem = resume == null ? "illisible"
+                : NetSaves.HostMatch(resume) == null ? "pas une sauvegarde d'hôte d'une partie réseau"
+                : Kardashev.Net.ContentFingerprint.Compute(Kardashev.Sim.Content.GameContent.CreateDefault()) != resume.Replay.ContentFingerprint ? "elle vient d'une autre version du jeu"
+                : null;
+            if (problem != null)
             {
-                GD.PushError($"--net-resume {resumePath} : la sauvegarde vient d'une autre version du jeu");
+                GD.PushError($"--net-resume {resumePath} : {problem}");
+                // A test run fails now, instead of waiting at the menu for its watchdog.
+                if (_args.ContainsKey("nettest")) GetTree().Quit(1);
                 return null;
             }
         }

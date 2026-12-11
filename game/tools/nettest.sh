@@ -31,16 +31,27 @@ GODOT=$(cd "$(dirname "$0")/../.." && pwd)/tools/godot.sh
 # Sans fenêtre par défaut : le réseau ne dépend pas de l'image.
 DISPLAY_ARGS="--headless"
 [ "${NETTEST_WINDOWS:-}" = 1 ] && DISPLAY_ARGS=""
+# Deux plages disjointes : l'étape de reprise ne tombe jamais sur le port de la première étape d'un autre test.
 PORT=$((47850 + $$ % 100))
-LIMIT=$((GAME_SECONDS + RESUME + 300))
+RESUME_PORT=$((47750 + $$ % 100))
 
 case "$GUESTS" in 1|2|3) ;; *) echo "GUESTS=$GUESTS : de 1 à 3 invités"; exit 2 ;; esac
+for n in "$GAME_SECONDS" "$DROP_AT" "$QUIT_AT" "$RESUME"; do
+    case "$n" in ""|*[!0-9]*) echo "« $n » : les durées sont des nombres entiers de secondes"; exit 2 ;; esac
+done
+if [ "$QUIT_AT" != 0 ] && { [ "$QUIT_AT" -le "$DROP_AT" ] || [ "$QUIT_AT" -ge "$GAME_SECONDS" ]; }; then
+    echo "QUIT_AT=$QUIT_AT doit tomber après la coupure ($DROP_AT s) et avant la fin ($GAME_SECONDS s)"; exit 2
+fi
 if [ "$QUIT_AT" != 0 ] && [ "$GUESTS" -lt 2 ]; then echo "QUIT_AT demande GUESTS=2 ou plus (le premier invité fait la coupure)"; exit 2; fi
 
+LIMIT=$((GAME_SECONDS + RESUME + 300))
 cd "$(dirname "$0")/../.." || exit 2
 mkdir -p "$DIR"
-rm -f "$DIR"/nettest-*.txt "$DIR"/nettest-*.png "$DIR"/*.log
-[ -d "$DIR/reprise" ] && rm -f "$DIR"/reprise/nettest-*.txt "$DIR"/reprise/nettest-*.png "$DIR"/reprise/*.log
+# Chemin absolu : le jeu lancé avec --path game résout les chemins relatifs depuis game/.
+DIR=$(cd "$DIR" && pwd)
+# Seulement ses propres fichiers : DOSSIER peut être partagé (/tmp).
+rm -f "$DIR"/nettest-*.txt "$DIR"/nettest-*.png "$DIR"/nettest-*.log
+[ -d "$DIR/reprise" ] && rm -f "$DIR"/reprise/nettest-*.txt "$DIR"/reprise/nettest-*.png "$DIR"/reprise/nettest-*.log
 # Les sauvegardes d'un passage précédent ne doivent jamais servir à celui-ci.
 rm -f "$DIR"/hote/reseau-hote.kdsave "$DIR"/invite*/reseau-invite.kdsave
 PIDS=""
@@ -66,13 +77,13 @@ guest() { # CIBLE DOSSIER SAUVEGARDES JOURNAL [ARGS...]
 }
 
 # Garde-fou : au-delà du temps prévu, on arrête nos processus (et eux seuls).
-( sleep "$LIMIT"; for p in $(cat "$DIR/.pids" 2>/dev/null); do kill "$p" 2>/dev/null; done ) > /dev/null 2>&1 &
+( sleep "$LIMIT" && for p in $(cat "$DIR/.pids" 2>/dev/null); do kill "$p" 2>/dev/null; done ) > /dev/null 2>&1 &
 WATCHDOG=$!
 track() { echo "$PIDS" > "$DIR/.pids"; }
 
 # Étape 1 : la partie, avec coupure du premier invité et départ puis retour du dernier.
 # shellcheck disable=SC2086
-host "$PORT" "$DIR" "$GAME_SECONDS" "$DIR/hote" "$DIR/hote.log" ${HOST_ARGS:-}
+host "$PORT" "$DIR" "$GAME_SECONDS" "$DIR/hote" "$DIR/nettest-hote.log" ${HOST_ARGS:-}
 CODES=""
 WAIT=""
 WAIT="$WAIT $LAST"
@@ -83,7 +94,7 @@ while [ "$i" -le "$GUESTS" ]; do
     set --
     [ "$i" = 1 ] && [ "$DROP_AT" != 0 ] && set -- --nettest-drop-at "$DROP_AT"
     [ "$i" = "$GUESTS" ] && [ "$QUIT_AT" != 0 ] && set -- --nettest-quit-at "$QUIT_AT"
-    guest "127.0.0.1:$PORT" "$DIR" "$DIR/invite$i" "$DIR/invite$i.log" "$@"
+    guest "127.0.0.1:$PORT" "$DIR" "$DIR/invite$i" "$DIR/nettest-invite$i.log" "$@"
     if [ "$i" = "$GUESTS" ] && [ "$QUIT_AT" != 0 ]; then QUITTER=$LAST; else WAIT="$WAIT $LAST"; fi
     i=$((i + 1))
     sleep 2
@@ -95,7 +106,7 @@ if [ -n "$QUITTER" ]; then
     SAVE="$DIR/invite$GUESTS/reseau-invite.kdsave"
     if [ "$QUIT_CODE" = 0 ] && [ -f "$SAVE" ]; then
         echo "[nettest] invité $GUESTS : jeu fermé, relancé depuis $SAVE"
-        guest "$SAVE" "$DIR" "$DIR/invite$GUESTS" "$DIR/invite$GUESTS-reprise.log"
+        guest "$SAVE" "$DIR" "$DIR/invite$GUESTS" "$DIR/nettest-invite$GUESTS-reprise.log"
         WAIT="$WAIT $LAST"
         track
     else
@@ -105,7 +116,7 @@ if [ -n "$QUITTER" ]; then
 fi
 for p in $WAIT; do wait "$p"; CODES="$CODES $?"; done
 
-grep -h "nettest\]" "$DIR"/*.log
+grep -h "nettest\]" "$DIR"/nettest-*.log
 cat "$DIR"/nettest-*.txt 2>/dev/null
 FAILED=0
 for c in $CODES; do [ "$c" = 0 ] || FAILED=1; done
@@ -120,19 +131,19 @@ if [ "$FAILED" = 0 ] && [ "$RESUME" != 0 ]; then
         mkdir -p "$DIR/reprise"
         PIDS=""
         CODES=""
-        host $((PORT + 1)) "$DIR/reprise" "$RESUME" "$DIR/reprise/hote" "$DIR/reprise/hote.log" --net-resume "$SAVE"
+        host "$RESUME_PORT" "$DIR/reprise" "$RESUME" "$DIR/reprise/hote" "$DIR/reprise/nettest-hote.log" --net-resume "$SAVE"
         WAIT="$LAST"
         sleep 4
         i=1
         while [ "$i" -le "$GUESTS" ]; do
-            guest "127.0.0.1:$((PORT + 1))" "$DIR/reprise" "$DIR/reprise/invite$i" "$DIR/reprise/invite$i.log"
+            guest "127.0.0.1:$RESUME_PORT" "$DIR/reprise" "$DIR/reprise/invite$i" "$DIR/reprise/nettest-invite$i.log"
             WAIT="$WAIT $LAST"
             i=$((i + 1))
             sleep 2
         done
         track
         for p in $WAIT; do wait "$p"; CODES="$CODES $?"; done
-        grep -h "nettest\]\|partie réseau" "$DIR"/reprise/*.log
+        grep -h "nettest\]\|partie réseau" "$DIR"/reprise/nettest-*.log
         cat "$DIR"/reprise/nettest-*.txt 2>/dev/null
         for c in $CODES; do [ "$c" = 0 ] || FAILED=1; done
     fi

@@ -39,7 +39,11 @@ internal static class PopulationBench
         int budget = pop ?? GameContent.CreateDefault().PopulationHardCap;
         var chosen = maps?.Split(',') ?? Armies.Select(a => a.Map).ToArray();
         if (chosen.FirstOrDefault(m => Armies.All(a => a.Map != m)) is { } unknown)
-            throw new ArgumentException($"--maps : carte inconnue « {unknown} » ({string.Join(", ", Armies.Select(a => a.Map))})");
+        {
+            Console.Error.WriteLine($"--maps : carte inconnue « {unknown} » (clés des cartes : {string.Join(", ", Armies.Select(a => a.Map))})");
+            Environment.ExitCode = 2;
+            return;
+        }
         var armies = Armies.Where(a => chosen.Contains(a.Map)).ToList();
         // Warm-up, not reported: the first ticks of a process run the JIT, a third of a second on the whole-army order.
         var quiet = Console.Out;

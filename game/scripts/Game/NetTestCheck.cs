@@ -80,12 +80,9 @@ public sealed partial class NetTestCheck(Main main, string dir, double dropAtSec
         var net = match.Net!;
         var session = net.Session;
         string me = session.IsHost ? "hote" : $"invite{session.LocalSeat}";
-        // The host keeps the match at its last tick, for a run that resumes it (game/tools/nettest.sh, second step).
-        if (ok && session.IsHost)
-        {
-            ok = net.SaveNow();
-            detail += ok ? $" ; partie sauvegardée dans {net.AutosavePath}" : " ; mais sauvegarde impossible";
-        }
+        // The host keeps the match at its last tick, for a run that resumes it (game/tools/nettest.sh, second step, which
+        // checks the file is there). The verdict is about the hashes: a save that could not be written is only said.
+        if (ok && session.IsHost) detail += net.SaveNow() ? $" ; partie sauvegardée dans {net.AutosavePath}" : " ; sauvegarde non écrite";
         string verdict = $"NETTEST {(ok ? "OK" : "ÉCHEC")} siège {session.LocalSeat} : {detail} ; reconnexions {_rejoins}, délai {session.InputDelay} ticks" +
                          (_startedAt >= 0 ? $" ; parti du tick {_startedAt} d'une partie en cours" : "");
         Log(verdict);

@@ -49,10 +49,11 @@ if (Kardashev.Sim.Scenarios.ScenarioCatalog.Find(Kardashev.Headless.MatchRunner.
     Environment.ExitCode = 2;
     return;
 }
-// No age 4 match ends before lots 6c and 7b of plan-technique-age4.md: every mode that plays one stops at a capped
-// length unless --minutes says otherwise, and says so with its results (GalaxyReport.CapNotice). --save-bench keeps its own.
-if (Kardashev.Headless.MatchRunner.MaxAge >= 4 && !opts.ContainsKey("minutes") && !opts.ContainsKey("save-bench"))
-    opts["minutes"] = Kardashev.Headless.GalaxyReport.CappedMinutes.ToString();
+// No match that reaches the galaxy ends by a galactic victory before lots 6c and 7b of plan-technique-age4.md: the bot
+// match modes stop at a capped length when the start already opens the system or the galaxy, unless --minutes says
+// otherwise, and say so with their results (GalaxyReport.CapNotice). From an earlier start the system alone takes
+// longer than the cap, so those keep their own default; the other modes (network, governor, save bench) too.
+if (Kardashev.Headless.GalaxyReport.CapsDefaultLength(opts)) opts["minutes"] = Kardashev.Headless.GalaxyReport.CappedMinutes.ToString();
 if (opts.TryGetValue("research", out var research)) Kardashev.Headless.ForcedResearch.Parse(research, 8);
 if (Kardashev.Headless.SaveInspect.Handles(opts))
 {
