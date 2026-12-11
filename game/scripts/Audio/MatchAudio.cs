@@ -398,7 +398,7 @@ public sealed partial class MatchAudio : Node
     }
 
     /// <summary>When the local player's units may speak (<see cref="UnitVoiceGate"/>).</summary>
-    public UnitVoiceGate VoiceGate { get; } = new();
+    private UnitVoiceGate VoiceGate { get; } = new();
 
     /// <summary>Real time for the voice gate; the selftest moves it forward with <see cref="SkipVoiceTime"/> instead of waiting.</summary>
     private double VoiceClock => Time.GetTicksMsec() / 1000.0 + _voiceSkew;

@@ -12,7 +12,7 @@ public enum UnitVoiceMode { All, Reduced, None }
 /// <item>never two unit lines within <see cref="Gap"/> seconds;</item>
 /// <item>a unit that answered a selection less than <see cref="SelectionMemory"/> s ago says nothing when selected again;</item>
 /// <item>an order always answers when no order did for <see cref="OrderQuiet"/> s, even right after a selection's line;
-/// then, in a burst of orders, one order in <see cref="OrdersPerLine"/> at most.</item>
+/// then, in a burst of orders, an answer only after <see cref="OrdersPerLine"/> - 1 silent orders and <see cref="Gap"/> s.</item>
 /// </list>
 /// All answers every time (the per-cue intervals of <see cref="AudioCatalog"/> still apply); None never.
 /// The clock is real time in seconds, passed by the caller. Announcements never come here.

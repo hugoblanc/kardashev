@@ -25,7 +25,9 @@ public sealed partial class SelfTest
         var unit = Sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == MatchScene.LocalPlayer && e.Kind == EntityKind.Unit && e.Theatre == _match.Views.Current);
         if (unit == null) { Check(false, "voix des unités : une de nos unités sur la carte affichée"); return; }
         // The lines of the previous checks wait out their cue's interval (1.5 s of real time).
+        // ... and an announcement still speaking would keep the voice bus (it never gives way to a unit).
         await ToSignal(GetTree().CreateTimer(1.6), SceneTreeTimer.SignalName.Timeout);
+        for (int i = 0; i < 600 && audio.BusVoices(AudioBus.Voices) > 0; i++) await Frames(1);
         int Selections() => AudioCatalog.VoiceFamilies.Sum(f => audio.Started.GetValueOrDefault("select_" + f));
 
         async Task Click(params int[] ids)
@@ -41,6 +43,8 @@ public sealed partial class SelfTest
         string? character = audio.LastVoice?.Speaker;
         bool own = character != null && character == sound.CharacterOf(unit.Id);
         await Click();
+        // Past the cue's own interval too: only the gate's memory of this unit may keep it quiet.
+        await ToSignal(GetTree().CreateTimer(1.6), SceneTreeTimer.SignalName.Timeout);
         sound.SkipVoiceTime(UnitVoiceGate.Gap + 1);
         await Click(unit.Id);
         bool silent = Selections() == n0 + 1;
@@ -78,12 +82,13 @@ public sealed partial class SelfTest
         bool burst = !Order(0.5) && !Order(1) && !Order(2);
         bool third = Order(4.5);
         g.Heard(7, 5);
-        bool afterSelect = !g.MaySelect(UnitVoiceMode.Reduced, 8, 6) && g.MaySelect(UnitVoiceMode.Reduced, 8, 9.5);
+        bool afterSelect = !g.MaySelect(UnitVoiceMode.Reduced, 8, 6) && g.MaySelect(UnitVoiceMode.Reduced, 8, 9.5)
+            && !g.MaySelect(UnitVoiceMode.Reduced, 7, 10) && g.MaySelect(UnitVoiceMode.Reduced, 7, 5 + UnitVoiceGate.SelectionMemory);
         bool quiet = Order(13);
         bool modes = g.MaySelect(UnitVoiceMode.All, 7, 13) && g.MayOrder(UnitVoiceMode.All, 13)
             && !g.MaySelect(UnitVoiceMode.None, 99, 100) && !g.MayOrder(UnitVoiceMode.None, 100);
         Check(first && burst && third && afterSelect && quiet && modes,
-              $"voix des unités : le premier ordre répond, une rafale se tait puis répond une fois sur {UnitVoiceGate.OrdersPerLine} après {UnitVoiceGate.Gap:0} s, une sélection attend {UnitVoiceGate.Gap:0} s après une réplique, un ordre après {UnitVoiceGate.OrderQuiet:0} s de calme répond (premier {first}, rafale {burst}, reprise {third}, sélection {afterSelect}, calme {quiet}, réglages {modes})");
+              $"voix des unités : le premier ordre répond, une rafale se tait puis répond une fois sur {UnitVoiceGate.OrdersPerLine} après {UnitVoiceGate.Gap:0} s, une sélection attend {UnitVoiceGate.Gap:0} s après une réplique et une unité reste muette {UnitVoiceGate.SelectionMemory:0} s après sa réponse, un ordre après {UnitVoiceGate.OrderQuiet:0} s de calme répond (premier {first}, rafale {burst}, reprise {third}, sélection {afterSelect}, calme {quiet}, réglages {modes})");
     }
 
     /// <summary>Every take of a unit line is said by the character the generation recorded (art/audio/elevenlabs/manifest.json).</summary>

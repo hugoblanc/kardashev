@@ -102,7 +102,7 @@ public static class AudioCatalog
     public static AudioStream[] Streams(Cue cue)
     {
         if (Variants.TryGetValue(cue.Name, out var cached)) return cached;
-        var streams = cue.Sources.SelectMany(s => LoadVariants(s)).ToArray();
+        var streams = cue.Sources.SelectMany(LoadVariants).ToArray();
         if (streams.Length == 0) GD.PushWarning($"Son {cue.Name} : aucun fichier sous {Root}/{string.Join(", ", cue.Sources)} (lancer tools/gen-sfx.py)");
         return Variants[cue.Name] = streams;
     }
@@ -117,7 +117,11 @@ public static class AudioCatalog
     /// <summary>Drops the variants cached per nation, after the setting changes.</summary>
     public static void ClearNationVoices()
     {
-        foreach (var key in Variants.Keys.Where(k => k.Contains('@')).ToList()) Variants.Remove(key);
+        foreach (var key in Variants.Keys.Where(k => k.Contains('@')).ToList())
+        {
+            foreach (var stream in Variants[key]) Speakers.Remove(stream);
+            Variants.Remove(key);
+        }
     }
 
     /// <summary>A nation's own voices, whatever the setting (selftest), else the French ones.</summary>
@@ -146,7 +150,9 @@ public static class AudioCatalog
         foreach (var path in paths)
         {
             if (Load(path) is not { } stream) continue;
-            if (VoiceCast.SpeakerOf(path[(Root.Length + 1)..], paths.Count) is { } speaker) Speakers[stream] = speaker;
+            string file = path[(Root.Length + 1)..];
+            if (VoiceCast.SpeakerOf(file, paths.Count) is { } speaker) Speakers[stream] = speaker;
+            else if (VoiceCast.IsUnitLine(file)) GD.PushWarning($"Voix {file} : personnage inconnu ({paths.Count} prises), l'unité ne garde pas sa voix");
             streams.Add(stream);
         }
         return streams.ToArray();

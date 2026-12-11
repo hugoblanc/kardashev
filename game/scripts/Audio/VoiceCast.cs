@@ -34,6 +34,16 @@ public static class VoiceCast
     /// <summary>The characters of a family in a voice folder ("voice", "voice/usa"), in the script's order; empty for the announcers.</summary>
     public static string[] Cast(string folder, string family) => Casts.GetValueOrDefault($"{folder}/{family}") ?? [];
 
+    /// <summary>True for a unit line of a family of the table (not an announcer's): such a file must have a character.</summary>
+    public static bool IsUnitLine(string path)
+    {
+        int slash = path.LastIndexOf('/');
+        if (slash < 0) return false;
+        string stem = path[(slash + 1)..];
+        int first = stem.IndexOf('_'), last = stem.LastIndexOf('_');
+        return first >= 0 && last > first && Cast(path[..slash], stem[(first + 1)..last]).Length > 0;
+    }
+
     /// <summary>
     /// The character of a take: <paramref name="path"/> is the file under the audio root ("voice/select_civil_7.ogg",
     /// "voice/usa/move_crew_2.ogg"), <paramref name="takes"/> the number of takes of its cue in that folder.
