@@ -59,11 +59,22 @@ public sealed partial class RangeRings : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
     }
 
-    public override void _Process(double delta) => QueueRedraw();
+    /// <summary>
+    /// Seconds Alt must be held before the ranges show: Alt + 1 to 4, Alt + C, Alt + F and Alt + click belong to the
+    /// minimap (MinimapBar, AllySignals), and those quick chords must not flash every ring.
+    /// </summary>
+    private const double ShowAllDelay = 0.25;
+    private double _altHeld;
+
+    public override void _Process(double delta)
+    {
+        _altHeld = Input.IsKeyPressed(ShowAllKey) ? _altHeld + delta : 0;
+        QueueRedraw();
+    }
 
     /// <summary>True while the show-all key is held; the self-test sets it without a real key.</summary>
     public bool? ForceShowAll { get; set; }
-    private bool ShowAll => ForceShowAll ?? Input.IsKeyPressed(ShowAllKey);
+    private bool ShowAll => ForceShowAll ?? _altHeld >= ShowAllDelay;
 
     public override void _Draw()
     {
@@ -195,7 +206,8 @@ public sealed partial class RangeRings : Control
                 bool outside = true;
                 foreach (var (_, j) in _near)
                     if (p.DistanceSquaredTo(centers[j]) < inside) { outside = false; break; }
-                var world = new Vector3(p.X, 0.05f, p.Y);
+                // On the drawn relief (biomes): a ring over a hill follows its slope instead of floating through it.
+                var world = new Vector3(p.X, (World.Space ? 0f : GroundHeight.At(World.Map, p.X, p.Y)) + 0.06f, p.Y);
                 bool ok = outside && !cam.IsPositionBehind(world);
                 var screen = ok ? cam.UnprojectPosition(world) : default;
                 if (ok && prevOk && (!dashed || s % 2 == 0) && WorldOverlay.Clip(prevScreen, screen, area) is { } seg)
