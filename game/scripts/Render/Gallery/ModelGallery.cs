@@ -53,6 +53,7 @@ public sealed partial class ModelGallery : Control
         if (_what == "all") BuildAll(size);
         else if (_what == "lineup") BuildLineup(size);
         else if (IsReel) BuildReel(size);
+        else if (_what.StartsWith("closeup:") && ModelRegistry.Find(_what["closeup:".Length..]) is { } close) BuildCloseups(close, size);
         else if (ModelRegistry.Find(_what) is { } spec) BuildSheet(spec, size);
         else Title($"Pas de modèle « {_what} ». Clés : {string.Join(", ", ModelRegistry.All.Select(s => s.Key))}, all, lineup", new Vector2(20, 20));
     }

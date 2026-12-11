@@ -18,21 +18,46 @@ CLIPS = {
 }
 
 
-def paint_head(zone, p, hair="hair", skin="skin"):
-    """Visage et cou en peau, cheveux courts derrière et sur le crâne (coordonnées du mannequin, avant en -y)."""
-    if zone == "head" and (p.y > 0.04 or p.z > 1.88):
-        return hair
+def paint_head(zone, p, skin="skin"):
+    """Tête et cou en peau : les cheveux sont une calotte posée par face(), au bord net, pas une zone peinte."""
     return skin
 
 
-def face(k, eye="eye"):
-    """Deux yeux sombres : sans eux, le mannequin lisse paraît masqué en gros plan."""
+def face(k, hair="hair", moustache=False):
+    """Visage lisible de loin sans caricature : yeux (blanc et pupille), sourcils droits, nez, oreilles, cheveux courts.
+
+    Chaque trait est posé à fleur de peau par un rayon lancé sur la tête au repos ; les tailles suivent la largeur
+    de la tête, pour rester justes si une nation change ses proportions. moustache : une moustache courte.
+    """
     lo, hi = k.extent("head")
     c = (lo + hi) / 2
-    h = hi.z - lo.z
+    w, h, d = hi.y - lo.y, hi.z - lo.z, hi.x - lo.x
+    fwd = Vector((1, 0, 0))
+
+    def front(y, z):
+        return k.surface((hi.x + 0.3, y, z), (-1, 0, 0)) or Vector((hi.x, y, z))
+
+    eye_z = lo.z + h * 0.5
     for side in (1, -1):
-        y = c.y + side * (hi.y - lo.y) * 0.2
-        k.box(f"eye_{side}", (0.012, 0.022, 0.03), (hi.x - 0.01, y, lo.z + h * 0.5), eye, bevel=0.0, bone="Head")
+        y = c.y + side * w * 0.19
+        p = front(y, eye_z)
+        k.box(f"eye_white_{side}", (w * 0.08, w * 0.17, w * 0.15), p, "paint_white", bevel=0.0, bone="Head")
+        k.box(f"eye_{side}", (w * 0.08, w * 0.09, w * 0.13), p + fwd * w * 0.025 - Vector((0, side * w * 0.02, 0)),
+              "eye", bevel=0.0, bone="Head")
+        b = front(y, eye_z + w * 0.2)
+        k.box(f"brow_{side}", (w * 0.07, w * 0.25, w * 0.045), b + fwd * w * 0.02, hair, bevel=0.0, bone="Head")
+        ear = k.surface((c.x - d * 0.08, c.y + side * (w + 0.3), eye_z - h * 0.04), (0, -side, 0))
+        if ear:
+            k.box(f"ear_{side}", (w * 0.2, w * 0.1, w * 0.28), ear, "skin", bevel=0.0, bone="Head")
+    nose = front(c.y, eye_z - w * 0.2)
+    k.box("nose", (w * 0.16, w * 0.16, w * 0.26), nose + fwd * w * 0.04, "skin", bevel=0.0, bone="Head",
+          taper=(0.55, 0.7))
+    if moustache:
+        m = front(c.y, eye_z - w * 0.44)
+        k.box("moustache", (w * 0.09, w * 0.36, w * 0.08), m + fwd * w * 0.02, hair, bevel=0.0, bone="Head")
+    # Cheveux courts : une calotte reculée qui épouse le crâne et la nuque ; son avant reste sous la peau du front.
+    k.sphere("hair", 1.0, (c.x - d * 0.16, c.y, c.z + h * 0.06), hair, segments=10, rings=6,
+             scale=(d * 0.5, w * 0.53, h * 0.38), bone="Head")  # sous la coque des casques
 
 
 # Outil : (clip source où il frappe, distance du fer au poing le long du manche).

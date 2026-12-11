@@ -20,11 +20,13 @@ import os
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 from kit import ROOT, Kit
 
 SOURCE = os.path.join(ROOT, "art", "third_party", "quaternius", "ual_humanoid.glb")
 SOURCE_HEIGHT = 1.83  # mannequin, sol au sommet du crâne
+COLLAR_DZ = -0.012  # hauteur du col sous la base du cou (monde) : la tenue s'arrête là
 
 # Os gardés : tout le reste (phalanges, os terminaux) est fondu dans son parent.
 BONES = {
@@ -44,7 +46,7 @@ ZONE_OF = {bone: zone for zone, bones in ZONES.items() for bone in bones}
 
 
 class Humanoid(Kit):
-    def __init__(self, key, height=0.85, head_scale=1.35, hand_scale=1.3, triangles=1000):
+    def __init__(self, key, height=0.85, head_scale=1.35, hand_scale=1.3, triangles=690):
         super().__init__(key)
         self.hand_scale = hand_scale
         bpy.ops.import_scene.gltf(filepath=SOURCE)
@@ -63,6 +65,7 @@ class Humanoid(Kit):
         self._grow("Head", head_scale)
         for side in "lr":
             self._grow("hand_" + side, hand_scale)
+        self.hands = {side: self._cut_hand(side) for side in "lr"}
         self._decimate(triangles)
         # Le mannequin regarde vers -Y : un quart de tour vers +X, et l'échelle de figurine. Les deux restent sur l'objet
         # pendant que le script de la nation pose ses accessoires, puis assemble() les fait entrer dans le squelette.
@@ -150,6 +153,27 @@ class Humanoid(Kit):
             if w > 0:
                 v.co = center + (v.co - center) * (1 + (factor - 1) * w)
 
+    def _cut_hand(self, side):
+        """Retire la main de la peau et rend la boîte (min, max, en mètres du mannequin) du poing qu'elle formait.
+
+        Décimés, les doigts repliés donnaient des poings hérissés d'éclats : outfit() pose à leur place une moufle
+        propre avec un pouce, rigide sur l'os de la main.
+        """
+        body = self.body
+        gi = body.vertex_groups["hand_" + side].index
+        doomed = [v.index for v in body.data.vertices
+                  if next((g.weight for g in v.groups if g.group == gi), 0.0) >= 0.5]
+        pts = [body.data.vertices[i].co.copy() for i in doomed]
+        lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+        hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+        bm = bmesh.new()
+        bm.from_mesh(body.data)
+        bm.verts.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[bm.verts[i] for i in doomed], context="VERTS")
+        bm.to_mesh(body.data)
+        bm.free()
+        return lo, hi
+
     def _decimate(self, triangles):
         body = self.body
         body.data.calc_loop_triangles()
@@ -204,16 +228,58 @@ class Humanoid(Kit):
         body.data.materials.clear()
         index = {}
         zones = [self.zone(v) for v in body.data.vertices]
+        # Le col (collar()) partage buste et cou à l'horizontale : la tenue s'arrête net dessous au lieu de monter
+        # en dents de scie sur la nuque ou de descendre sur la gorge.
+        neck_cut = self.armature.data.bones["neck_01"].head_local.z + COLLAR_DZ / self.armature.scale.x
+        self._slice(neck_cut, ("chest", "neck"))
+        zones = [self.zone(v) for v in body.data.vertices]
         for poly in body.data.polygons:
             count = {}
             for vi in poly.vertices:
                 count[zones[vi]] = count.get(zones[vi], 0) + 1
             zone = max(count, key=count.get)
+            if zone in ("chest", "neck"):
+                zone = "neck" if poly.center.z > neck_cut else "chest"
             mat = paint(zone, Vector(poly.center))
             if mat not in index:
                 index[mat] = len(body.data.materials)
                 body.data.materials.append(self.material(mat))
             poly.material_index = index[mat]
+        for side, (lo, hi) in self.hands.items():
+            self._mitten(side, lo, hi, paint("hand", (lo + hi) / 2))
+
+    def _slice(self, z, zones):
+        """Coupe la peau des zones données par le plan horizontal z (mètres du mannequin) : une limite de tenue posée
+        là devient une ligne droite au lieu de suivre les triangles décimés. Les poids des sommets créés sont
+        interpolés le long des arêtes coupées."""
+        body = self.body
+        keep = {i for i, v in enumerate(body.data.vertices) if self.zone(v) in zones}
+        bm = bmesh.new()
+        bm.from_mesh(body.data)
+        bm.verts.ensure_lookup_table()
+        faces = [f for f in bm.faces if all(v.index in keep for v in f.verts)]
+        edges = list({e for f in faces for e in f.edges})
+        verts = list({v for f in faces for v in f.verts})
+        bmesh.ops.bisect_plane(bm, geom=faces + edges + verts, plane_co=(0, 0, z), plane_no=(0, 0, 1))
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+        bm.to_mesh(body.data)
+        bm.free()
+
+    def _mitten(self, side, lo, hi, mat):
+        """Moufle à la place du poing retiré : un bloc arrondi qui avale le poignet, et un pouce posé devant."""
+        mw = self.body.matrix_world
+        a, b = mw @ lo, mw @ hi
+        lo, hi = Vector(map(min, a, b)), Vector(map(max, a, b))
+        wrist = self.joint("hand_" + side)
+        inward = 1 if wrist.y > (lo.y + hi.y) / 2 else -1  # vers le poignet, le long du bras
+        hi.y, lo.y = (hi.y + 0.006, lo.y) if inward > 0 else (hi.y, lo.y - 0.006)
+        c = (lo + hi) / 2
+        size = hi - lo
+        bevel = min(size) * 0.28
+        self.box(f"mitten_{side}", size * 0.96, c, mat, bevel=bevel, bone="hand_" + side)
+        thumb = Vector((hi.x - size.x * 0.05, c.y + inward * size.y * 0.18, c.z + size.z * 0.12))
+        self.box(f"thumb_{side}", (size.x * 0.32, size.y * 0.42, size.z * 0.36), thumb, mat, bevel=0.0,
+                 bone="hand_" + side)
 
     # Repères pour poser les accessoires (coordonnées du monde, modèle regardant +X) ------------
 
@@ -229,6 +295,35 @@ class Humanoid(Kit):
         lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
         hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
         return lo, hi
+
+    def surface(self, origin, direction):
+        """Premier point de la peau au repos touché depuis origin dans direction (monde), ou None.
+
+        Sert à poser les traits du visage et les accessoires à fleur de peau plutôt qu'à l'estime.
+        """
+        mw = self.body.matrix_world
+        verts = [mw @ v.co for v in self.body.data.vertices]
+        tree = BVHTree.FromPolygons(verts, [tuple(p.vertices) for p in self.body.data.polygons])
+        hit, *_ = tree.ray_cast(Vector(origin), Vector(direction).normalized())
+        return hit
+
+    def neck_ring(self, dz=0.0, rays=16):
+        """Centre et rayon de la peau autour du cou, à dz de la base du cou : pour un col ou une serviette qui l'entoure
+        sans y entrer. Les rayons partent du centre vers l'extérieur, sinon ils toucheraient d'abord les bras en T."""
+        neck = self.joint("neck_01")
+        centre = Vector((neck.x, neck.y, neck.z + dz))
+        reach = 0.0
+        for i in range(rays):
+            a = math.tau * i / rays
+            hit = self.surface(centre, (math.cos(a), math.sin(a), 0))
+            if hit:
+                reach = max(reach, (hit - centre).length)
+        return centre, reach
+
+    def collar(self, name, mat, dz=COLLAR_DZ, thick=0.013, bone="spine_03"):
+        """Col roulé autour de la base du cou : il cache la frontière en dents de scie entre la peau et la tenue."""
+        centre, reach = self.neck_ring(dz)
+        return self.torus(name, reach + thick * 0.4, thick, centre, mat, segments=10, sides=5, bone=bone)
 
     def _pose_at(self, clip, frame):
         arm = self.armature
@@ -330,10 +425,46 @@ class Humanoid(Kit):
             with bpy.context.temp_override(active_object=body, selected_editable_objects=[body, rigid], selected_objects=[body, rigid]):
                 bpy.ops.object.join()
         body.name = self.key
+        with bpy.context.temp_override(object=body, active_object=body, selected_objects=[body]):
+            bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL", limit=4)  # what glTF and Godot keep
+            bpy.ops.object.vertex_group_normalize_all(group_select_mode="ALL", lock_active=False)
+        self._check_skin(body)
         body.data.calc_loop_triangles()
         print(f"[art] {self.key}: peau {len(body.data.loop_triangles)} triangles, {len(self.armature.data.bones)} os, "
               f"{len(body.data.materials)} matériaux")
         return result
+
+
+    def _check_skin(self, body):
+        """Arrête la génération sur un défaut de peau : faces retournées, os sans poids, poids qui ne somment pas à 1."""
+        problems = []
+        names = {g.index: g.name for g in body.vertex_groups}
+        bones = {b.name for b in self.armature.data.bones}
+        used = set()
+        unbalanced = 0
+        for v in body.data.vertices:
+            total = 0.0
+            for g in v.groups:
+                if g.weight > 0 and names[g.group] in bones:
+                    used.add(names[g.group])
+                    total += g.weight
+            unbalanced += abs(total - 1.0) > 0.01
+        if unbalanced:
+            problems.append(f"{unbalanced} sommets dont les poids ne font pas 1")
+        idle = sorted(bones - used - {"root"})  # root only carries the others
+        if idle:
+            problems.append(f"os sans aucun poids : {', '.join(idle)}")
+        bm = bmesh.new()
+        bm.from_mesh(body.data)
+        before = [f.normal.copy() for f in bm.faces]
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        flipped = sum(1 for f, n in zip(bm.faces, before) if f.normal.dot(n) < 0)
+        bm.free()
+        if flipped:
+            problems.append(f"{flipped} faces retournées (normale vers l'intérieur)")
+        print(f"[art] {self.key}: contrôle de la peau : {'; '.join(problems) or 'poids, os et normales en ordre'}")
+        if problems:
+            raise SystemExit(f"[art] {self.key}: peau à corriger")
 
 
 def _fcurves(act):

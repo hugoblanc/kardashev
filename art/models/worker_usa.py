@@ -14,6 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib"))
 from humanoid import Humanoid  # noqa: E402
+from mathutils import Vector  # noqa: E402
 from worker_gear import face, gear, paint_head  # noqa: E402
 
 k = Humanoid("worker_usa", head_scale=1.5)
@@ -35,7 +36,7 @@ def paint(zone, p):
 
 
 k.outfit(paint)
-face(k)
+face(k, moustache=True)
 
 # Casque à bord intégral : le bord fait tout le tour, plus large que les épaules vues de dessus.
 lo, hi = k.extent("head")
@@ -47,8 +48,9 @@ k.cyl("brim", r * 1.85, 0.018, (c.x + r * 0.05, c.y, base + 0.004), "hardhat", s
 
 # Capuche du sweat, rabattue dans le dos sous le casque.
 neck = k.joint("neck_01")
-k.sphere("hood", 0.06, (neck.x - 0.055, neck.y, neck.z - 0.005), "concrete_dark", segments=8, rings=5,
-         scale=(0.8, 1.25, 0.75), bone="spine_03")
+k.collar("hood_collar", "concrete_dark")
+back = k.surface((neck.x - 0.3, neck.y, neck.z - 0.04), (1, 0, 0))
+k.box("hood", (0.03, 0.11, 0.06), back + Vector((-0.01, 0, 0)), "concrete_dark", bevel=0.012, bone="spine_03", taper=(1.0, 0.8))
 
 # Ceinture porte-outils : poche de cuir sur la hanche droite.
 hip = k.joint("thigh_r")

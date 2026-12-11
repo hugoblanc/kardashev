@@ -16,6 +16,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib"))
 from humanoid import Humanoid  # noqa: E402
+from mathutils import Vector  # noqa: E402
 from worker_gear import face, gear, paint_head  # noqa: E402
 
 k = Humanoid("worker_china", head_scale=1.5)
@@ -49,11 +50,13 @@ k.box("visor", (r * 0.75, r * 1.5, 0.016), (c.x + r * 1.25, c.y, base + 0.006), 
 k.box("ridge", (r * 1.9, r * 0.32, 0.03), (c.x, c.y, base + r * 0.9), "safety_orange", bevel=0.01, bone="Head")
 
 # Serviette blanche : un anneau autour du cou et deux pans sur la poitrine.
+# L'anneau entoure la base du cou à fleur de peau et cache la limite entre la peau et la veste.
 neck = k.joint("neck_01")
-k.torus("towel", 0.062, 0.022, (neck.x - 0.004, neck.y, neck.z - 0.008), "paint_white", segments=10, sides=4, bone="spine_03")
+k.collar("towel", "paint_white", thick=0.015)
 for side in (1, -1):
-    k.box(f"towel_end_{side}", (0.018, 0.034, 0.05), (neck.x + 0.058, neck.y + side * 0.05, neck.z - 0.045),
-          "paint_white", bevel=0.006, bone="spine_03")
+    chest = k.surface((neck.x + 0.3, neck.y + side * 0.032, neck.z - 0.05), (-1, 0, 0))
+    k.box(f"towel_end_{side}", (0.012, 0.028, 0.06), chest + Vector((0.008, 0, 0)), "paint_white", bevel=0.005,
+          bone="spine_03")
 
 # Manches retroussées : un bourrelet de tissu au-dessus du coude.
 for side in "lr":
