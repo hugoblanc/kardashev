@@ -139,7 +139,8 @@ public class LobbyAndReplayTests
         var recorder = ReplayRecorder.Attach(session, content);
         while (sim.Tick < 1200) session.TryAdvance(sim);
         var replay = recorder.Finish(sim);
-        var removed = replay.Frames[replay.Frames.Count / 2];
+        // The first orders (workers sent to gather) always change the state; a later frame may repeat an order already given.
+        var removed = replay.Frames[0];
         replay.Frames.Remove(removed);
 
         var check = ReplayPlayer.Verify(replay, content);
