@@ -124,7 +124,9 @@ public sealed partial class Hud
             ResourceKind.Helium3 => "Hélium-3 : les Cargos le rapportent de la Lune. Les Étoiles captives le brûlent ; sans lui, elles ne donnent que la moitié de leurs MW."
                 + (solar ? "\nDans le système solaire, les Essaims de construction l'écopent autour des géantes gazeuses." : ""),
             ResourceKind.Flux => $"Flux : la lumière du Soleil captée dans le système solaire, {Flux(GameContent.SwarmSegmentKey)} par minute par Segment d'essaim, {Flux(GameContent.StellarForgeKey)} par la Forge stellaire."
-                + "\nRien hors du système n'en produit. Il paie presque tout dans le système, et la Navette de retour.",
+                + (_sim.TheatreIndex(GameContent.GalaxyTheatre) >= 0
+                    ? $"\nDans le bras galactique, les Collecteurs stellaires ({Flux(GameContent.StellarCollectorKey)} par minute) et la Citadelle en captent aussi ; il y paie Réplicateurs et Collecteurs."
+                    : "\nRien hors du système n'en produit. Il paie presque tout dans le système, et la Navette de retour."),
             ResourceKind.ExoticMatter => "Matière exotique : la ressource rare du bras galactique (âge 4), disputée autour des étoiles mortes, du trou noir et des ruines.",
             _ => throw Cost.UnknownKind(kind),
         };
@@ -257,6 +259,7 @@ public sealed partial class Hud
     private void ArrangeStocks(string map, int age)
     {
         _stockLayout = (map, age);
+        _starsBoxTick = -1;
         var stocks = MapStocks(map, age);
         var order = stocks.Select(k => StockBox(k).Box).ToList();
         _otherStocks.Clear();

@@ -37,6 +37,8 @@ public sealed partial class EndScreen
         {
             var chart = Chart("Étoiles tenues", s => s.Stars, StatChart.Int, null, 0, 1);
             chart.SizeFlagsVertical = SizeFlags.ExpandFill;
+            // Beyond a duel the two tables stand one above the other: a shorter chart keeps the page above the footer.
+            if (_sim.Players.Count > 2) chart.CustomMinimumSize = new Vector2(320, 120);
             col.AddChild(chart);
         }
         else col.AddChild(UiTheme.Label("Aucune étoile du bras galactique n'a été tenue.", 14, UiTheme.TextDim));

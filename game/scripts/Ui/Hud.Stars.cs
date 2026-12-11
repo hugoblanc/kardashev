@@ -25,7 +25,7 @@ public sealed partial class Hud
 
     /// <summary>Holder of each star of the galaxy at the last look (team, or the simulation's NoHolder or Disputed); null before the first.</summary>
     private int[]? _starHolders;
-    private int _starsReadTick = -1;
+    private int _starsReadTick = -1, _starsBoxTick = -1;
 
     /// <summary>The value of the stars box, "" when hidden: for the self-test.</summary>
     public string StarsText => _starsBox.Visible ? _stars.Text : "";
@@ -35,7 +35,9 @@ public sealed partial class Hud
 
     private void UpdateStarsBox()
     {
-        if (!_starsBox.Visible) return;
+        // Holding a star walks every entity: once per tick, not once per frame.
+        if (!_starsBox.Visible || _starsBoxTick == _sim.Tick) return;
+        _starsBoxTick = _sim.Tick;
         string text = $"{_sim.StarsHeld(_player)} / {_sim.TypeIIIThreshold}";
         if (_stars.Text != text) _stars.Text = text;
     }
@@ -64,7 +66,8 @@ public sealed partial class Hud
         var now = _sim.StarHolders(galaxy);
         var before = _starHolders;
         _starHolders = now;
-        if (before == null || before.Length != now.Length) return;
+        // The galaxy lost: its own message says everything there is gone, one alert per star would only stack under it.
+        if (before == null || before.Length != now.Length || !_sim.Players[_player].InTheatre(galaxy)) return;
         for (int i = 0; i < now.Length; i++)
         {
             if (now[i] == before[i]) continue;
@@ -78,7 +81,9 @@ public sealed partial class Hud
             };
             if (what == null) continue;
             bool good = now[i] == team;
-            ShowMessage(OnMap(galaxy, $"{what}.  Clic : y aller"), 0, () => GoTo(galaxy, at), good ? UiTheme.Good : UiTheme.Warning, key: $"etoile:{i}");
+            // Like every other message: the map named and the click offered only when the galaxy is not on screen.
+            string text = galaxy == _input.Theatre ? Texts.Capitalized(what) : OnMap(galaxy, $"{what}.  Clic : y aller");
+            ShowMessage(text, 0, () => GoTo(galaxy, at), good ? UiTheme.Good : UiTheme.Warning, key: $"etoile:{i}");
         }
     }
 

@@ -36,7 +36,8 @@ public static partial class ProgressionGuide
 
         int solar = sim.TheatreIndex(GameContent.SolarTheatre);
         if (GalacticSupplyStep(sim, player, solar, step) is { } supply) return supply;
-        if (sim.StarsHeld(player) < sim.TypeIIIThreshold)
+        // Every star seen and none left to take: nothing more to explore, the reminder of what wins.
+        if (sim.StarsHeld(player) < sim.TypeIIIThreshold && (FreeStarSeen(sim, player, galaxy) || !EveryStarSeen(sim, galaxy)))
             return GalaxyExploreStep(sim, player, galaxy, own, there) ?? CollectorStep(sim, player, first: false, there);
         return EliminationStep(sim, player, there, galaxy);
     }
@@ -75,6 +76,22 @@ public static partial class ProgressionGuide
     /// </summary>
     private static bool FreeStarSeen(Simulation sim, int player, int galaxy)
     {
+        // The guide runs every tick and this walks every explored tile of every disk: once a second of game is enough.
+        int second = sim.Tick / Simulation.TicksPerSecond;
+        if (_freeStar is { } c && c.Sim == sim && c.Player == player && c.Second == second) return c.Seen;
+        bool seen = ScanFreeStars(sim, player, galaxy);
+        _freeStar = (sim, player, second, seen);
+        return seen;
+    }
+
+    private static (Simulation Sim, int Player, int Second, bool Seen)? _freeStar;
+
+    /// <summary>The centre of every star of the galaxy explored.</summary>
+    private static bool EveryStarSeen(Simulation sim, int galaxy) =>
+        sim.Theatres[galaxy].Stars.All(s => _explored(galaxy, s.Centre.TileX, s.Centre.TileY));
+
+    private static bool ScanFreeStars(Simulation sim, int player, int galaxy)
+    {
         var t = sim.Theatres[galaxy];
         int def = sim.Content.Buildings.IndexOf(GameContent.StellarCollectorKey), size = sim.Content.Buildings[def].Size;
         int team = sim.Players[player].Team;
@@ -100,7 +117,7 @@ public static partial class ProgressionGuide
         string text = first ? "Posez un Collecteur stellaire près de votre étoile" : $"Tenez une autre étoile : {held} / {threshold}";
         string why = first
             ? $"Un Réplicateur le bâtit dans le disque d'une étoile : jusqu'à {def.FluxPerMinute} Flux par minute, plus près de l'étoile et autour d'une plus grosse, et l'étoile est tenue."
-            : $"Un Collecteur stellaire dans le disque d'une étoile qu'aucun ennemi ne tient : un de ses Collecteurs la rend disputée. {threshold} étoiles tenues font le type III.";
+            : $"Un Collecteur stellaire dans le disque d'une autre étoile ; posé là où un ennemi en a un, il la rend disputée, sans la tenir. {threshold} étoiles tenues font le type III.";
         return step(text, $"{why} Coût : {Texts.CostText(cost)}" + (missing.Length > 0 ? $" ({missing})." : "."), GuideAction.Build, GameContent.StellarCollectorKey);
     }
 

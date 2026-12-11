@@ -26,6 +26,7 @@ public sealed partial class SelfTest
         await ShowMap(galaxy);
         await Settled();
         MenuBubbleOfAge4();
+        Check(Message("étoile") == null, "départ « galaxie » : aucune alerte d'étoile pour la position de départ");
         GalaxyTopBar();
         Check(Hud.GuideShown is { Action: Ui.GuideAction.Build, Key: GameContent.StellarCollectorKey } g && g.Map == galaxy && g.Text.StartsWith("Posez un Collecteur stellaire"),
               $"galaxie : le guide demande un premier Collecteur stellaire près de notre étoile ({Hud.GuideShown?.Text})");
@@ -46,7 +47,7 @@ public sealed partial class SelfTest
     private void MenuBubbleOfAge4()
     {
         string tip = Ui.MatchSetupPanel.MaxAgeTip(4);
-        Check(Ui.MatchSetupPanel.ClientMaxAge == 3 && tip.Contains("bras galactique") && tip.Contains("type III") && tip.Contains("Transcendance")
+        Check(Ui.MatchSetupPanel.ClientMaxAge == 3 && tip.Contains("bras galactique") && tip.Contains("Type III") && tip.Contains("Transcendance")
               && tip.Contains("1 h 30") && Ui.MatchSetupPanel.MaxAgeTip(3).Contains("Durée estimée"),
               "menu : âge 4 toujours grisé, sa bulle dit les trois victoires et la durée, chaque âge dit la sienne");
     }
@@ -69,7 +70,8 @@ public sealed partial class SelfTest
 
     /// <summary>
     /// A Collector by our home star, raised while the Earth is shown: the alert names the galaxy and leads there, the bar
-    /// counts the star, the tooltip tells the index. Then it is pulled down: « étoile perdue », still named.
+    /// counts the star, the tooltip tells the index. Then it is pulled down with the galaxy shown: « Étoile perdue », without
+    /// the name of the map on screen.
     /// </summary>
     private async Task StarHeldThenLost(int galaxy)
     {
@@ -105,11 +107,12 @@ public sealed partial class SelfTest
         Save(Shot("age4-client-etoile"));
 
         Submit(Command.Delete(me, Own(e => e.Theatre == galaxy && e.Kind == EntityKind.Building && e.DefIndex == def).Select(e => e.Id).ToArray()));
-        await Until(() => Message("étoile perdue") != null, 120, "alerte de l'étoile perdue");
-        string lost = (Message("étoile perdue")?.GetChild(0) as Label)?.Text ?? "";
-        Check(lost.StartsWith("Bras galactique : étoile perdue") && Sim.StarsHeld(me) == 0, $"Collecteur détruit : « étoile perdue », toujours nommée ({lost})");
+        await Until(() => Message("Étoile perdue") != null, 120, "alerte de l'étoile perdue");
+        string lost = (Message("Étoile perdue")?.GetChild(0) as Label)?.Text ?? "";
+        Check(lost.StartsWith("Étoile perdue, nos Collecteurs") && Sim.StarsHeld(me) == 0,
+              $"Collecteur détruit, galaxie affichée : « Étoile perdue », sans le nom de la carte affichée ({lost})");
         // The next build must not find a capture of this one.
-        await Until(() => Message("étoile") == null, 600, "messages d'étoile effacés");
+        await Until(() => Message("étoile") == null && Message("Étoile") == null, 600, "messages d'étoile effacés");
     }
 
     /// <summary>F5 then F9 on a match on four maps: same state, four views and tabs, the galaxy's top bar again.</summary>
@@ -147,6 +150,7 @@ public sealed partial class SelfTest
         await ShowMap(galaxy);
         Check(Hud.TopBarItems().Skip(2).FirstOrDefault() == Ui.Hud.StarsTitle && Hud.StarsText == $"0 / {Sim.TypeIIIThreshold}" && Hud.GuideShown?.Map == galaxy,
               $"F9 : la galaxie garde sa barre ({Hud.StarsText}) et son guide ({Hud.GuideShown?.Text})");
+        Check(Message("étoile") == null, "F9 : la partie reprise n'annonce aucune étoile");
         Save(Shot("age4-client-rechargee"));
     }
 
@@ -200,6 +204,8 @@ public sealed partial class SelfTest
               && FindControl(page, c => c is Label { Text: "Bilan de civilisation" }) != null && FindControl(page, c => c is Label { Text: "Étoiles tenues (maximum)" }) != null
               && FindControl(page, c => c is Ui.StatChart) != null,
               "écran de fin, onglet Galaxie : arrivées (« départ »), bilan de civilisation, courbe des étoiles tenues");
+        var need = page.GetCombinedMinimumSize();
+        Check(need.Y <= page.Size.Y + 1 && need.X <= page.Size.X + 1, $"écran de fin, onglet Galaxie : la page tient dans son cadre ({need} dans {page.Size})");
         var small = Ui.UiTheme.TextsTooSmall(end);
         Check(small.Count == 0, $"écran de fin, onglet Galaxie : aucun texte sous {Ui.UiTheme.MinTextSize}" + (small.Count > 0 ? " - " + string.Join(" ; ", small.Take(6)) : ""));
         Save(Shot("age4-client-fin-galaxie"));

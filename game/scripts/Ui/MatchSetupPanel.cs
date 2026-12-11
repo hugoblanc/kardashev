@@ -299,7 +299,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
                 + "\nOn gagne aussi en éliminant chaque adversaire sur toutes ses cartes.",
             _ => "Âge 4 : le Grand Faisceau ouvre le bras galactique, une quatrième carte. Trois victoires :\n"
                 + "- la conquête, en éliminant chaque adversaire sur ses quatre cartes ;\n"
-                + "- le type III, en tenant une part des étoiles de la galaxie pendant un décompte ;\n"
+                + "- le Type III, en tenant une part des étoiles de la galaxie pendant un décompte ;\n"
                 + "- la Transcendance, en bâtissant le Cerveau en couches autour d'une étoile tenue, puis en le gardant pendant un décompte.\n"
                 + "Les deux décomptes attendent que chaque adversaire soit installé dans la galaxie.",
         } + duration;

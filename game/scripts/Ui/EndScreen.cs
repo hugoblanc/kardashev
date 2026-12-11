@@ -398,7 +398,7 @@ public sealed partial class EndScreen : Control
 
     /// <summary>Short names, so that three maps fit a column of eight players: "Terre, Orbite, Système".</summary>
     private string MapList(IEnumerable<int> maps) =>
-        !maps.Any() ? "aucune" : _sim.Theatres.Count >= 4 && maps.Count() == _sim.Theatres.Count ? $"les {maps.Count()}" : string.Join(", ", maps.Select(ShortMapName));
+        !maps.Any() ? "aucune" : _sim.Theatres.Count >= 4 && maps.Count() == _sim.Theatres.Count ? $"toutes ({maps.Count()})" : string.Join(", ", maps.Select(ShortMapName));
 
     private string ShortMapName(int theatre) => Texts.ShortMapName(_sim.Theatres[theatre].Def);
 
