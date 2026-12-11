@@ -111,8 +111,11 @@ $GODOT --path game --watchcheck /tmp/spectateur                      # partie re
 $GODOT --path game --workercheck /tmp/ouvriers                        # 5 ouvriers envoyés sur un arbre : répartition vérifiée, captures forêt et dépôt
 $GODOT --path game --theatre test --perf 25 --perf-from 2 --perf-units 500   # temps par image avec deux armées de 500 unités qui se battent sur la Terre (--perf-select [alt] : la première armée sélectionnée, alt : toutes ses portées)
 $GODOT --path game --readcheck /tmp/lisibilite                      # lisibilité du combat : cercles de portée, fiche d'unité, infobulle, verdict sur la cible, combat chargé ; contrôles et captures (Alt maintenu en partie : toutes les portées)
+$GODOT --path game --combatcheck /tmp/combat                        # postures, obus et zone d'impact : une ligne (défensif, tenir, artillerie) face à une colonne serrée ; contrôles et captures (~40 s)
 $GODOT --path game --autoplay --fast 12 --sim-seconds 180 --screenshot /tmp/3min.png
 game/tools/captures.sh /tmp/captures                                  # toute la série de captures de contrôle
+tools/lock.sh godot game/tools/mapshots.sh /tmp/cartes                # refait les vignettes du choix de carte (game/assets/ui/maps), vues choisies dans game/tools/mapshots.py
+$GODOT --path game --menu cartes --map desert --screenshot /tmp/c.png # grille du choix de carte (--menu setup|heberger --map TYPE|random : la carte affichée)
 $GODOT --path game --gallery worker --screenshot /tmp/worker.png      # planche d'un modèle 3D (aussi : all, lineup, --anim)
 art/build.sh worker                                                   # régénère game/assets/models/worker.glb avec Blender
 $GODOT --path game --host [PORT] --name Hugo                          # héberge une partie réseau (47800), la lance dès qu'un invité arrive ; réglages : --seed, --map, --net-bots N, --level, --coop, --max-age, --guests N

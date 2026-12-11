@@ -4,6 +4,7 @@ using System.Linq;
 using Kardashev.Bots;
 using Kardashev.Net;
 using Kardashev.Sim;
+using Kardashev.Client.Ui;
 using Kardashev.Sim.Scenarios;
 
 namespace Kardashev.Client.Network;
@@ -23,6 +24,11 @@ public sealed record NetHostSettings
     public ulong Seed { get; init; } = 1;
     public int MapSize { get; init; } = MapSizes.Small;
     public MapType MapType { get; init; } = MapType.Continent;
+    /// <summary>
+    /// "Aléatoire": the match plays the type drawn from <see cref="Seed"/> instead of <see cref="MapType"/>. Drawn here, on
+    /// the host only; the guests receive the type in the match setup like any other.
+    /// </summary>
+    public bool RandomMap { get; init; }
     public ResourceLevel Resources { get; init; } = ResourceLevel.Standard;
     public int MaxAge { get; init; } = MatchSetup.FirstAge;
     public string Scenario { get; init; } = ScenarioCatalog.Default;
@@ -48,7 +54,7 @@ public sealed record NetHostSettings
         }
         var setup = new MatchSetup
         {
-            Seed = Seed, MapSize = Math.Max(MapSize, MapSizes.MinFor(players.Count)), MapType = MapType, StartingResources = Resources,
+            Seed = Seed, MapSize = Math.Max(MapSize, MapSizes.MinFor(players.Count)), MapType = RandomMap ? MapTypeNames.Draw(Seed) : MapType, StartingResources = Resources,
             PlanetaryVictory = true, MaxAge = MaxAge, Scenario = Scenario, Players = players,
         };
         return (new NetMatch { Setup = setup, Slots = slots, SeatCount = humans, TickLimit = TickLimit }, levels);
@@ -74,11 +80,19 @@ public sealed record NetHostSettings
             $"Hôte : {hostName}",
             guests.Count == 0 ? "Invités : aucun" : $"Invités : {string.Join(", ", guests)}",
             (Together ? "Ensemble contre l'IA" : "Chacun pour soi") + (Bots > 0 ? $", {Bots} IA {LevelName(BotLevel)}" : ", sans IA"),
-            $"Carte : {Kardashev.Client.Ui.MapTypeNames.Name(MapType).ToLowerInvariant()}, {Math.Max(MapSize, MapSizes.MinFor(guests.Count + 1 + Bots))} cases, graine {Seed}",
+            $"Carte : {(RandomMap ? DrawnMap : MapTypeNames.Name(MapType).ToLowerInvariant())}, {Math.Max(MapSize, MapSizes.MinFor(guests.Count + 1 + Bots))} cases, graine {Seed}",
             $"Âge maximal : {MaxAge}, départ : {ScenarioCatalog.Find(Scenario)?.Name ?? Scenario}",
         };
         return string.Join("\n", lines);
     }
+
+    /// <summary>
+    /// Words of the lobby's map line for "Aléatoire". The lobby only sends the guests this text, not the settings: a guest
+    /// reads them back (<see cref="SaysDrawn"/>) to announce the type drawn at the start, without a change of protocol.
+    /// </summary>
+    public const string DrawnMap = "tirée au sort";
+
+    public static bool SaysDrawn(string? hostInfo) => hostInfo != null && hostInfo.Contains($"Carte : {DrawnMap},");
 
     public static string LevelName(BotLevel level) => level switch { BotLevel.Normal => "normale", BotLevel.Hard => "difficile", _ => "facile" };
 

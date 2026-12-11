@@ -67,7 +67,8 @@ public sealed class JoinRunner : IDisposable
             case ClientLobbyState.Started:
                 var names = new Dictionary<int, string>();
                 if (HostName != null) names[0] = HostName;
-                Launch = new NetLaunch { Lobby = _lobby.Result!, Route = _route, Names = names };
+                Launch = new NetLaunch { Lobby = _lobby.Result!, Route = _route, Names = names,
+                    MapTypeDrawn = _lobby.Result!.Resume == null && NetHostSettings.SaysDrawn(_lobby.HostInfo) };
                 _handedOver = true;
                 break;
             case ClientLobbyState.Rejected:

@@ -62,8 +62,10 @@ BIN=$APP/Contents/MacOS/Kardashev
 run() { GODOT_BIN="$BIN" tools/godot.sh "$@"; }
 "$BIN" --headless --version > /dev/null || { echo "L'application exportée ne démarre pas (signature ?)"; exit 1; }
 
-run --resolution 1280x720 --menu heberger --name Verif --screenshot "$(pwd)/$CHECK/menu.png" --frames 240 > "$CHECK/menu.log" 2>&1
+run --resolution 1280x720 --menu heberger --map random --name Verif --screenshot "$(pwd)/$CHECK/menu.png" --frames 240 > "$CHECK/menu.log" 2>&1
 [ -s "$CHECK/menu.png" ] || { echo "L'application exportée ne s'affiche pas, voir $CHECK/menu.log"; exit 1; }
+# The host page shows "Aléatoire", whose mosaic reads the nine map type pictures as raw files, like the guide's.
+if grep -q "vignette de carte illisible" "$CHECK/menu.log"; then grep "vignette de carte illisible" "$CHECK/menu.log" | head -5; echo "Vignettes de carte manquantes dans l'export." >&2; exit 1; fi
 echo "Menu affiché : $(pwd)/$CHECK/menu.png"
 
 # Assets read as raw files (models, sounds, guide images) must be in the package: their .import says importer="keep".

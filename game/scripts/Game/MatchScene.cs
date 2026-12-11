@@ -22,6 +22,8 @@ public sealed record MatchOptions
     public IReadOnlyList<SeatOptions> Seats { get; init; } = [new("usa", 0, null), new("china", 1, BotLevel.Easy)];
     public int MapSize { get; init; } = MapSizes.Small;
     public MapType MapType { get; init; } = MapType.Continent;
+    /// <summary>The menu's "Aléatoire" drew <see cref="MapType"/>: the briefing and the start of the match say which one.</summary>
+    public bool MapTypeDrawn { get; init; }
     public ResourceLevel StartingResources { get; init; } = ResourceLevel.Standard;
     public bool PlanetaryVictory { get; init; } = true;
     /// <summary>Last age of the match (--max-age, menu "Âge maximal"), see MatchSetup.MaxAge.</summary>
@@ -158,6 +160,7 @@ public sealed partial class MatchScene : Node3D
                 if (_sim.AreEnemies(LocalPlayer, p.Index)) Driver.Submit(Kardashev.Sim.Commands.Command.Resign(p.Index));
         }
         Driver.Advance(delta);
+        AnnounceDrawnMap();
         _stats.Observe(Driver.PendingEvents);
         if (_sim.IsOver && EndScreen == null) ShowEndScreen();
         if (Driver.PendingEvents.Count > 0)

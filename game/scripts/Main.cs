@@ -19,9 +19,9 @@ public sealed partial class Main : Node
         "--level easy|normal|hard|basic  niveau de l'IA adverse (easy par défaut, comme le menu)\n" +
         "--teams 2v2|1v1v1v1|...  équipes (le joueur est le premier siège ; défaut 1v1)\n" +
         "--players N              chacun pour soi à N joueurs (2 à 8)\n" +
-        "--map continent|lakes|highlands|desert|tundra|jungle|savanna|archipelago|pangaea  type de carte\n" +
+        "--map continent|lakes|highlands|desert|tundra|jungle|savanna|archipelago|pangaea|random  type de carte (random : tiré de la graine)\n" +
         "--size small|medium|large|huge   taille de carte (défaut : la plus petite qui convient)\n" +
-        "--menu home|setup|settings|guide|multijoueur|heberger|rejoindre|regarder  page du menu affichée au lancement (captures)\n" +
+        "--menu home|setup|cartes|settings|guide|multijoueur|heberger|rejoindre|regarder  page du menu affichée au lancement (captures ; cartes : grille des types, --map pour un choix)\n" +
         "--teamcheck DOSSIER      partie à 4 (2 contre 2, --teams pour changer) : vérifie alliés, minicarte, HUD, fin, et capture\n" +
         "--autoplay               un bot joue aussi le joueur humain\n" +
         "--fast [X]               accélère la simulation (x8 par défaut)\n" +
@@ -52,6 +52,7 @@ public sealed partial class Main : Node
         "  --perf-units N          avec --theatre test : deux armées de N unités se battent sur la Terre pendant la mesure\n" +
         "  --perf-select [alt]     avec --perf-units : la première armée est sélectionnée (alt : toutes ses portées affichées)\n" +
         "--workercheck DOSSIER    cinq ouvriers envoyés sur un arbre : captures de la forêt et du dépôt\n" +
+        "--combatcheck DOSSIER    combat (bac à sable) : postures, obus et zone d'impact dans un vrai combat, captures et contrôles\n" +
         "--unitcheck DOSSIER      deux armées de toutes les unités au sol se battent (bac à sable) : captures, chaque nouvelle unité agit\n" +
         "--readcheck DOSSIER      lisibilité du combat (bac à sable) : cercles de portée, fiche d'unité, infobulle, cible, combat chargé ; captures et contrôles\n" +
         "--guidecheck DOSSIER     guide « Comment jouer » et briefing joués depuis le menu : vérifie et capture chaque page\n" +
@@ -99,7 +100,7 @@ public sealed partial class Main : Node
         else if (WantsNetLobby) ShowMenu();
         else if (WantsWatch) StartMatch(WatchOptionsFromArgs());
         else if (_args.TryGetValue("load", out var load)) LoadSave(load == "rapide" || load == "true" ? QuickSave.QuickPath : load);
-        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck") || _args.ContainsKey("teamcheck") || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("readcheck") || _args.ContainsKey("guideshots") || _args.ContainsKey("galaxyshots") || _args.ContainsKey("theatre"))
+        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck") || _args.ContainsKey("teamcheck") || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("readcheck") || _args.ContainsKey("combatcheck") || _args.ContainsKey("guideshots") || _args.ContainsKey("galaxyshots") || _args.ContainsKey("theatre"))
             StartMatch(OptionsFromArgs());
         else ShowMenu();
         if (_args.TryGetValue("guidecheck", out var guideDir)) AddChild(new GuideCheck(this, guideDir == "true" ? "guidecheck" : guideDir));
@@ -119,7 +120,7 @@ public sealed partial class Main : Node
         || System.Environment.GetCommandLineArgs().Contains("--resolution");
 
     /// <summary>Runs launched by a script or an agent, not by a player: they stay silent and off the main screen.</summary>
-    private bool IsAutomated => IsTestRun || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("readcheck") || _args.ContainsKey("autoplay")
+    private bool IsAutomated => IsTestRun || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("readcheck") || _args.ContainsKey("combatcheck") || _args.ContainsKey("autoplay")
         || _args.ContainsKey("fight") || _args.ContainsKey("sim-seconds") || _args.ContainsKey("frames")
         // A watched match launched by an agent (tools/godot.sh sets this): silent, off the main screen, without the player's display settings.
         || _args.ContainsKey("watch") && OS.GetEnvironment("KARDASHEV_NO_REPLAY") == "1";
@@ -143,7 +144,7 @@ public sealed partial class Main : Node
         Swap(null);
         var page = _args.GetValueOrDefault("menu", "home") switch
         {
-            "setup" => MainMenu.Page.Setup, "settings" => MainMenu.Page.Settings,
+            "setup" or "cartes" => MainMenu.Page.Setup, "settings" => MainMenu.Page.Settings,
             "multijoueur" or "heberger" or "rejoindre" or "en-ligne" => MainMenu.Page.Multiplayer, "regarder" => MainMenu.Page.Watch, _ => MainMenu.Page.Home,
         };
         if (WantsNetLobby) page = MainMenu.Page.Multiplayer;
@@ -158,6 +159,7 @@ public sealed partial class Main : Node
         AddChild(menu);
         _current = menu;
         if (_args.GetValueOrDefault("menu") == "guide" && _args.Remove("menu")) menu.OpenGuide();
+        ShowMapPickerArgs(menu);
         Audio.AudioManager.Instance?.Music.PlayMenu();
     }
 
@@ -220,15 +222,19 @@ public sealed partial class Main : Node
             ? Enumerable.Range(0, ParsePlayerCount(n)).ToList()
             : ParseTeams(teamSpec);
         var seats = teams.Select((t, p) => new SeatOptions(p == 0 ? nation : (p % 2 == 1) == (nation == "usa") ? "china" : "usa", t, p == 0 ? null : level)).ToList();
-        var type = System.Enum.TryParse<Kardashev.Sim.MapType>(_args.GetValueOrDefault("map", "continent"), true, out var m) ? m : Kardashev.Sim.MapType.Continent;
+        ulong seed = ulong.Parse(_args.GetValueOrDefault("seed", "1"));
+        bool drawn = _args.GetValueOrDefault("map") == "random";
+        var type = drawn ? Ui.MapTypeNames.Draw(seed)
+            : System.Enum.TryParse<Kardashev.Sim.MapType>(_args.GetValueOrDefault("map", "continent"), true, out var m) ? m : Kardashev.Sim.MapType.Continent;
         // --theatre orbit is a real age 2 match: at least age 2, and the "orbite" start unless --scenario says otherwise.
         bool orbit = _args.GetValueOrDefault("theatre") == MatchScene.OrbitTheatre;
         return new MatchOptions
         {
             Scenario = orbit ? OrbitScenario : Kardashev.Sim.Scenarios.ScenarioCatalog.Default,
-            Seed = ulong.Parse(_args.GetValueOrDefault("seed", "1")),
+            Seed = seed,
             Seats = seats,
             MapType = type,
+            MapTypeDrawn = drawn,
             MaxAge = orbit && !_args.ContainsKey("max-age") ? OrbitAge : MaxAgeArg(),
             MapSize = _args.GetValueOrDefault("size", "") switch
             {
@@ -304,9 +310,9 @@ public sealed partial class Main : Node
             FoeResignsAt = _args.TryGetValue("foe-resigns-at", out var r) ? double.Parse(r, System.Globalization.CultureInfo.InvariantCulture) : endcheck ? 18 * 60 : -1,
             Rich = _args.ContainsKey("rich") || _args.ContainsKey("selftest"),
             // The unit check plays both armies itself: a bot on the other side would call its army home (lot B, Easy bot).
-            PassiveFoe = _args.ContainsKey("selftest") || _args.ContainsKey("unitcheck") || _args.ContainsKey("readcheck") || _args.ContainsKey("galaxyshots"),
+            PassiveFoe = _args.ContainsKey("selftest") || _args.ContainsKey("unitcheck") || _args.ContainsKey("readcheck") || _args.ContainsKey("combatcheck") || _args.ContainsKey("galaxyshots"),
             // The unit check needs a sandbox to raise its armies: the one of --theatre test.
-            Theatre = _args.ContainsKey("unitcheck") || _args.ContainsKey("readcheck") ? MatchScene.TestTheatre : _args.ContainsKey("galaxyshots") ? MatchScene.GalaxySandbox : _args.TryGetValue("theatre", out var theatre) ? theatre : chosen.Theatre,
+            Theatre = _args.ContainsKey("unitcheck") || _args.ContainsKey("readcheck") || _args.ContainsKey("combatcheck") ? MatchScene.TestTheatre : _args.ContainsKey("galaxyshots") ? MatchScene.GalaxySandbox : _args.TryGetValue("theatre", out var theatre) ? theatre : chosen.Theatre,
         };
         try { match.Setup(options); }
         catch (UnshowableMatchException e)
@@ -333,6 +339,7 @@ public sealed partial class Main : Node
         if (teamcheck) match.AddChild(new TeamCheck(match, teamDir == "true" ? "teamcheck" : teamDir!));
         if (_args.TryGetValue("workercheck", out var workerDir)) match.AddChild(new WorkerCheck(match, workerDir == "true" ? "workercheck" : workerDir));
         if (_args.TryGetValue("unitcheck", out var unitDir)) match.AddChild(new UnitCheck(match, unitDir == "true" ? "unitcheck" : unitDir));
+        if (_args.TryGetValue("combatcheck", out var combatDir)) match.AddChild(new CombatCheck(match, combatDir == "true" ? "combatcheck" : combatDir));
         if (_args.TryGetValue("readcheck", out var readDir)) match.AddChild(new ReadabilityCheck(match, readDir == "true" ? "readcheck" : readDir));
         if (_args.TryGetValue("galaxyshots", out var galaxyDir)) match.AddChild(new GalaxyShots(match, galaxyDir == "true" ? "galaxyshots" : galaxyDir));
         if (_args.TryGetValue("guideshots", out var guideDir)) match.AddChild(new GuideShots(match, guideDir == "true" ? "guideshots" : guideDir));
