@@ -6,6 +6,8 @@ namespace Kardashev.Server;
 /// </summary>
 public sealed class RelayOptions
 {
+    /// <summary>The folder of the website served at / ; empty: site/ beside the binary, else the repository's (SiteFiles.Find).</summary>
+    public string SiteDirectory { get; set; } = "";
     public int MaxRooms { get; set; } = 200;
     /// <summary>Host included. The game itself plays at most 4 humans today (NetHostSettings.MaxGuests + 1).</summary>
     public int MaxPlayersPerRoom { get; set; } = 8;

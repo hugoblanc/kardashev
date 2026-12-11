@@ -1,0 +1,145 @@
+// Kardashev - site vitrine. Trois choses, sans dépendance :
+// 1. l'échelle de Kardashev suit le défilement (indice, type, zone de couleur) ;
+// 2. le bouton du système détecté passe devant ;
+// 3. la version et la date viennent de la dernière release GitHub, avec un repli s'il n'y en a pas.
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var RELEASE_API = "https://api.github.com/repos/hugoblanc/kardashev/releases/latest";
+
+  // ---- 1. L'échelle ----
+
+  var marks = Array.prototype.slice.call(document.querySelectorAll("[data-k]"));
+  var valueEl = document.querySelector("[data-k-value]");
+  var typeEl = document.querySelector("[data-k-type]");
+  var rungs = Array.prototype.slice.call(document.querySelectorAll(".rung a"));
+  var tops = [];
+  var ticking = false;
+
+  function measure() {
+    tops = marks.map(function (el) {
+      return { top: el.getBoundingClientRect().top + window.scrollY, k: parseFloat(el.dataset.k), zone: el.dataset.zone };
+    });
+  }
+
+  // The rungs are evenly spaced on the rail whatever the gap between their indices: 0.7, I, II, III.
+  function climb(k) {
+    if (k <= 1) return (k - 0.7) / 0.3 / 3;
+    return (1 + (k - 1)) / 3;
+  }
+
+  function typeName(k) {
+    if (k >= 3) return "Type III";
+    if (k >= 2) return "Type II";
+    if (k >= 1) return "Type I";
+    return "Type 0";
+  }
+
+  function update() {
+    ticking = false;
+    if (!tops.length) return;
+    // The reading line sits a little above the middle of the window: a section counts once its title is comfortably in view.
+    var line = window.scrollY + window.innerHeight * 0.4;
+    var i = 0;
+    while (i < tops.length - 1 && tops[i + 1].top <= line) i++;
+    var here = tops[i], next = tops[i + 1];
+    var k = here.k;
+    if (next && next.top > here.top) k += (next.k - here.k) * Math.min(1, Math.max(0, (line - here.top) / (next.top - here.top)));
+    if (line < tops[0].top) k = tops[0].k;
+    if (valueEl) valueEl.textContent = k.toFixed(2).replace(".", ",");
+    if (typeEl) typeEl.textContent = typeName(k);
+    root.style.setProperty("--climb", Math.min(1, Math.max(0, climb(k))).toFixed(4));
+    if (root.dataset.zone !== here.zone) root.dataset.zone = here.zone;
+    var theme = document.querySelector('meta[name="theme-color"]');
+    if (theme) theme.setAttribute("content", getComputedStyle(root).getPropertyValue("--bg").trim() || "#f1eee3");
+    var current = k >= 3 ? "#galaxie" : k >= 2 ? "#systeme" : k >= 1 ? "#orbite" : "#terre";
+    rungs.forEach(function (a) {
+      if (a.getAttribute("href") === current) a.setAttribute("aria-current", "true");
+      else a.removeAttribute("aria-current");
+    });
+  }
+
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(update);
+  }
+
+  if (marks.length) {
+    measure();
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", function () { measure(); onScroll(); });
+    window.addEventListener("load", function () { measure(); onScroll(); });
+    // Lazy pictures change the height of the page as they load.
+    if ("ResizeObserver" in window) new ResizeObserver(function () { measure(); onScroll(); }).observe(document.body);
+  }
+
+  // ---- 2. Le système du visiteur ----
+
+  function detectOs() {
+    var platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+    var agent = navigator.userAgent || "";
+    if (/iPhone|iPad|iPod|Android/i.test(agent) || (/Mac/i.test(platform) && navigator.maxTouchPoints > 1)) return "mobile";
+    if (/Mac/i.test(platform)) return "mac";
+    if (/Win/i.test(platform)) return "windows";
+    return "other";
+  }
+
+  var os = detectOs();
+  var names = { mac: "Mac", windows: "Windows" };
+  var hint = document.querySelector("[data-os-hint]");
+  if (names[os]) {
+    var mine = document.querySelector('[data-os="' + os + '"]');
+    var help = document.querySelector('[data-os-help="' + os + '"]');
+    if (mine) mine.classList.add("is-yours");
+    if (help) help.classList.add("is-yours");
+    var primary = document.querySelector('[data-download="primary"]');
+    if (primary && mine) {
+      primary.textContent = "Télécharger pour " + names[os];
+      primary.href = mine.href;
+    }
+    if (hint) {
+      hint.textContent = "Vous êtes sur " + names[os] + " : c'est le premier bouton.";
+      hint.hidden = false;
+    }
+  } else if (hint) {
+    hint.textContent = os === "mobile"
+      ? "Kardashev se joue sur ordinateur, Mac ou Windows. Gardez cette page pour plus tard."
+      : "Kardashev existe pour Mac et pour Windows.";
+    hint.hidden = false;
+  }
+
+  // ---- 3. La dernière version ----
+
+  var releaseEl = document.querySelector("[data-release]");
+  var releaseLine = document.querySelector("[data-release-line]");
+
+  function showRelease(tag, date) {
+    var when = "";
+    var d = date ? new Date(date) : null;
+    if (d && !isNaN(d.getTime())) when = d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+    var version = "Version " + String(tag).replace(/^v/i, "");
+    if (releaseEl) releaseEl.textContent = version + (when ? ", publiée le " + when + "." : ".") + " Le jeu se met ensuite à jour tout seul.";
+    if (releaseLine) releaseLine.textContent = version + (when ? " du " + when : "") + ", pour Mac et Windows.";
+  }
+
+  function noRelease() {
+    if (releaseEl) releaseEl.textContent = "La première version publique arrive. Si le téléchargement ne démarre pas encore, repassez bientôt, ou suivez le projet sur GitHub.";
+  }
+
+  if (releaseEl && "fetch" in window) {
+    fetch(RELEASE_API, { headers: { Accept: "application/vnd.github+json" } })
+      .then(function (response) {
+        if (response.status === 404) { noRelease(); return null; }
+        if (!response.ok) return null;
+        return response.json();
+      })
+      .then(function (release) {
+        // The tag is shown as text only (textContent), and only if it looks like a version.
+        if (release && typeof release.tag_name === "string" && /^[\w.+-]{1,40}$/.test(release.tag_name)) showRelease(release.tag_name, release.published_at);
+      })
+      .catch(function () { /* Offline or rate limited: the default sentence stays. */ });
+  }
+})();

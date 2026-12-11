@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging;
 namespace Kardashev.Server;
 
 /// <summary>
-/// The online server: GET /health for the host platform, GET /v1/rooms for the list of open games, and the WebSocket
+/// The online server: the game's website at / (<see cref="SiteFiles"/>), GET /health for the host platform, GET /v1/rooms for the list of open games, and the WebSocket
 /// /v1/relay through which games host and join. No account, no database, no file: everything lives in memory.
 /// </summary>
 public static class RelayApp
@@ -52,7 +52,9 @@ public static class RelayApp
         // Only with proxies to trust: with both of its lists empty, the middleware believes every client's X-Forwarded-For.
         if (options.TrustedProxies.Trim().Length > 0) app.UseForwardedHeaders(ForwardedHeaders(options));
         app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(15), KeepAliveTimeout = TimeSpan.FromSeconds(20) });
-        app.MapGet("/", () => "Kardashev - serveur de parties en ligne\n");
+        // The website at the root when its folder is there; the endpoints below keep their paths either way.
+        if (SiteFiles.Find(options.SiteDirectory) is { } site) SiteFiles.Use(app, site);
+        else app.MapGet("/", () => "Kardashev - serveur de parties en ligne\n");
         // Only "ok": the counts would tell an attacker how close the server is to its limits. They are in the logs.
         app.MapGet("/health", () => "ok\n");
         app.MapGet(RelayProtocol.RoomsPath, (HttpContext ctx, RelayHub hub) =>
