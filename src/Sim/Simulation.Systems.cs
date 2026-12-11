@@ -26,12 +26,15 @@ public sealed partial class Simulation
             case CommandType.SetDecree: ApplySetDecree(cmd); break;
             case CommandType.HostGenius: ApplyHostGenius(cmd.Player); break;
             case CommandType.StartPlanetaryProject: ApplyStartPlanetary(cmd); break;
+            case CommandType.Trade: ApplyTrade(cmd); break;
+            case CommandType.Donate: ApplyDonate(cmd); break;
         }
     }
 
     private void UpdateSystems()
     {
         UpdateCohesion();
+        UpdateMarket();
         UpdateGenius();
         UpdatePlanetary();
         UpdatePetals();
@@ -42,6 +45,7 @@ public sealed partial class Simulation
     private void InitPlayerSystems(PlayerState p)
     {
         p.InitSystems(Content);
+        p.InitMarket(Content.Market);
         if (Content.Nations.Contains(p.Nation)) p.NationIndex = Content.Nations.IndexOf(p.Nation);
     }
 

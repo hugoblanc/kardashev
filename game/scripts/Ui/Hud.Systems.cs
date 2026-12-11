@@ -132,6 +132,7 @@ public sealed partial class Hud
         if (_government.Visible) { _government.Visible = false; return true; }
         if (GovernorPanel is { Visible: true }) { GovernorPanel.Visible = false; return true; }
         if (_help is { Visible: true }) { _help.Visible = false; return true; }
+        if (_donate is { Visible: true }) { _donate.Close(); return true; }
         return false;
     }
 
@@ -457,6 +458,7 @@ public sealed partial class Hud
         if (ev.Type is SimEventType.GreatBeamStarted or SimEventType.GreatBeamCountdownStarted or SimEventType.GreatBeamCancelled) { HandleGreatBeamEvent(ev); return; }
         if (ev.Type is SimEventType.TypeIIIStarted or SimEventType.TypeIIICancelled or SimEventType.LayeredBrainStarted
             or SimEventType.LayeredBrainCountdownStarted or SimEventType.LayeredBrainCancelled) { HandleGalaxyVictoryEvent(ev); return; }
+        if (ev.Type == SimEventType.Donated) { OnDonation(ev); return; }
         bool mine = ev.B == _player;
         switch (ev.Type)
         {

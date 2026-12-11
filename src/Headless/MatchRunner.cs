@@ -22,6 +22,8 @@ internal sealed class PlayerStats
     public int Workers20 = -1, FirstArmy = -1, FirstBuildingHit = -1;
     public int LowCreditsSeconds, Seconds;
     public int PeakArmyPop, PeakWorkers, Attacks;
+    /// <summary>Lots bought and sold at the market (SkirmishBot only).</summary>
+    public int MarketBought, MarketSold;
     public int UnitsKilled, UnitsLost;
     public int Gathered;
     /// <summary>Workers and army population at minute 10 (-1 = match over before).</summary>
@@ -103,8 +105,13 @@ internal static class MatchRunner
         if (!BotLevels.TryParse(parts[0], out var level)) throw new ArgumentException($"niveau inconnu : {parts[0]} (veryeasy, easy, normal, hard, extreme, basic)");
         var profile = parts.Length > 1 ? Enum.Parse<BotProfile>(parts[1], ignoreCase: true) : BotProfile.Balanced;
         var bot = BotFactory.CreateBot(level, player, profile, seed);
+        // "normal-nomarket": the bot never trades at the market (what the market is worth to it).
+        bool noMarket = banned.Contains(NoMarketToken);
         return (banned.Length > 1 || Peaceful) && bot is SkirmishBot sb
-            ? new SkirmishBot(player, sb.Profile.Level, seed, profile) { ForbiddenTechs = banned[1..], Peaceful = Peaceful }
+            ? new SkirmishBot(player, sb.Profile.Level, seed, profile)
+            {
+                ForbiddenTechs = banned[1..].Where(t => t != NoMarketToken).ToArray(), Peaceful = Peaceful, NoMarket = noMarket,
+            }
             : bot;
     }
 
@@ -124,6 +131,8 @@ internal static class MatchRunner
             if (!known.Contains(k)) throw new ArgumentException($"--nations : pays inconnu « {k} »");
         return keys;
     }
+
+    public const string NoMarketToken = "nomarket";
 
     /// <summary>Skirmish bots never attack (--peaceful): long matches that measure an economy once the map runs dry.</summary>
     public static bool Peaceful;
@@ -209,7 +218,8 @@ internal static class MatchRunner
             stats[p].Gathered = ps.TotalGathered.ToIntFloor();
             stats[p].BeamWaitSeconds = ps.GreatBeamWaitTicks / Simulation.TicksPerSecond;
             if (bots[p] is SkirmishBot sb) { stats[p].Attacks = sb.Attacks; stats[p].Waves = sb.Waves.ToList(); stats[p].Strategy = sb.StrategyName;
-                stats[p].StrategyLog = $"{sb.ScoutTrips} sorties d'éclaireur" + string.Concat(sb.StrategyChanges.Select(ch => $" ; {Clock(ch.Second).Trim()} {ch.What}")); stats[p].OrbitAttacks = sb.OrbitAttacks; stats[p].SolarAttacks = sb.SolarAttacks; }
+                stats[p].StrategyLog = $"{sb.ScoutTrips} sorties d'éclaireur" + string.Concat(sb.StrategyChanges.Select(ch => $" ; {Clock(ch.Second).Trim()} {ch.What}")); stats[p].OrbitAttacks = sb.OrbitAttacks; stats[p].SolarAttacks = sb.SolarAttacks;
+                (stats[p].MarketBought, stats[p].MarketSold) = sb.MarketLots; }
             if (!ps.Defeated) stats[p].Maps = ps.EnteredTheatres;
         }
         double toMs = 1000.0 / Stopwatch.Frequency;

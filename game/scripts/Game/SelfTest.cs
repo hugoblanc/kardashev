@@ -58,6 +58,7 @@ public sealed partial class SelfTest : Node
         _match.Camera.EdgeScroll = false;
         if (Wants(Age1)) await Age1Checks();
         if (Wants(Age1)) await DisasterChecks();
+        if (Wants(Age1)) await DonationChecks();
         await Theatres();
         Section(null);
         if (!_saved) Save(_screenshot);
@@ -88,6 +89,7 @@ public sealed partial class SelfTest : Node
         RightClick(await ScreenNow(node));
         await Ticks(3);
         Check(workers.Count(w => w.Order == OrderKind.Gather) >= 4, "clic droit sur une ressource : les ouvriers récoltent");
+        await Workforce();
 
         var walker = await OrderQueue(workers[4], hq);
         await IdleWorkers(walker);
@@ -109,6 +111,7 @@ public sealed partial class SelfTest : Node
         await Characters();
         await Readability(hq);
         await Recycling(hq);
+        await Market(hq);
         await EdgeScrolling();
         await MinimapDrag(workers[0], hq);
         await MinimapTools();

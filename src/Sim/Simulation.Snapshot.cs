@@ -167,6 +167,7 @@ public sealed partial class Simulation
         w.Int(p.EnteredTheatres); w.Ints(p.ArrivalTicks);
         w.Ints(p.TechTicks); w.Ints(p.DecreeOptions); w.Ints(p.DecreeTicks);
         w.Ints(p.ModifierTotals); w.Ints(p.BuildingTotals); w.Ints(p.UnitTotals); w.Ints(p.BuildingDamageTotals);
+        w.Ints(p.MarketPrices);
         w.Int(p.Economies.Length);
         foreach (var m in p.Economies)
         {
@@ -194,6 +195,9 @@ public sealed partial class Simulation
         for (int d = 0; d < p.DecreeOptions.Length; d++)
             if (p.DecreeOptions[d] < 0 || p.DecreeOptions[d] >= Content.Decrees[d].Options.Length) throw StateReader.Bad($"decree option {p.DecreeOptions[d]}");
         r.Ints(p.ModifierTotals); r.Ints(p.BuildingTotals); r.Ints(p.UnitTotals); r.Ints(p.BuildingDamageTotals);
+        r.Ints(p.MarketPrices);
+        foreach (int price in p.MarketPrices)
+            if (price < Content.Market.MinPrice || price > Content.Market.MaxPrice) throw StateReader.Bad($"market price {price}");
         r.Expect(_theatres.Count, "economies");
         var economies = new MapEconomy[_theatres.Count];
         for (int t = 0; t < economies.Length; t++)

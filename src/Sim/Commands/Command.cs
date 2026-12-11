@@ -60,12 +60,15 @@ public enum CommandType : byte
     /// <see cref="Command.AllClear"/>: every own building does, and the units still on their way to a shelter turn back.
     /// </summary>
     Ungarrison = 21,
+    /// <summary>
+    /// Market of own Centre d'affaires Units[0] (Simulation.Market.cs): TargetId lots of stock DefIndex, bought for Credits
+    /// when positive, sold when negative.
+    /// </summary>
+    Trade = 22,
+    /// <summary>Gives TileX of stock DefIndex to ally TargetId (Simulation.Market.cs).</summary>
+    Donate = 23,
     // Reserved for the next lots of manques-genre.md (section 4): the simulation ignores them until their lot gives them a
     // meaning. Numbers only, so that lots developed in parallel never pick the same one.
-    /// <summary>Reserved, lot C (market): sells a stock for another.</summary>
-    Trade = 22,
-    /// <summary>Reserved, lot C (market): gives a stock to ally TargetId.</summary>
-    Donate = 23,
     /// <summary>Reserved, element 22 of manques-genre.md: Units guard or follow entity TargetId.</summary>
     Guard = 24,
     /// <summary>Reserved, lot D (element 23): Units take formation DefIndex.</summary>
@@ -126,6 +129,11 @@ public sealed class Command
     public static Command Signal(int player, int theatre, FixVec2 pos) => new() { Type = CommandType.Signal, Player = player, DefIndex = theatre, TargetPos = pos };
     public static Command RuinWork(int player, int[] units, int ruin, bool pillage) =>
         new() { Type = CommandType.RuinWork, Player = player, Units = units, TargetId = ruin, DefIndex = pillage ? 1 : 0 };
+    /// <param name="lots">Lots to buy, or to sell when negative.</param>
+    public static Command Trade(int player, int building, Content.ResourceKind good, int lots) =>
+        new() { Type = CommandType.Trade, Player = player, Units = [building], DefIndex = (int)good, TargetId = lots };
+    public static Command Donate(int player, int ally, Content.ResourceKind stock, int amount) =>
+        new() { Type = CommandType.Donate, Player = player, TargetId = ally, DefIndex = (int)stock, TileX = System.Math.Clamp(amount, 0, Simulation.MaxDonation) };
     /// <summary>Removes the unit at <paramref name="slot"/> of the production queue (TargetId = slot + 1; 0 means the last one).</summary>
     public static Command CancelTrainAt(int player, int building, int slot) => new() { Type = CommandType.CancelTrain, Player = player, Units = [building], TargetId = slot + 1 };
     public static Command CancelResearchAt(int player, int building, int slot) => new() { Type = CommandType.CancelResearch, Player = player, Units = [building], TargetId = slot + 1 };
