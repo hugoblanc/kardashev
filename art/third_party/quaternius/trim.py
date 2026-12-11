@@ -13,9 +13,10 @@ import sys
 import bpy
 
 CLIPS = [
-    "Idle_Loop", "Walk_Loop", "Walk_Carry_Loop", "Jog_Fwd_Loop",  # UAL1
-    "TreeChopping_Loop", "Farm_Harvest", "Farm_PlantSeed",  # UAL2
+    "Idle_Loop", "Walk_Loop", "Walk_Carry_Loop", "Jog_Fwd_Loop", "Sprint_Loop",  # UAL1
+    "TreeChopping_Loop", "Farm_Harvest", "Farm_PlantSeed", "Farm_Watering", "Idle_FoldArms_Loop",  # UAL2
     "Sword_Attack", "Fixing_Kneeling", "Death01", "Hit_Chest", "Interact", "PickUp_Table",  # UAL1
+    "Crouch_Idle_Loop", "Idle_Talking_Loop", "Driving_Loop",  # UAL1 : tireur accroupi, génie, conducteur
 ]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ual_humanoid.glb")
 

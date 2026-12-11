@@ -65,16 +65,17 @@ public sealed partial class Main
     {
         var sim = _match!.Sim;
         if (!sim.IsSandbox) { GD.PushWarning("--perf-units demande --theatre test"); return; }
-        // --perf-mix worker: two crowds of workers instead of the armies (skinned workers, docs in
-        // _sessions/.../essai-squelette-ouvrier); --perf-worker old draws them all with the rigid worker.
-        bool workers = _args.GetValueOrDefault("perf-mix") == "worker";
-        if (workers)
+        // --perf-mix worker|infantry: two crowds of that single role, as skinned characters of both nations
+        // (docs/design/personnages-kit.md); --perf-models old draws them with the shared rigid model instead, and
+        // --perf-lod off animates every character every frame, seen or not (RigLod).
+        string? role = _args.GetValueOrDefault("perf-mix");
+        if (role != null)
         {
-            bool old = _args.GetValueOrDefault("perf-worker") == "old";
-            Render.ModelFactory.NationModels = !old;
+            Render.ModelFactory.NationModels = _args.GetValueOrDefault("perf-models") != "old";
             Render.ModelFactory.SeatNations = ["usa", "china"];
+            Render.Models.RigLod.Enabled = _args.GetValueOrDefault("perf-lod") != "off";
         }
-        string[] mix = workers ? ["worker"] : ["infantry", "infantry", "tank", "drone", "drone", "artillery"];
+        string[] mix = role != null ? [role] : ["infantry", "infantry", "tank", "drone", "drone", "artillery"];
         var map = sim.Theatres[Sim.Simulation.Ground].Map;
         var armies = new List<int>[] { new(), new() };
         for (int side = 0; side < 2; side++)

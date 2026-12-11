@@ -7,7 +7,8 @@ using Kardashev.Sim.Math;
 namespace Kardashev.Client;
 
 /// <summary>
-/// --rigshots DOSSIER (with --theatre test): the skinned workers of two nations side by side at work, captured at the
+/// --rigshots DOSSIER (with --theatre test): the skinned workers of two nations side by side at work and two squads of
+/// soldiers meeting below them, captured at the
 /// game's camera distance and close up, plus a numbered series of frames for a video (prototype of
 /// _sessions/2026-12-07-rts-futuriste-mvp/essai-squelette-ouvrier). Seat 0 is drawn American, seat 1 Chinese.
 /// </summary>
@@ -33,7 +34,7 @@ public sealed partial class Main
         {
             if (!sim.IsSandbox) { GD.PushWarning("--rigshots demande --theatre test"); _args.Remove("rigshots"); return; }
             Render.ModelFactory.SeatNations = ["usa", "china"];
-            Render.ModelFactory.NationModels = _args.GetValueOrDefault("perf-worker") != "old";  // the same scene with the rigid worker
+            Render.ModelFactory.NationModels = _args.GetValueOrDefault("perf-models") != "old";  // the same scene with the shared rigid models
             StageRigScene(sim);
             _rigClock = 0;
             return;
@@ -84,7 +85,8 @@ public sealed partial class Main
         GD.Print($"capture : {path}");
     }
 
-    /// <summary>A small wood and an ore deposit, four workers of each nation: two cut, one mines, one runs back and forth.</summary>
+    /// <summary>A small wood and an ore deposit, four workers of each nation (two cut, one mines, one runs back and
+    /// forth) and three soldiers of each nation who meet below them.</summary>
     private void StageRigScene(Sim.Simulation sim)
     {
         static FixVec2 At(int x, int y) => FixVec2.TileCenter(x, y);
@@ -101,6 +103,9 @@ public sealed partial class Main
             if (forest.Count > 0) _match!.Driver.Submit(Command.Interact(side, [c[0], c[1]], forest[side % forest.Count]));
             if (ore != 0) _match!.Driver.Submit(Command.Interact(side, [c[2]], ore));
             _match!.Driver.Submit(Command.Patrol(side, [c[3]], At(15 + side * 12, 22)));
+            // Three soldiers per side come from either edge and meet below the workers: aim, fire, reload, death.
+            var squad = Enumerable.Range(0, 3).Select(i => sim.SandboxSpawnUnit("infantry", side, At(side == 0 ? 11 : 31, 23 + i)).Id).ToArray();
+            _match!.Driver.Submit(Command.AttackMove(side, squad, At(side == 0 ? 26 : 16, 24)));
         }
         _rigCentre = SimBridge.ToWorld(At(21, 18));
         _match!.SwitchTheatre(Sim.Simulation.Ground, _rigCentre);

@@ -1,19 +1,20 @@
 """Personnage squeletté à partir du mannequin CC0 de Quaternius (art/third_party/quaternius/ual_humanoid.glb).
 
 Le mannequin apporte un vrai squelette humanoïde, une peau déformée par ce squelette et des animations réalistes
-faites par des animateurs (Universal Animation Library 1 et 2, pas de la capture de mouvement). Ce module le ramène
-au style du jeu :
+faites par des animateurs (Universal Animation Library 1 et 2). Ce module le ramène au style figurine du jeu, commun
+à tous les rôles et toutes les nations (docs/design/personnages-kit.md) :
 
-- taille de figurine (0,85 de haut), regard vers +X, tête et mains grossies pour se lire de haut ;
-- mains refermées en poings, squelette allégé (les phalanges disparaissent, leurs poids passent à la main),
-  maille décimée au budget ;
-- tenue peinte par zones du corps (un matériau de palette par zone, choisi par le script de la nation) ;
-- volumes ajoutés (veste, bottes) en gonflant des zones, accessoires rigides liés à un os (casque, serviette) ;
-- outils et chargements en groupes nommés, que Godot montre selon l'action, comme pour l'ouvrier rigide.
+- proportions de figurine : tête x1,75, mains x1,5, membres et buste épaissis, regard vers +X, 0,9 de haut ;
+- mains refermées en poings puis remplacées par des moufles propres, squelette allégé à 23 os, maille décimée ;
+- tenue peinte par zones (paint(zone, p)), limites de tenue coupées par des plans (cut_x, cut_z) : des lignes nettes ;
+- visage commun (face()), accessoires rigides liés à un os, points d'accroche standard (socket(), attach()) ;
+- clips du jeu (anim.py) : clips sources et clips composés par cinématique inverse, cuits en clés ;
+- contrôles à la génération : peau (faces, poids, os), outils qui frappent du tranchant, armes qui visent devant.
 
-Une variante nationale est un script de quelques dizaines de lignes : voir art/models/worker_usa.py.
+Une variante est un script de quelques dizaines de lignes : voir art/models/worker_usa.py et art/models/infantry_usa.py.
 """
 
+import contextlib
 import math
 import os
 
@@ -22,10 +23,14 @@ import bpy
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
+import anim
 from kit import ROOT, Kit
+from palette import MATERIALS
+
+MATERIALS.setdefault("lip", ((0.62, 0.36, 0.32), 0.7, 0.0, 0.0))  # bouche, commune à tous les visages
 
 SOURCE = os.path.join(ROOT, "art", "third_party", "quaternius", "ual_humanoid.glb")
-SOURCE_HEIGHT = 1.83  # mannequin, sol au sommet du crâne
+HEIGHT = 0.9  # sommet du crâne, unités du jeu (sans casque) ; le jeu agrandit encore les unités de 1,35
 COLLAR_DZ = -0.012  # hauteur du col sous la base du cou (monde) : la tenue s'arrête là
 
 # Os gardés : tout le reste (phalanges, os terminaux) est fondu dans son parent.
@@ -44,11 +49,43 @@ ZONES = {
 }
 ZONE_OF = {bone: zone for zone, bones in ZONES.items() for bone in bones}
 
+# Épaisseur commune à tous les personnages (mètres du mannequin), avant celle de la tenue : la figurine trapue se lit
+# de loin, le mannequin d'origine est fin comme un écorché.
+BULK = {"neck": 0.012, "chest": 0.03, "belly": 0.03, "hips": 0.022, "upperarm": 0.03, "forearm": 0.026,
+        "thigh": 0.034, "calf": 0.03, "foot": 0.014}
+
+# Points d'accroche : os porteur et repère au repos. Chaque repère a trois axes (a, b, c) ; socket(nom).p(a, b, c).
+#   hand_r, hand_l : creux du poing ; a = le manche qu'il serre (vers l'avant au repos), b = le dos de la main
+#                    (le côté qui frappe), c = le troisième axe.
+#   back           : entre les omoplates, à fleur de peau ; a = vers le haut, b = vers l'arrière, c = vers la droite.
+#   chest          : devant la poitrine ; a = vers le haut, b = vers l'avant, c = vers la droite.
+#   head           : sommet du crâne ; a = vers le haut, b = vers l'avant, c = vers la droite.
+#   hip_r, hip_l   : flanc, à la ceinture ; a = vers le bas, b = vers l'extérieur, c = vers l'avant.
+SOCKETS = ("hand_r", "hand_l", "back", "chest", "head", "hip_r", "hip_l")
+
+
+class Socket:
+    """Repère d'accroche au repos, dans le monde (modèle regardant +X). p(a, b, c) : point à ces distances sur ses axes."""
+
+    def __init__(self, name, bone, origin, a, b, c):
+        self.name, self.bone, self.o = name, bone, Vector(origin)
+        self.a, self.b, self.c = Vector(a).normalized(), Vector(b).normalized(), Vector(c).normalized()
+
+    def p(self, a=0.0, b=0.0, c=0.0):
+        return self.o + self.a * a + self.b * b + self.c * c
+
+    def size(self, a, b, c):
+        """Dimensions (a, b, c) exprimées sur les axes du monde, pour box() : les repères au repos sont alignés."""
+        v = self.a * a + self.b * b + self.c * c
+        return Vector((abs(v.x), abs(v.y), abs(v.z)))
+
 
 class Humanoid(Kit):
-    def __init__(self, key, height=0.85, head_scale=1.35, hand_scale=1.3, triangles=690):
+    def __init__(self, key, head_scale=1.75, hand_scale=1.5, legs=0.8, triangles=760):
         super().__init__(key)
         self.hand_scale = hand_scale
+        self._bone, self._group = None, None
+        self._checks = []
         bpy.ops.import_scene.gltf(filepath=SOURCE)
         for o in list(bpy.data.objects):
             if o.name not in ("Armature", "Mannequin"):
@@ -62,18 +99,30 @@ class Humanoid(Kit):
         self._weld()
         self._make_fists()
         self._strip_bones()
-        self._grow("Head", head_scale)
+        self._shorten_legs(legs)
+        self._grow("Head", head_scale, down=0.35)
         for side in "lr":
             self._grow("hand_" + side, hand_scale)
         self.hands = {side: self._cut_hand(side) for side in "lr"}
         self._decimate(triangles)
+        self.inflate(BULK)
         # Le mannequin regarde vers -Y : un quart de tour vers +X, et l'échelle de figurine. Les deux restent sur l'objet
         # pendant que le script de la nation pose ses accessoires, puis assemble() les fait entrer dans le squelette.
-        s = height / (SOURCE_HEIGHT + (head_scale - 1) * 0.12)
+        top = max(v.co.z for v in self.body.data.vertices)
+        s = HEIGHT / top
         self.armature.rotation_mode = "XYZ"  # the glTF importer leaves objects in quaternions
         self.armature.rotation_euler = (0, 0, math.radians(90))
         self.armature.scale = (s, s, s)
         bpy.context.view_layer.update()
+
+    # Couleurs propres à une nation ou un rôle ---------------------------------------------------
+
+    @staticmethod
+    def color(name, rgb, rough=0.8, metal=0.0, emit=0.0):
+        """Déclare une couleur hors de art/lib/palette.py (préfixer par la nation : "usa_khaki") : aucun fichier partagé
+        à modifier. Une couleur déjà déclarée garde sa première valeur."""
+        MATERIALS.setdefault(name, (tuple(rgb), rough, metal, emit))
+        return name
 
     # Squelette et maille ---------------------------------------------------------------------
 
@@ -143,15 +192,75 @@ class Humanoid(Kit):
                 if bone and bone not in BONES:
                     _remove_fcurve(act, fc)
 
-    def _grow(self, bone, factor):
-        """Grossit ce qui suit un os autour de sa base, au prorata du poids : la jonction reste continue."""
+    def _shorten_legs(self, ratio):
+        """Raccourcit cuisses et mollets (proportions de figurine) : os, peau et clips ensemble.
+
+        Chaque sommet suit ses os au prorata des poids (un os de jambe se raccourcit le long de son axe, le pied suit la
+        cheville), puis tout le corps descend pour garder les pieds au sol. Les clips ne tournent que les os, sauf la
+        translation du bassin (accroupi, à genoux, chute) : elle est réduite dans la même proportion, sinon un personnage
+        à genoux s'enfoncerait dans le sol.
+        """
+        if ratio == 1.0:
+            return
+        arm, body = self.armature, self.body
+        bones = arm.data.bones
+        moves = {}
+        for side in "lr":
+            hip, knee = bones["thigh_" + side].head_local.copy(), bones["calf_" + side].head_local.copy()
+            ankle = bones["foot_" + side].head_local.copy()
+            new_knee = hip + (knee - hip) * ratio
+            shift = new_knee + (ankle - knee) * ratio - ankle
+            moves["thigh_" + side] = lambda p, a=hip, d=(knee - hip).normalized(): a + _squash(p - a, d, ratio)
+            moves["calf_" + side] = lambda p, a=knee, b=new_knee, d=(ankle - knee).normalized(): b + _squash(p - a, d, ratio)
+            moves["foot_" + side] = moves["ball_" + side] = lambda p, t=shift: p + t
+        drop = -shift.z
+        for v in body.data.vertices:
+            w = {b: x for b, x in self.weights(v).items() if b in moves}
+            rest = 1.0 - sum(w.values())
+            co = v.co * max(rest, 0.0)
+            for b, x in w.items():
+                co = co + moves[b](v.co) * x
+            v.co = co - Vector((0, 0, drop))
+        bpy.context.view_layer.objects.active = arm
+        bpy.ops.object.mode_set(mode="EDIT")
+        edit = arm.data.edit_bones
+        ends = {b.name: (b.head.copy(), b.tail.copy()) for b in edit}
+        for b in edit:
+            if b.name == "root":
+                continue
+            head, tail = ends[b.name]
+            move = moves.get(b.name, lambda p: p)
+            # a bone's tail is its child's head: the thigh ends where the shortened calf starts
+            tail_move = moves.get(next((c.name for c in b.children if c.name in moves), ""), move)
+            b.head = move(head) - Vector((0, 0, drop))
+            b.tail = tail_move(tail) - Vector((0, 0, drop))
+        bpy.ops.object.mode_set(mode="OBJECT")
+        for act in bpy.data.actions:
+            for fc in _fcurves(act):
+                if fc.data_path == 'pose.bones["pelvis"].location':
+                    for kp in fc.keyframe_points:
+                        kp.co.y *= ratio
+                        kp.handle_left.y *= ratio
+                        kp.handle_right.y *= ratio
+        bpy.context.view_layer.update()
+
+    def _grow(self, bone, factor, down=1.0):
+        """Grossit ce qui suit un os autour de sa base, au prorata du poids : la jonction reste continue.
+
+        down : part de l'agrandissement vers le bas, sous la base de l'os. La tête grossit vers le haut, l'avant et les
+        côtés mais à peine vers le bas : sinon la mâchoire et l'arrière du crâne descendent sur le cou et la peau
+        de la nuque se replie (faces retournées).
+        """
         body = self.body
         center = self.armature.data.bones[bone].head_local
         gi = body.vertex_groups[bone].index
         for v in body.data.vertices:
             w = next((g.weight for g in v.groups if g.group == gi), 0.0)
             if w > 0:
-                v.co = center + (v.co - center) * (1 + (factor - 1) * w)
+                d = v.co - center
+                f = 1 + (factor - 1) * w
+                fz = f if d.z >= 0 else 1 + (factor - 1) * w * down
+                v.co = center + Vector((d.x * f, d.y * f, d.z * fz))
 
     def _cut_hand(self, side):
         """Retire la main de la peau et rend la boîte (min, max, en mètres du mannequin) du poing qu'elle formait.
@@ -221,17 +330,45 @@ class Humanoid(Kit):
                     push += radial.normalized() * d * x / total
             v.co += push
 
-    def outfit(self, paint):
+    def mark(self, name):
+        """Repère du corps au repos, en mètres du mannequin, pour placer une limite de tenue :
+        "shoulder", "elbow", "wrist" : distance |x| à l'axe du corps (bras en T, à mi-chemin le long du bras pour
+        "biceps" et "forearm") ; "neck", "chest", "waist", "hip", "knee", "shin", "ankle" : hauteur z."""
+        b = self.armature.data.bones
+        xs = {"shoulder": b["upperarm_l"].head_local.x, "elbow": b["lowerarm_l"].head_local.x,
+              "wrist": b["hand_l"].head_local.x}
+        xs["biceps"] = (xs["shoulder"] + xs["elbow"]) / 2
+        xs["forearm"] = (xs["elbow"] + xs["wrist"]) / 2
+        zs = {"neck": b["neck_01"].head_local.z, "chest": b["spine_03"].head_local.z, "waist": b["spine_01"].head_local.z,
+              "hip": b["thigh_l"].head_local.z, "knee": b["calf_l"].head_local.z, "ankle": b["foot_l"].head_local.z + 0.03}
+        zs["shin"] = (zs["knee"] + zs["ankle"]) / 2
+        return xs.get(name, zs.get(name))
+
+    def cut_x(self, *xs):
+        """Coupe la peau par les plans |x| = x (les deux bras, perpendiculaires au bras en T) : une manche ou une
+        épaule de gilet posée là devient une ligne nette au lieu de suivre les triangles décimés."""
+        for x in xs:
+            for side in (1, -1):
+                self._slice(Vector((side * x, 0, 0)), Vector((1, 0, 0)))
+
+    def cut_z(self, *zs):
+        """Coupe la peau par les plans horizontaux z = ... (taille, ourlet de pantalon, tige de botte)."""
+        for z in zs:
+            self._slice(Vector((0, 0, z)), Vector((0, 0, 1)))
+
+    def outfit(self, paint, cut_neck=True):
         """Peint le corps : paint(zone, p) -> nom de matériau, p étant le centre de la face en mètres du mannequin
-        (x vers la gauche du personnage, -y vers l'avant, z vers le haut, au repos en T)."""
+        (x vers la gauche du personnage, -y vers l'avant, z vers le haut, au repos en T). Les limites de tenue posées
+        par position (abs(p.x) < épaule, p.z < taille) suivent les plans de cut_x() et cut_z() appelés avant."""
         body = self.body
         body.data.materials.clear()
         index = {}
-        zones = [self.zone(v) for v in body.data.vertices]
         # Le col (collar()) partage buste et cou à l'horizontale : la tenue s'arrête net dessous au lieu de monter
         # en dents de scie sur la nuque ou de descendre sur la gorge.
         neck_cut = self.armature.data.bones["neck_01"].head_local.z + COLLAR_DZ / self.armature.scale.x
-        self._slice(neck_cut, ("chest", "neck"))
+        if cut_neck:
+            self._slice(Vector((0, 0, neck_cut)), Vector((0, 0, 1)), ("chest", "neck"))
+        self._drop_slivers()
         zones = [self.zone(v) for v in body.data.vertices]
         for poly in body.data.polygons:
             count = {}
@@ -248,21 +385,34 @@ class Humanoid(Kit):
         for side, (lo, hi) in self.hands.items():
             self._mitten(side, lo, hi, paint("hand", (lo + hi) / 2))
 
-    def _slice(self, z, zones):
-        """Coupe la peau des zones données par le plan horizontal z (mètres du mannequin) : une limite de tenue posée
-        là devient une ligne droite au lieu de suivre les triangles décimés. Les poids des sommets créés sont
+    def _slice(self, co, normal, zones=None):
+        """Coupe la peau (ou les zones données) par un plan (mètres du mannequin). Les poids des sommets créés sont
         interpolés le long des arêtes coupées."""
         body = self.body
-        keep = {i for i, v in enumerate(body.data.vertices) if self.zone(v) in zones}
+        keep = None if zones is None else {i for i, v in enumerate(body.data.vertices) if self.zone(v) in zones}
         bm = bmesh.new()
         bm.from_mesh(body.data)
         bm.verts.ensure_lookup_table()
-        faces = [f for f in bm.faces if all(v.index in keep for v in f.verts)]
+        faces = [f for f in bm.faces if keep is None or all(v.index in keep for v in f.verts)]
         edges = list({e for f in faces for e in f.edges})
         verts = list({v for f in faces for v in f.verts})
-        bmesh.ops.bisect_plane(bm, geom=faces + edges + verts, plane_co=(0, 0, z), plane_no=(0, 0, 1))
+        bmesh.ops.bisect_plane(bm, geom=faces + edges + verts, plane_co=co, plane_no=normal)
+        bmesh.ops.dissolve_degenerate(bm, dist=1e-5, edges=bm.edges)  # slivers where the plane grazes a vertex
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
         bm.to_mesh(body.data)
+        bm.free()
+
+    def _drop_slivers(self):
+        """Retire les triangles plats comme une aiguille et les ailerons posés dans le plan de symétrie (x = 0) que
+        laissent la décimation symétrique et les coupes : invisibles, mais leur normale ne veut rien dire et le
+        contrôle des faces retournées les attrape."""
+        bm = bmesh.new()
+        bm.from_mesh(self.body.data)
+        doomed = [f for f in bm.faces if f.calc_area() < 0.02 * max(e.calc_length() for e in f.edges) ** 2
+                  or all(abs(v.co.x) < 1e-3 for v in f.verts)]
+        bmesh.ops.delete(bm, geom=doomed, context="FACES_ONLY")
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+        bm.to_mesh(self.body.data)
         bm.free()
 
     def _mitten(self, side, lo, hi, mat):
@@ -325,13 +475,149 @@ class Humanoid(Kit):
         centre, reach = self.neck_ring(dz)
         return self.torus(name, reach + thick * 0.4, thick, centre, mat, segments=10, sides=5, bone=bone)
 
+    def head_box(self):
+        """Centre, largeur, hauteur et profondeur de la tête au repos (monde) : pour poser un couvre-chef."""
+        lo, hi = self.extent("head")
+        return (lo + hi) / 2, hi.y - lo.y, hi.z - lo.z, hi.x - lo.x
+
+    def face(self, hair="hair", moustache=False, beard=False, brows=None, helmet=False):
+        """Visage commun à tous les personnages, lisible de loin sans caricature : yeux (blanc, iris, reflet),
+        sourcils, nez, bouche, oreilles, cheveux courts. Chaque trait est posé à fleur de peau par un rayon lancé sur
+        la tête au repos, aux tailles de la tête : une nation ne change que les cheveux, la moustache ou la barbe.
+        helmet : sous un casque, les cheveux ne dépassent qu'à la nuque et aux tempes (sinon ils percent la coque)."""
+        lo, hi = self.extent("head")
+        c = (lo + hi) / 2
+        w, h, d = hi.y - lo.y, hi.z - lo.z, hi.x - lo.x
+        fwd = Vector((1, 0, 0))
+        brows = brows or hair
+
+        def front(y, z):
+            return self.surface((hi.x + 0.3, y, z), (-1, 0, 0)) or Vector((hi.x, y, z))
+
+        eye_z = lo.z + h * 0.5
+        for side in (1, -1):
+            y = c.y + side * w * 0.2
+            p = front(y, eye_z)
+            self.box(f"eye_white_{side}", (w * 0.08, w * 0.16, w * 0.14), p, "paint_white", bevel=0.0, bone="Head")
+            self.box(f"eye_{side}", (w * 0.08, w * 0.1, w * 0.13), p + fwd * w * 0.022 - Vector((0, side * w * 0.02, 0)),
+                     "eye", bevel=0.0, bone="Head")
+            b = front(y, eye_z + w * 0.19)
+            self.box(f"brow_{side}", (w * 0.07, w * 0.25, w * 0.05), b + fwd * w * 0.02 + Vector((0, 0, 0)), brows,
+                     bevel=0.0, bone="Head")
+            ear = self.surface((c.x - d * 0.08, c.y + side * (w + 0.3), eye_z - h * 0.04), (0, -side, 0))
+            if ear:
+                self.box(f"ear_{side}", (w * 0.2, w * 0.1, w * 0.28), ear, "skin", bevel=0.0, bone="Head")
+        nose = front(c.y, eye_z - w * 0.16)
+        self.box("nose", (w * 0.16, w * 0.15, w * 0.24), nose + fwd * w * 0.04, "skin", bevel=0.0, bone="Head",
+                 taper=(0.55, 0.7))
+        mouth = front(c.y, eye_z - w * 0.4)
+        self.box("mouth", (w * 0.05, w * 0.26, w * 0.045), mouth + fwd * w * 0.01, "lip", bevel=0.0, bone="Head")
+        if moustache:
+            m = front(c.y, eye_z - w * 0.31)
+            self.box("moustache", (w * 0.09, w * 0.34, w * 0.08), m + fwd * w * 0.025, hair, bevel=0.0, bone="Head")
+        if beard:
+            chin = front(c.y, lo.z + h * 0.12)
+            self.box("beard", (w * 0.14, w * 0.56, w * 0.26), chin + fwd * w * 0.01, hair, bevel=0.01, bone="Head",
+                     taper=(1.0, 1.1))
+        # Cheveux courts : une calotte reculée qui épouse le crâne et la nuque ; son avant reste sous la peau du front.
+        if helmet:
+            self.sphere("hair", 1.0, (c.x - d * 0.12, c.y, c.z - h * 0.06), hair, segments=12, rings=6,
+                        scale=(d * 0.42, w * 0.51, h * 0.28), bone="Head")
+        else:
+            self.sphere("hair", 1.0, (c.x - d * 0.16, c.y, c.z + h * 0.06), hair, segments=12, rings=6,
+                        scale=(d * 0.5, w * 0.53, h * 0.38), bone="Head")
+
+    # Points d'accroche et pièces tenues ----------------------------------------------------------
+
+    def socket(self, name):
+        """Point d'accroche standard (voir SOCKETS) : os porteur et repère au repos dans le monde."""
+        fwd, up, left = Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((0, 1, 0))
+        if name in ("hand_r", "hand_l"):
+            side = name[-1]
+            lo, hi = self.hands[side]
+            centre = self.armature.matrix_world @ ((lo + hi) / 2)
+            out = -left if side == "r" else left
+            return Socket(name, name, centre, fwd, out, fwd.cross(out))
+        if name in ("back", "chest"):
+            lo, hi = self.extent("chest")
+            z = (lo.z + hi.z) / 2 + 0.02
+            if name == "back":
+                hit = self.surface((lo.x - 0.3, (lo.y + hi.y) / 2, z), fwd) or Vector((lo.x, 0, z))
+                return Socket(name, "spine_03", hit, up, -fwd, -left)
+            hit = self.surface((hi.x + 0.3, (lo.y + hi.y) / 2, z), -fwd) or Vector((hi.x, 0, z))
+            return Socket(name, "spine_03", hit, up, fwd, -left)
+        if name == "head":
+            lo, hi = self.extent("head")
+            return Socket(name, "Head", Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, hi.z)), up, fwd, -left)
+        if name in ("hip_r", "hip_l"):
+            side = 1 if name == "hip_l" else -1
+            j = self.joint("thigh_" + name[-1])
+            hit = self.surface((j.x, j.y + side * 0.3, j.z + 0.03), (0, -side, 0)) or j
+            return Socket(name, "pelvis", hit, -up, left * side, fwd)
+        raise ValueError(f"point d'accroche inconnu : {name} (attendu : {', '.join(SOCKETS)})")
+
+    @contextlib.contextmanager
+    def attach(self, socket, group=None):
+        """Toutes les pièces posées dans ce bloc suivent l'os du point d'accroche (et forment le groupe donné) :
+
+            with k.attach("hand_r", group="tool_axe__chop") as s:
+                k.beam("axe_handle", s.p(-0.06), s.p(0.32), 0.024, "wood_light")
+
+        Nom de groupe : "tool_<nom>__<clip>__<clip>" ne se montre en jeu que pendant ces clips ; "cargo_wood",
+        "cargo_food", "cargo_ore" selon la charge portée ; sans groupe, la pièce fait partie du corps.
+        """
+        s = self.socket(socket)
+        self._bone, self._group = s.bone, group
+        try:
+            yield s
+        finally:
+            self._bone, self._group = None, None
+
+    def _finish_part(self, name, bm, at, rot, mat, bevel, bone, group, smooth, extra=()):
+        return super()._finish_part(name, bm, at, rot, mat, bevel, bone or self._bone, group or self._group, smooth, extra)
+
+    def strikes(self, tool, clip, reach, socket="hand_r", required=True):
+        """Contrôle à la génération : l'outil frappe du tranchant. Le fer, à reach du poing le long du manche, doit
+        avancer du côté du dos de la main (le prolongement du bras au repos) à l'image où il va le plus vite."""
+        self._checks.append(("strike", tool, clip, reach, socket, required))
+
+    def aims(self, weapon, clips, reach, socket="hand_r"):
+        """Contrôle à la génération : l'arme vise devant. Le canon (le long du dos de la main, de 0 à reach) doit
+        pointer vers l'avant du personnage, à 25° près, à chaque image de ces clips."""
+        for clip in clips:
+            self._checks.append(("aim", weapon, clip, reach, socket, True))
+
+    def _run_checks(self):
+        problems = []
+        for kind, tool, clip, reach, socket, required in self._checks:
+            s = self.socket(socket)
+            if kind == "strike":
+                head = s.p(reach)
+                frames = self.follow(s.bone, clip, [head, head + s.b * 0.1])
+                speed, cos = 0.0, 0.0
+                for a, b in zip(frames, frames[1:]):
+                    v = b[0] - a[0]
+                    if v.length > speed:
+                        speed, cos = v.length, v.normalized().dot((b[1] - b[0]).normalized())
+                print(f"[art] {self.key}: {tool} frappe du tranchant, cosinus {cos:+.2f} au plus vite du geste ({clip})")
+                if required and cos < 0.5:
+                    problems.append(f"{tool} tenu à l'envers dans {clip} (cosinus {cos:+.2f})")
+            else:
+                frames = self.follow(s.bone, clip, [s.p(), s.p(0, reach)])
+                worst = min(((f[1] - f[0]).normalized().x for f in frames), default=1.0)
+                print(f"[art] {self.key}: {tool} vise devant dans {clip}, cosinus le plus faible {worst:+.2f}")
+                if worst < math.cos(math.radians(25)):
+                    problems.append(f"{tool} ne vise pas devant dans {clip} (cosinus {worst:+.2f})")
+        if problems:
+            raise SystemExit(f"[art] {self.key}: " + " ; ".join(problems))
+
     def _pose_at(self, clip, frame):
         arm = self.armature
         act = bpy.data.actions[clip]
         arm.animation_data.action = act
         if act.slots:
             arm.animation_data.action_slot = act.slots[0]
-        bpy.context.scene.frame_set(frame)
+        bpy.context.scene.frame_set(int(frame), subframe=frame - int(frame))
 
     def _unpose(self):
         arm = self.armature
@@ -341,32 +627,67 @@ class Humanoid(Kit):
         bpy.context.scene.frame_set(0)
         bpy.context.view_layer.update()
 
-    def hand_frame(self, side="r"):
-        """Main au repos en T, dans le monde : (creux du poing, direction du bras vers l'extérieur)."""
-        head, tail = self.joint("hand_" + side), self.joint("hand_" + side, tail=True)
-        out = (tail - head).normalized()
-        return head + out * 0.075 * self.armature.scale.x * self.hand_scale, out
-
     # Animations ------------------------------------------------------------------------------
 
-    def clips(self, mapping):
-        """Renomme les clips de la source vers les noms du jeu ({nom du jeu: clip source}) et jette les autres.
+    def animations(self, clips):
+        """Fabrique les clips du jeu ({nom du jeu: nom du clip source ou anim.Clip}) et jette les clips sources.
 
         Un nom qui finit par "_once" se joue une fois (la mort) ; les autres bouclent dans Godot.
         """
-        wanted = {src: name for name, src in mapping.items()}
-        for act in list(bpy.data.actions):
-            if act.name not in wanted:
-                bpy.data.actions.remove(act)
+        sources = {a.name for a in bpy.data.actions}
         arm = self.armature
-        for src, name in wanted.items():
-            act = bpy.data.actions[src]
-            act.name = name
+        skin = [m for m in self.body.modifiers if m.type == "ARMATURE"]
+        for m in skin:
+            m.show_viewport = False  # the skin is not needed while baking: much faster
+        rig = anim.Rig(self)
+        made = []
+        for name, spec in clips.items():
+            spec = anim.Clip(spec) if isinstance(spec, str) else spec
+            made.append(self._bake(name, spec, rig))
+        for m in skin:
+            m.show_viewport = True
+        for act in list(bpy.data.actions):
+            if act.name in sources:
+                bpy.data.actions.remove(act)
+        for act in made:
             track = arm.animation_data.nla_tracks.new()
-            track.name = name
-            track.strips.new(name, int(act.frame_range[0]), act)
-            self.actions.append((name, int(act.frame_range[1])))
+            track.name = act.name
+            track.strips.new(act.name, int(act.frame_range[0]), act)
+            self.actions.append((act.name, int(act.frame_range[1])))
         arm.animation_data.action = None
+        self._unpose()
+
+    def _bake(self, name, spec, rig):
+        """Clé à chaque image : le clip source posé, puis la composition (si elle existe) par-dessus."""
+        arm = self.armature
+        src = bpy.data.actions[spec.base]
+        if spec.fn is None:
+            act = src.copy()
+            act.name = name
+            return act
+        f0, f1 = (float(x) for x in src.frame_range)
+        span = f1 - f0
+        n = max(2, round(spec.seconds * anim.FPS)) if spec.seconds else int(span)
+        poses = []
+        for i in range(n + 1):
+            t = i / n
+            self._pose_at(spec.base, f0 + (t * span * spec.rate) % span if spec.rate != 1.0 or i < n else f1)
+            arm.animation_data.action = None
+            spec.fn(rig, t)
+            poses.append([(pb.location.copy(), pb.rotation_quaternion.copy()) for pb in arm.pose.bones])
+        act = bpy.data.actions.new(name)
+        arm.animation_data.action = act
+        prev = None
+        for i, pose in enumerate(poses):
+            for j, (pb, (loc, rot)) in enumerate(zip(arm.pose.bones, pose)):
+                if prev is not None and rot.dot(prev[j][1]) < 0:
+                    rot.negate()  # keep the quaternion on the same side as the last key: no spin between keys
+                pb.location, pb.rotation_quaternion, pb.scale = loc, rot, (1, 1, 1)
+                pb.keyframe_insert("location", frame=i)
+                pb.keyframe_insert("rotation_quaternion", frame=i)
+            prev = pose
+        arm.animation_data.action = None
+        return act
 
     def stride(self, clip):
         """Vitesse au sol (unités du monde par seconde, avant l'agrandissement du jeu) à laquelle la marche ne glisse pas."""
@@ -416,10 +737,19 @@ class Humanoid(Kit):
         Le quart de tour et l'échelle de figurine passent d'abord dans le squelette, la peau et les translations
         des clips : l'exporteur glTF déforme mal une peau sous un squelette tourné et mis à l'échelle.
         """
+        self._run_checks()
+        for clip, expected in (("run", anim.RUN_STRIDE), ("walk", anim.WALK_STRIDE)):
+            if clip in bpy.data.actions:
+                got = self.stride(clip)
+                print(f"[art] {self.key}: {clip} sans glissement à {got:.3f} unités par seconde (avant l'échelle du jeu)")
+                if abs(got - expected) > expected * 0.04:
+                    raise SystemExit(f"[art] {self.key}: foulée de {clip} {got:.3f} au lieu de {expected:.3f} : les jambes "
+                                     "glisseraient en jeu (proportions changées ? sinon anim.py et RigModel.cs à mettre à jour)")
         self._bake_transform()
         result = super().assemble()
         rigid = next((o for o in result if o.name == self.key), None)
         body = self.body
+        parts = sum(len(o.data.polygons) for o in result if o is not rigid and o.type == "MESH")
         if rigid is not None:
             rigid.modifiers.clear()
             with bpy.context.temp_override(active_object=body, selected_editable_objects=[body, rigid], selected_objects=[body, rigid]):
@@ -431,9 +761,8 @@ class Humanoid(Kit):
         self._check_skin(body)
         body.data.calc_loop_triangles()
         print(f"[art] {self.key}: peau {len(body.data.loop_triangles)} triangles, {len(self.armature.data.bones)} os, "
-              f"{len(body.data.materials)} matériaux")
-        return result
-
+              f"{len(body.data.materials)} matériaux ; pièces montrées selon l'état : {parts} faces")
+        return [o for o in result if o is not rigid]
 
     def _check_skin(self, body):
         """Arrête la génération sur un défaut de peau : faces retournées, os sans poids, poids qui ne somment pas à 1."""
@@ -458,13 +787,22 @@ class Humanoid(Kit):
         bm.from_mesh(body.data)
         before = [f.normal.copy() for f in bm.faces]
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        flipped = sum(1 for f, n in zip(bm.faces, before) if f.normal.dot(n) < 0)
-        bm.free()
+        flipped = [f for f, n in zip(bm.faces, before) if f.normal.dot(n) < 0]
         if flipped:
-            problems.append(f"{flipped} faces retournées (normale vers l'intérieur)")
+            where = sorted({f"{body.data.materials[f.material_index].name} en {tuple(round(x, 2) for x in f.calc_center_median())}" for f in flipped})
+            problems.append(f"{len(flipped)} faces retournées (normale vers l'intérieur) : {', '.join(where[:6])}")
+        bm.free()
+        if len(body.data.materials) > 14:
+            problems.append(f"{len(body.data.materials)} matériaux (14 au plus)")
         print(f"[art] {self.key}: contrôle de la peau : {'; '.join(problems) or 'poids, os et normales en ordre'}")
         if problems:
             raise SystemExit(f"[art] {self.key}: peau à corriger")
+
+
+def _squash(v, axis, ratio):
+    """v raccourci de ratio le long de axis (unitaire), intact en travers."""
+    along = axis * v.dot(axis)
+    return along * ratio + (v - along)
 
 
 def _fcurves(act):

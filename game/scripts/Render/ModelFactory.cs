@@ -36,6 +36,8 @@ public static class ModelFactory
         ["galactic_seed"] = "swarm_seed",
         ["galactic_supply"] = "swarm_seed",
         ["galactic_return"] = "return_shuttle",
+        // The striking worker of a building's picket (ModelDressing): a nation's "striker_<nation>", else the worker.
+        ["striker"] = "worker",
     };
 
     /// <summary>The key whose model draws this content key: its own, else its stand-in, else itself (the grey placeholder).</summary>
@@ -44,7 +46,7 @@ public static class ModelFactory
 
     /// <summary>
     /// The owner's nation's own model when there is one (key "&lt;key&gt;_&lt;nation&gt;", like worker_china), else <see cref="ModelKey(string)"/>.
-    /// <see cref="NationModels"/> off draws every nation with the shared model (comparisons, --perf-old-worker).
+    /// <see cref="NationModels"/> off draws every nation with the shared model (comparisons, --perf-models old).
     /// </summary>
     public static string ModelKey(string key, string? nation) =>
         NationModels && nation != null && ModelRegistry.Find($"{key}_{nation}") != null ? $"{key}_{nation}" : ModelKey(key);
@@ -53,6 +55,9 @@ public static class ModelFactory
 
     /// <summary>Nation drawn for each seat instead of the simulation's: the sandbox has none (benches and captures only).</summary>
     public static string[]? SeatNations { get; set; }
+
+    /// <summary>The nation of an owner in the match shown (set by <see cref="WorldView.Init"/>), for models built without the simulation.</summary>
+    public static System.Func<int, string?> OwnerNation { get; set; } = _ => null;
 
     public static string? NationOf(Kardashev.Sim.Simulation sim, int owner) =>
         SeatNations is { } seats && owner >= 0 && owner < seats.Length ? seats[owner]
@@ -63,7 +68,8 @@ public static class ModelFactory
 
     public static Node3D Building(string key, int owner) => ModelRegistry.Create(ModelKey(key), ModelKind.Building, owner, 0).Root;
 
-    public static Node3D Unit(string key, int owner) => ModelRegistry.Create(ModelKey(key), ModelKind.Unit, owner, 0).Root;
+    /// <summary>A unit as its owner's nation draws it (HUD portraits).</summary>
+    public static Node3D Unit(string key, int owner) => ModelRegistry.Create(ModelKey(key, OwnerNation(owner)), ModelKind.Unit, owner, 0).Root;
 
     public static Node3D Node(string key, int seed) => ModelRegistry.Create(ModelKey(key), ModelKind.Node, -1, seed).Root;
 

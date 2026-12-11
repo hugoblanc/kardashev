@@ -1,60 +1,70 @@
-"""Ouvrier américain contemporain, squeletté (art/lib/humanoid.py, mannequin et animations Quaternius CC0).
+"""Ouvrier américain contemporain, squeletté (art/lib/humanoid.py ; fiche : docs/design/personnages-nations.md).
 
 Brief : ouvrier de chantier américain, carré et massif.
-- Silhouette : épaules larges, capuche de sweat qui dépasse dans le dos, jean droit, grosses chaussures.
-- Couvre-chef : casque jaune à bord intégral (« full brim »), un disque large qui se lit de haut.
-- Tenue : sweat à capuche gris sous un gilet haute visibilité aux couleurs de l'équipe, jean,
-  ceinture porte-outils, gants et chaussures de sécurité en cuir brun.
-- Palette : jaune du casque, gris du sweat, couleur d'équipe, bleu du jean, brun du cuir.
-- Accessoire distinctif : la capuche grise et la poche à outils sur la hanche.
+- Silhouette : épaules larges, buste épais, capuche de sweat qui fait une bosse dans le dos.
+- Couvre-chef : casque jaune à bord intégral (« full brim ») : de haut, un grand disque jaune avec une nervure.
+- Tenue : gilet haute visibilité aux couleurs de l'équipe avec deux bandes réfléchissantes, sur un sweat à capuche gris
+  dont on voit les manches ; jean, ceinture et chaussures de sécurité en cuir brun.
+- Palette : jaune, couleur d'équipe, argent réfléchissant, gris chiné, bleu jean, brun.
+- Accessoire distinctif : la capuche grise dans le dos et la poche à outils sur la hanche droite.
 """
 
 import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib"))
+from gear.worker import gear, hide  # noqa: E402
 from humanoid import Humanoid  # noqa: E402
-from mathutils import Vector  # noqa: E402
-from worker_gear import face, gear, paint_head  # noqa: E402
+from nations import USA  # noqa: E402
 
-k = Humanoid("worker_usa", head_scale=1.5)
-k.inflate({"chest": 0.05, "belly": 0.045, "upperarm": 0.038, "forearm": 0.03, "foot": 0.026, "thigh": 0.024, "calf": 0.02})
+k = Humanoid("worker_usa")
+k.inflate({"chest": 0.045, "belly": 0.04, "upperarm": 0.022, "forearm": 0.018, "foot": 0.024, "thigh": 0.014, "calf": 0.01})
+
+# Limites de tenue, en mètres du mannequin (voir Humanoid.mark) : coupées en lignes nettes avant de peindre.
+SHOULDER, WAIST, ANKLE, CHEST = k.mark("shoulder") + 0.01, k.mark("waist") - 0.07, k.mark("ankle"), k.mark("chest")
+STRIPES = ((CHEST - 0.105, CHEST - 0.07), (CHEST - 0.015, CHEST + 0.02))
+k.cut_x(SHOULDER)
+k.cut_z(WAIST, WAIST + 0.05, ANKLE, *(z for band in STRIPES for z in band))
 
 
 def paint(zone, p):
     if zone in ("head", "neck"):
-        return paint_head(zone, p)
-    if zone in ("chest", "belly"):
-        return "team"
-    if zone == "hips":
-        return "boot" if p.z > 0.97 else "denim"
+        return "skin"
+    if zone == "hand":
+        return USA["leather"]
+    if zone == "foot" or (zone == "calf" and p.z < ANKLE):
+        return USA["leather"]
+    if zone in ("chest", "belly", "hips") and p.z > WAIST + 0.05:
+        if abs(p.x) > SHOULDER:
+            return USA["hoodie"]
+        return "reflective" if any(lo < p.z < hi for lo, hi in STRIPES) else "team"
     if zone in ("upperarm", "forearm"):
-        return "concrete_dark"
-    if zone in ("hand", "foot"):
-        return "boot"
-    return "denim"
+        return USA["hoodie"]
+    if zone in ("hips", "belly") and p.z > WAIST:
+        return USA["leather"]  # ceinture
+    return USA["denim"]
 
 
 k.outfit(paint)
-face(k, moustache=True)
+k.face(moustache=True)
+k.collar("hood_collar", USA["hoodie"], thick=0.015)
 
-# Casque à bord intégral : le bord fait tout le tour, plus large que les épaules vues de dessus.
-lo, hi = k.extent("head")
-c = (lo + hi) / 2
-r = (hi.y - lo.y) / 2
-base = hi.z - r * 0.62
-k.dome("helmet", r * 1.1, (c.x, c.y, base), "hardhat", segments=14, rings=4, height=r * 0.8, bone="Head")
-k.cyl("brim", r * 1.85, 0.018, (c.x + r * 0.05, c.y, base + 0.004), "hardhat", segments=16, bevel=0.006, bone="Head")
+# Casque à bord intégral : coque haute à nervure, bord en pente douce qui fait tout le tour.
+c, w, h, d = k.head_box()
+r = w / 2
+base = c.z + h * 0.2
+k.dome("helmet", r * 1.12, (c.x, c.y, base), USA["hardhat"], segments=14, rings=4, height=r * 0.95, bone="Head")
+k.cyl("brim", r * 1.62, 0.02, (c.x + r * 0.04, c.y, base - 0.004), USA["hardhat"], top=r * 1.12, segments=16,
+      bevel=0.005, bone="Head")
+k.box("ridge", (r * 1.9, r * 0.3, r * 0.3), (c.x, c.y, base + r * 0.82), USA["hardhat"], bevel=0.008, bone="Head")
 
-# Capuche du sweat, rabattue dans le dos sous le casque.
-neck = k.joint("neck_01")
-k.collar("hood_collar", "concrete_dark")
-back = k.surface((neck.x - 0.3, neck.y, neck.z - 0.04), (1, 0, 0))
-k.box("hood", (0.03, 0.11, 0.06), back + Vector((-0.01, 0, 0)), "concrete_dark", bevel=0.012, bone="spine_03", taper=(1.0, 0.8))
+# Capuche du sweat rabattue dans le dos, sous le casque.
+with k.attach("back") as s:
+    k.box("hood", s.size(0.075, 0.035, 0.12), s.p(0.07, 0.008), USA["hoodie"], bevel=0.014, taper=(1.0, 0.75))
 
-# Ceinture porte-outils : poche de cuir sur la hanche droite.
-hip = k.joint("thigh_r")
-k.box("pouch", (0.075, 0.04, 0.075), (hip.x + 0.01, hip.y - 0.08, hip.z + 0.005), "boot", bevel=0.01, bone="pelvis")
+# Poche à outils en cuir sur la hanche droite.
+with k.attach("hip_r") as s:
+    k.box("pouch", s.size(0.075, 0.04, 0.075), s.p(0.04, 0.01, 0.01), USA["leather"], bevel=0.01)
 
 gear(k)
-k.build(hide=("tool_", "cargo_"))
+k.build(hide=hide())

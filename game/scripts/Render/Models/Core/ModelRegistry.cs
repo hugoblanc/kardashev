@@ -6,6 +6,7 @@ namespace Kardashev.Client.Render.Models;
 
 /// <summary>
 /// Content key to model. One line per model, grouped by family: adding a model is adding its file and one line here.
+/// Skinned characters are the exception: <see cref="RigCatalog"/> finds their .glb files, no line to add.
 /// A key without a model (new content) gets a team-coloured placeholder box, so content can land before its art.
 /// </summary>
 public static class ModelRegistry
@@ -14,7 +15,7 @@ public static class ModelRegistry
     [
         // Personnages
         WorkerModel.Spec, InfantryModel.Spec, SniperModel.Spec, MedicModel.Spec, GeniusModel.Spec,
-        WorkerRigModel.Usa, WorkerRigModel.China, // ouvriers squelettés par nation (prototype)
+        .. RigCatalog.Specs, // personnages squelettés <rôle>_<nation>, trouvés tout seuls dans game/assets/models
         // Véhicules
         TankModel.Spec, DroneModel.Spec, ArtilleryModel.Spec, ReconModel.Spec, AntiAirModel.Spec,
         // Bâtiments civils
