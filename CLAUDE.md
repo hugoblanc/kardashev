@@ -109,7 +109,8 @@ $GODOT --path game --endcheck /tmp/fin                                # joue une
 $GODOT --path game --watch --scenario orbite --players 4              # mode spectateur (menu « Regarder une partie », Regarder.command) : IA partout, action à x1, temps morts x16-x32, cartes d'explication, frise, intentions des IA, B note QA ; --all-reading, --no-explain, --reading-speed 2
 $GODOT --path game --watchcheck /tmp/spectateur                      # partie regardée depuis fin-age1 : touches, caméra qui passe seule sur l'orbite, frise, note QA, fluidité à x16 et x32 (lignes WATCHPERF), captures (~2 min)
 $GODOT --path game --workercheck /tmp/ouvriers                        # 5 ouvriers envoyés sur un arbre : répartition vérifiée, captures forêt et dépôt
-$GODOT --path game --theatre test --perf 25 --perf-from 2 --perf-units 500   # temps par image avec deux armées de 500 unités qui se battent sur la Terre
+$GODOT --path game --theatre test --perf 25 --perf-from 2 --perf-units 500   # temps par image avec deux armées de 500 unités qui se battent sur la Terre (--perf-select [alt] : la première armée sélectionnée, alt : toutes ses portées)
+$GODOT --path game --readcheck /tmp/lisibilite                      # lisibilité du combat : cercles de portée, fiche d'unité, infobulle, verdict sur la cible, combat chargé ; contrôles et captures (Alt maintenu en partie : toutes les portées)
 $GODOT --path game --autoplay --fast 12 --sim-seconds 180 --screenshot /tmp/3min.png
 game/tools/captures.sh /tmp/captures                                  # toute la série de captures de contrôle
 $GODOT --path game --gallery worker --screenshot /tmp/worker.png      # planche d'un modèle 3D (aussi : all, lineup, --anim)

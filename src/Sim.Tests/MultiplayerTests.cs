@@ -74,7 +74,7 @@ public class MultiplayerTests
 
     public static IEnumerable<object[]> EveryCountAndType()
     {
-        foreach (var type in new[] { MapType.Continent, MapType.Lakes, MapType.Highlands })
+        foreach (var type in System.Enum.GetValues<MapType>())
             for (int n = 2; n <= 8; n++) yield return [n, type];
     }
 
@@ -153,6 +153,12 @@ public class MultiplayerTests
     [InlineData(5, MapType.Highlands)]
     [InlineData(8, MapType.Lakes)]
     [InlineData(8, MapType.Highlands)]
+    [InlineData(2, MapType.Desert)]
+    [InlineData(3, MapType.Tundra)]
+    [InlineData(4, MapType.Jungle)]
+    [InlineData(5, MapType.Savanna)]
+    [InlineData(6, MapType.Archipelago)]
+    [InlineData(8, MapType.Pangaea)]
     public void Starting_points_build_every_base_on_any_table(int players, MapType type)
     {
         foreach (ulong seed in new ulong[] { 1, 2, 3 })

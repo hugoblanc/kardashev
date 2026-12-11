@@ -64,7 +64,8 @@ public sealed partial class Simulation
         // PlayerState.EnteredTheatres holds one bit per theatre.
         if (_theatres.Count >= MaxTheatres) throw new System.InvalidOperationException($"A match holds at most {MaxTheatres} theatres.");
         int anchor = Content.Buildings.Contains(def.AnchorBuilding) ? Content.Buildings.IndexOf(def.AnchorBuilding) : -1;
-        var theatre = new Theatre(_theatres.Count, def, map, anchor, layout);
+        var costs = new TerrainCosts(Content.UphillSlowPercentPerUnit, Content.FordSpeedPercent, Content.IceSpeedPercent);
+        var theatre = new Theatre(_theatres.Count, def, map, anchor, layout, costs);
         _theatres.Add(theatre);
         return theatre;
     }
@@ -182,6 +183,7 @@ public sealed partial class Simulation
             if (e.Alive && e.Kind == EntityKind.Unit) UpdateUnit(e);
         }
         SeparateUnits();
+        UpdateSeasons();
         UpdateRuins();
         UpdateDebris();
         UpdateClimate();
@@ -467,6 +469,10 @@ public enum SimEventType : byte
     /// is told too, by a second event with B = that player and A = 0.
     /// </summary>
     RuinPillaged,
+    /// <summary>B = 1 winter with frozen lakes, 2 winter but the warming kept the lakes open, 0 thaw. Shared by every player.</summary>
+    SeasonChanged,
+    /// <summary>B = ticks left before the thaw: get off the ice. Shared by every player.</summary>
+    ThawComing,
 }
 
 /// <summary>

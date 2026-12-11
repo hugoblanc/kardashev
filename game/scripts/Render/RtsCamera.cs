@@ -278,10 +278,6 @@ public sealed partial class RtsCamera : Node3D
     /// <summary>Where a screen point hits the ground plane (y = 0).</summary>
     public Vector3? GroundPoint(Vector2 screen)
     {
-        var from = Camera.ProjectRayOrigin(screen);
-        var dir = Camera.ProjectRayNormal(screen);
-        if (Mathf.Abs(dir.Y) < 1e-4f) return null;
-        float t = -from.Y / dir.Y;
-        return t < 0 ? null : from + dir * t;
+        return GroundHeight.Hit(Camera.ProjectRayOrigin(screen), Camera.ProjectRayNormal(screen));
     }
 }

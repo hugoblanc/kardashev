@@ -44,6 +44,9 @@ public sealed partial class Hud : Control
     private Control? _help;
     private double _lastAlertTime = -100;
 
+    /// <summary>Range rings on the ground (Render/RangeRings.cs).</summary>
+    public Kardashev.Client.Render.RangeRings Rings { get; private set; } = null!;
+
     // Dynamic widgets of the info panel, refreshed every frame.
     private Action? _refreshInfo;
 
@@ -59,9 +62,14 @@ public sealed partial class Hud : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
 
+        // Under the health bars: the ranges on the ground (RangeRings.cs).
+        Rings = new Kardashev.Client.Render.RangeRings { Name = "RangeRings" };
+        AddChild(Rings);
+        Rings.Init(sim, world, camera, input, player);
         var overlay = new WorldOverlay();
         AddChild(overlay);
         overlay.Init(sim, world, camera, input, player);
+        BuildSignals();
 
         BuildTopBar();
         BuildBottom(world, camera);
@@ -94,14 +102,12 @@ public sealed partial class Hud : Control
         bottom.OffsetRight = -10;
         AddChild(bottom);
 
-        var miniPanel = new PanelContainer { CustomMinimumSize = new Vector2(BottomHeight, BottomHeight) };
+        var miniPanel = new PanelContainer { CustomMinimumSize = new Vector2(MinimapPanelWidth, BottomHeight) };
         var ms = UiTheme.Panel();
-        ms.ContentMarginLeft = ms.ContentMarginRight = ms.ContentMarginTop = ms.ContentMarginBottom = 6;
+        ms.ContentMarginLeft = ms.ContentMarginRight = ms.ContentMarginTop = ms.ContentMarginBottom = MinimapPanelMargin;
         miniPanel.AddThemeStyleboxOverride("panel", ms);
         bottom.AddChild(miniPanel);
-        var minimap = _minimap = new Minimap();
-        miniPanel.AddChild(minimap);
-        minimap.Init(_sim, world, camera, _player);
+        var minimap = _minimap = BuildMinimap(miniPanel, world, camera);
         minimap.RightClickOrder = (ground, shift) => _input.OrderAt(ground, shift);
 
         var infoPanel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -253,6 +259,10 @@ public sealed partial class Hud : Control
         ("Retour arrière", "Vue précédente"),
         ("Clic molette", "Faire glisser la carte"),
         ("Clic droit minicarte", "Déplacement, ou l'ordre du mode attaque ou patrouille"),
+        ("Alt maintenu", "Portées de tous les types sélectionnés, et leur vision en pointillé"),
+        ("Alt + 1 à 4", "Minicarte : tout, militaire, économie, terrain"),
+        ("Alt + C", "Minicarte : couleurs des joueurs ou moi, alliés, ennemis"),
+        ("Alt + clic (ou Alt + F)", "Signal aux alliés sur la carte ou la minicarte"),
         ("F3", "Pause (solo)"),
         ("F4", "Gouvernement : décrets, génie"),
         ("+ / - (AZERTY : = / ))", "Vitesse du jeu (solo)"),
@@ -283,6 +293,7 @@ public sealed partial class Hud : Control
         foreach (var b in _buttons) b.Refresh();
         UpdateIdleButtons();
         UpdateSystemsUi();
+        WatchStars();
         _pauseBanner.Visible = _driver.Paused && _watchCard is not { Visible: true };
         _rates.Sample(_sim, _player);
         _tooltipTimer -= delta;
@@ -299,6 +310,7 @@ public sealed partial class Hud : Control
             SetTip(_energyBox, hovered, MapTip(tips.Energy, true));
             SetTip(_cohesionBox, hovered, CohesionTip);
             SetTip(_kardashevBox, hovered, KardashevTip);
+            if (_starsBox.Visible) SetTip(_starsBox, hovered, StarsTooltip);
             // The live Flux balance (lot 6a) once the match has the system; before, the static text of where it comes from.
             if (SystemsInfo.HasSolarSystem(_sim)) SetTip(_laterStocks[ResourceKind.Flux].Box, hovered, () => ShortageTip(ResourceKind.Flux, tips.Flux()));
             foreach (var kind in LaterKinds)
@@ -347,6 +359,7 @@ public sealed partial class Hud : Control
     {
         foreach (var c in _info.GetChildren()) { _info.RemoveChild(c); c.QueueFree(); }
         _refreshInfo = null;
+        UnitSheetText = "";
         var list = _input.SelectedEntities.ToList();
         if (list.Count == 0)
         {
@@ -398,6 +411,7 @@ public sealed partial class Hud : Control
             hpRow.AddChild(hpText);
             col.AddChild(hpRow);
         }
+        if (e.Kind == EntityKind.Unit) AddUnitSheet(col, e);
         var details = UiTheme.Label("", 13, UiTheme.TextDim);
         col.AddChild(details);
         AddUpgradesLine(col, e);
@@ -540,7 +554,8 @@ public sealed partial class Hud : Control
                 if (e.Owner == _player) lines.Add((RuinWorkLine(e) ?? Texts.Order(e)) + (e.OrderQueue.Count > 0 ? $"  (+{e.OrderQueue.Count} en file)" : ""));
                 if (e.CarryAmount > Kardashev.Sim.Math.Fix.Zero) lines.Add($"Transporte {e.CarryAmount.ToIntFloor()} {Texts.Resource(e.CarryKind)}");
                 if (e.Owner == _player && u.CanBuild) lines.Add("Clic droit sur un chantier : aider   sur un bâtiment endommagé : réparer");
-                lines.Add($"Dégâts {u.Damage}   Portée {SimBridge.ToFloat(u.Range):0.#}   Vision {u.SightTiles}" + (u.EnergyUpkeep > 0 ? $"   Énergie -{u.EnergyUpkeep} MW" : ""));
+                // Damage, range and the rest: the unit sheet below (Hud.UnitSheet.cs).
+                if (u.EnergyUpkeep > 0) lines.Add($"Énergie -{u.EnergyUpkeep} MW");
                 if (Texts.BlurbOf(_sim.Content, u.Key) is { } unitBlurb) lines.Add(unitBlurb);
                 break;
             case EntityKind.Building:
@@ -585,12 +600,14 @@ public sealed partial class Hud : Control
     {
         var title = UiTheme.Label(list.All(e => e.Kind == EntityKind.Building) ? $"{list.Count} bâtiments sélectionnés" : $"{list.Count} unités sélectionnées", 16, UiTheme.Text, true);
         _info.AddChild(title);
+        // A mixed group: one chip per type first (Hud.UnitSheet.cs), and fewer rows of portraits.
+        int cells = AddTypeSummary(list) is > 0 and var left ? left : 36;
         var flow = new HFlowContainer();
         flow.AddThemeConstantOverride("h_separation", 5);
         flow.AddThemeConstantOverride("v_separation", 5);
         _info.AddChild(flow);
         var bars = new List<(int Id, ProgressBar Bar, int Max)>();
-        foreach (var e in list.Take(36))
+        foreach (var e in list.Take(cells))
         {
             var (name, key, maxHp) = Describe(e);
             var cell = new Button { CustomMinimumSize = new Vector2(46, 50), FocusMode = FocusModeEnum.None, TooltipText = name };
@@ -779,7 +796,7 @@ public sealed partial class Hud : Control
         var sb = new StringBuilder();
         sb.Append(u.Name).Append(" (").Append(CommandGrid.Label(slot)).Append(", Maj : 5 d'un coup)\n");
         sb.Append("Coût : ").Append(Texts.CostText(_sim.UnitCost(_player, u))).Append('\n');
-        sb.Append($"Points de vie {_sim.UnitMaxHp(_player, u)}   Dégâts {u.Damage}   Population {u.Pop}\n");
+        sb.Append(UnitSheet.Plain(UnitSheet.Entries(_sim, _player, _player, u))).Append('\n');
         if (u.EnergyUpkeep > 0) sb.Append($"Consomme {u.EnergyUpkeep} MW\n");
         foreach (var line in Matchups.Lines(_sim.Content, u)) sb.Append(line).Append('\n');
         if (Texts.BlurbOf(_sim.Content, u.Key) is { } blurb) sb.Append(blurb);

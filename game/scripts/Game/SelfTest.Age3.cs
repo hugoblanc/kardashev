@@ -35,6 +35,7 @@ public sealed partial class SelfTest
               "système : ciel et caméra de l'espace, à la taille de la carte (240 cases)");
         SolarBoardChecks(solar);
         LayoutCheck("système solaire");
+        await MinimapOnThisMap("système solaire");
         Check(Visuals(views.View).All(id => Sim.Get(id) is not { } e || e.Theatre == solar), "la vue du système ne dessine que ses entités");
 
         var watcher = WatchProbe(solar);

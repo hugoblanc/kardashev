@@ -40,9 +40,9 @@ public static partial class ProgressionGuide
         var p = sim.Players[player];
         if (sim.IsOver || p.Defeated) return null;
         _explored = explored ?? ((_, _, _) => true);
-        // The galaxy: its economy's steps (lot 6a of plan-technique-age4.md), no advice there rather than the system's.
-        if (sim.Theatres[shown].Def.Key == GameContent.GalaxyTheatre) return GalaxyEconomyStep(sim, player, shown, Simple(0, 0));
         if (p.PlanetaryDone) return BeyondProject(sim, player, shown);
+        // Only the sandbox of --theatre galaxy puts an age 1 player in the galaxy: its steps, not the Earth's.
+        if (sim.Theatres[shown].Def.Key == GameContent.GalaxyTheatre && p.InTheatre(shown)) return InGalaxy(sim, player, shown, shown, Simple(0, 0));
         // Only the sandbox of --theatre solar puts an age 1 player in the system: its chain, not the Earth's.
         if (sim.Theatres[shown].Def.Key == GameContent.SolarTheatre && p.InTheatre(shown)) return InSystem(sim, player, shown, shown, Simple(0, 0));
         var checklist = SystemsInfo.PlanetaryChecklist(sim, player);
@@ -188,13 +188,19 @@ public static partial class ProgressionGuide
         var p = sim.Players[player];
         int solar = sim.TheatreIndex(GameContent.SolarTheatre);
         bool system = solar >= 0 && p.InTheatre(solar);
+        int galaxy = sim.TheatreIndex(GameContent.GalaxyTheatre);
+        bool inGalaxy = galaxy >= 0 && p.InTheatre(galaxy);
         var Step = Simple(0, 0);
-        // The orbit first: the Earth and the system both come back through it. From the system, the Shuttle is the short way.
-        if (!p.InTheatre(orbit)) return system ? ShuttleBack(sim, player, solar, Step) : BackToOrbit(sim, player, Step);
+        // The orbit first: the Earth and the system both come back through it. From the system, the Shuttle is the short way;
+        // from the galaxy alone, the system first (the Vaisseau de retour), whose Shuttle then brings the orbit back.
+        if (!p.InTheatre(orbit)) return system ? ShuttleBack(sim, player, solar, Step) : inGalaxy ? ReturnShipStep(sim, player, galaxy, Step) : BackToOrbit(sim, player, Step);
         if (!p.InTheatre(Simulation.Ground)) return BackToEarth(sim, player, orbit, Step);
-        if (p.PetalDone && solar >= 0 && !system) return SeedBack(sim, player, orbit, Step);
+        // The system lost: the Citadel's 200 Flux are a shorter way back than the Dock's Swarm seed.
+        if (p.PetalDone && solar >= 0 && !system) return inGalaxy ? ReturnShipStep(sim, player, galaxy, Step) : SeedBack(sim, player, orbit, Step);
+        if (galaxy >= 0 && !inGalaxy && p.ArrivedAt(galaxy) >= 0) return GalacticSeedStep(sim, player, solar, Step);
         if (RunningPetal(sim, player, orbit, Step) is { } running) return running;
         if (solar >= 0 && RunningGreatBeam(sim, player, solar, orbit, Step) is { } beam) return beam;
+        if (inGalaxy) return InGalaxy(sim, player, galaxy, shown, Step);
         if (system) return InSystem(sim, player, solar, shown, Step);
         return sim.Theatres[shown].Def.Key switch
         {
