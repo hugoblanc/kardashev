@@ -1,0 +1,2306 @@
+{
+ "cast": {
+  "apprenti_marseille": {
+   "date": "2026-12-11",
+   "description": "A 22-year-old apprentice builder from Marseille, sing-song Marseille accent, enthusiastic but a bit lazy, playful, exaggerates everything, laughs easily, bright young male voice.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "Oh fan de chichourle, encore du travail ? Bon, d'accord, j'y vais ! C'est parti mon kiki, on va leur construire un truc de fou, vous allez voir !",
+   "voice_id": "5WLmhwkTEcjnS0COh9x4"
+  },
+  "caporale": {
+   "date": "2026-12-11",
+   "description": "A 35-year-old French army corporal, a woman with a low dry firm voice, determined and unflappable, terse military tone, a hint of dark humour.",
+   "model": "eleven_ttv_v3",
+   "radio": 1,
+   "sample": "Caporale, j'écoute. Bien reçu, on avance. Restez groupés, et pas d'héroïsme. Cible en vue, on engage. Allez, tout le monde rentre en entier !",
+   "voice_id": "JKNTT6b5zVWycV8Pzd1m"
+  },
+  "chef_de_char": {
+   "date": "2026-12-11",
+   "description": "A 50-year-old French tank commander, deep gravelly smoker's voice, calm and unshakeable, speaks slowly with authority, dry humour.",
+   "model": "eleven_ttv_v3",
+   "radio": 1,
+   "sample": "Équipage paré. Moteur chaud. Bien reçu, on roule. Pilote, en avant, doucement. Cible acquise. Feu ! Au but. Bon, on ne va pas en faire une histoire.",
+   "voice_id": "u89opWhOeWOTTds44DHz"
+  },
+  "commandante": {
+   "date": "2026-12-11",
+   "description": "A 45-year-old French starship captain, a woman with a calm, low, commanding voice, cool and precise, unhurried, absolute confidence.",
+   "model": "eleven_ttv_v3",
+   "radio": 2,
+   "sample": "Passerelle, j'écoute. Trajectoire calculée, on s'y rend. Boucliers en place. Cible verrouillée. Ouverture du feu. Bien. Personne ne panique sur mon vaisseau.",
+   "voice_id": "arNL6IRzgnosC9s7gnXQ"
+  },
+  "jeune_soldat": {
+   "date": "2026-12-11",
+   "description": "A 24-year-old French soldier, eager and a little nervous, clear tense young male voice, speaks fast, keen to do well, slightly breathless.",
+   "model": "eleven_ttv_v3",
+   "radio": 1,
+   "sample": "À vos ordres, chef ! On y va, on y va ! Euh, bien reçu, on se met en position tout de suite. Contact à droite ! Je le vois, je le vois !",
+   "voice_id": "ym1J9LVyQQlzSRtBuVQG"
+  },
+  "ouvriere_nord": {
+   "date": "2026-12-11",
+   "description": "A 40-year-old French factory worker from the North of France, cheeky and loud, quick laugh, strong friendly northern French accent, energetic and good-humoured, a bit sassy.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "Ouais ouais, j'y vais ! Hé, vous croyez qu'il pousse tout seul, le blé ? Allez, on s'y met, et après on boit un café, hein, c'est mérité !",
+   "voice_id": "gxTM0gDnKUGBn5JdrsLL"
+  },
+  "paysan_sud_ouest": {
+   "date": "2026-12-11",
+   "description": "A 55-year-old French farmer from the rural South-West of France, gruff but jovial, deep rough voice, strong rolling rural South-West accent, unhurried, sighs a lot, warm and funny, never mean.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "Ah bé oui, encore du bois ! Bon, j'y vais, hein, mais doucement. Le dos, il est plus tout jeune, vous savez. Allez, c'est parti, on va pas y passer la nuit !",
+   "voice_id": "8SHPjtkOiZbV7zJQWCKs"
+  },
+  "pilote_blinde": {
+   "date": "2026-12-11",
+   "description": "A 30-year-old French armoured vehicle driver, energetic and cocky, laughs in the action, fast talking, a daredevil who loves speed, rough cheerful male voice.",
+   "model": "eleven_ttv_v3",
+   "radio": 1,
+   "sample": "Ha ! Accrochez-vous, on fonce ! Bien reçu, plein gaz ! Cible en vue, on leur rentre dedans ! Ouais ! C'est ça qu'on aime, chef, du terrain et du bruit !",
+   "voice_id": "3M8NkTGSyzFMUhDL9AeP"
+  },
+  "pilote_spatial": {
+   "date": "2026-12-11",
+   "description": "A 28-year-old French space fighter pilot, confident and relaxed, a bit of a show-off, smiling voice, quick and casual, male.",
+   "model": "eleven_ttv_v3",
+   "radio": 2,
+   "sample": "Ici escadrille, je vous reçois cinq sur cinq. Cap verrouillé, propulsion à fond ! Cible verrouillée, je m'en occupe. Trop facile. On rentre à la maison ?",
+   "voice_id": "DDNXVcCSWbt07EIk8Dwr"
+  },
+  "sergent": {
+   "date": "2026-12-11",
+   "description": "A 45-year-old French army sergeant, hoarse gravelly voice, authoritative, shouts orders over the noise of battle, short and clipped, seasoned and tough.",
+   "model": "eleven_ttv_v3",
+   "radio": 1,
+   "sample": "Bien reçu ! Section, en position ! On bouge, on bouge, on bouge ! Gardez vos distances et pas un bruit, compris ? Au contact, feu à volonté !",
+   "voice_id": "RTQ50x7jtcFOETU6nYHl"
+  }
+ },
+ "files": {
+  "ambience/amb_continent_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "gentle countryside ambience, birds singing, light wind in tall grass, distant crickets, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_continent_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "gentle countryside ambience, birds singing, light wind in tall grass, distant crickets, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_galaxy_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "vast ethereal cosmic ambience, soft shimmering airy pad, very calm and slow, no melody",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_galaxy_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "vast ethereal cosmic ambience, soft shimmering airy pad, very calm and slow, no melody",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_highlands_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "mountain ambience, wind over rocks and pines, a distant bird of prey, sparse, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_highlands_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "mountain ambience, wind over rocks and pines, a distant bird of prey, sparse, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_lakes_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "calm lake shore ambience, small waves lapping, distant waterbirds, light breeze, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_lakes_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "calm lake shore ambience, small waves lapping, distant waterbirds, light breeze, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_orbit_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "inside a calm space station, soft warm air circulation hum, faint distant machinery, peaceful, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_orbit_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "inside a calm space station, soft warm air circulation hum, faint distant machinery, peaceful, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_solar_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "deep space ambience, soft warm low drone slowly evolving, peaceful and vast, no melody",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_solar_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "deep space ambience, soft warm low drone slowly evolving, peaceful and vast, no melody",
+   "prompt_influence": 0.5
+  },
+  "fx/age_up_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 3.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a short triumphant fanfare of french horns with a timpani roll, warm orchestral, three seconds",
+   "prompt_influence": 0.6
+  },
+  "fx/age_up_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 3.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a short triumphant fanfare of french horns with a timpani roll, warm orchestral, three seconds",
+   "prompt_influence": 0.6
+  },
+  "fx/alert_attack_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.2,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a low war drum, two strong hits, urgent but short, outdoors, no other instrument",
+   "prompt_influence": 0.6
+  },
+  "fx/alert_attack_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.2,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a low war drum, two strong hits, urgent but short, outdoors, no other instrument",
+   "prompt_influence": 0.6
+  },
+  "fx/alert_attack_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.2,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a low war drum, two strong hits, urgent but short, outdoors, no other instrument",
+   "prompt_influence": 0.6
+  },
+  "fx/alert_genius_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a warm ascending harp glissando, gentle and bright, short",
+   "prompt_influence": 0.6
+  },
+  "fx/alert_genius_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a warm ascending harp glissando, gentle and bright, short",
+   "prompt_influence": 0.6
+  },
+  "fx/alert_planetary_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 3.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a deep distant horn call, one long ominous note, outdoors",
+   "prompt_influence": 0.6
+  },
+  "fx/alert_planetary_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 3.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a deep distant horn call, one long ominous note, outdoors",
+   "prompt_influence": 0.6
+  },
+  "fx/alert_resources_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.6,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "two soft low knocks on a wooden table, polite, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.6
+  },
+  "fx/alert_resources_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.6,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "two soft low knocks on a wooden table, polite, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.6
+  },
+  "fx/alert_warning_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a low church bell tolling once in the distance, warning",
+   "prompt_influence": 0.6
+  },
+  "fx/alert_warning_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a low church bell tolling once in the distance, warning",
+   "prompt_influence": 0.6
+  },
+  "fx/build_done_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "three gentle rising notes on a wooden marimba, warm and soft, short and pleasant, no other instrument",
+   "prompt_influence": 0.6
+  },
+  "fx/build_done_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "three gentle rising notes on a wooden marimba, warm and soft, short and pleasant, no other instrument",
+   "prompt_influence": 0.6
+  },
+  "fx/build_done_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "three gentle rising notes on a wooden marimba, warm and soft, short and pleasant, no other instrument",
+   "prompt_influence": 0.6
+  },
+  "fx/build_place_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a wooden survey stake driven into soft earth with two dull mallet blows, outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/build_place_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a wooden survey stake driven into soft earth with two dull mallet blows, outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/build_place_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a wooden survey stake driven into soft earth with two dull mallet blows, outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/build_place_4.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a wooden survey stake driven into soft earth with two dull mallet blows, outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/build_work_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a carpenter hammering a nail into a wooden beam, three blows, outdoors at a little distance, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/build_work_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a hand saw cutting through a plank for a second, outdoors at a little distance, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/build_work_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a mason tapping a brick into mortar with a trowel, two taps, outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/build_work_4.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a carpenter hammering a nail into a wooden beam, three blows, outdoors at a little distance, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/build_work_5.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a hand saw cutting through a plank for a second, outdoors at a little distance, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/build_work_6.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a mason tapping a brick into mortar with a trowel, two taps, outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/death_soft_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a person falling onto dirt, body thud and equipment rattling, no voice, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/death_soft_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a person falling onto dirt, body thud and equipment rattling, no voice, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/death_soft_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a person falling onto dirt, body thud and equipment rattling, no voice, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/death_soft_4.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a person falling onto dirt, body thud and equipment rattling, no voice, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/explosion_building_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 3.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a building collapsing at a distance, concrete crumbling, dust and a low rumble, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/explosion_building_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 3.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a building collapsing at a distance, concrete crumbling, dust and a low rumble, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/explosion_building_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 3.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a building collapsing at a distance, concrete crumbling, dust and a low rumble, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/explosion_space_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a muffled distant explosion heard from inside a spaceship, low rumble and metal creaks, no music",
+   "prompt_influence": 0.45
+  },
+  "fx/explosion_space_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a muffled distant explosion heard from inside a spaceship, low rumble and metal creaks, no music",
+   "prompt_influence": 0.45
+  },
+  "fx/explosion_space_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a muffled distant explosion heard from inside a spaceship, low rumble and metal creaks, no music",
+   "prompt_influence": 0.45
+  },
+  "fx/explosion_vehicle_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a vehicle exploding at a distance, metal debris clattering, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/explosion_vehicle_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a vehicle exploding at a distance, metal debris clattering, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/explosion_vehicle_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a vehicle exploding at a distance, metal debris clattering, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/explosion_vehicle_4.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a vehicle exploding at a distance, metal debris clattering, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/harvest_farm_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a garden hoe digging once into soft soil with a rustle of leaves, outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/harvest_farm_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a garden hoe digging once into soft soil with a rustle of leaves, outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/harvest_farm_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a garden hoe digging once into soft soil with a rustle of leaves, outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/harvest_farm_4.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a garden hoe digging once into soft soil with a rustle of leaves, outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/harvest_farm_5.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a garden hoe digging once into soft soil with a rustle of leaves, outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/harvest_ore_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single pickaxe strike on rock with a few small stones falling, outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/harvest_ore_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single pickaxe strike on rock with a few small stones falling, outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/harvest_ore_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single pickaxe strike on rock with a few small stones falling, outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/harvest_ore_4.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single pickaxe strike on rock with a few small stones falling, outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/harvest_ore_5.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single pickaxe strike on rock with a few small stones falling, outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/harvest_space_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a small handheld drill biting into rock for a moment, muffled as if heard through a helmet, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/harvest_space_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a small handheld drill biting into rock for a moment, muffled as if heard through a helmet, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/harvest_space_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a small handheld drill biting into rock for a moment, muffled as if heard through a helmet, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/harvest_wood_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single axe chop into a tree trunk, outdoors in a forest, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/harvest_wood_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single axe chop into a tree trunk, outdoors in a forest, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/harvest_wood_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single axe chop into a tree trunk, outdoors in a forest, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/harvest_wood_4.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single axe chop into a tree trunk, outdoors in a forest, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/harvest_wood_5.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single axe chop into a tree trunk, outdoors in a forest, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/heal_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a medic opening a velcro pouch and unrolling a bandage, soft and close, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/heal_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a medic opening a velcro pouch and unrolling a bandage, soft and close, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/heal_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a medic opening a velcro pouch and unrolling a bandage, soft and close, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/impact_bullet_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.7,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a few bullets hitting dirt and sandbags with small puffs, at a distance, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/impact_bullet_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.7,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a few bullets hitting dirt and sandbags with small puffs, at a distance, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/impact_bullet_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.7,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a few bullets hitting dirt and sandbags with small puffs, at a distance, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/impact_bullet_4.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.7,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a few bullets hitting dirt and sandbags with small puffs, at a distance, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/impact_shell_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a shell exploding at a distance outdoors, earth and debris raining down, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/impact_shell_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a shell exploding at a distance outdoors, earth and debris raining down, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/impact_shell_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a shell exploding at a distance outdoors, earth and debris raining down, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/impact_shell_4.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a shell exploding at a distance outdoors, earth and debris raining down, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/planetary_own_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 3.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a short hopeful choir swell singing 'ah', warm and rising, no words",
+   "prompt_influence": 0.6
+  },
+  "fx/planetary_own_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 3.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a short hopeful choir swell singing 'ah', warm and rising, no words",
+   "prompt_influence": 0.6
+  },
+  "fx/research_done_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a small brass singing bowl struck once softly, warm shimmering ring, calm",
+   "prompt_influence": 0.6
+  },
+  "fx/research_done_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a small brass singing bowl struck once softly, warm shimmering ring, calm",
+   "prompt_influence": 0.6
+  },
+  "fx/research_done_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a small brass singing bowl struck once softly, warm shimmering ring, calm",
+   "prompt_influence": 0.6
+  },
+  "fx/shot_antiair_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "an anti-aircraft autocannon firing two quick deep shots at a distance, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_antiair_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "an anti-aircraft autocannon firing two quick deep shots at a distance, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_antiair_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "an anti-aircraft autocannon firing two quick deep shots at a distance, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_artillery_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "an artillery howitzer firing far away, deep thump with a long rolling echo, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_artillery_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "an artillery howitzer firing far away, deep thump with a long rolling echo, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_artillery_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "an artillery howitzer firing far away, deep thump with a long rolling echo, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_artillery_4.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "an artillery howitzer firing far away, deep thump with a long rolling echo, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_drone_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a small quadcopter drone buzzing and firing a short light burst, at a distance, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_drone_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a small quadcopter drone buzzing and firing a short light burst, at a distance, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_drone_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a small quadcopter drone buzzing and firing a short light burst, at a distance, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_infantry_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single rifle shot at medium distance outdoors, natural echo, not harsh, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_infantry_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single rifle shot at medium distance outdoors, natural echo, not harsh, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_infantry_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single rifle shot at medium distance outdoors, natural echo, not harsh, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_infantry_4.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single rifle shot at medium distance outdoors, natural echo, not harsh, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_infantry_5.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single rifle shot at medium distance outdoors, natural echo, not harsh, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_recon_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a short burst of three machine gun shots at a distance outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_recon_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a short burst of three machine gun shots at a distance outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_recon_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a short burst of three machine gun shots at a distance outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_sniper_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single heavy rifle shot far away, long echo rolling across a valley, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_sniper_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single heavy rifle shot far away, long echo rolling across a valley, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_sniper_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single heavy rifle shot far away, long echo rolling across a valley, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_space_heavy_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a deep muffled cannon thump heard through a spaceship hull, low and soft, no music",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_space_heavy_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a deep muffled cannon thump heard through a spaceship hull, low and soft, no music",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_space_heavy_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a deep muffled cannon thump heard through a spaceship hull, low and soft, no music",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_space_light_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a soft muffled plasma pulse, deep and rounded, as heard through a spacesuit helmet, no music",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_space_light_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a soft muffled plasma pulse, deep and rounded, as heard through a spacesuit helmet, no music",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_space_light_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a soft muffled plasma pulse, deep and rounded, as heard through a spacesuit helmet, no music",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_tank_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a tank cannon firing at a distance, deep round boom outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_tank_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a tank cannon firing at a distance, deep round boom outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_tank_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a tank cannon firing at a distance, deep round boom outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_tank_4.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a tank cannon firing at a distance, deep round boom outdoors, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_turret_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a mounted heavy machine gun firing a short burst from a concrete bunker, at a distance, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_turret_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a mounted heavy machine gun firing a short burst from a concrete bunker, at a distance, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_turret_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a mounted heavy machine gun firing a short burst from a concrete bunker, at a distance, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_worker_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a short scuffle, two people shoving and one punch landing, with a grunt, natural recorded foley, no music",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_worker_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a short scuffle, two people shoving and one punch landing, with a grunt, natural recorded foley, no music",
+   "prompt_influence": 0.45
+  },
+  "fx/shot_worker_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a short scuffle, two people shoving and one punch landing, with a grunt, natural recorded foley, no music",
+   "prompt_influence": 0.45
+  },
+  "fx/ui_click_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single soft click of a small wooden toggle, muted, close, very short, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.6
+  },
+  "fx/ui_click_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single soft click of a small wooden toggle, muted, close, very short, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.6
+  },
+  "fx/ui_click_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single soft click of a small wooden toggle, muted, close, very short, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.6
+  },
+  "fx/ui_click_4.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 0.5,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "a single soft click of a small wooden toggle, muted, close, very short, natural recorded foley, no music, no voice",
+   "prompt_influence": 0.6
+  },
+  "fx/unit_ready_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "two soft notes on a wooden slit drum, friendly, short",
+   "prompt_influence": 0.6
+  },
+  "fx/unit_ready_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "two soft notes on a wooden slit drum, friendly, short",
+   "prompt_influence": 0.6
+  },
+  "fx/unit_ready_3.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "two soft notes on a wooden slit drum, friendly, short",
+   "prompt_influence": 0.6
+  },
+  "voice/announce_age_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_multilingual_v2",
+   "text": "Nouvel âge atteint.",
+   "voice": "anna",
+   "voice_id": "PSVUmed8NvS8aUA3d5oO"
+  },
+  "voice/announce_age_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_multilingual_v2",
+   "text": "Notre civilisation entre dans un nouvel âge.",
+   "voice": "anna",
+   "voice_id": "PSVUmed8NvS8aUA3d5oO"
+  },
+  "voice/announce_attack_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_multilingual_v2",
+   "text": "Nous sommes attaqués !",
+   "voice": "anna",
+   "voice_id": "PSVUmed8NvS8aUA3d5oO"
+  },
+  "voice/announce_attack_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_multilingual_v2",
+   "text": "Notre territoire est attaqué !",
+   "voice": "anna",
+   "voice_id": "PSVUmed8NvS8aUA3d5oO"
+  },
+  "voice/announce_attack_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_multilingual_v2",
+   "text": "Des troupes nous attaquent !",
+   "voice": "anna",
+   "voice_id": "PSVUmed8NvS8aUA3d5oO"
+  },
+  "voice/announce_planetary_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_multilingual_v2",
+   "text": "L'ennemi lance un grand projet !",
+   "voice": "anna",
+   "voice_id": "PSVUmed8NvS8aUA3d5oO"
+  },
+  "voice/attack_civil_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Avec ma pelle ?!",
+   "voice": "paysan_sud_ouest",
+   "voice_id": "8SHPjtkOiZbV7zJQWCKs"
+  },
+  "voice/attack_civil_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[nervous laugh] Si vous le dites...",
+   "voice": "paysan_sud_ouest",
+   "voice_id": "8SHPjtkOiZbV7zJQWCKs"
+  },
+  "voice/attack_civil_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Bon... à la charge !",
+   "voice": "paysan_sud_ouest",
+   "voice_id": "8SHPjtkOiZbV7zJQWCKs"
+  },
+  "voice/attack_civil_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Avec ma pelle ?!",
+   "voice": "ouvriere_nord",
+   "voice_id": "gxTM0gDnKUGBn5JdrsLL"
+  },
+  "voice/attack_civil_5.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[nervous laugh] Si vous le dites...",
+   "voice": "ouvriere_nord",
+   "voice_id": "gxTM0gDnKUGBn5JdrsLL"
+  },
+  "voice/attack_civil_6.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Bon... à la charge !",
+   "voice": "ouvriere_nord",
+   "voice_id": "gxTM0gDnKUGBn5JdrsLL"
+  },
+  "voice/attack_civil_7.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Avec ma pelle ?!",
+   "voice": "apprenti_marseille",
+   "voice_id": "5WLmhwkTEcjnS0COh9x4"
+  },
+  "voice/attack_civil_8.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[nervous laugh] Si vous le dites...",
+   "voice": "apprenti_marseille",
+   "voice_id": "5WLmhwkTEcjnS0COh9x4"
+  },
+  "voice/attack_civil_9.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Bon... à la charge !",
+   "voice": "apprenti_marseille",
+   "voice_id": "5WLmhwkTEcjnS0COh9x4"
+  },
+  "voice/attack_crew_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] Cible acquise !",
+   "voice": "chef_de_char",
+   "voice_id": "u89opWhOeWOTTds44DHz"
+  },
+  "voice/attack_crew_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] Feu !",
+   "voice": "chef_de_char",
+   "voice_id": "u89opWhOeWOTTds44DHz"
+  },
+  "voice/attack_crew_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "On engage !",
+   "voice": "chef_de_char",
+   "voice_id": "u89opWhOeWOTTds44DHz"
+  },
+  "voice/attack_crew_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] Cible acquise !",
+   "voice": "pilote_blinde",
+   "voice_id": "3M8NkTGSyzFMUhDL9AeP"
+  },
+  "voice/attack_crew_5.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] Feu !",
+   "voice": "pilote_blinde",
+   "voice_id": "3M8NkTGSyzFMUhDL9AeP"
+  },
+  "voice/attack_crew_6.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "On engage !",
+   "voice": "pilote_blinde",
+   "voice_id": "3M8NkTGSyzFMUhDL9AeP"
+  },
+  "voice/attack_soldier_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] On y va !",
+   "voice": "sergent",
+   "voice_id": "RTQ50x7jtcFOETU6nYHl"
+  },
+  "voice/attack_soldier_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] Feu à volonté !",
+   "voice": "sergent",
+   "voice_id": "RTQ50x7jtcFOETU6nYHl"
+  },
+  "voice/attack_soldier_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] Au contact !",
+   "voice": "sergent",
+   "voice_id": "RTQ50x7jtcFOETU6nYHl"
+  },
+  "voice/attack_soldier_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] On y va !",
+   "voice": "jeune_soldat",
+   "voice_id": "ym1J9LVyQQlzSRtBuVQG"
+  },
+  "voice/attack_soldier_5.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] Feu à volonté !",
+   "voice": "jeune_soldat",
+   "voice_id": "ym1J9LVyQQlzSRtBuVQG"
+  },
+  "voice/attack_soldier_6.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] Au contact !",
+   "voice": "jeune_soldat",
+   "voice_id": "ym1J9LVyQQlzSRtBuVQG"
+  },
+  "voice/attack_soldier_7.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] On y va !",
+   "voice": "caporale",
+   "voice_id": "JKNTT6b5zVWycV8Pzd1m"
+  },
+  "voice/attack_soldier_8.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] Feu à volonté !",
+   "voice": "caporale",
+   "voice_id": "JKNTT6b5zVWycV8Pzd1m"
+  },
+  "voice/attack_soldier_9.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] Au contact !",
+   "voice": "caporale",
+   "voice_id": "JKNTT6b5zVWycV8Pzd1m"
+  },
+  "voice/attack_space_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Cible verrouillée !",
+   "voice": "commandante",
+   "voice_id": "arNL6IRzgnosC9s7gnXQ"
+  },
+  "voice/attack_space_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Ouverture du feu !",
+   "voice": "commandante",
+   "voice_id": "arNL6IRzgnosC9s7gnXQ"
+  },
+  "voice/attack_space_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Engagement, maintenant !",
+   "voice": "commandante",
+   "voice_id": "arNL6IRzgnosC9s7gnXQ"
+  },
+  "voice/attack_space_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Cible verrouillée !",
+   "voice": "pilote_spatial",
+   "voice_id": "DDNXVcCSWbt07EIk8Dwr"
+  },
+  "voice/attack_space_5.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Ouverture du feu !",
+   "voice": "pilote_spatial",
+   "voice_id": "DDNXVcCSWbt07EIk8Dwr"
+  },
+  "voice/attack_space_6.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Engagement, maintenant !",
+   "voice": "pilote_spatial",
+   "voice_id": "DDNXVcCSWbt07EIk8Dwr"
+  },
+  "voice/move_civil_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[sighs] Ouais ouais, j'y vais...",
+   "voice": "paysan_sud_ouest",
+   "voice_id": "8SHPjtkOiZbV7zJQWCKs"
+  },
+  "voice/move_civil_10.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "C'est parti mon kiki !",
+   "voice": "apprenti_marseille",
+   "voice_id": "5WLmhwkTEcjnS0COh9x4"
+  },
+  "voice/move_civil_11.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Bon, bon, d'accord.",
+   "voice": "apprenti_marseille",
+   "voice_id": "5WLmhwkTEcjnS0COh9x4"
+  },
+  "voice/move_civil_12.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "J'y cours, j'y cours ! [out of breath]",
+   "voice": "apprenti_marseille",
+   "voice_id": "5WLmhwkTEcjnS0COh9x4"
+  },
+  "voice/move_civil_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "C'est parti mon kiki !",
+   "voice": "paysan_sud_ouest",
+   "voice_id": "8SHPjtkOiZbV7zJQWCKs"
+  },
+  "voice/move_civil_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Bon, bon, d'accord.",
+   "voice": "paysan_sud_ouest",
+   "voice_id": "8SHPjtkOiZbV7zJQWCKs"
+  },
+  "voice/move_civil_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "J'y cours, j'y cours ! [out of breath]",
+   "voice": "paysan_sud_ouest",
+   "voice_id": "8SHPjtkOiZbV7zJQWCKs"
+  },
+  "voice/move_civil_5.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[sighs] Ouais ouais, j'y vais...",
+   "voice": "ouvriere_nord",
+   "voice_id": "gxTM0gDnKUGBn5JdrsLL"
+  },
+  "voice/move_civil_6.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "C'est parti mon kiki !",
+   "voice": "ouvriere_nord",
+   "voice_id": "gxTM0gDnKUGBn5JdrsLL"
+  },
+  "voice/move_civil_7.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Bon, bon, d'accord.",
+   "voice": "ouvriere_nord",
+   "voice_id": "gxTM0gDnKUGBn5JdrsLL"
+  },
+  "voice/move_civil_8.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "J'y cours, j'y cours ! [out of breath]",
+   "voice": "ouvriere_nord",
+   "voice_id": "gxTM0gDnKUGBn5JdrsLL"
+  },
+  "voice/move_civil_9.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[sighs] Ouais ouais, j'y vais...",
+   "voice": "apprenti_marseille",
+   "voice_id": "5WLmhwkTEcjnS0COh9x4"
+  },
+  "voice/move_crew_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] En avant, toute !",
+   "voice": "chef_de_char",
+   "voice_id": "u89opWhOeWOTTds44DHz"
+  },
+  "voice/move_crew_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Bien reçu, on roule.",
+   "voice": "chef_de_char",
+   "voice_id": "u89opWhOeWOTTds44DHz"
+  },
+  "voice/move_crew_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Cap confirmé !",
+   "voice": "chef_de_char",
+   "voice_id": "u89opWhOeWOTTds44DHz"
+  },
+  "voice/move_crew_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "On s'y rend.",
+   "voice": "chef_de_char",
+   "voice_id": "u89opWhOeWOTTds44DHz"
+  },
+  "voice/move_crew_5.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] En avant, toute !",
+   "voice": "pilote_blinde",
+   "voice_id": "3M8NkTGSyzFMUhDL9AeP"
+  },
+  "voice/move_crew_6.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Bien reçu, on roule.",
+   "voice": "pilote_blinde",
+   "voice_id": "3M8NkTGSyzFMUhDL9AeP"
+  },
+  "voice/move_crew_7.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Cap confirmé !",
+   "voice": "pilote_blinde",
+   "voice_id": "3M8NkTGSyzFMUhDL9AeP"
+  },
+  "voice/move_crew_8.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "On s'y rend.",
+   "voice": "pilote_blinde",
+   "voice_id": "3M8NkTGSyzFMUhDL9AeP"
+  },
+  "voice/move_soldier_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] Bien reçu !",
+   "voice": "sergent",
+   "voice_id": "RTQ50x7jtcFOETU6nYHl"
+  },
+  "voice/move_soldier_10.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "En position !",
+   "voice": "caporale",
+   "voice_id": "JKNTT6b5zVWycV8Pzd1m"
+  },
+  "voice/move_soldier_11.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] On bouge, on bouge !",
+   "voice": "caporale",
+   "voice_id": "JKNTT6b5zVWycV8Pzd1m"
+  },
+  "voice/move_soldier_12.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Compris, on y va !",
+   "voice": "caporale",
+   "voice_id": "JKNTT6b5zVWycV8Pzd1m"
+  },
+  "voice/move_soldier_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "En position !",
+   "voice": "sergent",
+   "voice_id": "RTQ50x7jtcFOETU6nYHl"
+  },
+  "voice/move_soldier_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] On bouge, on bouge !",
+   "voice": "sergent",
+   "voice_id": "RTQ50x7jtcFOETU6nYHl"
+  },
+  "voice/move_soldier_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Compris, on y va !",
+   "voice": "sergent",
+   "voice_id": "RTQ50x7jtcFOETU6nYHl"
+  },
+  "voice/move_soldier_5.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] Bien reçu !",
+   "voice": "jeune_soldat",
+   "voice_id": "ym1J9LVyQQlzSRtBuVQG"
+  },
+  "voice/move_soldier_6.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "En position !",
+   "voice": "jeune_soldat",
+   "voice_id": "ym1J9LVyQQlzSRtBuVQG"
+  },
+  "voice/move_soldier_7.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] On bouge, on bouge !",
+   "voice": "jeune_soldat",
+   "voice_id": "ym1J9LVyQQlzSRtBuVQG"
+  },
+  "voice/move_soldier_8.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Compris, on y va !",
+   "voice": "jeune_soldat",
+   "voice_id": "ym1J9LVyQQlzSRtBuVQG"
+  },
+  "voice/move_soldier_9.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] Bien reçu !",
+   "voice": "caporale",
+   "voice_id": "JKNTT6b5zVWycV8Pzd1m"
+  },
+  "voice/move_space_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Trajectoire calculée.",
+   "voice": "commandante",
+   "voice_id": "arNL6IRzgnosC9s7gnXQ"
+  },
+  "voice/move_space_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Cap verrouillé, on y va !",
+   "voice": "commandante",
+   "voice_id": "arNL6IRzgnosC9s7gnXQ"
+  },
+  "voice/move_space_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Bien reçu, manœuvre engagée.",
+   "voice": "commandante",
+   "voice_id": "arNL6IRzgnosC9s7gnXQ"
+  },
+  "voice/move_space_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Propulsion à fond !",
+   "voice": "commandante",
+   "voice_id": "arNL6IRzgnosC9s7gnXQ"
+  },
+  "voice/move_space_5.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Trajectoire calculée.",
+   "voice": "pilote_spatial",
+   "voice_id": "DDNXVcCSWbt07EIk8Dwr"
+  },
+  "voice/move_space_6.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Cap verrouillé, on y va !",
+   "voice": "pilote_spatial",
+   "voice_id": "DDNXVcCSWbt07EIk8Dwr"
+  },
+  "voice/move_space_7.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Bien reçu, manœuvre engagée.",
+   "voice": "pilote_spatial",
+   "voice_id": "DDNXVcCSWbt07EIk8Dwr"
+  },
+  "voice/move_space_8.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Propulsion à fond !",
+   "voice": "pilote_spatial",
+   "voice_id": "DDNXVcCSWbt07EIk8Dwr"
+  },
+  "voice/select_civil_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[sighs] Ouais ?",
+   "voice": "paysan_sud_ouest",
+   "voice_id": "8SHPjtkOiZbV7zJQWCKs"
+  },
+  "voice/select_civil_10.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Hm ? Je vous écoute, hein.",
+   "voice": "ouvriere_nord",
+   "voice_id": "gxTM0gDnKUGBn5JdrsLL"
+  },
+  "voice/select_civil_11.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[sighs] Ouais ?",
+   "voice": "apprenti_marseille",
+   "voice_id": "5WLmhwkTEcjnS0COh9x4"
+  },
+  "voice/select_civil_12.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Quoi encore ?",
+   "voice": "apprenti_marseille",
+   "voice_id": "5WLmhwkTEcjnS0COh9x4"
+  },
+  "voice/select_civil_13.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Oui patron ?",
+   "voice": "apprenti_marseille",
+   "voice_id": "5WLmhwkTEcjnS0COh9x4"
+  },
+  "voice/select_civil_14.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[laughs] On est là !",
+   "voice": "apprenti_marseille",
+   "voice_id": "5WLmhwkTEcjnS0COh9x4"
+  },
+  "voice/select_civil_15.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Hm ? Je vous écoute, hein.",
+   "voice": "apprenti_marseille",
+   "voice_id": "5WLmhwkTEcjnS0COh9x4"
+  },
+  "voice/select_civil_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Quoi encore ?",
+   "voice": "paysan_sud_ouest",
+   "voice_id": "8SHPjtkOiZbV7zJQWCKs"
+  },
+  "voice/select_civil_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Oui patron ?",
+   "voice": "paysan_sud_ouest",
+   "voice_id": "8SHPjtkOiZbV7zJQWCKs"
+  },
+  "voice/select_civil_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[laughs] On est là !",
+   "voice": "paysan_sud_ouest",
+   "voice_id": "8SHPjtkOiZbV7zJQWCKs"
+  },
+  "voice/select_civil_5.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Hm ? Je vous écoute, hein.",
+   "voice": "paysan_sud_ouest",
+   "voice_id": "8SHPjtkOiZbV7zJQWCKs"
+  },
+  "voice/select_civil_6.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[sighs] Ouais ?",
+   "voice": "ouvriere_nord",
+   "voice_id": "gxTM0gDnKUGBn5JdrsLL"
+  },
+  "voice/select_civil_7.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Quoi encore ?",
+   "voice": "ouvriere_nord",
+   "voice_id": "gxTM0gDnKUGBn5JdrsLL"
+  },
+  "voice/select_civil_8.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Oui patron ?",
+   "voice": "ouvriere_nord",
+   "voice_id": "gxTM0gDnKUGBn5JdrsLL"
+  },
+  "voice/select_civil_9.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[laughs] On est là !",
+   "voice": "ouvriere_nord",
+   "voice_id": "gxTM0gDnKUGBn5JdrsLL"
+  },
+  "voice/select_crew_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Équipage paré !",
+   "voice": "chef_de_char",
+   "voice_id": "u89opWhOeWOTTds44DHz"
+  },
+  "voice/select_crew_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Moteur chaud, chef !",
+   "voice": "chef_de_char",
+   "voice_id": "u89opWhOeWOTTds44DHz"
+  },
+  "voice/select_crew_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Blindé, j'écoute.",
+   "voice": "chef_de_char",
+   "voice_id": "u89opWhOeWOTTds44DHz"
+  },
+  "voice/select_crew_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "On vous reçoit !",
+   "voice": "chef_de_char",
+   "voice_id": "u89opWhOeWOTTds44DHz"
+  },
+  "voice/select_crew_5.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Équipage paré !",
+   "voice": "pilote_blinde",
+   "voice_id": "3M8NkTGSyzFMUhDL9AeP"
+  },
+  "voice/select_crew_6.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Moteur chaud, chef !",
+   "voice": "pilote_blinde",
+   "voice_id": "3M8NkTGSyzFMUhDL9AeP"
+  },
+  "voice/select_crew_7.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Blindé, j'écoute.",
+   "voice": "pilote_blinde",
+   "voice_id": "3M8NkTGSyzFMUhDL9AeP"
+  },
+  "voice/select_crew_8.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "On vous reçoit !",
+   "voice": "pilote_blinde",
+   "voice_id": "3M8NkTGSyzFMUhDL9AeP"
+  },
+  "voice/select_soldier_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] J'écoute !",
+   "voice": "sergent",
+   "voice_id": "RTQ50x7jtcFOETU6nYHl"
+  },
+  "voice/select_soldier_10.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Prêt !",
+   "voice": "caporale",
+   "voice_id": "JKNTT6b5zVWycV8Pzd1m"
+  },
+  "voice/select_soldier_11.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Ordres ?",
+   "voice": "caporale",
+   "voice_id": "JKNTT6b5zVWycV8Pzd1m"
+  },
+  "voice/select_soldier_12.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] À vos ordres !",
+   "voice": "caporale",
+   "voice_id": "JKNTT6b5zVWycV8Pzd1m"
+  },
+  "voice/select_soldier_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Prêt !",
+   "voice": "sergent",
+   "voice_id": "RTQ50x7jtcFOETU6nYHl"
+  },
+  "voice/select_soldier_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Ordres ?",
+   "voice": "sergent",
+   "voice_id": "RTQ50x7jtcFOETU6nYHl"
+  },
+  "voice/select_soldier_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] À vos ordres !",
+   "voice": "sergent",
+   "voice_id": "RTQ50x7jtcFOETU6nYHl"
+  },
+  "voice/select_soldier_5.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] J'écoute !",
+   "voice": "jeune_soldat",
+   "voice_id": "ym1J9LVyQQlzSRtBuVQG"
+  },
+  "voice/select_soldier_6.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Prêt !",
+   "voice": "jeune_soldat",
+   "voice_id": "ym1J9LVyQQlzSRtBuVQG"
+  },
+  "voice/select_soldier_7.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Ordres ?",
+   "voice": "jeune_soldat",
+   "voice_id": "ym1J9LVyQQlzSRtBuVQG"
+  },
+  "voice/select_soldier_8.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] À vos ordres !",
+   "voice": "jeune_soldat",
+   "voice_id": "ym1J9LVyQQlzSRtBuVQG"
+  },
+  "voice/select_soldier_9.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] J'écoute !",
+   "voice": "caporale",
+   "voice_id": "JKNTT6b5zVWycV8Pzd1m"
+  },
+  "voice/select_space_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Passerelle, j'écoute.",
+   "voice": "commandante",
+   "voice_id": "arNL6IRzgnosC9s7gnXQ"
+  },
+  "voice/select_space_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Vaisseau paré.",
+   "voice": "commandante",
+   "voice_id": "arNL6IRzgnosC9s7gnXQ"
+  },
+  "voice/select_space_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Je vous reçois.",
+   "voice": "commandante",
+   "voice_id": "arNL6IRzgnosC9s7gnXQ"
+  },
+  "voice/select_space_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Systèmes au vert.",
+   "voice": "commandante",
+   "voice_id": "arNL6IRzgnosC9s7gnXQ"
+  },
+  "voice/select_space_5.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Passerelle, j'écoute.",
+   "voice": "pilote_spatial",
+   "voice_id": "DDNXVcCSWbt07EIk8Dwr"
+  },
+  "voice/select_space_6.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Vaisseau paré.",
+   "voice": "pilote_spatial",
+   "voice_id": "DDNXVcCSWbt07EIk8Dwr"
+  },
+  "voice/select_space_7.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Je vous reçois.",
+   "voice": "pilote_spatial",
+   "voice_id": "DDNXVcCSWbt07EIk8Dwr"
+  },
+  "voice/select_space_8.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Systèmes au vert.",
+   "voice": "pilote_spatial",
+   "voice_id": "DDNXVcCSWbt07EIk8Dwr"
+  },
+  "voice/work_civil_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Encore du bois ? [sighs]",
+   "voice": "paysan_sud_ouest",
+   "voice_id": "8SHPjtkOiZbV7zJQWCKs"
+  },
+  "voice/work_civil_10.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Au boulot...",
+   "voice": "apprenti_marseille",
+   "voice_id": "5WLmhwkTEcjnS0COh9x4"
+  },
+  "voice/work_civil_11.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Allez, on s'y met !",
+   "voice": "apprenti_marseille",
+   "voice_id": "5WLmhwkTEcjnS0COh9x4"
+  },
+  "voice/work_civil_12.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Ça va être du beau travail, ça !",
+   "voice": "apprenti_marseille",
+   "voice_id": "5WLmhwkTEcjnS0COh9x4"
+  },
+  "voice/work_civil_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Au boulot...",
+   "voice": "paysan_sud_ouest",
+   "voice_id": "8SHPjtkOiZbV7zJQWCKs"
+  },
+  "voice/work_civil_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Allez, on s'y met !",
+   "voice": "paysan_sud_ouest",
+   "voice_id": "8SHPjtkOiZbV7zJQWCKs"
+  },
+  "voice/work_civil_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Ça va être du beau travail, ça !",
+   "voice": "paysan_sud_ouest",
+   "voice_id": "8SHPjtkOiZbV7zJQWCKs"
+  },
+  "voice/work_civil_5.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Encore du bois ? [sighs]",
+   "voice": "ouvriere_nord",
+   "voice_id": "gxTM0gDnKUGBn5JdrsLL"
+  },
+  "voice/work_civil_6.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Au boulot...",
+   "voice": "ouvriere_nord",
+   "voice_id": "gxTM0gDnKUGBn5JdrsLL"
+  },
+  "voice/work_civil_7.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Allez, on s'y met !",
+   "voice": "ouvriere_nord",
+   "voice_id": "gxTM0gDnKUGBn5JdrsLL"
+  },
+  "voice/work_civil_8.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Ça va être du beau travail, ça !",
+   "voice": "ouvriere_nord",
+   "voice_id": "gxTM0gDnKUGBn5JdrsLL"
+  },
+  "voice/work_civil_9.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Encore du bois ? [sighs]",
+   "voice": "apprenti_marseille",
+   "voice_id": "5WLmhwkTEcjnS0COh9x4"
+  }
+ },
+ "generations": 341,
+ "retired_unit_voices_v1": 70
+}

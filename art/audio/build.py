@@ -1,6 +1,7 @@
-"""Writes the synthesized sounds and music to game/assets/audio/ (Ogg Vorbis).
+"""Writes the synthesized music to game/assets/audio/music/ (Ogg Vorbis).
 
-Usage: python3 art/audio/build.py [name...]   (no name: everything; a name is a sound, a track or a stinger)
+Sound effects, voices and ambiences are not synthesized any more: tools/gen-sfx.py makes them with ElevenLabs.
+Usage: python3 art/audio/build.py [name...]   (no name: everything; a name is a track or a stinger)
 Needs numpy and soundfile (python3 -m pip install --user numpy soundfile).
 """
 from __future__ import annotations
@@ -12,14 +13,13 @@ import numpy as np
 import soundfile as sf
 
 import music
-import sfx
 from check_levels import true_peak
-from dsp import SR, db, normalize_peak
+from dsp import SR, db
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "game" / "assets" / "audio"
-# libsndfile: 0 = best Vorbis quality, 1 = smallest. Music is stereo and long, so a bit leaner.
-SFX_QUALITY, MUSIC_QUALITY = 0.45, 0.6
+# libsndfile: 0 = best Vorbis quality, 1 = smallest. Music is stereo and long, so a bit lean.
+MUSIC_QUALITY = 0.6
 
 
 def write(path: Path, data: np.ndarray, quality: float) -> None:
@@ -36,18 +36,6 @@ def write(path: Path, data: np.ndarray, quality: float) -> None:
     print(f"[audio] {path.relative_to(ROOT)}  {len(data) / SR:.2f} s")
 
 
-def build_sfx(names: set[str] | None) -> None:
-    for name, (count, gen) in sfx.SOUNDS.items():
-        if names is not None and name not in names:
-            continue
-        # Fewer variants than last time: the old extra files would still be picked by the game.
-        for old in (OUT / "sfx").glob(f"{name}_*.ogg"):
-            old.unlink()
-        for v in range(count):
-            r = np.random.default_rng(abs(hash_name(name)) + v)
-            write(OUT / "sfx" / f"{name}_{v + 1}.ogg", normalize_peak(gen(r, v), -1.0), SFX_QUALITY)
-
-
 def build_music(names: set[str] | None) -> None:
     for tr in music.TRACKS:
         if names is not None and tr.name not in names:
@@ -61,15 +49,5 @@ def build_music(names: set[str] | None) -> None:
                 write(OUT / "music" / f"{name}.ogg", data, MUSIC_QUALITY)
 
 
-def hash_name(name: str) -> int:
-    """Stable across runs (Python's hash() is salted per process)."""
-    h = 2166136261
-    for ch in name.encode():
-        h = ((h ^ ch) * 16777619) & 0xFFFFFFFF
-    return h
-
-
 if __name__ == "__main__":
-    wanted = set(sys.argv[1:]) or None
-    build_sfx(wanted)
-    build_music(wanted)
+    build_music(set(sys.argv[1:]) or None)
