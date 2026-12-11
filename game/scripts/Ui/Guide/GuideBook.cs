@@ -130,8 +130,7 @@ public static class GuideBook
                 new("armee", "L'armée",
                 [
                     "Base militaire : Fantassins, Tireurs d'élite, Infirmiers. Complexe industriel : Blindés, Drones, Artillerie, Éclaireurs, Antiaériens.",
-                    "Clic droit sur un ennemi : attaquer. A puis clic : attaque-déplacement, on tire sur tout ce qu'on croise.",
-                    "Chaque type d'unité en bat un autre : voir « Qui bat qui ».",
+                    "Clic droit sur un ennemi : attaquer. A puis clic : attaque-déplacement, on tire sur tout ce qu'on croise. Chaque type d'unité en bat un autre : voir « Qui bat qui ».",
                     "Postures (E R T Y) : agressif poursuit, défensif revient à son poste, tenir ne bouge pas, passif ne riposte pas. Un groupe envoyé loin marche au pas du plus lent ; Alt + clic droit : chacun à sa vitesse.",
                 ], a => GuideVisuals.Picture(a, "armee")),
                 new("genies", "Les génies",
