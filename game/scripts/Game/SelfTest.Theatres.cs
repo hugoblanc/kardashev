@@ -58,6 +58,11 @@ public sealed partial class SelfTest
             catch (System.Exception e) { Check(false, $"quatre cartes : exception {e.GetType().Name} : {e.Message}"); }
             try { await Age4GalaxyStart(); }
             catch (System.Exception e) { Check(false, $"départ galaxie : exception {e.GetType().Name} : {e.Message}"); }
+            try { await Age4Economy(); }
+            catch (System.Exception e) { Check(false, $"économie de la galaxie : exception {e.GetType().Name} : {e.Message}"); }
+            // Last of the age 4 section: it ends the match.
+            try { await Age4ClientFollows(); }
+            catch (System.Exception e) { Check(false, $"le client suit quatre cartes : exception {e.GetType().Name} : {e.Message}"); }
         }
         if (only is not null && only != MatchScene.OrbitTheatre || !age2) return;
         if (only is null) Section(Age2 + " (partie)");
@@ -88,6 +93,7 @@ public sealed partial class SelfTest
                   "orbite : la carte tirée de la graine, le globe et une Lune par écart entre deux joueurs trouvés sur la carte");
         }
         LayoutCheck(space ? "plateau spatial" : "avec deux cartes");
+        await MinimapOnThisMap(name);
         Check(Visuals(views.View).All(id => Sim.Get(id) is not { } e || e.Theatre == other), $"la vue de l'{name} ne dessine que ses entités");
 
         var watcher = WatchProbe(other);

@@ -7,8 +7,11 @@ namespace Kardashev.Client.Ui;
 
 /// <summary>
 /// Whole-map view of the map shown: terrain, fog, debris fields and their counter (orbit), entities in team colours,
-/// camera footprint, alert pings.
+/// camera footprint, alert pings and allied signals. <see cref="Filter"/> picks which entities show (all, military,
+/// economy, terrain only) and their colours (seat colours or me, allies, enemies); <see cref="MinimapBar"/> sets it.
 /// Left click or drag moves the camera; right click orders the selection there (Shift queues).
+/// Square, like the view: the camera looks straight north (<see cref="RtsCamera"/>, no yaw), so the map's grid is the
+/// screen's and a diamond would only tilt what the player sees.
 /// </summary>
 public sealed partial class Minimap : Control
 {
@@ -27,6 +30,11 @@ public sealed partial class Minimap : Control
 
     public System.Action<Vector3, bool>? RightClickOrder { get; set; }
     public int ActivePings => _pings.Count;
+    public MinimapFilter Filter { get; private set; } = null!;
+    public AllySignals? Signals { get; set; }
+    /// <summary>Entities drawn on the last frame, and how many of them have each role (for the self-test).</summary>
+    public (int Drawn, int Military, int Economy) LastDrawn { get; private set; }
+    private (int Drawn, int Military, int Economy) _counting;
 
     /// <summary>Pulsing red rings on the minimap where something happened, on the map shown.</summary>
     public void Ping(Vector3 at) => _pings.Add((at, _views.Current, Time.GetTicksMsec() / 1000.0));
@@ -37,9 +45,10 @@ public sealed partial class Minimap : Control
         _views = views;
         _camera = camera;
         _player = player;
+        Filter = new MinimapFilter(sim);
         MouseFilter = MouseFilterEnum.Stop;
         ClipContents = true;
-        TooltipText = "Minicarte : clic ou glisser pour déplacer la vue, clic droit pour un ordre";
+        TooltipText = "Minicarte : clic ou glisser pour déplacer la vue, clic droit pour un ordre\nAlt + clic : signal aux alliés";
     }
 
     public override void _Process(double delta)
@@ -63,25 +72,36 @@ public sealed partial class Minimap : Control
     }
 
     private float MiniScale => Mathf.Min(Size.X / Map.Width, Size.Y / Map.Height);
-    private Vector2 ToMini(float x, float z) => new(x * MiniScale, z * MiniScale);
+    /// <summary>A map that is not square sits in the middle of the square.</summary>
+    private Vector2 Offset => (Size - new Vector2(Map.Width, Map.Height) * MiniScale) / 2;
+    private Vector2 ToMini(float x, float z) => Offset + new Vector2(x, z) * MiniScale;
+    /// <summary>The ground point under a point of this control, on the map shown.</summary>
+    public Vector3 ToWorld(Vector2 local)
+    {
+        var w = ((local - Offset) / MiniScale).Clamp(Vector2.Zero, new Vector2(Map.Width, Map.Height));
+        return new Vector3(w.X, 0, w.Y);
+    }
 
     public override void _Draw()
     {
         if (_sim == null) return;
-        var full = new Rect2(Vector2.Zero, new Vector2(Map.Width, Map.Height) * MiniScale);
+        var full = new Rect2(Offset, new Vector2(Map.Width, Map.Height) * MiniScale);
         DrawTextureRect(_terrain, full, false);
         DrawFogShade();
-        DrawDebris();
+        if (Filter.Mode is MinimapMode.All or MinimapMode.Terrain) DrawDebris();
 
+        _counting = default;
         foreach (var e in _sim.Entities)
         {
             if (!e.Alive || !_world.Visuals.TryGetValue(e.Id, out var v) || !v.Root.Visible) continue;
             DrawEntity(v);
         }
         foreach (var v in _world.Remembered) DrawEntity(v);
+        LastDrawn = _counting;
         DrawPings();
+        DrawSignals();
         DrawCameraFootprint();
-        DrawRect(full, new Color(UiTheme.Accent, 0.35f), false, 1f);
+        DrawFrame(full);
         DrawDebrisCounter();
     }
 
@@ -115,6 +135,10 @@ public sealed partial class Minimap : Control
 
     private void DrawEntity(EntityVisual v)
     {
+        var role = Filter.RoleOf(v.Kind, v.Key);
+        if (!MinimapFilter.Shows(Filter.Mode, role)) return;
+        _counting = (_counting.Drawn + 1, _counting.Military + ((role & MinimapFilter.Role.Military) != 0 ? 1 : 0),
+            _counting.Economy + ((role & MinimapFilter.Role.Economy) != 0 ? 1 : 0));
         var p = ToMini(v.Root.Position.X, v.Root.Position.Z);
         switch (v.Kind)
         {
@@ -126,11 +150,11 @@ public sealed partial class Minimap : Control
                 float s = v.Footprint * MiniScale;
                 var r = new Rect2(p - Vector2.One * s / 2, Vector2.One * s);
                 DrawRect(r.Grow(1), new Color(0, 0, 0, 0.8f));
-                DrawRect(r, Palette.TeamColor(v.Owner).Lightened(0.1f));
+                DrawRect(r, Filter.ColorOf(v.Owner, _player).Lightened(0.1f));
                 break;
             default:
                 float u = Mathf.Max(2.5f, MiniScale * 1.1f);
-                DrawRect(new Rect2(p - Vector2.One * u / 2, Vector2.One * u), Palette.TeamColor(v.Owner).Lightened(0.35f));
+                DrawRect(new Rect2(p - Vector2.One * u / 2, Vector2.One * u), Filter.ColorOf(v.Owner, _player).Lightened(0.35f));
                 break;
         }
     }
@@ -148,6 +172,38 @@ public sealed partial class Minimap : Control
             float alpha = 1f - age / (float)PingSeconds;
             DrawArc(c, 4 + 14 * pulse, 0, Mathf.Tau, 28, new Color(1f, 0.3f, 0.25f, alpha * (1 - pulse)), 2f);
             DrawCircle(c, 3f, new Color(1f, 0.35f, 0.3f, alpha));
+        }
+    }
+
+    /// <summary>Allied and own signals on the map shown: rings that spread from a diamond, in the sender's colour.</summary>
+    private void DrawSignals()
+    {
+        if (Signals == null) return;
+        double now = Time.GetTicksMsec() / 1000.0;
+        foreach (var s in Signals.Active)
+        {
+            if (s.Theatre != _views.Current) continue;
+            float age = (float)(now - s.Born);
+            float fade = Mathf.Clamp(((float)AllySignals.Seconds - age) / 1.2f, 0f, 1f);
+            var color = Signals.MarkerColor(s.Player);
+            var c = ToMini(s.At.X, s.At.Z);
+            float t = age * 1.25f % 1f;
+            DrawArc(c, 5 + 13 * t, 0, Mathf.Tau, 28, new Color(color, fade * (1 - t)), 2f, true);
+            AllySignals.Diamond(this, c, 4.5f, new Color(color, fade));
+        }
+    }
+
+    /// <summary>A thin accent outline with brighter corner brackets: the frame of a screen, not a cut-out square.</summary>
+    private void DrawFrame(Rect2 full)
+    {
+        DrawRect(full, new Color(UiTheme.Accent, 0.3f), false, 1f);
+        var bracket = new Color(UiTheme.Accent, 0.85f);
+        float len = Mathf.Min(16f, full.Size.X / 6);
+        foreach (var (corner, dir) in new[] { (full.Position, new Vector2(1, 1)), (new Vector2(full.End.X, full.Position.Y), new Vector2(-1, 1)),
+                                              (full.End, new Vector2(-1, -1)), (new Vector2(full.Position.X, full.End.Y), new Vector2(1, -1)) })
+        {
+            var at = corner + dir;
+            DrawPolyline([at + new Vector2(0, dir.Y * len), at, at + new Vector2(dir.X * len, 0)], bracket, 2f);
         }
     }
 
@@ -190,10 +246,7 @@ public sealed partial class Minimap : Control
                 if (mb.Pressed) MoveCamera(mb.Position);
             }
             else if (mb.ButtonIndex == MouseButton.Right && mb.Pressed)
-            {
-                var world = mb.Position / MiniScale;
-                RightClickOrder?.Invoke(new Vector3(world.X, 0, world.Y), mb.ShiftPressed);
-            }
+                RightClickOrder?.Invoke(ToWorld(mb.Position), mb.ShiftPressed);
             AcceptEvent();
         }
         else if (ev is InputEventMouseMotion mm && _dragging)
@@ -206,7 +259,6 @@ public sealed partial class Minimap : Control
     private void MoveCamera(Vector2 local)
     {
         // Dragged past the border: the camera stops at the map edge instead of jumping off it.
-        var world = (local / MiniScale).Clamp(Vector2.Zero, new Vector2(Map.Width, Map.Height));
-        _camera.LookAtPoint(new Vector3(world.X, 0, world.Y));
+        _camera.LookAtPoint(ToWorld(local));
     }
 }

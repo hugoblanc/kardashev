@@ -28,12 +28,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
     private static readonly (BotLevel Level, string Name)[] Levels = [(BotLevel.Easy, "Facile"), (BotLevel.Normal, "Normale"), (BotLevel.Hard, "Difficile")];
     private static readonly (int Size, string Name)[] Sizes =
         [(MapSizes.Small, "Petite"), (MapSizes.Medium, "Moyenne"), (MapSizes.Large, "Grande"), (MapSizes.Huge, "Très grande")];
-    private static readonly (MapType Type, string Name, string Tip)[] Types =
-    [
-        (MapType.Continent, "Continent", "Terre ouverte, quelques lacs et affleurements rocheux."),
-        (MapType.Lakes, "Lacs", "Un grand lac central et beaucoup de petits : il faut les contourner."),
-        (MapType.Highlands, "Montagnes et cols", "Une crête entre chaque base voisine, franchie par un col étroit : les combats s'y jouent."),
-    ];
+    private static readonly (MapType Type, string Name, string Tip)[] Types = MapTypeNames.All;
     private static readonly (ResourceLevel Level, string Name)[] Stocks = [(ResourceLevel.Low, "Réduites"), (ResourceLevel.Standard, "Standard"), (ResourceLevel.High, "Abondantes")];
     /// <summary>
     /// Last age the menu offers (the solar system since lot 10 of plan-technique-age3.md). Not MatchSetup.MaxSupportedAge:
@@ -268,28 +263,41 @@ public sealed partial class MatchSetupPanel : PanelContainer
         for (int i = ClientMaxAge; i < Ages.Length; i++)
         {
             _maxAge.SetItemDisabled(i, true);
-            _maxAge.SetItemTooltip(i, "Bientôt : cet âge n'est pas encore jouable.");
+            _maxAge.SetItemTooltip(i, "Bientôt : cet âge n'est pas encore jouable.\n" + MaxAgeTip(i + 1));
         }
         _maxAge.TooltipText = MaxAgeTip(1);
         return _maxAge;
     }
 
     /// <summary>
-    /// The victories of the age chosen: each gate opens the next map until the last one, which wins. Durations and the
-    /// Segments needed are read from the content.
+    /// How long a match to each last age lasts from the "debut" start, in minutes: design-age4-galactique.md, section 6.4
+    /// (age 1 in 25 to 30 minutes, about 20 more for each of the orbit and the system, 20 to 25 for the galaxy), which the
+    /// bot series of the age 3 lots bear out (45 to 60 minutes to the Grand Faisceau). Lot 10b measures them again.
+    /// </summary>
+    private static readonly string[] Durations = ["25 à 30 min", "45 min à 1 h", "1 h à 1 h 15", "1 h 30 à 1 h 45"];
+
+    /// <summary>
+    /// The victories of the age chosen: each gate opens the next map until the last one, which wins, and how long such a
+    /// match lasts. Durations and the Segments needed are read from the content.
     /// </summary>
     public static string MaxAgeTip(int age)
     {
         var c = Guide.GuideBook.Content;
         string project = SystemsInfo.Duration(c.Rules.PlanetaryTicks), petal = SystemsInfo.Duration(c.PetalCountdownTicks);
+        string duration = $"\nDurée estimée d'une partie jusqu'à cet âge, depuis le départ « Début » : {Durations[Math.Clamp(age, 1, Durations.Length) - 1]}.";
         return "Dernier âge de la partie.\n" + age switch
         {
             1 => $"Âge 1 : la partie se joue sur Terre. Le Projet planétaire, tenu {project}, donne la victoire.\nOn gagne aussi en détruisant le Centre de gouvernement de chaque adversaire.",
             2 => $"Âge 2 : le Projet planétaire ouvre l'orbite, une deuxième carte. Le Premier Pétale, bâti en orbite et tenu {petal}, donne la victoire.\nOn gagne aussi en éliminant chaque adversaire sur toutes ses cartes.",
-            _ => "Âge 3 : le Projet planétaire ouvre l'orbite, le Premier Pétale ouvre le système solaire, une troisième carte. "
+            3 => "Âge 3 : le Projet planétaire ouvre l'orbite, le Premier Pétale ouvre le système solaire, une troisième carte. "
                 + $"Le Grand Faisceau, bâti dans le système une fois {c.GreatBeamSegments} Segments d'essaim debout, puis tenu {SystemsInfo.Duration(c.GreatBeamCountdownTicks)} une fois les adversaires installés, donne la victoire."
                 + "\nOn gagne aussi en éliminant chaque adversaire sur toutes ses cartes.",
-        };
+            _ => "Âge 4 : le Grand Faisceau ouvre le bras galactique, une quatrième carte. Trois victoires :\n"
+                + "- la conquête, en éliminant chaque adversaire sur ses quatre cartes ;\n"
+                + "- le Type III, en tenant une part des étoiles de la galaxie pendant un décompte ;\n"
+                + "- la Transcendance, en bâtissant le Cerveau en couches autour d'une étoile tenue, puis en le gardant pendant un décompte.\n"
+                + "Les deux décomptes attendent que chaque adversaire soit installé dans la galaxie.",
+        } + duration;
     }
 
     private static Control Row(string label, Control field)

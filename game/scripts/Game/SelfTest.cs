@@ -100,9 +100,11 @@ public sealed partial class SelfTest : Node
         await MissingInRed();
         OrderLinesClipped();
         await GroundUnits();
+        await Readability(hq);
         await Recycling(hq);
         await EdgeScrolling();
         await MinimapDrag(workers[0], hq);
+        await MinimapTools();
         await DeleteKey(workers[0]);
         await GuideButton();
 

@@ -43,9 +43,13 @@ public sealed class Pathfinder
     private int _regionVersion = -1;
     private readonly Queue<int> _flood = new();
 
-    public Pathfinder(Map map, int maxExpandedNodes = 8000, int blockedGoalRings = 8)
+    /// <summary>Slopes and fords of the Earth; null elsewhere, where every step costs its length.</summary>
+    private readonly TerrainCosts? _costs;
+
+    public Pathfinder(Map map, int maxExpandedNodes = 8000, int blockedGoalRings = 8, TerrainCosts? costs = null)
     {
         _map = map;
+        _costs = costs;
         MaxExpandedNodes = maxExpandedNodes;
         BlockedGoalRings = blockedGoalRings;
         int n = map.Width * map.Height;
@@ -130,7 +134,7 @@ public sealed class Pathfinder
 
                 Touch(ni);
                 if (_closed[ni]) continue;
-                int g = _gScore[current] + (dir >= 4 ? DiagonalCost : StraightCost);
+                int g = _gScore[current] + StepCost(cx, cy, nx, ny, dir >= 4 ? DiagonalCost : StraightCost);
                 if (g < _gScore[ni])
                 {
                     _gScore[ni] = g;
@@ -221,6 +225,13 @@ public sealed class Pathfinder
                 }
             }
         }
+    }
+
+    /// <summary>The step's length divided by the speed kept on it: a climb or a ford costs time, so the search weighs it.</summary>
+    private int StepCost(int ax, int ay, int bx, int by, int length)
+    {
+        if (_costs == null || !_map.HasRelief && !_map.HasFeatures) return length;
+        return length * 100 / _costs.StepPercent(_map, ax, ay, bx, by);
     }
 
     private bool Passable(int x, int y, int ignoreOccupant)

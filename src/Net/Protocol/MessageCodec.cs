@@ -113,7 +113,7 @@ public static class MessageCodec
         var resources = r.ReadByte();
         bool planetary = r.ReadBoolean();
         int maxAge = r.ReadByte();
-        if (type > (byte)MapType.Highlands || resources > (byte)ResourceLevel.High) throw new InvalidDataException($"Bad map type {type} or resource level {resources}.");
+        if (!System.Enum.IsDefined((MapType)type) || resources > (byte)ResourceLevel.High) throw new InvalidDataException($"Bad map type {type} or resource level {resources}.");
         int count = r.ReadByte();
         var players = new List<PlayerSetup>(count);
         for (int i = 0; i < count; i++) players.Add(new PlayerSetup(ReadText(r), r.ReadInt32()));

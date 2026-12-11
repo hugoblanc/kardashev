@@ -13,8 +13,20 @@ public enum MapType : byte
     Continent,
     /// <summary>A central lake and many smaller ones: longer walks, water to go around.</summary>
     Lakes,
-    /// <summary>Mountain ridges between neighbouring bases, crossed by narrow passes.</summary>
+    /// <summary>Alpine relief: ridges with cliffs between neighbouring bases, crossed by one pass each, a high massif in the middle.</summary>
     Highlands,
+    /// <summary>Dunes, mesas with one ramp each (high ground and metal on top), oases of palms, and sandstorms that blind.</summary>
+    Desert,
+    /// <summary>Snowy hills and lakes that freeze in winter: the frozen lakes open shorter ways until the thaw.</summary>
+    Tundra,
+    /// <summary>Dense forest on hills, cut into sectors by rivers that are only crossed at their fords.</summary>
+    Jungle,
+    /// <summary>Open grassland with water holes and sparse acacias around a high rocky outcrop holding the richest metal.</summary>
+    Savanna,
+    /// <summary>One island per base, joined to its neighbours and to a central island by sandbars waded at a walk.</summary>
+    Archipelago,
+    /// <summary>Every climate on one continent, the same around each seat: desert, jungle, tundra with freezing lakes, rivers with fords.</summary>
+    Pangaea,
 }
 
 /// <summary>Starting stock of food, materials and credits, relative to the content's default.</summary>

@@ -20,6 +20,8 @@ public enum OrderKind : byte
     Patrol,
     /// <summary>Restore an own damaged building, paying materials.</summary>
     Repair,
+    /// <summary>Walk to a ruin of the galaxy (TargetPos, its centre) and stay there to study or plunder it (Simulation.Ruins.cs).</summary>
+    Ruin,
 }
 
 /// <summary>An order waiting in a unit's queue (shift-click). Type is Move, AttackMove, Interact or Patrol.</summary>

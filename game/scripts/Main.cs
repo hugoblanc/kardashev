@@ -19,7 +19,7 @@ public sealed partial class Main : Node
         "--level easy|normal|hard|basic  niveau de l'IA adverse (easy par défaut, comme le menu)\n" +
         "--teams 2v2|1v1v1v1|...  équipes (le joueur est le premier siège ; défaut 1v1)\n" +
         "--players N              chacun pour soi à N joueurs (2 à 8)\n" +
-        "--map continent|lakes|highlands  type de carte\n" +
+        "--map continent|lakes|highlands|desert|tundra|jungle|savanna|archipelago|pangaea  type de carte\n" +
         "--size small|medium|large|huge   taille de carte (défaut : la plus petite qui convient)\n" +
         "--menu home|setup|settings|guide|multijoueur|heberger|rejoindre|regarder  page du menu affichée au lancement (captures)\n" +
         "--teamcheck DOSSIER      partie à 4 (2 contre 2, --teams pour changer) : vérifie alliés, minicarte, HUD, fin, et capture\n" +
@@ -50,8 +50,10 @@ public sealed partial class Main : Node
         "--anim                   ... chaque pose du modèle à quatre instants de son cycle\n" +
         "--perf S [--perf-from T] mesure le temps par image pendant S secondes, à partir de T secondes de jeu (30)\n" +
         "  --perf-units N          avec --theatre test : deux armées de N unités se battent sur la Terre pendant la mesure\n" +
+        "  --perf-select [alt]     avec --perf-units : la première armée est sélectionnée (alt : toutes ses portées affichées)\n" +
         "--workercheck DOSSIER    cinq ouvriers envoyés sur un arbre : captures de la forêt et du dépôt\n" +
         "--unitcheck DOSSIER      deux armées de toutes les unités au sol se battent (bac à sable) : captures, chaque nouvelle unité agit\n" +
+        "--readcheck DOSSIER      lisibilité du combat (bac à sable) : cercles de portée, fiche d'unité, infobulle, cible, combat chargé ; captures et contrôles\n" +
         "--guidecheck DOSSIER     guide « Comment jouer » et briefing joués depuis le menu : vérifie et capture chaque page\n" +
         "--galaxyshots DOSSIER    captures du plateau de la galaxie (bac à sable, --players, --seed) : arrivée, à demi explorée, révélée\n" +
         "--guideshots DOSSIER     vues de l'orbite sans HUD pour le guide (avec --theatre orbit --autoplay --fast 12 --reveal)\n" +
@@ -97,7 +99,7 @@ public sealed partial class Main : Node
         else if (WantsNetLobby) ShowMenu();
         else if (WantsWatch) StartMatch(WatchOptionsFromArgs());
         else if (_args.TryGetValue("load", out var load)) LoadSave(load == "rapide" || load == "true" ? QuickSave.QuickPath : load);
-        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck") || _args.ContainsKey("teamcheck") || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("guideshots") || _args.ContainsKey("galaxyshots") || _args.ContainsKey("theatre"))
+        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck") || _args.ContainsKey("teamcheck") || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("readcheck") || _args.ContainsKey("guideshots") || _args.ContainsKey("galaxyshots") || _args.ContainsKey("theatre"))
             StartMatch(OptionsFromArgs());
         else ShowMenu();
         if (_args.TryGetValue("guidecheck", out var guideDir)) AddChild(new GuideCheck(this, guideDir == "true" ? "guidecheck" : guideDir));
@@ -117,7 +119,7 @@ public sealed partial class Main : Node
         || System.Environment.GetCommandLineArgs().Contains("--resolution");
 
     /// <summary>Runs launched by a script or an agent, not by a player: they stay silent and off the main screen.</summary>
-    private bool IsAutomated => IsTestRun || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("autoplay")
+    private bool IsAutomated => IsTestRun || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("readcheck") || _args.ContainsKey("autoplay")
         || _args.ContainsKey("fight") || _args.ContainsKey("sim-seconds") || _args.ContainsKey("frames")
         // A watched match launched by an agent (tools/godot.sh sets this): silent, off the main screen, without the player's display settings.
         || _args.ContainsKey("watch") && OS.GetEnvironment("KARDASHEV_NO_REPLAY") == "1";
@@ -294,7 +296,7 @@ public sealed partial class Main : Node
         {
             Speed = speed,
             Autoplay = autoplay,
-            RevealMap = chosen.RevealMap || _args.ContainsKey("reveal") || chosen.Watch != null,
+            RevealMap = chosen.RevealMap || _args.ContainsKey("reveal") || _args.ContainsKey("readcheck") || chosen.Watch != null,
             // A watched match has its own camera, which goes from map to map (WatchDirector).
             Director = autoplay && !teamcheck && chosen.Watch == null,
             HumanBotProfile = profiles[0],
@@ -302,9 +304,9 @@ public sealed partial class Main : Node
             FoeResignsAt = _args.TryGetValue("foe-resigns-at", out var r) ? double.Parse(r, System.Globalization.CultureInfo.InvariantCulture) : endcheck ? 18 * 60 : -1,
             Rich = _args.ContainsKey("rich") || _args.ContainsKey("selftest"),
             // The unit check plays both armies itself: a bot on the other side would call its army home (lot B, Easy bot).
-            PassiveFoe = _args.ContainsKey("selftest") || _args.ContainsKey("unitcheck") || _args.ContainsKey("galaxyshots"),
+            PassiveFoe = _args.ContainsKey("selftest") || _args.ContainsKey("unitcheck") || _args.ContainsKey("readcheck") || _args.ContainsKey("galaxyshots"),
             // The unit check needs a sandbox to raise its armies: the one of --theatre test.
-            Theatre = _args.ContainsKey("unitcheck") ? MatchScene.TestTheatre : _args.ContainsKey("galaxyshots") ? MatchScene.GalaxySandbox : _args.TryGetValue("theatre", out var theatre) ? theatre : chosen.Theatre,
+            Theatre = _args.ContainsKey("unitcheck") || _args.ContainsKey("readcheck") ? MatchScene.TestTheatre : _args.ContainsKey("galaxyshots") ? MatchScene.GalaxySandbox : _args.TryGetValue("theatre", out var theatre) ? theatre : chosen.Theatre,
         };
         try { match.Setup(options); }
         catch (UnshowableMatchException e)
@@ -331,6 +333,7 @@ public sealed partial class Main : Node
         if (teamcheck) match.AddChild(new TeamCheck(match, teamDir == "true" ? "teamcheck" : teamDir!));
         if (_args.TryGetValue("workercheck", out var workerDir)) match.AddChild(new WorkerCheck(match, workerDir == "true" ? "workercheck" : workerDir));
         if (_args.TryGetValue("unitcheck", out var unitDir)) match.AddChild(new UnitCheck(match, unitDir == "true" ? "unitcheck" : unitDir));
+        if (_args.TryGetValue("readcheck", out var readDir)) match.AddChild(new ReadabilityCheck(match, readDir == "true" ? "readcheck" : readDir));
         if (_args.TryGetValue("galaxyshots", out var galaxyDir)) match.AddChild(new GalaxyShots(match, galaxyDir == "true" ? "galaxyshots" : galaxyDir));
         if (_args.TryGetValue("guideshots", out var guideDir)) match.AddChild(new GuideShots(match, guideDir == "true" ? "guideshots" : guideDir));
         if (_args.TryGetValue("watchcheck", out var watchDir)) match.AddChild(new WatchCheck(match, watchDir == "true" ? "watchcheck" : watchDir));

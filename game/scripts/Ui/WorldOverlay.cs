@@ -42,7 +42,7 @@ public sealed partial class WorldOverlay : Control
             int maxHp = _sim.MaxHp(e);
             bool building = e.Kind == EntityKind.Building;
             bool site = building && !e.IsComplete;
-            if (!isSel && e.Hp >= maxHp && !site) continue;
+            if (!isSel && e.Hp >= maxHp && !site && !Engaged(e)) continue;
 
             float top = site ? 0.4f + v.Height * Mathf.Clamp(SimBridge.ToFloat(e.BuildProgress) / _sim.BuildingDef(e).BuildTicks, 0.05f, 1f) : v.Height;
             var anchor = v.Root.Position + new Vector3(0, top + 0.35f, 0);
@@ -231,10 +231,13 @@ public sealed partial class WorldOverlay : Control
         _ => WorldView.EnemyColor,
     };
 
+    private float Ground(Vector3 p) => Render.GroundHeight.At(_world.Map, p.X, p.Z);
+
     private void Segment(Vector3 a, Vector3 b, Color color)
     {
         var cam = _camera.Camera;
-        a.Y = b.Y = 0.05f;
+        a.Y = Ground(a) + 0.05f;
+        b.Y = Ground(b) + 0.05f;
         if (cam.IsPositionBehind(a) || cam.IsPositionBehind(b)) return;
         if (Clip(cam.UnprojectPosition(a), cam.UnprojectPosition(b), Screen(20f)) is not { } seen) return;
         var (pa, pb) = seen;
@@ -273,7 +276,7 @@ public sealed partial class WorldOverlay : Control
     private void Flag(Vector3 at, Color color, int index = 0)
     {
         var cam = _camera.Camera;
-        at.Y = 0;
+        at.Y = Ground(at);
         if (cam.IsPositionBehind(at)) return;
         var p = cam.UnprojectPosition(at);
         // Off screen, nothing to see; far off screen, the pennant would be degenerate (see Clip).
@@ -292,6 +295,10 @@ public sealed partial class WorldOverlay : Control
             DrawString(font, top + new Vector2(-15, 9), index.ToString(), HorizontalAlignment.Right, 10, 13, new Color(1, 1, 1, 0.95f));
         }
     }
+
+    /// <summary>A unit that fired (or healed) in the last seconds shows its bar even unhurt: a fight reads at a glance.</summary>
+    private bool Engaged(Entity e) => e.Kind == EntityKind.Unit && _sim.Tick - e.LastAttackTick < EngagedTicks;
+    private const int EngagedTicks = 3 * Simulation.TicksPerSecond;
 
     private static Color HpColor(float f) =>
         f > 0.6f ? new Color(0.35f, 0.95f, 0.45f) : f > 0.3f ? new Color(1f, 0.8f, 0.25f) : new Color(1f, 0.3f, 0.25f);

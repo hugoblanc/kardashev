@@ -176,6 +176,7 @@ public sealed partial class Hud
         {
             GameContent.SolarTheatre => "un Anneau d'habitat",
             GameContent.OrbitTheatre => "un Habitat orbital",
+            GameContent.GalaxyTheatre => GalaxyHousing(),
             _ => "des logements",
         };
         ShowMessage(OnMap(building.Theatre, $"population maximale, bâtissez {housing}"), 6);
@@ -214,8 +215,8 @@ public sealed partial class Hud
     private Func<string> MapTip(Func<string> tip, bool energy) => () =>
     {
         if (Tabs == null) return tip();
-        if (energy && _sim.Theatres[_input.Theatre].Def.Key == GameContent.SolarTheatre)
-            return $"Le système solaire n'a pas de réseau électrique : la case montre celui de la Terre, {EnergyShown.EnergyProduced} / {EnergyShown.EnergyConsumed} MW.\n\n" + tip();
+        if (energy && NoGrid(_input.Theatre))
+            return $"{Texts.Capitalized(Texts.MapWithArticle(_sim.Theatres[_input.Theatre].Def))} n'a pas de réseau électrique : la case montre celui de la Terre, {EnergyShown.EnergyProduced} / {EnergyShown.EnergyConsumed} MW.\n\n" + tip();
         var eco = ShownEconomy;
         string figures = energy ? $"{eco.EnergyProduced} / {eco.EnergyConsumed} MW" : $"{eco.PopUsed} / {eco.PopCap}";
         string head = $"Carte affichée : {MapName(_input.Theatre)}, {figures}. Chaque carte a sa {(energy ? "production d'énergie" : "population")} ; les stocks sont nationaux.";

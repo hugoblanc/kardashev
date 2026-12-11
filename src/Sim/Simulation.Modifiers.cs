@@ -22,6 +22,7 @@ public sealed partial class Simulation
             for (int t = 0; t < ClimateTier; t++) AddModifiers(p, Content.ClimateTiers[t].Modifiers, 0);
             AddCohesionBonus(p);
             AddCohesionFromBuildings(p);
+            AddRuinModifiers(p);
             ApplyNewHealthUpgrades(p);
         }
         ApplyLightShade();

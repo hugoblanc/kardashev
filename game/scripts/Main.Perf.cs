@@ -83,6 +83,12 @@ public sealed partial class Main
         _match.SwitchTheatre(Sim.Simulation.Ground, centre);
         _match.Camera.SetZoom(40);
         _match.Camera.LookAtPoint(centre);
+        // --perf-select: the first army selected, so that its rings and panel are drawn too ("alt": every type's ranges).
+        if (_args.TryGetValue("perf-select", out var select))
+        {
+            _match.PlayerInput.Select(armies[0]);
+            if (select == "alt") _match.Hud.Rings.ForceShowAll = true;
+        }
         GD.Print($"PERF armées : {armies[0].Count} + {armies[1].Count} unités sur la Terre");
     }
 }
