@@ -58,6 +58,7 @@ public sealed partial class BiomeShots : Node
         cam.Camera.Far = Mathf.Max(cam.Camera.Far, map.Width * 3f);
         await Look(new Vector3(map.Width / 2f, 0, map.Height / 2f + map.Height * 0.12f), cam.MaxDistance, "2-dessus");
         await Look(Highest(map), 16f, "3-relief");
+        await Look(Highest(map), 34f, "3-relief-jeu");
         if (Find(map, (x, y) => map.Has(x, y, TileFeature.Ford)) is { } ford) await Look(ford, 13f, "4-gue");
         if (sim.StormsOn(Simulation.Ground)) await Look(SimBridge.ToWorld(sim.Storms[0]), 30f, "5-tempete");
         foreach (var biome in System.Enum.GetValues<Biome>())

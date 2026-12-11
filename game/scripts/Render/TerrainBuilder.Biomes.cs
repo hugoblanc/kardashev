@@ -73,6 +73,33 @@ public static partial class TerrainBuilder
         return new Color(sum.R / n, sum.G / n, sum.B / n);
     }
 
+    /// <summary>
+    /// Bare rock on steep ground and snow on the heights, after the heights are known: the faces of cliffs, mesas and crests
+    /// read as stone, and every peak above <see cref="SnowLine"/> as white, whatever the climate (but the hot ones).
+    /// </summary>
+    private static void ShadeSlopes(Map map, float[] heights, Color[] colors)
+    {
+        int vw = map.Width + 1, vh = map.Height + 1;
+        for (int vy = 1; vy < vh - 1; vy++)
+            for (int vx = 1; vx < vw - 1; vx++)
+            {
+                int i = vy * vw + vx;
+                float h = heights[i];
+                float steep = Mathf.Max(Mathf.Max(Mathf.Abs(h - heights[i - 1]), Mathf.Abs(h - heights[i + 1])),
+                    Mathf.Max(Mathf.Abs(h - heights[i - vw]), Mathf.Abs(h - heights[i + vw])));
+                int tx = Mathf.Min(vx, map.Width - 1), ty = Mathf.Min(vy, map.Height - 1);
+                var biome = map.BiomeAt(tx, ty);
+                bool hot = biome is Biome.Desert or Biome.Savanna or Biome.Oasis or Biome.Beach;
+                var stone = hot ? new Color(0.66f, 0.44f, 0.30f) : biome == Biome.Tundra ? new Color(0.56f, 0.58f, 0.60f) : new Color(0.50f, 0.49f, 0.45f);
+                var c = colors[i].Lerp(stone * (0.94f + Hash(vx + 3, vy + 5) * 0.12f), Mathf.SmoothStep(0.35f, 0.95f, steep) * 0.85f);
+                if (!hot) c = c.Lerp(new Color(0.93f, 0.95f, 0.98f), Mathf.SmoothStep(SnowLine, SnowLine + 0.8f, h) * Mathf.Clamp(1.2f - steep, 0.35f, 1f));
+                colors[i] = c;
+            }
+    }
+
+    /// <summary>Height above which peaks are white (metres): the crests of the mountains, not the plateaus.</summary>
+    private const float SnowLine = 6.2f;
+
     /// <summary>Ground lift of a vertex: the mean elevation of the land tiles around it (water lies at 0).</summary>
     private static float VertexLift(Map map, int vx, int vy)
     {
@@ -126,10 +153,10 @@ public static partial class TerrainBuilder
     /// <summary>The props of each climate (art/models/decor_biomes.py) and how many per tile, on average.</summary>
     private static readonly Dictionary<Biome, (string[] Props, float PerTile)> PropsOf = new()
     {
-        [Biome.Desert] = (["prop_cactus_tall", "prop_cactus_round", "prop_dry_bush", "prop_sand_rock"], 0.07f),
+        [Biome.Desert] = (["prop_cactus_tall", "prop_cactus_round", "prop_dry_bush", "prop_dry_bush", "prop_sand_rock"], 0.12f),
         [Biome.Oasis] = (["prop_fern", "prop_jungle_bush"], 0.25f),
         [Biome.Tundra] = (["prop_snow_rock", "prop_snow_bush"], 0.08f),
-        [Biome.Jungle] = (["prop_fern", "prop_jungle_bush", "prop_fern"], 0.4f),
+        [Biome.Jungle] = (["prop_fern", "prop_jungle_bush", "prop_jungle_bush"], 0.3f),
         [Biome.Savanna] = (["prop_tall_grass", "prop_tall_grass", "prop_dry_bush", "prop_termite_mound"], 0.12f),
         [Biome.Alpine] = (["prop_alpine_rock", "prop_alpine_rock", "prop_snow_bush"], 0.06f),
         [Biome.Beach] = (["prop_driftwood", "prop_shell_rock"], 0.05f),
@@ -182,18 +209,24 @@ public static partial class TerrainBuilder
             {
                 if (map.GetTerrain(x, y) == Terrain.Water || map.FeatureAt(x, y) != TileFeature.None) continue;
                 var biome = map.BiomeAt(x, y);
-                if (!PropsOf.TryGetValue(biome, out var props) || rng.Randf() >= props.PerTile * (map.GetTerrain(x, y) == Terrain.Rock ? 0.4f : 1f)) continue;
-                var key = props.Props[rng.RandiRange(0, props.Props.Length - 1)];
-                if (!meshes.ContainsKey(key)) continue;
-                float px = x + rng.RandfRange(0.2f, 0.8f), pz = y + rng.RandfRange(0.2f, 0.8f);
-                int tx = (int)px, tz = (int)pz;
-                var at = f.PointAt(tx, tz, px - tx, pz - tz) - new Vector3(0, 0.01f, 0);
-                // The jungle's undergrowth grows thick and tall, the only biome where props cover the ground.
-                float scale = biome == Biome.Jungle ? rng.RandfRange(1.0f, 1.6f) : rng.RandfRange(0.8f, 1.25f);
-                var basis = new Basis(Vector3.Up, rng.RandfRange(0, Mathf.Tau)).Scaled(Vector3.One * scale);
-                var chunk = (x / ChunkTiles, y / ChunkTiles, key);
-                if (!chunks.TryGetValue(chunk, out var list)) chunks[chunk] = list = new();
-                list.Add(new Transform3D(basis, at));
+                if (!PropsOf.TryGetValue(biome, out var props)) continue;
+                // Props gather in thickets where the patch noise is high (jungle undergrowth, desert scrub), sparse elsewhere.
+                float thicket = Mathf.SmoothStep(0.05f, 0.4f, f.Meadows.GetNoise2D(x * 1.3f, y * 1.3f));
+                float perTile = props.PerTile * (1f + thicket * (biome is Biome.Jungle ? 5f : 3f)) * (map.GetTerrain(x, y) == Terrain.Rock ? 0.4f : 1f);
+                for (int n = (int)perTile + (rng.Randf() < perTile - (int)perTile ? 1 : 0); n > 0; n--)
+                {
+                    var key = props.Props[rng.RandiRange(0, props.Props.Length - 1)];
+                    if (!meshes.ContainsKey(key)) continue;
+                    float px = x + rng.RandfRange(0.1f, 0.9f), pz = y + rng.RandfRange(0.1f, 0.9f);
+                    int tx = (int)px, tz = (int)pz;
+                    var at = f.PointAt(tx, tz, px - tx, pz - tz) - new Vector3(0, 0.01f, 0);
+                    // A thicket's plants grow taller; they stay under a soldier's height (props hide on occupied tiles only).
+                    float scale = rng.RandfRange(0.8f, 1.2f) * (1f + thicket * (biome is Biome.Jungle ? 0.9f : 0.4f));
+                    var basis = new Basis(Vector3.Up, rng.RandfRange(0, Mathf.Tau)).Scaled(Vector3.One * scale);
+                    var chunk = (x / ChunkTiles, y / ChunkTiles, key);
+                    if (!chunks.TryGetValue(chunk, out var list)) chunks[chunk] = list = new();
+                    list.Add(new Transform3D(basis, at));
+                }
             }
 
         var root = new Node3D { Name = "Props" };

@@ -387,7 +387,7 @@ internal static partial class MapGenerator
             {
                 var m = At(_mids[k], Ring(85));
                 mids[k] = Tile(m);
-                Island(m, System.Math.Max(6, _size / 14));
+                Island(m, System.Math.Max(8, _size / 11));
             }
             for (int y = 1; y < _size - 1; y++)
                 for (int x = 1; x < _size - 1; x++)
@@ -401,6 +401,24 @@ internal static partial class MapGenerator
                 Bar(_starts[k], mids[k]);
                 Bar(_starts[(k + 1) % _n], mids[k]);
                 Bar(mids[k], Tile(At(_mids[k], Fix.FromInt(4))));
+            }
+            // Random fields mostly fall in the sea: every island between two bases carries wood and metal, the middle one metal
+            // facing each seat, so a long match still has something to fight over once the home islands are bare.
+            for (int k = 0; k < _n; k++)
+            {
+                for (int j = -1; j <= 1; j++)
+                    for (int r = 4; r <= 6; r += 2)
+                    {
+                        var (fx, fy) = Tile(At(_mids[k] + j * 4_000, Ring(85) - Fix.FromInt(r)));
+                        Placements.Add(("forest", fx, fy));
+                    }
+                for (int j = -1; j <= 1; j++)
+                {
+                    var (ox, oy) = Tile(At(_mids[k] + j * 4_000, Ring(85) - Fix.FromInt(1)));
+                    Placements.Add(("ore", ox, oy));
+                    var (cx, cy) = Tile(At(_slots[k] + j * 14_000, Fix.FromInt(5)));
+                    Placements.Add(("ore", cx, cy));
+                }
             }
             return new FieldStyle(12, 60, 8, 16, 3);
         }

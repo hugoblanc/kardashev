@@ -9,8 +9,11 @@ namespace Kardashev.Client.Render;
 /// </summary>
 public static class GroundHeight
 {
-    /// <summary>Metres per elevation unit: a climbable slope (6 a tile) rises 30 cm a tile, the highest crests about 5 m.</summary>
-    public const float MetresPerUnit = 0.05f;
+    /// <summary>
+    /// Metres per elevation unit: a climbable slope (6 a tile) rises 60 cm a tile, a mesa stands 4 m over the sand and the
+    /// highest crests near 10 m, so that the relief reads from the camera's height.
+    /// </summary>
+    public const float MetresPerUnit = 0.1f;
     /// <summary>Bed of a ford, under the water surface (<see cref="TerrainBuilder.WaterLevel"/>): waders stand in it.</summary>
     public const float FordBed = -0.25f;
     /// <summary>Top of the ice on a frozen lake.</summary>

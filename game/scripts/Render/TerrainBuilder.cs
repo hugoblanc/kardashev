@@ -130,6 +130,7 @@ public static partial class TerrainBuilder
                 field.Heights[vy * vw + vx] = h;
                 colors[vy * vw + vx] = c;
             }
+        if (map.HasRelief) ShadeSlopes(map, field.Heights, colors);
 
         // Inner vertices move a little sideways, so lake and rock outlines do not follow the tile grid.
         var points = field.Points = new Vector3[field.Heights.Length];
@@ -252,8 +253,9 @@ public static partial class TerrainBuilder
                     float sy = (edge ? rng.RandfRange(1.3f, 2.1f) : rng.RandfRange(0.55f, 1.4f)) * big;
                     // Now and then a low slab instead of a round boulder: piles of identical stones read as eggs.
                     if (!edge && rng.Randf() < 0.3f) { sxz *= 1.3f; sy *= 0.45f; }
-                    // Mountain crests stand as tall crags rather than piles of stones.
-                    if (!edge && map.Elevation(x, y) >= 60) { sxz *= 1.25f; sy *= 1.9f; }
+                    // On a mountain the ground itself is the rock face: a few crags only, not a pile of stones.
+                    if (!edge && map.Elevation(x, y) >= 40 && (k > 0 || rng.Randf() < 0.8f)) continue;
+                    if (!edge && map.Elevation(x, y) >= 40) { sxz *= 1.2f; sy *= 1.6f; }
                     var tilt = new Vector3(rng.RandfRange(-1, 1), 0, rng.RandfRange(-1, 1)).Normalized();
                     var basis = new Basis(Vector3.Up, rng.RandfRange(0, Mathf.Tau))
                         .Rotated(tilt, rng.RandfRange(-0.15f, 0.15f))

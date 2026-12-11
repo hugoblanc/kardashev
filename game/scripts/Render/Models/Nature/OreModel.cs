@@ -18,6 +18,8 @@ public sealed class OreModel : GlbModel
 
     private const int Layouts = 3;
     private readonly Node3D? _rocks, _crystals;
+    /// <summary>The rock of a climate's deposit is drawn larger, so the sandstone, granite or basalt shows around the crystals.</summary>
+    private readonly float _rockSize;
 
     private OreModel(string key, int owner, int seed) : base(key, owner, seed)
     {
@@ -30,6 +32,7 @@ public sealed class OreModel : GlbModel
                 Scene.FindChild($"crystals_{i}", true, false)?.Free();
             }
         _rocks = Part($"rocks_{layout}");
+        _rockSize = key == "ore" ? 1f : 1.45f;
         _crystals = Part($"crystals_{layout}");
         Scene.Rotation = new Vector3(0, (h >> 8) % 360 * Mathf.Pi / 180f, 0);
     }
@@ -43,6 +46,6 @@ public sealed class OreModel : GlbModel
             _crystals.Visible = c > 0.05f;
             _crystals.Scale = new Vector3(0.5f + 0.5f * c, c, 0.5f + 0.5f * c);
         }
-        if (_rocks != null) _rocks.Scale = new Vector3(0.75f + 0.25f * p, 0.45f + 0.55f * p, 0.75f + 0.25f * p);
+        if (_rocks != null) _rocks.Scale = new Vector3(0.75f + 0.25f * p, 0.45f + 0.55f * p, 0.75f + 0.25f * p) * _rockSize;
     }
 }
