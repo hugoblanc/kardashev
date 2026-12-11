@@ -241,7 +241,8 @@ public sealed partial class MultiplayerPanel
     };
 
     private static string MapName(string key) =>
-        Types.FirstOrDefault(t => t.Type.ToString().Equals(key, StringComparison.OrdinalIgnoreCase)).Name?.ToLowerInvariant() ?? key;
+        key == MapPicker.RandomKey ? MapTypeNames.RandomName.ToLowerInvariant()
+        : MapTypeNames.All.FirstOrDefault(t => t.Type.ToString().Equals(key, StringComparison.OrdinalIgnoreCase)).Name?.ToLowerInvariant() ?? key;
 
     /// <summary>The commit part of a build ("1.0.0+3f2a9c1d..."), short enough for a list line.</summary>
     private static string ShortBuild(string build)
