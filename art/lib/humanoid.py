@@ -373,6 +373,10 @@ class Humanoid(Kit):
         if cut_neck:
             self._slice(Vector((0, 0, neck_cut)), Vector((0, 0, 1)), ("chest", "neck"))
         self._drop_slivers()
+        # Au-dessus du col, seul le cou est de la peau : le haut du buste qui déborde du col vers l'avant (sternum,
+        # clavicules gonflées par la carrure) reste de la tenue, sinon il fait un « V » de torse nu sous le col.
+        head = self.armature.data.bones["neck_01"].head_local
+        throat = self._neck_profile(neck_cut)
         zones = [self.zone(v) for v in body.data.vertices]
         for poly in body.data.polygons:
             count = {}
@@ -380,7 +384,9 @@ class Humanoid(Kit):
                 count[zones[vi]] = count.get(zones[vi], 0) + 1
             zone = max(count, key=count.get)
             if zone in ("chest", "neck"):
-                zone = "neck" if poly.center.z > neck_cut else "chest"
+                off = Vector((poly.center.x - head.x, poly.center.y - head.y))
+                bound = throat[round(math.atan2(off.y, off.x) / math.tau * len(throat)) % len(throat)]
+                zone = "neck" if poly.center.z > neck_cut and off.length < bound * 1.1 else "chest"
             mat = paint(zone, Vector(poly.center))
             if mat not in index:
                 index[mat] = len(body.data.materials)
@@ -388,6 +394,20 @@ class Humanoid(Kit):
             poly.material_index = index[mat]
         for side, (lo, hi) in self.hands.items():
             self._mitten(side, lo, hi, paint("hand", (lo + hi) / 2))
+
+    def _neck_profile(self, z, rays=24):
+        """Distance du centre du cou à la peau, rayon par rayon, à la hauteur z (mètres du mannequin) et un peu
+        au-dessus : la largeur du cou dans chaque direction, plus étroite devant que sur les côtés."""
+        head = self.armature.data.bones["neck_01"].head_local
+        top = z + 0.04
+        mw = self.body.matrix_world
+        out = []
+        for i in range(rays):
+            a = math.tau * i / rays
+            d = Vector((math.cos(a), math.sin(a), 0))
+            hit = self.surface(mw @ Vector((head.x, head.y, top)), mw.to_3x3() @ d)
+            out.append(((mw.inverted() @ hit) - Vector((head.x, head.y, top))).length if hit else 1.0)
+        return out
 
     def _slice(self, co, normal, zones=None):
         """Coupe la peau (ou les zones données) par un plan (mètres du mannequin). Les poids des sommets créés sont
@@ -514,7 +534,7 @@ class Humanoid(Kit):
 
         eye_z = lo.z + h * 0.5
         for side in (1, -1):
-            y = c.y + side * w * 0.2
+            y = c.y + side * w * 0.17
             p = front(y, eye_z)
             self.box(f"eye_white_{side}", (w * 0.08, w * 0.16, w * 0.14), p, "paint_white", bevel=0.0, bone="Head")
             self.box(f"eye_{side}", (w * 0.08, w * 0.1, w * 0.13), p + fwd * w * 0.022 - Vector((0, side * w * 0.02, 0)),
@@ -609,6 +629,10 @@ class Humanoid(Kit):
         problems = []
         for kind, tool, clip, reach, socket, required in self._checks:
             s = self.socket(socket)
+            wrong = self._held_backward(kind, tool, reach, s) if required else None
+            if wrong:
+                problems.append(wrong)
+                continue
             if kind == "strike":
                 head = s.p(reach)
                 frames = self.follow(s.bone, clip, [head, head + s.b * 0.1])
@@ -628,6 +652,28 @@ class Humanoid(Kit):
                     problems.append(f"{tool} ne vise pas devant dans {clip} (cosinus {worst:+.2f})")
         if problems:
             raise SystemExit(f"[art] {self.key}: " + " ; ".join(problems))
+
+    def _held_backward(self, kind, tool, reach, s):
+        """L'objet lui-même, au repos : le fer d'un outil (ses sommets au-delà de 60 % de reach le long du manche) est
+        du côté du dos de la main ; le canon d'une arme (la pièce "<arme>_barrel") part vers le dos de la main.
+        Sans cela, le contrôle du geste validerait un outil monté à l'envers."""
+        def local(v):
+            d = v - s.o
+            return d.dot(s.a), d.dot(s.b)
+
+        if kind == "strike":
+            pieces = [o for o, _, group in self.parts if group and (group == tool or group.startswith(tool + "__"))]
+            head = [local(v.co) for o in pieces for v in o.data.vertices]
+            head = [b for a, b in head if a > reach * 0.6]
+            if not head:
+                return f"{tool} : aucune pièce du groupe au-delà de {reach * 0.6:.2f} le long du manche"
+            side = sum(head) / len(head)
+            return f"{tool} monté à l'envers : le fer est du côté de la paume ({side:+.3f})" if side < 0 else None
+        barrel = [o for o, _, _ in self.parts if o.name == tool + "_barrel"]
+        if not barrel:
+            return f"{tool} : pas de pièce {tool}_barrel (le canon, nommé ainsi pour ce contrôle)"
+        along = [local(v.co)[1] for v in barrel[0].data.vertices]
+        return f"{tool} monté à l'envers : le canon part vers la paume" if sum(along) / len(along) < 0 else None
 
     def _pose_at(self, clip, frame):
         arm = self.armature

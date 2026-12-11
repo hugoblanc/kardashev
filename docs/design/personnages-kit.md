@@ -13,7 +13,8 @@ Le style général et les budgets : `docs/design/direction-artistique.md`.
 - `art/lib/anim.py` compose les clips qui n'existent pas en CC0 (visée, tir, rechargement, pioche, charge, soin, pancarte, geste du génie) par cinématique inverse sur les clips de Quaternius ; le résultat est cuit en clés à la génération.
 - `art/build.sh <rôle>_<nation>` écrit `game/assets/models/<rôle>_<nation>.glb`.
 - Côté jeu, rien à écrire : `RigCatalog` (`game/scripts/Render/Models/Characters/`) trouve seul tout fichier `<rôle>_<nation>.glb` dont le rôle est connu, `RigModel` joue le bon clip selon l'état de l'unité (déplacement, travail, combat, soin, mort), et une nation sans personnage garde le modèle commun du rôle.
-  Le rôle doit être dans `RigCatalog.Roles` : ouvrier, fantassin, tireur d'élite, infirmier, génie, piquet de grève et éclaireur y sont déjà.
+  Le rôle doit être dans `RigCatalog.Roles` (ouvrier, fantassin, tireur d'élite, infirmier, génie, piquet de grève y sont déjà) et la nation dans le contenu du jeu (`usa`, `china`...) : un autre nom avec un tiret bas reste un modèle rigide.
+  L'éclaireur est une voiture : il n'a pas de personnage pour l'instant.
 
 ## 2. Fichiers
 
@@ -119,6 +120,9 @@ Deux contrôles de génération s'y appliquent, pour tout outil et toute arme :
 - `k.strikes("tool_axe", "chop", reach=0.28)` : au moment le plus rapide du geste, le fer avance du côté du tranchant (sinon : frappe du dos, la génération échoue) ;
 - `k.aims("rifle", ["aim", "fire"], reach=0.36)` : à chaque image de ces clips, le canon pointe devant le personnage à 25° près.
 
+Les deux contrôles lisent aussi l'objet lui-même au repos : le fer (les pièces du groupe `tool_axe...` au-delà de 60 % de `reach` le long du manche) doit être du côté `b`, et le canon, une pièce nommée obligatoirement `<arme>_barrel` (`rifle_barrel`), doit partir vers `b`.
+Un outil ou une arme monté à l'envers fait échouer la génération, quel que soit le geste.
+
 ## 5. Clips
 
 Un clip du jeu porte un nom standard ; `RigModel` le choisit selon l'état de l'unité, et retombe sur le suivant quand le personnage ne l'a pas.
@@ -133,10 +137,9 @@ Un clip du jeu porte un nom standard ; `RigModel` le choisit selon l'état de l'
 | `build` | chantier | `idle` |
 | `aim` | en combat, entre deux tirs | `idle` |
 | `fire` | un tir (recalé sur chaque coup, 1,4 s) | `aim` |
-| `reload` | juste après la fenêtre de tir, à l'arrêt | `idle` |
+| `reload` | juste après la fenêtre de tir, quand l'unité n'attaque plus (pas entre deux cibles) | `idle` |
 | `heal` | soin (l'unité « attaque » un allié) | `idle` |
-| `talk`, `point` | geste demandé par l'interface (`ModelState.Gesture`) | `idle` |
-| `drive` | conducteur | `idle` |
+| `talk`, `point` | geste demandé par `ModelState.Gesture` (aujourd'hui la galerie et les portraits seulement) | `idle` |
 | `death_once` | mort, jouée une fois, la dépouille reste | bascule du modèle commun |
 
 Un nom qui finit par `_once` ne boucle pas.
@@ -156,7 +159,7 @@ tools/lock.sh godot tools/godot.sh --path game --gallery closeup:<rôle>_<nation
 tools/lock.sh godot tools/godot.sh --path game --gallery <rôle>_<nation> --anim --screenshot /tmp/poses.png          # chaque clip du rôle à quatre instants
 tools/lock.sh godot tools/godot.sh --path game --gallery nations:<rôle> --screenshot /tmp/nations.png                 # modèle commun et toutes les nations à la distance de jeu, en silhouette, en gros plan
 tools/lock.sh godot tools/godot.sh --path game --gallery reel:<rôle> --fixed-fps 30 --write-movie /tmp/reel.avi      # vidéo de tous les clips, toutes nations (puis ffmpeg vers mp4)
-tools/lock.sh godot tools/godot.sh --path game --theatre test --rigshots /tmp/partie                                  # en partie : ouvriers et fantassins des deux nations, à la distance de jeu et de près
+tools/lock.sh godot tools/godot.sh --path game --theatre test --rigshots /tmp/partie                                  # en partie : ouvriers et fantassins seulement (les autres rôles : galeries ci-dessus)
 tools/verify.sh quick age1                                                                     # build, tests, selftest (dont les contrôles des personnages)
 ```
 
@@ -164,7 +167,7 @@ tools/verify.sh quick age1                                                      
 
 Chaque point se vérifie sur une capture regardée, pas sur la sortie d'une commande.
 
-- [ ] `art/build.sh` passe sans `ÉCHEC` : peau (poids, os, faces retournées), frappe du tranchant, visée devant, foulée, budget (3 200 triangles et 12 matériaux au plus, pièces montrées selon l'état comprises).
+- [ ] `art/build.sh` passe sans `ÉCHEC` : peau (poids, os, faces retournées), frappe du tranchant, visée devant, foulée, budget (3 200 triangles au plus, pièces montrées selon l'état comprises ; 12 matériaux au plus sur la peau et les pièces toujours visibles).
 - [ ] Gros plans : cou et nuque nets (pas de dents de scie à l'encolure ni aux manches), mains en moufles entières, visage lisible (yeux, sourcils, nez, bouche), rien ne traverse la peau (cheveux sous le casque, sac dans le dos), l'objet tenu dans le poing et dans le bon sens.
 - [ ] Planche des poses : chaque clip lisible, l'objet du rôle visible là où il doit l'être, rien sous le sol.
 - [ ] `--gallery nations:<rôle>` : à la distance de jeu, la couleur d'équipe se voit au moins autant que sur le modèle commun du rôle (première colonne) ; la nation se distingue de l'autre nation du même rôle ; la silhouette dit le rôle.
@@ -182,3 +185,10 @@ Un agent par personnage (rôle × nation), en deux vagues, pour qu'aucun fichier
 
 Les fichiers créés par deux agents différents ne se recouvrent jamais, et chaque `.glb` appartient à un seul script : la fusion est une simple réunion de fichiers.
 Un rôle neuf (absent de `RigCatalog.Roles`) ou un geste neuf dans `art/lib/anim.py` passe par l'intégrateur avant la vague.
+
+Les `.glb` sont générés : un changement de bibliothèque change le résultat de scripts qu'on n'a pas touchés.
+D'où trois règles :
+
+- qui modifie `art/lib/gear/<rôle>.py` régénère et commite tous les `<rôle>_*.glb` qui existent déjà (`art/build.sh <rôle>_usa <rôle>_china ...`) ; en vague 1, c'est le cas de l'ouvrier et du fantassin, faits pour les deux nations ;
+- `art/lib/anim.py`, `art/lib/humanoid.py` et `art/lib/nations.py` ne changent qu'entre deux vagues, par l'intégrateur, suivis de `art/build.sh` sans argument et de la fusion des `.glb` régénérés ;
+- deux agents ne régénèrent jamais le même `.glb` en même temps (un binaire ne se fusionne pas).

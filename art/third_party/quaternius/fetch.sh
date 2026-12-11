@@ -24,8 +24,13 @@ fetch() {
     file=$(curl -fsS -c "$cj" -b "$cj" -X POST --data-urlencode "csrf_token=$tok" "$page/file/$id?source=game_download" | sed 's/.*"url":"//;s/".*//;s#\\/#/#g')
     curl -fsS -L "$file" -o "$dest/$name.zip"
     got=$(shasum -a 256 "$dest/$name.zip" | cut -d' ' -f1)
-    [ "$got" = "$sum" ] && echo "$name.zip : empreinte vérifiée" || echo "$name.zip : EMPREINTE DIFFÉRENTE ($got), le pack a peut-être été mis à jour"
     rm -f "$cj" "$dest/.page.html" "$dest/.dl.html"
+    if [ "$got" != "$sum" ]; then
+        rm -f "$dest/$name.zip"
+        echo "$name.zip : EMPREINTE DIFFÉRENTE ($got), archive supprimée : vérifier la licence du pack mis à jour avant de changer l'empreinte" >&2
+        exit 1
+    fi
+    echo "$name.zip : empreinte vérifiée"
 }
 
 fetch ual1 https://quaternius.itch.io/universal-animation-library cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724

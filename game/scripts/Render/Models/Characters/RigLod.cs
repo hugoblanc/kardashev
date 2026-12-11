@@ -7,7 +7,7 @@ namespace Kardashev.Client.Render.Models;
 /// When a skinned character advances its animation: never off screen (its clock only accumulates), every frame up to
 /// the game's camera distance, every second frame beyond, every third when zoomed far out; the characters take turns by
 /// their seed so the load stays even. The camera's frustum is read once per frame and per viewport (the gallery has one
-/// per cell). Measured in _sessions/.../essai-squelette-ouvrier/base-commune/rapport-base-personnages.md.
+/// per cell). Measure: --theatre test --perf 6 --perf-units 500 --perf-mix infantry, with and without --perf-lod off.
 /// </summary>
 public static class RigLod
 {

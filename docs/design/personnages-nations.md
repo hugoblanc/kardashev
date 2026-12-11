@@ -31,8 +31,8 @@ Les clips, eux, sont communs à toutes les nations d'un rôle (`art/lib/gear/<r�
 | Fantassin (`infantry`) | Casque rond de soldat, fusil tenu en travers de la poitrine, épaulé pour viser | Couvre-casque, gilet de combat, brassard | idle, walk, run, aim, fire, reload, death_once |
 | Tireur d'élite (`sniper`) | Fusil très long à grosse lunette (plus long que le fantassin), visée à genou | Brassard et couvre-chef seulement : il se fond dans le décor | idle, walk, run, aim, fire, reload, death_once |
 | Infirmier (`medic`) | Sac de soins dans le dos avec une croix bien visible de dessus, pas d'arme, se penche sur le blessé | Croix du sac, brassard | idle, walk, run, heal, death_once |
-| Éclaireur (`recon`) | Unité motorisée : la voiture d'éclaireur ; un personnage de ce rôle est son conducteur (casque léger, jumelles) | Celle de la voiture | drive, death_once |
-| Génie (`genius`) | Tenue civile de conférence, tablette à la main, gestes de parole et de direction ; pas sur la carte (galerie, portraits) | Badge ou écharpe | idle, talk, point, walk, run |
+| Éclaireur (`recon`) | Unité motorisée (la voiture d'éclaireur) : pas encore de personnage ; un conducteur à bord se décidera avec le modèle de la voiture | Celle de la voiture | aucun pour l'instant |
+| Génie (`genius`) | Tenue civile de conférence, tablette à la main, gestes de parole et de direction ; pas sur la carte (galerie, portraits) | Badge ou écharpe | idle, talk, point, walk, run, death_once |
 | Piquet de grève (`striker`) | Ouvrier de la nation (on reconnaît le métier) qui brandit une pancarte en cadence, près du brasero du bâtiment en grève | Bandeau de la pancarte, brassard | idle (pancarte), walk, run, death_once |
 
 ## 4. États-Unis (`usa`)

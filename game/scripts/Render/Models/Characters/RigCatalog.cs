@@ -15,11 +15,11 @@ public static class RigCatalog
     public const string Folder = "res://assets/models";
 
     /// <summary>
-    /// What a role looks like in the gallery (its states, in the order of the sheet) and its height for health bars.
+    /// What a role looks like in the gallery (its states, in the order of the sheet) and its height in the gallery.
     /// Role keys are the content's unit keys, plus "striker" (the striking worker of ModelDressing's picket) and
-    /// "genius" (portrait and gallery). Recon is the scout car: a character there is its driver, drawn as a machine.
+    /// "genius" (gallery and portraits). The scout (recon) is a car: its driver is not a role here yet.
     /// </summary>
-    public sealed record Role(string Key, string Name, float Height, ModelPose[] Poses, bool Machine = false);
+    public sealed record Role(string Key, string Name, float Height, ModelPose[] Poses);
 
     private static readonly ModelState Still = ModelState.Default;
     private static ModelState Moving(float speed, Cargo cargo = Cargo.None) => Still with { Speed = speed, Cargo = cargo };
@@ -49,7 +49,6 @@ public static class RigCatalog
         new("medic", "Infirmier", 1.0f, [new("Repos", Still, 2.5f), new("Course", Moving(2.2f), 0.65f), new("Soin", Firing(0.1f), 1f)]),
         new("genius", "Génie", 1.0f, [new("Repos", Still, 2.5f), new("Course", Moving(2.2f), 0.65f), new("Parle", Gesture("talk"), 2.9f), new("Montre", Gesture("point"), 2f)]),
         new("striker", "Piquet de grève", 1.0f, [new("Grève", Still, 2f)]),
-        new("recon", "Éclaireur", 0.8f, [new("Arrêt", Still, 1.7f), new("Route", Moving(3.6f), 1.7f)], Machine: true),
     ];
 
     private static List<ModelSpec>? _specs;
@@ -57,14 +56,20 @@ public static class RigCatalog
     /// <summary>One spec per character file found, sorted by key.</summary>
     public static IReadOnlyList<ModelSpec> Specs => _specs ??= Discover();
 
-    /// <summary>The role of a key "&lt;role&gt;_&lt;nation&gt;", or null when it is not a character.</summary>
+    /// <summary>
+    /// The role of a key "&lt;role&gt;_&lt;nation&gt;" whose nation is one of the game's, or null when it is not a character
+    /// (a rigid model named "infantry_heavy" stays a rigid model).
+    /// </summary>
     public static Role? RoleOf(string key)
     {
         int cut = key.IndexOf('_');
-        if (cut <= 0 || cut == key.Length - 1) return null;
+        if (cut <= 0 || !Nations.Contains(key[(cut + 1)..])) return null;
         string role = key[..cut];
         return Roles.FirstOrDefault(r => r.Key == role);
     }
+
+    private static readonly Kardashev.Sim.Content.Registry<Kardashev.Sim.Content.NationDef> Nations =
+        Kardashev.Sim.Content.GameContent.CreateDefault().Nations;
 
     private static List<ModelSpec> Discover()
     {
@@ -76,6 +81,6 @@ public static class RigCatalog
     public static ModelSpec SpecFor(string key)
     {
         var role = RoleOf(key) ?? throw new System.ArgumentException($"{key} n'est pas un personnage <rôle>_<nation>");
-        return new ModelSpec(key, ModelKind.Unit, role.Height, 1, (owner, seed) => new RigModel(key, owner, seed), role.Poses) { Machine = role.Machine };
+        return new ModelSpec(key, ModelKind.Unit, role.Height, 1, (owner, seed) => new RigModel(key, owner, seed), role.Poses);
     }
 }

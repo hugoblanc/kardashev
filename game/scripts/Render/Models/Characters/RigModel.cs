@@ -21,7 +21,7 @@ public sealed class RigModel : GlbModel
     public const float RunStride = 0.840f * EntityVisual.UnitScale, WalkStride = 0.315f * EntityVisual.UnitScale;
     /// <summary>Below this ground speed (m/s) a character walks: pushed in a crowd, sliding into its slot of a formation.</summary>
     public const float WalkBelow = 1.25f;
-    /// <summary>Seconds after a shot (or a heal) during which the character keeps firing rather than just aiming.</summary>
+    /// <summary>Seconds after a shot (or a heal) during which the character keeps firing rather than just aiming (at most the fire clip).</summary>
     public const float FireWindow = 1.4f;
 
     private static readonly Dictionary<string, (string Part, string[] Clips)[]> ToolsOf = new();
@@ -31,17 +31,19 @@ public sealed class RigModel : GlbModel
     private string _clip = "", _shown = "";
     private Cargo _shownCargo = (Cargo)255;
     private bool _dead, _posed;
-    private float _turn, _pending, _reloadLength;
+    private float _turn, _pending, _reloadLength, _fireWindow = FireWindow;
 
     public RigModel(string key, int owner, int seed) : base(key, owner, seed)
     {
         if (Player != null)
             foreach (var name in Player.GetAnimationList()) _clips.Add(name.ToString());
         if (!ToolsOf.TryGetValue(key, out _tools!))
-            ToolsOf[key] = _tools = Descendants(Scene).Select(n => n.Name.ToString()).Where(n => n.StartsWith("tool_"))
+            ToolsOf[key] = _tools = Scene.FindChildren("tool_*", "", true, false).Select(n => n.Name.ToString())
                 .Select(n => (n, n.Split("__").Skip(1).ToArray())).ToArray();
-        _idle = Has("idle") ? "idle" : _clips.FirstOrDefault() ?? "";
+        if (Player != null && !Has("idle")) GD.PushError($"{key} : pas de clip idle (docs/design/personnages-kit.md)");
+        _idle = "idle";
         if (Has("reload")) _reloadLength = (float)Player!.GetAnimation("reload").Length;
+        if (Has("fire")) _fireWindow = Mathf.Min(FireWindow, (float)Player!.GetAnimation("fire").Length);
         ShowFor(_idle, Cargo.None);
         // A portrait renders the model once, without Animate: it stands in its rest pose, not in a T.
         Root.TreeEntered += () => { if (!_posed && Player != null) Play(_idle, 0f); };
@@ -63,10 +65,11 @@ public sealed class RigModel : GlbModel
         ShowFor(clip, s.Cargo);
         TurnTowardTarget(s);
         float dt = s.Dt;
-        if (clip == _clip && at < 0f && !RigLod.Due(Root, Seed, ref _pending, ref dt)) return;
+        if (clip != _clip) _pending = 0f;
+        else if (!RigLod.Due(Root, Seed, ref _pending, ref dt)) return;
         // A clip posed by the state (a shot's recoil, a reload) runs on its own clock and is set back only when it
         // drifts (a new shot): the blend from the previous clip keeps advancing instead of freezing at its start.
-        bool resync = at >= 0f && (clip != _clip || Player == null || Mathf.Abs((float)Player.CurrentAnimationPosition - at) > 0.12f);
+        bool resync = at >= 0f && (clip != _clip || Player == null || Mathf.Abs((float)Player.CurrentAnimationPosition - at) > 0.12f + dt);
         _clip = clip;
         Play(clip, resync ? 0f : dt, SpeedOf(clip, s));
         if (resync && Player != null) Player.Seek(Mathf.Min(at, (float)Player.CurrentAnimationLength - 0.001f), true);
@@ -106,14 +109,15 @@ public sealed class RigModel : GlbModel
             case UnitAction.Build:
                 return (First("build"), -1f);
             case UnitAction.Attack when Has("fire"):
-                return s.SinceShot < FireWindow ? ("fire", s.SinceShot) : (First("aim"), -1f);
+                return s.SinceShot < _fireWindow ? ("fire", s.SinceShot) : (First("aim"), -1f);
             case UnitAction.Attack when Has("heal"):
                 return (s.SinceShot < FireWindow ? "heal" : _idle, -1f);
             case UnitAction.Attack:
-                return (First("attack", "build"), -1f);
+                return (First("build"), -1f);
         }
-        if (_reloadLength > 0f && s.SinceShot >= FireWindow && s.SinceShot < FireWindow + _reloadLength)
-            return ("reload", s.SinceShot - FireWindow);
+        // The reload plays once the fight is over (the unit no longer attacks), right after the last shot.
+        if (_reloadLength > 0f && s.SinceShot >= _fireWindow && s.SinceShot < _fireWindow + _reloadLength)
+            return ("reload", s.SinceShot - _fireWindow);
         return (_idle, -1f);
     }
 
@@ -144,14 +148,5 @@ public sealed class RigModel : GlbModel
         float goal = s.Aiming && !s.Moving ? s.AimYaw : 0f;
         _turn = s.Dt > 0f ? Mathf.LerpAngle(_turn, goal, 1f - Mathf.Exp(-s.Dt * 12f)) : _turn;
         Scene.Rotation = new Vector3(0, _turn, 0);
-    }
-
-    private static IEnumerable<Node> Descendants(Node n)
-    {
-        foreach (var c in n.GetChildren())
-        {
-            yield return c;
-            foreach (var d in Descendants(c)) yield return d;
-        }
     }
 }

@@ -2,9 +2,11 @@
 
 Brief : ouvrier de chantier américain, carré et massif.
 - Silhouette : épaules larges, buste épais, capuche de sweat qui fait une bosse dans le dos.
-- Couvre-chef : casque jaune à bord intégral (« full brim ») : de haut, un grand disque jaune avec une nervure.
-- Tenue : gilet haute visibilité aux couleurs de l'équipe avec deux bandes réfléchissantes, sur un sweat à capuche gris
-  dont on voit les manches ; jean, ceinture et chaussures de sécurité en cuir brun.
+- Couvre-chef : casque jaune à bord intégral (« full brim ») : de haut, un grand disque jaune avec une nervure aux
+  couleurs de l'équipe.
+- Tenue : gilet haute visibilité aux couleurs de l'équipe avec deux bandes réfléchissantes, sur un sweat à capuche
+  bicolore (épaules et haut des manches aux couleurs de l'équipe, avant-bras gris chiné) ; jean, ceinture et
+  chaussures de sécurité en cuir brun.
 - Palette : jaune, couleur d'équipe, argent réfléchissant, gris chiné, bleu jean, brun.
 - Accessoire distinctif : la capuche grise dans le dos et la poche à outils sur la hanche droite.
 """
@@ -36,9 +38,11 @@ def paint(zone, p):
         return USA["leather"]
     if zone in ("chest", "belly", "hips") and p.z > WAIST + 0.05:
         if abs(p.x) > SHOULDER:
-            return USA["hoodie"]
+            return "team"  # haut du sweat, hors du gilet : sans bandes
         return "reflective" if any(lo < p.z < hi for lo, hi in STRIPES) else "team"
-    if zone in ("upperarm", "forearm"):
+    if zone == "upperarm":
+        return "team"
+    if zone == "forearm":
         return USA["hoodie"]
     if zone in ("hips", "belly") and p.z > WAIST:
         return USA["leather"]  # ceinture
@@ -56,7 +60,7 @@ base = c.z + h * 0.2
 k.dome("helmet", r * 1.12, (c.x, c.y, base), USA["hardhat"], segments=14, rings=4, height=r * 0.95, bone="Head")
 k.cyl("brim", r * 1.62, 0.02, (c.x + r * 0.04, c.y, base - 0.004), USA["hardhat"], top=r * 1.12, segments=16,
       bevel=0.005, bone="Head")
-k.box("ridge", (r * 1.9, r * 0.3, r * 0.3), (c.x, c.y, base + r * 0.82), USA["hardhat"], bevel=0.008, bone="Head")
+k.box("ridge", (r * 1.9, r * 0.3, r * 0.3), (c.x, c.y, base + r * 0.82), "team", bevel=0.008, bone="Head")
 
 # Capuche du sweat rabattue dans le dos, sous le casque.
 with k.attach("back") as s:

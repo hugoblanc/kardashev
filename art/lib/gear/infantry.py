@@ -50,8 +50,10 @@ def bullpup(k, body="metal", furniture="rubber"):
         r = geom["rail"]
         k.beam("rifle_body", s.p(r - 0.006, geom["butt"]), s.p(r, 0.16), (0.06, 0.036), body)
         k.beam("rifle_barrel", s.p(r + 0.004, 0.15), s.p(r + 0.004, geom["muzzle"]), 0.016, body)
-        k.beam("rifle_mag", s.p(r - 0.025, -0.11), s.p(r - 0.09, -0.12), (0.036, 0.02), furniture)
+        k.beam("rifle_mag", s.p(r - 0.02, -0.11), s.p(r - 0.09, -0.12), (0.036, 0.02), furniture)
         k.beam("rifle_handle", s.p(r + 0.045, -0.06), s.p(r + 0.045, 0.08), (0.016, 0.02), body)
+        for b in (-0.05, 0.07):  # montants entre la poignée de transport et le corps
+            k.beam(f"rifle_post_{b}", s.p(r + 0.02, b), s.p(r + 0.045, b), (0.014, 0.018), body)
     return geom
 
 

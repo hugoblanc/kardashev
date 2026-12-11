@@ -23,10 +23,10 @@ from nations import CHINA  # noqa: E402
 k = Humanoid("worker_china")
 k.inflate({"chest": 0.026, "belly": 0.022, "upperarm": 0.02, "forearm": 0.004, "thigh": 0.016, "calf": 0.012, "foot": 0.016})
 
-# Limites de tenue (mètres du mannequin) : manche retroussée juste au-dessus du coude, ourlet du pantalon.
-SLEEVE, ANKLE = k.mark("elbow") - 0.035, k.mark("ankle")
+# Limites de tenue (mètres du mannequin) : manche retroussée juste au-dessus du coude, bas de la veste, ourlet du pantalon.
+SLEEVE, WAIST, ANKLE = k.mark("elbow") - 0.035, k.mark("waist") - 0.06, k.mark("ankle")
 k.cut_x(SLEEVE)
-k.cut_z(ANKLE)
+k.cut_z(WAIST, ANKLE)
 
 
 def paint(zone, p):
@@ -34,7 +34,7 @@ def paint(zone, p):
         return "skin"
     if zone in ("upperarm", "forearm"):
         return "team" if abs(p.x) < SLEEVE else "skin"
-    if zone in ("chest", "belly"):
+    if zone in ("chest", "belly", "hips") and p.z > WAIST:
         return "team"
     if zone == "foot" or (zone == "calf" and p.z < ANKLE):
         return CHINA["canvas"]

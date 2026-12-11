@@ -44,8 +44,11 @@ public sealed partial class ModelGallery
         float top = 30;
         int rows = (CloseViews.Length + cols - 1) / cols;
         float w = size.X / cols, h = (size.Y - top) / rows;
-        // The gesture of the role: the downswing of the wood cut for a worker, the shouldered aim for a soldier.
-        var fight = RigCatalog.RoleOf(spec.Key)?.Poses.FirstOrDefault(p => p.State.Action == UnitAction.Attack);
+        // The gesture of the role: the shouldered aim of a soldier, the heal, a genius's gesture, the striker's placard
+        // (its rest pose); otherwise the downswing of the wood cut.
+        var poses = RigCatalog.RoleOf(spec.Key)?.Poses ?? [];
+        var fight = poses.FirstOrDefault(p => p.State.Action == UnitAction.Attack || p.State.Gesture != null)
+                    ?? (poses.Any(p => p.State.Action == UnitAction.Gather) ? null : poses.FirstOrDefault());
         var strike = fight?.State ?? ModelState.Default with { Action = UnitAction.Gather, TargetKey = "forest" };
         float strikeAt = fight != null ? 1.2f : StrikeAt;
         Title($"{spec.Key} : gros plans de contrôle (peau, cou, mains, visage) ; « Geste » : {(fight != null ? fight.Label.ToLowerInvariant() : "coupe du bois")}", new Vector2(12, 4));
@@ -67,18 +70,9 @@ public sealed partial class ModelGallery
 
     private static Vector3 BoneWorld(Node root, string bone)
     {
-        var skeleton = Descendants(root).OfType<Skeleton3D>().FirstOrDefault();
+        var skeleton = root.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().FirstOrDefault();
         int b = skeleton?.FindBone(bone) ?? -1;
         if (skeleton == null || b < 0) return ((Node3D)root).GlobalPosition + Vector3.Up * 0.6f;
         return skeleton.GlobalTransform * skeleton.GetBoneGlobalPose(b).Origin;
-    }
-
-    private static System.Collections.Generic.IEnumerable<Node> Descendants(Node n)
-    {
-        foreach (var c in n.GetChildren())
-        {
-            yield return c;
-            foreach (var d in Descendants(c)) yield return d;
-        }
     }
 }

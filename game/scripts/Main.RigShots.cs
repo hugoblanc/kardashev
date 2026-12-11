@@ -9,8 +9,8 @@ namespace Kardashev.Client;
 /// <summary>
 /// --rigshots DOSSIER (with --theatre test): the skinned workers of two nations side by side at work and two squads of
 /// soldiers meeting below them, captured at the
-/// game's camera distance and close up, plus a numbered series of frames for a video (prototype of
-/// _sessions/2026-12-07-rts-futuriste-mvp/essai-squelette-ouvrier). Seat 0 is drawn American, seat 1 Chinese.
+/// game's camera distance and close up, plus a numbered series of frames for a video (docs/design/personnages-kit.md).
+/// Seat 0 is drawn American, seat 1 Chinese.
 /// </summary>
 public sealed partial class Main
 {
