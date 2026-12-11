@@ -63,6 +63,8 @@
       <source media="(max-width: 700px)" srcset="/img/hero-portrait-800.webp 800w, /img/hero-portrait-480.webp 480w" sizes="100vw">
       <img src="/img/hero-1600.webp" srcset="/img/hero-800.webp 800w, /img/hero-1600.webp 1600w, /img/hero-2400.webp 2400w" sizes="100vw" width="2400" height="1200" alt="Une ville du jeu vue du ciel : un Centre de gouvernement à coupole, des immeubles aux toits bleus, des fermes, des panneaux solaires et des ouvriers en casque jaune." fetchpriority="high">
     </picture>
+    <video class="hero-film" data-film="/video/accueil.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+    <button class="film-toggle" type="button" data-film-toggle aria-pressed="false" hidden>Mettre le film en pause</button>
     <figcaption>La Terre, en 2025. C'est ici que tout commence.</figcaption>
   </figure>
 </section>
@@ -102,7 +104,7 @@
       <figcaption>Le Centre spatial, votre billet de sortie.</figcaption>
     </figure>
     <figure class="shot shot-wide shot-over">
-      <img src="/img/bataille-900.webp" srcset="/img/bataille-600.webp 600w, /img/bataille-900.webp 900w, /img/bataille-1400.webp 1400w" sizes="(max-width: 900px) 100vw, 40vw" width="1400" height="788" loading="lazy" alt="Une bataille de chars et d'artillerie : les bleus et les rouges échangent des tirs, des obus explosent dans l'herbe.">
+      <img src="/img/bataille-900.webp" srcset="/img/bataille-600.webp 600w, /img/bataille-900.webp 900w, /img/bataille-1400.webp 1400w" sizes="(max-width: 900px) 100vw, 28vw" width="1400" height="788" loading="lazy" alt="Une bataille de chars et d'artillerie : les bleus et les rouges échangent des tirs, des obus explosent dans l'herbe.">
       <figcaption>Le relief, la portée, les contres : ici, on se bat pour de vrai.</figcaption>
     </figure>
   </div>
@@ -116,7 +118,7 @@
   <div class="ledger">
     <article class="ledger-col ledger-clean">
       <figure class="shot">
-        <img src="/img/voie-propre-800.webp" srcset="/img/voie-propre-500.webp 500w, /img/voie-propre-800.webp 800w" sizes="(max-width: 900px) 100vw, 40vw" width="800" height="500" loading="lazy" alt="Un parc de panneaux solaires bleu nuit entre des immeubles.">
+        <img src="/img/voie-propre-800.webp" srcset="/img/voie-propre-500.webp 500w, /img/voie-propre-800.webp 800w" sizes="(max-width: 900px) 100vw, 28vw" width="800" height="500" loading="lazy" alt="Un parc de panneaux solaires bleu nuit entre des immeubles.">
       </figure>
       <h3>Proprement</h3>
       <ul>
@@ -129,7 +131,7 @@
     </article>
     <article class="ledger-col ledger-dirty">
       <figure class="shot">
-        <img src="/img/voie-pillage-800.webp" srcset="/img/voie-pillage-500.webp 500w, /img/voie-pillage-800.webp 800w" sizes="(max-width: 900px) 100vw, 40vw" width="800" height="500" loading="lazy" alt="Une centrale thermique : deux tours de refroidissement et une cheminée qui crache une fumée noire.">
+        <img src="/img/voie-pillage-800.webp" srcset="/img/voie-pillage-500.webp 500w, /img/voie-pillage-800.webp 800w" sizes="(max-width: 900px) 100vw, 28vw" width="800" height="500" loading="lazy" alt="Une centrale thermique : deux tours de refroidissement et une cheminée qui crache une fumée noire.">
       </figure>
       <h3>En pillant</h3>
       <ul>
@@ -171,13 +173,19 @@
   </ul>
 </section>
 
-<div class="liftoff" data-zone="orbite" data-k="0.95">
-  <p class="passage">Trois satellites. Un génie. Un compte à rebours de trois minutes. <span>Vous quittez la Terre.</span></p>
+<div class="liftoff" data-zone="terre" data-k="0.9" data-progress>
+  <span class="zone-mark" data-zone="orbite" data-k="0.95"></span>
+  <div class="stage">
+    <div class="stage-stars" aria-hidden="true"></div>
+    <div class="limb" aria-hidden="true"></div>
+    <p class="altitude" aria-hidden="true">Altitude <b data-altitude>0</b> km</p>
+    <p class="passage">Trois satellites. Un génie. Un compte à rebours de trois minutes. <span>Vous quittez la Terre.</span></p>
+  </div>
 </div>
 
 <section class="age age-orbite zone-orbite" id="orbite" data-zone="orbite" data-k="1" aria-labelledby="orbite-titre">
   <figure class="age-back">
-    <img src="/img/orbite-1600.webp" srcset="/img/orbite-800.webp 800w, /img/orbite-1600.webp 1600w, /img/orbite-2400.webp 2400w" sizes="100vw" width="2400" height="1350" loading="lazy" alt="Le globe terrestre vu de l'orbite, entouré de trois cercles d'orbite, la Lune au loin.">
+    <img src="/img/orbite-1600.webp" srcset="/img/orbite-800.webp 800w, /img/orbite-1600.webp 1600w, /img/orbite-2400.webp 2400w" sizes="100vw" width="2400" height="1350" loading="lazy" alt="Le globe terrestre vu de l'orbite, entouré de trois cercles d'orbite, des stations au loin.">
   </figure>
   <div class="age-text">
     <p class="age-rank">Deuxième âge, civilisation de type I</p>
@@ -189,10 +197,16 @@
       <div><dt>Pour en sortir</dt><dd>Le Premier Pétale, lancé depuis L1</dd></div>
     </dl>
   </div>
+  <div class="age-insets">
   <figure class="shot shot-inset">
-    <img src="/img/orbite-dock-800.webp" srcset="/img/orbite-dock-500.webp 500w, /img/orbite-dock-800.webp 800w" sizes="(max-width: 900px) 100vw, 34vw" width="800" height="500" loading="lazy" alt="Un dock orbital en anneau, blanc et bleu, à côté d'une station plus petite et de deux vaisseaux.">
+    <img src="/img/orbite-dock-800.webp" srcset="/img/orbite-dock-500.webp 500w, /img/orbite-dock-800.webp 800w" sizes="(max-width: 900px) 100vw, 24rem" width="800" height="500" loading="lazy" alt="Un dock orbital en anneau, blanc et bleu, à côté d'une station plus petite et de deux vaisseaux.">
     <figcaption>Le Dock orbital : tant qu'il tient, vous tenez l'orbite.</figcaption>
   </figure>
+  <figure class="shot shot-inset">
+    <img src="/img/flotte-orbite-800.webp" srcset="/img/flotte-orbite-500.webp 500w, /img/flotte-orbite-800.webp 800w" sizes="(max-width: 900px) 100vw, 24rem" width="800" height="500" loading="lazy" alt="Deux escadres, une bleue et une rouge, se tirent dessus au-dessus du globe : explosions, débris et cercles de portée.">
+    <figcaption>Chasseurs, frégates et torpilleurs : on se bat aussi là-haut.</figcaption>
+  </figure>
+  </div>
 </section>
 
 <section class="online zone-orbite" id="en-ligne" data-zone="orbite" data-k="1.3" aria-labelledby="en-ligne-titre">
@@ -213,13 +227,18 @@
   </figure>
 </section>
 
-<div class="passage-band zone-systeme" data-zone="systeme" data-k="1.9">
-  <p class="passage">Le Premier Pétale s'ouvre face au Soleil. <span>Votre pays vient de changer d'échelle.</span></p>
+<div class="passage-band zone-systeme" data-zone="systeme" data-k="1.9" data-progress>
+  <div class="stage">
+    <div class="stage-stars" aria-hidden="true"></div>
+    <div class="sun" aria-hidden="true"></div>
+    <p class="chapter" aria-hidden="true">2,0</p>
+    <p class="passage">Le Premier Pétale s'ouvre face au Soleil. <span>Votre pays vient de changer d'échelle.</span></p>
+  </div>
 </div>
 
 <section class="age age-systeme zone-systeme" id="systeme" data-zone="systeme" data-k="2" aria-labelledby="systeme-titre">
   <figure class="age-back">
-    <img src="/img/systeme-1600.webp" srcset="/img/systeme-800.webp 800w, /img/systeme-1600.webp 1600w, /img/systeme-2400.webp 2400w" sizes="100vw" width="2400" height="1350" loading="lazy" alt="Saturne et ses anneaux au premier plan, le Soleil et la ceinture d'astéroïdes derrière.">
+    <img src="/img/systeme-1600.webp" srcset="/img/systeme-800.webp 800w, /img/systeme-1600.webp 1600w, /img/systeme-2400.webp 2400w" sizes="100vw" width="2400" height="1350" loading="lazy" alt="Saturne et ses anneaux au premier plan, à droite ; le Soleil et la ceinture d'astéroïdes au loin.">
   </figure>
   <div class="age-text">
     <p class="age-rank">Troisième âge, civilisation de type II</p>
@@ -231,14 +250,25 @@
       <div><dt>Pour en sortir</dt><dd>Le Grand Faisceau</dd></div>
     </dl>
   </div>
+  <div class="age-insets">
   <figure class="shot shot-inset">
-    <img src="/img/systeme-soleil-800.webp" srcset="/img/systeme-soleil-500.webp 500w, /img/systeme-soleil-800.webp 800w" sizes="(max-width: 900px) 100vw, 34vw" width="800" height="500" loading="lazy" alt="Le Soleil entouré du disque où se bâtit l'essaim, la ceinture d'astéroïdes et Mars derrière.">
+    <img src="/img/systeme-soleil-800.webp" srcset="/img/systeme-soleil-500.webp 500w, /img/systeme-soleil-800.webp 800w" sizes="(max-width: 900px) 100vw, 24rem" width="800" height="500" loading="lazy" alt="Le Soleil entouré du disque où se bâtit l'essaim, la ceinture d'astéroïdes et Mars derrière.">
     <figcaption>Le disque de capture : chaque segment posé ici vole un peu de lumière.</figcaption>
   </figure>
+  <figure class="shot shot-inset">
+    <img src="/img/flotte-systeme-800.webp" srcset="/img/flotte-systeme-500.webp 500w, /img/flotte-systeme-800.webp 800w" sizes="(max-width: 900px) 100vw, 24rem" width="800" height="500" loading="lazy" alt="Une flotte bleue et une flotte rouge s'accrochent au ras du Soleil, dans une traînée d'explosions.">
+    <figcaption>Une bataille au ras du Soleil, pour le droit de lui faire de l'ombre.</figcaption>
+  </figure>
+  </div>
 </section>
 
-<div class="passage-band zone-galaxie" data-zone="galaxie" data-k="2.9">
-  <p class="passage">Le Grand Faisceau tire. Une sonde part vers une autre étoile. <span>Elle arrive.</span></p>
+<div class="passage-band zone-galaxie" data-zone="galaxie" data-k="2.9" data-progress>
+  <div class="stage">
+    <div class="stage-stars" aria-hidden="true"></div>
+    <div class="hole" aria-hidden="true"></div>
+    <p class="chapter" aria-hidden="true">3,0</p>
+    <p class="passage">Le Grand Faisceau tire. Une sonde part vers une autre étoile. <span>Elle arrive.</span></p>
+  </div>
 </div>
 
 <section class="age age-galaxie zone-galaxie" id="galaxie" data-zone="galaxie" data-k="3" aria-labelledby="galaxie-titre">
@@ -262,12 +292,16 @@
   </div>
   <div class="age-pair">
     <figure class="shot">
-      <img src="/img/galaxie-disque-800.webp" srcset="/img/galaxie-disque-500.webp 500w, /img/galaxie-disque-800.webp 800w" sizes="(max-width: 900px) 100vw, 40vw" width="800" height="500" loading="lazy" alt="Le trou noir et son disque d'accrétion vus de haut, entourés d'étoiles et de nébuleuses.">
+      <img src="/img/galaxie-disque-800.webp" srcset="/img/galaxie-disque-500.webp 500w, /img/galaxie-disque-800.webp 800w" sizes="(max-width: 900px) 100vw, 28vw" width="800" height="500" loading="lazy" alt="Le trou noir et son disque d'accrétion vus de haut, entourés d'étoiles et de nébuleuses.">
       <figcaption>Le disque d'accrétion : la matière exotique la plus riche de la carte, et la plus disputée.</figcaption>
     </figure>
     <figure class="shot">
-      <img src="/img/galaxie-arrivee-800.webp" srcset="/img/galaxie-arrivee-500.webp 500w, /img/galaxie-arrivee-800.webp 800w" sizes="(max-width: 900px) 100vw, 40vw" width="800" height="500" loading="lazy" alt="Une citadelle spatiale posée près d'une étoile jaune, devant le trou de ver par lequel elle est arrivée.">
+      <img src="/img/galaxie-arrivee-800.webp" srcset="/img/galaxie-arrivee-500.webp 500w, /img/galaxie-arrivee-800.webp 800w" sizes="(max-width: 900px) 100vw, 28vw" width="800" height="500" loading="lazy" alt="Une citadelle spatiale posée près d'une étoile jaune, devant le trou de ver par lequel elle est arrivée.">
       <figcaption>La Citadelle, tout juste sortie du trou de ver.</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="/img/flotte-galaxie-800.webp" srcset="/img/flotte-galaxie-500.webp 500w, /img/flotte-galaxie-800.webp 800w" sizes="(max-width: 900px) 100vw, 28vw" width="800" height="500" loading="lazy" alt="Deux flottes échangent des tirs de laser au bord du trou noir, sur le disque d'accrétion orangé.">
+      <figcaption>Deux flottes au bord du trou noir. Une seule repartira avec la matière exotique.</figcaption>
     </figure>
   </div>
 </section>

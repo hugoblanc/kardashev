@@ -26,6 +26,16 @@
   --accretion: #f4b98f;
   --nebuleuse: #9a8cf0;
 
+  /* Deux semis d'étoiles en tuiles de tailles différentes : la répétition ne se voit pas. */
+  --stars-near:
+    radial-gradient(circle at 11% 17%, #fff 0 1px, transparent 1.7px), radial-gradient(circle at 37% 71%, #fff 0 1.2px, transparent 2px),
+    radial-gradient(circle at 63% 29%, #cfe2ff 0 0.9px, transparent 1.6px), radial-gradient(circle at 84% 83%, #fff 0 1px, transparent 1.7px),
+    radial-gradient(circle at 52% 52%, #ffe9c2 0 1.3px, transparent 2.2px), radial-gradient(circle at 92% 12%, #fff 0 0.8px, transparent 1.5px);
+  --stars-far:
+    radial-gradient(circle at 23% 43%, rgb(255 255 255 / 0.55) 0 0.8px, transparent 1.5px), radial-gradient(circle at 71% 9%, rgb(255 255 255 / 0.5) 0 0.7px, transparent 1.4px),
+    radial-gradient(circle at 46% 88%, rgb(207 226 255 / 0.55) 0 0.8px, transparent 1.5px), radial-gradient(circle at 5% 64%, rgb(255 255 255 / 0.45) 0 0.7px, transparent 1.4px),
+    radial-gradient(circle at 88% 55%, rgb(255 255 255 / 0.5) 0 0.9px, transparent 1.6px);
+
   --gutter: clamp(1.25rem, 5vw, 5rem);
   --rail: 0rem;
   --measure: 34rem;
@@ -67,6 +77,9 @@ a { color: inherit; }
 .lead { font-size: clamp(1.15rem, 1.5vw, 1.4rem); line-height: 1.4; font-weight: 500; }
 section p, .foot p { max-width: var(--measure); }
 section, .liftoff, .passage-band, .foot { background: var(--bg); color: var(--fg); }
+
+.online, .how, .download, .foot { background-image: var(--stars-far); background-size: 31rem 27rem; }
+.foot { background-image: var(--stars-near), var(--stars-far); background-size: 23rem 19rem, 31rem 27rem; }
 
 /* ---- Barre du haut ---- */
 
@@ -176,6 +189,14 @@ main > section, main > div { padding-left: calc(var(--gutter) + var(--rail)); pa
 .hero-note { font-size: 0.92rem; font-weight: 500; color: var(--soft); }
 .hero-plate { margin: 0 calc(-1 * var(--gutter)) 0 calc(-1 * (var(--gutter) + var(--rail))); position: relative; overflow: hidden; }
 .hero-plate img { width: 100%; height: min(78vh, 50vw); min-height: 22rem; object-fit: cover; object-position: 50% 42%; }
+.hero-film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; opacity: 0; transition: opacity 0.9s; }
+.hero-film.is-playing { opacity: 1; }
+.film-toggle {
+  position: absolute; right: var(--gutter); bottom: 1.2rem;
+  font: inherit; font-size: 0.9rem; font-weight: 500; padding: 0.4rem 0.8rem; border-radius: 0.5rem; border: 0;
+  background: rgb(13 21 36 / 0.78); color: #fff; cursor: pointer;
+}
+.film-toggle:hover { background: var(--encre); }
 .hero-plate figcaption {
   position: absolute; left: calc(var(--gutter) + var(--rail)); bottom: 1.2rem;
   padding: 0.4rem 0.8rem; border-radius: 0.5rem; background: rgb(13 21 36 / 0.78); color: #fff; font-size: 0.9rem; font-weight: 500;
@@ -193,6 +214,7 @@ main > section, main > div { padding-left: calc(var(--gutter) + var(--rail)); pa
 /* ---- Les âges ---- */
 
 .age-rank { font-weight: 600; color: var(--accent); margin-bottom: 0.6rem; }
+.age-orbite .age-rank, .age-systeme .age-rank, .age-galaxie .age-rank { text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.82rem; margin-bottom: 1rem; }
 .zone-terre .age-rank { color: var(--herbe); }
 .age .display { font-size: clamp(3.2rem, 9.5vw, 9.5rem); line-height: 0.86; margin-bottom: 1.6rem; }
 .age-text > p + p { margin-top: 1rem; }
@@ -205,7 +227,7 @@ main > section, main > div { padding-left: calc(var(--gutter) + var(--rail)); pa
 .shot-over img { border: 0.5rem solid var(--bg); border-radius: 0.9rem; }
 .shot-over figcaption { padding-left: 0.5rem; }
 
-.age-orbite, .age-systeme, .age-galaxie { position: relative; isolation: isolate; padding-top: clamp(5rem, 14vh, 10rem); padding-bottom: clamp(4rem, 10vh, 8rem); min-height: min(100vh, 60vw); display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 2.2rem; align-content: center; }
+.age-orbite, .age-systeme, .age-galaxie { position: relative; isolation: isolate; padding-top: clamp(5rem, 14vh, 10rem); padding-bottom: clamp(4rem, 10vh, 8rem); min-height: max(100vh, 46rem); display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 2.2rem; align-content: center; }
 .age-orbite .age-text, .age-systeme .age-text, .age-galaxie .age-text { max-width: 31rem; }
 .age-systeme .display { font-size: clamp(3rem, 7vw, 7rem); }
 .age-back { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
@@ -214,9 +236,11 @@ main > section, main > div { padding-left: calc(var(--gutter) + var(--rail)); pa
   content: ""; position: absolute; inset: 0;
   background:
     linear-gradient(to bottom, var(--bg) 0%, transparent 16%, transparent 80%, var(--bg) 100%),
+    radial-gradient(ellipse at 62% 50%, transparent 45%, rgb(5 7 15 / 0.5) 100%),
     linear-gradient(to right, color-mix(in srgb, var(--bg) 94%, transparent) 0%, color-mix(in srgb, var(--bg) 86%, transparent) 36%, transparent 62%);
 }
-.shot-inset { width: min(100%, 24rem); }
+.age-insets { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
+.shot-inset { width: min(100%, 22rem); }
 .shot-inset img { border: 1px solid var(--line); box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.45); }
 .shot-inset figcaption { color: var(--fg); }
 .age-galaxie { align-content: start; row-gap: clamp(3rem, 8vh, 6rem); min-height: 0; }
@@ -228,7 +252,7 @@ main > section, main > div { padding-left: calc(var(--gutter) + var(--rail)); pa
 .wins ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(1.2rem, 2.5vw, 2.5rem); }
 .wins li { border-top: 2px solid var(--accent); padding-top: 0.9rem; color: var(--soft); }
 .wins li b { display: block; color: var(--fg); font-size: 1.2rem; margin-bottom: 0.35rem; }
-.age-pair { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.2rem, 2.5vw, 2.5rem); }
+.age-pair { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.2rem, 2.5vw, 2.5rem); }
 
 /* ---- Le climat ---- */
 
@@ -273,14 +297,64 @@ main > section, main > div { padding-left: calc(var(--gutter) + var(--rail)); pa
 
 .passage { font-weight: 800; font-stretch: var(--wdth); font-size: clamp(1.9rem, 4.6vw, 4.4rem); line-height: 1; letter-spacing: -0.02em; max-width: 21ch; text-wrap: balance; }
 .passage span { display: block; color: var(--accent); margin-top: 0.25em; }
-.liftoff {
-  --bg: var(--plateau); --fg: #fff; --accent: var(--cyan); --wdth: 80%;
-  min-height: 105vh; display: flex; align-items: flex-end; padding-bottom: 16vh;
-  background: linear-gradient(to bottom, #efe6d2 0%, #cfe3f2 16%, #7fb4ea 36%, #2f6fc9 58%, #1b3d7c 78%, var(--plateau) 100%);
+
+/* Chaque passage est une scène épinglée à la fenêtre : on défile, le texte reste, le décor change.
+   --p (0 à 1, posé par site.js) dit où en est le visiteur. Sans script, --p vaut 1 : la scène finie, immobile. */
+.liftoff, .passage-band { --p: 1; padding: 0; }
+.liftoff { --bg: var(--plateau); --fg: #fff; --accent: var(--cyan); --wdth: 80%; height: 280vh; position: relative; }
+.passage-band { height: 200vh; }
+.stage {
+  position: sticky; top: 0; height: 100vh; overflow: hidden; isolation: isolate;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 0 var(--gutter) 14vh calc(var(--gutter) + var(--rail));
 }
-.passage-band { padding-top: 22vh; padding-bottom: 12vh; }
-.passage-band.zone-systeme { background: linear-gradient(to bottom, var(--plateau), var(--nuit)); }
-.passage-band.zone-galaxie { background: linear-gradient(to bottom, var(--nuit), var(--vide)); }
+.stage .passage { position: relative; z-index: 2; text-shadow: 0 0.06em 0.5em rgb(5 7 15 / 0.45); }
+.zone-mark { position: absolute; top: 27%; left: 0; width: 1px; height: 1px; pointer-events: none; }
+.stage-stars { position: absolute; inset: 0; z-index: -1; background-image: var(--stars-near), var(--stars-far); background-size: 23rem 19rem, 31rem 27rem; }
+
+/* Le décollage : le jour s'éteint, l'horizon se courbe, puis la Terre tombe sous l'écran. */
+.liftoff .stage::before {
+  content: ""; position: absolute; inset: 0; z-index: -2;
+  background: linear-gradient(to bottom, #efe6d2, #cfe3f2 30%, #8fc0ee);
+  opacity: calc(1.9 - var(--p) * 3.2);
+}
+.liftoff .stage-stars { opacity: calc(var(--p) * 2.5 - 1.3); }
+.limb {
+  position: absolute; z-index: -1; left: 50%; transform: translateX(-50%);
+  top: calc(36vh + var(--p) * 10vh + max(0vh, (var(--p) - 0.78) * 300vh));
+  width: calc(600vw - var(--p) * 430vw); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, #4c9a45 calc(100% - var(--p) * 130%), #2a7be0) 0, color-mix(in srgb, #2f7335 calc(100% - var(--p) * 130%), #134a9e) 22%, #0d2f6b 60%);
+  box-shadow: 0 0 calc(var(--p) * 5vw) calc(var(--p) * 0.8vw) rgb(98 214 247 / 0.5), inset 0 calc(var(--p) * 2.2vw) 3vw rgb(190 232 255 / 0.55);
+}
+.altitude {
+  position: absolute; z-index: 2; right: var(--gutter); top: 5.5rem;
+  padding: 0.4rem 0.8rem; border-radius: 0.5rem; background: rgb(13 21 36 / 0.78); color: #fff;
+  font-size: 0.9rem; font-weight: 500; font-variant-numeric: tabular-nums;
+}
+.altitude b { display: inline-block; min-width: 2.2ch; text-align: right; font-weight: 800; color: var(--cyan); }
+
+/* Vers le système : la nuit se fait, le Soleil se lève sur le côté. */
+.passage-band.zone-systeme { background: linear-gradient(to bottom, var(--plateau), var(--nuit) 55%); }
+.passage-band.zone-galaxie { background: linear-gradient(to bottom, var(--nuit), var(--vide) 55%); }
+.passage-band .stage-stars { opacity: calc(var(--p) * 1.6 - 0.3); }
+.sun {
+  position: absolute; z-index: -1; right: -24vmax; top: calc(78vh - var(--p) * 74vh);
+  width: 78vmax; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, #fffbe8 0 30%, #ffe9a8 38%, rgb(255 217 120 / 0.42) 46%, rgb(255 180 90 / 0.12) 60%, transparent 70%);
+}
+/* Vers la galaxie : un disque d'accrétion grossit dans le noir. */
+.hole {
+  position: absolute; z-index: -1; right: -6vmax; top: 50%;
+  width: 62vmax; aspect-ratio: 1; border-radius: 50%;
+  transform: translateY(-50%) rotate(-14deg) scaleY(0.4) scale(calc(0.25 + var(--p) * 0.85));
+  background: radial-gradient(circle, #000 0 33%, #fff3d6 34% 35.5%, #f4b98f 39%, rgb(216 110 90 / 0.5) 50%, rgb(154 140 240 / 0.16) 62%, transparent 70%);
+}
+.chapter {
+  position: absolute; z-index: -1; left: calc(var(--gutter) + var(--rail)); top: 9vh;
+  font-weight: 800; font-stretch: var(--wdth); font-size: 30vh; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums;
+  color: transparent; -webkit-text-stroke: 2px var(--accent); opacity: calc(var(--p) * 1.4 - 0.5);
+  transform: translateY(calc((1 - var(--p)) * 12vh));
+}
 
 /* ---- En ligne ---- */
 
@@ -329,6 +403,14 @@ main > section, main > div { padding-left: calc(var(--gutter) + var(--rail)); pa
 .foot a:hover { color: var(--accent); }
 .foot-small { font-size: 0.85rem; }
 
+/* ---- Grands écrans : l'échelle a sa colonne, aucune image claire ne passe dessous ---- */
+
+@media (min-width: 1240px) {
+  .hero-plate { margin-left: 0; border-top-left-radius: 0.6rem; }
+  .hero-plate figcaption { left: 1.2rem; }
+  .maps-strip { margin-left: 0; padding-left: 0; scroll-padding-left: 0; }
+}
+
 /* ---- Écrans étroits ---- */
 
 @media (max-width: 900px) {
@@ -349,7 +431,13 @@ main > section, main > div { padding-left: calc(var(--gutter) + var(--rail)); pa
   .thermo-scale li { border-top: 0; border-left: 0.6rem solid var(--heat); padding: 0.2rem 0 1.2rem 1rem; }
   .age-pair { grid-template-columns: minmax(0, 1fr); }
   .ledger-col li { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
-  .liftoff { min-height: 80vh; }
+  .liftoff { height: 240vh; }
+  .passage-band { height: 180vh; }
+  .chapter { font-size: 24vh; }
+  .sun { width: 110vw; right: -45vw; top: calc(8vh - var(--p) * 20vh); }
+  .hole { width: 120vw; right: -30vw; top: 36%; }
+  .altitude { top: 4.5rem; }
+  .film-toggle { display: none; }
   .foot { padding-bottom: 6rem; }
 }
 @media (min-width: 901px) and (max-width: 1100px) {
@@ -360,11 +448,14 @@ main > section, main > div { padding-left: calc(var(--gutter) + var(--rail)); pa
 
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .age-back img, .hero-plate img { animation: recul linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
+    .age-back img, .hero-plate img, .hero-film { animation: recul linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
     @keyframes recul { from { transform: scale(1.12); } to { transform: scale(1); } }
   }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
+  .liftoff, .passage-band { height: auto; }
+  .stage { position: relative; }
+  .altitude { display: none; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
