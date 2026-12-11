@@ -35,6 +35,14 @@ public static class CommandGrid
     /// <summary>A Replicator at a ruin of the galaxy (lot 6a): study it on B, plunder it on N, the two keys the orders leave.</summary>
     public const int RuinStudySlot = 16;
     public const int RuinPillageSlot = 17;
+    /// <summary>
+    /// The stances of a selection of fighters (Hud.Stances.cs) on E R T Y: the one exception to orders on row 3, which has
+    /// no room for four more; row 1 is free without workers, and holds no camera pan key (W, or Z on AZERTY).
+    /// </summary>
+    public const int AggressiveSlot = 2;
+    public const int DefensiveSlot = 3;
+    public const int StandGroundSlot = 4;
+    public const int PassiveSlot = 5;
     public const int CancelTrainSlot = 10;
     public const int CancelResearchSlot = 9;
     /// <summary>The Planetary project button of the spaceport, after its two research slots.</summary>

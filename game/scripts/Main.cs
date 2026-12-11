@@ -51,6 +51,7 @@ public sealed partial class Main : Node
         "--perf S [--perf-from T] mesure le temps par image pendant S secondes, à partir de T secondes de jeu (30)\n" +
         "  --perf-units N          avec --theatre test : deux armées de N unités se battent sur la Terre pendant la mesure\n" +
         "--workercheck DOSSIER    cinq ouvriers envoyés sur un arbre : captures de la forêt et du dépôt\n" +
+        "--combatcheck DOSSIER    avec --theatre test : postures, obus et zone d'impact dans un vrai combat, captures et contrôles\n" +
         "--unitcheck DOSSIER      deux armées de toutes les unités au sol se battent (bac à sable) : captures, chaque nouvelle unité agit\n" +
         "--guidecheck DOSSIER     guide « Comment jouer » et briefing joués depuis le menu : vérifie et capture chaque page\n" +
         "--galaxyshots DOSSIER    captures du plateau de la galaxie (bac à sable, --players, --seed) : arrivée, à demi explorée, révélée\n" +
@@ -97,7 +98,7 @@ public sealed partial class Main : Node
         else if (WantsNetLobby) ShowMenu();
         else if (WantsWatch) StartMatch(WatchOptionsFromArgs());
         else if (_args.TryGetValue("load", out var load)) LoadSave(load == "rapide" || load == "true" ? QuickSave.QuickPath : load);
-        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck") || _args.ContainsKey("teamcheck") || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("guideshots") || _args.ContainsKey("galaxyshots") || _args.ContainsKey("theatre"))
+        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck") || _args.ContainsKey("teamcheck") || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("combatcheck") || _args.ContainsKey("guideshots") || _args.ContainsKey("galaxyshots") || _args.ContainsKey("theatre"))
             StartMatch(OptionsFromArgs());
         else ShowMenu();
         if (_args.TryGetValue("guidecheck", out var guideDir)) AddChild(new GuideCheck(this, guideDir == "true" ? "guidecheck" : guideDir));
@@ -117,7 +118,7 @@ public sealed partial class Main : Node
         || System.Environment.GetCommandLineArgs().Contains("--resolution");
 
     /// <summary>Runs launched by a script or an agent, not by a player: they stay silent and off the main screen.</summary>
-    private bool IsAutomated => IsTestRun || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("autoplay")
+    private bool IsAutomated => IsTestRun || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("combatcheck") || _args.ContainsKey("autoplay")
         || _args.ContainsKey("fight") || _args.ContainsKey("sim-seconds") || _args.ContainsKey("frames")
         // A watched match launched by an agent (tools/godot.sh sets this): silent, off the main screen, without the player's display settings.
         || _args.ContainsKey("watch") && OS.GetEnvironment("KARDASHEV_NO_REPLAY") == "1";
@@ -331,6 +332,7 @@ public sealed partial class Main : Node
         if (teamcheck) match.AddChild(new TeamCheck(match, teamDir == "true" ? "teamcheck" : teamDir!));
         if (_args.TryGetValue("workercheck", out var workerDir)) match.AddChild(new WorkerCheck(match, workerDir == "true" ? "workercheck" : workerDir));
         if (_args.TryGetValue("unitcheck", out var unitDir)) match.AddChild(new UnitCheck(match, unitDir == "true" ? "unitcheck" : unitDir));
+        if (_args.TryGetValue("combatcheck", out var combatDir)) match.AddChild(new CombatCheck(match, combatDir == "true" ? "combatcheck" : combatDir));
         if (_args.TryGetValue("galaxyshots", out var galaxyDir)) match.AddChild(new GalaxyShots(match, galaxyDir == "true" ? "galaxyshots" : galaxyDir));
         if (_args.TryGetValue("guideshots", out var guideDir)) match.AddChild(new GuideShots(match, guideDir == "true" ? "guideshots" : guideDir));
         if (_args.TryGetValue("watchcheck", out var watchDir)) match.AddChild(new WatchCheck(match, watchDir == "true" ? "watchcheck" : watchDir));

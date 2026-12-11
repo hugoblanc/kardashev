@@ -43,6 +43,23 @@ public enum CommandType : byte
     /// (DefIndex 0) or plunders it (DefIndex 1): lot 6a of plan-technique-age4.md.
     /// </summary>
     RuinWork = 17,
+    // 18 is the mini-map's Signal (its own branch): left free here so that both merge without renumbering.
+    /// <summary>Units take stance DefIndex (<see cref="Entities.UnitStance"/>) and make where they stand their post.</summary>
+    SetStance = 19,
+    // Reserved for the next lots of manques-genre.md (section 4): the simulation ignores them until their lot gives them a
+    // meaning. Numbers only, so that lots developed in parallel never pick the same one.
+    /// <summary>Reserved, lot B (garrison): Units enter building TargetId.</summary>
+    Garrison = 20,
+    /// <summary>Reserved, lot B (garrison): building Units[0] lets its occupants out.</summary>
+    Ungarrison = 21,
+    /// <summary>Reserved, lot C (market): sells a stock for another.</summary>
+    Trade = 22,
+    /// <summary>Reserved, lot C (market): gives a stock to ally TargetId.</summary>
+    Donate = 23,
+    /// <summary>Reserved, element 22 of manques-genre.md: Units guard or follow entity TargetId.</summary>
+    Guard = 24,
+    /// <summary>Reserved, lot D (element 23): Units take formation DefIndex.</summary>
+    SetFormation = 25,
 }
 
 /// <summary>
@@ -62,8 +79,18 @@ public sealed class Command
     /// <summary>Shift-click: the order goes to the end of each unit's order queue instead of replacing it.</summary>
     public bool Queued { get; init; }
 
-    public static Command Move(int player, int[] units, FixVec2 pos) => new() { Type = CommandType.Move, Player = player, Units = units, TargetPos = pos };
-    public static Command AttackMove(int player, int[] units, FixVec2 pos) => new() { Type = CommandType.AttackMove, Player = player, Units = units, TargetPos = pos };
+    /// <summary>
+    /// DefIndex of a Move or AttackMove for a group that does not march together: each unit at its own speed, for a chase
+    /// or a retreat (Simulation.Formation.cs). Any other value lets a group sent far march at one pace.
+    /// </summary>
+    public const int LooseMarch = 1;
+
+    public static Command Move(int player, int[] units, FixVec2 pos, bool loose = false) =>
+        new() { Type = CommandType.Move, Player = player, Units = units, TargetPos = pos, DefIndex = loose ? LooseMarch : 0 };
+    public static Command AttackMove(int player, int[] units, FixVec2 pos, bool loose = false) =>
+        new() { Type = CommandType.AttackMove, Player = player, Units = units, TargetPos = pos, DefIndex = loose ? LooseMarch : 0 };
+    public static Command SetStance(int player, int[] units, Entities.UnitStance stance) =>
+        new() { Type = CommandType.SetStance, Player = player, Units = units, DefIndex = (int)stance };
     public static Command Interact(int player, int[] units, int target) => new() { Type = CommandType.Interact, Player = player, Units = units, TargetId = target };
     public static Command Build(int player, int[] workers, int buildingDef, int tileX, int tileY) => new() { Type = CommandType.Build, Player = player, Units = workers, DefIndex = buildingDef, TileX = tileX, TileY = tileY };
     public static Command Train(int player, int building, int unitDef) => new() { Type = CommandType.Train, Player = player, Units = [building], DefIndex = unitDef };

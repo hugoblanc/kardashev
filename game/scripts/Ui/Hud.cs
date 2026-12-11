@@ -230,6 +230,8 @@ public sealed partial class Hud : Control
     public static IEnumerable<(string Key, string What)> Shortcuts() =>
     [
         ("Maj + clic droit", "Ajouter un ordre à la file (drapeaux)"),
+        ("Alt + clic droit", "Chacun à sa vitesse (poursuite, repli) au lieu de marcher groupés"),
+        (string.Join(" ", StanceButtons.Select(b => CommandGrid.Label(b.Slot))), "Postures : agressif, défensif, tenir, passif"),
         ("Maj + pose", "Enchaîner plusieurs chantiers"),
         (CommandGrid.Label(CommandGrid.AttackMoveSlot) + " (A pour une armée)", "Attaque-déplacement"),
         (CommandGrid.Label(CommandGrid.PatrolSlot) + " (ou P)", "Patrouille"),
@@ -711,6 +713,7 @@ public sealed partial class Hud : Control
             grid[CommandGrid.PatrolSlot] = new CommandButton(null, "⇄", CommandGrid.PatrolSlot, "", $"Patrouille ({p} ou P, puis clic) : va-et-vient entre ici et le point, en combattant", _ => _input.BeginPatrol());
             if (hasBuilder) grid[CommandGrid.RepairSlot] = RepairButton();
             AddRuinButtons(grid, units);
+            AddStanceButtons(grid, units, hasBuilder);
         }
 
         Fill(_commands, grid, 0, CommandGrid.OrdersRow);

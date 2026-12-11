@@ -181,6 +181,7 @@ public sealed partial class Simulation
             var e = _entities[i];
             if (e.Alive && e.Kind == EntityKind.Unit) UpdateUnit(e);
         }
+        UpdateShells();
         SeparateUnits();
         UpdateRuins();
         UpdateDebris();
@@ -235,7 +236,7 @@ public sealed partial class Simulation
         var def = Content.Units[unitDef];
         return AddEntity(new Entity
         {
-            Kind = EntityKind.Unit, DefIndex = unitDef, Owner = owner, Position = pos, Hp = UnitMaxHp(owner, def), Theatre = theatre,
+            Kind = EntityKind.Unit, DefIndex = unitDef, Owner = owner, Position = pos, Post = pos, Hp = UnitMaxHp(owner, def), Theatre = theatre,
         });
     }
 

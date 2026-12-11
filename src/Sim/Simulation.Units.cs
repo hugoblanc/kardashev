@@ -24,7 +24,10 @@ public sealed partial class Simulation
         {
             case OrderKind.Idle: UpdateIdle(u, def); break;
             case OrderKind.Move:
-                if (FollowPath(u, def, u.TargetPos)) ResetOrderKeepCargo(u);
+                if (!FollowPath(u, def, u.TargetPos)) break;
+                // Back from a fight as near its post as the ground allows: that is its post now, or it would walk back forever.
+                if (u.AutoEngaged) u.Post = u.Position;
+                ResetOrderKeepCargo(u);
                 break;
             case OrderKind.AttackMove: UpdateAttackMove(u, def); break;
             case OrderKind.Attack: UpdateAttack(u, def); break;
@@ -44,20 +47,72 @@ public sealed partial class Simulation
         u.TargetId = 0;
         u.Path.Clear();
         u.PathIndex = 0;
+        u.MarchSpeed = Fix.Zero;
     }
 
     // Idle and combat ------------------------------------------------------------------------------
+
+    /// <summary>How far a Defensive unit follows an enemy from its post before it gives up and walks back.</summary>
+    public const int DefensiveLeashTiles = 6;
+    private static readonly Fix PostSlack = Fix.One;
 
     private void UpdateIdle(Entity u, UnitDef def)
     {
         // Military units defend themselves; workers do not chase enemies on their own.
         if (def.Damage <= 0 || def.CanGather) return;
-        if ((Tick + u.Id) % AcquireIntervalTicks != 0) return;
-        var enemy = FindNearestEnemy(u, Fix.FromInt(def.SightTiles));
-        if (enemy == null) return;
+        if (!u.AutoEngaged) u.Post = u.Position;
+        else if (WalkBackToPost(u)) return;
+        if (u.Stance == UnitStance.Passive || (Tick + u.Id) % AcquireIntervalTicks != 0) return;
+        var enemy = FindNearestEnemy(u, AcquireRadius(u, def), shooter: def);
+        if (enemy == null || !MayFight(u, def, enemy)) return;
         u.Order = OrderKind.Attack;
         u.TargetId = enemy.Id;
         u.RepathCooldown = 0;
+        u.AutoEngaged = true;
+    }
+
+    /// <summary>
+    /// A fight the unit started by itself is over: a Defensive or StandGround unit pushed or lured away walks back to its
+    /// post (true), anything else stays where it is and makes it its post.
+    /// </summary>
+    private bool WalkBackToPost(Entity u)
+    {
+        if (u.Stance is UnitStance.Defensive or UnitStance.StandGround && FixVec2.DistanceSquared(u.Position, u.Post) > PostSlack * PostSlack)
+        {
+            u.Order = OrderKind.Move;
+            u.TargetPos = u.Post;
+            u.TargetId = 0;
+            RequestPath(u, u.Post, 0);
+            return true;
+        }
+        u.AutoEngaged = false;
+        u.Post = u.Position;
+        return false;
+    }
+
+    /// <summary>Sight, or for a unit that never moves by itself, its reach.</summary>
+    private static Fix AcquireRadius(Entity u, UnitDef def)
+    {
+        var sight = Fix.FromInt(def.SightTiles);
+        return u.Stance == UnitStance.StandGround ? Fix.Min(sight, def.Range + def.Radius + Fix.One) : sight;
+    }
+
+    /// <summary>Whether the unit's stance lets it take on, or keep after, an enemy it did not get an order about.</summary>
+    private bool MayFight(Entity u, UnitDef def, Entity enemy) => u.Stance switch
+    {
+        UnitStance.Passive => false,
+        UnitStance.StandGround => InRange(u, def.Radius, enemy, def.Range) && !TooClose(u, def, enemy),
+        UnitStance.Defensive => WithinLeash(u, def, enemy),
+        _ => true,
+    };
+
+    /// <summary>The unit is no farther than the leash from its post, and the enemy within its reach from there.</summary>
+    private bool WithinLeash(Entity u, UnitDef def, Entity enemy)
+    {
+        var leash = Fix.FromInt(DefensiveLeashTiles);
+        if (FixVec2.DistanceSquared(u.Position, u.Post) > leash * leash) return false;
+        var reach = leash + def.Range + def.Radius;
+        return DistanceToEdgeSquared(u.Post, enemy) <= reach * reach;
     }
 
     private void UpdateAttackMove(Entity u, UnitDef def)
@@ -65,7 +120,7 @@ public sealed partial class Simulation
         var target = Get(u.TargetId);
         if (target == null && (Tick + u.Id) % AcquireIntervalTicks == 0)
         {
-            target = FindNearestEnemy(u, Fix.FromInt(def.SightTiles));
+            target = FindNearestEnemy(u, Fix.FromInt(def.SightTiles), shooter: def);
             u.TargetId = target?.Id ?? 0;
         }
         if (target != null)
@@ -92,7 +147,7 @@ public sealed partial class Simulation
         var target = Get(u.TargetId);
         if (target == null && def.Damage > 0 && (Tick + u.Id) % AcquireIntervalTicks == 0)
         {
-            target = FindNearestEnemy(u, Fix.FromInt(def.SightTiles));
+            target = FindNearestEnemy(u, Fix.FromInt(def.SightTiles), shooter: def);
             u.TargetId = target?.Id ?? 0;
         }
         if (target != null)
@@ -118,23 +173,36 @@ public sealed partial class Simulation
         u.RepathCooldown = ChaseRepathTicks;
     }
 
+    /// <summary>
+    /// An ordered attack runs until the target is gone. One the unit started by itself also ends where its stance says:
+    /// the unit then goes idle and, Defensive or StandGround, walks back to its post.
+    /// </summary>
     private void UpdateAttack(Entity u, UnitDef def)
     {
         var target = Get(u.TargetId);
-        if (target == null || !EngageTarget(u, def, target)) ResetOrderKeepCargo(u);
+        if (target == null || u.AutoEngaged && target.Alive && !MayFight(u, def, target) || !EngageTarget(u, def, target)) ResetOrderKeepCargo(u);
     }
 
-    /// <summary>Moves into range then shoots. Returns false when the target is no longer valid.</summary>
+    /// <summary>Moves into range then shoots. Returns false when the target is no longer valid, or out of reach for good.</summary>
     private bool EngageTarget(Entity u, UnitDef def, Entity target)
     {
         if (!target.Alive || target.Theatre != u.Theatre || !AreEnemies(u.Owner, target.Owner) || def.Damage <= 0 || IsShielded(target)) return false;
+        if (!CanHit(def, target)) return false;
         if (InRange(u, def.Radius, target, def.Range))
         {
+            if (TooClose(u, def, target))
+            {
+                // Only a direct order backs off to fire again; an attack-move or a fight of its own looks for another target.
+                if (u.Order != OrderKind.Attack || u.AutoEngaged) return false;
+                BackOff(u, def, target);
+                return true;
+            }
             u.Path.Clear();
             Face(u, target.Position);
             if (u.AttackCooldown == 0)
             {
-                DealDamage(u, def.Damage, def.Bonuses, target);
+                if (def.ShellSpeed > Fix.Zero) FireShell(u, def, target);
+                else DealDamage(u, def.Damage, def.Bonuses, target);
                 u.AttackCooldown = def.AttackCooldownTicks;
             }
             return true;
@@ -148,7 +216,36 @@ public sealed partial class Simulation
         return true;
     }
 
-    internal void DealDamage(Entity attacker, int baseDamage, DamageBonus[] bonuses, Entity target)
+    /// <summary>A shell cannot reach a flying unit.</summary>
+    private bool CanHit(UnitDef def, Entity target) =>
+        def.ShellSpeed <= Fix.Zero || target.Kind != EntityKind.Unit || !UnitDef(target).Flying;
+
+    /// <summary>Inside the minimum range (<see cref="UnitDef.MinRange"/>), measured edge to edge like the range.</summary>
+    private bool TooClose(Entity u, UnitDef def, Entity target)
+    {
+        if (def.MinRange <= Fix.Zero) return false;
+        var near = def.Radius + def.MinRange + (target.Kind == EntityKind.Unit ? UnitDef(target).Radius : Fix.Zero);
+        return DistanceToEdgeSquared(u.Position, target) < near * near;
+    }
+
+    private static readonly Fix BackOffMargin = Fix.FromInt(2);
+
+    /// <summary>Walks straight away from a target too close to shoot, to a little beyond the minimum range.</summary>
+    private void BackOff(Entity u, UnitDef def, Entity target)
+    {
+        if (u.RepathCooldown == 0 || u.Path.Count == 0 && def.Flying)
+        {
+            var away = (u.Position - target.Position).Normalized();
+            if (away == FixVec2.Zero) away = new FixVec2(-u.Facing.X, -u.Facing.Y);
+            u.TargetPos = TheatreOf(u).Clamp(target.Position + away * (def.MinRange + def.Radius + BackOffMargin));
+            RequestPath(u, u.TargetPos, 0);
+            u.RepathCooldown = ChaseRepathTicks;
+        }
+        FollowPath(u, def, u.TargetPos);
+    }
+
+    /// <param name="scalePercent">Share of the shot that lands, in percent: less than 100 at the rim of a blast.</param>
+    internal void DealDamage(Entity attacker, int baseDamage, DamageBonus[] bonuses, Entity target, int scalePercent = 100)
     {
         if (ShieldAbsorbs(attacker, target)) return;
         var armor = ArmorOf(target);
@@ -158,7 +255,7 @@ public sealed partial class Simulation
         percent += HomeDefenseBonus(attacker);
         percent = percent * (100 - System.Math.Min(50, HomeDefenseBonus(target))) / 100;
         percent = percent * (100 - UpgradeArmor(target, armor)) / 100;
-        int dmg = System.Math.Max(1, baseDamage * percent / 100);
+        int dmg = System.Math.Max(1, scalePercent == 100 ? baseDamage * percent / 100 : baseDamage * percent * scalePercent / 10000);
         target.Hp -= dmg;
         attacker.LastAttackTick = Tick;
         attacker.LastAttackTargetId = target.Id;
@@ -214,14 +311,16 @@ public sealed partial class Simulation
     private void Retaliate(Entity u, Entity attacker)
     {
         var def = UnitDef(u);
-        if (def.Damage <= 0 || def.CanGather || !attacker.Alive || !AreEnemies(u.Owner, attacker.Owner)) return;
+        if (def.Damage <= 0 || def.CanGather || !attacker.Alive || !AreEnemies(u.Owner, attacker.Owner) || !CanHit(def, attacker)) return;
         bool idle = u.Order == OrderKind.Idle;
+        // A stance bounds the answer of an idle unit as it bounds what it picks by itself.
+        if (idle && !MayFight(u, def, attacker)) return;
         // A unit busy hitting a building switches to the soldier shooting at it.
         var current = Get(u.TargetId);
         bool hittingBuilding = (u.Order == OrderKind.Attack || u.Order == OrderKind.AttackMove)
                                && current != null && current.Kind == EntityKind.Building && attacker.Kind == EntityKind.Unit;
         if (!idle && !hittingBuilding) return;
-        if (idle) u.Order = OrderKind.Attack;
+        if (idle) { u.Order = OrderKind.Attack; u.AutoEngaged = true; }
         u.TargetId = attacker.Id;
         u.RepathCooldown = 0;
     }
@@ -232,7 +331,8 @@ public sealed partial class Simulation
     /// Nearest enemy within radius, on the same theatre. Units that can fight back come first, then other units,
     /// then buildings, so an army does not stop to shoot a wall while being shot.
     /// </summary>
-    internal Entity? FindNearestEnemy(Entity from, Fix radius)
+    /// <param name="shooter">The weapon that will fire: enemies it cannot hit from where it stands (too close, flying for a shell) are skipped.</param>
+    internal Entity? FindNearestEnemy(Entity from, Fix radius, UnitDef? shooter = null)
     {
         Entity? best = null;
         int bestRank = int.MaxValue;
@@ -243,6 +343,7 @@ public sealed partial class Simulation
             if (!e.Alive || e.Kind == EntityKind.ResourceNode || e.Theatre != from.Theatre || !AreEnemies(from.Owner, e.Owner) || IsShielded(e)) continue;
             var d = DistanceToEdgeSquared(from.Position, e);
             if (d > r2) continue;
+            if (shooter != null && (!CanHit(shooter, e) || TooClose(from, shooter, e))) continue;
             int rank = e.Kind == EntityKind.Unit ? (UnitDef(e).Damage > 0 && !UnitDef(e).CanGather ? 0 : 1) : 2;
             if (rank < bestRank || rank == bestRank && d < bestDist)
             {

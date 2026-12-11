@@ -74,6 +74,18 @@ public enum Stat : byte
     OthersFluxYield,
     /// <summary>Helium-3 the player's gatherers bring back from a deposit (the Station d'écopage's upgrades, age 3).</summary>
     Helium3Gather,
+    // Reserved for the next lots of manques-genre.md (section 4), read by nothing yet: numbers only, so that lots developed
+    // in parallel never pick the same one.
+    /// <summary>Reserved, lot D (army upgrades): damage of the units, scoped to a unit or an armour class.</summary>
+    UnitDamage,
+    /// <summary>Reserved, lot D: range of the units, in hundredths of a tile added (flat).</summary>
+    UnitRange,
+    /// <summary>Reserved, lot D: damage taken by the units, reduced by this percent (max 50), scoped to a unit.</summary>
+    UnitArmor,
+    /// <summary>Reserved, lot B (garrison): damage of a building per unit sheltered inside.</summary>
+    GarrisonDamage,
+    /// <summary>Reserved, lot C (market): what an exchange costs, in percent of what is sold.</summary>
+    TradeFee,
 }
 
 /// <summary>

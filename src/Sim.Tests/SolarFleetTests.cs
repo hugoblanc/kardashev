@@ -39,7 +39,8 @@ public class SolarFleetTests
     /// the Sun (so the Voile is at its plain speed); returns the price left on each side after the fight. 2,100 buys a
     /// whole number of each ship of the triangle (15 Corvettes, 21 Nuées, 10 Frégates).
     /// </summary>
-    private static (int LeftA, int LeftB) EqualCostFight(string a, string b, GameContent? content = null)
+    /// <param name="loose">Each ship at its own speed (Command.LooseMarch): the march of the fleets as they fought before group marches.</param>
+    private static (int LeftA, int LeftB) EqualCostFight(string a, string b, GameContent? content = null, bool loose = false)
     {
         var (sim, solar) = Solar(content);
         var (da, db) = (sim.Content.Units[a], sim.Content.Units[b]);
@@ -50,8 +51,8 @@ public class SolarFleetTests
         for (int t = 0; t < Seconds(120) && fleetA.Any(u => u.Alive) && fleetB.Any(u => u.Alive); t++)
         {
             if (t % Seconds(2) == 0)
-                sim.Step([Command.AttackMove(0, fleetA.Where(u => u.Alive).Select(u => u.Id).ToArray(), At(x + 4, y + 22)),
-                          Command.AttackMove(1, fleetB.Where(u => u.Alive).Select(u => u.Id).ToArray(), At(x + 4, y))]);
+                sim.Step([Command.AttackMove(0, fleetA.Where(u => u.Alive).Select(u => u.Id).ToArray(), At(x + 4, y + 22), loose),
+                          Command.AttackMove(1, fleetB.Where(u => u.Alive).Select(u => u.Id).ToArray(), At(x + 4, y), loose)]);
             else sim.Step([]);
         }
         return (fleetA.Count(u => u.Alive) * Price(da), fleetB.Count(u => u.Alive) * Price(db));
@@ -106,7 +107,11 @@ public class SolarFleetTests
         return left > 0;
     }
 
-    /// <summary>One fight of <paramref name="na"/> A against <paramref name="nb"/> B; the price left on each side, damage counted.</summary>
+    /// <summary>
+    /// One fight of <paramref name="na"/> A against <paramref name="nb"/> B; the price left on each side, damage counted. Each
+    /// ship at its own speed (loose orders): the ratio measures the ships, and the group march (Simulation.Formation.cs)
+    /// re-forms the fleets at every order of this loop, which shifts a fight of ten ships by a few percent.
+    /// </summary>
     private static (int LeftA, int LeftB) Fight(string a, int na, string b, int nb, bool swap, int phase)
     {
         var (sim, solar) = Solar();
@@ -118,8 +123,8 @@ public class SolarFleetTests
         for (int t = 0; t < Seconds(120) && fleetA.Any(u => u.Alive) && fleetB.Any(u => u.Alive); t++)
         {
             if (t % Seconds(2) == 0)
-                sim.Step([Command.AttackMove(0, fleetA.Where(u => u.Alive).Select(u => u.Id).ToArray(), At(x + 4, yb)),
-                          Command.AttackMove(1, fleetB.Where(u => u.Alive).Select(u => u.Id).ToArray(), At(x + 4, ya))]);
+                sim.Step([Command.AttackMove(0, fleetA.Where(u => u.Alive).Select(u => u.Id).ToArray(), At(x + 4, yb), loose: true),
+                          Command.AttackMove(1, fleetB.Where(u => u.Alive).Select(u => u.Id).ToArray(), At(x + 4, ya), loose: true)]);
             else sim.Step([]);
         }
         int Left(List<Entity> fleet) => (int)fleet.Where(u => u.Alive).Sum(u => (long)Price(sim.UnitDef(u)) * u.Hp / sim.UnitDef(u).Hp);
@@ -156,10 +161,12 @@ public class SolarFleetTests
     [InlineData(GameContent.StellarFrigateKey, GameContent.CorvetteKey)]
     public void The_triangle_is_won_by_the_bonuses_not_by_the_bare_stats(string winner, string loser)
     {
-        // Without the bonuses, the bare stats of two ships of the triangle are close: neither side sweeps the other.
+        // Without the bonuses, the bare stats of two ships of the triangle are close: neither side sweeps the other. Each ship
+        // at its own speed: a fleet marching as one block (Simulation.Formation.cs) lets the sturdier Corvette sweep the
+        // bare Nuée, which says more about the march than about the stats this checks.
         var bare = WithoutSystemBonuses();
-        var (left, leftLoser) = EqualCostFight(winner, loser, bare);
-        var (leftLoser2, left2) = EqualCostFight(loser, winner, bare);
+        var (left, leftLoser) = EqualCostFight(winner, loser, bare, loose: true);
+        var (leftLoser2, left2) = EqualCostFight(loser, winner, bare, loose: true);
         System.Console.WriteLine($"{winner}/{loser} bare: {left}-{leftLoser}, swapped {left2}-{leftLoser2}");
         Assert.False(leftLoser == 0 && left >= 700 && leftLoser2 == 0 && left2 >= 700, $"{winner} beats {loser} clearly without its bonus: {left}, {left2} of 2100 left");
     }

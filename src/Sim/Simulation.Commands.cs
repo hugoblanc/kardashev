@@ -89,6 +89,9 @@ public sealed partial class Simulation
             case CommandType.RuinWork:
                 ApplyRuinWork(cmd);
                 break;
+            case CommandType.SetStance:
+                ApplySetStance(cmd);
+                break;
             default:
                 ApplySystemsCommand(cmd);
                 break;
@@ -340,6 +343,27 @@ public sealed partial class Simulation
         u.Path.Clear();
         u.PathIndex = 0;
         u.RepathCooldown = 0;
+        u.AutoEngaged = false;
+        u.MarchSpeed = Fix.Zero;
+    }
+
+    /// <summary>
+    /// The stance changes; the unit's post becomes where it stands. A fight it started by itself and that the new stance
+    /// forbids ends at once (a unit made Passive stops shooting); an order keeps running.
+    /// </summary>
+    private void ApplySetStance(Command cmd)
+    {
+        if (cmd.DefIndex < 0 || cmd.DefIndex > (int)UnitStance.Passive) return;
+        var stance = (UnitStance)cmd.DefIndex;
+        foreach (var u in OwnUnits(cmd))
+        {
+            u.Stance = stance;
+            u.Post = u.Position;
+            if (!u.AutoEngaged) continue;
+            // On its way back to the old post: the new one is here.
+            if (u.Order == OrderKind.Move) ResetOrder(u);
+            else if (u.Order == OrderKind.Attack && (Get(u.TargetId) is not { } target || !MayFight(u, UnitDef(u), target))) ResetOrder(u);
+        }
     }
 
     internal bool IsDropOffFor(Entity building, ResourceKind kind) =>

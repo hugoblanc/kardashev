@@ -38,6 +38,7 @@ public class StateHashCoverageTests
         ["_scenarioEvents"] = "output announced on the first step, never read back",
         ["_groundStarts"] = "constant, start tiles from the setup",
         ["_ruins"] = "covered field by field below (the galaxy's ruins)",
+        ["_shellGuns"] = "the gun object of each shell, whose id is hashed with the shell",
     };
 
     // "Recomputed every step": from hashed state, after the commands. Commands read the previous step's
@@ -263,6 +264,7 @@ public class StateHashCoverageTests
         Content.Cost c => Bump(c, _costKind),
         QueuedOrder q => q with { TargetPos = new FixVec2(q.TargetPos.X, Fix.FromRaw(q.TargetPos.Y.Raw + 1)) },
         DebrisField d => d with { Mass = d.Mass + 1 },
+        ShellFlight s => s with { ImpactTick = s.ImpactTick + 1 },
         Enum e => Enum.ToObject(e.GetType(), Convert.ToInt64(e) + 1),
         _ => throw new NotSupportedException($"no change for type {v.GetType().Name}: extend Different"),
     };
