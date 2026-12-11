@@ -42,14 +42,18 @@ public class BalanceTests(ITestOutputHelper output)
         // would win it nearly all of them (rapport-biais-siege.md).
         int seat0 = 0, seat1 = 0;
         foreach (var unit in new[] { "infantry", "tank", "sniper", "drone" })
-            for (int n = 4; n <= 18; n += 2)
+            for (int n = 4; n <= 30; n += 2)
             {
                 int w = CombatBench.Fight(unit, n, unit, n).Winner;
                 if (w > 0) seat0++;
                 else if (w < 0) seat1++;
             }
         output.WriteLine($"seat 0 {seat0}, seat 1 {seat1}");
-        Assert.InRange(seat0, (seat0 + seat1) / 4, (seat0 + seat1) * 3 / 4);
+        int decided = seat0 + seat1;
+        Assert.True(decided >= 40, $"only {decided} of 56 fights decided: the test measures nothing");
+        // Within 2.5 standard deviations of an even split (one in 80 by chance alone; the fights are deterministic).
+        double gap = System.Math.Abs(seat0 - decided / 2.0) / (System.Math.Sqrt(decided) / 2);
+        Assert.True(gap < 2.5, $"seat 0 wins {seat0} of {decided} mirror fights ({gap:0.0} standard deviations)");
     }
 
     [Fact]

@@ -67,8 +67,8 @@ internal static class TeamsMode
                           $"durée moyenne {results.Average(r => r.Ticks) / Simulation.TicksPerSecond / 60.0:0.0} min, " +
                           $"fins {string.Join(" ", results.Where(r => r.WinningTeam >= 0).GroupBy(r => r.Victory).OrderBy(k => k.Key).Select(k => $"{k.Key}={k.Count()}"))}");
         var list = results.ToList();
-        SeatReport.PrintHeader();
-        SeatReport.Print("toutes", list);
+        // The levels stay on their seats: the seats only compare when they all play the same level.
+        if (bots.Distinct().Count() == 1) { SeatReport.PrintHeader(); SeatReport.Print("toutes", list); }
         if (results.Any(r => r.MapNames.Length > 1)) { Console.WriteLine(); RaceReport.Print(list); }
         if (!SystemReport.HasSystem(results)) return;
         Console.WriteLine();

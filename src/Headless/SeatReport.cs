@@ -8,7 +8,10 @@ namespace Kardashev.Headless;
 /// </summary>
 internal static class SeatReport
 {
-    /// <summary>Standard deviations from chance beyond which a line is flagged: about one false alarm in 80 lines.</summary>
+    /// <summary>
+    /// Standard deviations from chance beyond which a line is flagged. A line keeps its worst seat and its worst nation, so
+    /// chance alone flags about one line in 30: an alarm on one line is a reason to measure more seeds, not a verdict.
+    /// </summary>
     private const double Alarm = 2.5;
 
     public static void PrintHeader()
@@ -27,15 +30,25 @@ internal static class SeatReport
         Console.WriteLine($"{label,-20} sièges : {seats} sur {decided.Count} ({seatZ:0.0} σ)   pays : {nationText}{flag}");
     }
 
-    /// <summary>Wins of each team, and the largest gap to an even share.</summary>
+    /// <summary>Wins of each team, and the largest gap to its share of the players (a team of two in 1v2 wins more by right).</summary>
     private static (string Text, double Z) Seats(List<MatchResult> decided)
     {
         int teams = decided.Max(r => r.Teams.Max()) + 1;
         bool solo = decided.All(r => r.Teams.Distinct().Count() == r.Teams.Length);
         var wins = new int[teams];
-        foreach (var r in decided) wins[r.WinningTeam]++;
-        double share = 1.0 / teams, n = decided.Count;
-        double z = wins.Max(w => Math.Abs(w - n * share)) / Math.Sqrt(n * share * (1 - share));
+        var expected = new double[teams];
+        var variance = new double[teams];
+        foreach (var r in decided)
+        {
+            wins[r.WinningTeam]++;
+            for (int t = 0; t < teams; t++)
+            {
+                double share = r.Teams.Count(x => x == t) / (double)r.Teams.Length;
+                expected[t] += share;
+                variance[t] += share * (1 - share);
+            }
+        }
+        double z = Enumerable.Range(0, teams).Where(t => variance[t] > 0).Select(t => Math.Abs(wins[t] - expected[t]) / Math.Sqrt(variance[t])).DefaultIfEmpty(0).Max();
         return (string.Join(" / ", wins.Select((w, t) => $"{(solo ? "p" : "équipe ")}{t} {w}")), z);
     }
 

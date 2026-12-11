@@ -20,7 +20,7 @@ internal static class SeriesMode
 
         // Sides alternate with the seed so that neither level always gets the same seat, and the nations turn over the
         // seats every other game: with the nations fixed by seat, the first seat's wins were the first nation's
-        // (rapport-biais-siege.md). Over four games, each level plays each nation from each seat.
+        // (rapport-biais-siege.md). Over 2 x (number of nations) games, each level plays each nation from each seat.
         var matches = new List<(ulong, string[], int)>();
         foreach (var (a, b) in pairings)
             for (int g = 0; g < games; g++)
@@ -51,7 +51,9 @@ internal static class SeriesMode
         SeatReport.PrintHeader();
         k = 0;
         foreach (var (a, b) in pairings) { SeatReport.Print($"{a} vs {b}", results.Skip(k).Take(games).ToList()); k += games; }
-        SeatReport.Print("toutes", results);
+        // Only the mirrors add up: a lopsided pairing is always won by the stronger level, 50/50 by construction, and would hide a bias.
+        var mirrors = pairings.SelectMany((pair, i) => pair.A == pair.B ? results.Skip(i * games).Take(games) : []).ToList();
+        if (mirrors.Count > 0) SeatReport.Print("miroirs", mirrors);
 
         Console.WriteLine();
         Console.WriteLine("== Jalons moyens par niveau (secondes de jeu ; - = jamais atteint)");

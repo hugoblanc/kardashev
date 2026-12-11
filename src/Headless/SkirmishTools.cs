@@ -14,7 +14,7 @@ namespace Kardashev.Headless;
 ///   --fight "tank 3-10 infantry 21"                   one fight per count of the first unit (add "noswap" or "swap" for one side only)
 ///   --perf [--seed N --minutes M]                     tick cost: 4 Hard bots free for all (2 then 8 beyond age 1, and 8 on three maps at age 3, on four at age 4), a 4 x 120 population brawl, two full maps
 ///   --perf-pop [2,4,8] [--pop N] [--maps galaxy]     tick cost of N population per player (the cap by default) on the Earth, the orbit, the system and the galaxy (or only the --maps given)
-///   --nations usa,usa                                 nations (default usa,china repeated; nations have different bonuses); --series turns them over the seats every other game
+///   --nations usa,usa                                 nations (default usa,china repeated; nations have different bonuses), turned over the seats: from one seed to the next (--bots), every other game (--series)
 ///   --peaceful                                        skirmish bots never attack: long matches that show the economy once the map runs dry
 /// Every mode follows --max-age and --scenario (see Program).
 /// </summary>
@@ -49,13 +49,15 @@ internal static class SkirmishTools
             Console.WriteLine($"perf: {r.AvgTickMs:0.000} ms/tick avg, worst {r.WorstTickMs:0.00} ms, ticks > 5 ms: {r.SlowTicks}, peak entities {r.PeakEntities}");
             return;
         }
-        var results = SeriesMode.RunMany(Enumerable.Range(0, games).Select(g => (seed + (ulong)g, bots, 0)).ToList(), minutes, size);
+        var results = SeriesMode.RunMany(Enumerable.Range(0, games).Select(g => (seed + (ulong)g, bots, g)).ToList(), minutes, size);
         foreach (var r in results) SeriesMode.PrintMatch(r);
         var wins = new int[bots.Length];
         int draws = 0;
         foreach (var r in results) if (r.WinningTeam >= 0) wins[r.WinningTeam]++; else draws++;
         Console.WriteLine($"wins {string.Join(" ", wins.Select((w, i) => $"p{i}({bots[i]})={w}"))} draws={draws} " +
                           $"avg duration {results.Average(r => r.Ticks) / Simulation.TicksPerSecond / 60:0.0} min");
+        // The nations turn over the seats from one seed to the next; the seats only compare when they all play the same level.
+        if (bots.Distinct().Count() == 1) { SeatReport.PrintHeader(); SeatReport.Print("toutes", results); }
         Console.WriteLine();
         SeriesMode.PrintSystems(bots.Distinct(), results);
         Console.WriteLine();
