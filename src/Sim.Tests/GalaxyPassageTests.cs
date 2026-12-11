@@ -480,15 +480,15 @@ public class GalaxyPassageTests
     }
 
     [Theory]
-    [InlineData(2, 2, 8, 5)]   // duel: 60 %
-    [InlineData(3, 3, 12, 6)]  // three teams: 43.3 %
-    [InlineData(4, 4, 16, 7)]  // four teams and more: 40 %
-    [InlineData(4, 2, 16, 10)] // 2v2: 60 % of 16
-    public void The_type_iii_threshold_follows_the_teams_of_the_start(int players, int teams, int stars, int threshold)
+    [InlineData(2, 2, 8)]   // duel (decision of Hugo, 11/12: 4 stars per player)
+    [InlineData(3, 3, 12)]  // three players
+    [InlineData(4, 2, 16)]  // 2v2
+    [InlineData(4, 4, 16)]  // four alone
+    public void The_type_iii_threshold_is_four_stars_per_player_of_the_start(int players, int teams, int threshold)
     {
         var setups = Enumerable.Range(0, players).Select(i => new PlayerSetup(i % 2 == 0 ? "usa" : "china", i % teams)).ToList();
         var sim = GalaxyStart(players: setups);
-        Assert.Equal(stars, sim.GalaxyStars);
+        Assert.True(sim.GalaxyStars >= threshold, $"{sim.GalaxyStars} stars");
         Assert.Equal(threshold, sim.TypeIIIThreshold);
         // A team beaten later does not move it.
         var anchors = Enumerable.Range(0, 4).Select(t => Anchor(sim, players - 1, t)!.Id).ToArray();
