@@ -44,6 +44,8 @@ public sealed partial class Hud
     {
         var def = _sim.BuildingDef(e);
         if (def.GarrisonSlots <= 0 || e.Owner != _player || !e.IsComplete) return null;
+        // The Centre de gouvernement's panel is already full: its shelter shows only while someone is inside.
+        if (def.IsHeadquarters && e.Occupants.Count == 0) return null;
         int fire = _sim.GarrisonFire(e);
         return $"Abrités : {e.Occupants.Count} / {def.GarrisonSlots}" + (fire > 0 ? $"   tirs +{fire}" : "")
                + $"   ({AlertKey} : alerte, {AllClearKey} : fin d'alerte)";
