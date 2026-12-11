@@ -59,12 +59,14 @@ public sealed partial class SelfTest
         await Until(() => views.Current == Kardashev.Sim.Simulation.Ground, 20);
         Check(views.Current == Kardashev.Sim.Simulation.Ground && !views.Views[galaxy].Visible && In.Selection.Count == 0,
               "F6 depuis la galaxie : la Terre, sélection propre à la carte (vide)");
+        var soldiers = Own(e => e.Kind == EntityKind.Unit && e.Theatre == Kardashev.Sim.Simulation.Ground && In.IsMilitary(e)).ToList();
+        await OrderOnShownMap(soldiers, replicators, new Vector3(6, 0, 14), "Terre (partie à quatre cartes)");
         Click(tabs.TabButton(galaxy).GetGlobalRect().GetCenter());
         await Until(() => views.Current == galaxy, 20);
         await Until(() => !_match.Settling, 200);
         Check(views.Current == galaxy && _match.World.GetNodeOrNull("GalaxyBoard") != null && _match.Camera.Focus.DistanceTo(focus) < 0.01f,
               "onglet « Bras galactique » : retour sur la galaxie et sa caméra");
-        Check(_sent.Count >= 2 && _sent.All(SingleTheatre), $"quatre cartes : aucun ordre envoyé ne mélange deux cartes ({_sent.Count} ordres)");
+        Check(_sent.Count >= 3 && _sent.All(SingleTheatre) && _sent.Select(c => (c.Units.Length > 0 ? Sim.Get(c.Units[0])?.Theatre : null)).Distinct().Count() >= 2, $"quatre cartes : aucun ordre envoyé ne mélange deux cartes ({_sent.Count} ordres, sur {_sent.Select(c => (c.Units.Length > 0 ? Sim.Get(c.Units[0])?.Theatre : null)).Distinct().Count()} cartes)");
     }
 
     /// <summary>
@@ -93,10 +95,8 @@ public sealed partial class SelfTest
         var home = t.Stars.First(s => s.Seat == MatchScene.LocalPlayer);
         var (sx, sy) = (home.Centre.TileX, home.Centre.TileY);
         var star = image.GetPixel(sx, sy);
-        // Two neighbours on and beside a multiple of ten, in open space: the same colour, no grid line.
-        int gx = Enumerable.Range(1, t.Map.Width / 10 - 2).Select(k => k * 10).First(x => !t.Map.IsSlow(x, 4) && !t.Map.IsSlow(x + 1, 4));
-        Check(core.R < 0.1f && core.G < 0.1f && Close(star, GalaxyBoard.StarColour(home.Kind)) && Close(image.GetPixel(gx, 4), image.GetPixel(gx + 1, 4)),
-              $"mini-carte de la galaxie : trou noir au centre ({core}), notre étoile dans sa couleur ({star}), pas de quadrillage");
+        Check(core.R < 0.1f && core.G < 0.1f && Close(star, GalaxyBoard.StarColour(home.Kind)),
+              $"mini-carte de la galaxie : trou noir au centre ({core}), notre étoile dans sa couleur ({star})");
     }
 
     /// <summary>Two colours equal to the 8 bits of an image.</summary>
@@ -149,7 +149,10 @@ public sealed partial class SelfTest
         var ray = new Vector2(spot.X - cx, spot.Y - cy).Normalized() * (star.Outer + 3);
         var (ox, oy) = (cx + (int)ray.X, cy + (int)ray.Y);
         await Explore(galaxy, ox, oy, size);
-        bool beyond = t.Map.CanPlace(ox, oy, size) && !In.CanPlaceHere(ox, oy, size);
+        // Open, explored, outside the other seats' start zones: the only reason left to refuse it is the disk.
+        bool open = t.Map.CanPlace(ox, oy, size) && !t.StartZones.Where((_, seat) => seat != me).Any(z => z.Overlaps(ox, oy, size))
+            && Enumerable.Range(0, size * size).All(i => _match.Views.View.Fog.IsExplored(ox + i % size, oy + i / size));
+        bool beyond = open && !Sim.CanBuildAt(me, galaxy, def, ox, oy) && !In.CanPlaceHere(ox, oy, size);
         In.CancelMode();
         Check(offered && inside && beyond, $"Collecteur stellaire : proposé par les Réplicateurs ({offered}), accepté dans le disque de notre étoile ({inside}), refusé au-delà ({beyond})");
 

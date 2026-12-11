@@ -11,8 +11,8 @@ namespace Kardashev.Client.Game;
 /// <summary>
 /// --galaxyshots DOSSIER (with --theatre galaxy, --players N, --seed S): the captures of the galaxy's board for Hugo's
 /// validation H1 (lot 5a of plan-technique-age4.md). On the sandbox's real galaxy of N seats: the arrival under the black
-/// fog, then our two probes explore toward the black hole and a neighbour for a minute and a half of game time (the whole
-/// board half explored), then the fog lifted (the whole board, and the black hole up close). The file names carry the
+/// fog, then our two probes explore toward the black hole and a neighbour for a minute and a half of game time (two
+/// trails of the board explored; the second probe is the sandbox's watch probe, which a real arrival does not have), then the fog lifted (the whole board, and the black hole up close). The file names carry the
 /// seats, the seed and the window size; quits once done.
 /// </summary>
 public sealed partial class GalaxyShots : Node
@@ -95,9 +95,8 @@ public sealed partial class GalaxyShots : Node
     private void WholeBoard(Vector3 hole)
     {
         // The camera leans: looking a little below the hole keeps the near edge of the board above the bottom panel.
-        // Farther than the player's widest zoom: the whole board, its far corners included, between the two HUD bars.
+        // The player's widest zoom: the whole board, its far corners included, between the two HUD bars.
         var cam = _match.Camera;
-        cam.MaxDistance = Mathf.Max(cam.MaxDistance, cam.MapSize.Y * 1.3f);
         cam.LookAtPoint(hole + new Vector3(0, 0, cam.MapSize.Y * 0.11f));
         cam.SetZoom(cam.MaxDistance);
     }

@@ -13,19 +13,19 @@ namespace Kardashev.Client.Render;
 /// spirit of <see cref="SolarBoard"/>: the black hole in the middle and its accretion disk, the stars by type (colour,
 /// size, halo) each with its capture disk in a gradient, the dead stars, the nebulae and the ruins, over a faint band
 /// of background stars. Everything is read from the theatre (<see cref="Theatre.Stars"/>, <see cref="GalaxyGeometry"/>,
-/// its ruin sites), and nothing tells the players apart: no coloured zone, no name, no grid (decisions 78 and 82,
-/// retours de partie 13). The whole board lies under the black fog until a ship sees it, like an Age of map one explores.
+/// its ruin sites), and nothing tells the players apart: no coloured zone, no name, no grid (decision 78,
+/// retours de partie 13 and 16). The whole board lies under the black fog until a ship sees it, like an Age of map one explores.
 /// </summary>
 public static class GalaxyBoard
 {
     private static readonly Color HoleGlow = new(1f, 0.62f, 0.28f);
     private static readonly Color RuinGlow = new(0.35f, 0.95f, 0.85f);
+    /// <summary>One muted family, far from the players' colours: a violet, a dusk blue, a grey teal.</summary>
     private static readonly Color[] NebulaTones =
     [
-        new(0.62f, 0.36f, 0.95f),
-        new(0.3f, 0.62f, 0.95f),
-        new(0.92f, 0.38f, 0.66f),
-        new(0.36f, 0.82f, 0.78f),
+        new(0.52f, 0.42f, 0.78f),
+        new(0.38f, 0.5f, 0.78f),
+        new(0.4f, 0.62f, 0.66f),
     ];
 
     /// <summary>The colour of a star of this kind, on the board and on the minimap.</summary>
@@ -43,7 +43,7 @@ public static class GalaxyBoard
         var hole = new Vector3(theatre.Hub.X, 0, theatre.Hub.Y);
         var root = new Node3D { Name = "GalaxyBoard" };
         root.AddChild(SpaceBoard.Plate(new Vector2(map.Width, map.Height), grid: false));
-        root.AddChild(Backdrop(map, hole));
+        root.AddChild(Backdrop(map, hole, theatre.Stars.Count > 0 ? theatre.Stars[0].Centre.TileX * 131 + theatre.Stars[0].Centre.TileY : 0));
         var blackHole = new Node3D { Name = "BlackHoleGroup" };
         AddBlackHole(blackHole, hole, g);
         root.AddChild(Gated(blackHole, hole, g.AccretionOuter));
@@ -57,9 +57,12 @@ public static class GalaxyBoard
             var dead = DeadStar(g.DeadStars[i], i);
             root.AddChild(Gated(dead, dead.Position, g.DeadStars[i].Radius + 1));
         }
+        // The generator lists each seat's nebulae in turn: the rank within its seat picks the tone, so that the same
+        // nebula looks the same to every player and no seat's are told apart by colour.
+        int perSeat = Math.Max(1, g.Nebulae.Count / Math.Max(1, theatre.StartZones.Count));
         for (int i = 0; i < g.Nebulae.Count; i++)
         {
-            var nebula = Nebula(g.Nebulae[i], i);
+            var nebula = Nebula(g.Nebulae[i], i, i % perSeat);
             root.AddChild(Gated(nebula, nebula.Position, g.Nebulae[i].Radius));
         }
         int ruin = 0;
@@ -104,17 +107,14 @@ public static class GalaxyBoard
         root.AddChild(new MeshInstance3D
         {
             // Flattened: seen from the camera's tilt, a full sphere would hide the far half of the photon ring like a planet.
-            Name = "BlackHole", Mesh = new SphereMesh { Radius = g.BlackHoleRadius + 0.3f, Height = 0.7f * g.BlackHoleRadius }, Position = hole,
+            Name = "BlackHole", Mesh = new SphereMesh { Radius = g.BlackHoleRadius + 0.3f, Height = 0.7f * g.BlackHoleRadius, RadialSegments = 96, Rings = 24 }, Position = hole,
             MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0, 0, 0), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded },
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
-        var photon = SpaceKit.Ring(g.BlackHoleRadius + 0.55f, 0.45f, new Color(1f, 0.86f, 0.62f, 0.9f), 192);
+        var photon = SpaceKit.Ring(g.BlackHoleRadius + 0.6f, 0.7f, new Color(1f, 0.86f, 0.62f, 0.9f), 192);
         photon.Name = "PhotonRing";
         photon.Position = hole with { Y = 0.05f };
         root.AddChild(photon);
-        var lensing = LensingRing(g.BlackHoleRadius + 0.9f);
-        lensing.Position = hole with { Y = 0.6f };
-        root.AddChild(lensing);
         root.AddChild(new OmniLight3D { Position = hole + new Vector3(0, 6, 0), OmniRange = g.AccretionOuter + 14, OmniAttenuation = 0.6f, LightEnergy = 1.4f, LightColor = HoleGlow });
     }
 
@@ -128,7 +128,6 @@ public static class GalaxyBoard
     {
         var colour = StarColour(star.Kind);
         var root = new Node3D { Name = $"Star{index}", Position = SimBridge.ToWorld(star.Centre) };
-        root.SetMeta("kind", star.Kind.ToString());
         float body = star.Body + 0.35f;
         root.AddChild(new MeshInstance3D
         {
@@ -179,17 +178,17 @@ public static class GalaxyBoard
     /// A nebula: soft overlapping clouds lying flat on the board, dense enough at the edge of its slow tiles to show
     /// where ships slow down, without a hard line; a few specks of dust inside.
     /// </summary>
-    private static Node3D Nebula(TileDisk nebula, int index)
+    private static Node3D Nebula(TileDisk nebula, int index, int rank)
     {
-        var tone = NebulaTones[index % NebulaTones.Length];
+        var tone = NebulaTones[rank % NebulaTones.Length];
         var root = new Node3D { Name = $"Nebula{index}", Position = SimBridge.ToWorld(nebula.Centre) };
-        var rng = new RandomNumberGenerator { Seed = (ulong)(977 + index * 131) };
+        var rng = new RandomNumberGenerator { Seed = (ulong)(977 + rank * 131 + nebula.Radius) };
         float r = nebula.Radius + 0.5f;
         root.AddChild(Cloud(r * 1.15f, tone with { A = 0.34f }, Vector3.Zero));
         for (int i = 0; i < 3; i++)
         {
             float a = rng.RandfRange(0, Mathf.Tau), d = rng.RandfRange(0.2f, 0.45f) * r;
-            var shade = tone.Lerp(NebulaTones[(index + 1 + i) % NebulaTones.Length], 0.35f);
+            var shade = tone.Lerp(NebulaTones[(rank + 1 + i) % NebulaTones.Length], 0.35f);
             root.AddChild(Cloud(r * rng.RandfRange(0.55f, 0.8f), shade with { A = 0.3f }, new Vector3(Mathf.Cos(a) * d, 0.01f * (i + 1), Mathf.Sin(a) * d)));
         }
         root.AddChild(Specks(rng, r * 0.9f, tone.Lightened(0.5f), (int)(r * r * 1.2f)));
@@ -239,10 +238,11 @@ public static class GalaxyBoard
     /// crosses the map through the black hole, and a few dust clouds on it (after the mock-up's arm, ArmBoard).
     /// Drawn below the board, never in the way of a click; under the fog like the rest.
     /// </summary>
-    private static Node3D Backdrop(Map map, Vector3 hole)
+    private static Node3D Backdrop(Map map, Vector3 hole, int seed)
     {
         var root = new Node3D { Name = "Backdrop" };
-        var rng = new RandomNumberGenerator { Seed = (ulong)(map.Width * 7919 + map.Height) };
+        // Drawn from the map itself (its first star), so the band changes with the match's seed.
+        var rng = new RandomNumberGenerator { Seed = (ulong)(map.Width * 7919 + seed) };
         float w = map.Width, h = map.Height;
         float slope = rng.RandfRange(-0.6f, 0.6f);
         float Band(float x) => hole.Z + slope * (x - hole.X) + h * 0.06f * Mathf.Sin(x / (w * 0.2f));
@@ -263,8 +263,15 @@ public static class GalaxyBoard
         }
         root.AddChild(new MultiMeshInstance3D
         {
+            // Without depth, like the clouds: an opaque speck below the plate gave the fog its own tile, explored, while
+            // perspective drew it over a tile never seen, a white dot in the black.
             Name = "ArmStars", Multimesh = mm, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded },
+            MaterialOverride = new StandardMaterial3D
+            {
+                VertexColorUseAsAlbedo = true, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha, BlendMode = BaseMaterial3D.BlendModeEnum.Add,
+                DepthDrawMode = BaseMaterial3D.DepthDrawModeEnum.Disabled,
+            },
         });
         int clouds = Mathf.Max(8, (int)(w / 24f));
         for (int i = 0; i < clouds; i++)
@@ -356,32 +363,6 @@ public static class GalaxyBoard
                 ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                 BlendMode = BaseMaterial3D.BlendModeEnum.Add, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
                 DepthDrawMode = BaseMaterial3D.DepthDrawModeEnum.Disabled,
-            },
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        };
-    }
-
-    /// <summary>
-    /// The light bent around the horizon: a thin bright ring that always faces the camera, so the hole keeps its halo
-    /// whatever the tilt (a flat ring alone flattens into an ellipse).
-    /// </summary>
-    private static MeshInstance3D LensingRing(float radius)
-    {
-        var texture = new GradientTexture2D
-        {
-            Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.5f, 0.5f), FillTo = new Vector2(0.5f, 0f), Width = 256, Height = 256,
-            Gradient = new Gradient { Offsets = [0f, 0.84f, 0.9f, 0.94f, 1f], Colors = [new Color(1, 1, 1, 0), new Color(1, 1, 1, 0), new Color(1, 1, 1, 0.9f), new Color(1, 1, 1, 0.25f), new Color(1, 1, 1, 0)] },
-        };
-        float half = radius / 0.9f;
-        return new MeshInstance3D
-        {
-            Name = "Lensing", Mesh = new QuadMesh { Size = new Vector2(2 * half, 2 * half) },
-            MaterialOverride = new StandardMaterial3D
-            {
-                AlbedoTexture = texture, AlbedoColor = new Color(1f, 0.82f, 0.6f, 0.85f),
-                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                BlendMode = BaseMaterial3D.BlendModeEnum.Add, BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled,
-                BillboardKeepScale = true, CullMode = BaseMaterial3D.CullModeEnum.Disabled, DepthDrawMode = BaseMaterial3D.DepthDrawModeEnum.Disabled,
             },
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };

@@ -218,7 +218,7 @@ public static class SpaceBoard
 
     /// <summary>
     /// The board itself: a dark see-through plate with a faint 10-tile grid, so the map reads as a playing surface over
-    /// the stars; the galaxy's has no grid (decision 82). It writes no depth: the fog of war finds the plate by casting
+    /// the stars; the galaxy's has no grid (retours de partie 13). It writes no depth: the fog of war finds the plate by casting
     /// the view ray onto y = 0 (FogOfWar).
     /// </summary>
     internal static MeshInstance3D Plate(Vector2 size, bool grid = true)

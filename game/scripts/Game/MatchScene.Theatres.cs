@@ -240,10 +240,11 @@ public sealed partial class MatchScene
         if (_sim.Theatres[theatre].Def.Generator == TheatreGenerator.Galaxy)
         {
             // The galaxy (272 to 496 tiles): the first framing takes in the Citadel and its three stars, leaning toward
-            // the black hole; the widest zoom takes in the whole arm, like the system's.
+            // the black hole; the widest zoom takes in the whole arm, far corners included,
+            // like the system's.
             var hole = new Vector3(_sim.Theatres[theatre].Hub.X, 0, _sim.Theatres[theatre].Hub.Y);
             if (home != null) focus += (hole - focus).LimitLength(10f);
-            return new(size, 16f, Mathf.Clamp(Mathf.Max(size.X, size.Y) * 1.0f, 260f, 500f), 2000f, 0.05f, focus, 72f, null);
+            return new(size, 16f, Mathf.Clamp(Mathf.Max(size.X, size.Y) * 1.3f, 340f, 650f), 2000f, 0.05f, focus, 72f, null);
         }
         // Space: a wider zoom range and a far plane deep enough for the globe and the stars, as on the mock-up's boards.
         float max = Mathf.Clamp(Mathf.Max(size.X, size.Y) * 0.75f, 52f, 170f);
