@@ -43,6 +43,7 @@ public class SiteTests
     [InlineData("/js/site.js", "text/javascript", false)]
     [InlineData("/fonts/bricolage-grotesque.woff2", "font/woff2", true)]
     [InlineData("/img/hero-1600.webp", "image/webp", true)]
+    [InlineData("/video/accueil.mp4", "video/mp4", true)]
     public async Task The_files_of_the_page_are_served_with_their_type_and_cache(string path, string type, bool kept)
     {
         await using var server = await StartAsync();
@@ -60,7 +61,7 @@ public class SiteTests
         await using var server = await StartAsync();
         using var http = Client(server);
         string html = await http.GetStringAsync("/");
-        var paths = System.Text.RegularExpressions.Regex.Matches(html, "(?:src|href|srcset)=\"([^\"]+)\"")
+        var paths = System.Text.RegularExpressions.Regex.Matches(html, "(?:src|href|srcset|data-film)=\"([^\"]+)\"")
             .SelectMany(m => m.Groups[1].Value.Split(',')).Select(p => p.Trim().Split(' ')[0])
             .Where(p => p.StartsWith('/') && p.Length > 1).Distinct().ToList();
         Assert.True(paths.Count > 20);

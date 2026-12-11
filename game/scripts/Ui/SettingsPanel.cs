@@ -15,18 +15,20 @@ public sealed partial class SettingsPanel : PanelContainer
 
     public override void _Ready()
     {
-        var box = UiTheme.Panel(12);
-        box.ContentMarginLeft = box.ContentMarginRight = 28;
-        box.ContentMarginTop = box.ContentMarginBottom = 22;
-        AddThemeStyleboxOverride("panel", box);
-        CustomMinimumSize = new Vector2(560, 0);
+        Theme = MenuStyle.Theme;
+        CustomMinimumSize = new Vector2(1140, 0);
 
-        var col = new VBoxContainer();
-        col.AddThemeConstantOverride("separation", 12);
-        AddChild(col);
-        col.AddChild(UiTheme.Label("Réglages", 22, UiTheme.Text, true));
+        var page = MenuStyle.Column(24);
+        AddChild(page);
+        page.AddChild(MenuStyle.Title("Réglages"));
+        var columns = MenuStyle.Bar(40);
+        page.AddChild(columns);
 
-        col.AddChild(UiTheme.Label("Son", 15, UiTheme.TextDim, true));
+        // Sound on the left, the rest on the right: six volumes would make one column taller than the screen.
+        var col = MenuStyle.Column(14);
+        col.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        columns.AddChild(col);
+        col.AddChild(MenuStyle.Heading("Son"));
         col.AddChild(Volume("Volume général", AudioBus.Master));
         col.AddChild(Volume("Musique", AudioBus.Music));
         col.AddChild(Volume("Combats et travaux", AudioBus.Effects));
@@ -34,18 +36,24 @@ public sealed partial class SettingsPanel : PanelContainer
         col.AddChild(Volume("Interface et alertes", AudioBus.Interface));
         col.AddChild(Volume("Ambiance", AudioBus.Ambience));
 
-        col.AddChild(UiTheme.Label("Caméra", 15, UiTheme.TextDim, true));
+        columns.AddChild(new VSeparator());
+        col = MenuStyle.Column(14);
+        col.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        columns.AddChild(col);
+        col.AddChild(MenuStyle.Heading("Caméra"));
         col.AddChild(Slider("Défilement", GameSettings.CameraSpeed, 50, 200, "%", v => GameSettings.CameraSpeed = v));
 
-        col.AddChild(UiTheme.Label("Partie", 15, UiTheme.TextDim, true));
-        var briefing = Toggle("Briefing avant chaque partie", GameSettings.ShowBriefing, "Comment gagner et rappels du guide, avant « Démarrer »");
+        col.AddChild(new Control { CustomMinimumSize = new Vector2(0, 6) });
+        col.AddChild(MenuStyle.Heading("Partie"));
+        var briefing = MenuStyle.Toggle("Briefing avant chaque partie", GameSettings.ShowBriefing, "Comment gagner et rappels du guide, avant « Démarrer »");
         briefing.Toggled += on => GameSettings.ShowBriefing = on;
         col.AddChild(briefing);
 
-        col.AddChild(UiTheme.Label("Affichage", 15, UiTheme.TextDim, true));
-        var full = Toggle("Plein écran", GameSettings.Fullscreen, "");
+        col.AddChild(new Control { CustomMinimumSize = new Vector2(0, 6) });
+        col.AddChild(MenuStyle.Heading("Affichage"));
+        var full = MenuStyle.Toggle("Plein écran", GameSettings.Fullscreen, "");
         col.AddChild(full);
-        var sizes = new OptionButton { CustomMinimumSize = new Vector2(0, 34), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var sizes = new OptionButton { CustomMinimumSize = new Vector2(0, 40), SizeFlagsHorizontal = SizeFlags.ExpandFill };
         foreach (var s in GameSettings.WindowSizes) sizes.AddItem($"{s.X} x {s.Y}");
         sizes.Selected = Math.Max(0, Array.IndexOf(GameSettings.WindowSizes, GameSettings.WindowSize));
         sizes.Disabled = GameSettings.Fullscreen;
@@ -62,11 +70,11 @@ public sealed partial class SettingsPanel : PanelContainer
             if (ApplyDisplay) GameSettings.ApplyDisplay(GetWindow());
         };
 
-        col.AddChild(new Control { CustomMinimumSize = new Vector2(0, 6) });
-        var back = new Button { Text = "Retour", CustomMinimumSize = new Vector2(0, 44) };
+        // Every change is already applied: the way out also saves.
+        var back = MenuStyle.Back();
+        back.Name = "Back";
         back.Pressed += () => { GameSettings.Save(); Back?.Invoke(); };
-
-        col.AddChild(back);
+        page.AddChild(MenuStyle.Footer(back, null));
     }
 
     // Also on quit from this page: "Retour" is not the only way out.
@@ -106,8 +114,8 @@ public sealed partial class SettingsPanel : PanelContainer
     private static Control Slider(string label, int value, int min, int max, string unit, Action<int> set)
     {
         var slider = new HSlider { MinValue = min, MaxValue = max, Step = 5, Value = value, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        var shown = UiTheme.Label($"{value} {unit}", 14, UiTheme.Text);
-        shown.CustomMinimumSize = new Vector2(60, 0);
+        var shown = MenuStyle.Text($"{value} {unit}", 15, MenuStyle.Chalk, MenuStyle.StrongFont);
+        shown.CustomMinimumSize = new Vector2(64, 0);
         shown.HorizontalAlignment = HorizontalAlignment.Right;
         slider.ValueChanged += v =>
         {
@@ -121,13 +129,8 @@ public sealed partial class SettingsPanel : PanelContainer
 
     private static HBoxContainer Row(string label, Control field)
     {
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 12);
-        var l = UiTheme.Label(label, 14, UiTheme.Text);
-        l.CustomMinimumSize = new Vector2(140, 0);
-        row.AddChild(l);
-        field.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        row.AddChild(field);
+        var row = MenuStyle.Row(label, field, 170);
+        row.CustomMinimumSize = new Vector2(0, 40);
         return row;
     }
 }

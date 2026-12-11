@@ -47,11 +47,14 @@ make biome-pangaea biome-pangaea-2 4:5 center 700 450
 make orbite orbite-large 16:9 center 2400 1600 800
 make orbite-dock orbite-dock 8:5 center 800 500
 make equipes equipes 3:2 center 1800 1200 700
-make systeme systeme-saturne 16:9 center 2400 1600 800
+make systeme systeme-saturne-2 16:9 center 2400 1600 800
 make systeme-soleil systeme-soleil 8:5 center 800 500
 make galaxie galaxie-trou-noir-pres 16:9 center 2400 1600 800
 make galaxie-disque galaxie-trou-noir 8:5 center 800 500
 make galaxie-arrivee galaxie-arrivee 8:5 center 800 500
+make flotte-orbite flotte-orbite-3 8:5 center 800 500
+make flotte-systeme flotte-systeme-2 8:5 south 800 500
+make flotte-galaxie flotte-galaxie-2 8:5 center 800 500
 
 # L'image des partages (Open Graph), en jpeg : certains services ne lisent pas le webp.
 magick "$RAW/terre-base.png" -gravity center -crop 2560x1344+0+0 +repage -resize 1200x630 -quality 82 "$IMG/partage.jpg"

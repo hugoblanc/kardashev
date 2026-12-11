@@ -75,7 +75,7 @@ public sealed partial class Simulation
     private void UpdateResearch(Entity b, PlayerState player)
     {
         var tech = Content.Techs[b.ResearchQueue[0]];
-        b.ResearchProgress += player.Scale(Stat.ResearchSpeed, player.EconomyIn(b.Theatre).EnergyRatio);
+        b.ResearchProgress += ResearchPace(b);
         if (b.ResearchProgress < Fix.FromInt(tech.ResearchTicks)) return;
 
         b.ResearchItems.RemoveAt(0);

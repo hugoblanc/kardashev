@@ -65,7 +65,7 @@ tools/verify.sh full                                                         # b
 tools/verify.sh build                                                        # build et tests seulement
 python3 tools/gen-sfx.py --dry-run                                           # effets, ambiances, voix (françaises et par nation) et musique ElevenLabs (clé dans ELEVENLABS_API_KEY) : liste ce qui manque ; provenance dans game/assets/audio/PROVENANCE.md
 tools/check-no-key.sh                                                        # aucune clé ElevenLabs dans le dépôt, l'index ni l'historique
-tools/lock.sh godot|tests COMMANDE                                           # verrou machine (4 Godot, 1 dotnet test à la fois) pour tout lancement hors verify.sh ; Godot y passe par tools/godot.sh
+tools/lock.sh godot|tests COMMANDE                                           # verrou machine (6 Godot, 2 dotnet test à la fois) pour tout lancement hors verify.sh ; Godot y passe par tools/godot.sh
 dotnet run --project src/Headless -c Release -- --seed 1 --minutes 30        # un match commenté minute par minute
 dotnet run --project src/Headless -c Release -- --games 20 --minutes 40       # 20 matchs, taux de victoire
 dotnet run --project src/Headless -c Release -- --games 40 --profiles virtuous,predator  # profils de bot, camps alternés
@@ -169,6 +169,7 @@ Hugo travaille sur ce Mac pendant que les agents testent : un lancement d'agent 
 - Pour rendre l'avance rapide possible, l'agent fusionne `main` dans sa branche juste avant son dernier `full`.
 - Un `verify.sh full` sur `main` au moins une fois par vague, et toujours pour déclarer un âge fini.
 - Le dossier `_sessions/` (ignoré par git) contient l'état de la session en cours, les rapports et les décisions d'Hugo : le lire avant de reprendre un sujet.
+- La feuille de route `docs/ROADMAP.md` dit l'ordre des chantiers et leur état : chaque lot y correspond à une ligne, l'intégrateur la tient à jour.
 - Les documents de conception dans `docs/design/` : `GDD.md` d'abord, puis les rapports thématiques (`design-ia.md`, `design-critique-sociale.md`, `direction-artistique.md`, les `rapport-*.md` des agents).
 - Les noms de personnes réelles (génies parodiques) vivent tous dans `src/Sim/Content/RealWorldNames.cs`.
 

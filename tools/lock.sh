@@ -9,7 +9,7 @@
 # Une place dont le processus est mort est reprise automatiquement : ne jamais la supprimer à la main, ne jamais pkill un Godot.
 NAME="${1:?nom du verrou : godot ou tests}"
 shift
-case "$NAME" in godot) DEFAULT=4 ;; *) DEFAULT=1 ;; esac
+case "$NAME" in godot) DEFAULT=6 ;; *) DEFAULT=2 ;; esac
 SLOTS="${LOCK_SLOTS:-$DEFAULT}"
 BASE=/tmp/kardashev-locks
 mkdir -p "$BASE"
