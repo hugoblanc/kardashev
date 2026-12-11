@@ -15,6 +15,7 @@ public class RealWorldNamesTests
     [
         ("Elon Musk", RealWorldNames.Parody.UsaGeniusName),
         ("Wang Chuanfu", RealWorldNames.Parody.ChinaGeniusName),
+        ("Bernard Bigot", RealWorldNames.Parody.FranceGeniusName),
     ];
 
     /// <summary>Real people and companies the design documents draw on (genies and the 30 scandal cases).</summary>
@@ -38,6 +39,7 @@ public class RealWorldNamesTests
         var c = GameContent.CreateDefault();
         Assert.Equal("Elon Musk", c.Geniuses["usa_genius"].Name);
         Assert.Equal("Wang Chuanfu", c.Geniuses["china_genius"].Name);
+        Assert.Equal("Bernard Bigot", c.Geniuses["france_genius"].Name);
     }
 
     [Fact]

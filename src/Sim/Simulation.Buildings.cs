@@ -18,7 +18,9 @@ public sealed partial class Simulation
             var player = _players[b.Owner];
             if (def.Damage > 0) UpdateBuildingDefense(b, def);
             if (b.IsOnStrike(Tick)) continue;
-            if (def.FuelCentiPerSecond > 0) PayFuel(player, player.Scale(Stat.FossilFuel, def.FuelCentiPerSecond));
+            // The fossil fuel upgrades (fracking, the thermal plant's) burn less coal and gas, not another source's fuel.
+            if (def.FuelCentiPerSecond > 0)
+                PayFuel(player, def.Source == EnergySource.Fossil ? player.Scale(Stat.FossilFuel, def.FuelCentiPerSecond) : def.FuelCentiPerSecond);
             if (IsConverter(def)) RunConversion(b, def, player);
 
             if (def.CreditsPerSecond > 0)

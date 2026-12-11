@@ -79,6 +79,7 @@ internal static class EnergyPlanner
         {
             EnergySource.Renewable => c.Me.Modifier(Stat.RenewableOutput),
             EnergySource.Fossil => c.Me.Modifier(Stat.FossilOutput),
+            EnergySource.Fusion => c.Me.Modifier(Stat.FusionOutput),
             _ => 0,
         };
         return def.EnergyDelta * (100 + pct) / 100.0;

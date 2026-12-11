@@ -92,6 +92,9 @@ public class GalaxyFleetTests
     [InlineData(GameContent.SentinelKey, GameContent.HullBreakerKey)]
     [InlineData(GameContent.HullBreakerKey, GameContent.WorldShipKey)]
     [InlineData(GameContent.WorldShipKey, GameContent.SentinelKey)]
+    // The nations' versions keep their family's place in the triangle (GameContent.Nation.*.cs).
+    [InlineData(GameContent.HullBreakerKey, GameContent.StarFortressKey)]
+    [InlineData(GameContent.StarFortressKey, GameContent.SentinelKey)]
     // The Lanceur is a siege ship: the Sentinelle and the Vaisseau-monde beat it clearly in open space (the Brise-coque by
     // little, 1.14 at --bench-galaxy).
     [InlineData(GameContent.SentinelKey, GameContent.RelativisticLauncherKey)]
@@ -143,6 +146,8 @@ public class GalaxyFleetTests
         [InlineData(GameContent.SentinelKey, GameContent.HullBreakerKey)]
         [InlineData(GameContent.HullBreakerKey, GameContent.WorldShipKey)]
         [InlineData(GameContent.WorldShipKey, GameContent.SentinelKey)]
+        [InlineData(GameContent.HullBreakerKey, GameContent.StarFortressKey)]
+        [InlineData(GameContent.StarFortressKey, GameContent.SentinelKey)]
         public void Each_counter_of_the_triangle_beats_one_and_a_half_to_twice_its_price(string counter, string victim)
         {
             var (low, high) = BreakEven(counter, victim);

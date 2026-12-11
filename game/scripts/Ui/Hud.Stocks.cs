@@ -316,7 +316,8 @@ public sealed partial class Hud
     }
 
     /// <summary>
-    /// The age 1 buildings fill the first page; the defences and the age 2 ones share the second, the age 2 ones only once
+    /// The age 1 buildings fill the first page; the defences, the nation's own buildings and the age 2 ones share the second,
+    /// the age 2 ones only once
     /// the player reached age 2, so that an age 1 grid (and its free slot, whose key selects the Centre de gouvernement)
     /// does not change.
     /// </summary>
@@ -324,7 +325,7 @@ public sealed partial class Hud
     {
         bool earth = _sim.Theatres[_input.Theatre].Def.Key == GameContent.GroundTheatre;
         if (!earth) return true;
-        if (IsDefense(d)) return _age2Page;
+        if (IsDefense(d) || d.Nation != null) return _age2Page;
         if (IsClimateShelter(d.Key)) return _age2Page && !_sim.DisasterCounterUseless(d.Key);
         return d.Age > 1 == _age2Page && (d.Age < 2 || _sim.Players[_player].Age >= 2);
     }
@@ -356,10 +357,12 @@ public sealed partial class Hud
         var shelters = _sim.Content.Buildings.All.Where(b => IsClimateShelter(b.Key) && !_sim.DisasterCounterUseless(b.Key)).Select(b => b.Name).ToList();
         string climate = shelters.Count == 0 ? "" : $"\nParades climatiques : {string.Join(", ", shelters)}.";
         string tower = _sim.Content.Buildings[GameContent.TowerKey].Name;
+        var own = _sim.Content.Buildings.All.Where(b => b.Nation != null && Mine(b.Nation) && b.Theatre == GameContent.GroundTheatre).Select(b => b.Name).ToList();
+        string nation = own.Count == 0 ? "" : $"\nPropre à votre nation : {string.Join(", ", own)}.";
         string tip = _age2Page
             ? $"Retour aux bâtiments de l'âge 1   (touche {key})"
-            : age2 ? $"Bâtiments de l'âge 2   (touche {key})\n{string.Join(", ", names)}.\nIls se bâtissent sur Terre : la Nanofabrique donne les matériaux avancés, la Datacité le Calcul, le Pas de tir la masse orbitale.{climate}\nDéfense : {tower}."
-            : $"Défense de la base   (touche {key})\n{tower} : tire sur les unités qui approchent et abrite vos ouvriers.{climate}";
+            : age2 ? $"Bâtiments de l'âge 2   (touche {key})\n{string.Join(", ", names)}.\nIls se bâtissent sur Terre : la Nanofabrique donne les matériaux avancés, la Datacité le Calcul, le Pas de tir la masse orbitale.{climate}\nDéfense : {tower}.{nation}"
+            : $"Défense de la base   (touche {key})\n{tower} : tire sur les unités qui approchent et abrite vos ouvriers.{climate}{nation}";
         // At age 1 the page holds the defences, and the climate's countermeasures on a map that has disasters.
         string caption = $"[color=#{UiTheme.Accent.ToHtml(false)}]{(_age2Page ? (age2 ? "Âge 1" : "Retour") : age2 ? "Âge 2" : shelters.Count > 0 ? "Défense, climat" : "Défense")}[/color]";
         grid[BuildPageSlot] = new CommandButton(null, _age2Page ? "◂" : "▸", BuildPageSlot, caption, tip, _ => _age2Page = !_age2Page)

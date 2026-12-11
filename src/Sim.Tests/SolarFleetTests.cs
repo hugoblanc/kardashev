@@ -62,6 +62,9 @@ public class SolarFleetTests
     [InlineData(GameContent.CorvetteKey, GameContent.DroneSwarmKey)]
     [InlineData(GameContent.DroneSwarmKey, GameContent.StellarFrigateKey)]
     [InlineData(GameContent.StellarFrigateKey, GameContent.CorvetteKey)]
+    // The nations' versions keep their family's place in the triangle (GameContent.Nation.*.cs).
+    [InlineData(GameContent.DroneSwarmKey, GameContent.TokamakFrigateKey)]
+    [InlineData(GameContent.TokamakFrigateKey, GameContent.CorvetteKey)]
     // The Voile loses to every warship, and the Remorqueur to the Corvette (design, section 5).
     [InlineData(GameContent.CorvetteKey, GameContent.SolarSailKey)]
     [InlineData(GameContent.DroneSwarmKey, GameContent.SolarSailKey)]
@@ -138,6 +141,8 @@ public class SolarFleetTests
         [InlineData(GameContent.CorvetteKey, GameContent.DroneSwarmKey)]
         [InlineData(GameContent.DroneSwarmKey, GameContent.StellarFrigateKey)]
         [InlineData(GameContent.StellarFrigateKey, GameContent.CorvetteKey)]
+        [InlineData(GameContent.DroneSwarmKey, GameContent.TokamakFrigateKey)]
+        [InlineData(GameContent.TokamakFrigateKey, GameContent.CorvetteKey)]
         public void Each_counter_of_the_triangle_beats_one_and_a_half_to_twice_its_price(string counter, string victim)
         {
             double ratio = BreakEven(counter, victim);

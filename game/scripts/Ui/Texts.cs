@@ -67,6 +67,7 @@ public static class Texts
         ["factory"] = "Forme blindés, drones, artillerie, éclaireurs et batteries antiaériennes.",
         ["spaceport"] = "Première étape vers l'âge planétaire : lancements de satellites et Projet planétaire.",
         ["fusion"] = "Énorme production d'énergie propre, sans combustible ni CO2.",
+        ["nuclear_plant"] = "Énergie dense et propre, sans CO2 : chère à bâtir, un peu de combustible payé en Crédits. Une cible de choix pour un raid.",
         ["recycling"] = "Quand les gisements s'épuisent : votre Nourriture ou vos Crédits deviennent des Matériaux, sans ouvrier.",
         ["worker"] = "Récolte, construit et répare.",
         ["infantry"] = "Polyvalent, efficace contre les drones.",
