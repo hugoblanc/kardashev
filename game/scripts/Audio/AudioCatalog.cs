@@ -105,10 +105,20 @@ public static class AudioCatalog
     }
 
     /// <summary>
-    /// The variants of a cue for a nation: voice/&lt;nation&gt;/&lt;cue&gt;_N.ogg when that nation has its own voices,
-    /// otherwise the common ones. No nation has its own voices yet; dropping files in such a folder is enough.
+    /// The variants of a cue for a nation: the French ones, unless the player turned on AudioSettings.NationVoices
+    /// (off by default, Hugo 11/12); then the nation's own (voice/&lt;nation&gt;/&lt;cue&gt;_N.ogg, the United States and
+    /// China, tools/gen-sfx.py NATION_LINES) when it has them.
     /// </summary>
-    public static AudioStream[] Streams(Cue cue, string? nation)
+    public static AudioStream[] Streams(Cue cue, string? nation) => AudioSettings.NationVoices ? NationStreams(cue, nation) : Streams(cue);
+
+    /// <summary>Drops the variants cached per nation, after the setting changes.</summary>
+    public static void ClearNationVoices()
+    {
+        foreach (var key in Variants.Keys.Where(k => k.Contains('@')).ToList()) Variants.Remove(key);
+    }
+
+    /// <summary>A nation's own voices, whatever the setting (selftest), else the French ones.</summary>
+    public static AudioStream[] NationStreams(Cue cue, string? nation)
     {
         if (string.IsNullOrEmpty(nation) || cue.Bus != AudioBus.Voices) return Streams(cue);
         string key = $"{cue.Name}@{nation}";

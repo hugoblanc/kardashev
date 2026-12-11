@@ -184,25 +184,38 @@ internal static class TeamsMode
     }
 
     /// <summary>
-    /// The galaxy's starts (lot 3 of plan-technique-age4.md, design-age4-galactique.md, section 1.2): from each Citadel, the
-    /// walk to the farthest of its three stars, to the nearest blue giant, to the nearest deposit of the dead stars and of the
-    /// accretion disk, to the nearest ruin open to all, to the accretion disk and to the nearest enemy Citadel.
+    /// The galaxy's wormhole exits (decision 84; lot 3 of plan-technique-age4.md, design-age4-galactique.md, section 1.2): from
+    /// each exit's Citadel spot, the walk to the farthest of its three stars, to the nearest blue giant, to the nearest deposit
+    /// of the dead stars and of the accretion disk, to the nearest ruin of no exit and to the accretion disk. The exits are
+    /// drawn when the players arrive, so the enemy column is no measure here: an exit's neighbours are whoever comes out there.
     /// </summary>
     private static void PrintGalaxyFairness(Simulation sim)
     {
         int galaxy = sim.TheatreIndex(GameContent.GalaxyTheatre);
         var theatre = sim.Theatres[galaxy];
-        Console.WriteLine($"   galaxie {theatre.Map.Width}x{theatre.Map.Height}, {theatre.Stars.Count} étoiles : marche de la Citadelle à la plus lointaine de ses " +
-                          "trois étoiles, à la géante bleue, à la matière d'étoile morte et du disque d'accrétion, à la ruine libre, au disque d'accrétion, " +
-                          "à la Citadelle ennemie, les plus proches");
-        PrintRows(sim, "galaxie", galaxy, GalaxyMapGenerator.CitadelSize, ["étoiles", "géante", "morte", "accrétion", "ruine", "centre", "ennemi"], (p, dist) =>
-        [
-            theatre.Stars.Where(s => s.Seat == p).Max(s => ToStar(theatre, dist, s)),
-            theatre.Stars.Where(s => s.Kind == StarKind.BlueGiant).Min(s => ToStar(theatre, dist, s)),
-            Deposit(sim, galaxy, dist, GalaxyMapGenerator.DeadStarNode), Deposit(sim, galaxy, dist, GalaxyMapGenerator.AccretionNode),
-            theatre.Sites.Where(s => s.Kind == SiteKind.Ruin && s.Seat < 0).Min(s => NearestTo(sim, galaxy, dist, s.TileX + 1, s.TileY + 1)),
-            ToDisk(theatre, dist, GalaxyMapGenerator.AccretionOuter), EnemyAnchor(sim, galaxy, p, dist, GalaxyMapGenerator.CitadelSize),
-        ]);
+        Console.WriteLine($"   galaxie {theatre.Map.Width}x{theatre.Map.Height}, {theatre.Stars.Count} étoiles, {theatre.Exits.Count} sorties du trou de ver : marche de " +
+                          "chaque sortie à la plus lointaine de ses trois étoiles, à la géante bleue, à la matière d'étoile morte et du disque d'accrétion, " +
+                          "à la ruine libre, au disque d'accrétion, les plus proches");
+        string[] columns = ["étoiles", "géante", "morte", "accrétion", "ruine", "centre"];
+        var rows = new List<int[]>();
+        for (int exit = 0; exit < theatre.Exits.Count; exit++)
+        {
+            var zone = theatre.Exits[exit];
+            var dist = Walk(sim, galaxy, zone.AnchorX, zone.AnchorY, GalaxyMapGenerator.CitadelSize);
+            int[] figures =
+            [
+                theatre.StarsByExit.Where(s => s.Seat == exit).Max(s => ToStar(theatre, dist, s)),
+                theatre.StarsByExit.Where(s => s.Kind == StarKind.BlueGiant).Min(s => ToStar(theatre, dist, s)),
+                Deposit(sim, galaxy, dist, GalaxyMapGenerator.DeadStarNode), Deposit(sim, galaxy, dist, GalaxyMapGenerator.AccretionNode),
+                theatre.SitesByExit.Where(s => s.Kind == SiteKind.Ruin && s.Seat < 0).Min(s => NearestTo(sim, galaxy, dist, s.TileX + 1, s.TileY + 1)),
+                ToDisk(theatre, dist, GalaxyMapGenerator.AccretionOuter),
+            ];
+            rows.Add(figures);
+            Console.WriteLine($"   sortie {exit} ({zone.AnchorX},{zone.AnchorY})  " + string.Join("  ", columns.Select((c, i) => $"{c} {Text(figures[i]),3}")));
+        }
+        var spread = columns.Select((_, i) => rows.Max(r => r[i]) - rows.Min(r => r[i])).ToArray();
+        Console.WriteLine("   écart  " + string.Join("  ", columns.Select((c, i) => $"{c} {spread[i],3}")));
+        FairnessSpreads.Add(("galaxie", spread.Max()));
     }
 
     /// <summary>Walk to the nearest tile of a star's disk.</summary>

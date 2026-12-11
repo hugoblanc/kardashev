@@ -93,7 +93,6 @@ public sealed partial class SelfTest
         // The third tab: back to the system, its camera and selection as they were left.
         Click(tabs.TabButton(solar).GetGlobalRect().GetCenter());
         await Until(() => views.Current == solar, 20);
-        await Until(() => !_match.Settling, 200);
         Check(views.Current == solar && _match.Camera.MapSize == new Vector2(map.Width, map.Height) && In.Selection.SequenceEqual(solarSelection)
               && _match.Camera.Focus.DistanceTo(solarFocus) < 0.01f,
               "onglet « Système solaire » : retour sur le système, sa caméra et sa sélection retrouvées");

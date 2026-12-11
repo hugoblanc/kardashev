@@ -208,6 +208,18 @@ public sealed partial class PlayerInput : Node
         if (units.Length > 0) _driver.Submit(Command.Stop(_player, units));
     }
 
+    public void SetStance(UnitStance stance)
+    {
+        var units = OwnUnitIds();
+        if (units.Length > 0) _driver.Submit(Command.SetStance(_player, units, stance));
+    }
+
+    /// <summary>
+    /// Alt (Option on a Mac) held with a right click: each unit at its own speed instead of a group march, for a chase or
+    /// a retreat. Not with a left click, which Alt turns into an ally signal (AllySignals).
+    /// </summary>
+    private static bool LooseMarch => Input.IsKeyPressed(Key.Alt);
+
     public void Train(int building, int unitDef) => _driver.Submit(Command.Train(_player, building, unitDef));
 
     /// <summary>The Replicator studies or plunders a ruin of the galaxy (lot 6a of plan-technique-age4.md).</summary>
@@ -610,7 +622,7 @@ public sealed partial class PlayerInput : Node
         {
             bool patrol = Mode == InputMode.Patrol;
             var pos = SimBridge.ToFix(ground);
-            Submit(patrol ? Command.Patrol(_player, units, pos) : Command.AttackMove(_player, units, pos), shift);
+            Submit(patrol ? Command.Patrol(_player, units, pos) : Command.AttackMove(_player, units, pos, LooseMarch), shift);
             _world.SpawnMarker(ground, patrol ? WorldView.PatrolColor : WorldView.EnemyColor);
             if (!shift) CancelMode();
             return;
@@ -622,7 +634,7 @@ public sealed partial class PlayerInput : Node
                     _driver.Submit(Command.SetRally(_player, e.Id, SimBridge.ToFix(ground)));
             return;
         }
-        Submit(Command.Move(_player, units, SimBridge.ToFix(ground)), shift);
+        Submit(Command.Move(_player, units, SimBridge.ToFix(ground), LooseMarch), shift);
         _world.SpawnMarker(ground, WorldView.OwnColor);
     }
 

@@ -65,7 +65,7 @@ public sealed partial class Simulation
         if (_theatres.Count >= MaxTheatres) throw new System.InvalidOperationException($"A match holds at most {MaxTheatres} theatres.");
         int anchor = Content.Buildings.Contains(def.AnchorBuilding) ? Content.Buildings.IndexOf(def.AnchorBuilding) : -1;
         var costs = new TerrainCosts(Content.UphillSlowPercentPerUnit, Content.FordSpeedPercent, Content.IceSpeedPercent);
-        var theatre = new Theatre(_theatres.Count, def, map, anchor, layout, costs);
+        var theatre = new Theatre(_theatres.Count, def, map, anchor, layout, costs, _players.Count);
         _theatres.Add(theatre);
         return theatre;
     }
@@ -182,6 +182,7 @@ public sealed partial class Simulation
             var e = _entities[i];
             if (e.Alive && e.Kind == EntityKind.Unit) UpdateUnit(e);
         }
+        UpdateShells();
         SeparateUnits();
         UpdateSeasons();
         UpdateRuins();
@@ -237,7 +238,7 @@ public sealed partial class Simulation
         var def = Content.Units[unitDef];
         return AddEntity(new Entity
         {
-            Kind = EntityKind.Unit, DefIndex = unitDef, Owner = owner, Position = pos, Hp = UnitMaxHp(owner, def), Theatre = theatre,
+            Kind = EntityKind.Unit, DefIndex = unitDef, Owner = owner, Position = pos, Post = pos, Hp = UnitMaxHp(owner, def), Theatre = theatre,
         });
     }
 

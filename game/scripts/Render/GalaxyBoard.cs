@@ -57,9 +57,9 @@ public static class GalaxyBoard
             var dead = DeadStar(g.DeadStars[i], i);
             root.AddChild(Gated(dead, dead.Position, g.DeadStars[i].Radius + 1));
         }
-        // The generator lists each seat's nebulae in turn: the rank within its seat picks the tone, so that the same
-        // nebula looks the same to every player and no seat's are told apart by colour.
-        int perSeat = Math.Max(1, g.Nebulae.Count / Math.Max(1, theatre.StartZones.Count));
+        // The generator lists each exit's nebulae in turn: the rank within its exit picks the tone, so that the same
+        // nebula looks the same to every player and no exit's are told apart by colour.
+        int perSeat = Math.Max(1, g.Nebulae.Count / Math.Max(1, theatre.Exits.Count));
         for (int i = 0; i < g.Nebulae.Count; i++)
         {
             var nebula = Nebula(g.Nebulae[i], i, i % perSeat);

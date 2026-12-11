@@ -95,6 +95,24 @@ public sealed class UnitDef
     /// </summary>
     public int Heal { get; init; }
     public DamageBonus[] Bonuses { get; init; } = [];
+    /// <summary>
+    /// Minimum range in tiles, measured like <see cref="Range"/> (edge to edge): a closer enemy cannot be shot. The unit
+    /// does not pick it, drops it, or backs away from it under a direct attack order (Simulation.Units.cs). Zero: none.
+    /// </summary>
+    [FingerprintSkipsDefault] public Fix MinRange { get; init; }
+    /// <summary>
+    /// Radius in tiles of the blast where a shot lands: every enemy within it is hit, from full damage at the centre down to
+    /// <see cref="SplashEdgePercent"/> at the rim. Allies are spared. Zero: the shot hits its target only (Simulation.Shells.cs).
+    /// </summary>
+    [FingerprintSkipsDefault] public Fix SplashRadius { get; init; }
+    /// <summary>Damage at the rim of the blast, in percent of a direct hit.</summary>
+    [FingerprintSkipsDefault] public int SplashEdgePercent { get; init; }
+    /// <summary>
+    /// Speed of the shell in tiles per tick. Above zero the shot is a shell that flies to where the target stood when it was
+    /// fired: a target that moved away in the meantime is missed (Simulation.Shells.cs). Shells never reach flying units.
+    /// Zero: the shot hits at once.
+    /// </summary>
+    [FingerprintSkipsDefault] public Fix ShellSpeed { get; init; }
     public bool CanGather { get; init; }
     public bool CanBuild { get; init; }
     /// <summary>Flying units ignore terrain and buildings when moving.</summary>

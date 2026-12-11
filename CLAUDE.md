@@ -63,7 +63,7 @@ dotnet test Kardashev.slnx                                                   # s
 tools/verify.sh quick age3                                                   # build, tests (ceux qui lisent game/ seulement si src/ n'a pas bougé), selftest 1600x900 sans fenêtre des sections données (age1, age2, age3, age4) : une ligne VERIFY ; VERIFY_WINDOW=1 pour les captures
 tools/verify.sh full                                                         # build, tests, selftest complet fenêtré en 1600x900 et 1280x720 en parallèle, avec captures (~4 min)
 tools/verify.sh build                                                        # build et tests seulement
-python3 tools/gen-sfx.py --dry-run                                           # effets, ambiances et voix ElevenLabs (clé dans ELEVENLABS_API_KEY) : liste ce qui manque ; provenance dans game/assets/audio/PROVENANCE.md
+python3 tools/gen-sfx.py --dry-run                                           # effets, ambiances, voix (françaises et par nation) et musique ElevenLabs (clé dans ELEVENLABS_API_KEY) : liste ce qui manque ; provenance dans game/assets/audio/PROVENANCE.md
 tools/check-no-key.sh                                                        # aucune clé ElevenLabs dans le dépôt, l'index ni l'historique
 tools/lock.sh godot|tests COMMANDE                                           # verrou machine (4 Godot, 1 dotnet test à la fois) pour tout lancement hors verify.sh ; Godot y passe par tools/godot.sh
 dotnet run --project src/Headless -c Release -- --seed 1 --minutes 30        # un match commenté minute par minute
@@ -112,6 +112,7 @@ $GODOT --path game --watchcheck /tmp/spectateur                      # partie re
 $GODOT --path game --workercheck /tmp/ouvriers                        # 5 ouvriers envoyés sur un arbre : répartition vérifiée, captures forêt et dépôt
 $GODOT --path game --theatre test --perf 25 --perf-from 2 --perf-units 500   # temps par image avec deux armées de 500 unités qui se battent sur la Terre (--perf-select [alt] : la première armée sélectionnée, alt : toutes ses portées)
 $GODOT --path game --readcheck /tmp/lisibilite                      # lisibilité du combat : cercles de portée, fiche d'unité, infobulle, verdict sur la cible, combat chargé ; contrôles et captures (Alt maintenu en partie : toutes les portées)
+$GODOT --path game --combatcheck /tmp/combat                        # postures, obus et zone d'impact : une ligne (défensif, tenir, artillerie) face à une colonne serrée ; contrôles et captures (~40 s)
 $GODOT --path game --autoplay --fast 12 --sim-seconds 180 --screenshot /tmp/3min.png
 game/tools/captures.sh /tmp/captures                                  # toute la série de captures de contrôle
 $GODOT --path game --gallery worker --screenshot /tmp/worker.png      # planche d'un modèle 3D (aussi : all, lineup, --anim)

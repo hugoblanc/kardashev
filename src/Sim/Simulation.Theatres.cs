@@ -37,7 +37,7 @@ public sealed partial class Simulation
         {
             TheatreGenerator.Orbit => OrbitMapGenerator.Generate(teams, Setup.Seed, Setup.MapSize),
             TheatreGenerator.Solar => SolarMapGenerator.Generate(teams, Setup.Seed, Setup.MapSize),
-            TheatreGenerator.Galaxy => GalaxyMapGenerator.Generate(teams, Setup.Seed, Setup.MapSize),
+            TheatreGenerator.Galaxy => GalaxyMapGenerator.Generate(teams.Count, Setup.Seed, Setup.MapSize),
             _ => throw new System.NotSupportedException($"No generator for the {def.Key} theatre ({def.Generator})."),
         };
         var theatre = AddTheatre(def, layout.Map, layout);
@@ -61,12 +61,15 @@ public sealed partial class Simulation
         }
     }
 
-    /// <summary>The theatre's anchor building, complete, in the player's start zone: on its anchor tile, or the nearest free spot.</summary>
+    /// <summary>
+    /// The theatre's anchor building, complete, in the player's start zone (in the galaxy, the wormhole's exit:
+    /// <see cref="LandingZone"/>): on its anchor tile, or the nearest free spot.
+    /// </summary>
     internal Entity SpawnStartAnchor(int player, Theatre theatre)
     {
         if (theatre.AnchorDef < 0 || player >= theatre.StartZones.Count)
             throw new System.InvalidOperationException($"Theatre {theatre.Def.Key} has no start for player {player}.");
-        var zone = theatre.StartZones[player];
+        var zone = LandingZone(player, theatre);
         var spot = FindSite(player, theatre.Index, theatre.AnchorDef, zone.AnchorX, zone.AnchorY)
             ?? throw new System.InvalidOperationException($"No room for the anchor of player {player} on {theatre.Def.Key}.");
         return SpawnBuilding(theatre.AnchorDef, player, spot.X, spot.Y, complete: true, theatre.Index);
@@ -354,7 +357,7 @@ public sealed partial class Simulation
 
     private Entity? LandAnchor(PlayerState p, Theatre theatre)
     {
-        var zone = theatre.StartZones[p.Index];
+        var zone = LandingZone(p.Index, theatre);
         var spot = FindSite(p.Index, theatre.Index, theatre.AnchorDef, zone.AnchorX, zone.AnchorY);
         return spot is { } s ? SpawnBuilding(theatre.AnchorDef, p.Index, s.X, s.Y, complete: true, theatre.Index) : null;
     }

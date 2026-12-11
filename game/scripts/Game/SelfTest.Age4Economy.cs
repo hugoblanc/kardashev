@@ -44,7 +44,9 @@ public sealed partial class SelfTest
         LayoutCheck("Réplicateur, économie de la galaxie");
         Save(Shot("age4-replicateur-economie"));
 
-        var ruin = Sim.Ruins.FirstOrDefault(r => r.Site.Seat == me);
+        // Our ruin is the one of our arrival zone (a site's seat is a wormhole exit since decision 84): out of our own zone, inside one of the others'.
+        var ruin = Sim.Ruins.FirstOrDefault(r => !Sim.Theatres[r.Theatre].InOtherStartZone(me, r.Site.TileX, r.Site.TileY, r.Site.Size)
+            && Sim.Players.Any(p => p.Index != me && Sim.Theatres[r.Theatre].InOtherStartZone(p.Index, r.Site.TileX, r.Site.TileY, r.Site.Size)));
         if (ruin == null || study == null) { Check(false, "économie de la galaxie : notre ruine"); return; }
         Submit(Command.Move(me, [replicator.Id], ruin.Centre));
         _match.Driver.Speed = 8;

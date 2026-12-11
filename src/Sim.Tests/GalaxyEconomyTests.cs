@@ -39,9 +39,13 @@ public class GalaxyEconomyTests
     }
 
     /// <summary>A ruin open to every seat (between two seats or by the black hole).</summary>
-    private static Ruin OpenRuin(Simulation sim) => sim.Ruins.First(r => r.Site.Seat < 0);
+    private static Ruin OpenRuin(Simulation sim) => sim.Ruins.First(r =>
+        !sim.Theatres[r.Theatre].InOtherStartZone(0, r.Site.TileX, r.Site.TileY, r.Site.Size)
+        && !sim.Theatres[r.Theatre].InOtherStartZone(1, r.Site.TileX, r.Site.TileY, r.Site.Size));
 
-    private static Ruin HomeRuin(Simulation sim, int seat) => sim.Ruins.Single(r => r.Site.Seat == seat);
+    /// <summary>The ruin in this player's arrival zone (two-player galaxy): the one the other seat may not touch.</summary>
+    private static Ruin HomeRuin(Simulation sim, int player) =>
+        sim.Ruins.Single(r => sim.Theatres[r.Theatre].InOtherStartZone(1 - player, r.Site.TileX, r.Site.TileY, r.Site.Size));
 
     /// <summary>Sends the player's Replicator to the ruin, then runs until its work is done (walk included).</summary>
     private static System.Collections.Generic.List<SimEvent> Work(Simulation sim, int player, Ruin ruin, bool pillage, Entity? worker = null)

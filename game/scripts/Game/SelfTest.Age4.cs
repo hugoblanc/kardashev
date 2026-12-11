@@ -63,7 +63,6 @@ public sealed partial class SelfTest
         await OrderOnShownMap(soldiers, replicators, new Vector3(6, 0, 14), "Terre (partie à quatre cartes)");
         Click(tabs.TabButton(galaxy).GetGlobalRect().GetCenter());
         await Until(() => views.Current == galaxy, 20);
-        await Until(() => !_match.Settling, 200);
         Check(views.Current == galaxy && _match.World.GetNodeOrNull("GalaxyBoard") != null && _match.Camera.Focus.DistanceTo(focus) < 0.01f,
               "onglet « Bras galactique » : retour sur la galaxie et sa caméra");
         Check(_sent.Count >= 3 && _sent.All(SingleTheatre) && _sent.Select(c => (c.Units.Length > 0 ? Sim.Get(c.Units[0])?.Theatre : null)).Distinct().Count() >= 2, $"quatre cartes : aucun ordre envoyé ne mélange deux cartes ({_sent.Count} ordres, sur {_sent.Select(c => (c.Units.Length > 0 ? Sim.Get(c.Units[0])?.Theatre : null)).Distinct().Count()} cartes)");
@@ -121,6 +120,13 @@ public sealed partial class SelfTest
         int hidden = board.GetChildren().OfType<Node3D>().Count(n => n.HasMeta(GalaxyBoard.SeenWithin) && !n.Visible);
         Check(hidden > board.GetChildren().Count(n => n.HasMeta(GalaxyBoard.SeenWithin)) / 2,
               $"brouillard de la galaxie : la plus grande part du décor reste à découvrir ({hidden} pièces cachées)");
+        // Decision 84: our wormhole stands open beside our Citadel, the opponent's is not drawn, and there are more exits than players.
+        var wormholes = _match.World.GetNodeOrNull<Node3D>("Wormholes");
+        Node3D? Hole(int player) => wormholes?.GetNodeOrNull<Node3D>($"Wormhole{t.ExitOf(player)}");
+        float Strength(Node3D? hole) => (hole?.GetNodeOrNull<MeshInstance3D>("Spiral")?.MaterialOverride as ShaderMaterial)?.GetShaderParameter("strength").AsSingle() ?? 0f;
+        Check(wormholes != null && t.Exits.Count > Sim.Players.Count && Hole(MatchScene.LocalPlayer) is { Visible: true } own && Strength(own) >= 1f
+              && Hole(1) is { Visible: false } && Strength(Hole(1)) < 1f,
+              $"trou de ver : le nôtre ouvert près de la Citadelle, celui de l'adversaire non dessiné ({t.Exits.Count} sorties pour {Sim.Players.Count} joueurs)");
     }
 
     /// <summary>

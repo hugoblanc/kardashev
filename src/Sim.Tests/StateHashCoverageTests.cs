@@ -22,7 +22,7 @@ public class StateHashCoverageTests
         ["Setup"] = "constant, sent with the match",
         ["Scenario"] = "constant, comes from the setup",
         ["IsSandbox"] = "constant, benches and tests only",
-        ["_theatres"] = "maps: terrain comes from the setup and the season (tick and climate, hashed), occupancy and homes from the entities; path search and spatial index are scratch",
+        ["_theatres"] = "maps: terrain comes from the setup and the season (tick and climate, hashed), occupancy and homes from the entities; path search and spatial index are scratch; the wormhole exits drawn in the galaxy are hashed with the players (WormholeTests)",
         ["_players"] = "covered field by field below",
         ["_entities"] = "covered field by field below",
         ["_byId"] = "lookup index of _entities",
@@ -40,6 +40,7 @@ public class StateHashCoverageTests
         ["_stormsTick"] = "cache key of _storms, a tick",
         ["_storms"] = "sandstorm centres, a function of the tick cached once per tick",
         ["_ruins"] = "covered field by field below (the galaxy's ruins)",
+        ["_shellGuns"] = "the gun object of each shell, whose id is hashed with the shell",
     };
 
     // "Recomputed every step": from hashed state, after the commands. Commands read the previous step's
@@ -265,6 +266,7 @@ public class StateHashCoverageTests
         Content.Cost c => Bump(c, _costKind),
         QueuedOrder q => q with { TargetPos = new FixVec2(q.TargetPos.X, Fix.FromRaw(q.TargetPos.Y.Raw + 1)) },
         DebrisField d => d with { Mass = d.Mass + 1 },
+        ShellFlight s => s with { ImpactTick = s.ImpactTick + 1 },
         Enum e => Enum.ToObject(e.GetType(), Convert.ToInt64(e) + 1),
         _ => throw new NotSupportedException($"no change for type {v.GetType().Name}: extend Different"),
     };

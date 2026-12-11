@@ -276,4 +276,16 @@ internal sealed class BotContext
         Out.Add(c);
         foreach (int id in c.Units) Busy.Add(id);
     }
+
+    /// <summary>
+    /// Gives one stance to the units of <paramref name="units"/> that fight and do not have it yet, in a single order. A
+    /// stance is no order: the units stay free for the orders of this think (not <see cref="Busy"/>).
+    /// </summary>
+    public void SetStance(List<Entity> units, UnitStance stance)
+    {
+        List<int>? ids = null;
+        foreach (var u in units)
+            if (u.Stance != stance && Sim.UnitDef(u).Damage > 0) (ids ??= new()).Add(u.Id);
+        if (ids != null) Out.Add(Command.SetStance(Player, ids.ToArray(), stance));
+    }
 }

@@ -142,7 +142,7 @@ public sealed partial class MatchScene : Node3D
 
         _audio = new Audio.MatchAudio { Name = "Audio" };
         AddChild(_audio);
-        _audio.Init(_sim, Driver, _views, Camera, LocalPlayer, _options.Seed);
+        _audio.Init(_sim, Driver, _views, Camera, LocalPlayer);
         AddChild(new QuickSave(this) { Name = "QuickSave" });
         ReadyTheatres();
         ReadyNet();

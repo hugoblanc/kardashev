@@ -41,6 +41,8 @@ public sealed partial class WorldView : Node3D
     public DebrisView? Debris { get; private set; }
     /// <summary>The ruins of the galaxy, hidden once seen plundered (lot 6a); null on the other maps.</summary>
     public RuinView? Ruins { get; private set; }
+    /// <summary>Artillery shells in flight on this map, and their blasts.</summary>
+    public ShellView Shells { get; private set; } = null!;
 
     private Simulation _sim = null!;
     private MatchDriver _driver = null!;
@@ -93,6 +95,15 @@ public sealed partial class WorldView : Node3D
             Ruins = new RuinView { Name = "Ruins" };
             Ruins.Init(sim, Fog, board);
             AddChild(Ruins);
+        }
+        Shells = new ShellView();
+        Shells.Init(sim, driver, Fog, theatre, SpawnBlast);
+        AddChild(Shells);
+        if (WormholeView.Wanted(sim, theatre))
+        {
+            var wormholes = new WormholeView();
+            AddChild(wormholes);
+            wormholes.Init(sim, Fog, player, theatre);
         }
         if (sim.Theatres[theatre].Def.LeavesDebris)
         {
@@ -305,6 +316,8 @@ public sealed partial class WorldView : Node3D
         {
             if (ev.Type is not (SimEventType.Attack or SimEventType.Healed)) continue;
             if (!_visuals.TryGetValue(ev.A, out var from) || !_visuals.TryGetValue(ev.B, out var to)) continue;
+            // A shell is drawn in flight and where it lands (ShellView), not as a beam to each unit of its blast.
+            if (ev.Type == SimEventType.Attack && from.Kind == EntityKind.Unit && _sim.Content.Units[from.Key].ShellSpeed > Kardashev.Sim.Math.Fix.Zero) continue;
             if (!from.Root.Visible && !to.Root.Visible) continue;
             if (ev.Type == SimEventType.Healed) SpawnHeal(to); else SpawnShot(from, to);
         }
@@ -377,6 +390,24 @@ public sealed partial class WorldView : Node3D
         var m = new MeshInstance3D { Mesh = ShotBall, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Position = at, Scale = Vector3.One * radius };
         AddChild(m);
         return m;
+    }
+
+    /// <summary>Where a shell lands: a flash, and a ring the size of its blast that fades, so the zone it covers reads.</summary>
+    private void SpawnBlast(Vector3 at, float radius, bool seen)
+    {
+        if (!seen || !IsVisibleInTree()) return;
+        var color = new Color(1f, 0.5f, 0.2f);
+        var flash = Flash(at + new Vector3(0, 0.2f, 0), color, 0.35f);
+        AddEffect(flash, 0.35f, (fx, t) => fx.Node.Scale = Vector3.One * (0.6f + 1.4f * t));
+        var ringMat = Palette.Unshaded(new Color(1f, 0.55f, 0.25f, 0.7f));
+        var ring = new MeshInstance3D
+        {
+            Mesh = Kardashev.Client.Render.Models.ModelKit.CachedTorus(0.9f, 1f),
+            MaterialOverride = ringMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Position = at, Scale = new Vector3(radius, 1, radius),
+        };
+        AddChild(ring);
+        AddEffect(ring, 0.6f, (fx, t) => ringMat.AlbedoColor = new Color(1f, 0.55f, 0.25f, 0.7f * (1 - t)));
     }
 
     /// <summary>A soft green glow rising from the soldier a medic just healed: never mistaken for a shot.</summary>

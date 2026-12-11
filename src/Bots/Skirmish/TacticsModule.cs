@@ -29,6 +29,9 @@ internal sealed class TacticsModule
     private int _lastLaunch = -1;
     private bool _partialWave;
     private bool _defending;
+    /// <summary>Where the last leg of the wave's group march goes (Simulation.Formation.cs); null when the next leg is due.</summary>
+    private FixVec2? _marchGoal;
+    private int _marchSince;
     /// <summary>Population and launch time of each attack, for match summaries.</summary>
     public readonly List<(int Second, int Pop)> Waves = new();
 
@@ -102,6 +105,7 @@ internal sealed class TacticsModule
         _phase = p;
         _phaseSince = c.Second;
         _gatherWaitSince = -1;
+        _marchGoal = null;
         if (p != Phase.Attack) { _wave.Clear(); _partialWave = false; return; }
         Attacks++;
         _lastLaunch = c.Second;
@@ -149,6 +153,8 @@ internal sealed class TacticsModule
     private void HoldHome(BotContext c)
     {
         if (_home.Count == 0) return;
+        // Guards: an enemy scout must not lure them out of the base, and they walk back to their spot after a fight.
+        c.SetStance(_home, UnitStance.Defensive);
         var staging = StagingPoint(c);
         foreach (var u in _home)
         {
@@ -194,6 +200,7 @@ internal sealed class TacticsModule
     private void Gather(BotContext c, double armyValue)
     {
         var staging = StagingPoint(c);
+        c.SetStance(_fighters, UnitStance.Defensive);
         foreach (var u in _fighters)
         {
             if (Engaged(c, u)) continue;
@@ -263,15 +270,19 @@ internal sealed class TacticsModule
         {
             var staging = StagingPoint(c);
             // One group order: the army falls back in formation instead of piling up on one point.
-            c.Issue(Command.Move(c.Player, _fighters.ConvertAll(u => u.Id).ToArray(), staging));
+            c.Issue(Command.Move(c.Player, _fighters.ConvertAll(u => u.Id).ToArray(), staging, loose: true));
             SetPhase(c, Phase.Retreat);
             return;
         }
 
-        // March as one body: the goal moves a few tiles ahead of the centre, and units running
+        c.SetStance(_fighters, UnitStance.Aggressive);
+        bool fighting = NearestEnemyWithin(c, center, 12);
+        if (c.Profile.Regroup && !fighting && March(c, center, target)) return;
+        _marchGoal = null;
+
+        // In a fight: the goal moves a few tiles ahead of the centre, and units running
         // ahead of it wait at the centre, so the army arrives together instead of in a trickle.
         var advance = c.Profile.Regroup ? BotContext.Toward(center, target, 8) : target;
-        bool fighting = NearestEnemyWithin(c, center, 12);
         long centerToTarget = BotContext.Dist2(center, target);
         foreach (var u in _fighters)
         {
@@ -285,10 +296,45 @@ internal sealed class TacticsModule
             var goal = advance;
             if (c.Profile.Regroup && !fighting && !BotContext.Within(u.Position, center, 6)
                 && BotContext.Dist2(u.Position, target) < centerToTarget) goal = center;
+            // The artillery keeps a few tiles behind the body: it outranges the front, and cannot fire at what reaches it.
+            if (c.Profile.Regroup && def.MinRange > Fix.Zero && centerToTarget > BotContext.Tiles2(ArtilleryBehindTiles))
+                goal = BotContext.Toward(center, target, -ArtilleryBehindTiles);
             // Re-issue only when the order changed meaningfully, so units keep their momentum.
             if (u.Order == OrderKind.AttackMove && BotContext.Within(u.TargetPos, goal, 3)) continue;
             c.Issue(Command.AttackMove(c.Player, [u.Id], goal));
         }
+    }
+
+    private const int MarchLegTiles = 20;
+    private const int MarchLegSeconds = 30;
+    private const int MarchBodyTiles = 12;
+    private const int ArtilleryBehindTiles = 4;
+
+    /// <summary>
+    /// Out of a fight, the wave marches as one body: one group order (formation, the pace of the slowest, the artillery
+    /// at the back) to a point a leg ahead, renewed once the body nears it or after <see cref="MarchLegSeconds"/>.
+    /// Only the body marches: a group order paces everyone to arrive together, so a reinforcement still at home in it
+    /// would hold the whole wave back; stragglers run to the centre on their own. False once the body is close enough to
+    /// the target for the unit by unit approach.
+    /// </summary>
+    private bool March(BotContext c, FixVec2 center, FixVec2 target)
+    {
+        if (BotContext.Within(center, target, MarchLegTiles / 2)) return false;
+        bool due = _marchGoal is not { } goal || BotContext.Within(center, goal, 6) || c.Second - _marchSince >= MarchLegSeconds;
+        var leg = BotContext.Toward(center, target, MarchLegTiles);
+        var body = new List<int>();
+        foreach (var u in _fighters)
+        {
+            if (Engaged(c, u)) continue;
+            if (BotContext.Within(u.Position, center, MarchBodyTiles)) { if (due) body.Add(u.Id); }
+            else if (u.Order != OrderKind.AttackMove || !BotContext.Within(u.TargetPos, center, 6))
+                c.Issue(Command.AttackMove(c.Player, [u.Id], center));
+        }
+        if (!due) return true;
+        if (body.Count > 0) c.Issue(Command.AttackMove(c.Player, body.ToArray(), leg));
+        _marchGoal = leg;
+        _marchSince = c.Second;
+        return true;
     }
 
     /// <summary>Centre of the main body: the centroid of the units closest to the overall centroid.</summary>
@@ -413,7 +459,7 @@ internal sealed class TacticsModule
         if (hurt || NearestEnemyWithin(c, center, 7))
         {
             var staging = StagingPoint(c);
-            c.Issue(Command.Move(c.Player, squad.ConvertAll(d => d.Id).ToArray(), staging));
+            c.Issue(Command.Move(c.Player, squad.ConvertAll(d => d.Id).ToArray(), staging, loose: true));
             _harassCooldownUntil = c.Second + 60;
             _harass.Clear();
             return;

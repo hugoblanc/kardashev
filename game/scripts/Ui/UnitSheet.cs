@@ -33,14 +33,11 @@ public static class UnitSheet
     /// <summary>Range in tiles, as the simulation reads it from the unit's edge.</summary>
     public static float Range(UnitDef u) => SimBridge.ToFloat(u.Range);
 
-    /// <summary>
-    /// Closest a unit can fire at, in tiles; zero while the content has no such field. The combat lot adds it to
-    /// <see cref="UnitDef"/>: this is the one place to read it, the rings and the sheet follow.
-    /// </summary>
-    public static float MinRange(UnitDef u) => 0f;
+    /// <summary>Closest a unit can fire at, in tiles (<see cref="UnitDef.MinRange"/>): the one place the rings and the sheet read it.</summary>
+    public static float MinRange(UnitDef u) => SimBridge.ToFloat(u.MinRange);
 
-    /// <summary>Radius of the area a shot hits, in tiles; zero for a single target (same note as <see cref="MinRange"/>).</summary>
-    public static float SplashRadius(UnitDef u) => 0f;
+    /// <summary>Radius of the area a shot hits, in tiles (<see cref="UnitDef.SplashRadius"/>); zero for a single target.</summary>
+    public static float SplashRadius(UnitDef u) => SimBridge.ToFloat(u.SplashRadius);
 
     /// <summary>Seconds between two shots (or two heals).</summary>
     public static float Cooldown(UnitDef u) => (float)u.AttackCooldownTicks / Simulation.TicksPerSecond;
