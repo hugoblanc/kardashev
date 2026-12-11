@@ -133,6 +133,8 @@ public sealed partial class WatchController : Node
     public void SkipToNext()
     {
         if (_match.Sim.IsOver) return;
+        // The cards waiting their turn are skipped too: N goes to the next moment, not to the next card.
+        _cards.Clear();
         _card.Close();
         Pace.StartSkip();
     }
