@@ -170,6 +170,7 @@ public sealed partial class Hud
 
     private void UpdateGuide()
     {
+        ProgressionGuide.RuinSeenGone = i => _views.Views.Any(v => v.Ruins?.SeenGone(i) == true);
         _guideStep = ProgressionGuide.Next(_sim, _player, _input.Theatre, (t, x, y) => _views.Views[t].Fog.IsExplored(x, y));
         _guide.Visible = _guideStep != null && !GuideCovered && !_sim.IsOver;
         FollowGuideToPage(_guideStep);
