@@ -180,7 +180,8 @@ public sealed partial class MatchAudio : Node
                     audio.Play("alert_genius"); break;
                 // The Planetary project, the First Petal (age 2) and the Great Beam (age 4): the wonders of the race.
                 case SimEventType.PlanetaryProjectStarted or SimEventType.PetalStarted or SimEventType.PetalCountdownStarted
-                    or SimEventType.GreatBeamStarted or SimEventType.GreatBeamCountdownStarted:
+                    or SimEventType.GreatBeamStarted or SimEventType.GreatBeamCountdownStarted
+                    or SimEventType.TypeIIIStarted or SimEventType.LayeredBrainStarted or SimEventType.LayeredBrainCountdownStarted:
                     OnWonder(audio, ev.B); break;
                 case SimEventType.TheatreOpened when mine:
                     audio.Play("planetary_own"); break;

@@ -40,6 +40,8 @@ public static class ModelFactory
         ["exotic_refinery"] = "scoop_station",
         ["condenser"] = "compute_substrate",
         ["galactic_habitat"] = "solar_habitat",
+        // The wonder of the galaxy (lot 6c) until lot 9: the wonder of the system, on the same 4x4 footprint.
+        ["layered_brain"] = "great_beam",
     };
 
     /// <summary>The key whose model draws this content key: its own, else its stand-in, else itself (the grey placeholder).</summary>

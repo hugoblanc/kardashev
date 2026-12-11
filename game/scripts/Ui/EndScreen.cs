@@ -61,6 +61,8 @@ public sealed partial class EndScreen : Control
             VictoryKind.Planetary => $"{winners} : le Projet planétaire a tenu, passage au type I.",
             VictoryKind.Petal => $"{winners} : le Premier Pétale a tenu, passage au type II.",
             VictoryKind.GreatBeam => $"{winners} : le Grand Faisceau a tenu.",
+            VictoryKind.TypeIII => $"{winners} : les étoiles du bras galactique ont tenu, passage au type III.",
+            VictoryKind.Transcendence => $"{winners} : le Cerveau en couches a tenu, la transcendance.",
             _ => $"{winners} : tous les adversaires sont éliminés.",
         };
     }
@@ -158,6 +160,7 @@ public sealed partial class EndScreen : Control
         if (_sim.WinningTeam < 0) return "Aucune civilisation ne reste debout.";
         if (_sim.Victory == VictoryKind.Petal) return PetalOutcome();
         if (_sim.Victory == VictoryKind.GreatBeam) return GreatBeamOutcome();
+        if (_sim.Victory is VictoryKind.TypeIII or VictoryKind.Transcendence) return GalaxyOutcome();
         bool planetary = _sim.Victory == VictoryKind.Planetary;
         var foes = _sim.Players.Where(p => p.Team != _sim.Players[_player].Team).Select(p => p.Index).ToList();
         bool several = foes.Count > 1;
@@ -186,6 +189,19 @@ public sealed partial class EndScreen : Control
         bool several = _sim.Players.Count(p => p.Team != _sim.Players[_player].Team) > 1;
         if (Won) return team ? "Le Grand Faisceau de votre équipe a tenu : la première sonde part vers une autre étoile." : "Votre Grand Faisceau a tenu : la première sonde part vers une autre étoile.";
         return several ? "Un adversaire a lancé la première sonde vers une autre étoile avec son Grand Faisceau." : "L'adversaire a lancé la première sonde vers une autre étoile avec son Grand Faisceau.";
+    }
+
+    /// <summary>The victories of the galaxy (lot 6c of plan-technique-age4.md): the Type III, a team's, and the Transcendance.</summary>
+    private string GalaxyOutcome()
+    {
+        bool team = _sim.Players.Count(p => p.Team == _sim.Players[_player].Team) > 1;
+        bool several = _sim.Players.Count(p => p.Team != _sim.Players[_player].Team) > 1;
+        string stars = $"{_sim.TypeIIIThreshold} étoiles sur {_sim.GalaxyStars}";
+        if (_sim.Victory == VictoryKind.TypeIII)
+            return Won ? $"{(team ? "Votre équipe a tenu" : "Vous avez tenu")} {stars} du bras galactique : votre civilisation passe au type III."
+                : $"{(several ? "Un adversaire a tenu" : "L'adversaire a tenu")} {stars} du bras galactique : sa civilisation passe au type III.";
+        if (Won) return team ? "Le Cerveau en couches de votre équipe a tenu : votre civilisation se transporte dans le calcul." : "Votre Cerveau en couches a tenu : votre civilisation se transporte dans le calcul.";
+        return several ? "Un adversaire a achevé la transcendance avec son Cerveau en couches." : "L'adversaire a achevé la transcendance avec son Cerveau en couches.";
     }
 
     /// <summary>Teams against each other, the local player's team first: "États-Unis (vous) et Chine 2  contre  ...".</summary>
@@ -425,7 +441,7 @@ public sealed partial class EndScreen : Control
     private string? MapsOutcome(List<int> foes, bool several)
     {
         bool resigned = Won ? foes.All(_stats.Resigned.Contains) : _stats.Resigned.Contains(_player);
-        if (_sim.Theatres.Count <= 1 || _sim.Victory is VictoryKind.Planetary or VictoryKind.GreatBeam || resigned) return null;
+        if (_sim.Theatres.Count <= 1 || _sim.Victory is VictoryKind.Planetary or VictoryKind.GreatBeam or VictoryKind.TypeIII or VictoryKind.Transcendence || resigned) return null;
         if (Won) return several ? "Chaque adversaire a perdu toutes ses cartes." : "L'adversaire a perdu toutes ses cartes.";
         return $"Vous avez perdu toutes vos cartes : {string.Join(" puis ", _stats.LostMaps(_player).Select(t => _sim.Theatres[t].Def.Name))}.";
     }

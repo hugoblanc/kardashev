@@ -40,8 +40,12 @@ public static partial class ProgressionGuide
         var p = sim.Players[player];
         if (sim.IsOver || p.Defeated) return null;
         _explored = explored ?? ((_, _, _) => true);
-        // The galaxy: its economy's steps (lot 6a of plan-technique-age4.md), no advice there rather than the system's.
-        if (sim.Theatres[shown].Def.Key == GameContent.GalaxyTheatre) return GalaxyEconomyStep(sim, player, shown, Simple(0, 0));
+        // A countdown of the galaxy, an enemy's or ours (lot 6c of plan-technique-age4.md), on every map.
+        if (RunningGalaxyVictory(sim, player, Simple(0, 0)) is { } victory) return victory;
+        // The galaxy: its economy's steps (lot 6a of plan-technique-age4.md), then the way to a victory (lot 6c), no advice
+        // there rather than the system's.
+        if (sim.Theatres[shown].Def.Key == GameContent.GalaxyTheatre)
+            return GalaxyEconomyStep(sim, player, shown, Simple(0, 0)) ?? GalaxyVictoryStep(sim, player, shown, Simple(0, 0));
         if (p.PlanetaryDone) return BeyondProject(sim, player, shown);
         // Only the sandbox of --theatre solar puts an age 1 player in the system: its chain, not the Earth's.
         if (sim.Theatres[shown].Def.Key == GameContent.SolarTheatre && p.InTheatre(shown)) return InSystem(sim, player, shown, shown, Simple(0, 0));

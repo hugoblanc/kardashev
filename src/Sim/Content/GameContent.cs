@@ -152,6 +152,8 @@ public sealed partial class GameContent
         AddGalacticSupply(c);
         // Lot 6a of plan-technique-age4.md: the galaxy's economy, last again.
         AddAge4Economy(c);
+        // Lot 6c of plan-technique-age4.md: the Cerveau en couches, last again.
+        AddAge4Victory(c);
         return c;
     }
 

@@ -36,6 +36,12 @@ public sealed partial class Simulation
             }
             if (age3) { h.Add(p.PetalDone); h.Add(p.Flux); h.Add(p.GreatBeamId); h.Add(p.GreatBeamTicksDone); h.Add(p.GreatBeamWaitTicks); }
             if (age4) { h.Add(p.GreatBeamDone); h.Add(p.ExoticMatter); }
+            // Lot 6c of plan-technique-age4.md: the countdowns of the galaxy's victories.
+            if (age4)
+            {
+                h.Add(p.TypeIIIActive); h.Add(p.TypeIIITicksDone); h.Add(p.TypeIIIWaitTicks);
+                h.Add(p.LayeredBrainId); h.Add(p.LayeredBrainTicksDone); h.Add(p.LayeredBrainWaitTicks);
+            }
         }
         h.Add(_entities.Count);
         foreach (var e in _entities)

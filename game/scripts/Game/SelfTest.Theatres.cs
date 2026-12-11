@@ -60,6 +60,8 @@ public sealed partial class SelfTest
             catch (System.Exception e) { Check(false, $"départ galaxie : exception {e.GetType().Name} : {e.Message}"); }
             try { await Age4Economy(); }
             catch (System.Exception e) { Check(false, $"économie de la galaxie : exception {e.GetType().Name} : {e.Message}"); }
+            try { await Age4Victory(); }
+            catch (System.Exception e) { Check(false, $"victoires de la galaxie : exception {e.GetType().Name} : {e.Message}"); }
         }
         if (only is not null && only != MatchScene.OrbitTheatre || !age2) return;
         if (only is null) Section(Age2 + " (partie)");

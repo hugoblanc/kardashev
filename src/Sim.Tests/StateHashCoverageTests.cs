@@ -71,7 +71,8 @@ public class StateHashCoverageTests
     // Only hashed in a match that reaches the solar system, so that an age 2 match keeps its hashes (checked from lot 4 of plan-technique-age3.md).
     private static readonly string[] HashedFromAge3 = ["Flux", "PetalDone", "GreatBeamId", "GreatBeamTicksDone", "GreatBeamWaitTicks"];
     // Only hashed in a match that has a map of age 4, so that an age 3 match keeps its hashes (lot 1 of plan-technique-age4.md).
-    private static readonly string[] HashedFromAge4 = ["ExoticMatter", "GreatBeamDone"];
+    private static readonly string[] HashedFromAge4 =
+        ["ExoticMatter", "GreatBeamDone", "TypeIIIActive", "TypeIIITicksDone", "TypeIIIWaitTicks", "LayeredBrainId", "LayeredBrainTicksDone", "LayeredBrainWaitTicks"];
 
     /// <summary>A match whose maps reach this age (the galaxy at 4, since lot 3 of plan-technique-age4.md).</summary>
     private static Simulation MatchOfAge(int age) => Simulation.Create(new MatchSetup { Seed = 3, MaxAge = age });

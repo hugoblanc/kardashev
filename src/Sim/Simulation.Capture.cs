@@ -17,16 +17,20 @@ namespace Kardashev.Sim;
 public sealed partial class Simulation
 {
     /// <summary>Buildings that only stand inside a star disk.</summary>
-    private static bool StandsInStarDisk(BuildingDef def) => Captures(def) || def.Key == GameContent.GreatBeamKey;
+    private static bool StandsInStarDisk(BuildingDef def) => HoldsStar(def) || def.Key == GameContent.GreatBeamKey;
+
+    /// <summary>Buildings that hold a star of the galaxy: the Collectors, and the Cerveau en couches (lot 6c), which makes no Flux.</summary>
+    private static bool HoldsStar(BuildingDef def) => Captures(def) || def.Key == GameContent.LayeredBrainKey;
 
     /// <summary>Buildings whose Flux depends on their place in a star disk, and which keep their spacing.</summary>
     private static bool Captures(BuildingDef def) => def.Key is GameContent.SwarmSegmentKey or GameContent.StellarCollectorKey;
 
     /// <summary>Whether this building may stand at (x, y) as far as the star disks go: always true for a building that needs none.</summary>
-    private bool CaptureAllows(Theatre t, BuildingDef def, int tileX, int tileY)
+    private bool CaptureAllows(int player, Theatre t, BuildingDef def, int tileX, int tileY)
     {
         if (!StandsInStarDisk(def)) return true;
-        if (DiskAt(t, tileX, tileY, def.Size) < 0) return false;
+        int disk = DiskAt(t, tileX, tileY, def.Size);
+        if (disk < 0 || !LayeredBrainSiteAllows(player, t, def, disk)) return false;
         return !Captures(def) || !SameKindNearby(t, def, tileX, tileY);
     }
 
@@ -95,9 +99,9 @@ public sealed partial class Simulation
 
     /// <summary>
     /// Who holds each star of this map, in <see cref="Theatre.Stars"/> order (design-age4-galactique.md, section 3.4): the team
-    /// that alone has complete capturing buildings in its disk, <see cref="NoHolder"/> when no one has, <see cref="Disputed"/>
-    /// when two teams have. Read from the entities when asked, so that it is never state of its own (the victories of lot 6c may
-    /// keep it once a second).
+    /// that alone has complete Collectors (or a complete Cerveau en couches, lot 6c) in its disk, <see cref="NoHolder"/> when no
+    /// one has, <see cref="Disputed"/> when two teams have. Read from the entities when asked, so that it is never state of its
+    /// own (the victories of lot 6c read it once a second).
     /// </summary>
     public int[] StarHolders(int theatre)
     {
@@ -106,7 +110,7 @@ public sealed partial class Simulation
         System.Array.Fill(holders, NoHolder);
         foreach (var e in _entities)
         {
-            if (!e.Alive || e.Theatre != theatre || e.Kind != EntityKind.Building || !e.IsComplete || !Captures(BuildingDef(e))) continue;
+            if (!e.Alive || e.Theatre != theatre || e.Kind != EntityKind.Building || !e.IsComplete || !HoldsStar(BuildingDef(e))) continue;
             int disk = DiskAt(t, e.TileX, e.TileY, BuildingDef(e).Size);
             if (disk < 0) continue;
             int team = _players[e.Owner].Team;

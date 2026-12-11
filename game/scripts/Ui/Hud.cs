@@ -668,6 +668,7 @@ public sealed partial class Hud : Control
                     _ => { if (petal) _input.BuildPetal(d.Index); else if (beam) _input.BuildGreatBeam(d.Index); else _input.StartBuild(d.Index); })
                 {
                     Blocker = () => petal && _sim.PetalBlocker(_player) is { } why ? why : beam && _sim.GreatBeamBlocker(_player) is { } notYet ? notYet
+                        : d.Key == GameContent.LayeredBrainKey && _sim.LayeredBrainBlocker(_player) is { } brain ? brain
                         : !_sim.MeetsRequirements(_player, d) ? MissingRequirement(d) : _sim.BuildLimitBlocker(_player, d) is { } limit ? limit
                         : SystemsInfo.Unaffordable(me, _sim.BuildingCost(_player, d)),
                     Price = () => _sim.BuildingCost(_player, d), Payer = me,
@@ -754,6 +755,7 @@ public sealed partial class Hud : Control
         if (d.CreditsPerSecond > 0) sb.Append($"Crédits : +{d.CreditsPerSecond}/s\n");
         if (d.FluxPerMinute > 0) sb.Append($"Flux : +{d.FluxPerMinute}/min\n");
         if (d.Key == GameContent.GreatBeamKey) sb.Append(GreatBeamRules()).Append('\n');
+        if (d.Key == GameContent.LayeredBrainKey) sb.Append(LayeredBrainRules()).Append('\n');
         if (d.DropOff.Length > 0 && d.Theatre is GameContent.SolarTheatre or GameContent.GalaxyTheatre) sb.Append($"Dépôt : {string.Join(" et ", d.DropOff.Select(StockStyle.Lower))}\n");
         if (d.FuelCentiPerSecond > 0) sb.Append($"Combustible : -{Texts.Number(d.FuelCentiPerSecond / 100.0)} Crédit/s\n");
         if (d.PopProvided > 0) sb.Append($"Population : +{d.PopProvided}\n");

@@ -100,6 +100,8 @@ public static class CommandGrid
         // Earth has its mine and the system its Station (E), the Condenseur where the system has its Substrat (R), the
         // Habitat where the system has its Anneau (Y).
         ["exotic_refinery"] = 2, ["condenser"] = 3, ["galactic_habitat"] = 5,
+        // The Cerveau en couches (lot 6c): T, where the system has its Grand Faisceau.
+        ["layered_brain"] = 4,
     };
 
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>

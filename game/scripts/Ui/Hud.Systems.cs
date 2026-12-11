@@ -294,6 +294,7 @@ public sealed partial class Hud
         UpdateCountdowns();
         UpdatePetalCountdowns();
         UpdateGreatBeamCountdowns();
+        UpdateGalaxyCountdowns();
         _guide.Visible = _guideStep != null && !GuideCovered && !_sim.IsOver;
         if (_guideAfterSwitch is { } pending && pending.Map == _input.Theatre)
         {
@@ -452,6 +453,8 @@ public sealed partial class Hud
     {
         if (ev.Type is SimEventType.PetalStarted or SimEventType.PetalCountdownStarted or SimEventType.PetalCancelled) { HandlePetalEvent(ev); return; }
         if (ev.Type is SimEventType.GreatBeamStarted or SimEventType.GreatBeamCountdownStarted or SimEventType.GreatBeamCancelled) { HandleGreatBeamEvent(ev); return; }
+        if (ev.Type is SimEventType.TypeIIIStarted or SimEventType.TypeIIICancelled or SimEventType.LayeredBrainStarted
+            or SimEventType.LayeredBrainCountdownStarted or SimEventType.LayeredBrainCancelled) { HandleGalaxyVictoryEvent(ev); return; }
         bool mine = ev.B == _player;
         switch (ev.Type)
         {

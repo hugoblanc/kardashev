@@ -276,6 +276,7 @@ public sealed partial class Simulation
         var site = SpawnBuilding(def.Index, cmd.Player, cmd.TileX, cmd.TileY, complete: false, theatre);
         AnnouncePetalSite(site);
         AnnounceGreatBeamSite(site);
+        AnnounceLayeredBrainSite(site);
         foreach (var u in builders)
         {
             if (!UnitDef(u).CanBuild) continue;

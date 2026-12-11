@@ -120,6 +120,7 @@ public sealed partial class Simulation
         var p = _players[player];
         var cost = def.Source == EnergySource.Renewable ? p.Scale(Stat.RenewableCost, def.Cost) : def.Cost;
         cost = cost.Percent(System.Math.Max(0, 100 + p.Modifier(Stat.BuildingCost) + p.BuildingModifier(def.Index, Stat.BuildingCost)));
+        if (def.Key == GameContent.LayeredBrainKey && LayeredBrainPathFor(player) == LayeredBrainPath.Swallower) return cost.Percent(Content.LayeredBrainSwallowerPercent);
         return def.Key == GameContent.GreatBeamKey && GreatBeamPathFor(player) == GreatBeamPath.Conquest ? cost.Percent(Content.GreatBeamConquestPercent) : cost;
     }
 
