@@ -218,9 +218,10 @@ public static class SpaceBoard
 
     /// <summary>
     /// The board itself: a dark see-through plate with a faint 10-tile grid, so the map reads as a playing surface over
-    /// the stars. It writes no depth: the fog of war finds the plate by casting the view ray onto y = 0 (FogOfWar).
+    /// the stars; the galaxy's has no grid (decision 82). It writes no depth: the fog of war finds the plate by casting
+    /// the view ray onto y = 0 (FogOfWar).
     /// </summary>
-    internal static MeshInstance3D Plate(Vector2 size)
+    internal static MeshInstance3D Plate(Vector2 size, bool grid = true)
     {
         var shader = new Shader
         {
@@ -229,6 +230,7 @@ shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 uniform vec2 size;
 uniform vec3 tint;
+uniform float line_alpha;
 varying vec3 wpos;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
@@ -240,12 +242,13 @@ void fragment() {
     float inside = smoothstep(0.0, 3.0, min(e.x, e.y));
     float border = 1.0 - smoothstep(0.0, w * 2.0, abs(min(e.x, e.y)));
     ALBEDO = tint;
-    ALPHA = inside * (0.05 + line * 0.10) + border * 0.5;
+    ALPHA = inside * (0.05 + line * line_alpha) + border * 0.5;
 }",
         };
         var mat = new ShaderMaterial { Shader = shader };
         mat.SetShaderParameter("size", size);
         mat.SetShaderParameter("tint", new Color(0.45f, 0.65f, 0.95f));
+        mat.SetShaderParameter("line_alpha", grid ? 0.10f : 0f);
         return new MeshInstance3D
         {
             Name = "Plate",

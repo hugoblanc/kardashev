@@ -29,6 +29,13 @@ public sealed partial class MatchScene
     /// real match, the only way to see it.
     /// </summary>
     public const string SolarSandbox = GameContent.SolarTheatre;
+    /// <summary>
+    /// --theatre galaxy: a sandbox match with four maps, the Earth, the real orbit and system with a few ships, and the
+    /// real galaxy of lot 3 of plan-technique-age4.md opened to every player as the Grand Faisceau opens it (Citadel, two
+    /// Replicators, arrival stock), shown on the galaxy. One player per seat of --players (2 to 8), on the galaxy of
+    /// that many seats. Until lot 4 opens the galaxy from a start, the way to see it.
+    /// </summary>
+    public const string GalaxySandbox = GameContent.GalaxyTheatre;
     /// <summary>--theatre test: a sandbox match with an empty test map next to the Earth, drawn as terrain.</summary>
     public const string TestTheatre = "test";
     /// <summary>Next map the player may show; the tabs do the same with the mouse.</summary>
@@ -58,7 +65,7 @@ public sealed partial class MatchScene
     {
         // A start that opens the system (--scenario systeme) shows the real one: --theatre solar is its sandbox otherwise.
         bool realSystem = o.Theatre == SolarSandbox && Kardashev.Sim.Scenarios.ScenarioCatalog.Find(o.Scenario) is { SystemOpen: true };
-        if (o.Theatre is TestTheatre or OrbitSandbox or SolarSandbox && !realSystem) return CreateTheatreSandbox(o, content);
+        if (o.Theatre is TestTheatre or OrbitSandbox or SolarSandbox or GalaxySandbox && !realSystem) return CreateTheatreSandbox(o, content);
         if (o.Theatre != null && !content.Theatres.Contains(o.Theatre))
             GD.PushWarning($"--theatre {o.Theatre} inconnu ({string.Join(", ", content.Theatres.All.Select(d => d.Key))}, {OrbitSandbox}, {TestTheatre}) : la Terre");
         return Simulation.Create(o.ToSetup(), content);
@@ -75,8 +82,10 @@ public sealed partial class MatchScene
     /// </summary>
     private Simulation CreateTheatreSandbox(MatchOptions o, GameContent content)
     {
-        int size = o.Theatre == SolarSandbox ? 160 : 96;
-        var sim = Simulation.CreateSandbox(2, size, content, o.Seed);
+        bool galaxy = o.Theatre == GalaxySandbox;
+        // The galaxy's side follows the Earth's (GalaxyMapGenerator.SideFor), so its sandbox keeps the size of the setup.
+        int size = galaxy ? Math.Max(o.MapSize, MapSizes.Small) : o.Theatre == SolarSandbox ? 160 : 96;
+        var sim = Simulation.CreateSandbox(galaxy ? Math.Clamp(o.Seats.Count, 2, MatchSetup.MaxPlayers) : 2, size, content, o.Seed);
         static FixVec2 At(int x, int y) => FixVec2.TileCenter(x, y);
         for (int i = 0; i < 4; i++) sim.SandboxSpawnUnit("worker", LocalPlayer, At(8 + i, 9));
         for (int i = 0; i < 3; i++) sim.SandboxSpawnUnit("infantry", LocalPlayer, At(8 + i, 11));
@@ -96,11 +105,12 @@ public sealed partial class MatchScene
         {
             t = sim.SandboxAddOrbit();
             SpawnFleets(sim, t, DockTile(sim, t, LocalPlayer), DockTile(sim, t, 1), "fighter", "frigate");
-            if (o.Theatre == SolarSandbox)
+            if (o.Theatre is SolarSandbox or GalaxySandbox)
             {
                 t = sim.SandboxAddSolar();
                 SpawnFleets(sim, t, DockTile(sim, t, LocalPlayer), DockTile(sim, t, 1), GameContent.CorvetteKey, GameContent.StellarFrigateKey);
             }
+            if (galaxy) t = AddGalaxy(sim);
             own = DockTile(sim, t, LocalPlayer);
         }
         _sandboxTheatre = t;
@@ -114,9 +124,33 @@ public sealed partial class MatchScene
         return sim;
     }
 
+    /// <summary>
+    /// The galaxy of the sandbox: every player completes its Grand Faisceau and enters it as a real match would (its
+    /// Citadel, two Replicators, the arrival stock); no warship yet (lot 6b), so our side gets a second probe beside
+    /// its Citadel. Returns the galaxy's index.
+    /// </summary>
+    private static int AddGalaxy(Simulation sim)
+    {
+        foreach (var p in sim.Players)
+        {
+            sim.SandboxCompleteGreatBeam(p.Index);
+            sim.SandboxOpenTheatre(p.Index, GameContent.GalaxyTheatre);
+        }
+        int t = sim.TheatreIndex(GameContent.GalaxyTheatre);
+        var (x, y) = DockTile(sim, t, LocalPlayer);
+        var map = sim.Theatres[t].Map;
+        int sx = x < map.Width / 2 ? 1 : -1, sy = y < map.Height / 2 ? 1 : -1;
+        sim.SandboxSpawnUnit(GameContent.GalacticProbeKey, LocalPlayer, FixVec2.TileCenter(x + sx * 6, y + sy * 6), t);
+        return t;
+    }
+
     /// <summary>The probe our side keeps on a space map of the sandbox, to watch the tile of <see cref="WatchTile"/>.</summary>
-    public static string SandboxProbe(Simulation sim, int theatre) =>
-        sim.Theatres[theatre].Def.Key == GameContent.SolarTheatre ? GameContent.SolarProbeKey : GameContent.OrbitalProbeKey;
+    public static string SandboxProbe(Simulation sim, int theatre) => sim.Theatres[theatre].Def.Key switch
+    {
+        GameContent.SolarTheatre => GameContent.SolarProbeKey,
+        GameContent.GalaxyTheatre => GameContent.GalacticProbeKey,
+        _ => GameContent.OrbitalProbeKey,
+    };
 
     /// <summary>
     /// An open tile of a space map inside the Earth's bounds, nearest the Earth's centre, out of reach of the enemy
@@ -202,6 +236,14 @@ public sealed partial class MatchScene
             var sun = new Vector3(size.X / 2, 0, size.Y / 2);
             if (home != null) focus += (sun - focus).LimitLength(14f);
             return new(size, 16f, 260f, 2000f, 0.05f, focus, 85f, null);
+        }
+        if (_sim.Theatres[theatre].Def.Generator == TheatreGenerator.Galaxy)
+        {
+            // The galaxy (272 to 496 tiles): the first framing takes in the Citadel and its three stars, leaning toward
+            // the black hole; the widest zoom takes in the whole arm, like the system's.
+            var hole = new Vector3(_sim.Theatres[theatre].Hub.X, 0, _sim.Theatres[theatre].Hub.Y);
+            if (home != null) focus += (hole - focus).LimitLength(10f);
+            return new(size, 16f, Mathf.Clamp(Mathf.Max(size.X, size.Y) * 1.0f, 260f, 500f), 2000f, 0.05f, focus, 72f, null);
         }
         // Space: a wider zoom range and a far plane deep enough for the globe and the stars, as on the mock-up's boards.
         float max = Mathf.Clamp(Mathf.Max(size.X, size.Y) * 0.75f, 52f, 170f);

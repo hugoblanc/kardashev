@@ -119,8 +119,9 @@ public sealed partial class Hud
                     GameContent.OrbitTheatre => "Orbite ouverte : votre Dock orbital et deux Cargos vous attendent",
                     GameContent.SolarTheatre when again => "Retour dans le système solaire : votre nouvelle Forge stellaire est en service",
                     GameContent.SolarTheatre => "Système solaire ouvert : votre Forge stellaire et deux Essaims de construction vous attendent",
+                    GameContent.GalaxyTheatre => "Bras galactique ouvert : votre Citadelle et deux Réplicateurs vous attendent",
                     GameContent.GroundTheatre => "Retour sur Terre : vos ouvriers bâtissent un Centre de gouvernement",
-                    // A map without its own words yet (the galaxy, until lot 4 of plan-technique-age4.md).
+                    // A map without its own words yet.
                     _ => $"Carte « {map} » ouverte",
                 };
                 _everEntered[theatre] = true;

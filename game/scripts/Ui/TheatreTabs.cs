@@ -19,7 +19,7 @@ public sealed partial class TheatreTabs : VBoxContainer
     /// <summary>A hit on one of ours on a hidden map lights its tab this long.</summary>
     public const double CombatSeconds = 6;
 
-    private sealed record Tab(Button Button, Label State, HBoxContainer Dots, StyleBoxFlat Box);
+    private sealed record Tab(Button Button, Label State, GridContainer Dots, StyleBoxFlat Box);
 
     private Simulation _sim = null!;
     private int _player;
@@ -106,8 +106,7 @@ public sealed partial class TheatreTabs : VBoxContainer
         state.MouseFilter = MouseFilterEnum.Ignore;
         col.AddChild(state);
         row.AddChild(col);
-        var dots = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        dots.AddThemeConstantOverride("separation", 3);
+        var dots = new GridContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         row.AddChild(dots);
         button.AddChild(row);
         return new Tab(button, state, dots, box);
@@ -140,12 +139,20 @@ public sealed partial class TheatreTabs : VBoxContainer
     /// <summary>Feminine ending of the words about a map: « Système solaire » and « Bras galactique » are masculine, the Earth and the orbit feminine.</summary>
     private string Ending(int theatre) => _sim.Theatres[theatre].Def.Key is GameContent.SolarTheatre or GameContent.GalaxyTheatre ? "" : "e";
 
-    /// <summary>Civilisations holding the map: entering a map is announced to every player, so this reveals nothing.</summary>
-    private void UpdateDots(HBoxContainer dots, int theatre)
+    /// <summary>
+    /// Civilisations holding the map: entering a map is announced to every player, so this reveals nothing. One row of
+    /// squares up to three holders, two rows beyond (smaller past four), so that none runs under the governor's gear.
+    /// </summary>
+    private void UpdateDots(GridContainer dots, int theatre)
     {
         var holders = _sim.Players.Where(p => !p.Defeated && p.InTheatre(theatre)).Select(p => p.Index).ToList();
+        bool twoRows = holders.Count > 3, small = holders.Count > 4;
+        dots.Columns = Math.Max(1, twoRows ? (holders.Count + 1) / 2 : holders.Count);
+        dots.AddThemeConstantOverride("h_separation", small ? 2 : 3);
+        dots.AddThemeConstantOverride("v_separation", 2);
         while (dots.GetChildCount() < holders.Count)
-            dots.AddChild(new ColorRect { CustomMinimumSize = new Vector2(8, 8), MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter });
+            dots.AddChild(new ColorRect { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter });
+        foreach (var square in dots.GetChildren().OfType<ColorRect>()) square.CustomMinimumSize = Vector2.One * (small ? 6 : 8);
         for (int i = 0; i < dots.GetChildCount(); i++)
         {
             var dot = (ColorRect)dots.GetChild(i);

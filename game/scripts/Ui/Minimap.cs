@@ -159,7 +159,8 @@ public sealed partial class Minimap : Control
             for (int x = 0; x < Map.Width; x += step)
             {
                 // Space maps are drawn from the seed (lot E1): what was never seen stays black there too (decision 78).
-                float a = _world.Fog.IsVisible(x, y) ? 0f : _world.Fog.IsExplored(x, y) ? 0.45f : 0.92f;
+                // A space map's never-seen tiles are opaque: its bright stars would show through an almost black shade.
+                float a = _world.Fog.IsVisible(x, y) ? 0f : _world.Fog.IsExplored(x, y) ? 0.45f : _world.Space ? 1f : 0.92f;
                 if (a <= 0f) continue;
                 DrawRect(new Rect2(ToMini(x, y), Vector2.One * MiniScale * step), new Color(0.01f, 0.015f, 0.02f, a));
             }

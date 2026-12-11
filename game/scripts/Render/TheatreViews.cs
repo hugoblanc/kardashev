@@ -26,8 +26,8 @@ public sealed partial class TheatreViews : Node3D
 
     /// <summary>
     /// Why this client cannot show a match of this setup, worded for the player, or null when it can: a map of the match has
-    /// no board yet (the galaxy until lot 5a of plan-technique-age4.md). The menu does not offer such a match, but
-    /// --max-age, a save or a remote host may bring one: it is refused before anything is built.
+    /// no board (none since the galaxy's, lot 5a of plan-technique-age4.md; the guard stays for a map added to the content
+    /// before its board). --max-age, a save or a remote host may bring such a match: it is refused before anything is built.
     /// </summary>
     public static string? Unshowable(Kardashev.Sim.Content.GameContent content, MatchSetup setup)
     {

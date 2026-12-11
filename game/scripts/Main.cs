@@ -41,7 +41,8 @@ public sealed partial class Main : Node
         "--scenario NOM           point de départ : debut, eco, militaire, spatial, fin-age1, orbite (âge 2), systeme (âge 3) (voir ScenarioCatalog)\n" +
         "--theatre CARTE          carte affichée au départ : ground, orbit (vraie partie d'âge 2, départ « orbite » sauf --scenario),\n" +
         "                         orbit-test (bac à sable : la vraie orbite et des flottes), solar (bac à sable : la Terre, l'orbite\n" +
-        "                         et le système solaire, des vaisseaux d'essai), test (bac à sable : une carte de test) ;\n" +
+        "                         et le système solaire, des vaisseaux d'essai), galaxy (bac à sable : les quatre cartes, la vraie\n" +
+        "                         galaxie ouverte à chacun, --players 2 à 8), test (bac à sable : une carte de test) ;\n" +
         "                         onglets ou F6 pour changer de carte\n" +
         "--load FICHIER|rapide    reprend une partie sauvegardée (rapide = la sauvegarde F5)\n" +
         "--rich                   les deux joueurs démarrent avec 20 000 de chaque ressource (tests ; implicite avec --selftest, qui retire aussi l'IA adverse)\n" +
@@ -52,6 +53,7 @@ public sealed partial class Main : Node
         "--workercheck DOSSIER    cinq ouvriers envoyés sur un arbre : captures de la forêt et du dépôt\n" +
         "--unitcheck DOSSIER      deux armées de toutes les unités au sol se battent (bac à sable) : captures, chaque nouvelle unité agit\n" +
         "--guidecheck DOSSIER     guide « Comment jouer » et briefing joués depuis le menu : vérifie et capture chaque page\n" +
+        "--galaxyshots DOSSIER    captures du plateau de la galaxie (bac à sable, --players, --seed) : arrivée, à demi explorée, révélée\n" +
         "--guideshots DOSSIER     vues de l'orbite sans HUD pour le guide (avec --theatre orbit --autoplay --fast 12 --reveal)\n" +
         NetUsage +
         Prototypes.Space.SpaceProto.Usage;
@@ -93,7 +95,7 @@ public sealed partial class Main : Node
         else if (_args.TryGetValue("gallery", out var gallery)) ShowGallery(gallery);
         else if (WantsNetLobby) ShowMenu();
         else if (_args.TryGetValue("load", out var load)) LoadSave(load == "rapide" || load == "true" ? QuickSave.QuickPath : load);
-        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck") || _args.ContainsKey("teamcheck") || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("guideshots") || _args.ContainsKey("theatre"))
+        else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck") || _args.ContainsKey("teamcheck") || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("guideshots") || _args.ContainsKey("galaxyshots") || _args.ContainsKey("theatre"))
             StartMatch(OptionsFromArgs());
         else ShowMenu();
         if (_args.TryGetValue("guidecheck", out var guideDir)) AddChild(new GuideCheck(this, guideDir == "true" ? "guidecheck" : guideDir));
@@ -108,7 +110,7 @@ public sealed partial class Main : Node
     /// <summary>Automated runs keep the window size they were given instead of the player's display settings.</summary>
     private bool IsTestRun => _args.ContainsKey("screenshot") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck")
         || _args.ContainsKey("teamcheck") || _args.ContainsKey("gallery") || _args.ContainsKey("guideshots") || _args.ContainsKey("guidecheck")
-        || _args.ContainsKey("nettest")
+        || _args.ContainsKey("nettest") || _args.ContainsKey("galaxyshots")
         // Godot consumes --resolution itself: it is not in OS.GetCmdlineArgs.
         || System.Environment.GetCommandLineArgs().Contains("--resolution");
 
@@ -294,9 +296,9 @@ public sealed partial class Main : Node
             FoeResignsAt = _args.TryGetValue("foe-resigns-at", out var r) ? double.Parse(r, System.Globalization.CultureInfo.InvariantCulture) : endcheck ? 18 * 60 : -1,
             Rich = _args.ContainsKey("rich") || _args.ContainsKey("selftest"),
             // The unit check plays both armies itself: a bot on the other side would call its army home (lot B, Easy bot).
-            PassiveFoe = _args.ContainsKey("selftest") || _args.ContainsKey("unitcheck"),
+            PassiveFoe = _args.ContainsKey("selftest") || _args.ContainsKey("unitcheck") || _args.ContainsKey("galaxyshots"),
             // The unit check needs a sandbox to raise its armies: the one of --theatre test.
-            Theatre = _args.ContainsKey("unitcheck") ? MatchScene.TestTheatre : _args.TryGetValue("theatre", out var theatre) ? theatre : chosen.Theatre,
+            Theatre = _args.ContainsKey("unitcheck") ? MatchScene.TestTheatre : _args.ContainsKey("galaxyshots") ? MatchScene.GalaxySandbox : _args.TryGetValue("theatre", out var theatre) ? theatre : chosen.Theatre,
         };
         try { match.Setup(options); }
         catch (UnshowableMatchException e)
@@ -323,6 +325,7 @@ public sealed partial class Main : Node
         if (teamcheck) match.AddChild(new TeamCheck(match, teamDir == "true" ? "teamcheck" : teamDir!));
         if (_args.TryGetValue("workercheck", out var workerDir)) match.AddChild(new WorkerCheck(match, workerDir == "true" ? "workercheck" : workerDir));
         if (_args.TryGetValue("unitcheck", out var unitDir)) match.AddChild(new UnitCheck(match, unitDir == "true" ? "unitcheck" : unitDir));
+        if (_args.TryGetValue("galaxyshots", out var galaxyDir)) match.AddChild(new GalaxyShots(match, galaxyDir == "true" ? "galaxyshots" : galaxyDir));
         if (_args.TryGetValue("guideshots", out var guideDir)) match.AddChild(new GuideShots(match, guideDir == "true" ? "guideshots" : guideDir));
         if (_args.TryGetValue("selftest", out var shot)) match.AddChild(new SelfTest(match, shot == "true" ? "selftest.png" : shot));
         return match;

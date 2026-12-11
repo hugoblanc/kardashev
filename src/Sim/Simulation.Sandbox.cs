@@ -21,14 +21,16 @@ public sealed partial class Simulation
         var setup = new MatchSetup { Seed = seed, MapSize = mapSize, Players = players };
         var sim = new Simulation(content, setup, OpenMap(mapSize, mapSize), new DetRandom(seed)) { IsSandbox = true };
         var hqDef = content.Buildings["hq"];
-        (int X, int Y)[] corners = [(2, 2), (mapSize - 2 - hqDef.Size, mapSize - 2 - hqDef.Size), (mapSize - 2 - hqDef.Size, 2), (2, mapSize - 2 - hqDef.Size)];
+        int far = mapSize - 2 - hqDef.Size, mid = (mapSize - hqDef.Size) / 2;
+        // The four corners, then the middle of each edge: up to eight headquarters that never overlap.
+        (int X, int Y)[] corners = [(2, 2), (far, far), (far, 2), (2, far), (mid, 2), (mid, far), (2, mid), (far, mid)];
         for (int p = 0; p < playerCount; p++)
         {
             var ps = new PlayerState(p, "sandbox", p); // no nation: no bonus on either side
             sim.InitPlayerSystems(ps);
             sim._players.Add(ps);
-            sim.SpawnBuilding(hqDef.Index, p, corners[p % 4].X, corners[p % 4].Y, complete: true, Ground);
-            sim._groundStarts.Add(corners[p % 4]);
+            sim.SpawnBuilding(hqDef.Index, p, corners[p % corners.Length].X, corners[p % corners.Length].Y, complete: true, Ground);
+            sim._groundStarts.Add(corners[p % corners.Length]);
         }
         sim.RecomputePlayerStats();
         return sim;

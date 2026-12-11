@@ -32,7 +32,7 @@ public sealed partial class SelfTest
         // The real orbit of lot 3 first, then the test map drawn as terrain (two Earth-like maps side by side).
         // Read once: each run restarts the match with its own --theatre.
         string? only = _match.Options.Theatre;
-        bool age2 = only != null || Wants(Age2), age3 = only != null || Wants(Age3);
+        bool age2 = only != null || Wants(Age2), age3 = only != null || Wants(Age3), age4 = only != null || Wants(Age4);
         if (only is null && age2) Section(Age2);
         if (age2)
         foreach (var theatre in new[] { MatchScene.OrbitSandbox, MatchScene.TestTheatre })
@@ -50,6 +50,12 @@ public sealed partial class SelfTest
             // Last of the age 3 section: it plays a match to its victory.
             try { await Age3BeamVictory(); }
             catch (System.Exception e) { Check(false, $"victoire par le Grand Faisceau : exception {e.GetType().Name} : {e.Message}"); }
+        }
+        if (age4 && (only is null || only == MatchScene.GalaxySandbox))
+        {
+            if (only is null) Section(Age4);
+            try { await Age4Maps(); }
+            catch (System.Exception e) { Check(false, $"quatre cartes : exception {e.GetType().Name} : {e.Message}"); }
         }
         if (only is not null && only != MatchScene.OrbitTheatre || !age2) return;
         if (only is null) Section(Age2 + " (partie)");

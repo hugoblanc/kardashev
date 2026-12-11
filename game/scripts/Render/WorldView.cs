@@ -83,6 +83,8 @@ public sealed partial class WorldView : Node3D
         // would tell where each opponent arrived.
         foreach (var label in System.Linq.Enumerable.OfType<Label3D>(board.FindChildren("SiteLabel", nameof(Label3D), true, false)))
             if (label.GetParent() is Node3D square) _siteLabels.Add((label, (int)square.Position.X, (int)square.Position.Z));
+        foreach (var piece in System.Linq.Enumerable.OfType<Node3D>(board.GetChildren()))
+            if (piece.HasMeta(GalaxyBoard.SeenWithin)) _hiddenScenery.Add((piece, piece.GetMeta(GalaxyBoard.SeenWithin).AsVector3()));
         if (sim.Theatres[theatre].Def.LeavesDebris)
         {
             Debris = new DebrisView();
@@ -102,21 +104,22 @@ public sealed partial class WorldView : Node3D
     }
 
     /// <summary>
-    /// What the map is drawn as, chosen by its generator: terrain, the orbit's board or the solar system's. A generator
-    /// without a board (the galaxy until lot 5a of plan-technique-age4.md) stops here rather than be drawn as another map.
+    /// What the map is drawn as, chosen by its generator: terrain, the orbit's board, the solar system's or the galaxy's.
+    /// A generator without a board stops here rather than be drawn as another map.
     /// </summary>
     private Node3D Board() => !Space ? TerrainBuilder.Build(Map, Fog) : Generator switch
     {
         TheatreGenerator.Solar => SolarBoard.Build(_sim.Theatres[Theatre]),
+        TheatreGenerator.Galaxy => GalaxyBoard.Build(_sim.Theatres[Theatre]),
         TheatreGenerator.Orbit => SpaceBoard.Build(Map, _sim.Theatres[Theatre].Sites, _player, p => Ui.Texts.PlayerName(_sim, p, _player)),
         _ => throw NoBoard(),
     };
 
     private TheatreGenerator Generator => _sim.Theatres[Theatre].Def.Generator;
 
-    /// <summary>Whether <see cref="Board"/> can draw a map of this generator: the galaxy waits for its board (lot 5a of plan-technique-age4.md).</summary>
+    /// <summary>Whether <see cref="Board"/> can draw a map of this generator: every map of the game since lot 5a of plan-technique-age4.md.</summary>
     public static bool HasBoard(TheatreGenerator generator) =>
-        generator is TheatreGenerator.Ground or TheatreGenerator.Orbit or TheatreGenerator.Solar;
+        generator is TheatreGenerator.Ground or TheatreGenerator.Orbit or TheatreGenerator.Solar or TheatreGenerator.Galaxy;
 
     private System.NotSupportedException NoBoard() =>
         new($"No board draws the {_sim.Theatres[Theatre].Def.Key} map (generator {Generator}): add its case to WorldView.Board and MinimapImage.");
@@ -125,6 +128,7 @@ public sealed partial class WorldView : Node3D
     public Godot.Image MinimapImage() => !Space ? TerrainBuilder.MinimapImage(Map) : Generator switch
     {
         TheatreGenerator.Solar => SolarBoard.MinimapImage(_sim.Theatres[Theatre]),
+        TheatreGenerator.Galaxy => GalaxyBoard.MinimapImage(_sim.Theatres[Theatre]),
         TheatreGenerator.Orbit => SpaceBoard.MinimapImage(Map),
         _ => throw NoBoard(),
     };
@@ -136,6 +140,8 @@ public sealed partial class WorldView : Node3D
     }
 
     private readonly List<(Label3D Label, int X, int Y)> _siteLabels = new();
+    /// <summary>Scenery still hidden, with the disk (centre x, y and radius in tiles) whose first explored tile reveals it.</summary>
+    private readonly List<(Node3D Piece, Vector3 Disk)> _hiddenScenery = new();
 
     public override void _Process(double delta)
     {
@@ -153,8 +159,34 @@ public sealed partial class WorldView : Node3D
         }
         Sync(dt);
         foreach (var (label, x, y) in _siteLabels) label.Visible = Fog.IsExplored(x, y);
+        RevealScenery();
         UpdateEffects(dt);
         LastUpdateMs = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+    }
+
+    /// <summary>A piece of scenery shows once a tile of its disk has been explored, and stays: explored never reverts.</summary>
+    private void RevealScenery()
+    {
+        for (int i = _hiddenScenery.Count - 1; i >= 0; i--)
+        {
+            var (piece, disk) = _hiddenScenery[i];
+            if (!AnyExplored(disk)) continue;
+            piece.Visible = true;
+            _hiddenScenery.RemoveAt(i);
+        }
+    }
+
+    /// <summary>Whether the centre or one of twelve points of the rim (and of the half rim) of the disk has been explored.</summary>
+    private bool AnyExplored(Vector3 disk)
+    {
+        if (Fog.IsExplored((int)disk.X, (int)disk.Y)) return true;
+        for (int k = 0; k < 12; k++)
+        {
+            float a = Mathf.Tau * k / 12;
+            foreach (float r in new[] { disk.Z, disk.Z / 2 })
+                if (Fog.IsExplored((int)(disk.X + Mathf.Cos(a) * r), (int)(disk.Y + Mathf.Sin(a) * r))) return true;
+        }
+        return false;
     }
 
     /// <summary>CPU time of the last visual update (models, effects), read by the --perf probe.</summary>

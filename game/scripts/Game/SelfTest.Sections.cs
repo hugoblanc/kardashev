@@ -5,14 +5,14 @@ using Godot;
 namespace Kardashev.Client.Game;
 
 /// <summary>
-/// --selftest-only age1,age2,age3: runs only the named sections (each age 2 and 3 section restarts its own match, so
+/// --selftest-only age1,age2,age3,age4: runs only the named sections (each age 2 and 3 section restarts its own match, so
 /// none depends on another). A filtered run says so in its AUTOTEST line, so it can never pass for a full one.
 /// Each section prints its duration and number of checks.
 /// </summary>
 public sealed partial class SelfTest
 {
-    public const string Age1 = "age1", Age2 = "age2", Age3 = "age3";
-    private static readonly string[] AllSections = { Age1, Age2, Age3 };
+    public const string Age1 = "age1", Age2 = "age2", Age3 = "age3", Age4 = "age4";
+    private static readonly string[] AllSections = { Age1, Age2, Age3, Age4 };
 
     private readonly HashSet<string> _only = ReadOnly();
     private bool _saved;
