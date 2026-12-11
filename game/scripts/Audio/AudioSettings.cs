@@ -56,6 +56,14 @@ public static class AudioSettings
     }
     private static bool _nationVoices;
 
+    /// <summary>How often units answer selections and orders (<see cref="UnitVoiceGate"/>); the announcements are not concerned. Saved in audio.cfg.</summary>
+    public static UnitVoiceMode UnitVoices
+    {
+        get { EnsureReady(); return _unitVoices; }
+        set { EnsureReady(); _unitVoices = value; Save(); }
+    }
+    private static UnitVoiceMode _unitVoices = UnitVoiceMode.Reduced;
+
     /// <summary>Idempotent: creates the buses if needed, then loads and applies the saved volumes.</summary>
     public static void EnsureReady()
     {
@@ -83,6 +91,8 @@ public static class AudioSettings
             Apply(bus);
         }
         _nationVoices = loaded && cfg.GetValue("voices", "nation", false).AsBool();
+        string units = loaded ? cfg.GetValue("voices", "units", "").AsString() : "";
+        _unitVoices = Enum.TryParse<UnitVoiceMode>(units, out var mode) && Enum.IsDefined(mode) ? mode : UnitVoiceMode.Reduced;
     }
 
     public static float GetVolume(AudioBus bus)
@@ -136,6 +146,7 @@ public static class AudioSettings
         var cfg = new ConfigFile();
         foreach (AudioBus bus in Buses) cfg.SetValue(Section, BusName(bus), Volumes[(int)bus]);
         cfg.SetValue("voices", "nation", _nationVoices);
+        cfg.SetValue("voices", "units", _unitVoices.ToString());
         var err = cfg.Save(FilePath);
         if (err != Error.Ok) GD.PushWarning($"Réglages audio non enregistrés : {err}");
     }
