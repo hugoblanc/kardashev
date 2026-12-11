@@ -197,15 +197,17 @@ public class TheatreTests
     public void Climate_disasters_hit_the_earth_only()
     {
         var (sim, other) = TwoTheatres();
-        sim.ClimateNanoDeg = 3_000_000_000;
-        Assert.NotNull(sim.SandboxSpawnBuilding("farm", 1, 30, 30));
+        var earthFarm = sim.SandboxSpawnBuilding("farm", 1, 30, 30)!;
         var otherFarm = sim.SandboxSpawnBuilding("farm", 0, 30, 30, other)!;
-        sim.SandboxAnnounceDisaster("thaw", strikeNow: true);
+        var def = sim.Content.Disasters["thaw"];
+        // One zone over both farms: same tiles, different maps.
+        sim.Announce(def, [new DisasterZone(1, earthFarm.Position, def.RadiusTiles), new DisasterZone(0, otherFarm.Position, def.RadiusTiles)]);
 
-        var events = sim.RunCollect(sim.Content.Disasters["thaw"].DurationTicks + 2);
+        var events = sim.RunCollect(sim.Content.DisasterRules.WarningTicks + def.DurationTicks + 2);
 
         Assert.Contains(events, e => e.Type == SimEventType.DisasterDamaged);
         Assert.DoesNotContain(events, e => e.Type == SimEventType.DisasterDamaged && e.Theatre != Simulation.Ground);
+        Assert.True(earthFarm.Hp < sim.BuildingDef(earthFarm).Hp);
         Assert.Equal(sim.BuildingDef(otherFarm).Hp, otherFarm.Hp);
     }
 
