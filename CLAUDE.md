@@ -70,13 +70,19 @@ dotnet run --project src/Headless -c Release -- --games 40 --profiles virtuous,p
 dotnet run --project src/Headless -c Release -- --series easy,normal,hard --games 10 --minutes 45  # équilibrage des niveaux, équité des coins
 dotnet run --project src/Headless -c Release -- --scenario spatial --minutes 5   # même chose depuis un point de départ (debut, eco, militaire, spatial, fin-age1 ; orbite avec --max-age 2)
 dotnet run --project src/Headless -c Release -- --max-age 3 --scenario systeme --series normal,hard --games 6 --minutes 20  # âge 3 depuis le système ouvert : tableaux Segments, Flux, stocks et ancres par carte
+dotnet run --project src/Headless -c Release -- --max-age 4 --scenario galaxie --series normal,hard --games 4   # âge 4 depuis la galaxie ouverte : tableaux par carte à quatre cartes et tableau Galaxie ; parties plafonnées à 30 min par défaut (aucune ne finit avant les lots 6c et 7b)
+dotnet run --project src/Headless -c Release -- --arrivals --max-age 4 --scenario systeme --games 6   # course à la galaxie par le Grand Faisceau (et à l'orbite, au système), plafonnée comme ci-dessus
 dotnet run --project src/Headless -c Release -- --perf --max-age 3 --minutes 20   # coût d'un tick, dont 8 bots Difficile sur trois cartes (départ systeme)
-dotnet run --project src/Headless -c Release -- --perf-pop 2,4,8              # armées au plafond de population (500) sur Terre, en orbite et dans le système : coût d'un ordre à toute l'armée et des ticks de combat
+dotnet run --project src/Headless -c Release -- --perf --max-age 4 --minutes 20   # coût d'un tick, dont 8 bots Difficile sur quatre cartes (départ galaxie), et coût d'un appel à l'indice par étoiles
+dotnet run --project src/Headless -c Release -- --perf-pop 2,4,8              # armées au plafond de population (500) sur Terre, en orbite, dans le système et dans la galaxie : coût d'un ordre à toute l'armée et des ticks de combat
+dotnet run --project src/Headless -c Release -- --perf-pop 2,4,8 --maps galaxy   # la même chose sur la galaxie seule (flotte du système en attendant celle du lot 6b)
 dotnet run --project src/Headless -c Release -- --bench-solar                    # flotte du système à prix égal : combats et rapports de contre (décision 64)
 dotnet run --project src/Headless -c Release -- --max-age 3 --scenario systeme --games 4 --research segment_curtain@0  # force une technologie chez un joueur (ou @all) : les bots n'achètent rien de l'âge 3
 dotnet run --project src/Headless -c Release -- --save-bench --minutes 30       # sauvegarde une partie de bots puis mesure son rechargement
+dotnet run --project src/Headless -c Release -- --save-bench --max-age 4 --scenario galaxie --minutes 90 --players 4 --level hard   # partie de 90 min à quatre cartes : cible de reprise < 60 s (lot 8), temps réel et temps processeur
 dotnet run --project src/Headless -c Release -- --teams 2v2 --map highlands --games 8   # 2 à 8 joueurs, équipes (2v2, 3v3, ffa avec --players N), types de carte
 dotnet run --project src/Headless -c Release -- --players 6 --fairness                  # équité des départs seulement (ressources, marche vers le centre et l'ennemi)
+dotnet run --project src/Headless -c Release -- --players 4 --fairness --max-age 4 --games 6   # la même chose avec l'orbite, le système et la galaxie (étoiles, géante, étoile morte, accrétion, ruine)
 ```
 
 Godot .NET : `/Applications/Godot_mono.app/Contents/MacOS/Godot` (version 4.7.2), qu'un agent ne lance jamais directement : toujours `tools/godot.sh` (voir plus bas).
@@ -109,8 +115,11 @@ $GODOT --path game --gallery worker --screenshot /tmp/worker.png      # planche 
 art/build.sh worker                                                   # régénère game/assets/models/worker.glb avec Blender
 $GODOT --path game --host [PORT] --name Hugo                          # héberge une partie réseau (47800), la lance dès qu'un invité arrive ; réglages : --seed, --map, --net-bots N, --level, --coop, --max-age, --guests N
 $GODOT --path game --join 127.0.0.1:47800 --name Ami                  # rejoint une partie réseau
+$GODOT --path game --host [PORT] --net-resume FICHIER.kdsave          # reprend une sauvegarde réseau d'hôte dès que ses invités sont revenus
+$GODOT --path game --join FICHIER.kdsave                              # reprend sa place depuis une sauvegarde réseau d'invité (hôte, siège et jeton) ; --net-saves DOSSIER : sauvegardes réseau ailleurs que dans user://
 $GODOT --path game --menu heberger|rejoindre --screenshot /tmp/m.png  # pages Multijoueur pour une capture
 game/tools/nettest.sh /tmp/nettest 120 40                             # deux jeux en réseau sur localhost, IA à chaque siège, coupure et reconnexion de l'invité à 40 s, aucune désynchronisation attendue (HOST_ARGS="--net-bots 1" pour des IA en plus)
+GUESTS=3 QUIT_AT=70 RESUME=60 HOST_ARGS="--max-age 4 --scenario galaxie --net-bots 1" game/tools/nettest.sh /tmp/nettest4 120 40   # quatre jeux : coupure du 1er invité, le dernier ferme son jeu et revient par sa sauvegarde, puis l'hôte reprend la partie sauvegardée avec trois nouveaux invités (~1 min 20 s)
 tools/export-mac.sh                                                   # exporte game/export/macos/Kardashev.zip (signé ad hoc) et vérifie qu'il se lance et joue en réseau
 ```
 

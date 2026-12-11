@@ -64,6 +64,8 @@ internal sealed class PlayerStats
     public FixVec2 Start;
     /// <summary>The solar system (matches with three maps only, see SystemObserver).</summary>
     public SystemStats? System;
+    /// <summary>The galaxy (matches with four maps only, see GalaxyObserver).</summary>
+    public GalaxyStats? Galaxy;
 }
 
 internal sealed record MatchResult(ulong Seed, int WinningTeam, int Ticks, ulong Hash, PlayerStats[] Players,
@@ -239,6 +241,7 @@ internal static class MatchRunner
             s.PeakWorkers = Math.Max(s.PeakWorkers, workers[p]);
         }
         if (sim.TheatreIndex(GameContent.SolarTheatre) >= 0) SystemObserver.Observe(sim, stats, second);
+        GalaxyObserver.Observe(sim, stats, second);
     }
 
     /// <summary>Under this many Materials the bot can raise nothing but a farm: it is stuck.</summary>
@@ -341,6 +344,7 @@ internal static class MatchRunner
                               $"kills={p.UnitsKilled} lost={p.UnitsLost}{phase}{(p.Defeated ? " DEFEATED" : "")}");
             if (p.Age >= 2) PrintAge2(sim, p);
             if (sim.TheatreIndex(GameContent.SolarTheatre) >= 0) SystemReport.PrintStatus(sim, p);
+            if (sim.TheatreIndex(GameContent.GalaxyTheatre) >= 0) GalaxyReport.PrintStatus(sim, p);
             if (p.PlanetaryDone)
             {
                 var petal = sim.FindPetal(p.Index);

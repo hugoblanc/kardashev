@@ -15,8 +15,8 @@ public sealed partial class MainMenu : Control
     /// <summary>A network match starts (hosted or joined), with each player's AI level.</summary>
     public event Action<Network.NetLaunch, System.Collections.Generic.IReadOnlyList<Kardashev.Bots.BotLevel?>>? StartNet;
     /// <summary>--host and --join: the multiplayer page acts by itself.</summary>
-    public (Network.NetHostSettings Settings, int Guests, int Port)? AutoHost { get; init; }
-    public string? AutoJoin { get; init; }
+    public (Network.NetHostSettings Settings, int Guests, int Port, Kardashev.Net.Replays.SaveGame? Resume)? AutoHost { get; init; }
+    public Network.NetJoinTarget? AutoJoin { get; init; }
     public string? PlayerName { get; init; }
     public MultiplayerPanel.Page MultiplayerFirst { get; init; } = MultiplayerPanel.Page.Choice;
 
