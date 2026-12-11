@@ -188,17 +188,28 @@ public sealed partial class TheatreTabs : VBoxContainer
     /// <summary>
     /// How to come back to a lost map (section 3.7 of the age 2 plan, section 2.2 of the age 3 design), from the maps the
     /// player still holds: the orbit by a Station module from the Earth or a Return shuttle from the system; the system
-    /// by a Swarm seed from the orbit; the Earth by a Return capsule from the orbit. A player left with the system alone
-    /// takes the orbit back first. The two-step hints break before « puis »: on one line the message reached the Great Beam label at 1280x720.
+    /// by a Swarm seed from the orbit or a Vaisseau de retour from the galaxy; the Earth by a Return capsule from the orbit;
+    /// the galaxy by a Galactic seed from the system (lot 4 of plan-technique-age4.md). A player left with a farther map
+    /// alone takes the nearer ones back first. The two-step hints break before « puis »: on one line the message reached
+    /// the Great Beam label at 1280x720.
     /// </summary>
     public static string ReturnHint(Simulation sim, int player, string theatreKey)
     {
         var p = sim.Players[player];
         bool Holds(string key) => sim.TheatreIndex(key) is var t and >= 0 && p.InTheatre(t);
         bool earth = p.InTheatre(Simulation.Ground), orbit = Holds(GameContent.OrbitTheatre), system = Holds(GameContent.SolarTheatre);
+        bool galaxy = Holds(GameContent.GalaxyTheatre);
         const string module = "un Module de station (Pas de tir, sur Terre)", shuttle = "une Navette de retour (Forge stellaire)";
+        const string ship = "un Vaisseau de retour (Citadelle)", galacticSeed = "une Graine galactique (Forge stellaire)";
         return theatreKey switch
         {
+            GameContent.GalaxyTheatre when system => $"Pour y revenir : {galacticSeed}.",
+            GameContent.GalaxyTheatre when orbit => $"Pour y revenir : une Graine d'essaim (Dock orbital),\npuis {galacticSeed}.",
+            GameContent.GalaxyTheatre => $"Pour y revenir : reprenez d'abord le système, puis {galacticSeed}.",
+            GameContent.SolarTheatre when galaxy && orbit => $"Pour y revenir : une Graine d'essaim (Dock orbital) ou {ship}.",
+            GameContent.SolarTheatre when galaxy => $"Pour y revenir : {ship}.",
+            GameContent.OrbitTheatre when galaxy && !earth && !system => $"Pour y revenir : {ship},\npuis {shuttle}.",
+            GameContent.GroundTheatre when galaxy && !orbit && !system => $"Pour y revenir : {ship},\npuis {shuttle}, puis une Capsule.",
             GameContent.OrbitTheatre when earth && system => $"Pour y revenir : {module} ou {shuttle}.",
             GameContent.OrbitTheatre when system => $"Pour y revenir : {shuttle}.",
             GameContent.OrbitTheatre => $"Pour y revenir : {module}.",
@@ -206,7 +217,6 @@ public sealed partial class TheatreTabs : VBoxContainer
             GameContent.SolarTheatre => $"Pour y revenir : {module},\npuis une Graine d'essaim (Dock orbital).",
             GameContent.GroundTheatre when orbit || !system => "Pour y revenir : une Capsule de retour (Dock orbital).",
             GameContent.GroundTheatre => $"Pour y revenir : {shuttle},\npuis une Capsule de retour (Dock orbital).",
-            // The way back to the galaxy (its Seed) comes with lot 4 of plan-technique-age4.md.
             _ => "",
         };
     }

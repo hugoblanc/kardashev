@@ -119,6 +119,7 @@ public sealed partial class Hud
                     GameContent.OrbitTheatre => "Orbite ouverte : votre Dock orbital et deux Cargos vous attendent",
                     GameContent.SolarTheatre when again => "Retour dans le système solaire : votre nouvelle Forge stellaire est en service",
                     GameContent.SolarTheatre => "Système solaire ouvert : votre Forge stellaire et deux Essaims de construction vous attendent",
+                    GameContent.GalaxyTheatre when again => "Retour dans le bras galactique : votre nouvelle Citadelle est en service",
                     GameContent.GalaxyTheatre => "Bras galactique ouvert : votre Citadelle et deux Réplicateurs vous attendent",
                     GameContent.GroundTheatre => "Retour sur Terre : vos ouvriers bâtissent un Centre de gouvernement",
                     // A map without its own words yet.
@@ -143,7 +144,7 @@ public sealed partial class Hud
                 break;
             case SimEventType.SupplyLanded when mine:
                 var supply = _sim.Content.Units[ev.C];
-                string landed = $"{supply.Name} arrivé : {_sim.Content.Units[supply.SupplyUnit!].Name} et {Texts.CostText(supply.SupplyStock)}";
+                string landed = $"{supply.Name} arrivé : {SupplyUnits(supply)} et {Texts.CostText(supply.SupplyStock)}";
                 if (_sim.Get(ev.A) is not { } at || _input.OnShownMap(at)) ShowMessage(landed, 0, key: "supply");
                 else ShowMessage(OnMap(at.Theatre, landed + ".  Clic : y aller"), 0, () => GoTo(at), key: "supply");
                 break;
@@ -181,6 +182,13 @@ public sealed partial class Hud
     }
 
     /// <summary>Hover text of a return to another map: what it brings, where, and why it is refused now.</summary>
+    /// <summary>What a supply lands, "Essaim de construction" or "2 Réplicateurs".</summary>
+    private string SupplyUnits(UnitDef supply)
+    {
+        string name = _sim.Content.Units[supply.SupplyUnit!].Name;
+        return supply.SupplyUnitCount > 1 ? $"{supply.SupplyUnitCount} {name}s" : name;
+    }
+
     private string DeliveryTooltip(UnitDef u, int slot)
     {
         string arrival = Simulation.ArrivalText(u);

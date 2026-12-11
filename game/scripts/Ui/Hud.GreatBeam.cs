@@ -10,7 +10,8 @@ namespace Kardashev.Client.Ui;
 /// The Grand Faisceau in the HUD (plan-technique-age3.md, lot 6c), on the model of the First Petal (Hud.Petal.cs): a
 /// banner per running countdown, ours in the accent colour and an enemy's in red, which says when the countdown waits
 /// (a map lost, a strike, the enemies not settled in the system yet, lot 0) and what starts it; an alert at each step of
-/// an enemy's, from its site on, as Age of Empires announces a Wonder; a message when a countdown stops or starts.
+/// an enemy's, from its site on, as Age of Empires announces a Wonder; a message when a countdown stops or starts. In a
+/// match that has the galaxy, every text says that the countdown opens it instead of winning (lot 4 of plan-technique-age4.md).
 /// </summary>
 public sealed partial class Hud
 {
@@ -59,6 +60,10 @@ public sealed partial class Hud
         string remaining = SystemsInfo.Clock(_sim.GreatBeamTicksRemaining(player));
         string nation = Texts.PlayerName(_sim, player, _player);
         bool mine = player == _player;
+        bool galaxy = _sim.GreatBeamOpensGalaxy;
+        if (!suspended && galaxy)
+            return mine ? $"Grand Faisceau achevé : la sonde part dans {remaining} et vous ouvre le bras galactique. Tenez vos trois cartes !"
+                : $"ALERTE : le Grand Faisceau de l'adversaire ({nation}) lui ouvre le bras galactique dans {remaining}. Détruisez-le !";
         if (!suspended)
             return mine ? $"Grand Faisceau achevé : la sonde part dans {remaining}, victoire. Défendez-le et tenez vos trois cartes !"
                 : $"ALERTE : le Grand Faisceau de l'adversaire ({nation}) l'emporte dans {remaining}. Détruisez-le, ou prenez-lui une carte !";
@@ -126,7 +131,9 @@ public sealed partial class Hud
         return $"{(standing >= c.GreatBeamSegments ? "✓" : "✗")} {c.GreatBeamSegments} Segments d'essaim debout ({standing}/{c.GreatBeamSegments})\n"
             + $"Où vous voulez dans le disque de captage, autour du Soleil.\n{path}.\n"
             + $"Décompte : {SystemsInfo.Duration(c.GreatBeamCountdownTicks)}, arrêté tant que vous ne tenez pas toutes vos cartes ; détruit, tout est perdu.\n"
-            + $"Il démarre {SystemsInfo.Duration(c.GreatBeamGraceTicks)} après l'arrivée du dernier adversaire dans le système, au plus tard {SystemsInfo.Duration(c.GreatBeamRivalWaitTicks)} après l'achèvement.";
+            + $"Il démarre {SystemsInfo.Duration(c.GreatBeamGraceTicks)} après l'arrivée du dernier adversaire dans le système, au plus tard {SystemsInfo.Duration(c.GreatBeamRivalWaitTicks)} après l'achèvement.\n"
+            + (_sim.GreatBeamOpensGalaxy ? "Au bout du décompte, la sonde vous ouvre le bras galactique (âge 4) : une Citadelle, deux Réplicateurs et un stock."
+                : "Au bout du décompte, la sonde part : victoire.");
     }
 
     private void AnnounceBeamPause(int player, bool suspended)
@@ -143,8 +150,9 @@ public sealed partial class Hud
     private void AnnounceBeamCountdown(int player)
     {
         string duration = SystemsInfo.Clock(_sim.GreatBeamTicksRemaining(player));
-        if (player == _player) ShowMessage($"Décompte du Grand Faisceau lancé : victoire dans {duration}", 0, null, UiTheme.Good);
-        else ShowMessage($"ALERTE : le décompte du Grand Faisceau adverse ({Texts.PlayerName(_sim, player, _player)}) démarre : il gagne dans {duration}", 0, null, UiTheme.Warning);
+        bool galaxy = _sim.GreatBeamOpensGalaxy;
+        if (player == _player) ShowMessage($"Décompte du Grand Faisceau lancé : {(galaxy ? "bras galactique" : "victoire")} dans {duration}", 0, null, UiTheme.Good);
+        else ShowMessage($"ALERTE : le décompte du Grand Faisceau adverse ({Texts.PlayerName(_sim, player, _player)}) démarre : il {(galaxy ? "entre dans le bras galactique" : "gagne")} dans {duration}", 0, null, UiTheme.Warning);
     }
 
     private void HandleGreatBeamEvent(SimEvent ev)
@@ -164,7 +172,7 @@ public sealed partial class Hud
                 if (mine) break;
                 if (_sim.GreatBeamWaiting(ev.B))
                     PetalAlert(ev, $"ALERTE : Grand Faisceau adverse ({nation}) achevé, son décompte démarre dans {SystemsInfo.Clock(_sim.GreatBeamWaitLeft(ev.B))} au plus. Clic ou Origine : y aller");
-                else PetalAlert(ev, $"ALERTE : le Grand Faisceau de l'adversaire ({nation}) est achevé, il gagne dans {duration}. Clic ou Origine : y aller");
+                else PetalAlert(ev, $"ALERTE : le Grand Faisceau de l'adversaire ({nation}) est achevé, il {(_sim.GreatBeamOpensGalaxy ? "entre dans le bras galactique" : "gagne")} dans {duration}. Clic ou Origine : y aller");
                 break;
             case SimEventType.GreatBeamCancelled:
                 ShowMessage(mine ? "Grand Faisceau détruit : son décompte est perdu" : $"Grand Faisceau adverse ({nation}) détruit", 0, null, mine ? UiTheme.Warning : UiTheme.Good);

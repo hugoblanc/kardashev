@@ -452,8 +452,8 @@ public static class ProgressionGuide
                 return step($"Grand Faisceau de {name} arrêté à {clock}", "Son décompte attend tant qu'il ne tient pas toutes ses cartes : gardez-lui cette carte, et détruisez le Grand Faisceau dans le système solaire.",
                     GuideAction.ShowMap, null, me.InTheatre(solar) ? solar : orbit);
             return me.InTheatre(solar)
-                ? step($"Détruisez le Grand Faisceau de {name} : {clock}", $"À la fin du décompte, {name} gagne la partie. Il est dans le disque de captage ; prendre à {name} sa Terre ou son orbite l'arrête aussi.", GuideAction.ShowMap, null, solar)
-                : step($"Arrêtez le Grand Faisceau de {name} : {clock}", $"À la fin du décompte, {name} gagne la partie. Sans accès au système, prenez-lui l'orbite ou la Terre : son décompte s'arrête tant qu'il ne les tient pas.", GuideAction.ShowMap, null, orbit);
+                ? step($"Détruisez le Grand Faisceau de {name} : {clock}", $"{BeamEnd(sim, name)} Il est dans le disque de captage ; prendre à {name} sa Terre ou son orbite l'arrête aussi.", GuideAction.ShowMap, null, solar)
+                : step($"Arrêtez le Grand Faisceau de {name} : {clock}", $"{BeamEnd(sim, name)} Sans accès au système, prenez-lui l'orbite ou la Terre : son décompte s'arrête tant qu'il ne les tient pas.", GuideAction.ShowMap, null, orbit);
         }
         if (me.GreatBeamActive && sim.GreatBeamWaiting(player))
             return step($"Défendez votre Grand Faisceau : décompte dans {SystemsInfo.Clock(sim.GreatBeamWaitLeft(player))}",
@@ -462,13 +462,17 @@ public static class ProgressionGuide
         if (me.GreatBeamActive)
             return sim.GreatBeamSuspended(player)
                 ? step($"Grand Faisceau arrêté à {SystemsInfo.Clock(sim.GreatBeamTicksRemaining(player))}", "Reprenez la carte perdue (Module de station, Capsule, Graine ou Navette) : le décompte repart où il en était.", GuideAction.None, null, solar)
-                : step($"Défendez votre Grand Faisceau : {SystemsInfo.Clock(sim.GreatBeamTicksRemaining(player))} avant la victoire",
+                : step($"Défendez votre Grand Faisceau : {SystemsInfo.Clock(sim.GreatBeamTicksRemaining(player))} avant {(sim.GreatBeamOpensGalaxy ? "le bras galactique" : "la victoire")}",
                     "Détruit, il perd tout son décompte ; une carte perdue l'arrête. Gardez une flotte dans le disque et vos trois ancres debout.", GuideAction.SelectBuilding, GameContent.GreatBeamKey, solar);
         if (sim.FindGreatBeam(player) is { IsComplete: false } site)
             return step($"Grand Faisceau en construction : {(int)(100 * SimBridge.ToFloat(site.BuildProgress) / sim.Content.Buildings[GameContent.GreatBeamKey].BuildTicks)} %",
                 "Des Essaims en plus le finissent plus vite. Achevé, il attend les adversaires puis lance un décompte que chacun voit.", GuideAction.SelectBuilding, GameContent.GreatBeamKey, solar);
         return null;
     }
+
+    /// <summary>What the end of an enemy's countdown does: it wins at age 3, it opens the galaxy to that enemy at age 4.</summary>
+    private static string BeamEnd(Simulation sim, string name) =>
+        sim.GreatBeamOpensGalaxy ? $"À la fin du décompte, {name} entre dans le bras galactique." : $"À la fin du décompte, {name} gagne la partie.";
 
     /// <summary>"Chine", "Chine et Inde": the enemies a complete Grand Faisceau of the player still waits for (lot 0).</summary>
     private static string AwaitedRivals(Simulation sim, int player)
@@ -483,7 +487,7 @@ public static class ProgressionGuide
         if (!sim.Content.Buildings.Contains(GameContent.GreatBeamKey)) return null;
         var def = sim.Content.Buildings[GameContent.GreatBeamKey];
         if (sim.GreatBeamRequirement(player) is { } segments)
-            return step($"Achevez vos Segments : {standing}/{sim.Content.GreatBeamSegments}", $"{segments} pour poser le Grand Faisceau, la victoire de l'âge 3.", GuideAction.None);
+            return step($"Achevez vos Segments : {standing}/{sim.Content.GreatBeamSegments}", $"{segments} pour poser le Grand Faisceau, {(sim.GreatBeamOpensGalaxy ? "la porte du bras galactique" : "la victoire de l'âge 3")}.", GuideAction.None);
         if (sim.GreatBeamBlocker(player) != null) return null;
         var cost = sim.BuildingCost(player, def);
         string missing = SystemsInfo.Missing(sim.Players[player], cost);
@@ -491,7 +495,7 @@ public static class ProgressionGuide
         string countdown = SystemsInfo.Duration(sim.Content.GreatBeamCountdownTicks);
         return missing.Length > 0
             ? step("Réunissez le coût du Grand Faisceau", $"{path} : {Texts.CostText(cost)}. Encore {missing.Replace("il manque ", "")}.", GuideAction.None)
-            : step("Bâtissez le Grand Faisceau", $"Vos Essaims le bâtissent où vous le posez dans le disque de captage ; achevé et les adversaires installés, il donne la victoire après {countdown} de décompte, si vous tenez toutes vos cartes. {path} : {Texts.CostText(cost)}.",
+            : step("Bâtissez le Grand Faisceau", $"Vos Essaims le bâtissent où vous le posez dans le disque de captage ; achevé et les adversaires installés, il {(sim.GreatBeamOpensGalaxy ? "ouvre le bras galactique" : "donne la victoire")} après {countdown} de décompte, si vous tenez toutes vos cartes. {path} : {Texts.CostText(cost)}.",
                 GuideAction.Build, GameContent.GreatBeamKey);
     }
 
