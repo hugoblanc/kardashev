@@ -1,13 +1,17 @@
 using System;
+using System.Linq;
 using Godot;
 
 namespace Kardashev.Client.Audio;
 
-/// <summary>The three volume controls of the game. Music and Effects both feed Master.</summary>
-public enum AudioBus { Master, Music, Effects }
+/// <summary>
+/// The volume controls of the game, one bus each, all feeding Master: music, sounds of the map (fights, harvest,
+/// building sites), unit voices and announcements, interface and alerts, ambience of the map.
+/// </summary>
+public enum AudioBus { Master, Music, Effects, Voices, Interface, Ambience }
 
 /// <summary>
-/// Volume settings: creates the Music and Effects buses, applies and remembers the player's volumes
+/// Volume settings: creates the buses, applies and remembers the player's volumes
 /// (user://audio.cfg). This is the whole API a settings screen needs:
 /// <c>AudioSettings.GetVolume(AudioBus.Music)</c> to place a slider, <c>AudioSettings.SetVolume(AudioBus.Music, 0.5f)</c>
 /// when it moves (linear 0..1, 0 mutes, saved at once).
@@ -17,36 +21,36 @@ public static class AudioSettings
     private const string FilePath = "user://audio.cfg";
     private const string Section = "volume";
 
-    /// <summary>Linear volumes on a fresh install: music a step under the effects, so orders and alerts stay clear.</summary>
+    public static readonly AudioBus[] Buses = Enum.GetValues<AudioBus>();
+
+    /// <summary>Linear volumes on a fresh install: music and ambience a step under the rest, so orders and alerts stay clear.</summary>
     public static float DefaultVolume(AudioBus bus) => bus switch
     {
         AudioBus.Master => 0.8f,
-        AudioBus.Music => 0.55f,
+        AudioBus.Music => 0.5f,
+        AudioBus.Ambience => 0.7f,
         _ => 0.85f,
     };
 
     /// <summary>Raised after a volume changes (bus, new linear value), for a screen that shows it elsewhere.</summary>
     public static event Action<AudioBus, float>? VolumeChanged;
 
-    private static readonly float[] Volumes = [DefaultVolume(AudioBus.Master), DefaultVolume(AudioBus.Music), DefaultVolume(AudioBus.Effects)];
+    private static readonly float[] Volumes = Buses.Select(DefaultVolume).ToArray();
+    /// <summary>Temporary attenuation of a bus (dB, 0 or below) on top of the player's volume: the map ducks under an alert.</summary>
+    private static readonly float[] Ducks = new float[Buses.Length];
     private static bool _ready;
 
     /// <summary>False in automated runs (set by Main before any sound): default volumes, user://audio.cfg neither read nor written.</summary>
     public static bool Persist { get; set; } = true;
 
-    public static string BusName(AudioBus bus) => bus switch
-    {
-        AudioBus.Master => "Master",
-        AudioBus.Music => "Music",
-        _ => "Effects",
-    };
+    public static string BusName(AudioBus bus) => bus.ToString();
 
     /// <summary>Idempotent: creates the buses if needed, then loads and applies the saved volumes.</summary>
     public static void EnsureReady()
     {
         if (_ready) return;
         _ready = true;
-        foreach (var bus in new[] { AudioBus.Music, AudioBus.Effects })
+        foreach (var bus in Buses.Skip(1))
         {
             if (AudioServer.GetBusIndex(BusName(bus)) >= 0) continue;
             int i = AudioServer.BusCount;
@@ -61,7 +65,7 @@ public static class AudioSettings
         if (!hasLimiter) AudioServer.AddBusEffect(master, new AudioEffectHardLimiter { CeilingDb = -0.5f });
         var cfg = new ConfigFile();
         bool loaded = Persist && cfg.Load(FilePath) == Error.Ok;
-        foreach (AudioBus bus in Enum.GetValues<AudioBus>())
+        foreach (AudioBus bus in Buses)
         {
             float v = loaded ? (float)cfg.GetValue(Section, BusName(bus), DefaultVolume(bus)).AsDouble() : DefaultVolume(bus);
             Volumes[(int)bus] = Mathf.Clamp(v, 0f, 1f);
@@ -87,6 +91,15 @@ public static class AudioSettings
         VolumeChanged?.Invoke(bus, linear);
     }
 
+    /// <summary>Lowers a bus by <paramref name="db"/> (0 restores it) without touching the player's setting.</summary>
+    public static void SetDuck(AudioBus bus, float db)
+    {
+        db = Mathf.Min(db, 0f);
+        if (Mathf.IsEqualApprox(Ducks[(int)bus], db)) return;
+        Ducks[(int)bus] = db;
+        Apply(bus);
+    }
+
     /// <summary>Automated runs (agents' tests) play their sounds into a muted Master, so they stay silent.</summary>
     public static bool Silent
     {
@@ -102,14 +115,14 @@ public static class AudioSettings
         float v = Volumes[(int)bus];
         AudioServer.SetBusMute(i, v <= 0.001f || (_silent && bus == AudioBus.Master));
         // Squared: a slider feels even with a squared gain, a raw linear one does everything in its first quarter.
-        AudioServer.SetBusVolumeDb(i, Mathf.LinearToDb(Mathf.Max(v * v, 1e-4f)));
+        AudioServer.SetBusVolumeDb(i, Mathf.LinearToDb(Mathf.Max(v * v, 1e-4f)) + Ducks[(int)bus]);
     }
 
     private static void Save()
     {
         if (!Persist) return;
         var cfg = new ConfigFile();
-        foreach (AudioBus bus in Enum.GetValues<AudioBus>()) cfg.SetValue(Section, BusName(bus), Volumes[(int)bus]);
+        foreach (AudioBus bus in Buses) cfg.SetValue(Section, BusName(bus), Volumes[(int)bus]);
         var err = cfg.Save(FilePath);
         if (err != Error.Ok) GD.PushWarning($"Réglages audio non enregistrés : {err}");
     }

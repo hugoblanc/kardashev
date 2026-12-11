@@ -16,6 +16,8 @@ public sealed partial class QuickSave : Node
     public override void _UnhandledInput(InputEvent e)
     {
         if (e is not InputEventKey { Pressed: true, Echo: false } key) return;
+        // Watching: F5 would overwrite the player's own quick save, F9 would leave for it. The QA note (B) keeps the replay.
+        if (_match.Watch != null) return;
         if (key.Keycode == Key.F5) { Save(); GetViewport().SetInputAsHandled(); }
         else if (key.Keycode == Key.F9) { _match.RequestLoad(); GetViewport().SetInputAsHandled(); }
     }

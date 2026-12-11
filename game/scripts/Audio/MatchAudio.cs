@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Kardashev.Client.Game;
 using Kardashev.Client.Match;
 using Kardashev.Client.Render;
 using Kardashev.Sim;
@@ -12,19 +13,21 @@ using Kardashev.Sim.Math;
 namespace Kardashev.Client.Audio;
 
 /// <summary>
-/// The sound of one match: turns simulation events, the local player's orders and the workers' labour
-/// into sounds, and drives the music's combat intensity.
-/// Fog of war rule: a sound on the map plays only where the local player sees right now (own and allied
-/// entities, or a visible tile). A remembered enemy building or a shooter hidden in the fog stays silent,
-/// so the ear never learns what the eye may not.
+/// The sound of one match: turns simulation events, the local player's selections and orders, the workers'
+/// labour and the map shown into sounds, and drives the music's combat intensity.
+/// Hearing rule: a sound on the map plays only where the local player sees right now (own and allied
+/// entities, or a visible tile) and only on screen, so the ear never learns what the eye may not, and a
+/// fight elsewhere is told by the attack alert alone.
 /// </summary>
 public sealed partial class MatchAudio : Node
 {
     /// <summary>Same quiet period as the HUD's attack announcement.</summary>
     private const double AttackAlertSeconds = 20;
-    private const float HarvestScanSeconds = 0.2f;
+    private const float LabourScanSeconds = 0.2f;
     /// <summary>Hits involving the local player in this window (game seconds) drive the music to full tension.</summary>
     private const int CombatWindowSeconds = 6, HitsForFullTension = 14;
+    /// <summary>Screen margin (fraction of its size) inside which a map sound still plays: a unit half out of view is heard.</summary>
+    private const float ScreenMargin = 0.08f;
 
     private Simulation _sim = null!;
     private MatchDriver _driver = null!;
@@ -34,11 +37,15 @@ public sealed partial class MatchAudio : Node
     private RtsCamera _camera = null!;
     private int _player;
     private AudioListener3D _listener = null!;
+    private AmbiencePlayer _ambience = null!;
     private double _lastAttackAlert = -1000;
-    private float _harvestTimer;
-    private readonly Dictionary<int, (Fix Carry, double Next)> _gatherers = new();
+    private float _labourTimer;
+    private readonly Dictionary<int, (Fix Amount, double Next)> _labour = new();
     private readonly Queue<int> _combatTicks = new();
     private readonly RandomNumberGenerator _rng = new();
+    private readonly HashSet<int> _selected = new();
+    private int _selectionTheatre = -1;
+    private int _age = -1;
     private bool _ended;
 
     private static AudioManager? Audio => AudioManager.Instance;
@@ -59,6 +66,8 @@ public sealed partial class MatchAudio : Node
         _listener = new AudioListener3D { Name = "Listener" };
         AddChild(_listener);
         _listener.MakeCurrent();
+        _ambience = new AmbiencePlayer { Name = "Ambience" };
+        AddChild(_ambience);
     }
 
     public override void _ExitTree()
@@ -66,20 +75,47 @@ public sealed partial class MatchAudio : Node
         if (_driver != null) _driver.Submitted -= OnCommand;
     }
 
+    /// <summary>The ambience playing ("continent", "orbit"...), for the selftest.</summary>
+    public string? AmbienceKey => _ambience.Key;
+
+    private bool HasPlayer => _player >= 0 && _player < _sim.Players.Count;
+
     public override void _Process(double delta)
     {
         if (_sim == null) return;
         PlaceListener();
-        _harvestTimer -= (float)delta;
-        if (_harvestTimer <= 0)
+        _ambience.Play(AmbienceFor(_world.Theatre));
+        _labourTimer -= (float)delta;
+        if (_labourTimer <= 0)
         {
-            _harvestTimer = HarvestScanSeconds;
-            ScanHarvest();
+            _labourTimer = LabourScanSeconds;
+            ScanLabour();
+        }
+        if (HasPlayer)
+        {
+            CheckAge();
+            CheckSelection();
         }
         while (_combatTicks.Count > 0 && _sim.Tick - _combatTicks.Peek() > CombatWindowSeconds * Simulation.TicksPerSecond) _combatTicks.Dequeue();
         Audio?.Music.SetIntensity(_combatTicks.Count / (float)HitsForFullTension);
         if (_sim.IsOver && !_ended) EndOfMatch();
     }
+
+    /// <summary>Earth: one ambience per map type; the other maps: one each.</summary>
+    private string AmbienceFor(int theatre) => _sim.Theatres[theatre].Def.Generator switch
+    {
+        TheatreGenerator.Orbit => "orbit",
+        TheatreGenerator.Solar => "solar",
+        TheatreGenerator.Galaxy => "galaxy",
+        _ => _sim.Setup.MapType switch
+        {
+            MapType.Lakes => "lakes",
+            MapType.Highlands => "highlands",
+            _ => "continent",
+        },
+    };
+
+    private bool InSpace(int theatre) => _sim.Theatres[theatre].Def.Generator != TheatreGenerator.Ground;
 
     /// <summary>The ear sits above the point the camera looks at, turned like the camera, higher when zoomed out.</summary>
     private void PlaceListener()
@@ -90,12 +126,32 @@ public sealed partial class MatchAudio : Node
         _listener.GlobalTransform = new Transform3D(basis, _camera.Focus + new Vector3(0, height, 0));
     }
 
+    /// <summary>True if the point is on screen (with a small margin): what the player does not look at stays quiet.</summary>
+    public bool OnScreen(Vector3 point)
+    {
+        var cam = _camera.Camera;
+        if (cam.IsPositionBehind(point)) return false;
+        var rect = cam.GetViewport().GetVisibleRect();
+        return rect.Grow(ScreenMargin * Mathf.Max(rect.Size.X, rect.Size.Y)).HasPoint(cam.UnprojectPosition(point));
+    }
+
     private void EndOfMatch()
     {
         _ended = true;
         Audio?.Music.SetIntensity(0);
-        bool? won = _sim.WinningTeam < 0 ? null : _sim.WinningTeam == _sim.Players[_player].Team;
+        bool? won = _sim.WinningTeam < 0 || !HasPlayer ? null : _sim.WinningTeam == _sim.Players[_player].Team;
         Audio?.Music.PlayStinger(won);
+    }
+
+    private void CheckAge()
+    {
+        int age = _sim.Players[_player].Age;
+        if (_age >= 0 && age > _age && Audio is { } audio)
+        {
+            audio.Play("age_up");
+            audio.Play("announce_age");
+        }
+        _age = age;
     }
 
     // Simulation events ------------------------------------------------------------------------------
@@ -106,7 +162,7 @@ public sealed partial class MatchAudio : Node
         if (Audio is not { } audio) return;
         foreach (var ev in events)
         {
-            bool mine = ev.B == _player;
+            bool mine = HasPlayer && ev.B == _player;
             switch (ev.Type)
             {
                 case SimEventType.Attack: OnAttack(audio, ev); break;
@@ -122,22 +178,16 @@ public sealed partial class MatchAudio : Node
                 case SimEventType.GeniusReady when mine:
                 case SimEventType.GeniusArrived when mine:
                     audio.Play("alert_genius"); break;
-                case SimEventType.PlanetaryProjectStarted:
-                    if (mine) audio.Play("planetary_own");
-                    else if (_sim.AreEnemies(_player, ev.B)) audio.Play("alert_planetary");
-                    break;
-                // The First Petal (lot 6c), the wonder of age 2: the same calls as the Planetary project.
-                case SimEventType.PetalStarted or SimEventType.PetalCountdownStarted:
-                    if (mine) audio.Play("planetary_own");
-                    else if (_sim.AreEnemies(_player, ev.B)) audio.Play("alert_planetary");
-                    break;
+                // The Planetary project, the First Petal (age 2) and the Great Beam (age 4): the wonders of the race.
+                case SimEventType.PlanetaryProjectStarted or SimEventType.PetalStarted or SimEventType.PetalCountdownStarted
+                    or SimEventType.GreatBeamStarted or SimEventType.GreatBeamCountdownStarted:
+                    OnWonder(audio, ev.B); break;
                 case SimEventType.TheatreOpened when mine:
                     audio.Play("planetary_own"); break;
                 // At tick 0 (start "orbite") everyone enters at once: not a threat.
-                case SimEventType.TheatreOpened when _sim.AreEnemies(_player, ev.B) && _sim.Tick > 1:
+                case SimEventType.TheatreOpened when HasPlayer && _sim.AreEnemies(_player, ev.B) && _sim.Tick > 1:
                 case SimEventType.TheatreLost when mine:
                 case SimEventType.DeliveryFailed when mine:
-                    audio.Play("alert_warning"); break;
                 case SimEventType.RiotsStarted when mine:
                 case SimEventType.Strike when mine:
                 case SimEventType.Flood when mine:
@@ -151,51 +201,78 @@ public sealed partial class MatchAudio : Node
         }
     }
 
+    private void OnWonder(AudioManager audio, int owner)
+    {
+        if (HasPlayer && owner == _player) audio.Play("planetary_own");
+        else if (HasPlayer && _sim.AreEnemies(_player, owner) && audio.Play("alert_planetary")) audio.Play("announce_planetary");
+    }
+
     private void OnAttack(AudioManager audio, SimEvent ev)
     {
-        // The alert reads the simulation, not the view: an attack on a hidden map sounds too (lot 5b).
-        if (_sim.Get(ev.B) is { } target && target.Owner == _player && _sim.Get(ev.A) is { } attacker && attacker.Owner != _player)
+        // The alert reads the simulation, not the view: an attack on a hidden map or off screen sounds too (lot 5b).
+        if (HasPlayer && _sim.Get(ev.B) is { } target && target.Owner == _player && _sim.Get(ev.A) is { } attacker && attacker.Owner != _player)
         {
             double now = Time.GetTicksMsec() / 1000.0;
-            if (now - _lastAttackAlert > AttackAlertSeconds && audio.Play("alert_attack")) _lastAttackAlert = now;
+            if (now - _lastAttackAlert > AttackAlertSeconds && audio.Play("alert_attack"))
+            {
+                _lastAttackAlert = now;
+                audio.Play("announce_attack");
+            }
         }
         if (!_world.Visuals.TryGetValue(ev.A, out var from) || !_world.Visuals.TryGetValue(ev.B, out var to)) return;
         if (from.Owner == _player || to.Owner == _player) _combatTicks.Enqueue(_sim.Tick);
-        if (CanHear(from)) audio.PlayAt(ShotCue(from), from.WorldPosition);
-        if (CanHear(to) && ImpactCue(from) is { } impact) audio.PlayAt(impact, to.WorldPosition);
+        if (Hears(from)) audio.PlayAt(ShotCue(from), from.WorldPosition);
+        if (Hears(to) && ImpactCue(from) is { } impact) audio.PlayAt(impact, to.WorldPosition);
     }
 
     private void OnHeal(AudioManager audio, SimEvent ev)
     {
-        if (_world.Visuals.TryGetValue(ev.A, out var medic) && CanHear(medic)) audio.PlayAt("heal", medic.WorldPosition);
+        if (_world.Visuals.TryGetValue(ev.A, out var medic) && Hears(medic)) audio.PlayAt("heal", medic.WorldPosition);
     }
 
     private void OnDeath(AudioManager audio, int id)
     {
-        if (!_world.Visuals.TryGetValue(id, out var v) || v.Kind == EntityKind.ResourceNode || !CanHear(v)) return;
-        string cue = v.Kind == EntityKind.Building ? "explosion_building" : v.Key is "worker" or "infantry" or "sniper" or "medic" ? "death_soft" : "explosion_vehicle";
+        if (!_world.Visuals.TryGetValue(id, out var v) || v.Kind == EntityKind.ResourceNode || !Hears(v)) return;
+        string cue = InSpace(_world.Theatre) ? "explosion_space"
+            : v.Kind == EntityKind.Building ? "explosion_building"
+            : v.Key is "worker" or "infantry" or "sniper" or "medic" ? "death_soft" : "explosion_vehicle";
         audio.PlayAt(cue, v.WorldPosition);
     }
 
-    private static string ShotCue(EntityVisual shooter) => shooter.Key switch
+    /// <summary>The weapon heard: by unit on Earth (its armour class for units without their own sound), muffled and by size in space.</summary>
+    public string ShotCue(EntityVisual shooter)
     {
-        "worker" => "shot_worker",
-        "infantry" => "shot_infantry",
-        "tank" => "shot_tank",
-        "drone" => "shot_drone",
-        "artillery" => "shot_artillery",
-        "sniper" => "shot_sniper",
-        "recon" => "shot_recon",
-        "antiair" => "shot_antiair",
-        _ => "shot_turret",
-    };
+        var def = shooter.Kind == EntityKind.Unit && _sim.Get(shooter.Id) is { } e ? _sim.UnitDef(e) : null;
+        if (InSpace(_world.Theatre))
+            return def?.Armor is ArmorClass.Fighter or ArmorClass.Drone or ArmorClass.Torpedo or ArmorClass.Air ? "shot_space_light" : "shot_space_heavy";
+        return shooter.Key switch
+        {
+            "worker" => "shot_worker",
+            "infantry" or "tank" or "drone" or "artillery" or "sniper" or "recon" or "antiair" => "shot_" + shooter.Key,
+            _ => def?.Armor switch
+            {
+                ArmorClass.Infantry => "shot_infantry",
+                ArmorClass.Vehicle => "shot_tank",
+                ArmorClass.Air => "shot_drone",
+                ArmorClass.Siege => "shot_artillery",
+                _ => "shot_turret",
+            },
+        };
+    }
 
-    private static string? ImpactCue(EntityVisual shooter) => shooter.Key switch
+    private string? ImpactCue(EntityVisual shooter)
     {
-        "worker" => null,
-        "tank" or "artillery" or "antiair" => "impact_shell",
-        _ => "impact_bullet",
-    };
+        if (InSpace(_world.Theatre)) return null;
+        return shooter.Key switch
+        {
+            "worker" => null,
+            "tank" or "artillery" or "antiair" => "impact_shell",
+            _ => "impact_bullet",
+        };
+    }
+
+    /// <summary>In sight (see <see cref="CanHear"/>) and on screen.</summary>
+    private bool Hears(EntityVisual v) => CanHear(v) && OnScreen(v.WorldPosition);
 
     /// <summary>
     /// The same rule as the picture's live state: own and allied entities always, an enemy only if its real
@@ -206,13 +283,13 @@ public sealed partial class MatchAudio : Node
     public bool CanHear(EntityVisual v)
     {
         if (_sim.Get(v.Id) is { } alive) return _world.Fog.InSight(alive);
-        if (v.Owner == _player || (v.Owner >= 0 && !_sim.AreEnemies(_player, v.Owner))) return true;
+        if (v.Owner == _player || (v.Owner >= 0 && HasPlayer && !_sim.AreEnemies(_player, v.Owner))) return true;
         if (v.Kind == EntityKind.Unit) return v.Root.Visible;
         var p = v.WorldPosition;
         return _world.Fog.IsVisible(Mathf.FloorToInt(p.X), Mathf.FloorToInt(p.Z));
     }
 
-    // Orders --------------------------------------------------------------------------------------------
+    // Selection and orders: the units answer ------------------------------------------------------------
 
     private void OnCommand(Command cmd)
     {
@@ -221,49 +298,99 @@ public sealed partial class MatchAudio : Node
         {
             case CommandType.Build:
                 audio.Play("build_place");
+                Speak(cmd.Units, "work");
                 break;
-            case CommandType.Move or CommandType.AttackMove or CommandType.Patrol or CommandType.Interact:
-                if (AckCue(cmd.Units) is { } cue) audio.Play(cue);
+            case CommandType.Move or CommandType.Patrol:
+                Speak(cmd.Units, "move");
+                break;
+            case CommandType.AttackMove:
+                Speak(cmd.Units, "attack");
+                break;
+            case CommandType.Interact:
+                Speak(cmd.Units, InteractKind(cmd.TargetId));
                 break;
         }
     }
 
-    /// <summary>The voice of the heaviest unit type in the group: a tank column answers like a tank.</summary>
-    private string? AckCue(int[] ids)
+    /// <summary>Attack an enemy, work a resource, a farm or a site, or just go there.</summary>
+    private string InteractKind(int target)
     {
-        string[] rank = ["artillery", "tank", "antiair", "recon", "drone", "sniper", "infantry", "medic", "worker"];
-        var keys = ids.Select(_sim.Get).Where(e => e is { Kind: EntityKind.Unit }).Select(e => _sim.UnitDef(e!).Key).ToHashSet();
-        return rank.FirstOrDefault(keys.Contains) is { } key ? "ack_" + key : null;
+        if (_sim.Get(target) is not { } t) return "move";
+        if (t.Owner >= 0 && t.Owner != _player && _sim.AreEnemies(_player, t.Owner)) return "attack";
+        return t.Kind == EntityKind.ResourceNode || t.Owner == _player ? "work" : "move";
     }
 
-    // Harvest --------------------------------------------------------------------------------------------
+    /// <summary>
+    /// New own units in the selection (a click, a box, a group recalled), on the same map: the heaviest of them answers.
+    /// Units leaving it (deaths, fog) and a change of map say nothing.
+    /// </summary>
+    private void CheckSelection()
+    {
+        if (GetParent() is not MatchScene { PlayerInput: { } input }) return;
+        var now = input.Selection.Where(id => _sim.Get(id) is { Kind: EntityKind.Unit } e && e.Owner == _player).ToHashSet();
+        bool added = now.Any(id => !_selected.Contains(id));
+        bool sameMap = _selectionTheatre == _views.Current;
+        _selected.Clear();
+        _selected.UnionWith(now);
+        _selectionTheatre = _views.Current;
+        if (added && sameMap) Speak(now.ToArray(), "select");
+    }
+
+    /// <summary>One line from the group's heaviest unit: a tank column answers like a tank crew.</summary>
+    private void Speak(int[] ids, string kind)
+    {
+        if (Audio is not { } audio) return;
+        var defs = ids.Select(_sim.Get).Where(e => e is { Kind: EntityKind.Unit } && e.Owner == _player).Select(e => (_sim.UnitDef(e!), e!.Theatre)).ToList();
+        if (defs.Count == 0) return;
+        string family = defs.Select(d => VoiceFamily(d.Item1, d.Theatre)).OrderBy(f => System.Array.IndexOf(FamilyRank, f)).First();
+        if (kind == "work" && family != "civil") kind = "move";
+        audio.Play($"{kind}_{family}", _sim.Players[_player].Nation);
+    }
+
+    private static readonly string[] FamilyRank = ["space", "crew", "soldier", "civil"];
+
+    /// <summary>Who answers: a ship's operator in space, a crew in a vehicle, a soldier, or a civilian (workers, builders).</summary>
+    public string VoiceFamily(UnitDef def, int theatre)
+    {
+        if (InSpace(theatre)) return "space";
+        if (def.CanGather || def.CanBuild || def.Armor == ArmorClass.Civilian) return "civil";
+        return def.Armor == ArmorClass.Infantry ? "soldier" : "crew";
+    }
+
+    // Labour: harvest and building sites ------------------------------------------------------------------
 
     /// <summary>
-    /// A worker whose cargo grew since the last scan is working its source: an axe on wood, a pick on ore,
-    /// a hoe on a farm, every second or so with a random lag so a crew never strikes in unison.
+    /// A worker whose cargo grew since the last scan is working its source (an axe on wood, a pick on ore, a hoe
+    /// on a farm), and a site whose progress grew is being built (hammer, saw, trowel): every second or so with a
+    /// random lag, so a crew never strikes in unison. Only on the map shown, in sight and on screen.
     /// </summary>
-    private void ScanHarvest()
+    private void ScanLabour()
     {
         if (Audio is not { } audio) return;
         double now = Time.GetTicksMsec() / 1000.0;
-        var listener = _camera.Focus;
+        int theatre = _views.Current;
         foreach (var e in _sim.Entities)
         {
-            if (e.Kind != EntityKind.Unit || e.Order != OrderKind.Gather) continue;
-            var prev = _gatherers.GetValueOrDefault(e.Id, (e.CarryAmount, 0));
-            _gatherers[e.Id] = (e.CarryAmount, prev.Next);
-            if (e.CarryAmount <= prev.Carry || now < prev.Next) continue;
+            if (e.Theatre != theatre) continue;
+            string? cue;
+            Fix amount;
+            if (e.Kind == EntityKind.Unit && e.Order == OrderKind.Gather) (cue, amount) = (HarvestCue(e), e.CarryAmount);
+            else if (e.Kind == EntityKind.Building && !e.IsComplete && !InSpace(theatre)) (cue, amount) = ("build_work", e.BuildProgress);
+            else continue;
+            var prev = _labour.GetValueOrDefault(e.Id, (amount, 0));
+            _labour[e.Id] = (amount, prev.Next);
+            if (amount <= prev.Amount || now < prev.Next || cue == null) continue;
             var pos = SimBridge.ToWorld(e.Position);
-            if (pos.DistanceTo(listener) > 30f || !_world.Fog.InSight(e)) continue;
-            if (HarvestCue(e) is { } cue && audio.PlayAt(cue, pos))
-                _gatherers[e.Id] = (e.CarryAmount, now + _rng.RandfRange(0.9f, 1.5f));
+            if (!_world.Fog.InSight(e) || !OnScreen(pos)) continue;
+            if (audio.PlayAt(cue, pos)) _labour[e.Id] = (amount, now + _rng.RandfRange(0.9f, 1.6f));
         }
-        if (_gatherers.Count > 200) foreach (var id in _gatherers.Keys.Where(id => _sim.Get(id) == null).ToList()) _gatherers.Remove(id);
+        if (_labour.Count > 300) foreach (var id in _labour.Keys.Where(id => _sim.Get(id) == null).ToList()) _labour.Remove(id);
     }
 
     private string? HarvestCue(Entity worker)
     {
         if (_sim.Get(worker.GatherTargetId) is not { } source) return null;
+        if (InSpace(worker.Theatre)) return "harvest_space";
         if (source.Kind == EntityKind.Building) return _sim.BuildingDef(source).IsFarm ? "harvest_farm" : null;
         if (source.Kind != EntityKind.ResourceNode) return null;
         return _sim.NodeDef(source).Kind switch

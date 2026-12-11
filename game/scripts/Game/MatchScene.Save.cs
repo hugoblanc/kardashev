@@ -55,7 +55,7 @@ public sealed partial class MatchScene
         if (_sim == null || Driver == null || !Driver.IsSolo || TheatreSandbox || _sim.Tick == 0 || _sim.Tick == _archivedTick) return;
         try
         {
-            ArchivedReplay = MatchArchive.Write(CreateSave(), _startedAt) ?? ArchivedReplay;
+            ArchivedReplay = MatchArchive.Write(CreateSave(), _startedAt, _options.Watch != null) ?? ArchivedReplay;
             _archivedTick = _sim.Tick;
             if (ArchivedReplay != null) GD.Print($"replay : {ArchivedReplay} (tick {_sim.Tick}, empreinte {_sim.ComputeHash():x16})");
         }
@@ -81,7 +81,15 @@ public sealed partial class MatchScene
 /// </summary>
 public static class SaveOptions
 {
-    public static SortedDictionary<string, string> From(MatchOptions o) => new(StringComparer.Ordinal)
+    public static SortedDictionary<string, string> From(MatchOptions o)
+    {
+        var options = Common(o);
+        // A watched match comes back watched, seat 0 played by its AI (its level is the first of "levels").
+        if (o.Watch != null) options["watch"] = bool.TrueString;
+        return options;
+    }
+
+    private static SortedDictionary<string, string> Common(MatchOptions o) => new(StringComparer.Ordinal)
     {
         // One level per seat, "human" for the local player: "human,Easy,Hard,Normal".
         ["levels"] = string.Join(",", o.Seats.Select(s => s.Bot?.ToString() ?? "human")),
@@ -99,8 +107,9 @@ public static class SaveOptions
         var setup = save.Replay.Setup;
         var o = save.Options;
         var levels = o.GetValueOrDefault("levels", "").Split(',');
+        bool watched = o.GetValueOrDefault("watch") == bool.TrueString;
         var seats = setup.Players.Select((p, i) => new SeatOptions(p.Nation, p.Team,
-            i == MatchScene.LocalPlayer ? null
+            i == MatchScene.LocalPlayer && !watched ? null
             : i < levels.Length && Enum.GetNames<BotLevel>().Contains(levels[i]) ? Enum.Parse<BotLevel>(levels[i]) : BotLevel.Easy)).ToList();
         return new MatchOptions
         {
@@ -116,10 +125,11 @@ public static class SaveOptions
             FoeProfile = Enum.TryParse<BotProfile>(o.GetValueOrDefault("foe-profile"), out var foe) ? foe : BotProfile.Balanced,
             HumanBotProfile = Enum.TryParse<BotProfile>(o.GetValueOrDefault("human-profile"), out var human) ? human : BotProfile.Balanced,
             Autoplay = o.GetValueOrDefault("autoplay") == bool.TrueString,
-            Director = o.GetValueOrDefault("autoplay") == bool.TrueString,
+            Director = o.GetValueOrDefault("autoplay") == bool.TrueString && !watched,
             PassiveFoe = o.GetValueOrDefault("passive-foe") == bool.TrueString,
             Rich = o.GetValueOrDefault("rich") == bool.TrueString,
             RevealMap = o.GetValueOrDefault("reveal") == bool.TrueString,
+            Watch = watched ? new Watch.WatchSettings() : null,
         };
     }
 }
