@@ -40,6 +40,8 @@ public static partial class ProgressionGuide
         if (GalacticSupplyStep(sim, player, solar, step) is { } supply) return supply;
         // The Cerveau en couches once it may be laid (lot 6c).
         if (GalaxyVictoryStep(sim, player, galaxy, there) is { } wonder) return wonder;
+        // The Chantier galactique and a first fleet (lot 6b).
+        if (GalaxyFleetStep(sim, player, own, there) is { } fleet) return fleet;
         // Every star seen and none left to take: nothing more to explore, the reminder of what wins.
         if (sim.StarsHeld(player) < sim.TypeIIIThreshold && (FreeStarSeen(sim, player, galaxy) || !EveryStarSeen(sim, galaxy)))
             return GalaxyExploreStep(sim, player, galaxy, own, there) ?? CollectorStep(sim, player, first: false, there);

@@ -9,6 +9,7 @@ namespace Kardashev.Headless;
 ///   --series easy,normal,hard --games G               every pairing of the levels, G seeds each, sides alternated
 ///   --bench [--budget B]                              combat bench at equal cost, counters, siege times
 ///   --bench-solar                                     the solar system's fleet at equal price: fights and break-even ratios (decision 64)
+///   --bench-galaxy                                    the galaxy's fleet at equal price, over the eight phases of target acquisition (lot 6b of age 4)
 ///   --defense                                         a base with Tourelles and sheltered workers under the first wave of a Normal bot, with and without artillery
 ///   --fight "tank 3-10 infantry 21"                   one fight per count of the first unit (add "noswap" or "swap" for one side only)
 ///   --perf [--seed N --minutes M]                     tick cost: 4 Hard bots free for all (2 then 8 beyond age 1, and 8 on three maps at age 3, on four at age 4), a 4 x 120 population brawl, two full maps
@@ -20,7 +21,7 @@ namespace Kardashev.Headless;
 internal static class SkirmishTools
 {
     public static bool Handles(Dictionary<string, string> opts) =>
-        opts.ContainsKey("bots") || opts.ContainsKey("series") || opts.ContainsKey("bench") || opts.ContainsKey("bench-solar") || opts.ContainsKey("defense") || opts.ContainsKey("fight") || opts.ContainsKey("perf") || opts.ContainsKey("perf-pop");
+        opts.ContainsKey("bots") || opts.ContainsKey("series") || opts.ContainsKey("bench") || opts.ContainsKey("bench-solar") || opts.ContainsKey("bench-galaxy") || opts.ContainsKey("defense") || opts.ContainsKey("fight") || opts.ContainsKey("perf") || opts.ContainsKey("perf-pop");
 
     public static void Run(Dictionary<string, string> opts)
     {
@@ -33,6 +34,7 @@ internal static class SkirmishTools
         MatchRunner.Peaceful = opts.ContainsKey("peaceful");
         if (opts.TryGetValue("fight", out var fightSpec)) { BenchMode.Sweep(fightSpec); return; }
         if (opts.ContainsKey("bench-solar")) { SolarBench.Run(); return; }
+        if (opts.ContainsKey("bench-galaxy")) { SolarBench.RunGalaxy(); return; }
         if (opts.ContainsKey("defense")) { DefenseBench.Run(int.Parse(opts.GetValueOrDefault("army", "50"))); return; }
         if (opts.ContainsKey("bench")) { BenchMode.Run(int.Parse(opts.GetValueOrDefault("budget", "1500"))); return; }
         if (opts.TryGetValue("perf-pop", out var seats)) { PopulationBench.Run(seed, seats, opts.TryGetValue("pop", out var pop) ? int.Parse(pop) : null, opts.GetValueOrDefault("maps")); return; }

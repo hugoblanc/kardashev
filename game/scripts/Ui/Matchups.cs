@@ -23,7 +23,8 @@ public static class Matchups
             GameContent.GroundTheatre => "ouvriers",
             GameContent.SolarTheatre => "Essaims de construction",
             GameContent.OrbitTheatre => "Cargos et Constellations",
-            // A map without its own words yet (the galaxy, plan-technique-age4.md): its civilian units, from the content.
+            GameContent.GalaxyTheatre => "Réplicateurs et Sondes galactiques",
+            // A map without its own words yet: its civilian units, from the content.
             _ => string.Join(", ", content.Units.All.Where(u => u.Theatre == theatre && u.Armor == ArmorClass.Civilian && u.Delivers == Delivery.None).Select(u => u.Name)),
         };
         var names = content.Units.All.Where(u => u.Theatre == theatre && u.Armor == armor && u.Delivers == Delivery.None && u != except).Select(u => u.Name).ToList();
