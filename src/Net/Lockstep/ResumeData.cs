@@ -15,10 +15,10 @@ namespace Kardashev.Net.Lockstep;
 public sealed record PendingInput(int Seat, int Tick, byte[] Commands);
 
 /// <summary>
-/// Everything a machine needs to join a match at <see cref="Tick"/> instead of 0: the canonical commands of every
-/// tick already run (replayed without rendering to rebuild the state), the inputs already known for the next
-/// ticks, and the seats that left. Sent by the host to a reconnecting player, or to every guest when a saved
-/// match is resumed.
+/// Everything a machine needs to join a match at <see cref="Tick"/> instead of 0: a snapshot of the state when the sender
+/// has one, the canonical commands of every tick already run (replayed without rendering after the snapshot, or from tick 0
+/// without it), the inputs already known for the next ticks, and the seats that left. Sent by the host to a reconnecting
+/// player, or to every guest when a saved match is resumed.
 /// </summary>
 public sealed record ResumeData
 {
@@ -36,11 +36,23 @@ public sealed record ResumeData
     public IReadOnlyList<(int Seat, int FromTick)> Left { get; init; } = [];
     /// <summary>A state hash of the sender at or before <see cref="Tick"/>, checked while rebuilding. Tick -1 when none.</summary>
     public (int Tick, ulong Hash) Checkpoint { get; init; } = (-1, 0);
+    /// <summary>The state at or before <see cref="Tick"/>, to start from instead of tick 0; null when the sender has none.</summary>
+    public StateSnapshot? State { get; init; }
 
     /// <summary>
-    /// Advances <paramref name="sim"/>, freshly created from the match's setup, to <see cref="Tick"/> with the
-    /// history, checking the sender's hash on the way. <paramref name="bots"/> of this machine think through the
-    /// match to resume with their memory. Throws <see cref="InvalidDataException"/> when the rebuilt state differs.
+    /// The simulation to rebuild: at <see cref="State"/> when it can be used, else new at tick 0 (<paramref name="why"/> says
+    /// why, for the logs), and every command is replayed by <see cref="Rebuild"/>.
+    /// </summary>
+    public Simulation Begin(MatchSetup setup, Kardashev.Sim.Content.GameContent content, out string? why)
+    {
+        why = null;
+        return State?.TryRestore(setup, content, out why) ?? Simulation.Create(setup, content);
+    }
+
+    /// <summary>
+    /// Advances <paramref name="sim"/>, from <see cref="Begin"/>, to <see cref="Tick"/> with the history, checking the
+    /// sender's hash on the way. <paramref name="bots"/> of this machine think through the ticks replayed. Throws
+    /// <see cref="InvalidDataException"/> when the rebuilt state differs.
     /// </summary>
     public void Rebuild(Simulation sim, IReadOnlyList<IBot>? bots = null, Action<Simulation, IReadOnlyList<Command>>? afterStep = null)
     {
@@ -69,6 +81,8 @@ public sealed record ResumeData
             foreach (var p in Pending) { w.Write((byte)p.Seat); w.Write(p.Tick); w.Write(p.Commands.Length); w.Write(p.Commands); }
             w.Write(Left.Count);
             foreach (var (seat, from) in Left) { w.Write((byte)seat); w.Write(from); }
+            w.Write(State != null);
+            State?.Write(w);
         }
         return ms.ToArray();
     }
@@ -108,9 +122,11 @@ public sealed record ResumeData
                 if (seat >= seatCount || from < 0) throw new InvalidDataException("Bad left seat.");
                 left.Add((seat, from));
             }
-            return new ResumeData { Tick = tick, NextSendTick = nextSend, Checkpoint = checkpoint, Frames = frames, Pending = pending, Left = left };
+            var state = r.ReadBoolean() ? StateSnapshot.Read(r, tick) : null;
+            if (r.BaseStream.Position != r.BaseStream.Length) throw new InvalidDataException("Trailing resume data.");
+            return new ResumeData { Tick = tick, NextSendTick = nextSend, Checkpoint = checkpoint, Frames = frames, Pending = pending, Left = left, State = state };
         }
-        catch (Exception e) when (e is EndOfStreamException or InvalidDataException or IOException)
+        catch (Exception e) when (e is EndOfStreamException or InvalidDataException or IOException or FormatException)
         {
             throw new InvalidDataException("Historique de la partie illisible.", e);
         }

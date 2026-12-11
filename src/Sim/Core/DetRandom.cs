@@ -12,6 +12,9 @@ public sealed class DetRandom
 
     public ulong State => _state;
 
+    /// <summary>Back to a state read from a snapshot (Simulation.Snapshot.cs).</summary>
+    internal void Restore(ulong state) => _state = state;
+
     public ulong NextULong()
     {
         ulong z = _state += 0x9E3779B97F4A7C15UL;
