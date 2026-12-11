@@ -231,10 +231,13 @@ public sealed partial class WorldOverlay : Control
         _ => WorldView.EnemyColor,
     };
 
+    private float Ground(Vector3 p) => Render.GroundHeight.At(_world.Map, p.X, p.Z);
+
     private void Segment(Vector3 a, Vector3 b, Color color)
     {
         var cam = _camera.Camera;
-        a.Y = b.Y = 0.05f;
+        a.Y = Ground(a) + 0.05f;
+        b.Y = Ground(b) + 0.05f;
         if (cam.IsPositionBehind(a) || cam.IsPositionBehind(b)) return;
         if (Clip(cam.UnprojectPosition(a), cam.UnprojectPosition(b), Screen(20f)) is not { } seen) return;
         var (pa, pb) = seen;
@@ -273,7 +276,7 @@ public sealed partial class WorldOverlay : Control
     private void Flag(Vector3 at, Color color, int index = 0)
     {
         var cam = _camera.Camera;
-        at.Y = 0;
+        at.Y = Ground(at);
         if (cam.IsPositionBehind(at)) return;
         var p = cam.UnprojectPosition(at);
         // Off screen, nothing to see; far off screen, the pennant would be degenerate (see Clip).

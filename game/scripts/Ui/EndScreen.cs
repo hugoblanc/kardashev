@@ -17,6 +17,11 @@ namespace Kardashev.Client.Ui;
 public sealed partial class EndScreen : Control
 {
     public static readonly string[] TabNames = ["Résumé", "Économie", "Armée", "Énergie et climat", "Société"];
+    /// <summary>The sixth tab of a match that has the galaxy (lot 5b of plan-technique-age4.md).</summary>
+    public const string GalaxyTabName = "Galaxie";
+
+    /// <summary>The tabs of this match: the five of every match, then the galaxy's when it has one.</summary>
+    public IReadOnlyList<string> Tabs => HasGalaxy ? [.. TabNames, GalaxyTabName] : TabNames;
 
     public event Action? BackToMenu;
 
@@ -113,6 +118,7 @@ public sealed partial class EndScreen : Control
         AddPage(content, ChartPage(ArmyCharts()));
         AddPage(content, ChartPage(EnergyCharts(), HasSystem ? 3 : 2));
         AddPage(content, SocietyPage());
+        if (HasGalaxy) AddPage(content, GalaxyPage());
         col.AddChild(Footer());
         AddChild(root);
         _summary = root;
@@ -202,10 +208,10 @@ public sealed partial class EndScreen : Control
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 6);
         var group = new ButtonGroup();
-        for (int i = 0; i < TabNames.Length; i++)
+        for (int i = 0; i < Tabs.Count; i++)
         {
             int index = i;
-            var b = new Button { Text = TabNames[i], ToggleMode = true, ButtonGroup = group, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(150, 36) };
+            var b = new Button { Text = Tabs[i], ToggleMode = true, ButtonGroup = group, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(150, 36) };
             b.AddThemeFontSizeOverride("font_size", 15);
             b.Pressed += () => ShowTab(index);
             row.AddChild(b);
@@ -408,7 +414,8 @@ public sealed partial class EndScreen : Control
     }
 
     /// <summary>Short names, so that three maps fit a column of eight players: "Terre, Orbite, Système".</summary>
-    private string MapList(IEnumerable<int> maps) => maps.Any() ? string.Join(", ", maps.Select(ShortMapName)) : "aucune";
+    private string MapList(IEnumerable<int> maps) =>
+        !maps.Any() ? "aucune" : _sim.Theatres.Count >= 4 && maps.Count() == _sim.Theatres.Count ? $"toutes ({maps.Count()})" : string.Join(", ", maps.Select(ShortMapName));
 
     private string ShortMapName(int theatre) => Texts.ShortMapName(_sim.Theatres[theatre].Def);
 

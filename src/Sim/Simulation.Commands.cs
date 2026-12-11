@@ -86,6 +86,9 @@ public sealed partial class Simulation
             case CommandType.Delete:
                 ApplyDelete(cmd);
                 break;
+            case CommandType.RuinWork:
+                ApplyRuinWork(cmd);
+                break;
             default:
                 ApplySystemsCommand(cmd);
                 break;
@@ -258,6 +261,7 @@ public sealed partial class Simulation
             _events.Add(new SimEvent(SimEventType.NotEnoughResources, 0, cmd.Player, Tick));
             return;
         }
+        if (BuildLimitBlocker(cmd.Player, def) != null) return;
         var builders = OwnUnits(cmd);
         // The site goes up on the builders' map.
         int theatre = builders.Count > 0 ? builders[0].Theatre : Ground;
@@ -278,6 +282,19 @@ public sealed partial class Simulation
             if (TryQueue(u, cmd.Queued, new QueuedOrder(CommandType.Interact, site.Id, site.Position))) continue;
             StartWork(u, OrderKind.Build, site);
         }
+    }
+
+    /// <summary>
+    /// Why the player may not raise one more of this building (the Condenseur, two at most, sites included), or null.
+    /// Read by the screens; a Build command it refuses is ignored before anything is paid.
+    /// </summary>
+    public string? BuildLimitBlocker(int player, BuildingDef def)
+    {
+        if (def.MaxPerPlayer <= 0) return null;
+        int n = 0;
+        foreach (var e in _entities)
+            if (e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.DefIndex == def.Index) n++;
+        return n < def.MaxPerPlayer ? null : $"{def.MaxPerPlayer} au plus, chantiers compris : vous les avez déjà";
     }
 
     private void ApplyTrain(Command cmd)

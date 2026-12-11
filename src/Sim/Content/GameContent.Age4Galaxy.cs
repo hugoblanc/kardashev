@@ -7,8 +7,8 @@ namespace Kardashev.Sim.Content;
 /// The galaxy's first content (lot 3 of plan-technique-age4.md; design-age4-galactique.md, sections 1 to 5): the Citadel,
 /// anchor of the map, a trickle of Flux and guns that fire on their own like a Forum of Age of Empires (decision 79); the
 /// Replicator, its worker, paid in Flux alone so that a lone Citadel always starts again; the Stellar collector, anywhere in
-/// a star's disk; the galactic Probe; the Exotic matter of the dead stars and of the accretion disk. Prices of the design,
-/// provisional until lot 6a sets them. Registered after every other definition, so that no older index moves.
+/// a star's disk; the galactic Probe; the Exotic matter of the dead stars and of the accretion disk. Prices of the design
+/// (section 4.1), kept as final by lot 6a. Registered after every other definition, so that no older index moves.
 /// </summary>
 public sealed partial class GameContent
 {
@@ -23,6 +23,9 @@ public sealed partial class GameContent
     public const string GalacticReturnKey = "galactic_return";
     public const string DeadStarMatterKey = GalaxyMapGenerator.DeadStarNode;
     public const string AccretionMatterKey = GalaxyMapGenerator.AccretionNode;
+
+    /// <summary>Advanced materials the Vaisseau de retour brings with its Forge (decision 85, lot 6a).</summary>
+    public const int GalacticReturnMaterials = 150;
 
     /// <summary>The Citadel's guns (design, section 2.2): stronger than the Forge's, and reaching over its star's near side.</summary>
     public const int CitadelDamage = 40, CitadelRange = 12;
@@ -53,7 +56,7 @@ public sealed partial class GameContent
         });
         c.Add(new BuildingDef
         {
-            // The only source of population of the map until the Habitat (lot 6a); 30 Flux a minute, like the Forge, so that a
+            // Population 10, the Habitat galactique 20 (lot 6a); 30 Flux a minute, like the Forge, so that a
             // lone Citadel always pays its way back (design, section 2.3). The depot of the Exotic matter.
             Key = CitadelKey, Name = "Citadelle", Theatre = GalaxyTheatre, Age = 4,
             Cost = new(0, 0, 0, Flux: 1000, ExoticMatter: 300), Hp = 7000, Size = GalaxyMapGenerator.CitadelSize, BuildTicks = Seconds(120),
@@ -88,9 +91,12 @@ public sealed partial class GameContent
         });
         c.Add(new UnitDef
         {
-            // 200 Flux: under seven minutes of a lone Citadel.
+            // 200 Flux: under seven minutes of a lone Citadel. Decision 85: it brings 150 Advanced materials, a second Essaim
+            // at once and most of a Segment, so the system starts again in a few minutes; less than its price at the one for one
+            // of the prices (lot 10 of age 3), so that losing the Forge on purpose and coming back never pays.
             Key = GalacticReturnKey, Name = "Vaisseau de retour", Theatre = GalaxyTheatre, Cost = new(0, 0, 0, Flux: 200),
             Hp = 1, Armor = ArmorClass.Civilian, Speed = Fix.Zero, Pop = 0, TrainTicks = Seconds(60), Delivers = Delivery.GalacticReturn,
+            SupplyStock = new(0, 0, 0, AdvancedMaterials: GalacticReturnMaterials),
         });
     }
 }

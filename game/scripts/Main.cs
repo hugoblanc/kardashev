@@ -19,7 +19,7 @@ public sealed partial class Main : Node
         "--level easy|normal|hard|basic  niveau de l'IA adverse (easy par défaut, comme le menu)\n" +
         "--teams 2v2|1v1v1v1|...  équipes (le joueur est le premier siège ; défaut 1v1)\n" +
         "--players N              chacun pour soi à N joueurs (2 à 8)\n" +
-        "--map continent|lakes|highlands  type de carte\n" +
+        "--map continent|lakes|highlands|desert|tundra|jungle|savanna|archipelago|pangaea  type de carte\n" +
         "--size small|medium|large|huge   taille de carte (défaut : la plus petite qui convient)\n" +
         "--menu home|setup|settings|guide|multijoueur|heberger|rejoindre|regarder  page du menu affichée au lancement (captures)\n" +
         "--teamcheck DOSSIER      partie à 4 (2 contre 2, --teams pour changer) : vérifie alliés, minicarte, HUD, fin, et capture\n" +
