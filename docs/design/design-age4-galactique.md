@@ -55,7 +55,8 @@ Le côté suit la taille de la Terre choisie au menu, avec la formule de l'orbit
 - Arrivée par trou de ver (décision 84, 11/12) : la galaxie a deux fois plus de sorties que de joueurs, six au moins (6 en duel et à trois, 8 à quatre, 16 à huit), toutes avec le même kit.
   Le trou de ver tire la sortie de chaque joueur à son arrivée, avec le générateur aléatoire de la partie : jamais à moins de 60° d'un joueur déjà sorti (de l'écart régulier entre joueurs au-delà de six), jamais à plus de 135° du plus proche.
   Il préfère une sortie où personne d'autre n'a bâti ; s'il n'en trouve aucune dans les bornes, il prend la plus éloignée du plus proche.
-  Les équipes n'y jouent aucun rôle : un trou de ver ne sait pas qui est allié, et la sortie d'un allié ne dit rien de la suivante.
+  Sortie près des alliés (Hugo, 11/12) : un joueur dont un allié est déjà sorti sort à la sortie libre la plus proche de cet allié, au plus près à la sortie voisine (45° en 2v2, 30° en 3v3, 22,5° en 4v4), dont la zone ne chevauche jamais celle de l'allié, et jamais à moins de l'angle minimal d'un ennemi.
+  Une équipe sort ainsi groupée, et deux équipes ne se mélangent pas autour du trou noir ; la règle des 60° à 135° ne vaut que pour un joueur dont aucun allié n'est encore sorti.
   Un joueur qui revient par une Graine galactique retrouve sa sortie ; les sorties que personne n'a prises sont des étoiles libres, ouvertes à tous.
 - La galaxie grandit avec ses sorties : au moins 320 cases de côté pour 6 sorties, 352 pour 8, 400 pour 10, 448 pour 12, 480 pour 14, 512 pour 16.
 - `--fairness` mesure aussi la galaxie : distance de chaque sortie au centre, à la géante bleue et à l'étoile morte les plus proches (`WormholeTests` le fait à pied pour chaque sortie).

@@ -10,8 +10,10 @@ namespace Kardashev.Sim;
 /// there, with the match's random generator. Nobody can tell from its seat where it came out, and the others only learn
 /// it by finding it under the fog. The exits are on a ring around the black hole, so a distance between two of them is
 /// an angle: never closer than <see cref="ExitMinAngle"/> to a player already out, nor farther than
-/// <see cref="ExitMaxAngle"/> from the nearest one. Teams play no part: a wormhole does not know who is allied, and an
-/// ally's exit tells nothing of the next one's. The stars of the exits nobody came out of are free to conquer; only their
+/// <see cref="ExitMaxAngle"/> from the nearest one. A player whose ally is already out comes out beside it instead
+/// (Hugo, 11/12): at the free exit nearest to an ally, the next exit at the closest (45 degrees in a 2v2, 30 in a 3v3,
+/// 22.5 in a 4v4), whose zone never overlaps the ally's, and still no closer than <see cref="ExitMinAngle"/> to an enemy,
+/// so that a team comes out grouped and two teams never mix. The stars of the exits nobody came out of are free to conquer; only their
 /// Citadel's spot stays clear (<see cref="Theatre.InOtherStartZone"/>), so that a later arrival always has room.
 /// </summary>
 public sealed partial class Simulation
@@ -42,6 +44,7 @@ public sealed partial class Simulation
     /// </summary>
     private int DrawExit(int player, Theatre theatre)
     {
+        if (BesideAlly(player, theatre) is { } beside) return beside;
         int exits = theatre.Exits.Count;
         var held = new List<int>();
         for (int e = 0; e < exits; e++)
@@ -72,6 +75,40 @@ public sealed partial class Simulation
         var pick = clean.Count > 0 ? clean : near.Count > 0 ? near : farthest;
         if (pick.Count == 0) throw new System.InvalidOperationException($"No wormhole exit has room for player {player}.");
         return pick[_rng.Next(pick.Count)];
+    }
+
+    /// <summary>
+    /// When an ally is already out: the free exit with room nearest to an ally, no closer than <see cref="ExitMinAngle"/>
+    /// to an enemy, drawn at random among the nearest; null when no ally is out or no exit fits.
+    /// </summary>
+    private int? BesideAlly(int player, Theatre theatre)
+    {
+        int exits = theatre.Exits.Count;
+        var allies = new List<int>();
+        var enemies = new List<int>();
+        for (int e = 0; e < exits; e++)
+            if (theatre.HolderOfExit(e) is var holder and >= 0) (AreEnemies(player, holder) ? enemies : allies).Add(e);
+        if (allies.Count == 0) return null;
+        var nearest = new List<int>();
+        long best = long.MaxValue;
+        for (int e = 0; e < exits; e++)
+        {
+            if (theatre.HolderOfExit(e) >= 0 || !FarFrom(e, enemies, exits)) continue;
+            var zone = theatre.Exits[e];
+            if (FindSite(player, theatre.Index, theatre.AnchorDef, zone.AnchorX, zone.AnchorY) == null) continue;
+            long angle = long.MaxValue;
+            foreach (int a in allies) angle = System.Math.Min(angle, ExitAngle(e, a, exits));
+            if (angle < best) { best = angle; nearest.Clear(); }
+            if (angle == best) nearest.Add(e);
+        }
+        return nearest.Count == 0 ? null : nearest[_rng.Next(nearest.Count)];
+    }
+
+    private bool FarFrom(int exit, List<int> others, int exits)
+    {
+        foreach (int o in others)
+            if (ExitAngle(exit, o, exits) < ExitMinAngle(_players.Count)) return false;
+        return true;
     }
 
     /// <summary>The exits after which the players still to come can each come out within the angles; all of them when none can.</summary>

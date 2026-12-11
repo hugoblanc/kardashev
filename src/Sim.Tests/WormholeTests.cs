@@ -89,9 +89,8 @@ public class WormholeTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Every player comes out within the angles of those already out, whenever a free exit allows it: at 2 and 3 players
-    /// always; past that the exits are tight enough that a last arrival may have to come out beside someone, which is
-    /// counted and stays rare.
+    /// Every player with no ally out yet comes out within the angles of those already out, at every count of players; with
+    /// teams, the first of each team (its mates come out beside it: <see cref="A_team_comes_out_grouped_and_never_mixed_with_another"/>).
     /// </summary>
     [Theory]
     [InlineData(2, 0)]
@@ -113,6 +112,7 @@ public class WormholeTests(ITestOutputHelper output)
             int m = Galaxy(sim).Exits.Count;
             for (int k = 1; k < players; k++)
             {
+                if (Enumerable.Range(0, k).Any(j => !sim.AreEnemies(j, k))) continue;
                 draws++;
                 var before = exits.Take(k).ToList();
                 bool Within(int e) => before.All(h => Simulation.ExitAngle(e, h, m) >= min) && before.Min(h => Simulation.ExitAngle(e, h, m)) <= Simulation.ExitMaxAngle;
@@ -298,5 +298,51 @@ public class WormholeTests(ITestOutputHelper output)
             sim.SpawnStartAnchor(1, t);
             Assert.Equal(clean, t.ExitOf(1));
         }
+    }
+
+    /// <summary>
+    /// Hugo, 11/12: a player whose ally is already out comes out beside it, at the nearest free exit, and two teams never
+    /// mix: around the black hole, each team's exits follow one another. In 2v2, 3v3 and 4v4, players arriving in a
+    /// different order for every seed, teams interleaved.
+    /// </summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void A_team_comes_out_grouped_and_never_mixed_with_another(int size)
+    {
+        int players = 2 * size, beside = 0, later = 0;
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            var sim = Simulation.Create(new MatchSetup
+            {
+                Seed = seed, MaxAge = 4, MapSize = MapSizes.MinFor(players),
+                Players = Enumerable.Range(0, players).Select(i => new PlayerSetup("usa", i % 2)).ToList(),
+            });
+            var t = Galaxy(sim);
+            int m = t.Exits.Count;
+            long step = SeatRotation.FullTurn / m;
+            var order = Enumerable.Range(0, players).OrderBy(i => (i * 7919 + (int)seed * 104729) % 1009).ToList();
+            var arrived = new List<int>();
+            foreach (int p in order)
+            {
+                sim.SpawnStartAnchor(p, t);
+                var allies = arrived.Where(a => !sim.AreEnemies(a, p)).ToList();
+                if (allies.Count > 0)
+                {
+                    later++;
+                    long nearest = allies.Min(a => Simulation.ExitAngle(t.ExitOf(p), t.ExitOf(a), m));
+                    Assert.True(nearest <= 2 * step, $"seed {seed}: player {p} comes out {nearest / 1000} degrees from its nearest ally");
+                    if (nearest == step) beside++;
+                    Assert.All(arrived.Where(a => sim.AreEnemies(a, p)), a =>
+                        Assert.True(Simulation.ExitAngle(t.ExitOf(p), t.ExitOf(a), m) >= Simulation.ExitMinAngle(players)));
+                }
+                arrived.Add(p);
+            }
+            var ring = Enumerable.Range(0, m).Where(e => t.HolderOfExit(e) >= 0).Select(e => sim.Players[t.HolderOfExit(e)].Team).ToList();
+            Assert.Equal(2, ring.Where((team, i) => team != ring[(i + 1) % ring.Count]).Count());
+        }
+        output.WriteLine($"{size}v{size}: {beside} of {later} later arrivals at the next exit to an ally");
+        Assert.True(beside * 10 >= later * 9, $"{beside} of {later} beside an ally");
     }
 }
