@@ -1,0 +1,61 @@
+# Nigeria (`nigeria`)
+
+Réalisée le 12/12/2026 dans le cadre de `GABARIT.md` ; contenu dans `src/Sim/Content/GameContent.Nation.Nigeria.cs`.
+Conception d'origine : `civilisations/nigeria.md` du dossier de session `_sessions/2026-12-07-rts-futuriste-mvp/` (non versionné).
+
+## Identité
+
+Le nombre et le mouvement : un démarrage rapide sur des ouvriers bon marché, et une armée légère qui frappe partout à la fois.
+Forces : des Ouvriers 15 % moins chers (42 Nourriture au lieu de 50) ; un Marché moins cher pour changer de composition en cours de partie ; le Voltigeur à moto, qui rattrape les ouvriers et l'artillerie.
+Faiblesses : des unités propres rapides mais plus fragiles, qui perdent un combat frontal contre une ligne qui tient (Blindés, Tireurs d'élite) ; aucun bonus militaire ni de recherche ; un génie qui rend la voie fossile tentante.
+Elle se joue différemment parce que son joueur se demande « que vendre au Marché » et « où frapper », pas « quoi rechercher » (États-Unis) ni « quoi bâtir » (Chine).
+
+## Bonus
+
+| Source | Effet |
+| --- | --- |
+| Nation | Ouvriers -15 % (`UnitCost`, `worker`) ; commission du Marché 24 % au lieu de 30 % (`TradeFee -6`, en points de commission). |
+| Génie (Baron du ciment) | Bâtiments -10 %, combustible des Centrales thermiques -30 %, Cohésion -4 (monopole). |
+| Accélération du génie | 3 Mines achevées (`GeniusCondition.ThreeMines`, règle générique). |
+| Signature (3 lancements) | +2 Crédits/s, Projet planétaire -10 %. |
+| Âge 3 | Forges stellaires -15 %. |
+
+`Stat.TradeFee` est branchée sur le Marché par un autre lot ; la nation la déclare seulement, en points ajoutés à `MarketRules.CommissionPercent` (30 - 6 = 24), comme le propose aussi le document de l'Arabie saoudite.
+
+## Unités propres
+
+| Âge | Bâtiment | Unité | Remplace ou ajoute | Chiffres | Contres |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Base militaire | Voltigeur à moto (`moto_rifleman`) | En plus du Fantassin | 45 Nourriture, 30 Crédits ; 60 PV ; dégâts 6, portée 3,5, 1 tir/s ; 3,4 cases/s ; +50 % contre les drones, +100 % contre les civils, +50 % contre le siège, -40 % contre les véhicules, -50 % contre les bâtiments ; 17 s | Blindé, Tireur d'élite, Fantassin à coût égal |
+| 2 | Dock orbital | Intercepteur Harmattan (`harmattan_fighter`) | Remplace le Chasseur orbital | 36 Matériaux avancés, 72 Masse orbitale ; 81 PV ; 8 dégâts toutes les 0,75 s, portée 4 ; 6,9 cases/s ; vue 12 ; +150 % contre les civils, +100 % contre les Torpilleurs ; 16 s | Frégate laser, Plateforme de défense |
+| 3 | Chantier stellaire | Nuée de microdrones (`micro_swarm`) | Remplace la Nuée de drones | 35 Matériaux avancés, 55 Flux, aucun Calcul ; 90 PV ; 10 dégâts/s, portée 3 ; 4,95 cases/s ; +150 % contre les vaisseaux, -50 % contre les chasseurs ; 18 s ; population 2 | Corvette à laser |
+| 4 | Chantier galactique | Coursière stellaire (`star_courier`) | Remplace la Sentinelle | 77 Flux, 7 Matière exotique ; 140 PV ; 10 dégâts toutes les 0,75 s, portée 4 ; 6,9 cases/s ; vue 13 ; +50 % contre les Brise-coque, +150 % contre le siège, +150 % contre les civils, -50 % contre les bâtiments ; 18 s | Vaisseau-monde, Bastion |
+
+Banc à coût égal de la Terre (`--nation-bench nigeria`, valeur adverse battue par unité de valeur) : contre le Fantassin 0,89 (famille, et le Fantassin le bat à 1,07) ; contre le drone 1,87 et l'Artillerie 1,79 (ses cibles) ; le Blindé (2,08) et le Tireur d'élite (1,58) le battent.
+
+Les vaisseaux n'ont pas de banc par nation : ils ont pris leur place dans les tests de triangle de leur carte (`OrbitFleetTests`, `SolarFleetTests`, `GalaxyFleetTests`).
+- L'Intercepteur bat le Torpilleur et perd contre la Frégate à coût égal, des deux côtés du champ.
+- La Corvette bat la Nuée de microdrones de 1,85 fois son prix (1,88 contre la Nuée commune), et la Nuée de microdrones bat la Frégate de 1,67 (1,62 pour la commune).
+- La Coursière bat le Brise-coque de 1,86 à 1,98 fois son prix (1,85 à 1,98 pour la Sentinelle) ; le Vaisseau-monde la bat de 1,50 à 1,80 (1,80 à 2,25 contre la Sentinelle).
+
+## Profil d'IA
+
+`NationAi(Rush: 100, Harass: 140, Timing: 72, Boom: 88, UniqueSharePercent: 45)` : une armée rapide et un peu fragile gagne en usant l'économie adverse, pas dans une grosse bataille à l'heure ; elle garde une part de ruée, parce que ses ouvriers bon marché libèrent tôt de la Nourriture pour l'armée.
+45 % de l'infanterie en Voltigeurs, le reste en Fantassins ; les vaisseaux remplacent ceux de la flotte commune.
+
+## Modèles et voix
+
+- Modèles : à faire (`art/models/moto_rifleman.py` en premier) ; en attendant, chaque unité est dessinée avec le modèle de sa famille, 18 % plus grande, bouton doré.
+- Voix : les voix françaises du cadre ; aucune génération ElevenLabs.
+  Le document de conception prévoit un annonceur en français au ton de communiqué officiel, et des unités en anglais par de vrais comédiens nigérians, jamais en pidgin ni avec un accent de synthèse.
+
+## Équilibre
+
+NATION-CHECK : voir le rapport de réalisation `rapport-nation-nigeria.md` du dossier de session.
+
+## Risques
+
+- Démarrage trop fort en Très facile et Facile (Ouvriers -15 % et bâtiments -10 % du génie) : garde `NationBalanceTests` ; si elle échoue, ramener les Ouvriers à -10 %.
+- Harcèlement contre les bots qui ne sonnent pas l'alerte des abris : surveiller la ligne Facile du tableau des nations.
+- Le Marché à 24 % une fois `TradeFee` branchée : surveiller les Crédits et les achats au Marché ; les parties de NATION-CHECK ont été jouées sans cet effet.
+- La Coursière demande 7 Matière exotique au lieu de 10 : elle reste battue par le Vaisseau-monde et le Bastion, mais une flotte plus nombreuse est à surveiller à `--bench-galaxy` et dans les parties de l'âge 4.
