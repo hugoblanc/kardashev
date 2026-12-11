@@ -229,7 +229,7 @@ public class GalaxyVictoryTests
         sim.SandboxSetArrival(1, galaxy, sim.Tick);
         int arrived = sim.Tick;
         Assert.Equal(sim.Content.GreatBeamGraceTicks, sim.RivalsGraceLeft(0, galaxy));
-        // The valve comes first here: 10 minutes after the threshold, 9 minutes after the arrival.
+        // The grace comes first here: 8 minutes after the arrival, 9 minutes after the threshold, before the 10 of the valve.
         sim.Run(sim.Content.GreatBeamGraceTicks - Seconds(2));
         Assert.True(sim.TypeIIIWaiting(0));
         sim.Run(Seconds(4));
@@ -255,8 +255,15 @@ public class GalaxyVictoryTests
         return sim.SpawnBuilding(Brain(sim).Index, player, x, y, complete: true, Galaxy(sim));
     }
 
+    /// <summary>The player holds its home stars and one more, out of every start zone: the star where a Cerveau may stand.</summary>
+    private static int WonderStar(Simulation sim, int player)
+    {
+        var stars = HoldStars(sim, player, 4).Select(c => StarOf(sim, c)).ToList();
+        return stars.First(i => sim.Theatres[Galaxy(sim)].Stars[i].Seat < 0);
+    }
+
     [Fact]
-    public void The_layered_brain_needs_three_stars_and_stands_only_in_a_held_disk()
+    public void The_layered_brain_needs_three_stars_and_stands_only_in_a_held_disk_out_of_the_home_stars()
     {
         var sim = GalaxyStart(0, 1);
         int galaxy = Galaxy(sim);
@@ -273,8 +280,12 @@ public class GalaxyVictoryTests
         int free = ReachableStars(sim, 0).First(i => sim.StarHolders(galaxy)[i] == Simulation.NoHolder);
         Assert.Empty(DiskSpots(sim, 0, free, GameContent.LayeredBrainKey));
         Assert.Empty(DiskSpots(sim, 1, held[0], GameContent.LayeredBrainKey));
+        // Home stars are never disputed (start zones): no Cerveau there.
+        Assert.All(held.Where(i => sim.Theatres[galaxy].Stars[i].Seat == 0), i => Assert.Empty(DiskSpots(sim, 0, i, GameContent.LayeredBrainKey)));
 
-        var (x, y) = DiskSpots(sim, 0, held[2], GameContent.LayeredBrainKey).First();
+        int wonder = StarOf(sim, HoldStars(sim, 0, 1)[0]);
+        Assert.True(sim.Theatres[galaxy].Stars[wonder].Seat < 0);
+        var (x, y) = DiskSpots(sim, 0, wonder, GameContent.LayeredBrainKey).First();
         var events = Collecting(sim, 2, Command.Build(0, builders, def.Index, x, y));
         var site = sim.FindLayeredBrain(0);
         Assert.NotNull(site);
@@ -346,8 +357,8 @@ public class GalaxyVictoryTests
     public void A_destroyed_layered_brain_loses_its_countdown()
     {
         var sim = GalaxyStart(0, 1);
-        var stars = HoldStars(sim, 0, 3).Select(c => StarOf(sim, c)).ToList();
-        var brain = RaiseBrain(sim, 0, stars[0]);
+        int star = WonderStar(sim, 0);
+        var brain = RaiseBrain(sim, 0, star);
         PastGrace(sim);
         sim.Run(Seconds(60));
         Assert.True(sim.Players[0].LayeredBrainTicksDone > 0);
@@ -359,7 +370,7 @@ public class GalaxyVictoryTests
         Assert.Null(sim.LayeredBrainBlocker(0));
 
         // Raised again: a full countdown.
-        RaiseBrain(sim, 0, stars[1]);
+        RaiseBrain(sim, 0, star);
         sim.Run(Seconds(5));
         Assert.True(sim.Players[0].LayeredBrainActive);
         Assert.True(sim.LayeredBrainTicksRemaining(0) > sim.Content.LayeredBrainCountdownTicks - Seconds(5));
@@ -374,7 +385,7 @@ public class GalaxyVictoryTests
     {
         var sim = GalaxyStart(0, 1);
         var stars = new Dictionary<int, int>();
-        foreach (int p in new[] { firstToBuild, 1 - firstToBuild }) stars[p] = StarOf(sim, HoldStars(sim, p, 3)[0]);
+        foreach (int p in new[] { firstToBuild, 1 - firstToBuild }) stars[p] = WonderStar(sim, p);
         foreach (int p in new[] { firstToBuild, 1 - firstToBuild }) RaiseBrain(sim, p, stars[p]);
         sim.Run(Seconds(2));
         Assert.Equal(sim.Players[0].LayeredBrainTicksDone, sim.Players[1].LayeredBrainTicksDone);
@@ -386,6 +397,41 @@ public class GalaxyVictoryTests
         Assert.Single(events, e => e.Type == SimEventType.LayeredBrainCompleted);
     }
 
+    /// <summary>Runs to the first tick of a second, past the grace: the next second's step is where the countdowns move.</summary>
+    private static void ToSecondStart(Simulation sim)
+    {
+        PastGrace(sim);
+        while (sim.Tick % Simulation.TicksPerSecond != 1) sim.Step([]);
+    }
+
+    [Fact]
+    public void A_type_III_and_a_layered_brain_ending_in_the_same_second_go_to_the_lowest_seat()
+    {
+        var sim = GalaxyStart(0, 1);
+        RaiseBrain(sim, 0, WonderStar(sim, 0));
+        HoldStars(sim, 1, sim.TypeIIIThreshold);
+        ToSecondStart(sim);
+        Assert.True(sim.Players[0].LayeredBrainActive && sim.Players[1].TypeIIIActive);
+        sim.Players[0].LayeredBrainTicksDone = sim.Content.LayeredBrainCountdownTicks - Simulation.TicksPerSecond;
+        sim.Players[1].TypeIIITicksDone = sim.Content.TypeIIICountdownTicks - Simulation.TicksPerSecond;
+        sim.Run(Simulation.TicksPerSecond);
+        Assert.Equal((VictoryKind.Transcendence, 0), (sim.Victory, sim.WinningTeam));
+    }
+
+    [Fact]
+    public void A_seat_whose_type_III_and_layered_brain_end_together_wins_by_the_type_III()
+    {
+        var sim = GalaxyStart(0, 1);
+        RaiseBrain(sim, 0, WonderStar(sim, 0));
+        HoldStars(sim, 0, sim.TypeIIIThreshold - sim.StarsHeld(0));
+        ToSecondStart(sim);
+        Assert.True(sim.Players[0].LayeredBrainActive && sim.Players[0].TypeIIIActive);
+        sim.Players[0].LayeredBrainTicksDone = sim.Content.LayeredBrainCountdownTicks - Simulation.TicksPerSecond;
+        sim.Players[0].TypeIIITicksDone = sim.Content.TypeIIICountdownTicks - Simulation.TicksPerSecond;
+        sim.Run(Simulation.TicksPerSecond);
+        Assert.Equal((VictoryKind.TypeIII, 0), (sim.Victory, sim.WinningTeam));
+    }
+
     [Fact]
     public void A_match_without_the_galaxy_keeps_its_victories_and_its_hash()
     {
@@ -394,5 +440,11 @@ public class GalaxyVictoryTests
         sim.Run(Seconds(5));
         Assert.All(sim.Players, p => Assert.False(p.TypeIIIActive || p.LayeredBrainActive));
         Assert.Equal("Pas de bras galactique dans cette partie", sim.LayeredBrainBlocker(0));
+        // The new state is left out of the hash of an age 3 match, which keeps the hash it had before lot 6c.
+        ulong hash = sim.ComputeHash();
+        var p0 = sim.Players[0];
+        p0.TypeIIIActive = true; p0.TypeIIITicksDone = 7; p0.TypeIIIWaitTicks = 7;
+        p0.LayeredBrainId = 7; p0.LayeredBrainTicksDone = 7; p0.LayeredBrainWaitTicks = 7;
+        Assert.Equal(hash, sim.ComputeHash());
     }
 }

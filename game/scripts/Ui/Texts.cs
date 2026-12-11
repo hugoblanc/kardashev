@@ -45,6 +45,8 @@ public static class Texts
             $"Collecteur de Dyson, dans le disque de captage : du Flux en continu, plus près du Soleil plus de Flux, et {SystemsInfo.SunPercentPerSegment} % du Soleil capté. Fragile.",
         GameContent.GreatBeamKey when content.Buildings.Contains(key) =>
             $"Merveille de l'âge 3 : un laser pousse une sonde vers une étoile. Achevé, il attend les adversaires puis gagne en {SystemsInfo.Duration(content.GreatBeamCountdownTicks)}.",
+        GameContent.LayeredBrainKey when content.Buildings.Contains(key) =>
+            $"Merveille de l'âge 4, dans le disque d'une étoile tenue hors des zones de départ. Achevé, il attend les adversaires puis gagne en {SystemsInfo.Duration(content.LayeredBrainCountdownTicks)} : la transcendance.",
         GameContent.BeamLanceKey when content.Buildings.Contains(key) =>
             $"Tourelle à très longue portée, plus que tous les vaisseaux. Chaque tir coûte {content.Buildings[key].FluxPerShot} Flux : sans Flux, elle se tait.",
         GameContent.SolarSailKey when content.Units.Contains(key) =>

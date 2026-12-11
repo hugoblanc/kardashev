@@ -279,7 +279,7 @@ Forme RTS des « couloirs rapides » du rapport d'origine, décidée par Hugo (G
 
 Des coquilles de calcul autour d'une étoile (le cerveau Matriochka de Robert Bradbury) : la civilisation se transporte dans le calcul.
 
-- **Prérequis** : tenir au moins 3 étoiles ; se pose dans le disque d'une étoile tenue, n'importe laquelle, à la place de Collecteurs.
+- **Prérequis** : tenir au moins 3 étoiles ; se pose dans le disque d'une étoile tenue, à la place de Collecteurs, mais jamais à une étoile de départ : la zone de départ y interdit tout Collecteur ennemi, et le Cerveau ne pourrait jamais être disputé (lot 6c, à confirmer par Hugo).
 - Le Cerveau compte comme un Collecteur pour tenir son étoile ; son décompte se suspend tant que son étoile est disputée (un Collecteur ennemi achevé dans son disque).
   C'est une parade dans la galaxie même, moins chère que raser la merveille, ce que le Grand Faisceau n'avait pas (décision 70 : il couronnait celui qui menait déjà).
 - **Coût selon la voie**, choisie automatiquement au lancement, comme le Projet planétaire et le Grand Faisceau :

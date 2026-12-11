@@ -47,7 +47,7 @@ public sealed partial class Hud
         }
         foreach (int key in _typeIIIBanners.Keys.Where(k => !shown.Contains(k)).ToList()) UpdateTypeIIIBanner(key, key, false);
         foreach (var p in _sim.Players)
-            UpdateBrainBanner(p.Index, p.LayeredBrainActive && !_sim.IsOver && (p.Index == _player || _sim.AreEnemies(_player, p.Index)));
+            UpdateBrainBanner(p.Index, p.LayeredBrainActive && !_sim.IsOver);
     }
 
     private void UpdateTypeIIIBanner(int key, int player, bool active)
@@ -82,8 +82,8 @@ public sealed partial class Hud
         c.Text.Text = BrainText(player, stopped, waiting);
         c.Bar.Value = _sim.LayeredBrainProgressPercent(player);
         c.Bar.Modulate = stopped || waiting ? new Color(1, 1, 1, 0.45f) : Colors.White;
-        Toggled($"brain:{player}", waiting, stopped, () => AnnounceGalaxyCountdown(player, player == _player, "Cerveau en couches"),
-            s => AnnounceGalaxyPause(player, player == _player, "Cerveau en couches", s));
+        Toggled($"brain:{player}", waiting, stopped, () => AnnounceGalaxyCountdown(player, OnMyTeam(player), "Cerveau en couches"),
+            s => AnnounceGalaxyPause(player, OnMyTeam(player), "Cerveau en couches", s));
     }
 
     /// <summary>Calls <paramref name="started"/> when a wait ends, <paramref name="paused"/> when a countdown stops or resumes.</summary>
@@ -104,7 +104,7 @@ public sealed partial class Hud
         if (waiting)
         {
             string left = SystemsInfo.Clock(_sim.TypeIIIWaitLeft(player));
-            return ours ? $"Type III atteint ({held}/{threshold} étoiles) : le décompte démarre dans {left} au plus, le temps que {Awaited(player)} s'installe."
+            return ours ? $"Type III atteint ({held}/{threshold} étoiles) : le décompte démarre dans {left} au plus, le temps que {Awaited(player)}."
                 : $"ALERTE : l'adversaire{who} tient {held} étoiles sur {_sim.GalaxyStars}, son décompte du type III démarre dans {left} au plus. Disputez ses étoiles !";
         }
         if (stopped)
@@ -117,15 +117,24 @@ public sealed partial class Hud
             : $"ALERTE : l'adversaire{who} tient {held} étoiles sur {_sim.GalaxyStars}, type III dans {remaining}. Rasez ou disputez ses étoiles !";
     }
 
+    /// <summary>An ally's Cerveau wins for us too: its banner reads as ours, with its owner's name.</summary>
     private string BrainText(int player, bool stopped, bool waiting)
     {
+        string text = OwnBrainText(player, stopped, waiting);
+        const string head = "Cerveau en couches";
+        return player != _player && OnMyTeam(player) && text.StartsWith(head)
+            ? $"{head} allié ({Texts.PlayerName(_sim, player, _player)}){text[head.Length..]}" : text;
+    }
+
+    private string OwnBrainText(int player, bool stopped, bool waiting)
+    {
         string remaining = SystemsInfo.Clock(_sim.LayeredBrainTicksRemaining(player));
-        bool mine = player == _player;
+        bool mine = OnMyTeam(player);
         string nation = Texts.PlayerName(_sim, player, _player);
         if (waiting)
         {
             string left = SystemsInfo.Clock(_sim.LayeredBrainWaitLeft(player));
-            return mine ? $"Cerveau en couches achevé : le décompte démarre dans {left} au plus, le temps que {Awaited(player)} s'installe."
+            return mine ? $"Cerveau en couches achevé : le décompte démarre dans {left} au plus, le temps que {Awaited(player)}."
                 : $"ALERTE : le décompte du Cerveau en couches adverse ({nation}) démarre dans {left} au plus. Détruisez-le avant !";
         }
         if (stopped)
@@ -143,11 +152,11 @@ public sealed partial class Hud
             : $"ALERTE : le Cerveau en couches de l'adversaire ({nation}) l'emporte dans {remaining}. Détruisez-le, ou disputez son étoile !";
     }
 
-    /// <summary>"l'adversaire" or "les adversaires": the enemies a countdown in the galaxy waits for.</summary>
+    /// <summary>"l'adversaire s'installe" or "les adversaires s'installent": the enemies a countdown in the galaxy waits for.</summary>
     private string Awaited(int player)
     {
         int galaxy = _sim.TheatreIndex(GameContent.GalaxyTheatre);
-        return _sim.AwaitedRivals(player, galaxy).Count() > 1 ? "les adversaires" : "l'adversaire";
+        return _sim.AwaitedRivals(player, galaxy).Count() > 1 ? "les adversaires s'installent" : "l'adversaire s'installe";
     }
 
     /// <summary>"Chine 2", or "Chine 2 et Inde" for a team of several living players.</summary>
@@ -196,6 +205,7 @@ public sealed partial class Hud
                 break;
             case SimEventType.LayeredBrainStarted:
                 if (ev.B == _player) ShowMessage("Chantier du Cerveau en couches ouvert : vos Réplicateurs le bâtissent", 0);
+                else if (ours) ShowMessage($"Votre allié ({nation}) bâtit un Cerveau en couches : sa transcendance est aussi la vôtre", 0, null, UiTheme.Good);
                 else if (!ours) PetalAlert(ev, $"ALERTE : l'adversaire ({nation}) bâtit un Cerveau en couches dans le bras galactique. Clic ou Origine : y aller");
                 break;
             case SimEventType.LayeredBrainCountdownStarted:
@@ -205,8 +215,9 @@ public sealed partial class Hud
                     : $"ALERTE : le Cerveau en couches de l'adversaire ({nation}) est achevé, il gagne dans {SystemsInfo.Duration(_sim.Content.LayeredBrainCountdownTicks)}. Clic ou Origine : y aller");
                 break;
             case SimEventType.LayeredBrainCancelled:
-                if (ev.B == _player || !ours)
-                    ShowMessage(ev.B == _player ? "Cerveau en couches détruit : son décompte est perdu" : $"Cerveau en couches adverse ({nation}) détruit", 0, null, ev.B == _player ? UiTheme.Warning : UiTheme.Good);
+                ShowMessage(ev.B == _player ? "Cerveau en couches détruit : son décompte est perdu"
+                    : ours ? $"Cerveau en couches allié ({nation}) détruit : son décompte est perdu" : $"Cerveau en couches adverse ({nation}) détruit",
+                    0, null, ours ? UiTheme.Warning : UiTheme.Good);
                 break;
         }
     }
@@ -220,7 +231,7 @@ public sealed partial class Hud
         string path = choir ? $"Voie du Choeur (Cohésion au moins {c.LayeredBrainChoirCohesion}, aucune ruine pillée)"
             : $"Voie de l'Avaleur : +{c.LayeredBrainSwallowerPercent - 100} % (Cohésion sous {c.LayeredBrainChoirCohesion} ou ruine pillée)";
         return $"{(held >= c.LayeredBrainStars ? "✓" : "✗")} {c.LayeredBrainStars} étoiles tenues ({held}/{c.LayeredBrainStars})\n"
-            + "Dans le disque d'une étoile que vous tenez : il la tient comme un Collecteur.\n"
+            + "Dans le disque d'une étoile que vous tenez, hors des zones de départ : il la tient comme un Collecteur.\n"
             + $"{path}.\n"
             + $"Décompte : {SystemsInfo.Duration(c.LayeredBrainCountdownTicks)}, arrêté si son étoile est disputée ou si vous perdez une carte ; détruit, tout est perdu.\n"
             + $"Il démarre {SystemsInfo.Duration(c.GreatBeamGraceTicks)} après l'arrivée du dernier adversaire dans la galaxie, au plus tard {SystemsInfo.Duration(c.GreatBeamRivalWaitTicks)} après l'achèvement.\n"

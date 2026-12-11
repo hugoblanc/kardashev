@@ -509,7 +509,7 @@ public class GalaxyPassageTests
         var (x, y) = NearestSpot(sim, galaxy, collector, home, Anchor(sim, 0, galaxy)!);
         sim.SpawnBuilding(collector.Index, 0, x, y, complete: true, galaxy);
         Assert.Equal(1, sim.StarsHeld(0));
-        Assert.Equal(Kardashev.Sim.Math.KardashevScale.IndexOfStars(1, 5), sim.KardashevIndex(0));
+        Assert.Equal(Kardashev.Sim.Math.KardashevScale.IndexOfStars(1, sim.TypeIIIThreshold), sim.KardashevIndex(0));
         Assert.Equal(0, sim.StarsHeld(1));
         Assert.Equal(0, SystemStart(3).StarsHeld(0));
     }

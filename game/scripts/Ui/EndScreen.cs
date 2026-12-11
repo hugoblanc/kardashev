@@ -202,7 +202,8 @@ public sealed partial class EndScreen : Control
     {
         bool team = _sim.Players.Count(p => p.Team == _sim.Players[_player].Team) > 1;
         bool several = _sim.Players.Count(p => p.Team != _sim.Players[_player].Team) > 1;
-        string stars = $"{_sim.TypeIIIThreshold} étoiles sur {_sim.GalaxyStars}";
+        int winner = _sim.Players.First(p => p.Team == _sim.WinningTeam).Index;
+        string stars = $"{_sim.StarsHeld(winner)} étoiles sur {_sim.GalaxyStars}";
         if (_sim.Victory == VictoryKind.TypeIII)
             return Won ? $"{(team ? "Votre équipe a tenu" : "Vous avez tenu")} {stars} du bras galactique : votre civilisation passe au type III."
                 : $"{(several ? "Un adversaire a tenu" : "L'adversaire a tenu")} {stars} du bras galactique : sa civilisation passe au type III.";

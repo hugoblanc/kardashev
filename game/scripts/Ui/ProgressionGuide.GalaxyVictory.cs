@@ -32,7 +32,7 @@ public static partial class ProgressionGuide
             string name = Texts.PlayerName(sim, starFoe.Index, player);
             string clock = SystemsInfo.Clock(sim.TypeIIIWaiting(starFoe.Index) ? sim.TypeIIIWaitLeft(starFoe.Index) : sim.TypeIIITicksRemaining(starFoe.Index));
             return step($"Brisez le type III de {name} : {clock}",
-                $"Il tient {sim.StarsHeld(starFoe.Index)} étoiles sur {sim.GalaxyStars} : un Collecteur à vous dans le disque d'une d'elles la dispute, et son décompte repart de zéro sous le seuil.",
+                $"Il tient {sim.StarsHeld(starFoe.Index)} étoiles sur {sim.GalaxyStars} : un Collecteur à vous dans le disque de l'une d'elles la dispute, et son décompte repart de zéro sous le seuil.",
                 GuideAction.ShowMap, null, galaxy);
         }
         if (me.LayeredBrainActive)

@@ -42,16 +42,20 @@ public sealed partial class SelfTest
         Check(Me.TypeIIIActive && Sim.TypeIIIWaiting(me) && banner.StartsWith("Type III atteint") && banner.Contains($"{threshold}/{threshold}"),
               $"seuil du type III tenu ({Sim.StarsHeld(me)}/{threshold}) : la bannière attend la grâce de l'adversaire ({banner})");
         Check(Hud.GuideShown is { } keep && keep.Text.StartsWith($"Gardez vos {threshold} étoiles"), $"le guide dit de garder les étoiles ({Hud.GuideShown?.Text})");
-        Check(Slot(slot)?.Blocker?.Invoke() is not "3 étoiles tenues requises (0/3)", "avec les étoiles, le Cerveau en couches n'attend plus que son prix");
+        string unblocked = Slot(slot)?.Blocker?.Invoke() ?? "";
+        Check(!unblocked.Contains("étoiles tenues requises"), $"avec les étoiles, le Cerveau en couches n'attend plus les étoiles ({unblocked})");
         LayoutCheck("bannière du type III en attente");
         Save(Shot("age4-type3-attente"));
 
         _match.Driver.Speed = 30;
         await Until(() => !Sim.TypeIIIWaiting(me), 6000, "fin de la grâce de l'adversaire");
         _match.Driver.Speed = 1;
-        // The enemy lays its Cerveau en couches in the disk of one of its stars, once our countdown runs: ours ends first.
-        var held = HoldStarsHere(galaxy, foe, Sim.Content.LayeredBrainStars);
-        var brainSpot = Spots(galaxy, foe, StarOf(galaxy, held[0]), GameContent.LayeredBrainKey).FirstOrDefault();
+        // The enemy lays its Cerveau en couches in the disk of one of its stars out of its start zone, once our countdown
+        // runs: ours ends first.
+        var held = HoldStarsHere(galaxy, foe, Sim.Content.LayeredBrainStars + 1).Select(c => StarOf(galaxy, c));
+        int wonder = held.FirstOrDefault(i => Sim.Theatres[galaxy].Stars[i].Seat < 0, -1);
+        var brainSpot = wonder < 0 ? (X: -1, Y: -1) : Spots(galaxy, foe, wonder, GameContent.LayeredBrainKey).FirstOrDefault((X: -1, Y: -1));
+        Check(brainSpot.X >= 0, $"l'adversaire a une étoile hors de sa zone de départ où bâtir le Cerveau ({wonder})");
         var brain = Sim.SandboxSpawnBuilding(GameContent.LayeredBrainKey, foe, brainSpot.X, brainSpot.Y, galaxy);
         await Until(() => Sim.Players[foe].LayeredBrainActive, 200, "Cerveau en couches adverse achevé");
         await Frames(10);
@@ -68,7 +72,7 @@ public sealed partial class SelfTest
         _match.Driver.Speed = 1;
         await Frames(10);
         var end = _match.EndScreen;
-        string text = $"Vous avez tenu {threshold} étoiles sur {Sim.GalaxyStars} du bras galactique : votre civilisation passe au type III.";
+        string text = $"Vous avez tenu {Sim.StarsHeld(me)} étoiles sur {Sim.GalaxyStars} du bras galactique : votre civilisation passe au type III.";
         Check(Sim.IsOver && Sim.Victory == Kardashev.Sim.VictoryKind.TypeIII && Sim.WinningTeam == Me.Team && end != null
               && FindControl(end, c => c is Godot.Label l && l.Text == text) != null,
               $"victoire du type III : l'écran de fin le dit ({Sim.Victory})");

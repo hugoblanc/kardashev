@@ -15,9 +15,10 @@ public enum LayeredBrainPath : byte { Choir, Swallower }
 /// <list type="bullet">
 /// <item>Type III: the team holds <see cref="TypeIIIThreshold"/> stars of the galaxy, each counted once, and keeps them for
 /// <see cref="GameContent.TypeIIICountdownTicks"/>; under the threshold the countdown goes back to zero.</item>
-/// <item>Transcendance: the Cerveau en couches, laid in the disk of a star the team holds once it holds
+/// <item>Transcendance: the Cerveau en couches, laid in the disk of a star the team holds (not a home star) once it holds
 /// <see cref="GameContent.LayeredBrainStars"/>, holds its star like a Collector and counts down once complete; it waits
-/// while its star is disputed, and destroying it cancels everything.</item>
+/// while its star is disputed, and destroying it cancels everything. The stars are a prerequisite of the site only: once
+/// laid, it counts down whatever the team holds elsewhere.</item>
 /// </list>
 /// Both follow the three rules of the Grand Faisceau (design, section 6.3): the countdown waits for the grace of the last
 /// living enemy in the galaxy or for the safety valve (<see cref="RivalsGraceLeft"/>, lot 0), it is suspended while the
@@ -160,11 +161,15 @@ public sealed partial class Simulation
 
     public bool IsLayeredBrain(Entity e) => e.Kind == EntityKind.Building && BuildingDef(e).Key == GameContent.LayeredBrainKey;
 
-    /// <summary>The Cerveau stands only in the disk of a star its owner's team holds (design, section 6.2).</summary>
+    /// <summary>
+    /// The Cerveau stands only in the disk of a star its owner's team holds (design, section 6.2), and never at a seat's home
+    /// star: the start zone reserves those to their seat for the whole match, so a Cerveau there could never be disputed,
+    /// and the parade of the design (an enemy Collector in its disk, decision 70) would not exist.
+    /// </summary>
     private bool LayeredBrainSiteAllows(int player, Theatre t, BuildingDef def, int disk)
     {
         if (def.Key != GameContent.LayeredBrainKey) return true;
-        return disk >= 0 && StarHolders(t.Index)[disk] == _players[player].Team;
+        return disk >= 0 && t.Stars[disk].Seat < 0 && StarHolders(t.Index)[disk] == _players[player].Team;
     }
 
     public int LayeredBrainTicksRemaining(int player) =>
