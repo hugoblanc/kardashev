@@ -48,7 +48,7 @@ public sealed partial class WatchConsole : PanelContainer
         _dead = Toggle(buttons, "Temps morts accélérés", "L : accélérer les temps morts (x16 puis x32), revenir à la vitesse de lecture pour l'action.\nDécoché : toute la partie à la vitesse de lecture.\n+ et - : vitesse de lecture (x0,5 à x32).", () => ToggleDeadTime?.Invoke());
         _explain = Toggle(buttons, "Explications", "E : s'arrêter sur chaque moment clé avec une carte qui l'explique.", () => ToggleExplain?.Invoke());
         _next = Plain(buttons, "Moment suivant", "N : x32 jusqu'au prochain moment clé, puis retour à la vitesse de lecture.", () => Next?.Invoke());
-        _note = Plain(buttons, "Noter (Q)", "Q ou F8 : noter ce moment pour la QA (temps, carte, caméra, capture, intentions des IA)\ndans le fichier de notes, avec le replay de la partie jusqu'ici.", () => Note?.Invoke());
+        _note = Plain(buttons, "Noter (B)", "B ou F8 : noter ce moment pour la QA (temps, carte, caméra, capture, intentions des IA)\ndans le fichier de notes, avec le replay de la partie jusqu'ici.", () => Note?.Invoke());
         _intentsButton = Toggle(buttons, "IA", "I : afficher ce que pense chaque IA.", () => _intents.Visible = !_intents.Visible);
         _intentsButton.ButtonPressed = true;
         buttons.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
@@ -156,8 +156,9 @@ public sealed partial class WatchConsole : PanelContainer
             var (dot, n, t) = _rows[i];
             dot.Color = Palette.TeamColor(it.Player);
             n.Text = name(it.Player);
+            string where = it.Stance.Length > 0 ? $"{it.ArmyMap}, {it.Stance}" : it.ArmyMap;
             t.Text = it.Out ? "éliminé"
-                : $"âge {it.Age} · armée {it.Army}{(it.Army > 0 ? $" ({it.ArmyMap}, {it.Stance})" : "")} · {it.Goal}";
+                : $"âge {it.Age} · armée {it.Army}{(it.Army > 0 ? $" ({where})" : "")} · {it.Goal}";
             t.TooltipText = t.Text;
         }
     }

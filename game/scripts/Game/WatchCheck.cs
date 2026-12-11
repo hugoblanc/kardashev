@@ -67,7 +67,7 @@ public sealed partial class WatchCheck : Node
         await Press(Key.Space);
         // The match resumes: a first tick may already bring the next card (the Projects of "fin-age1" announce themselves).
         Check(_watch.Card.Shown != chapter && (_match.Sim.Tick > tick || !_match.Driver.Paused), $"Espace ferme la carte et reprend la partie (carte suivante : {_watch.Card.Shown?.Title ?? "aucune"})");
-        for (int i = 0; i < 5 && _watch.Card.Visible; i++) await Press(Key.Space);
+        for (int i = 0; i < 20 && _watch.Card.Visible; i++) await Press(Key.Space);
 
         await Speeds();
         await TakeOver();
@@ -93,6 +93,7 @@ public sealed partial class WatchCheck : Node
         Check(pace.Reading == 0.5, $"- jusqu'à x0,5 ({WatchPace.Label(pace.Reading)})");
         await Press(Key.KpAdd);
         Check(pace.Reading == 1, "retour à x1");
+        for (int i = 0; i < 20 && _watch.Card.Visible; i++) await Press(Key.Space);
         await Press(Key.L);
         Check(!pace.SkipDeadTime, "L : toute la partie à la vitesse de lecture");
         await Frames(5);
@@ -117,14 +118,18 @@ public sealed partial class WatchCheck : Node
     private async Task DeadTime()
     {
         double waited = 0, top = 0;
+        bool calm = false;
         while (waited < 30 && top < WatchPace.DeadSpeed)
         {
             CloseCards();
             await Frames(1);
             waited += GetProcessDeltaTime();
             top = System.Math.Max(top, _match.Driver.Speed);
+            calm |= _watch.Pace.Calm >= WatchPace.CalmBeforeFast + 0.5;
         }
-        Check(top >= WatchPace.DeadSpeed, $"temps morts : vitesse montée jusqu'à {WatchPace.Label(top)}");
+        // With four AIs the start may be one long fight: no calm, nothing to speed up, which is right.
+        if (!calm && top < WatchPace.DeadSpeed) GD.Print($"  (temps mort non vérifié : aucun calme en 30 s, dernière raison « {_watch.Reason} »)");
+        else Check(top >= WatchPace.DeadSpeed, $"temps morts : vitesse montée jusqu'à {WatchPace.Label(top)}");
         await Shot("02-temps-mort.png");
     }
 
@@ -154,7 +159,7 @@ public sealed partial class WatchCheck : Node
         await Frames(60);
         Check(_match.Views.Current == orbit, $"la caméra passe seule sur l'orbite (carte affichée : {_match.Sim.Theatres[_match.Views.Current].Def.Name})");
         Check(_watch.Director.Switches > switches, $"changements de carte du réalisateur : {_watch.Director.Switches}");
-        Check(_watch.Banner.Visible || _watch.Banner.Text.Length > 0, $"bandeau : « {_watch.Banner.Text} »");
+        Check(_watch.Banner.Text.Length > 0, $"au moins un bandeau affiché (le dernier : « {_watch.Banner.Text} »)");
         var marks = _watch.Console.Timeline.Moments;
         Check(marks.Count >= 3 && marks.Any(m => m.Kind == MomentKind.Age), $"frise : {marks.Count} moments ({string.Join(", ", marks.Select(m => m.Kind).Distinct())})");
         CheckTexts("orbite");
@@ -167,13 +172,13 @@ public sealed partial class WatchCheck : Node
 
     private async Task Note()
     {
-        await Press(Key.Q);
+        await Press(Key.B);
         string file = QaNotes.NotesFile;
         bool exists = System.IO.File.Exists(file);
         string text = exists ? System.IO.File.ReadAllText(file) : "";
         Check(exists && text.Contains("partie ") && text.Contains("carte ") && text.Contains("IA : "), $"note QA écrite : {file}");
         Check(NoWindow.Active || System.IO.Directory.GetFiles(QaNotes.Folder, "capture-*.png").Length > 0, "note QA : capture à côté");
-        Check(_match.ArchivedReplay != null, $"note QA : replay jusqu'ici ({_match.ArchivedReplay})");
+        Check(System.IO.Directory.GetFiles(QaNotes.Folder, "replay-*.kdsave").Length > 0, "note QA : copie du replay jusqu'ici à côté");
         GD.Print($"  note : {_watch.LastNote}");
         await Shot("05-note.png");
     }

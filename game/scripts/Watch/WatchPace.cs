@@ -23,6 +23,11 @@ public sealed class WatchPace
     public double Reading { get; private set; }
     public bool SkipDeadTime { get; set; }
     public bool Skipping { get; private set; }
+    /// <summary>
+    /// Fastest speed of a dead time: x32, or x16 once the machine has shown it cannot draw x32 smoothly (with four AIs or
+    /// more, a tick costs too much). A skip (N) asked by the spectator keeps x32.
+    /// </summary>
+    public double DeepLimit { get; set; } = DeepDeadSpeed;
     /// <summary>Real seconds since the last thing worth seeing.</summary>
     public double Calm { get; private set; }
     /// <summary>The speed asked by the last <see cref="Update"/>.</summary>
@@ -59,7 +64,7 @@ public sealed class WatchPace
         Calm = interesting ? 0 : Calm + realDelta;
         Speed = Skipping ? Math.Max(SkipSpeed, Reading)
             : !SkipDeadTime || Calm < CalmBeforeFast ? Reading
-            : Math.Max(Reading, Calm < CalmBeforeFastest ? DeadSpeed : DeepDeadSpeed);
+            : Math.Max(Reading, Calm < CalmBeforeFastest ? DeadSpeed : Math.Min(DeepDeadSpeed, DeepLimit));
         return Speed;
     }
 

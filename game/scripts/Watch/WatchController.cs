@@ -12,13 +12,17 @@ namespace Kardashev.Client.Watch;
 /// Runs a watched match (<see cref="WatchSettings"/>): turns the simulation's events into key moments (banner, timeline,
 /// explanation card), sets the speed (<see cref="WatchPace"/>), drives the camera (<see cref="WatchDirector"/>), shows what
 /// each AI is doing and writes the QA notes. Reads the match only: what it changes is the speed, the pause and the camera.
-/// Keys: R camera, L dead times, E explanations, N next moment, I AI panel, Q or F8 note, + and - reading speed.
+/// Keys: R camera, L dead times, E explanations, N next moment, I AI panel, B or F8 note, + and - reading speed. None of them
+/// is a camera key on QWERTY or AZERTY (W A S D, Z Q S D).
 /// </summary>
 public sealed partial class WatchController : Node
 {
     public const double IntentsEvery = 0.5, RecentMoment = 5;
     /// <summary>A countdown this close to its end is worth the reading speed.</summary>
     public const int EndingSeconds = 40;
+    /// <summary>Game seconds of an attack's march watched at the reading speed; past that, only its fights are.</summary>
+    public const int MarchSeconds = 45;
+    private readonly Dictionary<int, int> _attackSince = new();
 
     private readonly MatchScene _match;
     private readonly WatchSettings _settings;
@@ -68,7 +72,7 @@ public sealed partial class WatchController : Node
         _console.Timeline.Picked += m => Read(m, true);
         _console.ToggleCamera = () => _director.Enabled = !_director.Enabled;
         _console.ToggleDeadTime = () => Pace.SkipDeadTime = !Pace.SkipDeadTime;
-        _console.ToggleExplain = () => Explain = !Explain;
+        _console.ToggleExplain = ToggleExplain;
         _console.Next = SkipToNext;
         _console.Note = () => Note();
         _console.Quit = _match.LeaveMatch;
@@ -107,7 +111,7 @@ public sealed partial class WatchController : Node
         _banner.Visible = false;
         // The clock corner shows the speed the match will resume at, not the x32 of the skip that just ended.
         _match.Driver.Speed = Pace.Reading;
-        if (!_match.Driver.Paused) { _match.Driver.Paused = true; _cardPaused = true; }
+        if (!_match.Driver.Paused && !_match.Sim.IsOver) { _match.Driver.Paused = true; _cardPaused = true; }
     }
 
     private void NextCard()
@@ -116,6 +120,14 @@ public sealed partial class WatchController : Node
         _cards.Clear();
         if (_cardPaused) _match.Driver.Paused = false;
         _cardPaused = false;
+        // What follows the moment plays at the reading speed, however long the card was read.
+        _sinceMoment = 0;
+    }
+
+    private void ToggleExplain()
+    {
+        Explain = !Explain;
+        if (!Explain && _card.Visible) { _cards.Clear(); _card.Close(); }
     }
 
     public void SkipToNext()
@@ -135,7 +147,8 @@ public sealed partial class WatchController : Node
         }
         _director.Update(delta);
         _sinceMoment += delta;
-        if (!sim.IsOver && !_card.Visible) _match.Driver.Speed = Pace.Update(Interesting(), delta);
+        // Under a card the clock shows the speed the match resumes at, which + and - may change while it is read.
+        if (!sim.IsOver) _match.Driver.Speed = _card.Visible ? Pace.Reading : Pace.Update(Interesting(), delta);
         Measure(delta);
         _flashLeft -= delta;
         _intentsLeft -= delta;
@@ -162,23 +175,46 @@ public sealed partial class WatchController : Node
                 || p.PetalActive && sim.PetalTicksRemaining(p.Index) < ending
                 || p.GreatBeamActive && sim.GreatBeamTicksRemaining(p.Index) < ending) { _reason = "fin de décompte proche"; return true; }
         }
-        if (_match.Driver.Bots.OfType<SkirmishBot>().FirstOrDefault(b => b.Phase == "Attack" && !sim.Players[b.Player].Defeated) is { } bot)
+        foreach (var bot in _match.Driver.Bots.OfType<SkirmishBot>())
         {
-            _reason = $"armée en marche : {Texts.PlayerName(sim, bot.Player, -1)}";
-            return true;
+            bool attacking = bot.Phase == "Attack" && !sim.Players[bot.Player].Defeated;
+            if (!attacking) { _attackSince.Remove(bot.Player); continue; }
+            if (!_attackSince.TryGetValue(bot.Player, out int since)) _attackSince[bot.Player] = since = sim.Tick;
+            if (sim.Tick - since < MarchSeconds * Simulation.TicksPerSecond)
+            {
+                _reason = $"armée en marche : {Texts.PlayerName(sim, bot.Player, -1)}";
+                return true;
+            }
         }
         _reason = Pace.Calm < 1 ? "" : $"rien ne se passe depuis {(int)Pace.Calm} s";
         return false;
     }
 
+    /// <summary>A dead time at x32 below this many frames per second is a stutter: dead times stop at x16.</summary>
+    public const int SmoothFps = 30;
+
     private void Measure(double delta)
     {
         _rateClock += delta;
+        _rateFrames++;
         if (_rateClock < 1) return;
         _measured = (_match.Sim.Tick - _rateTick) / (double)Simulation.TicksPerSecond / _rateClock;
+        bool deadAtTop = !Pace.Skipping && Pace.Speed >= WatchPace.DeepDeadSpeed && Pace.Reading < WatchPace.DeepDeadSpeed && !_match.Driver.Paused;
+        if (deadAtTop && _rateFrames / _rateClock < SmoothFps && Pace.DeepLimit > WatchPace.DeadSpeed)
+        {
+            Pace.DeepLimit = WatchPace.DeadSpeed;
+            Flash($"Temps morts plafonnés à x16 : à x32 l'image tombait à {_rateFrames / _rateClock:0} images par seconde");
+            GD.Print($"spectateur : temps morts plafonnés à x16 ({_rateFrames / _rateClock:0} images/s à x32, vitesse atteinte x{_measured:0.0})");
+        }
         _rateTick = _match.Sim.Tick;
         _rateClock = 0;
+        _rateFrames = 0;
     }
+
+    private int _rateFrames;
+
+    /// <summary>Why the match runs at the reading speed, or how long nothing has happened.</summary>
+    public string Reason => _reason;
 
     private string Phase()
     {
@@ -204,7 +240,7 @@ public sealed partial class WatchController : Node
         _flashLeft = 5;
     }
 
-    /// <summary>Q or F8: writes the QA note of this moment, its capture and the replay so far.</summary>
+    /// <summary>B or F8: writes the QA note of this moment, its capture and a copy of the replay so far.</summary>
     public string Note()
     {
         var sim = _match.Sim;
@@ -221,8 +257,7 @@ public sealed partial class WatchController : Node
             "IA : " + string.Join(" ; ", WatchIntents.Read(sim, _match.Driver.Bots).Select(i =>
                 $"{Texts.PlayerName(sim, i.Player, -1)} âge {i.Age}, armée {i.Army} {i.Stance}, {i.Goal}")),
         };
-        if (_match.ArchivedReplay is { } replay) facts.Add($"replay {replay}");
-        LastNote = QaNotes.Write(facts, NoWindow.Active ? null : GetViewport().GetTexture().GetImage());
+        LastNote = QaNotes.Write(facts, NoWindow.Active ? null : GetViewport().GetTexture().GetImage(), _match.ArchivedReplay);
         GD.Print($"note QA : {QaNotes.NotesFile}");
         Flash($"Note QA enregistrée à {SystemsInfo.Clock(sim.Tick)} : {QaNotes.NotesFile}");
         return LastNote;
@@ -235,13 +270,13 @@ public sealed partial class WatchController : Node
         bool handled = true;
         switch (key.Keycode)
         {
-            case Key.Space or Key.Enter or Key.KpEnter or Key.Escape when _card.Visible: _card.Close(); break;
+            case Key.Space or Key.Enter or Key.KpEnter or Key.Escape or Key.F3 when _card.Visible: _card.Close(); break;
             case Key.R: _director.Enabled = !_director.Enabled; break;
             case Key.L: Pace.SkipDeadTime = !Pace.SkipDeadTime; break;
-            case Key.E: Explain = !Explain; if (!Explain && _card.Visible) { _cards.Clear(); _card.Close(); } break;
+            case Key.E: ToggleExplain(); break;
             case Key.N: SkipToNext(); break;
             case Key.I: _console.IntentsVisible = !_console.IntentsVisible; break;
-            case Key.Q or Key.F8: Note(); break;
+            case Key.B or Key.F8: Note(); break;
             default: handled = false; break;
         }
         if (handled) GetViewport().SetInputAsHandled();

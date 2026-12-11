@@ -97,7 +97,7 @@ $GODOT --path game --galaxyshots /tmp/galaxie --players 8 --seed 1    # captures
 $GODOT --path game --teamcheck /tmp/equipes                          # partie à 4 (2v2 ; --teams 4v4, --players 4, --map lakes) : alliés, liste des joueurs, fin
 $GODOT --path game --menu setup --teams 3v3 --screenshot /tmp/m.png   # page du menu (home, setup, settings) pour une capture
 $GODOT --path game --endcheck /tmp/fin                                # joue une partie jusqu'au bout, vérifie et capture l'écran de fin
-$GODOT --path game --watch --scenario orbite --players 4              # mode spectateur (menu « Regarder une partie », Regarder.command) : IA partout, action à x1, temps morts x16-x32, cartes d'explication, frise, intentions des IA, Q note QA ; --all-reading, --no-explain, --reading-speed 2
+$GODOT --path game --watch --scenario orbite --players 4              # mode spectateur (menu « Regarder une partie », Regarder.command) : IA partout, action à x1, temps morts x16-x32, cartes d'explication, frise, intentions des IA, B note QA ; --all-reading, --no-explain, --reading-speed 2
 $GODOT --path game --watchcheck /tmp/spectateur                      # partie regardée depuis fin-age1 : touches, caméra qui passe seule sur l'orbite, frise, note QA, fluidité à x16 et x32 (lignes WATCHPERF), captures (~2 min)
 $GODOT --path game --workercheck /tmp/ouvriers                        # 5 ouvriers envoyés sur un arbre : répartition vérifiée, captures forêt et dépôt
 $GODOT --path game --theatre test --perf 25 --perf-from 2 --perf-units 500   # temps par image avec deux armées de 500 unités qui se battent sur la Terre

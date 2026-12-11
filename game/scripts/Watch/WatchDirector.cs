@@ -46,6 +46,7 @@ public sealed class WatchDirector
         {
             if (value == _enabled) return;
             _enabled = value;
+            _target = null;
             Rebase();
             _look = 0;
         }
@@ -104,6 +105,7 @@ public sealed class WatchDirector
     {
         if (theatre == _match.Views.Current) { if (at is { } p) _target = p; return true; }
         if (!_match.CanShow(theatre) || !_match.SwitchTheatre(theatre, at)) return false;
+        _target = at;
         _expected = theatre;
         _justSwitched = true;
         _sinceSwitch = 0;

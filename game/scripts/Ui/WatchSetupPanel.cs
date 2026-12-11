@@ -88,7 +88,7 @@ public sealed partial class WatchSetupPanel : PanelContainer
         col.AddChild(_deadTime);
         _explain = SettingsPanel.Toggle("S'arrêter sur les moments clés pour les expliquer", true, "Une courte carte dit ce qui vient de se passer et pourquoi ça compte ; un clic ou Espace reprend. Touche E en partie.");
         col.AddChild(_explain);
-        var keys = UiTheme.Label("En partie : R caméra auto, N moment suivant, Q noter un problème (QA), I intentions des IA, F3 pause.", 13, UiTheme.TextDim);
+        var keys = UiTheme.Label("En partie : R caméra auto, N moment suivant, B noter un problème (QA), I intentions des IA, F3 pause.", 13, UiTheme.TextDim);
         keys.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         col.AddChild(keys);
 

@@ -118,7 +118,9 @@ public sealed partial class Main : Node
 
     /// <summary>Runs launched by a script or an agent, not by a player: they stay silent and off the main screen.</summary>
     private bool IsAutomated => IsTestRun || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("autoplay")
-        || _args.ContainsKey("fight") || _args.ContainsKey("sim-seconds") || _args.ContainsKey("frames");
+        || _args.ContainsKey("fight") || _args.ContainsKey("sim-seconds") || _args.ContainsKey("frames")
+        // A watched match launched by an agent (tools/godot.sh sets this): silent, off the main screen, without the player's display settings.
+        || _args.ContainsKey("watch") && OS.GetEnvironment("KARDASHEV_NO_REPLAY") == "1";
 
     private void ParseArgs()
     {

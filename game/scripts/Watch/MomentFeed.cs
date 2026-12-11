@@ -42,7 +42,8 @@ public sealed class MomentFeed
         {
             1 => "jusqu'à l'âge 1 : le Projet planétaire gagne",
             2 => "jusqu'à l'âge 2 : le Premier Pétale gagne",
-            _ => "jusqu'à l'âge 3 : le Grand Faisceau gagne",
+            3 => "jusqu'à l'âge 3 : le Grand Faisceau gagne",
+            _ => $"jusqu'à l'âge {_sim.Setup.MaxAge}",
         };
         string who = string.Join(", ", _sim.Players.Select(p => Name(p.Index)));
         var m = new KeyMoment(_sim.Tick, MomentKind.Chapter, -1, Simulation.Ground, null,
@@ -108,10 +109,11 @@ public sealed class MomentFeed
                     + $"et deux Essaims. On y monte {rules.GreatBeamSegments} Segments d'essaim autour du Soleil, puis le Grand Faisceau.");
             case SimEventType.GreatBeamStarted:
                 return Make(ev, MomentKind.Wonder, ev.B, solar, $"{Name(ev.B)} ouvre le chantier du Grand Faisceau",
-                    $"Ses Segments d'essaim sont debout. Une fois achevé, le Grand Faisceau doit tenir {SystemsInfo.Duration(rules.GreatBeamCountdownTicks)} : c'est la victoire.", "faisceau");
+                    $"Ses Segments d'essaim sont debout. Une fois achevé, le Grand Faisceau doit tenir {SystemsInfo.Duration(rules.GreatBeamCountdownTicks)} : "
+                    + (_sim.TheatreIndex(GameContent.GalaxyTheatre) >= 0 ? "il ouvre alors la galaxie." : "c'est la victoire."), "faisceau");
             case SimEventType.GreatBeamCountdownStarted:
                 return Make(ev, MomentKind.Wonder, ev.B, solar, $"Grand Faisceau achevé : {Name(ev.B)}",
-                    "Son décompte vers la victoire commence (il attend d'abord que les adversaires soient installés dans le système). Il faut le détruire avant la fin.", "faisceau-fini");
+                    "Son décompte commence (il attend d'abord que les adversaires soient installés dans le système). Il faut le détruire avant la fin.", "faisceau-fini");
             case SimEventType.GreatBeamCancelled:
                 return Make(ev, MomentKind.Setback, ev.B, solar, $"Grand Faisceau de {Name(ev.B)} détruit",
                     "Le décompte est perdu, pas les Segments : il peut le rebâtir.", "faisceau-perdu");
