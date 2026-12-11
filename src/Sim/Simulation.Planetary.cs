@@ -13,14 +13,55 @@ namespace Kardashev.Sim;
 public sealed partial class Simulation
 {
     /// <summary>
-    /// Kardashev index of a player: from its standing Swarm segments when it has one, otherwise from its producing MW
-    /// (see <see cref="KardashevScale"/>). A single Segment outweighs every MW of the Earth and the orbit by eight
-    /// orders of magnitude, so they are left out rather than summed (plan-technique-age3.md, section 3.4).
+    /// Kardashev index of a player: from the stars of the galaxy its team holds when it holds one (lot 4 of
+    /// plan-technique-age4.md, section 3.4: 3.00 at the Type III threshold), else from its standing Swarm segments when it
+    /// has one, otherwise from its producing MW (see <see cref="KardashevScale"/>). A single star outweighs every Segment,
+    /// and a single Segment every MW of the Earth and the orbit, by orders of magnitude, so they are left out rather than
+    /// summed (plan-technique-age3.md, section 3.4).
     /// </summary>
     public Fix KardashevIndex(int player)
     {
+        int stars = StarsHeld(player);
+        if (stars > 0) return KardashevScale.IndexOfStars(stars, TypeIIIThreshold);
         int segments = CountCompleteBuildings(player, GameContent.SwarmSegmentKey);
         return segments > 0 ? KardashevScale.IndexOfSegments(segments) : KardashevScale.Index(_players[player].TotalEnergyProduced);
+    }
+
+    /// <summary>Stars of the galaxy held by the player's team (design-age4-galactique.md, section 3.4), 0 in a match without it.</summary>
+    public int StarsHeld(int player)
+    {
+        int galaxy = TheatreIndex(GameContent.GalaxyTheatre);
+        return galaxy < 0 ? 0 : StarsHeldBy(_players[player].Team, galaxy);
+    }
+
+    /// <summary>Stars of the galaxy, 0 in a match without it.</summary>
+    public int GalaxyStars => TheatreIndex(GameContent.GalaxyTheatre) is var g and >= 0 ? _theatres[g].Stars.Count : 0;
+
+    /// <summary>
+    /// Stars a team must hold for the Type III (design-age4-galactique.md, section 6.1): <c>max(40 %, 100 % / teams + 10
+    /// points)</c> of the galaxy's stars, rounded up, the teams being those of the start (a team beaten later does not move
+    /// it); 5 of 8 in a duel. Exact in integers: 100 / teams + 10 is (100 + 10 teams) / teams. The index reaches 3.00 there.
+    /// </summary>
+    public int TypeIIIThreshold
+    {
+        get
+        {
+            int total = GalaxyStars, teams = StartTeams();
+            int margin = Content.TypeIIIMarginPercent, floor = Content.TypeIIIMinPercent;
+            // Percent as a fraction num / den: whichever of the two is larger (num1 * den2 against num2 * den1).
+            long num = 100 + margin * teams, den = 100L * teams;
+            if (num * 100 < floor * den) { num = floor; den = 100; }
+            return (int)System.Math.Min(total, (total * num + den - 1) / den);
+        }
+    }
+
+    /// <summary>Teams among the players of the match; a beaten player keeps its team, so this never changes.</summary>
+    private int StartTeams()
+    {
+        var teams = new System.Collections.Generic.List<int>();
+        foreach (var p in _players)
+            if (!teams.Contains(p.Team)) teams.Add(p.Team);
+        return teams.Count;
     }
 
     private int CountCompleteBuildings(int player, string key)

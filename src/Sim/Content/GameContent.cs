@@ -147,6 +147,9 @@ public sealed partial class GameContent
         AddBridges(c);
         // Age 4 (lot 3 of plan-technique-age4.md): after everything else, so that no index of ages 1 to 3 moves.
         AddAge4Galaxy(c);
+        // Lot 4 of plan-technique-age4.md: the ways to and from the galaxy, after its first content.
+        AddAge4Returns(c);
+        AddGalacticSupply(c);
         return c;
     }
 

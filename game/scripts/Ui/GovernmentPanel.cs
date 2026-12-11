@@ -374,6 +374,11 @@ public sealed partial class GovernmentPanel : PanelContainer
         var p = sim.Players[player];
         if (sim.IsOver && sim.Victory == VictoryKind.Planetary && sim.WinningTeam == p.Team) return "Achevé : le pays est passé au type I.";
         if (sim.IsOver) return "La partie est terminée.";
+        // Age 4 (lot 4 of plan-technique-age4.md): the Grand Faisceau opens the galaxy, whose victories come with lot 6c.
+        if (p.GreatBeamDone)
+            return "Achevé : l'orbite, le système solaire et le bras galactique sont ouverts. Gagnez en éliminant chaque adversaire sur toutes ses cartes.";
+        if (p.PetalDone && sim.GreatBeamOpensGalaxy)
+            return "Achevé : l'orbite et le système solaire sont ouverts. Le Grand Faisceau ouvre ensuite le bras galactique ; gagnez en éliminant chaque adversaire sur toutes ses cartes.";
         if (p.PetalDone && SystemsInfo.HasSolarSystem(sim))
             return "Achevé : l'orbite et le système solaire sont ouverts. Gagnez par le Grand Faisceau, ou en éliminant chaque adversaire sur toutes ses cartes.";
         if (p.PlanetaryDone && SystemsInfo.HasSolarSystem(sim))

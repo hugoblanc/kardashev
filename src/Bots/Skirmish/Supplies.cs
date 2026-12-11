@@ -38,7 +38,7 @@ internal static class Supplies
         var supply = c.Sim.Content.Units[key];
         if (c.Sim.DeliveryBlocker(c.Player, supply) != null) return;
         var grid = c.Me.EconomyIn(c.Sim.TheatreIndex(target));
-        if (supply.SupplyUnit != null && grid.PopUsed + c.Sim.Content.Units[supply.SupplyUnit].Pop > grid.PopCap) return;
+        if (grid.PopUsed + c.Sim.SupplyPop(supply) > grid.PopCap) return;
         var price = c.Price(supply);
         var margin = BotContext.Sum(price, Floor);
         if (!c.Me.CanAfford(margin) || !c.CanAfford(margin)) return;
