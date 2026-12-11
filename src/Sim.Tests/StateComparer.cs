@@ -35,6 +35,7 @@ internal static class StateComparer
         ["Theatre.<Pathfinder>k__BackingField"] = "path search buffers and regions cache, derived from the grid and its version",
         ["Theatre.CellHead"] = "spatial index, rebuilt right before each use",
         ["Map.<Version>k__BackingField"] = "change counter of the grid, only compared with the pathfinder's cache key",
+        ["Entity.<HiddenFrom>k__BackingField"] = "camouflage, derived from the rest of the state, recomputed after each step and after a load",
     };
 
     public static List<string> Differences(object a, object b, int max = 20)

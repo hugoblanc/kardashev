@@ -187,25 +187,40 @@ public static class SystemsInfo
     {
         var p = sim.Players[player];
         var c = sim.Content;
-        int decrees = 0, techs = 0, genius = 0, climate = 0;
-        for (int d = 0; d < c.Decrees.Count; d++) decrees += Points(sim, c.Decrees[d].Options[p.DecreeOption(d)].Modifiers, p.DecreeChangedTick(d));
-        for (int t = 0; t < c.Techs.Count; t++) if (p.HasTech(t)) techs += Points(sim, c.Techs[t].Modifiers, p.TechResearchedTick(t));
+        int decrees = 0, techs = 0, genius = 0, climate = 0, predatory = 0;
+        int nation = p.NationIndex >= 0 ? Points(sim, c.Nations[p.NationIndex].Modifiers, 0) : 0;
+        for (int d = 0; d < c.Decrees.Count; d++)
+        {
+            var option = c.Decrees[d].Options[p.DecreeOption(d)];
+            decrees += Points(sim, option.Modifiers, p.DecreeChangedTick(d));
+            if (option.Tag == EthicsTag.Predatory) predatory += Points(sim, option.Modifiers, p.DecreeChangedTick(d), penaltiesOnly: true);
+        }
+        for (int t = 0; t < c.Techs.Count; t++)
+        {
+            if (!p.HasTech(t)) continue;
+            techs += Points(sim, c.Techs[t].Modifiers, p.TechResearchedTick(t));
+            if (c.Techs[t].Tag == EthicsTag.Predatory) predatory += Points(sim, c.Techs[t].Modifiers, p.TechResearchedTick(t), penaltiesOnly: true);
+        }
         if (sim.GeniusOf(player) is { } g && p.GeniusHosted)
         {
             genius += Points(sim, g.Modifiers, p.GeniusHostedTick);
-            if (g.SignatureInService(p.Launches, p.Age)) genius += Points(sim, g.SignatureModifiers, p.GeniusHostedTick);
+            if (g.SignatureInService(p, sim.Content)) genius += Points(sim, g.SignatureModifiers, p.GeniusHostedTick);
         }
         for (int t = 0; t < sim.ClimateTier; t++) climate += Points(sim, c.ClimateTiers[t].Modifiers, 0);
         var list = new List<(string, int)> { ("Base", c.Rules.CohesionBase) };
+        if (nation != 0) list.Add(("Nation", nation));
         if (decrees != 0) list.Add(("Décrets", decrees));
         if (techs != 0) list.Add(("Technologies", techs));
         if (genius != 0) list.Add(("Génie", genius));
         if (climate != 0) list.Add(("Climat", climate));
+        // Stat.PredatoryCohesion, the same reckoning as Simulation.AddPredatoryCohesion.
+        int extra = predatory * p.Modifier(Stat.PredatoryCohesion) / 100;
+        if (extra != 0) list.Add(("Choix prédateurs", extra));
         return list;
     }
 
     /// <summary>Cohesion target points of a set of modifiers, with their drift since <paramref name="sinceTick"/> (same rule as the simulation).</summary>
-    private static int Points(Simulation sim, Modifier[] modifiers, int sinceTick)
+    private static int Points(Simulation sim, Modifier[] modifiers, int sinceTick, bool penaltiesOnly = false)
     {
         int minutes = System.Math.Max(0, sim.Tick - sinceTick) / (60 * Simulation.TicksPerSecond);
         int sum = 0;
@@ -214,6 +229,7 @@ public static class SystemsInfo
             if (m.Stat != Stat.CohesionTarget) continue;
             int drift = m.PerMinute * minutes;
             drift = m.PerMinute < 0 ? System.Math.Max(drift, m.Cap) : System.Math.Min(drift, m.Cap);
+            if (penaltiesOnly && (m.Value + drift >= 0 || m.Building != null || m.Unit != null)) continue;
             sum += m.Value + drift;
         }
         return sum;
@@ -237,12 +253,40 @@ public static class SystemsInfo
         return value > r.CohesionBonusAbove ? UiTheme.Good : value < r.StrikesBelow ? UiTheme.Warning : value < r.CohesionMalusBelow ? new Color(1f, 0.75f, 0.4f) : UiTheme.Text;
     }
 
-    public static string GeniusCondition(GeniusCondition c) => c switch
+    public static string GeniusCondition(GameContent content, GeniusDef g) => g.Accelerator switch
     {
         Sim.Content.GeniusCondition.HasSpaceport => "avoir un Centre spatial",
         Sim.Content.GeniusCondition.ThreeRenewableParks => "avoir 3 parcs solaires",
+        Sim.Content.GeniusCondition.Workers => $"avoir {g.AcceleratorCount} ouvriers",
+        Sim.Content.GeniusCondition.Buildings => $"avoir {Buildings(content, g)} achevés",
         _ => "aucune condition",
     };
+
+    /// <summary>What <see cref="Sim.Content.GeniusCondition.Buildings"/> counts, with its number: « 2 × Complexe industriel ».</summary>
+    private static string Buildings(GameContent content, GeniusDef g)
+    {
+        string what = g.AcceleratorBuilding is { } key ? content.Buildings[key].Name : g.AcceleratorSource switch
+        {
+            EnergySource.Fossil => "centrales thermiques",
+            EnergySource.Renewable => "centrales renouvelables",
+            EnergySource.Fusion => "centrales nucléaires ou à fusion",
+            _ => "bâtiments",
+        };
+        return g.AcceleratorBuilding != null ? $"{g.AcceleratorCount} × {what}" : $"{g.AcceleratorCount} {what}";
+    }
+
+    /// <summary>Where the genius' signature stands, in a sentence, for a hosted genius (empty when it has none).</summary>
+    public static string SignatureStatus(Simulation sim, int player, GeniusDef g)
+    {
+        var p = sim.Players[player];
+        bool on = g.SignatureInService(p, sim.Content);
+        if (g.SignatureLaunches > 0)
+            return $"{RealWorldNames.ConstellationName} : {System.Math.Min(p.Launches, g.SignatureLaunches)}/{g.SignatureLaunches} lancements" + (on ? ", en service." : ".");
+        if (g.SignatureAge > 0) return "Signature : " + (on ? "en service." : $"à l'âge {g.SignatureAge}.");
+        if (g.SignatureWorkers > 0) return "Signature : " + (on ? "en service." : $"à {g.SignatureWorkers} ouvriers (record {p.PeakWorkers}).");
+        if (g.SignatureTech is { } tech) return "Signature : " + (on ? "en service." : $"une fois {sim.Content.Techs[tech].Name} recherchée.");
+        return "";
+    }
 
     /// <summary>Gauge points per 10 seconds right now (0 under brain drain).</summary>
     public static int GeniusPointsPer10s(Simulation sim, int player)

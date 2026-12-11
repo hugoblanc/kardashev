@@ -110,6 +110,7 @@ public sealed partial class Simulation
         _stormsTick = -1;
         _sheltersTick = -1;
         if (!r.AtEnd) throw StateReader.Bad("trailing bytes");
+        UpdateCamouflage();
     }
 
     /// <summary>What the snapshot must agree on with the simulation it is loaded into: players, maps and content sizes.</summary>
@@ -158,7 +159,7 @@ public sealed partial class Simulation
         w.Fix(p.Cohesion); w.Fix(p.CohesionTarget); w.Bool(p.Rioting); w.Bool(p.Defeated);
         w.Fix(p.TotalGathered); w.Int(p.UnitsLost); w.Int(p.UnitsKilled);
         w.Fix(p.GeniusGauge); w.Bool(p.GeniusHosted); w.Int(p.GeniusHostedTick); w.Bool(p.GeniusReadyAnnounced);
-        w.Int(p.Launches); w.Long(p.EmittedNanoDeg); w.OptVec(p.Home);
+        w.Int(p.Launches); w.Int(p.PeakWorkers); w.Long(p.EmittedNanoDeg); w.OptVec(p.Home);
         w.Byte((byte)p.PlanetaryPath); w.Int(p.PlanetarySpaceportId); w.Int(p.PlanetaryTicksDone); w.Bool(p.PlanetaryDone);
         w.Int(p.PetalId); w.Int(p.PetalTicksDone); w.Bool(p.PetalDone);
         w.Int(p.GreatBeamId); w.Int(p.GreatBeamTicksDone); w.Int(p.GreatBeamWaitTicks); w.Bool(p.GreatBeamDone);
@@ -182,7 +183,7 @@ public sealed partial class Simulation
         p.Cohesion = r.Fixed(); p.CohesionTarget = r.Fixed(); p.Rioting = r.Bool(); p.Defeated = r.Bool();
         p.TotalGathered = r.Fixed(); p.UnitsLost = r.Int(); p.UnitsKilled = r.Int();
         p.GeniusGauge = r.Fixed(); p.GeniusHosted = r.Bool(); p.GeniusHostedTick = r.Int(); p.GeniusReadyAnnounced = r.Bool();
-        p.Launches = r.Int(); p.EmittedNanoDeg = r.Long(); p.Home = r.OptVec();
+        p.Launches = r.Int(); p.PeakWorkers = r.Int(0, int.MaxValue); p.EmittedNanoDeg = r.Long(); p.Home = r.OptVec();
         p.PlanetaryPath = r.Enum<PlanetaryPath>(); p.PlanetarySpaceportId = r.Int(); p.PlanetaryTicksDone = r.Int(); p.PlanetaryDone = r.Bool();
         p.PetalId = r.Int(); p.PetalTicksDone = r.Int(); p.PetalDone = r.Bool();
         p.GreatBeamId = r.Int(); p.GreatBeamTicksDone = r.Int(); p.GreatBeamWaitTicks = r.Int(); p.GreatBeamDone = r.Bool();
@@ -225,7 +226,7 @@ public sealed partial class Simulation
         w.Int(e.GatherSourceDef); w.Bool(e.GatherSourceIsFarm); w.Vec(e.GatherSourcePos);
         w.Vec(e.WorkSpot); w.Vec(e.DropSpot);
         w.Int(e.AttackCooldown); w.Int(e.LastAttackTick); w.Int(e.LastAttackTargetId);
-        w.Byte((byte)e.Stance); w.Vec(e.Post); w.Bool(e.AutoEngaged); w.Fix(e.MarchSpeed);
+        w.Byte((byte)e.Stance); w.Vec(e.Post); w.Bool(e.AutoEngaged); w.Fix(e.MarchSpeed); w.Int(e.LastHurtTick);
         w.Int(e.TileX); w.Int(e.TileY); w.Bool(e.IsComplete); w.Fix(e.BuildProgress);
         w.Ints(e.ProductionItems);
         w.Int(e.ProductionPaidItems.Count);
@@ -268,7 +269,7 @@ public sealed partial class Simulation
         e.GatherSourcePos = r.Vec();
         e.WorkSpot = r.Vec(); e.DropSpot = r.Vec();
         e.AttackCooldown = r.Int(); e.LastAttackTick = r.Int(); e.LastAttackTargetId = r.Int();
-        e.Stance = r.Enum<UnitStance>(); e.Post = r.Vec(); e.AutoEngaged = r.Bool(); e.MarchSpeed = r.Fixed();
+        e.Stance = r.Enum<UnitStance>(); e.Post = r.Vec(); e.AutoEngaged = r.Bool(); e.MarchSpeed = r.Fixed(); e.LastHurtTick = r.Int();
         e.TileX = r.Int(); e.TileY = r.Int(); e.IsComplete = r.Bool(); e.BuildProgress = r.Fixed();
         int items = r.Count();
         for (int i = 0; i < items; i++) e.ProductionItems.Add(r.Index(Content.Units.Count));

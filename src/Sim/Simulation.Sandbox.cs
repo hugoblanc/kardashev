@@ -204,6 +204,14 @@ public sealed partial class Simulation
         _players[player].TechTicks[Content.Techs[key].Index] = Tick;
     }
 
+    /// <summary>Sandbox only: the unit is left with these hit points, as if hit just now (its regeneration waits, Simulation.Recovery.cs).</summary>
+    public void SandboxWound(Entity unit, int hp)
+    {
+        RequireSandbox();
+        unit.Hp = System.Math.Max(1, hp);
+        MarkHurt(unit);
+    }
+
     /// <summary>Sandbox only: the building goes on strike for that long, as a Cohesion strike would (no income, no Flux).</summary>
     public void SandboxStrike(Entity building, int ticks)
     {

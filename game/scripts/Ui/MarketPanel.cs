@@ -19,7 +19,7 @@ public sealed partial class MarketPanel : PanelContainer
     private Simulation _sim = null!;
     private PlayerInput _input = null!;
     private int _player;
-    private Label _credits = null!, _closed = null!;
+    private Label _credits = null!, _closed = null!, _rule = null!;
     private readonly List<(ResourceKind Good, Label Held, Label Price, Button Buy, Button Sell)> _rows = new();
 
     public event Action? CloseRequested;
@@ -83,10 +83,17 @@ public sealed partial class MarketPanel : PanelContainer
         col.AddChild(_credits);
         _closed = UiTheme.Label("", 14, UiTheme.Warning, true);
         col.AddChild(_closed);
-        col.AddChild(Wrapped(
-            $"Commission de {rules.CommissionPercent} % à l'achat comme à la vente : le marché dépanne, il ne remplace pas la récolte. "
+        _rule = Wrapped(RuleText(), 13, UiTheme.TextDim);
+        col.AddChild(_rule);
+    }
+
+    /// <summary>The commission is the player's own: a nation or a genius may lower it (Stat.TradeFee).</summary>
+    private string RuleText()
+    {
+        var rules = _sim.Content.Market;
+        return $"Commission de {_sim.MarketCommission(_player)} % à l'achat comme à la vente : le marché dépanne, il ne remplace pas la récolte. "
             + $"Chaque lot acheté fait monter votre cours de {rules.PriceStep}, chaque lot vendu le fait baisser ; il revient vers {rules.BasePrice} "
-            + $"d'un crédit toutes les {rules.RecoveryTicks / Simulation.TicksPerSecond} s. Vos cours ne dépendent que de vos échanges.", 13, UiTheme.TextDim));
+            + $"d'un crédit toutes les {rules.RecoveryTicks / Simulation.TicksPerSecond} s. Vos cours ne dépendent que de vos échanges.";
     }
 
     private static Label Wrapped(string text, int size, Color color)
@@ -138,6 +145,8 @@ public sealed partial class MarketPanel : PanelContainer
                 $"Céder {rules.LotSize} {StockStyle.Lower(good)} contre {_sim.MarketSellGain(_player, good)} crédits");
         }
         _credits.Text = $"Crédits : {Texts.Count(me.Credits.ToIntFloor())}";
+        string rule = RuleText();
+        if (_rule.Text != rule) _rule.Text = rule;
         var hq = _sim.MarketBuilding(_player);
         _closed.Visible = hq == null;
         _closed.Text = $"Marché fermé : il faut un {_sim.Content.Buildings[rules.BuildingKey].Name}.";

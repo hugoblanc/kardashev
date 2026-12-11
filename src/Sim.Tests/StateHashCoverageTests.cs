@@ -61,6 +61,7 @@ public class StateHashCoverageTests
     private static readonly Dictionary<string, string> NotHashedEntity = new()
     {
         ["<ShelteredIn>k__BackingField"] = "only set on a unit that went into a building this tick, removed with the dead before any hash",
+        ["<HiddenFrom>k__BackingField"] = "camouflage, derived from hashed state (positions, paths, last shots, trees) after each step",
     };
 
     [Fact]

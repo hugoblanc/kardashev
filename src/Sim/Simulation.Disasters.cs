@@ -97,7 +97,11 @@ public sealed partial class Simulation
             return;
         }
         var def = Content.Disasters[_disasterDef];
-        if (Tick == _disasterStartTick) _events.Add(new SimEvent(SimEventType.DisasterStarted, 0, def.Index, Tick, 0, Ground));
+        if (Tick == _disasterStartTick)
+        {
+            _events.Add(new SimEvent(SimEventType.DisasterStarted, 0, def.Index, Tick, 0, Ground));
+            PayDisasterIncome();
+        }
         if (Tick >= _disasterStartTick && Tick < _disasterEndTick)
         {
             int elapsed = Tick - _disasterStartTick;
@@ -275,11 +279,28 @@ public sealed partial class Simulation
         return false;
     }
 
-    /// <summary>Percent of the disaster's damage that reaches this owner: what its countermeasure technology leaves.</summary>
+    /// <summary>
+    /// Percent of the disaster's damage that reaches this owner: what its countermeasure technology leaves, times its own
+    /// resistance (<see cref="Stat.DisasterDamage"/>).
+    /// </summary>
     private int DamageShare(DisasterDef def, int owner)
     {
-        if (def.CounterTech == null || owner < 0 || !HasTech(owner, def.CounterTech)) return 100;
-        return 100 - def.CounterTechPercent;
+        if (owner < 0) return 100;
+        int share = def.CounterTech == null || !HasTech(owner, def.CounterTech) ? 100 : 100 - def.CounterTechPercent;
+        return share * OwnDisasterPercent(owner) / 100;
+    }
+
+    /// <summary>Percent of the disasters' harm this player takes by its own rules (<see cref="Stat.DisasterDamage"/>), never below zero.</summary>
+    private int OwnDisasterPercent(int owner) => System.Math.Max(0, 100 + _players[owner].Modifier(Stat.DisasterDamage));
+
+    /// <summary>A disaster strikes the Earth: the players who live off the rebuilding are paid (<see cref="Stat.DisasterIncome"/>).</summary>
+    private void PayDisasterIncome()
+    {
+        foreach (var p in _players)
+        {
+            int credits = p.Modifier(Stat.DisasterIncome);
+            if (credits > 0 && !p.Defeated) p.Credits += Fix.FromInt(credits);
+        }
     }
 
     /// <summary>The unit stands where a disaster strikes now, unsheltered: the rule behind its slowdown and its losses.</summary>
@@ -357,7 +378,8 @@ public sealed partial class Simulation
             if (!u.Alive || u.Kind != EntityKind.Unit || u.Owner < 0) continue;
             var udef = UnitDef(u);
             if (udef.Flying || udef.Armor != ArmorClass.Civilian || !Exposed(u, out _)) continue;
-            if (rng.Next(1000) >= perMille) continue;
+            // The draw comes first, for every exposed worker: a resistance changes who dies, never the draws of the others.
+            if (rng.Next(1000) >= perMille * OwnDisasterPercent(u.Owner) / 100) continue;
             u.Hp = 0;
             _players[u.Owner].UnitsLost++;
             Emit(SimEventType.DisasterKilled, u, u.Owner, (int)EntityKind.Unit);

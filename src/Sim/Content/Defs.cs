@@ -90,8 +90,8 @@ public sealed class UnitDef
     public Fix Range { get; init; } = Fix.Cents(60);
     public int AttackCooldownTicks { get; init; } = 20;
     /// <summary>
-    /// Hit points given back to a wounded soldier (Infantry armour) of its owner within <see cref="Range"/>, every
-    /// <see cref="AttackCooldownTicks"/>: the medic (Simulation.Medics.cs). Zero for every other unit.
+    /// Hit points given back to a wounded soldier (Infantry armour, or the classes of <see cref="HealArmor"/>) of its owner
+    /// within <see cref="Range"/>, every <see cref="AttackCooldownTicks"/>: the medic (Simulation.Medics.cs). Zero for every other unit.
     /// </summary>
     public int Heal { get; init; }
     public DamageBonus[] Bonuses { get; init; } = [];
@@ -159,6 +159,35 @@ public sealed class UnitDef
     [FingerprintSkipsDefault] public int Age { get; init; }
     /// <summary>Its role in a sentence, for its tooltip (the common units have theirs in the client's texts).</summary>
     public string Description { get; init; } = "";
+
+    // Generic rules the civilisations ask for (docs/design/civilisations/GABARIT.md, section 11), usable by any unit.
+
+    /// <summary>
+    /// Hit points the unit gets back each second once it has taken no damage for <see cref="RegenDelayTicks"/>, up to its
+    /// full hit points (Simulation.Recovery.cs). Zero: none.
+    /// </summary>
+    [FingerprintSkipsDefault] public int RegenPerSecond { get; init; }
+    [FingerprintSkipsDefault] public int RegenDelayTicks { get; init; }
+    /// <summary>
+    /// Hit points it gives back each second to the most wounded unit of its owner within <see cref="RepairRange"/> (edge to
+    /// edge), never itself nor a building, whatever else it does, firing included (Simulation.Recovery.cs). Zero: none.
+    /// A unit with no weapon that repairs is steered like the medic: it walks to the wounded and holds back from enemies.
+    /// </summary>
+    [FingerprintSkipsDefault] public int RepairPerSecond { get; init; }
+    [FingerprintSkipsDefault] public Fix RepairRange { get; init; }
+    /// <summary>
+    /// Armour classes the unit heals (<see cref="Heal"/>) or repairs (<see cref="RepairPerSecond"/>). Null: Infantry for a
+    /// medic, every class for a repairer.
+    /// </summary>
+    [FingerprintSkipsDefault] public ArmorClass[]? HealArmor { get; init; }
+    /// <summary>
+    /// Camouflage (Simulation.Camouflage.cs): standing still within this many tiles of a tree, without having fired for
+    /// <see cref="CamouflageRevealTicks"/>, the unit is seen by an enemy only when one of that enemy's units or buildings
+    /// is within <see cref="CamouflageSpotTiles"/> of it. Zero: none.
+    /// </summary>
+    [FingerprintSkipsDefault] public int CamouflageForestTiles { get; init; }
+    [FingerprintSkipsDefault] public int CamouflageSpotTiles { get; init; }
+    [FingerprintSkipsDefault] public int CamouflageRevealTicks { get; init; }
 
     public int Index { get; internal set; }
 }

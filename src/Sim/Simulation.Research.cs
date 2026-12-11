@@ -20,6 +20,7 @@ public sealed partial class Simulation
         if (!tech.Repeatable && (p.HasTech(tech.Index) || IsQueuedAnywhere(player, tech.Index))) return "Déjà recherchée";
         if (tech.Requires != null && !p.HasTech(Content.Techs.IndexOf(tech.Requires))) return $"Nécessite {Content.Techs[tech.Requires].Name}";
         if (tech.RequiresBuilding != null && !HasCompletedBuilding(player, tech.RequiresBuilding)) return $"Nécessite : {Content.Buildings[tech.RequiresBuilding].Name}";
+        if (ClimateTier < tech.RequiresClimateTier) return $"Nécessite un Climat au palier {Content.ClimateTiers[tech.RequiresClimateTier - 1].Name}";
         if (ExcludedBy(player, tech) is { } rival) return $"Incompatible avec {rival.Name}";
         if (building.ResearchQueue.Count >= MaxQueue) return "File pleine";
         if (!p.CanAfford(TechCost(player, tech))) return "Ressources insuffisantes";
