@@ -130,16 +130,7 @@ public sealed partial class Simulation
     public bool GreatBeamWaiting(int player) => GreatBeamWaitLeft(player) > 0;
 
     /// <summary>The enemies the player's Grand Faisceau waits for: alive, and not in the system for the whole grace yet.</summary>
-    public IEnumerable<PlayerState> GreatBeamAwaitedRivals(int player)
-    {
-        int solar = TheatreIndex(GameContent.SolarTheatre);
-        foreach (var o in _players)
-        {
-            if (o.Defeated || !AreEnemies(player, o.Index)) continue;
-            int at = o.ArrivedAt(solar);
-            if (at < 0 || at + Content.GreatBeamGraceTicks > Tick) yield return o;
-        }
-    }
+    public IEnumerable<PlayerState> GreatBeamAwaitedRivals(int player) => AwaitedRivals(player, TheatreIndex(GameContent.SolarTheatre));
 
     /// <summary>Every map whose age the player reached is held: the Earth, then the orbit at age 2, then the system at age 3.</summary>
     private bool HoldsEveryOpenedMap(PlayerState p)

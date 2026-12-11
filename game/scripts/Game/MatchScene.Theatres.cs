@@ -66,7 +66,7 @@ public sealed partial class MatchScene
         if (o.Theatre is TestTheatre or OrbitSandbox or SolarSandbox or GalaxySandbox && !realMap) return CreateTheatreSandbox(o, content);
         if (o.Theatre != null && !content.Theatres.Contains(o.Theatre))
             GD.PushWarning($"--theatre {o.Theatre} inconnu ({string.Join(", ", content.Theatres.All.Select(d => d.Key))}, {OrbitSandbox}, {TestTheatre}) : la Terre");
-        return Simulation.Create(o.ToSetup(), content);
+        return o.Bench ? Simulation.CreateBench(o.ToSetup(), content) : Simulation.Create(o.ToSetup(), content);
     }
 
     /// <summary>

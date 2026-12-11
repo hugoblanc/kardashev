@@ -57,7 +57,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
     private Control _hostSettings = null!;
     private Button _launch = null!;
     private OptionButton _mode = null!, _bots = null!, _level = null!, _nation = null!, _size = null!, _stock = null!, _age = null!, _start = null!;
-    private LineEdit _seed = null!;
+    private SeedField _seed = null!;
     private MapPicker _map = null!;
     private Control _hostMap = null!;
     private int _shownGuests = -1;
@@ -66,7 +66,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
     private JoinRunner? _joining;
     private VBoxContainer _found = null!;
     private Label _joinStatus = null!, _hostInfo = null!;
-    private string _foundKey = "";
+    private string? _foundKey;
 
     public Page Current { get; private set; } = Page.Choice;
     /// <summary>The host page's map type picker (captures, client checks).</summary>
@@ -74,11 +74,8 @@ public sealed partial class MultiplayerPanel : PanelContainer
 
     public override void _Ready()
     {
-        var box = UiTheme.Panel(12);
-        box.ContentMarginLeft = box.ContentMarginRight = 26;
-        box.ContentMarginTop = box.ContentMarginBottom = 20;
-        AddThemeStyleboxOverride("panel", box);
-        CustomMinimumSize = new Vector2(1120, 0);
+        Theme = MenuStyle.Theme;
+        CustomMinimumSize = new Vector2(1180, 0);
         var stack = new VBoxContainer();
         AddChild(stack);
         stack.AddChild(_choice = ChoicePage());
@@ -101,6 +98,9 @@ public sealed partial class MultiplayerPanel : PanelContainer
 
     public override void _ExitTree() => Close();
 
+    /// <summary>Hosting or joining a game: leaving the page would drop it.</summary>
+    public bool Busy => _hosting != null || _joining != null;
+
     public void Show(Page page)
     {
         Current = page;
@@ -111,6 +111,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         if (page == Page.Choice) RefreshSaves();
         if (page == Page.Online) OpenOnline();
         if (page == Page.Join && _browser == null) _browser = new LanBrowser();
+        if (IsInsideTree()) MenuStyle.FocusFirst(page switch { Page.Host => _host, Page.Join => _join, Page.Online => _online, _ => _choice });
     }
 
     public override void _Process(double delta)
@@ -139,40 +140,45 @@ public sealed partial class MultiplayerPanel : PanelContainer
 
     private Control ChoicePage()
     {
-        var col = new VBoxContainer();
-        col.AddThemeConstantOverride("separation", 12);
-        col.AddChild(UiTheme.Label("Multijoueur", 22, UiTheme.Text, true));
-        col.AddChild(new Update.UpdateBanner { Name = "UpdateBanner", Online = true });
-        var intro = UiTheme.Label("Réseau local : deux ordinateurs sur le même réseau (même wifi, partage de connexion d'un téléphone, ou Tailscale). " +
-            "L'un héberge, l'autre rejoint. Les deux doivent avoir exactement la même version du jeu.", 15, UiTheme.TextDim);
-        intro.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        intro.CustomMinimumSize = new Vector2(1060, 0);
-        col.AddChild(intro);
-        _name = new LineEdit { MaxLength = Kardashev.Net.Protocol.MessageLimits.MaxNameLength, PlaceholderText = "Joueur", CustomMinimumSize = new Vector2(320, 36),
+        var col = MenuStyle.Column(20);
+        var head = MenuStyle.Bar(24);
+        col.AddChild(head);
+        var title = MenuStyle.Title("Multijoueur");
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        head.AddChild(title);
+        _name = new LineEdit { MaxLength = Kardashev.Net.Protocol.MessageLimits.MaxNameLength, PlaceholderText = "Joueur", CustomMinimumSize = new Vector2(300, 44),
             TooltipText = "Le nom que verront les autres joueurs. Rien d'autre n'est envoyé sur le réseau." };
-        col.AddChild(Row("Votre nom", _name, 320));
-        var buttons = new HBoxContainer();
-        buttons.AddThemeConstantOverride("separation", 14);
-        col.AddChild(buttons);
+        var name = Row("Votre nom", _name, 300);
+        name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        head.AddChild(name);
+        col.AddChild(new Update.UpdateBanner { Name = "UpdateBanner", Online = true });
+
+        // Two ways to play together, side by side: the same two actions in each.
+        var ways = MenuStyle.Bar(20);
+        col.AddChild(ways);
+        var (lan, lanCol) = Card("Réseau local",
+            "Deux ordinateurs sur le même réseau : même wifi, partage de connexion d'un téléphone, ou Tailscale. " +
+            "L'un héberge, l'autre rejoint. Les deux doivent avoir exactement la même version du jeu.");
+        ways.AddChild(lan);
         var host = BigButton("Héberger une partie");
         host.Pressed += () => OpenHost(null, LanDiscovery.DefaultGamePort);
-        buttons.AddChild(host);
-        var join = BigButton("Rejoindre une partie");
+        var join = new Button { Text = "Rejoindre une partie", CustomMinimumSize = new Vector2(0, 52), TooltipText = "Une partie hébergée sur ce réseau, ou à une adresse donnée" };
         join.Pressed += () => { SaveConfig(); Show(Page.Join); };
-        buttons.AddChild(join);
-        col.AddChild(OnlineChoice());
-        _resumeHost = new Button { CustomMinimumSize = new Vector2(0, 40), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        lanCol.AddChild(Actions(host, join));
+        ways.AddChild(OnlineChoice());
+
+        _resumeHost = new Button { CustomMinimumSize = new Vector2(0, 44), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         _resumeHost.Pressed += ResumeHosting;
         col.AddChild(_resumeHost);
-        _rejoin = new Button { CustomMinimumSize = new Vector2(0, 40), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        _rejoin = new Button { CustomMinimumSize = new Vector2(0, 44), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         _rejoin.Pressed += RejoinSaved;
         col.AddChild(_rejoin);
-        _choiceMessage = UiTheme.Label("", 14, UiTheme.Warning);
-        _choiceMessage.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _choiceMessage = MenuStyle.Paragraph("", 15, MenuStyle.Warning);
         col.AddChild(_choiceMessage);
-        var back = new Button { Text = "Retour", CustomMinimumSize = new Vector2(160, 46), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        var back = MenuStyle.Back();
+        back.Name = "Back";
         back.Pressed += () => { SaveConfig(); Back?.Invoke(); };
-        col.AddChild(back);
+        col.AddChild(MenuStyle.Footer(back, null));
         return col;
     }
 
@@ -217,66 +223,63 @@ public sealed partial class MultiplayerPanel : PanelContainer
 
     private Control HostPage()
     {
-        var col = new VBoxContainer();
-        col.AddThemeConstantOverride("separation", 12);
-        col.AddChild(_hostTitle = UiTheme.Label("Héberger une partie", 22, UiTheme.Text, true));
-        var columns = new HBoxContainer();
-        columns.AddThemeConstantOverride("separation", 28);
+        var col = MenuStyle.Column(20);
+        col.AddChild(_hostTitle = MenuStyle.Title("Héberger une partie"));
+        var columns = MenuStyle.Bar(26);
         col.AddChild(columns);
 
-        var left = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        left.AddThemeConstantOverride("separation", 8);
+        var left = MenuStyle.Column(10, 380);
+        left.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         columns.AddChild(left);
-        left.AddChild(_hostAddressTitle = UiTheme.Label("Adresse à donner à votre ami", 15, UiTheme.TextDim, true));
-        _hostAddress = UiTheme.Label("", 30, UiTheme.Accent, true);
+        left.AddChild(_hostAddressTitle = MenuStyle.Text("Adresse à donner à votre ami", 15, MenuStyle.Soft, MenuStyle.StrongFont));
+        _hostAddress = MenuStyle.Text("", 40, MenuStyle.Cyan, MenuStyle.HeadingFont);
         left.AddChild(_hostAddress);
-        _hostOther = UiTheme.Label("", 14, UiTheme.TextDim);
-        _hostOther.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _hostOther = MenuStyle.Paragraph("", 15, MenuStyle.Soft, 380);
         left.AddChild(_hostOther);
-        left.AddChild(new Control { CustomMinimumSize = new Vector2(0, 6) });
-        left.AddChild(UiTheme.Label("Joueurs connectés", 15, UiTheme.TextDim, true));
-        _hostPlayers = new VBoxContainer();
-        _hostPlayers.AddThemeConstantOverride("separation", 4);
+        left.AddChild(new Control { CustomMinimumSize = new Vector2(0, 10) });
+        left.AddChild(MenuStyle.Heading("Joueurs connectés"));
+        _hostPlayers = MenuStyle.Column(6);
         left.AddChild(_hostPlayers);
-        // The map type at the bottom of this column, which has room for its picture; hidden with the other settings.
-        _hostMap = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill, Alignment = BoxContainer.AlignmentMode.End };
-        _hostMap.AddThemeConstantOverride("separation", 8);
-        _hostMap.AddChild(new Control { CustomMinimumSize = new Vector2(0, 10) });
-        _hostMap.AddChild(UiTheme.Label("Type de carte", 15, UiTheme.TextDim, true));
+
+        // The map type in a column of its own, hidden with the other settings when resuming a saved match.
+        _hostMap = MenuStyle.Column(12, MapPicker.PictureSize.X + 20);
+        _hostMap.AddChild(MenuStyle.Heading("Carte"));
         _hostMap.AddChild(_map = new MapPicker());
-        left.AddChild(_hostMap);
+        columns.AddChild(new VSeparator());
+        columns.AddChild(_hostMap);
 
         columns.AddChild(new VSeparator());
         _hostSettings = HostSettingsColumn();
         columns.AddChild(_hostSettings);
 
-        _hostProblem = UiTheme.Label("", 14, UiTheme.Warning);
-        _hostProblem.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        col.AddChild(_hostProblem);
-        var buttons = new HBoxContainer();
-        buttons.AddThemeConstantOverride("separation", 12);
-        col.AddChild(buttons);
-        var back = new Button { Text = "Retour", CustomMinimumSize = new Vector2(160, 46) };
+        var footer = MenuStyle.Bar(24);
+        col.AddChild(footer);
+        var back = MenuStyle.Back();
+        back.Name = "Back";
         back.Pressed += () => { Close(); Show(Page.Choice); };
-        buttons.AddChild(back);
-        buttons.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        footer.AddChild(back);
+        _hostProblem = MenuStyle.Text("", 15, MenuStyle.Warning, MenuStyle.StrongFont);
+        _hostProblem.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _hostProblem.HorizontalAlignment = HorizontalAlignment.Right;
+        _hostProblem.VerticalAlignment = VerticalAlignment.Center;
+        _hostProblem.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        footer.AddChild(_hostProblem);
         _launch = BigButton("Lancer la partie");
-        _launch.CustomMinimumSize = new Vector2(280, 46);
+        _launch.CustomMinimumSize = new Vector2(300, 56);
         _launch.Pressed += () =>
         {
-            // As in the solo menu: "Aléatoire" with a fresh seed, else the same seed would always give the same type.
-            if (_map.Choice == null) _seed.Text = MatchSetupPanel.NewSeed();
+            // As in the solo menu: each match its own map, unless the host typed a seed.
+            _seed.Redraw();
             Launch();
         };
-        buttons.AddChild(_launch);
+        footer.AddChild(_launch);
         return col;
     }
 
     private Control HostSettingsColumn()
     {
-        var col = new VBoxContainer { CustomMinimumSize = new Vector2(420, 0) };
-        col.AddThemeConstantOverride("separation", 8);
-        col.AddChild(UiTheme.Label("Réglages de la partie", 15, UiTheme.TextDim, true));
+        var col = MenuStyle.Column(10, 400);
+        col.AddChild(MenuStyle.Heading("Réglages de la partie"));
         _mode = Choice(["Chacun pour soi", "Ensemble contre l'IA"], 0);
         _mode.TooltipText = "Chacun pour soi : chaque joueur et chaque IA joue seul. Ensemble : les joueurs humains forment une équipe contre les IA.";
         col.AddChild(Row("Mode", _mode));
@@ -289,13 +292,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         col.AddChild(Row("Votre pays", _nation));
         _size = Choice(Sizes.Select(s => $"{s.Name} ({s.Size} x {s.Size})"), 0);
         col.AddChild(Row("Taille", _size));
-        _seed = new LineEdit { Text = "1", CustomMinimumSize = new Vector2(0, 34), MaxLength = 18 };
-        _seed.TextChanged += t =>
-        {
-            var digits = new string(t.Where(char.IsAsciiDigit).ToArray());
-            if (digits != t) { _seed.Text = digits; _seed.CaretColumn = digits.Length; }
-        };
-        col.AddChild(Row("Graine", _seed));
+        col.AddChild(Row("Graine", _seed = new SeedField()));
         _stock = Choice(Stocks.Select(s => s.Name), 1);
         col.AddChild(Row("Ressources", _stock));
         _age = Choice(MatchSetupPanel.Ages.Take(MatchSetupPanel.ClientMaxAge), 0);
@@ -323,7 +320,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         Bots = _bots.Selected,
         BotLevel = Levels[_level.Selected].Level,
         HostNation = Nations[_nation.Selected].Key,
-        Seed = ulong.TryParse(_seed.Text, out var s) ? s : 1,
+        Seed = _seed.Value,
         MapSize = Sizes[_size.Selected].Size,
         MapType = _map.Choice ?? MapType.Continent,
         RandomMap = _map.Choice == null,
@@ -376,7 +373,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         string? problem = hosting.Problem(settings);
         _hostProblem.Text = problem ?? (hosting.LastRejection is { } r ? $"Dernier refus : {r}" : "");
         // Waiting for the friend is the normal state, not an error.
-        _hostProblem.AddThemeColorOverride("font_color", hosting.Guests.Count == 0 && problem != null ? UiTheme.TextDim : UiTheme.Warning);
+        _hostProblem.AddThemeColorOverride("font_color", hosting.Guests.Count == 0 && problem != null ? MenuStyle.Soft : MenuStyle.Warning);
         _launch.Disabled = problem != null;
         if (problem == null && AutoHost is { } auto && hosting.Guests.Count >= auto.Guests) Launch();
     }
@@ -385,10 +382,10 @@ public sealed partial class MultiplayerPanel : PanelContainer
     {
         _shownGuests = hosting.Guests.Count;
         foreach (var c in _hostPlayers.GetChildren()) { _hostPlayers.RemoveChild(c); c.QueueFree(); }
-        _hostPlayers.AddChild(UiTheme.Label($"Vous ({hosting.HostName}) - hôte", 16, UiTheme.Accent, true));
-        if (hosting.Server != null) _hostPlayers.AddChild(UiTheme.Label($"{hosting.Guests.Count + 1} joueur(s) sur {(hosting.RequiredGuests ?? NetHostSettings.MaxGuests) + 1} au plus", 14, UiTheme.TextDim));
-        foreach (var g in hosting.Guests) _hostPlayers.AddChild(UiTheme.Label($"{g.Name} - connecté", 16, UiTheme.Good));
-        if (hosting.Guests.Count == 0) _hostPlayers.AddChild(UiTheme.Label("En attente d'un joueur…", 15, UiTheme.TextDim));
+        _hostPlayers.AddChild(MenuStyle.Text($"Vous ({hosting.HostName}) - hôte", 17, MenuStyle.Cyan, MenuStyle.HeadingFont));
+        if (hosting.Server != null) _hostPlayers.AddChild(MenuStyle.Text($"{hosting.Guests.Count + 1} joueur(s) sur {(hosting.RequiredGuests ?? NetHostSettings.MaxGuests) + 1} au plus", 15, MenuStyle.Soft));
+        foreach (var g in hosting.Guests) _hostPlayers.AddChild(MenuStyle.Text($"{g.Name} - connecté", 17, MenuStyle.Good, MenuStyle.StrongFont));
+        if (hosting.Guests.Count == 0) _hostPlayers.AddChild(MenuStyle.Text("En attente d'un joueur…", 16, MenuStyle.Soft));
     }
 
     private void Launch()
@@ -407,44 +404,38 @@ public sealed partial class MultiplayerPanel : PanelContainer
 
     private Control JoinPage()
     {
-        var col = new VBoxContainer();
-        col.AddThemeConstantOverride("separation", 12);
-        col.AddChild(UiTheme.Label("Rejoindre une partie", 22, UiTheme.Text, true));
-        var columns = new HBoxContainer();
-        columns.AddThemeConstantOverride("separation", 28);
+        var col = MenuStyle.Column(20);
+        col.AddChild(MenuStyle.Title("Rejoindre une partie"));
+        var columns = MenuStyle.Bar(26);
         col.AddChild(columns);
 
-        var left = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        left.AddThemeConstantOverride("separation", 8);
+        var left = MenuStyle.Column(10);
+        left.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         columns.AddChild(left);
-        left.AddChild(UiTheme.Label("Parties trouvées sur ce réseau", 15, UiTheme.TextDim, true));
-        _found = new VBoxContainer();
-        _found.AddThemeConstantOverride("separation", 6);
+        left.AddChild(MenuStyle.Heading("Parties trouvées sur ce réseau"));
+        _found = MenuStyle.Column(8);
         left.AddChild(_found);
 
         columns.AddChild(new VSeparator());
-        var right = new VBoxContainer { CustomMinimumSize = new Vector2(420, 0) };
-        right.AddThemeConstantOverride("separation", 8);
+        var right = MenuStyle.Column(12, 420);
         columns.AddChild(right);
-        right.AddChild(UiTheme.Label("Ou saisir l'adresse de l'hôte", 15, UiTheme.TextDim, true));
-        _address = new LineEdit { PlaceholderText = "192.168.1.23:47800", CustomMinimumSize = new Vector2(0, 36), MaxLength = 255 };
+        right.AddChild(MenuStyle.Heading("Ou saisir l'adresse de l'hôte"));
+        _address = new LineEdit { PlaceholderText = "192.168.1.23:47800", CustomMinimumSize = new Vector2(0, 44), MaxLength = 255 };
         _address.TextSubmitted += t => Connect(t, null, null);
         right.AddChild(_address);
-        var connect = new Button { Text = "Se connecter", CustomMinimumSize = new Vector2(0, 40) };
+        var connect = BigButton("Se connecter");
+        connect.CustomMinimumSize = new Vector2(0, 52);
         connect.Pressed += () => Connect(_address.Text, null, null);
         right.AddChild(connect);
-        _joinStatus = UiTheme.Label("", 15, UiTheme.Text);
-        _joinStatus.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _joinStatus.CustomMinimumSize = new Vector2(400, 0);
+        _joinStatus = MenuStyle.Paragraph("", 16, MenuStyle.Chalk, 420);
         right.AddChild(_joinStatus);
-        _hostInfo = UiTheme.Label("", 14, UiTheme.TextDim);
-        _hostInfo.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _hostInfo.CustomMinimumSize = new Vector2(400, 0);
+        _hostInfo = MenuStyle.Paragraph("", 15, MenuStyle.Soft, 420);
         right.AddChild(_hostInfo);
 
-        var back = new Button { Text = "Retour", CustomMinimumSize = new Vector2(160, 46), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        var back = MenuStyle.Back();
+        back.Name = "Back";
         back.Pressed += () => { Close(); _joinStatus.Text = ""; _hostInfo.Text = ""; Show(Page.Choice); };
-        col.AddChild(back);
+        col.AddChild(MenuStyle.Footer(back, null));
         return col;
     }
 
@@ -473,7 +464,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         if (_joining == null) return;
         _joining.Poll();
         _joinStatus.Text = _joining.Status;
-        _joinStatus.AddThemeColorOverride("font_color", _joining.Error != null ? UiTheme.Warning : UiTheme.Text);
+        _joinStatus.AddThemeColorOverride("font_color", _joining.Error != null ? MenuStyle.Warning : MenuStyle.Chalk);
         _hostInfo.Text = _joining.HostInfo ?? "";
         if (_joining.Launch is { } launch)
         {
@@ -493,14 +484,14 @@ public sealed partial class MultiplayerPanel : PanelContainer
         if (key == _foundKey) return;
         _foundKey = key;
         foreach (var c in _found.GetChildren()) { _found.RemoveChild(c); c.QueueFree(); }
-        if (_browser?.Error is { } error) _found.AddChild(Wrapped(error, UiTheme.Warning));
+        if (_browser?.Error is { } error) _found.AddChild(Wrapped(error, MenuStyle.Warning));
         foreach (var g in games)
         {
             bool compatible = g.Info.ProtocolVersion == Kardashev.Net.Protocol.MessageCodec.ProtocolVersion && g.Info.SimBuild == SimBuild.Current;
             var b = new Button
             {
                 Text = $"{g.Info.Name} - {g.Endpoint} - {g.Info.Players} joueur(s)" + (compatible ? "" : " - version différente"),
-                CustomMinimumSize = new Vector2(0, 42), Alignment = HorizontalAlignment.Left, Disabled = !compatible || g.Info.Started,
+                CustomMinimumSize = new Vector2(0, 48), Alignment = HorizontalAlignment.Left, Disabled = !compatible || g.Info.Started,
                 TooltipText = compatible ? "Rejoindre cette partie" : "Cet hôte n'a pas la même version du jeu : la partie se désynchroniserait.",
             };
             var game = g;
@@ -509,47 +500,52 @@ public sealed partial class MultiplayerPanel : PanelContainer
         }
         if (games.Count == 0)
             _found.AddChild(Wrapped("Aucune partie trouvée pour l'instant. L'hôte doit avoir ouvert « Héberger une partie ». " +
-                "Si rien n'apparaît, le wifi isole peut-être les appareils : saisissez l'adresse affichée chez l'hôte.", UiTheme.TextDim));
+                "Si rien n'apparaît, le wifi isole peut-être les appareils : saisissez l'adresse affichée chez l'hôte.", MenuStyle.Soft));
     }
 
     // Helpers -------------------------------------------------------------------------------------
 
     private static Label Wrapped(string text, Color color)
     {
-        var l = UiTheme.Label(text, 14, color);
-        l.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        l.CustomMinimumSize = new Vector2(560, 0);
-        return l;
+        return MenuStyle.Paragraph(text, 15, color, 560);
     }
 
     private static Button BigButton(string text)
     {
-        var b = new Button { Text = text, CustomMinimumSize = new Vector2(300, 54) };
-        b.AddThemeFontSizeOverride("font_size", 19);
-        b.AddThemeFontOverride("font", UiTheme.Bold);
-        b.AddThemeStyleboxOverride("normal", UiTheme.ButtonBox(new Color(0.07f, 0.36f, 0.5f), UiTheme.Accent));
-        b.AddThemeStyleboxOverride("hover", UiTheme.ButtonBox(new Color(0.1f, 0.45f, 0.62f), Colors.White));
-        return b;
+        return MenuStyle.Primary(new Button { Text = text, CustomMinimumSize = new Vector2(0, 52) }, 19);
     }
 
     private static Control Row(string label, Control field, int fieldWidth = 0)
     {
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 10);
-        var l = UiTheme.Label(label, 14, UiTheme.Text);
-        l.CustomMinimumSize = new Vector2(130, 0);
-        row.AddChild(l);
-        if (fieldWidth == 0) field.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        row.AddChild(field);
+        var row = MenuStyle.Row(label, field, fieldWidth == 0 ? 130 : 100);
+        if (fieldWidth > 0) field.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         return row;
     }
 
-    private static OptionButton Choice(IEnumerable<string> items, int selected)
+    private static OptionButton Choice(IEnumerable<string> items, int selected) => MenuStyle.Choice(items, selected);
+
+    /// <summary>A group of the choice page: a heading, a few lines, then its actions (added by the caller).</summary>
+    private static (Control Card, VBoxContainer Column) Card(string title, string text)
     {
-        var o = new OptionButton { CustomMinimumSize = new Vector2(0, 34) };
-        foreach (var item in items) o.AddItem(item);
-        o.Selected = selected;
-        return o;
+        var card = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        card.AddThemeStyleboxOverride("panel", MenuStyle.Card());
+        var col = MenuStyle.Column(14);
+        card.AddChild(col);
+        col.AddChild(MenuStyle.Heading(title, 26));
+        var intro = MenuStyle.Paragraph(text, 16, MenuStyle.Soft, 480);
+        intro.SizeFlagsVertical = SizeFlags.ExpandFill;
+        col.AddChild(intro);
+        return (card, col);
+    }
+
+    /// <summary>The two actions of a card, sharing its width.</summary>
+    private static Control Actions(Button first, Button second)
+    {
+        var row = MenuStyle.Bar(12);
+        first.SizeFlagsHorizontal = second.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        row.AddChild(first);
+        row.AddChild(second);
+        return row;
     }
 
     private static string Clock(int tick)

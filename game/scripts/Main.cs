@@ -46,10 +46,11 @@ public sealed partial class Main : Node
         "                         onglets ou F6 pour changer de carte\n" +
         "--load FICHIER|rapide    reprend une partie sauvegardée (rapide = la sauvegarde F5)\n" +
         "--rich                   les deux joueurs démarrent avec 20 000 de chaque ressource (tests ; implicite avec --selftest, qui retire aussi l'IA adverse)\n" +
-        "--gallery CLÉ|all|lineup planche de modèles 3D (avec --screenshot : horloge fixe, image reproductible)\n" +
+        "--gallery CLÉ|all|lineup planche de modèles 3D (avec --screenshot : horloge fixe, image reproductible) ; personnages : closeup:CLÉ, nations[:rôle], reel[:rôle]\n" +
         "--anim                   ... chaque pose du modèle à quatre instants de son cycle\n" +
         "--perf S [--perf-from T] mesure le temps par image pendant S secondes, à partir de T secondes de jeu (30)\n" +
         "  --perf-units N          avec --theatre test : deux armées de N unités se battent sur la Terre pendant la mesure\n" +
+        "  --perf-mix RÔLE         avec --perf-units : des armées d'un seul rôle (infantry, worker) ; --perf-models old : la figurine ; --perf-lod off : tout animé\n" +
         "  --perf-select [alt]     avec --perf-units : la première armée est sélectionnée (alt : toutes ses portées affichées)\n" +
         "--workercheck DOSSIER    cinq ouvriers envoyés sur un arbre : captures de la forêt et du dépôt\n" +
         "--combatcheck DOSSIER    combat (bac à sable) : postures, obus et zone d'impact dans un vrai combat, captures et contrôles\n" +

@@ -208,8 +208,19 @@ public sealed partial class Simulation
         _players[player].PlanetaryDone = true;
     }
 
-    /// <summary>True only for <see cref="CreateSandbox"/>: the Sandbox* helpers refuse to touch a real match.</summary>
-    public bool IsSandbox { get; private init; }
+    /// <summary>True only for <see cref="CreateSandbox"/> and <see cref="CreateBench"/>: the Sandbox* helpers refuse to touch a real match.</summary>
+    public bool IsSandbox { get; private set; }
+
+    /// <summary>
+    /// The real start of <paramref name="setup"/> (its scenario, its maps), with the Sandbox* helpers allowed: for the
+    /// client's self-tests that stage a late situation on a real map (lot 6c, the galaxy's victories). Never a played match.
+    /// </summary>
+    public static Simulation CreateBench(MatchSetup setup, GameContent? content = null)
+    {
+        var sim = Create(setup, content);
+        sim.IsSandbox = true;
+        return sim;
+    }
 
     private void RequireSandbox()
     {

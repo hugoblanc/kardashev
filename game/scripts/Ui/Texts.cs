@@ -45,6 +45,8 @@ public static class Texts
             $"Collecteur de Dyson, dans le disque de captage : du Flux en continu, plus près du Soleil plus de Flux, et {SystemsInfo.SunPercentPerSegment} % du Soleil capté. Fragile.",
         GameContent.GreatBeamKey when content.Buildings.Contains(key) =>
             $"Merveille de l'âge 3 : un laser pousse une sonde vers une étoile. Achevé, il attend les adversaires puis gagne en {SystemsInfo.Duration(content.GreatBeamCountdownTicks)}.",
+        GameContent.LayeredBrainKey when content.Buildings.Contains(key) =>
+            $"Merveille de l'âge 4, dans le disque d'une étoile tenue hors des zones de départ. Achevé, il attend les adversaires puis gagne en {SystemsInfo.Duration(content.LayeredBrainCountdownTicks)} : la transcendance.",
         GameContent.BeamLanceKey when content.Buildings.Contains(key) =>
             $"Tourelle à très longue portée, plus que tous les vaisseaux. Chaque tir coûte {content.Buildings[key].FluxPerShot} Flux : sans Flux, elle se tait.",
         GameContent.SolarSailKey when content.Units.Contains(key) =>
@@ -120,6 +122,13 @@ public static class Texts
         ["exotic_refinery"] = "Dépôt de la Matière exotique : posez-la près d'une étoile morte ou du disque d'accrétion, vos Réplicateurs y déposent sans aller jusqu'à la Citadelle.",
         ["condenser"] = "Change le Flux en trop en Matière exotique, dix pour un : moins bien qu'un gisement, mais jamais à sec. Deux au plus.",
         ["galactic_habitat"] = "Loge 20 de population dans la galaxie, deux fois une Citadelle.",
+        // Age 4: the war in the galaxy (lot 6b).
+        ["galactic_yard"] = "Forme les vaisseaux de guerre de la galaxie : Sentinelles, Brise-coques, Vaisseaux-mondes et Lanceurs.",
+        ["bastion"] = "Tourelle de la galaxie : tire plus loin que tous les vaisseaux, sauf le Lanceur relativiste.",
+        ["sentinel"] = "Légère et rapide : chasse les Brise-coques, les Lanceurs et les Réplicateurs, mais fond sous les canons d'un Vaisseau-monde.",
+        ["hull_breaker"] = "Torpilles à singularité : brise les Vaisseaux-mondes, mais trop lent pour viser une Sentinelle.",
+        ["world_ship"] = "Ligne de bataille : lent, encaisse et brûle les Sentinelles, mais cède aux torpilles des Brise-coques.",
+        ["relativistic_launcher"] = "Tire de plus loin que le Bastion et la Citadelle : c'est lui qui abat une base. Sans défense contre les Sentinelles.",
     };
 
     /// <summary>A map's name where room is short (end screen columns): "Orbite" for "Orbite terrestre".</summary>

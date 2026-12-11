@@ -428,6 +428,6 @@ public sealed partial class Simulation
             && t.Map.CanPlace(tileX, tileY, def.Size)
             && !t.InOtherStartZone(player, tileX, tileY, def.Size)
             && SiteAllows(player, t, def, tileX, tileY)
-            && CaptureAllows(t, def, tileX, tileY);
+            && CaptureAllows(player, t, def, tileX, tileY);
     }
 }

@@ -145,6 +145,22 @@ public sealed class MatchStats
             case SimEventType.GreatBeamCancelled:
                 _moments.Add(new(s, MomentKind.Planetary, ev.B, $"Grand Faisceau détruit : {Nation(ev.B)}"));
                 break;
+            // The victories of the galaxy (lot 6c of plan-technique-age4.md).
+            case SimEventType.TypeIIIStarted:
+                _moments.Add(new(s, MomentKind.Planetary, ev.B, $"Seuil du type III atteint : {Nation(ev.B)}"));
+                break;
+            case SimEventType.TypeIIICancelled:
+                _moments.Add(new(s, MomentKind.Planetary, ev.B, $"Type III brisé, sous le seuil : {Nation(ev.B)}"));
+                break;
+            case SimEventType.LayeredBrainStarted:
+                _moments.Add(new(s, MomentKind.Planetary, ev.B, $"{Nation(ev.B)} ouvre le chantier du Cerveau en couches"));
+                break;
+            case SimEventType.LayeredBrainCountdownStarted:
+                _moments.Add(new(s, MomentKind.Planetary, ev.B, $"Cerveau en couches achevé : {Nation(ev.B)}"));
+                break;
+            case SimEventType.LayeredBrainCancelled:
+                _moments.Add(new(s, MomentKind.Planetary, ev.B, $"Cerveau en couches détruit : {Nation(ev.B)}"));
+                break;
             case SimEventType.RiotsStarted:
                 _moments.Add(new(s, MomentKind.Riots, ev.B, $"Émeutes : {Nation(ev.B)}"));
                 break;

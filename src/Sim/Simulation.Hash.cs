@@ -35,7 +35,13 @@ public sealed partial class Simulation
                 foreach (int tick in p.ArrivalTicks) h.Add(tick);
             }
             if (age3) { h.Add(p.PetalDone); h.Add(p.Flux); h.Add(p.GreatBeamId); h.Add(p.GreatBeamTicksDone); h.Add(p.GreatBeamWaitTicks); }
-            if (age4) { h.Add(p.GreatBeamDone); h.Add(p.ExoticMatter); }
+            if (age4)
+            {
+                h.Add(p.GreatBeamDone); h.Add(p.ExoticMatter);
+                // Lot 6c of plan-technique-age4.md: the countdowns of the galaxy's victories.
+                h.Add(p.TypeIIIActive); h.Add(p.TypeIIITicksDone); h.Add(p.TypeIIIWaitTicks);
+                h.Add(p.LayeredBrainId); h.Add(p.LayeredBrainTicksDone); h.Add(p.LayeredBrainWaitTicks);
+            }
             if (age4) HashWormholeExits(ref h, p.Index);
         }
         h.Add(_entities.Count);

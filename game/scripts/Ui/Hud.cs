@@ -302,6 +302,7 @@ public sealed partial class Hud : Control
         if (_tooltipTimer <= 0)
         {
             _tooltipTimer = 0.5;
+            AlertResearchDeficit();
             // The hovered box keeps its text: Godot closes a tooltip whose text changes under the mouse.
             var hovered = GetViewport().GuiGetHoveredControl();
             var tips = new ResourceTips(_sim, _player, _rates);
@@ -309,7 +310,7 @@ public sealed partial class Hud : Control
             SetTip(_materialsBox, hovered, () => ShortageTip(ResourceKind.Materials, tips.Materials()));
             SetTip(_creditsBox, hovered, () => ShortageTip(ResourceKind.Credits, tips.Credits()));
             SetTip(_popBox, hovered, MapTip(tips.Population, false));
-            SetTip(_energyBox, hovered, MapTip(tips.Energy, true));
+            SetTip(_energyBox, hovered, () => EnergyDeficitTip() + MapTip(tips.Energy, true)());
             SetTip(_cohesionBox, hovered, CohesionTip);
             SetTip(_kardashevBox, hovered, KardashevTip);
             if (_starsBox.Visible) SetTip(_starsBox, hovered, StarsTooltip);
@@ -335,6 +336,7 @@ public sealed partial class Hud : Control
         var grid = EnergyShown;
         _energy.Text = $"{grid.EnergyProduced} / {grid.EnergyConsumed} MW";
         _energy.AddThemeColorOverride("font_color", grid.EnergyConsumed > grid.EnergyProduced ? UiTheme.Warning : UiTheme.Text);
+        ShowEnergyDeficit();
         int secs = _sim.Tick / Simulation.TicksPerSecond;
         _clock.Text = $"{secs / 60:00}:{secs % 60:00}";
         _speed.Text = System.Math.Abs(_driver.Speed - 1) > 0.01 ? "x" + _driver.Speed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') : "";
@@ -446,11 +448,11 @@ public sealed partial class Hud : Control
                 int id = e.Id;
                 queues.Add(AddQueue(row2, items, i => _input.CancelTrainAt(id, i), !both, cur =>
                 {
-                    if (cur.ProductionQueue.Count == 0) return (false, 0f, "");
+                    if (cur.ProductionQueue.Count == 0) return (false, 0f, "", null);
                     var unit = _sim.Content.Units[cur.ProductionQueue[0]];
                     float frac = Mathf.Clamp(SimBridge.ToFloat(cur.ProductionProgress) / unit.TrainTicks, 0f, 1f);
-                    int left = (int)Mathf.Ceil((1 - frac) * unit.TrainTicks / Simulation.TicksPerSecond);
-                    return (cur.ProductionQueue.Count > 0, frac, $"{unit.Name} : {left} s   ({cur.ProductionQueue.Count}/{Simulation.MaxQueue})");
+                    var pace = QueuePace.Production(_sim, cur);
+                    return (cur.ProductionQueue.Count > 0, frac, $"{unit.Name} : {pace.LeftText}   ({cur.ProductionQueue.Count}/{Simulation.MaxQueue})", pace);
                 }));
             }
             if (both) row2.AddChild(new ColorRect { Color = new Color(1, 1, 1, 0.12f), CustomMinimumSize = new Vector2(1, 40), SizeFlagsVertical = SizeFlags.ShrinkCenter });
@@ -460,11 +462,11 @@ public sealed partial class Hud : Control
                 int id = e.Id;
                 queues.Add(AddQueue(row2, items, i => _input.CancelResearchAt(id, i), !both, cur =>
                 {
-                    if (cur.ResearchQueue.Count == 0) return (false, 0f, "");
+                    if (cur.ResearchQueue.Count == 0) return (false, 0f, "", null);
                     var tech = _sim.Content.Techs[cur.ResearchQueue[0]];
                     float frac = Mathf.Clamp(SimBridge.ToFloat(cur.ResearchProgress) / tech.ResearchTicks, 0f, 1f);
-                    int left = (int)Mathf.Ceil((1 - frac) * tech.ResearchTicks / Simulation.TicksPerSecond);
-                    return (true, frac, $"{tech.Name} : {left} s");
+                    var pace = QueuePace.Research(_sim, cur);
+                    return (true, frac, $"{tech.Name} : {pace.LeftText}", pace);
                 }));
             }
         }
@@ -501,9 +503,10 @@ public sealed partial class Hud : Control
     /// for the current entity, whether the queue still runs, the progress of its first item and the label.
     /// </summary>
     private QueueView AddQueue(HBoxContainer into, List<(Texture2D? Icon, Control? Art, string Tooltip)> items, Action<int> cancelAt, bool withBar,
-                               Func<Entity, (bool Running, float Progress, string Label)> progress)
+                               Func<Entity, (bool Running, float Progress, string Label, QueuePace? Pace)> progress)
     {
         ColorRect? firstFill = null;
+        Button? firstSlot = null;
         for (int i = 0; i < items.Count; i++)
         {
             var (icon, art, tooltip) = items[i];
@@ -516,6 +519,7 @@ public sealed partial class Hud : Control
                 fill.OffsetLeft = 3; fill.OffsetRight = -3; fill.OffsetBottom = -3; fill.OffsetTop = -3;
                 slot.AddChild(fill);
                 firstFill = fill;
+                firstSlot = slot;
             }
             Control content = art ?? new TextureRect { Texture = icon, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered };
             content.MouseFilter = MouseFilterEnum.Ignore;
@@ -538,11 +542,12 @@ public sealed partial class Hud : Control
         into.AddChild(label);
         return new QueueView(cur =>
         {
-            var (running, frac, text) = progress(cur);
+            var (running, frac, text, pace) = progress(cur);
             if (!running) return;
             if (bar != null) bar.Value = 100.0 * frac;
             if (firstFill != null) firstFill.OffsetTop = -3 - 40 * frac;
             label.Text = text;
+            if (pace is { } p) ShowPace(p, bar, label, firstSlot, firstFill);
         });
     }
 
@@ -577,6 +582,7 @@ public sealed partial class Hud : Control
                 if (e.Owner == _player && e.IsComplete && b.DrawsLargestStock) lines.Add(DrawingNow(b));
                 else if (e.Owner == _player && e.IsComplete && b.ConsumesPerMinute.Flux > 0 && !_sim.ConverterFed(_player, b)) lines.Add("À l'arrêt : plus de Flux");
                 if (e.Owner == _player && e.IsComplete && Age3BuildingLine(b) is { } age3) lines.Add(age3);
+                if (e.Owner == _player && e.IsComplete && BuildingPaceLine(e, b) is { } pace) lines.Add(pace);
                 if (e.Owner == _player && e.IsComplete && Game.PlayerInput.Rallies(_sim, b))
                     lines.Add($"Clic droit : point de ralliement (sur une ressource, les {Gatherers(e.Theatre)} iront la récolter)");
                 break;
@@ -687,6 +693,7 @@ public sealed partial class Hud : Control
                     _ => { if (petal) _input.BuildPetal(d.Index); else if (beam) _input.BuildGreatBeam(d.Index); else _input.StartBuild(d.Index); })
                 {
                     Blocker = () => petal && _sim.PetalBlocker(_player) is { } why ? why : beam && _sim.GreatBeamBlocker(_player) is { } notYet ? notYet
+                        : d.Key == GameContent.LayeredBrainKey && _sim.LayeredBrainBlocker(_player) is { } brain ? brain
                         : !_sim.MeetsRequirements(_player, d) ? MissingRequirement(d) : _sim.BuildLimitBlocker(_player, d) is { } limit ? limit
                         : SystemsInfo.Unaffordable(me, _sim.BuildingCost(_player, d)),
                     Price = () => _sim.BuildingCost(_player, d), Payer = me,
@@ -774,6 +781,7 @@ public sealed partial class Hud : Control
         if (d.CreditsPerSecond > 0) sb.Append($"Crédits : +{d.CreditsPerSecond}/s\n");
         if (d.FluxPerMinute > 0) sb.Append($"Flux : +{d.FluxPerMinute}/min\n");
         if (d.Key == GameContent.GreatBeamKey) sb.Append(GreatBeamRules()).Append('\n');
+        if (d.Key == GameContent.LayeredBrainKey) sb.Append(LayeredBrainRules()).Append('\n');
         if (d.DropOff.Length > 0 && d.Theatre is GameContent.SolarTheatre or GameContent.GalaxyTheatre) sb.Append($"Dépôt : {string.Join(" et ", d.DropOff.Select(StockStyle.Lower))}\n");
         if (d.FuelCentiPerSecond > 0) sb.Append($"Combustible : -{Texts.Number(d.FuelCentiPerSecond / 100.0)} Crédit/s\n");
         if (d.PopProvided > 0) sb.Append($"Population : +{d.PopProvided}\n");

@@ -200,6 +200,8 @@ public static partial class ProgressionGuide
         if (galaxy >= 0 && !inGalaxy && p.ArrivedAt(galaxy) >= 0) return GalacticSeedStep(sim, player, solar, Step);
         if (RunningPetal(sim, player, orbit, Step) is { } running) return running;
         if (solar >= 0 && RunningGreatBeam(sim, player, solar, orbit, Step) is { } beam) return beam;
+        // A countdown of the galaxy, an enemy's or ours (lot 6c of plan-technique-age4.md), on every map.
+        if (galaxy >= 0 && RunningGalaxyVictory(sim, player, Step) is { } victory) return victory;
         if (inGalaxy) return InGalaxy(sim, player, galaxy, shown, Step);
         if (system) return InSystem(sim, player, solar, shown, Step);
         return sim.Theatres[shown].Def.Key switch

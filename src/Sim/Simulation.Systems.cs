@@ -7,9 +7,9 @@ namespace Kardashev.Sim;
 
 /// <summary>
 /// Petal: the First Petal of age 2 completed its countdown (Simulation.Petal.cs); GreatBeam: the Grand Faisceau of age 3
-/// did (Simulation.GreatBeam.cs).
+/// did (Simulation.GreatBeam.cs); TypeIII and Transcendence: the victories of the galaxy (Simulation.GalaxyVictory.cs).
 /// </summary>
-public enum VictoryKind : byte { None, Conquest, Planetary, Petal, GreatBeam }
+public enum VictoryKind : byte { None, Conquest, Planetary, Petal, GreatBeam, TypeIII, Transcendence }
 
 /// <summary>Entry points of the age 1 systems: commands, per-tick update and setup.</summary>
 public sealed partial class Simulation
@@ -36,6 +36,7 @@ public sealed partial class Simulation
         UpdatePlanetary();
         UpdatePetals();
         UpdateGreatBeams();
+        UpdateGalaxyVictories();
     }
 
     private void InitPlayerSystems(PlayerState p)

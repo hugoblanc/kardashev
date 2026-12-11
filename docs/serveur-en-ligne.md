@@ -83,7 +83,7 @@ Si `RelayProtocol.Version` change, le jeu et le serveur doivent être mis à jou
 
 - `https://kardashev.neverblunder.com/health` répond `ok` (les nombres de parties et de connexions sont dans les journaux, pas sur cette page publique).
 - `https://kardashev.neverblunder.com/v1/rooms` répond `[]`, ou la liste des parties ouvertes.
-- Dans le jeu : Multijoueur, le champ « Serveur » contient déjà `https://kardashev.neverblunder.com` ; « En ligne : créer une partie » sur une machine, « En ligne : rejoindre une partie » sur une autre.
+- Dans le jeu : Multijoueur, le champ « Serveur » contient déjà `https://kardashev.neverblunder.com` ; dans la carte « En ligne », « Créer une partie » sur une machine, dans la carte « En ligne », « Rejoindre une partie » sur une autre.
   Pour un autre serveur : le taper dans ce champ (il est retenu), ou lancer le jeu avec `--server URL`.
 
 ### Lire les journaux

@@ -151,6 +151,7 @@ public sealed partial class Simulation
     {
         if (def.Age > _players[player].Age) return false;
         if (def.Key == GameContent.GreatBeamKey && GreatBeamRequirement(player) != null) return false;
+        if (def.Key == GameContent.LayeredBrainKey && LayeredBrainRequirement(player) != null) return false;
         foreach (var req in def.RequiresBuildings)
             if (!HasCompletedBuilding(player, req)) return false;
         return def.RequiresTech == null || HasTech(player, def.RequiresTech);
@@ -474,6 +475,20 @@ public enum SimEventType : byte
     SeasonChanged,
     /// <summary>B = ticks left before the thaw: get off the ice. Shared by every player.</summary>
     ThawComing,
+    /// <summary>B = the lowest living seat of the team, C = stars held (lot 6c of plan-technique-age4.md): the team holds the Type III threshold, its countdown starts or first waits for the enemies.</summary>
+    TypeIIIStarted,
+    /// <summary>B = the lowest living seat of the team, C = stars held: the team fell under the threshold, its Type III countdown is back to zero.</summary>
+    TypeIIICancelled,
+    /// <summary>B = player: its team's Type III wins the match (MatchOver follows).</summary>
+    TypeIIICompleted,
+    /// <summary>A = the Cerveau en couches site in a star's disk, B = player. Every player is told.</summary>
+    LayeredBrainStarted,
+    /// <summary>A = the complete Cerveau en couches, B = player. Its countdown starts, or first waits for the enemies.</summary>
+    LayeredBrainCountdownStarted,
+    /// <summary>A = the destroyed Cerveau en couches, B = player. The countdown is lost.</summary>
+    LayeredBrainCancelled,
+    /// <summary>A = the Cerveau en couches, B = player. Wins the match (MatchOver follows).</summary>
+    LayeredBrainCompleted,
 }
 
 /// <summary>

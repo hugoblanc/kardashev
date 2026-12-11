@@ -24,8 +24,8 @@ public sealed partial class MapPicker : PanelContainer
     /// <summary>The grid of the ten choices while it is open (client checks).</summary>
     public MapGrid? Grid { get; private set; }
 
-    /// <summary>Size of the picture on the card, in virtual pixels of the 1600 x 900 canvas: the captures' 16:9.</summary>
-    public static readonly Vector2 PictureSize = new(256, 144);
+    /// <summary>Size of the picture on the card, in virtual pixels of the 1600 x 900 canvas: the captures' 16:9, the width of a menu column.</summary>
+    public static readonly Vector2 PictureSize = new(304, 171);
 
     private Control _frame = null!;
     private Label _name = null!, _line = null!;
@@ -42,24 +42,25 @@ public sealed partial class MapPicker : PanelContainer
         MouseExited += () => AddThemeStyleboxOverride("panel", _normal);
         FocusEntered += () => AddThemeStyleboxOverride("panel", _hover);
         FocusExited += () => AddThemeStyleboxOverride("panel", _normal);
-        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        row.AddThemeConstantOverride("separation", 14);
-        AddChild(row);
+        // The picture over the text: the card is as wide as a column of the page, and the picture is what one chooses by.
+        var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        col.AddThemeConstantOverride("separation", 6);
+        AddChild(col);
         _frame = new Control { CustomMinimumSize = PictureSize, ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
-        row.AddChild(_frame);
-        var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
-        text.AddThemeConstantOverride("separation", 6);
-        row.AddChild(text);
-        _name = UiTheme.Label("", 19, UiTheme.Text, true);
-        _line = UiTheme.Label("", 15, UiTheme.TextDim);
-        _line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _line.SizeFlagsVertical = SizeFlags.ExpandFill;
-        var change = UiTheme.Label("Changer de carte", 14, UiTheme.Accent, true);
-        foreach (var c in new Control[] { _name, _line, change })
-        {
-            c.MouseFilter = MouseFilterEnum.Ignore;
-            text.AddChild(c);
-        }
+        col.AddChild(_frame);
+        col.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4), MouseFilter = MouseFilterEnum.Ignore });
+        var head = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        col.AddChild(head);
+        _name = MenuStyle.Text("", 22, MenuStyle.Chalk, MenuStyle.HeadingFont);
+        _name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var change = MenuStyle.Text("Changer de carte", 15, MenuStyle.Cyan, MenuStyle.StrongFont);
+        change.VerticalAlignment = VerticalAlignment.Center;
+        _line = MenuStyle.Paragraph("", 15, MenuStyle.Soft, PictureSize.X);
+        _line.CustomMinimumSize = new Vector2(PictureSize.X, 40);
+        head.AddChild(_name);
+        head.AddChild(change);
+        col.AddChild(_line);
+        foreach (var c in new Control[] { _name, _line, change }) c.MouseFilter = MouseFilterEnum.Ignore;
         ShowChoice(Choice);
         // The grid is a layer of its own: it would stay on screen over the next page of the menu.
         VisibilityChanged += () => { if (!IsVisibleInTree()) Close(); };
@@ -118,12 +119,12 @@ public sealed partial class MapPicker : PanelContainer
 
     internal static StyleBoxFlat CardBox(bool selected, bool hover)
     {
-        var s = UiTheme.ButtonBox(
-            selected ? new Color(0.07f, 0.24f, 0.33f, 0.98f) : hover ? new Color(0.12f, 0.19f, 0.25f, 0.98f) : new Color(0.08f, 0.12f, 0.16f, 0.95f),
-            selected ? UiTheme.Accent : hover ? new Color(0.31f, 0.82f, 1f, 0.75f) : new Color(0.31f, 0.82f, 1f, 0.25f));
-        s.SetBorderWidthAll(selected ? 3 : 1);
-        s.SetCornerRadiusAll(8);
-        s.ContentMarginLeft = s.ContentMarginRight = s.ContentMarginTop = s.ContentMarginBottom = selected ? 8 : 10;
+        var s = MenuStyle.Box(
+            selected ? new Color(MenuStyle.Blue.Darkened(0.45f), 0.9f) : hover ? new Color(MenuStyle.Plate.Lightened(0.1f), 0.8f) : new Color(MenuStyle.Plate, 0.42f),
+            selected || hover ? MenuStyle.Cyan : MenuStyle.Line, 14);
+        s.SetBorderWidthAll(selected || hover ? 2 : 1);
+        // Equal margins whatever the border: the card does not move under the pointer.
+        s.ContentMarginLeft = s.ContentMarginRight = s.ContentMarginTop = s.ContentMarginBottom = 10;
         return s;
     }
 
@@ -187,14 +188,14 @@ public sealed partial class MapPicker : PanelContainer
             cell.SizeFlagsHorizontal = cell.SizeFlagsVertical = SizeFlags.ExpandFill;
             mosaic.AddChild(cell);
         }
-        var veil = new ColorRect { Color = new Color(0.02f, 0.04f, 0.07f, 0.58f), MouseFilter = MouseFilterEnum.Ignore };
+        var veil = new ColorRect { Color = new Color(MenuStyle.Void, 0.58f), MouseFilter = MouseFilterEnum.Ignore };
         veil.SetAnchorsPreset(LayoutPreset.FullRect);
         box.AddChild(veil);
-        var mark = UiTheme.Label("?", Mathf.RoundToInt(height * 0.62f), UiTheme.Accent, true);
+        var mark = MenuStyle.Text("?", Mathf.RoundToInt(height * 0.62f), MenuStyle.Cyan, MenuStyle.DisplayFont);
         mark.HorizontalAlignment = HorizontalAlignment.Center;
         mark.VerticalAlignment = VerticalAlignment.Center;
         mark.AddThemeConstantOverride("outline_size", Mathf.RoundToInt(height * 0.05f));
-        mark.AddThemeColorOverride("font_outline_color", new Color(0.02f, 0.04f, 0.07f));
+        mark.AddThemeColorOverride("font_outline_color", MenuStyle.Void);
         mark.SetAnchorsPreset(LayoutPreset.FullRect);
         mark.MouseFilter = MouseFilterEnum.Ignore;
         box.AddChild(mark);
@@ -246,10 +247,10 @@ public sealed partial class MapGrid : CanvasLayer
     public override void _Ready()
     {
         // A layer does not inherit the menu's theme: its root carries it, for the fonts and the buttons.
-        var root = new Control { Theme = UiTheme.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
+        var root = new Control { Theme = MenuStyle.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
-        var dim = new ColorRect { Color = new Color(0, 0, 0, 0.62f), MouseFilter = Control.MouseFilterEnum.Stop };
+        var dim = new ColorRect { Color = new Color(MenuStyle.Void, 0.72f), MouseFilter = Control.MouseFilterEnum.Stop };
         dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         dim.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right }) _close(); };
         root.AddChild(dim);
@@ -258,28 +259,28 @@ public sealed partial class MapGrid : CanvasLayer
         root.AddChild(center);
 
         var panel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Stop };
-        var box = UiTheme.Panel(12);
-        box.BgColor = new Color(0.045f, 0.065f, 0.09f, 0.98f);
-        box.ContentMarginLeft = box.ContentMarginRight = 24;
-        box.ContentMarginTop = box.ContentMarginBottom = 18;
+        var box = MenuStyle.Sheet();
+        box.BgColor = new Color(MenuStyle.Night, 0.97f);
+        box.ContentMarginTop = box.ContentMarginBottom = 26;
         panel.AddThemeStyleboxOverride("panel", box);
         center.AddChild(panel);
         Box = panel;
         var col = new VBoxContainer();
-        col.AddThemeConstantOverride("separation", 14);
+        col.AddThemeConstantOverride("separation", 20);
         panel.AddChild(col);
         var head = new HBoxContainer();
         col.AddChild(head);
-        var title = UiTheme.Label("Type de carte", 22, UiTheme.Text, true);
+        var title = MenuStyle.Title("Type de carte", 46);
         title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         head.AddChild(title);
-        var close = new Button { Text = "Fermer (Échap)", CustomMinimumSize = new Vector2(150, 36) };
+        var close = MenuStyle.Back("Fermer (Échap)");
+        close.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         close.Pressed += _close;
         head.AddChild(close);
 
         var grid = new GridContainer { Columns = Columns };
-        grid.AddThemeConstantOverride("h_separation", 14);
-        grid.AddThemeConstantOverride("v_separation", 14);
+        grid.AddThemeConstantOverride("h_separation", 16);
+        grid.AddThemeConstantOverride("v_separation", 16);
         col.AddChild(grid);
         foreach (var choice in MapPicker.Choices)
         {
@@ -324,19 +325,19 @@ public sealed partial class MapGrid : CanvasLayer
         frame.AddChild(MapPicker.Thumbnail(choice, PictureSize.Y));
         if (selected)
         {
-            var badge = UiTheme.Label(" Choisie ", 13, new Color(0.02f, 0.06f, 0.09f), true);
-            var bg = new StyleBoxFlat { BgColor = UiTheme.Accent };
-            bg.SetCornerRadiusAll(4);
+            var badge = MenuStyle.Text("Choisie", 14, MenuStyle.Void, MenuStyle.HeadingFont);
+            var bg = new StyleBoxFlat { BgColor = MenuStyle.Cyan, ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 1, ContentMarginBottom = 2 };
+            bg.SetCornerRadiusAll(6);
             badge.AddThemeStyleboxOverride("normal", bg);
-            badge.Position = new Vector2(6, 6);
+            badge.Position = new Vector2(8, 8);
             badge.MouseFilter = Control.MouseFilterEnum.Ignore;
             frame.AddChild(badge);
         }
         col.AddChild(frame);
-        var name = UiTheme.Label(MapPicker.NameOf(choice), 16, selected ? UiTheme.Accent : UiTheme.Text, true);
+        var name = MenuStyle.Text(MapPicker.NameOf(choice), 19, selected ? MenuStyle.Cyan : MenuStyle.Chalk, MenuStyle.HeadingFont);
         name.MouseFilter = Control.MouseFilterEnum.Ignore;
         col.AddChild(name);
-        var line = UiTheme.Label(MapPicker.LineOf(choice), 13, UiTheme.TextDim);
+        var line = MenuStyle.Text(MapPicker.LineOf(choice), 14, MenuStyle.Soft);
         line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         line.CustomMinimumSize = new Vector2(PictureSize.X, 52);
         line.MouseFilter = Control.MouseFilterEnum.Ignore;

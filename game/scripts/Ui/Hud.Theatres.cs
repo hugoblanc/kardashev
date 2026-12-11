@@ -85,7 +85,7 @@ public sealed partial class Hud
     private void BuildingDone(Entity b)
     {
         // A wonder's countdown banner says it is complete, with what to do next: a toast would only repeat it.
-        if (_sim.BuildingDef(b).Key is GameContent.PetalKey or GameContent.GreatBeamKey) return;
+        if (_sim.BuildingDef(b).Key is GameContent.PetalKey or GameContent.GreatBeamKey or GameContent.LayeredBrainKey) return;
         string name = _sim.BuildingDef(b).Name;
         // Twenty Segments finish within minutes: one message counts them instead of a stack of identical ones.
         string key = $"fini:{b.Theatre}:{name}";

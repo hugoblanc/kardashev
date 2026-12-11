@@ -47,6 +47,8 @@ public sealed record MatchOptions
     public static Cost RichCost => new(RichStock, RichStock, RichStock, RichStock, RichStock, RichStock, RichStock);
     /// <summary>Test hook (--selftest): no AI on the other seats, the test drives them with plain commands.</summary>
     public bool PassiveFoe { get; init; }
+    /// <summary>Test hook (--selftest): the real start, with the simulation's Sandbox helpers allowed (Simulation.CreateBench).</summary>
+    public bool Bench { get; init; }
     /// <summary>Starting point (--scenario), see Kardashev.Sim.Scenarios.ScenarioCatalog.</summary>
     public string Scenario { get; init; } = Kardashev.Sim.Scenarios.ScenarioCatalog.Default;
     /// <summary>Map shown first (--theatre), see <see cref="CreateSimulation"/>; null = the Earth.</summary>

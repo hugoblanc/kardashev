@@ -117,6 +117,22 @@ public sealed class MomentFeed
             case SimEventType.GreatBeamCancelled:
                 return Make(ev, MomentKind.Setback, ev.B, solar, $"Grand Faisceau de {Name(ev.B)} détruit",
                     "Le décompte est perdu, pas les Segments : il peut le rebâtir.", "faisceau-perdu");
+            // The victories of the galaxy (lot 6c of plan-technique-age4.md).
+            case SimEventType.TypeIIIStarted:
+                return Make(ev, MomentKind.Wonder, ev.B, ev.Theatre, $"{Name(ev.B)} tient le seuil du type III",
+                    $"Son équipe tient {ev.C} étoiles du bras galactique : si elle les garde {SystemsInfo.Duration(rules.TypeIIICountdownTicks)}, c'est la victoire.", "type3");
+            case SimEventType.TypeIIICancelled:
+                return Make(ev, MomentKind.Setback, ev.B, ev.Theatre, $"Type III de {Name(ev.B)} brisé",
+                    "Une étoile perdue ou disputée l'a fait passer sous le seuil : son décompte repart de zéro.", "type3-perdu");
+            case SimEventType.LayeredBrainStarted:
+                return Make(ev, MomentKind.Wonder, ev.B, ev.Theatre, $"{Name(ev.B)} ouvre le chantier du Cerveau en couches",
+                    $"Des coquilles de calcul autour d'une étoile qu'il tient. Achevé, il doit tenir {SystemsInfo.Duration(rules.LayeredBrainCountdownTicks)} : la transcendance.", "cerveau");
+            case SimEventType.LayeredBrainCountdownStarted:
+                return Make(ev, MomentKind.Wonder, ev.B, ev.Theatre, $"Cerveau en couches achevé : {Name(ev.B)}",
+                    "Son décompte commence (il attend d'abord que les adversaires soient installés dans la galaxie). Il faut le détruire, ou disputer son étoile.", "cerveau-fini");
+            case SimEventType.LayeredBrainCancelled:
+                return Make(ev, MomentKind.Setback, ev.B, ev.Theatre, $"Cerveau en couches de {Name(ev.B)} détruit",
+                    "Le décompte est perdu : il faudra le rebâtir au prix plein.", "cerveau-perdu");
             case SimEventType.TheatreLost:
                 return Make(ev, MomentKind.Setback, ev.B, ev.C, $"{Name(ev.B)} perd la carte « {MapName(ev.C)} »",
                     "Sa dernière ancre y est tombée : tout ce qu'il y avait est détruit. Il peut y revenir depuis une autre carte qu'il tient.", "carte-perdue");
@@ -193,6 +209,8 @@ public sealed class MomentFeed
         VictoryKind.Planetary => "Le Projet planétaire a tenu jusqu'au bout : passage au type I.",
         VictoryKind.Petal => "Le Premier Pétale a tenu jusqu'au bout : passage au type II.",
         VictoryKind.GreatBeam => "Le Grand Faisceau a tenu jusqu'au bout.",
+        VictoryKind.TypeIII => "Les étoiles du bras galactique ont tenu jusqu'au bout : passage au type III.",
+        VictoryKind.Transcendence => "Le Cerveau en couches a tenu jusqu'au bout : la transcendance.",
         VictoryKind.Conquest => "Tous les adversaires sont éliminés.",
         _ => "Aucune civilisation ne reste debout.",
     };

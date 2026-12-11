@@ -26,11 +26,10 @@ public sealed partial class UpdateBanner : PanelContainer
 
     public override void _Ready()
     {
-        var box = UiTheme.Panel(10);
-        box.BgColor = new Color(0.04f, 0.14f, 0.20f, 0.96f);
-        box.BorderColor = UiTheme.Accent;
-        box.SetBorderWidthAll(2);
-        box.ContentMarginLeft = box.ContentMarginRight = 18;
+        // The menu's look: a plate edged in cyan, the action in the team blue.
+        var box = MenuStyle.Box(new Color(MenuStyle.Plate.Darkened(0.2f), 0.97f), MenuStyle.Cyan, 14);
+        box.ContentMarginLeft = 22;
+        box.ContentMarginRight = 12;
         box.ContentMarginTop = box.ContentMarginBottom = 12;
         AddThemeStyleboxOverride("panel", box);
         var row = new HBoxContainer();
@@ -39,22 +38,21 @@ public sealed partial class UpdateBanner : PanelContainer
         var col = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, Alignment = BoxContainer.AlignmentMode.Center };
         col.AddThemeConstantOverride("separation", 6);
         row.AddChild(col);
-        _text = UiTheme.Label("", 15, UiTheme.Text);
+        _text = MenuStyle.Text("", 16, MenuStyle.Chalk, MenuStyle.StrongFont);
         _text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         col.AddChild(_text);
         _bar = new ProgressBar { MinValue = 0, MaxValue = 1, Step = 0.001, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) };
         var fill = UiTheme.Panel(4);
-        fill.BgColor = UiTheme.Accent;
+        fill.BgColor = MenuStyle.Cyan;
         fill.SetBorderWidthAll(0);
         _bar.AddThemeStyleboxOverride("fill", fill);
         col.AddChild(_bar);
-        _primary = new Button { CustomMinimumSize = new Vector2(170, 40), SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        _primary.AddThemeFontOverride("font", UiTheme.Bold);
-        _primary.AddThemeStyleboxOverride("normal", UiTheme.ButtonBox(new Color(0.07f, 0.36f, 0.5f), UiTheme.Accent));
-        _primary.AddThemeStyleboxOverride("hover", UiTheme.ButtonBox(new Color(0.1f, 0.45f, 0.62f), Colors.White));
+        _primary = MenuStyle.Primary(new Button { CustomMinimumSize = new Vector2(180, 46), SizeFlagsVertical = SizeFlags.ShrinkCenter }, 17);
         _primary.Pressed += OnPrimary;
         row.AddChild(_primary);
-        _secondary = new Button { CustomMinimumSize = new Vector2(130, 40), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        _secondary = MenuStyle.Back("");
+        _secondary.CustomMinimumSize = new Vector2(130, 46);
+        _secondary.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _secondary.Pressed += OnSecondary;
         row.AddChild(_secondary);
         _service = Service ?? UpdateService.Instance;
@@ -91,7 +89,7 @@ public sealed partial class UpdateBanner : PanelContainer
         _primary.Visible = primary.Length > 0;
         _secondary.Text = secondary;
         _secondary.Visible = secondary.Length > 0;
-        _text.AddThemeColorOverride("font_color", phase == UpdateService.Phase.Failed ? UiTheme.Warning : UiTheme.Text);
+        _text.AddThemeColorOverride("font_color", phase == UpdateService.Phase.Failed ? MenuStyle.Warning : MenuStyle.Chalk);
     }
 
     private static string Capitalized(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];

@@ -44,7 +44,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
     private VBoxContainer _seatRows = null!;
     private Button _addAi = null!;
     private OptionButton _size = null!, _stock = null!, _speed = null!, _start = null!, _maxAge = null!;
-    private LineEdit _seed = null!;
+    private SeedField _seed = null!;
     private MapPicker _map = null!;
     private CheckBox _planetary = null!, _fog = null!, _conquest = null!;
     private Label _problem = null!;
@@ -52,40 +52,38 @@ public sealed partial class MatchSetupPanel : PanelContainer
 
     public override void _Ready()
     {
-        var box = UiTheme.Panel(12);
-        box.ContentMarginLeft = box.ContentMarginRight = 26;
-        box.ContentMarginTop = box.ContentMarginBottom = 20;
-        AddThemeStyleboxOverride("panel", box);
-        CustomMinimumSize = new Vector2(1120, 0);
+        Theme = MenuStyle.Theme;
+        CustomMinimumSize = new Vector2(1440, 0);
 
-        var col = new VBoxContainer();
-        col.AddThemeConstantOverride("separation", 12);
+        var col = MenuStyle.Column(20);
         AddChild(col);
-        col.AddChild(UiTheme.Label("Nouvelle partie", 22, UiTheme.Text, true));
+        col.AddChild(MenuStyle.Title("Nouvelle partie"));
 
-        var columns = new HBoxContainer();
-        columns.AddThemeConstantOverride("separation", 28);
+        // Who plays, where, under which rules: three columns read left to right.
+        var columns = MenuStyle.Bar(26);
         col.AddChild(columns);
         columns.AddChild(PlayersColumn());
         columns.AddChild(new VSeparator());
         columns.AddChild(MapColumn());
+        columns.AddChild(new VSeparator());
+        columns.AddChild(RulesColumn());
 
-        _problem = UiTheme.Label("", 14, UiTheme.Warning);
-        col.AddChild(_problem);
-        var buttons = new HBoxContainer();
-        buttons.AddThemeConstantOverride("separation", 12);
-        col.AddChild(buttons);
-        var back = new Button { Text = "Retour", CustomMinimumSize = new Vector2(160, 46) };
+        var footer = MenuStyle.Bar(24);
+        col.AddChild(footer);
+        var back = MenuStyle.Back();
+        back.Name = "Back";
         back.Pressed += () => Back?.Invoke();
-        buttons.AddChild(back);
-        buttons.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
-        _play = new Button { Text = "Lancer la partie", CustomMinimumSize = new Vector2(280, 46) };
-        _play.AddThemeFontSizeOverride("font_size", 19);
-        _play.AddThemeFontOverride("font", UiTheme.Bold);
-        _play.AddThemeStyleboxOverride("normal", UiTheme.ButtonBox(new Color(0.07f, 0.36f, 0.5f), UiTheme.Accent));
-        _play.AddThemeStyleboxOverride("hover", UiTheme.ButtonBox(new Color(0.1f, 0.45f, 0.62f), Colors.White));
+        footer.AddChild(back);
+        // Why the match cannot start, beside the button it greys.
+        _problem = MenuStyle.Text("", 15, MenuStyle.Warning, MenuStyle.StrongFont);
+        _problem.HorizontalAlignment = HorizontalAlignment.Right;
+        _problem.VerticalAlignment = VerticalAlignment.Center;
+        _problem.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _problem.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        footer.AddChild(_problem);
+        _play = MenuStyle.Primary(new Button { Text = "Lancer la partie", CustomMinimumSize = new Vector2(300, 56) });
         _play.Pressed += Launch;
-        buttons.AddChild(_play);
+        footer.AddChild(_play);
 
         if (RememberLast) LoadLast(); else ResetSeats();
         if (InitialSeats != null) { _seats.Clear(); _seats.AddRange(InitialSeats); }
@@ -108,9 +106,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         Scenario = ScenarioCatalog.All[_start.Selected].Key,
     };
 
-    public static string NewSeed() => (GD.Randi() % 100000).ToString();
-
-    private ulong Seed => ulong.TryParse(_seed.Text.Trim(), out var s) ? s : 1;
+    private ulong Seed => _seed.Value;
 
     /// <summary>The map type picker (client checks).</summary>
     public MapPicker Map => _map;
@@ -119,19 +115,21 @@ public sealed partial class MatchSetupPanel : PanelContainer
 
     private Control PlayersColumn()
     {
-        var col = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        col.AddThemeConstantOverride("separation", 8);
-        col.AddChild(UiTheme.Label("Joueurs", 15, UiTheme.TextDim, true));
-        var presets = new HBoxContainer();
-        presets.AddThemeConstantOverride("separation", 8);
-        col.AddChild(presets);
+        var col = MenuStyle.Column(10, 600);
+        col.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var head = MenuStyle.Bar(10);
+        col.AddChild(head);
+        var heading = MenuStyle.Heading("Joueurs");
+        heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        head.AddChild(heading);
+        var presets = MenuStyle.Bar(8);
+        head.AddChild(presets);
         presets.AddChild(Preset("1 contre 1", [0, 1]));
         presets.AddChild(Preset("2 contre 2", [0, 0, 1, 1]));
         presets.AddChild(Preset("Chacun pour soi à 4", [0, 1, 2, 3]));
-        _seatRows = new VBoxContainer();
-        _seatRows.AddThemeConstantOverride("separation", 6);
+        _seatRows = MenuStyle.Column(6);
         col.AddChild(_seatRows);
-        _addAi = new Button { Text = "+ Ajouter une IA", CustomMinimumSize = new Vector2(0, 34), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        _addAi = new Button { Text = "+ Ajouter une IA", CustomMinimumSize = new Vector2(0, 40), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         _addAi.Pressed += () =>
         {
             int team = Enumerable.Range(0, MatchSetup.MaxPlayers).First(t => _seats.All(s => s.Team != t));
@@ -139,16 +137,13 @@ public sealed partial class MatchSetupPanel : PanelContainer
             RebuildSeats();
         };
         col.AddChild(_addAi);
-        // The map type under the seats, where the column has room for its picture whatever the number of players.
-        col.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 8) });
-        col.AddChild(UiTheme.Label("Type de carte", 15, UiTheme.TextDim, true));
-        col.AddChild(_map = new MapPicker());
         return col;
     }
 
     private Button Preset(string label, int[] teams)
     {
-        var b = new Button { Text = label, CustomMinimumSize = new Vector2(0, 34) };
+        var b = new Button { Text = label, CustomMinimumSize = new Vector2(0, 36) };
+        b.AddThemeFontSizeOverride("font_size", 15);
         b.Pressed += () =>
         {
             var level = _seats.FirstOrDefault(s => s.Bot != null)?.Bot ?? BotLevel.Easy;
@@ -170,11 +165,10 @@ public sealed partial class MatchSetupPanel : PanelContainer
     {
         foreach (var c in _seatRows.GetChildren()) { _seatRows.RemoveChild(c); c.QueueFree(); }
         _swatches.Clear();
-        var header = new HBoxContainer();
-        header.AddThemeConstantOverride("separation", 8);
-        foreach (var (text, width) in new[] { ("", 14), ("Joueur", 110), ("Pays", 150), ("Équipe", 120), ("Niveau de l'IA", 150) })
+        var header = MenuStyle.Bar(8);
+        foreach (var (text, width) in new[] { ("", 14), ("Joueur", 64), ("Pays", 140), ("Équipe", 112), ("Niveau de l'IA", 150) })
         {
-            var l = UiTheme.Label(text, 13, UiTheme.TextDim);
+            var l = MenuStyle.Text(text, 15, MenuStyle.Faint, MenuStyle.StrongFont);
             l.CustomMinimumSize = new Vector2(width, 0);
             header.AddChild(l);
         }
@@ -187,17 +181,16 @@ public sealed partial class MatchSetupPanel : PanelContainer
     private Control SeatRow(int p)
     {
         var seat = _seats[p];
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 8);
+        var row = MenuStyle.Bar(8);
         var swatch = new ColorRect { CustomMinimumSize = new Vector2(14, 14), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         _swatches.Add(swatch);
         row.AddChild(swatch);
-        row.AddChild(UiTheme.Label(seat.Bot == null ? "Vous" : $"IA {p + 1}", 15, seat.Bot == null ? UiTheme.Accent : UiTheme.Text, seat.Bot == null));
-        row.GetChild<Control>(1).CustomMinimumSize = new Vector2(110, 0);
+        row.AddChild(MenuStyle.Text(seat.Bot == null ? "Vous" : $"IA {p + 1}", 16, seat.Bot == null ? MenuStyle.Cyan : MenuStyle.Chalk, seat.Bot == null ? MenuStyle.HeadingFont : MenuStyle.StrongFont));
+        row.GetChild<Control>(1).CustomMinimumSize = new Vector2(64, 0);
 
-        row.AddChild(Choice(Nations.Select(n => n.Name), Array.FindIndex(Nations, n => n.Key == seat.Nation), 150,
+        row.AddChild(Choice(Nations.Select(n => n.Name), Array.FindIndex(Nations, n => n.Key == seat.Nation), 140,
             i => _seats[p] = _seats[p] with { Nation = Nations[i].Key }));
-        row.AddChild(Choice(Enumerable.Range(1, MatchSetup.MaxPlayers).Select(t => $"Équipe {t}"), seat.Team, 120,
+        row.AddChild(Choice(Enumerable.Range(1, MatchSetup.MaxPlayers).Select(t => $"Équipe {t}"), seat.Team, 112,
             i => { _seats[p] = _seats[p] with { Team = i }; Refresh(); }));
         if (seat.Bot is { } level)
         {
@@ -205,7 +198,9 @@ public sealed partial class MatchSetupPanel : PanelContainer
                 i => _seats[p] = _seats[p] with { Bot = Levels[i].Level }), BotLevels.Skirmish));
             if (_seats.Count > MatchSetup.MinPlayers)
             {
-                var remove = new Button { Text = "Retirer", CustomMinimumSize = new Vector2(84, 32), TooltipText = "Retirer cette IA de la partie" };
+                var remove = MenuStyle.Back("Retirer");
+                remove.CustomMinimumSize = new Vector2(80, 40);
+                remove.TooltipText = "Retirer cette IA de la partie";
                 remove.Pressed += () => { _seats.RemoveAt(p); RebuildSeats(); };
                 row.AddChild(remove);
             }
@@ -217,27 +212,19 @@ public sealed partial class MatchSetupPanel : PanelContainer
 
     private Control MapColumn()
     {
-        var col = new VBoxContainer { CustomMinimumSize = new Vector2(330, 0) };
-        col.AddThemeConstantOverride("separation", 8);
-        col.AddChild(UiTheme.Label("Carte", 15, UiTheme.TextDim, true));
+        var col = MenuStyle.Column(12, MapPicker.PictureSize.X + 20);
+        col.AddChild(MenuStyle.Heading("Carte"));
+        col.AddChild(_map = new MapPicker());
         _size = Choice(Sizes.Select(s => $"{s.Name} ({s.Size} x {s.Size})"), 0, 0, _ => Refresh());
-        col.AddChild(Row("Taille", _size));
-        var seedRow = new HBoxContainer();
-        seedRow.AddThemeConstantOverride("separation", 8);
-        _seed = new LineEdit { Text = "1", SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 34), TooltipText = "La même graine donne la même carte." };
-        _seed.TextChanged += t =>
-        {
-            var digits = new string(t.Where(char.IsAsciiDigit).Take(18).ToArray());
-            if (digits != t) { _seed.Text = digits; _seed.CaretColumn = digits.Length; }
-        };
-        seedRow.AddChild(_seed);
-        var random = new Button { Text = "Aléatoire", CustomMinimumSize = new Vector2(100, 34) };
-        random.Pressed += () => _seed.Text = NewSeed();
-        seedRow.AddChild(random);
-        col.AddChild(Row("Graine", seedRow));
+        col.AddChild(MenuStyle.Row("Taille", _size, 70));
+        col.AddChild(SeedField.Row(_seed = new SeedField(), 70));
+        return col;
+    }
 
-        col.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
-        col.AddChild(UiTheme.Label("Règles", 15, UiTheme.TextDim, true));
+    private Control RulesColumn()
+    {
+        var col = MenuStyle.Column(12, 300);
+        col.AddChild(MenuStyle.Heading("Règles"));
         _stock = Choice(Stocks.Select(s => s.Name), 1, 0, null);
         col.AddChild(Row("Ressources", _stock));
         _speed = Choice(Speeds.Select(s => s.Name), 1, 0, null);
@@ -254,13 +241,14 @@ public sealed partial class MatchSetupPanel : PanelContainer
             if (ScenarioCatalog.All[i].MinAge > ClientMaxAge) _start.SetItemDisabled(i, true);
         col.AddChild(Row("Point de départ", _start));
         col.AddChild(Row("Âge maximal", MaxAgeChoice()));
-        var conquest = _conquest = SettingsPanel.Toggle("Victoire par conquête (toujours active)", true, "Détruire le Centre de gouvernement de chaque adversaire.");
+        col.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
+        var conquest = _conquest = Toggle("Victoire par conquête (toujours active)", true, "Détruire le Centre de gouvernement de chaque adversaire.");
         conquest.Disabled = true;
         col.AddChild(conquest);
-        _planetary = SettingsPanel.Toggle("Victoire par le Projet planétaire", true, "Achever le Projet planétaire au centre spatial fait gagner toute l'équipe.");
+        _planetary = Toggle("Victoire par le Projet planétaire", true, "Achever le Projet planétaire au centre spatial fait gagner toute l'équipe.");
         _planetary.Toggled += _ => Refresh();
         col.AddChild(_planetary);
-        _fog = SettingsPanel.Toggle("Brouillard de guerre", true, "Décoché : toute la carte est visible dès le départ.");
+        _fog = Toggle("Brouillard de guerre", true, "Décoché : toute la carte est visible dès le départ.");
         col.AddChild(_fog);
         return col;
     }
@@ -309,25 +297,17 @@ public sealed partial class MatchSetupPanel : PanelContainer
         } + duration;
     }
 
-    private static Control Row(string label, Control field)
-    {
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 10);
-        var l = UiTheme.Label(label, 14, UiTheme.Text);
-        l.CustomMinimumSize = new Vector2(118, 0);
-        row.AddChild(l);
-        field.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        row.AddChild(field);
-        return row;
-    }
+    private static Control Row(string label, Control field) => MenuStyle.Row(label, field, 122);
 
-    private static OptionButton Choice(IEnumerable<string> items, int selected, int width, Action<int>? changed)
+    private static OptionButton Choice(IEnumerable<string> items, int selected, int width, Action<int>? changed) => MenuStyle.Choice(items, selected, width, changed);
+
+    /// <summary>A rule's check box, wrapping within its column.</summary>
+    private static CheckBox Toggle(string text, bool on, string tip)
     {
-        var o = new OptionButton { CustomMinimumSize = new Vector2(width, 34) };
-        foreach (var item in items) o.AddItem(item);
-        o.Selected = Math.Max(0, selected);
-        if (changed != null) o.ItemSelected += i => changed((int)i);
-        return o;
+        var box = MenuStyle.Toggle(text, on, tip);
+        box.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        box.CustomMinimumSize = new Vector2(300, 0);
+        return box;
     }
 
     /// <summary>Sizes too small for the seats are greyed out (and left), and a match without two teams cannot start.</summary>
@@ -365,8 +345,8 @@ public sealed partial class MatchSetupPanel : PanelContainer
 
     private void Launch()
     {
-        // "Aléatoire" draws from the seed: a new seed each launch, or the remembered one would give the same type every time.
-        if (_map.Choice == null) _seed.Text = NewSeed();
+        // Each match its own map, unless the player typed a seed.
+        _seed.Redraw();
         var options = Options;
         SaveLast(options);
         Start?.Invoke(options);
@@ -386,7 +366,9 @@ public sealed partial class MatchSetupPanel : PanelContainer
         if (!RememberLast) return;
         var cfg = new ConfigFile();
         cfg.SetValue("match", "seats", string.Join(";", o.Seats.Select(s => $"{s.Nation}:{s.Team}:{(s.Bot?.ToString() ?? "human")}")));
-        cfg.SetValue("match", "seed", o.Seed.ToString());
+        // Only a seed the player typed comes back: "seed", always written before, is no longer read.
+        if (_seed.Fixed is { } typed) cfg.SetValue("match", "fixed-seed", typed.ToString());
+        cfg.SetValue("match", "last-seed", o.Seed.ToString());
         cfg.SetValue("match", "size", o.MapSize);
         // The choice, not the type it gave: "Aléatoire" stays "Aléatoire" for the next match.
         cfg.SetValue("match", "map", _map.ChoiceKey);
@@ -415,7 +397,8 @@ public sealed partial class MatchSetupPanel : PanelContainer
         }
         if (_seats.Count < MatchSetup.MinPlayers || _seats.Count > MatchSetup.MaxPlayers) ResetSeats();
         if (!found) return;
-        _seed.Text = cfg.GetValue("match", "seed", "1").AsString();
+        _seed.Input.Text = cfg.GetValue("match", "fixed-seed", "").AsString();
+        if (ulong.TryParse(cfg.GetValue("match", "last-seed", "").AsString(), out var last)) _seed.OfferReplay(last);
         _size.Selected = Math.Max(0, Array.FindIndex(Sizes, s => s.Size == cfg.GetValue("match", "size", MapSizes.Small).AsInt32()));
         // "type" is the MapType number written before the picker, which had no "Aléatoire".
         int before = cfg.GetValue("match", "type", 0).AsInt32();
