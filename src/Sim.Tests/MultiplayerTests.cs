@@ -36,17 +36,22 @@ public class MultiplayerTests
     [InlineData(new[] { 0, 0, 1, 1 })]
     [InlineData(new[] { 0, 1, 0, 1 })]
     [InlineData(new[] { 0, 0, 0, 1, 1, 1 })]
-    public void Allies_are_seated_side_by_side(int[] teams)
+    public void Allies_are_seated_side_by_side(int[] teams) =>
+        AssertAlliesSideBySide(teams, World.MapGenerator.StartPositions(MapSizes.MinFor(teams.Length), teams), "");
+
+    /// <summary>
+    /// Each team holds one arc of the ring: a player's allies are among its 2 x (allies) nearest
+    /// starts. Allies in opposite corners of a 2v2 would fail this.
+    /// </summary>
+    internal static void AssertAlliesSideBySide(int[] teams, List<(int X, int Y)> starts, string what)
     {
-        var starts = World.MapGenerator.StartPositions(MapSizes.MinFor(teams.Length), teams);
-        // Each team holds one arc of the ring: a player's allies are among its 2 x (allies) nearest
-        // starts. Allies in opposite corners of a 2v2 would fail this.
         for (int p = 0; p < teams.Length; p++)
         {
             int allies = teams.Count(t => t == teams[p]) - 1;
             var nearest = Enumerable.Range(0, teams.Length).Where(o => o != p)
                 .OrderBy(o => Dist2(starts[p], starts[o])).Take(2 * allies).ToList();
-            Assert.All(Enumerable.Range(0, teams.Length).Where(o => o != p && teams[o] == teams[p]), o => Assert.Contains(o, nearest));
+            foreach (int o in Enumerable.Range(0, teams.Length).Where(o => o != p && teams[o] == teams[p]))
+                Assert.True(nearest.Contains(o), $"{what}: p{o} is not among the nearest starts of its ally p{p}");
         }
     }
 

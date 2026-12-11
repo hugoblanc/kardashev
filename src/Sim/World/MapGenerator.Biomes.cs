@@ -22,9 +22,10 @@ internal static partial class MapGenerator
     /// <summary>Tiles beyond the start zone over which its flat ground eases into the land around.</summary>
     private const int StartBlend = 10;
 
-    private static FieldStyle PaintBiomeMap(MapType type, Map map, DetRandom rng, List<(int X, int Y)> starts, bool[] taken, List<NodePlacement> nodes)
+    /// <param name="starts">The ring's slots, in ring order (not player order): features are drawn per pair of neighbouring slots.</param>
+    private static FieldStyle PaintBiomeMap(MapType type, Map map, DetRandom rng, List<(int X, int Y)> starts, long firstAngle, bool[] taken, List<NodePlacement> nodes)
     {
-        var s = new Shaper(map, rng, starts, taken);
+        var s = new Shaper(map, rng, starts, firstAngle, taken);
         FieldStyle style;
         switch (type)
         {
@@ -58,7 +59,7 @@ internal static partial class MapGenerator
         private readonly bool[] _keep;
         public readonly List<(string Key, int X, int Y)> Placements = new();
 
-        public Shaper(Map map, DetRandom rng, List<(int X, int Y)> starts, bool[] taken)
+        public Shaper(Map map, DetRandom rng, List<(int X, int Y)> starts, long firstAngle, bool[] taken)
         {
             _map = map;
             _rng = rng;
@@ -70,7 +71,7 @@ internal static partial class MapGenerator
             var dx = Fix.FromInt(starts[0].X) - _centre;
             var dy = Fix.FromInt(starts[0].Y) - _centre;
             _ring = Fix.Sqrt(dx * dx + dy * dy);
-            _slots = SlotAngles(_n);
+            _slots = SlotAngles(_n, firstAngle);
             _mids = new long[_n];
             for (int k = 0; k < _n; k++)
             {
