@@ -35,8 +35,8 @@ public sealed partial class SelfTest
         Check(badMusic.Count == 0, $"audio : {MusicPlayer.AllFiles().Length} musiques lisibles{(badMusic.Count > 0 ? ", illisibles : " + string.Join(", ", badMusic) : "")}");
 
         float before = AudioSettings.GetVolume(AudioBus.Music);
-        AudioSettings.SetVolume(AudioBus.Music, 0.5f);
-        bool applied = Mathf.IsEqualApprox(AudioSettings.GetVolume(AudioBus.Music), 0.5f) && Mathf.Abs(AudioServer.GetBusVolumeDb(music) - Mathf.LinearToDb(0.25f)) < 0.01f && !AudioServer.IsBusMute(music);
+        AudioSettings.SetVolume(AudioBus.Music, 0.3f);
+        bool applied = Mathf.IsEqualApprox(AudioSettings.GetVolume(AudioBus.Music), 0.3f) && Mathf.Abs(AudioServer.GetBusVolumeDb(music) - Mathf.LinearToDb(0.09f)) < 0.01f && !AudioServer.IsBusMute(music);
         AudioSettings.SetVolume(AudioBus.Music, 0f);
         bool muted = AudioServer.IsBusMute(music);
         AudioSettings.SetVolume(AudioBus.Music, before);
@@ -60,14 +60,14 @@ public sealed partial class SelfTest
         await AlertsFirst(audio);
     }
 
-    /// <summary>A full voice bus: a unit line waits its turn, the attack announcement cuts it; an alert ducks the map for a moment.</summary>
+    /// <summary>One voice at a time: the latest order replaces the line speaking, the attack announcement cuts it; an alert ducks the map for a moment.</summary>
     private async Task AlertsFirst(AudioManager audio)
     {
         await Frames(120);
         bool first = audio.Play("select_soldier");
-        bool second = audio.Play("move_soldier");
-        bool announce = audio.Play("announce_attack") && audio.Voices("select_soldier") == 0 && audio.BusVoices(AudioBus.Voices) == 1;
-        Check(first && !second && announce, $"audio : une voix à la fois, l'annonce d'attaque passe devant (réplique {first}, seconde refusée {!second}, annonce {announce})");
+        bool second = audio.Play("move_soldier") && audio.Voices("select_soldier") == 0 && audio.BusVoices(AudioBus.Voices) == 1;
+        bool announce = audio.Play("announce_attack") && audio.Voices("move_soldier") == 0 && audio.BusVoices(AudioBus.Voices) == 1;
+        Check(first && second && announce, $"audio : une voix à la fois, le dernier ordre remplace la réplique, l'annonce d'attaque passe devant (réplique {first}, ordre {second}, annonce {announce})");
         await Frames(2);
         Check(audio.Ducking, "audio : une alerte baisse un instant les combats et l'ambiance");
         await Frames(240);

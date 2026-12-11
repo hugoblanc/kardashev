@@ -15,7 +15,10 @@ Steps for each file:
    generation count; game/assets/audio/PROVENANCE.md is rewritten from it.
 
 The key is read from the environment only (ELEVENLABS_API_KEY) and never written anywhere.
-Usage: ELEVENLABS_API_KEY=... python3 tools/gen-sfx.py [--only cue1,cue2] [--dry-run] [--jobs 4] [--reprepare]
+Load it from a file so it stays out of the shell history:
+  ELEVENLABS_API_KEY=$(sed -n 's/^ELEVENLABS_API_KEY=//p' PATH/.env) python3 tools/gen-sfx.py [--only cue1,cue2] [--dry-run] [--jobs 4] [--reprepare]
+The unit voices are designed once with Voice Design and saved to the ElevenLabs account (one voice slot each);
+their ids are kept in manifest.json under "cast" so a later run reuses them.
 Without a key, files already downloaded are still prepared (--dry-run lists what would be generated).
 """
 from __future__ import annotations
@@ -485,6 +488,8 @@ def prepare(item: Item) -> float:
             for first, last in bursts:
                 x[first * frame:(last + 1) * frame] = 0
             live = np.nonzero(np.abs(x) > 1e-6)[0]
+            if len(live) == 0:
+                raise SystemExit(f"{item.name} : le nettoyage des bords a tout effacé")
             x = soft_edges(x[live[0]:live[-1] + 1], 0.008, 0.04)
     write_ogg(item.out, x)
     return gain
@@ -535,6 +540,10 @@ def main() -> int:
     ap.add_argument("--reprepare", action="store_true", help="prepare again every downloaded file (after a change of the preparation)")
     args = ap.parse_args()
     only = {c for c in args.only.split(",") if c}
+    unknown = only - {i.cue for i in ALL}
+    if unknown:
+        print(f"sons inconnus : {', '.join(sorted(unknown))}")
+        return 2
     items = [i for i in ALL if not only or i.cue in only]
     manifest = load_manifest()
     missing = [i for i in items if not i.raw.exists() and not i.out.exists()]
@@ -551,8 +560,8 @@ def main() -> int:
     def one(item: Item) -> None:
         try:
             info = generate(item, key, manifest)
-        except urllib.error.HTTPError as e:
-            print(f"ÉCHEC {item.name}: HTTP {e.code} {e.read()[:200]!r}")
+        except (urllib.error.URLError, TimeoutError) as e:
+            print(f"ÉCHEC {item.name}: {getattr(e, 'code', type(e).__name__)}")
             return
         with _lock:
             manifest["generations"] += 1
@@ -563,8 +572,8 @@ def main() -> int:
     if any(i.kind == "voice" and i.voice in CAST for i in missing):
         try:
             design_cast(manifest, key)
-        except urllib.error.HTTPError as e:
-            print(f"ÉCHEC création des voix : HTTP {e.code} {e.read()[:300]!r}")
+        except (urllib.error.URLError, TimeoutError) as e:
+            print(f"ÉCHEC création des voix : {getattr(e, 'code', type(e).__name__)}")
             return 1
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         list(pool.map(one, missing))

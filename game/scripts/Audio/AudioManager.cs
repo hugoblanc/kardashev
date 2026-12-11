@@ -100,7 +100,7 @@ public sealed partial class AudioManager : Node
     public void ResetPeaks() => System.Array.Fill(PeakDb, -200f);
 
     /// <summary>True while an alert holds the map down.</summary>
-    public bool Ducking => _duck < -0.5f;
+    public bool Ducking => _duck < 0f;
 
     private static double Now => Time.GetTicksMsec() / 1000.0;
 
@@ -139,9 +139,9 @@ public sealed partial class AudioManager : Node
         if (cue == null) { GD.PushWarning($"Son inconnu : {cueName}"); return false; }
         if (_lastStart.TryGetValue(cue.Name, out var last) && Now - last < cue.MinInterval) return false;
         if (Voices(cue.Name) >= cue.MaxVoices) return false;
-        if (BusVoices(cue.Bus) >= BusLimit(cue.Bus) && !MakeRoom(cue)) return false;
         var streams = AudioCatalog.Streams(cue, nation);
         if (streams.Length == 0) return false;
+        if (BusVoices(cue.Bus) >= BusLimit(cue.Bus) && !MakeRoom(cue)) return false;
         int k = _rng.RandiRange(0, streams.Length - 1);
         if (streams.Length > 1 && k == _lastVariant.GetValueOrDefault(cue.Name, -1)) k = (k + 1 + _rng.RandiRange(0, streams.Length - 2)) % streams.Length;
         _lastVariant[cue.Name] = k;
@@ -149,10 +149,11 @@ public sealed partial class AudioManager : Node
         return true;
     }
 
-    /// <summary>A full bus lets an alert in by stopping its least important sound; a unit line waits its turn.</summary>
+    /// <summary>A full bus lets an alert in by stopping its least important sound; the latest unit line replaces the one speaking.</summary>
     private bool MakeRoom(Cue cue)
     {
-        var victim = _flat.Where(p => p.Playing && _cueOf.TryGetValue(p, out var c) && c.Bus == cue.Bus && c.Priority < cue.Priority)
+        var victim = _flat.Where(p => p.Playing && _cueOf.TryGetValue(p, out var c) && c.Bus == cue.Bus
+                && (c.Priority < cue.Priority || c.Priority == CuePriority.Voice && cue.Priority == CuePriority.Voice))
             .OrderBy(p => _cueOf[p].Priority).FirstOrDefault();
         victim?.Stop();
         return victim != null;

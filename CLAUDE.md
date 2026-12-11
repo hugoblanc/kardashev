@@ -60,6 +60,8 @@ dotnet test Kardashev.slnx                                                   # s
 tools/verify.sh quick age3                                                   # build, tests (ceux qui lisent game/ seulement si src/ n'a pas bougé), selftest 1600x900 sans fenêtre des sections données (age1, age2, age3, age4) : une ligne VERIFY ; VERIFY_WINDOW=1 pour les captures
 tools/verify.sh full                                                         # build, tests, selftest complet fenêtré en 1600x900 et 1280x720 en parallèle, avec captures (~4 min)
 tools/verify.sh build                                                        # build et tests seulement
+python3 tools/gen-sfx.py --dry-run                                           # effets, ambiances et voix ElevenLabs (clé dans ELEVENLABS_API_KEY) : liste ce qui manque ; provenance dans game/assets/audio/PROVENANCE.md
+tools/check-no-key.sh                                                        # aucune clé ElevenLabs dans le dépôt, l'index ni l'historique
 tools/lock.sh godot|tests COMMANDE                                           # verrou machine (4 Godot, 1 dotnet test à la fois) pour tout lancement hors verify.sh ; Godot y passe par tools/godot.sh
 dotnet run --project src/Headless -c Release -- --seed 1 --minutes 30        # un match commenté minute par minute
 dotnet run --project src/Headless -c Release -- --games 20 --minutes 40       # 20 matchs, taux de victoire

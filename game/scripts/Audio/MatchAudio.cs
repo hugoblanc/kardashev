@@ -162,7 +162,7 @@ public sealed partial class MatchAudio : Node
         if (Audio is not { } audio) return;
         foreach (var ev in events)
         {
-            bool mine = ev.B == _player;
+            bool mine = HasPlayer && ev.B == _player;
             switch (ev.Type)
             {
                 case SimEventType.Attack: OnAttack(audio, ev); break;
@@ -203,14 +203,14 @@ public sealed partial class MatchAudio : Node
 
     private void OnWonder(AudioManager audio, int owner)
     {
-        if (owner == _player) audio.Play("planetary_own");
+        if (HasPlayer && owner == _player) audio.Play("planetary_own");
         else if (HasPlayer && _sim.AreEnemies(_player, owner) && audio.Play("alert_planetary")) audio.Play("announce_planetary");
     }
 
     private void OnAttack(AudioManager audio, SimEvent ev)
     {
         // The alert reads the simulation, not the view: an attack on a hidden map or off screen sounds too (lot 5b).
-        if (_sim.Get(ev.B) is { } target && target.Owner == _player && _sim.Get(ev.A) is { } attacker && attacker.Owner != _player)
+        if (HasPlayer && _sim.Get(ev.B) is { } target && target.Owner == _player && _sim.Get(ev.A) is { } attacker && attacker.Owner != _player)
         {
             double now = Time.GetTicksMsec() / 1000.0;
             if (now - _lastAttackAlert > AttackAlertSeconds && audio.Play("alert_attack"))

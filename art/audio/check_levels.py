@@ -4,7 +4,7 @@ Fails (exit 1) on: clipping, true peak above -0.5 dBFS (4x oversampled), silent 
 (music, ambience) with a seam (jump between the last and first sample), match stems of different lengths,
 calm + tension summed above 0 dBFS, and for the generated sounds (fx, voice, ambience, see tools/gen-sfx.py):
 loudness off its target (unless the true peak held it back), or a late start (silence before the attack).
-Prints a table of peak, true peak, RMS and loudness.
+Prints a table of peak, true peak and RMS per file.
 Usage: python3 art/audio/check_levels.py
 """
 from __future__ import annotations
