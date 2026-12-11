@@ -30,8 +30,8 @@ public readonly record struct QueuePace(int Percent, bool Stopped, string? Line,
         var me = sim.Players[b.Owner];
         var causes = new List<string>();
         string? stop = StrikeLine(sim, b);
+        Energy(me, b, causes);
         SpeedCauses(sim, me, Stat.ResearchSpeed, causes, "Recherche");
-                Energy(me, b, causes);
         return Build(stop, sim.ResearchPace(b), causes, tech.ResearchTicks - SimBridge.ToFloat(b.ResearchProgress));
     }
 
@@ -43,10 +43,10 @@ public readonly record struct QueuePace(int Percent, bool Stopped, string? Line,
         string? stop = StrikeLine(sim, b)
             ?? (me.Rioting ? $"À l'arrêt : émeutes (cohésion sous {sim.Content.Rules.RiotsBelow})" : null)
             ?? Waiting(sim, me, b, unit);
+        Energy(me, b, causes);
         SpeedCauses(sim, me, Stat.UnitProductionSpeed, causes, "Production");
         int own = sim.UnitProductionPercent(b.Owner, sim.BuildingDef(b), unit) - 100;
         if (own != 0) causes.Add($"{unit.Name} : production {Texts.Signed(own)} % (améliorations militaires et du bâtiment)");
-        Energy(me, b, causes);
         return Build(stop, sim.ProductionPace(b, unit), causes, unit.TrainTicks - SimBridge.ToFloat(b.ProductionProgress));
     }
 
