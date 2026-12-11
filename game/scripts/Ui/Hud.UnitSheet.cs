@@ -31,7 +31,7 @@ public sealed partial class Hud
         var entries = UnitSheet.Entries(_sim, _player, e.Owner, def, _sim.MaxHp(e));
         UnitSheetText = UnitSheet.Plain(entries, entries.Count);
         // Non-breaking spaces: the price wraps as a whole rather than leave a lone word on a line.
-        string cost = UnitSheet.Bbcode([new("Coût", Texts.CostText(e.Owner == _player ? _sim.UnitCost(_player, def) : def.Cost).Replace(" ", "\u00A0"))]);
+        string cost = UnitSheet.Bbcode([new("Coût", Texts.CostText(e.Owner == _player ? _sim.UnitCost(_player, def) : def.Cost).Replace(" ", "\u00A0"))]).Replace("[/color] ", "[/color]\u00A0");
         col.AddChild(SheetLabel(UnitSheet.Bbcode(entries) + "   " + cost, UiTheme.Text));
         // An opponent's unit too: knowing what beats it is the point.
         string matchups = UnitSheet.MatchupLine(_sim.Content, def);
