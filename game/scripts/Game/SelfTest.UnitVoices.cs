@@ -53,7 +53,7 @@ public sealed partial class SelfTest
         await ToSignal(GetTree().CreateTimer(1.6), SceneTreeTimer.SignalName.Timeout);
         sound.SkipVoiceTime(UnitVoiceGate.SelectionMemory + 1);
         await Click(unit.Id);
-        bool again = Selections() == n0 + 2 && audio.LastVoice?.Speaker == character;
+        bool again = Selections() == n0 + 2 && character != null && audio.LastVoice?.Speaker == character;
         Check(spoke && own && silent && again,
               $"voix des unités : une unité garde son personnage ({character ?? "aucun"}, {own}), la deuxième sélection se tait ({silent}), elle répond de nouveau plus tard avec la même voix ({again})");
 

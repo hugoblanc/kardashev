@@ -117,9 +117,11 @@ public static class AudioCatalog
     /// <summary>Drops the variants cached per nation, after the setting changes.</summary>
     public static void ClearNationVoices()
     {
+        // A nation without its own voices holds the French streams: those keep their character.
+        var french = Variants.Where(v => !v.Key.Contains('@')).SelectMany(v => v.Value).ToHashSet();
         foreach (var key in Variants.Keys.Where(k => k.Contains('@')).ToList())
         {
-            foreach (var stream in Variants[key]) Speakers.Remove(stream);
+            foreach (var stream in Variants[key].Where(s => !french.Contains(s))) Speakers.Remove(stream);
             Variants.Remove(key);
         }
     }
