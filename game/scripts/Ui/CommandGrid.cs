@@ -32,6 +32,9 @@ public static class CommandGrid
     public const int StopSlot = 13;
     public const int PatrolSlot = 14;
     public const int RepairSlot = 15;
+    /// <summary>A Replicator at a ruin of the galaxy (lot 6a): study it on B, plunder it on N, the two keys the orders leave.</summary>
+    public const int RuinStudySlot = 16;
+    public const int RuinPillageSlot = 17;
     public const int CancelTrainSlot = 10;
     public const int CancelResearchSlot = 9;
     /// <summary>The Planetary project button of the spaceport, after its two research slots.</summary>
@@ -93,6 +96,10 @@ public static class CommandGrid
         // Ways to and from the galaxy (lot 4): the Graine galactique at the Forge's S, where the Dock has its Graine d'essaim,
         // the supply at its N like the Dock's; the Vaisseau de retour at the Citadel's D, the key of the Navette.
         ["galactic_seed"] = 7, ["galactic_supply"] = 17, ["galactic_return"] = 8,
+        // The galaxy's economy (lot 6a), on the Replicator's row 1 as the system's on the Essaim's: the Raffinerie where the
+        // Earth has its mine and the system its Station (E), the Condenseur where the system has its Substrat (R), the
+        // Habitat where the system has its Anneau (Y).
+        ["exotic_refinery"] = 2, ["condenser"] = 3, ["galactic_habitat"] = 5,
     };
 
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>

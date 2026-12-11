@@ -43,6 +43,7 @@ public sealed partial class Simulation
         var theatre = AddTheatre(def, layout.Map, layout);
         foreach (var node in layout.Nodes)
             SpawnNode(Content.Nodes.IndexOf(node.NodeKey), node.X, node.Y, theatre.Index);
+        AddRuins(theatre);
         return theatre;
     }
 
@@ -213,7 +214,7 @@ public sealed partial class Simulation
         new(Delivery.GalacticSeed, GameContent.GalaxyTheatre, Arrival.Settlement, "Vous tenez déjà la galaxie",
             "Arrive à votre foyer du bras galactique : une Citadelle, deux Réplicateurs et un stock."),
         new(Delivery.GalacticReturn, GameContent.SolarTheatre, Arrival.Anchor, "Vous tenez déjà le système solaire",
-            "Arrive dans votre secteur du système solaire : une Forge stellaire et un Essaim de construction.", Units: 1),
+            "Arrive dans votre secteur du système solaire : une Forge stellaire et un Essaim de construction, avec un stock.", Units: 1),
         new(Delivery.GalacticSupply, GameContent.GalaxyTheatre, Arrival.Supply, "Aucune Citadelle à ravitailler", "Arrive à votre première Citadelle."),
     ];
 
@@ -295,7 +296,7 @@ public sealed partial class Simulation
     /// A Station module or a Return shuttle becomes a Dock in the player's orbital start zone; a Return capsule becomes a
     /// Centre de gouvernement site with workers on the player's Earth start; a Swarm seed becomes a Forge with its
     /// Construction swarms and a stock in the system, a Galactic seed a Citadel with its Replicators and a stock in the
-    /// galaxy, a Vaisseau de retour a Forge with one Essaim (<see cref="Deliveries"/>). No room to land (or the player already back
+    /// galaxy, a Vaisseau de retour a Forge with one Essaim and its stock (<see cref="Deliveries"/>). No room to land (or the player already back
     /// there, which the blocker forbids): the price paid is given back.
     /// </summary>
     private void Deliver(Entity from, PlayerState p, UnitDef unit, Cost paid)
@@ -324,6 +325,8 @@ public sealed partial class Simulation
             p.Refund(_theatres[target].Def.ReturnStock);
         }
         else SpawnArrivalUnits(p, anchor, _theatres[target].Def, route.Units);
+        // Decision 85: a return may bring its own stock (the Vaisseau de retour's Advanced materials); none for the others.
+        p.Refund(unit.SupplyStock);
         EnterTheatre(p, anchor, _events);
     }
 

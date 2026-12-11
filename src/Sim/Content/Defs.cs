@@ -116,6 +116,7 @@ public sealed class UnitDef
     /// <summary>
     /// A supply launch only (<see cref="Delivery.OrbitSupply"/>, <see cref="Delivery.SolarSupply"/>, lot E2): the unit it
     /// lands beside the player's first anchor of the other map, null for none, how many of it, and the stock it brings.
+    /// The stock also comes with a return that lands an anchor (the Vaisseau de retour, decision 85).
     /// </summary>
     public string? SupplyUnit { get; init; }
     public int SupplyUnitCount { get; init; } = 1;
@@ -148,7 +149,7 @@ public enum Delivery : byte
     SolarSupply,
     /// <summary>Built at a Stellar Forge: a Citadel with the galaxy's arrival units and its return stock (age 4, lot 4 of plan-technique-age4.md).</summary>
     GalacticSeed,
-    /// <summary>Built at a Citadel: a Stellar Forge and one Essaim in the player's start zone of the system (age 4).</summary>
+    /// <summary>Built at a Citadel: a Stellar Forge, one Essaim and its stock in the player's start zone of the system (age 4).</summary>
     GalacticReturn,
     /// <summary>Built at a Stellar Forge: Replicators and Exotic matter at the player's Citadel (age 4, the bridge from the system).</summary>
     GalacticSupply,
@@ -212,6 +213,8 @@ public sealed class BuildingDef
     public bool DrawsLargestStock { get; init; }
     /// <summary>Share of its MW that a plant still gives without its fuel (<see cref="ConsumesPerMinute"/>), in percent.</summary>
     public int UnfueledEnergyPercent { get; init; } = 100;
+    /// <summary>Most of it a player may have, sites included (the Condenseur, two at most); 0 for no limit.</summary>
+    [FingerprintSkipsDefault] public int MaxPerPlayer { get; init; }
 
     public int Index { get; internal set; }
 }

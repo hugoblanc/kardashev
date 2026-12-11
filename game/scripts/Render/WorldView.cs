@@ -39,6 +39,8 @@ public sealed partial class WorldView : Node3D
     public Kardashev.Sim.World.Map Map => _sim.Theatres[Theatre].Map;
     /// <summary>Debris fields of this map, on a map that keeps them (the orbit); null on the Earth.</summary>
     public DebrisView? Debris { get; private set; }
+    /// <summary>The ruins of the galaxy, hidden once seen plundered (lot 6a); null on the other maps.</summary>
+    public RuinView? Ruins { get; private set; }
 
     private Simulation _sim = null!;
     private MatchDriver _driver = null!;
@@ -85,6 +87,12 @@ public sealed partial class WorldView : Node3D
             if (label.GetParent() is Node3D square) _siteLabels.Add((label, (int)square.Position.X, (int)square.Position.Z));
         foreach (var piece in System.Linq.Enumerable.OfType<Node3D>(board.GetChildren()))
             if (piece.HasMeta(GalaxyBoard.SeenWithin)) _hiddenScenery.Add((piece, piece.GetMeta(GalaxyBoard.SeenWithin).AsVector3()));
+        if (sim.Theatres[theatre].Def.Key == Kardashev.Sim.Content.GameContent.GalaxyTheatre)
+        {
+            Ruins = new RuinView { Name = "Ruins" };
+            Ruins.Init(sim, Fog, board);
+            AddChild(Ruins);
+        }
         if (sim.Theatres[theatre].Def.LeavesDebris)
         {
             Debris = new DebrisView();
