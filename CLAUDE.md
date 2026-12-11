@@ -15,6 +15,7 @@ Le design vit dans `docs/design/` : `GDD.md` fait référence et tranche entre l
 | `src/Sim.Tests` | Tests xUnit : scénarios, déterminisme, garde-fous. |
 | `game/` | Client Godot 4.7 (.NET) : rendu 3D, interface, entrées. Il ne fait que traduire des clics en `Command` et afficher l'état. |
 | `game/scripts/Game` | `MatchScene` (une partie), `PlayerInput` (souris et clavier vers `Command`), `SelfTest` et `EndScreenCheck` (tests joués dans le vrai client). |
+| `game/scripts/Watch` | Mode spectateur : `WatchController` (moments clés tirés des événements, vitesse, cartes d'explication, notes QA dans `user://qa-notes`), `WatchDirector` (caméra qui passe d'une carte à l'autre), `MomentTimeline` (frise). Lit la partie sans la changer. |
 | `game/scripts/Net` | Multijoueur côté client : `HostLobbyRunner` et `JoinRunner` (lobby hors partie), `NetMatchController` (pause, reconnexion, choix de l'hôte, désynchronisation, sauvegarde auto), `NetLaunch` et `NetSaves`. Le menu est `Ui/MultiplayerPanel`. |
 | `game/scripts/Match` | `MatchDriver` (pas fixe, interpolation), `ICommandChannel`, `MatchStats` (historique lu côté client pour l'écran de fin). |
 | `game/scripts/Ui` | `Hud` (barre du haut, panneau du bas), `CommandGrid`, `EndScreen`, `ClimateGauge`, `Minimap`, `IdleButton`. Le HUD est le fichier le plus partagé : y ajouter peu, préférer un nouveau fichier. |
@@ -60,6 +61,8 @@ dotnet test Kardashev.slnx                                                   # s
 tools/verify.sh quick age3                                                   # build, tests (ceux qui lisent game/ seulement si src/ n'a pas bougé), selftest 1600x900 sans fenêtre des sections données (age1, age2, age3, age4) : une ligne VERIFY ; VERIFY_WINDOW=1 pour les captures
 tools/verify.sh full                                                         # build, tests, selftest complet fenêtré en 1600x900 et 1280x720 en parallèle, avec captures (~4 min)
 tools/verify.sh build                                                        # build et tests seulement
+python3 tools/gen-sfx.py --dry-run                                           # effets, ambiances et voix ElevenLabs (clé dans ELEVENLABS_API_KEY) : liste ce qui manque ; provenance dans game/assets/audio/PROVENANCE.md
+tools/check-no-key.sh                                                        # aucune clé ElevenLabs dans le dépôt, l'index ni l'historique
 tools/lock.sh godot|tests COMMANDE                                           # verrou machine (4 Godot, 1 dotnet test à la fois) pour tout lancement hors verify.sh ; Godot y passe par tools/godot.sh
 dotnet run --project src/Headless -c Release -- --seed 1 --minutes 30        # un match commenté minute par minute
 dotnet run --project src/Headless -c Release -- --games 20 --minutes 40       # 20 matchs, taux de victoire
@@ -67,13 +70,19 @@ dotnet run --project src/Headless -c Release -- --games 40 --profiles virtuous,p
 dotnet run --project src/Headless -c Release -- --series easy,normal,hard --games 10 --minutes 45  # équilibrage des niveaux, équité des coins
 dotnet run --project src/Headless -c Release -- --scenario spatial --minutes 5   # même chose depuis un point de départ (debut, eco, militaire, spatial, fin-age1 ; orbite avec --max-age 2)
 dotnet run --project src/Headless -c Release -- --max-age 3 --scenario systeme --series normal,hard --games 6 --minutes 20  # âge 3 depuis le système ouvert : tableaux Segments, Flux, stocks et ancres par carte
+dotnet run --project src/Headless -c Release -- --max-age 4 --scenario galaxie --series normal,hard --games 4   # âge 4 depuis la galaxie ouverte : tableaux par carte à quatre cartes et tableau Galaxie ; parties plafonnées à 30 min par défaut (aucune ne finit avant les lots 6c et 7b)
+dotnet run --project src/Headless -c Release -- --arrivals --max-age 4 --scenario systeme --games 6   # course à la galaxie par le Grand Faisceau (et à l'orbite, au système), plafonnée comme ci-dessus
 dotnet run --project src/Headless -c Release -- --perf --max-age 3 --minutes 20   # coût d'un tick, dont 8 bots Difficile sur trois cartes (départ systeme)
-dotnet run --project src/Headless -c Release -- --perf-pop 2,4,8              # armées au plafond de population (500) sur Terre, en orbite et dans le système : coût d'un ordre à toute l'armée et des ticks de combat
+dotnet run --project src/Headless -c Release -- --perf --max-age 4 --minutes 20   # coût d'un tick, dont 8 bots Difficile sur quatre cartes (départ galaxie), et coût d'un appel à l'indice par étoiles
+dotnet run --project src/Headless -c Release -- --perf-pop 2,4,8              # armées au plafond de population (500) sur Terre, en orbite, dans le système et dans la galaxie : coût d'un ordre à toute l'armée et des ticks de combat
+dotnet run --project src/Headless -c Release -- --perf-pop 2,4,8 --maps galaxy   # la même chose sur la galaxie seule (flotte du système en attendant celle du lot 6b)
 dotnet run --project src/Headless -c Release -- --bench-solar                    # flotte du système à prix égal : combats et rapports de contre (décision 64)
 dotnet run --project src/Headless -c Release -- --max-age 3 --scenario systeme --games 4 --research segment_curtain@0  # force une technologie chez un joueur (ou @all) : les bots n'achètent rien de l'âge 3
 dotnet run --project src/Headless -c Release -- --save-bench --minutes 30       # sauvegarde une partie de bots puis mesure son rechargement
+dotnet run --project src/Headless -c Release -- --save-bench --max-age 4 --scenario galaxie --minutes 90 --players 4 --level hard   # partie de 90 min à quatre cartes : cible de reprise < 60 s (lot 8), temps réel et temps processeur
 dotnet run --project src/Headless -c Release -- --teams 2v2 --map highlands --games 8   # 2 à 8 joueurs, équipes (2v2, 3v3, ffa avec --players N), types de carte
 dotnet run --project src/Headless -c Release -- --players 6 --fairness                  # équité des départs seulement (ressources, marche vers le centre et l'ennemi)
+dotnet run --project src/Headless -c Release -- --players 4 --fairness --max-age 4 --games 6   # la même chose avec l'orbite, le système et la galaxie (étoiles, géante, étoile morte, accrétion, ruine)
 ```
 
 Godot .NET : `/Applications/Godot_mono.app/Contents/MacOS/Godot` (version 4.7.2), qu'un agent ne lance jamais directement : toujours `tools/godot.sh` (voir plus bas).
@@ -96,6 +105,8 @@ $GODOT --path game --galaxyshots /tmp/galaxie --players 8 --seed 1    # captures
 $GODOT --path game --teamcheck /tmp/equipes                          # partie à 4 (2v2 ; --teams 4v4, --players 4, --map lakes) : alliés, liste des joueurs, fin
 $GODOT --path game --menu setup --teams 3v3 --screenshot /tmp/m.png   # page du menu (home, setup, settings) pour une capture
 $GODOT --path game --endcheck /tmp/fin                                # joue une partie jusqu'au bout, vérifie et capture l'écran de fin
+$GODOT --path game --watch --scenario orbite --players 4              # mode spectateur (menu « Regarder une partie », Regarder.command) : IA partout, action à x1, temps morts x16-x32, cartes d'explication, frise, intentions des IA, B note QA ; --all-reading, --no-explain, --reading-speed 2
+$GODOT --path game --watchcheck /tmp/spectateur                      # partie regardée depuis fin-age1 : touches, caméra qui passe seule sur l'orbite, frise, note QA, fluidité à x16 et x32 (lignes WATCHPERF), captures (~2 min)
 $GODOT --path game --workercheck /tmp/ouvriers                        # 5 ouvriers envoyés sur un arbre : répartition vérifiée, captures forêt et dépôt
 $GODOT --path game --theatre test --perf 25 --perf-from 2 --perf-units 500   # temps par image avec deux armées de 500 unités qui se battent sur la Terre
 $GODOT --path game --autoplay --fast 12 --sim-seconds 180 --screenshot /tmp/3min.png
@@ -104,8 +115,11 @@ $GODOT --path game --gallery worker --screenshot /tmp/worker.png      # planche 
 art/build.sh worker                                                   # régénère game/assets/models/worker.glb avec Blender
 $GODOT --path game --host [PORT] --name Hugo                          # héberge une partie réseau (47800), la lance dès qu'un invité arrive ; réglages : --seed, --map, --net-bots N, --level, --coop, --max-age, --guests N
 $GODOT --path game --join 127.0.0.1:47800 --name Ami                  # rejoint une partie réseau
+$GODOT --path game --host [PORT] --net-resume FICHIER.kdsave          # reprend une sauvegarde réseau d'hôte dès que ses invités sont revenus
+$GODOT --path game --join FICHIER.kdsave                              # reprend sa place depuis une sauvegarde réseau d'invité (hôte, siège et jeton) ; --net-saves DOSSIER : sauvegardes réseau ailleurs que dans user://
 $GODOT --path game --menu heberger|rejoindre --screenshot /tmp/m.png  # pages Multijoueur pour une capture
 game/tools/nettest.sh /tmp/nettest 120 40                             # deux jeux en réseau sur localhost, IA à chaque siège, coupure et reconnexion de l'invité à 40 s, aucune désynchronisation attendue (HOST_ARGS="--net-bots 1" pour des IA en plus)
+GUESTS=3 QUIT_AT=70 RESUME=60 HOST_ARGS="--max-age 4 --scenario galaxie --net-bots 1" game/tools/nettest.sh /tmp/nettest4 120 40   # quatre jeux : coupure du 1er invité, le dernier ferme son jeu et revient par sa sauvegarde, puis l'hôte reprend la partie sauvegardée avec trois nouveaux invités (~1 min 20 s)
 tools/export-mac.sh                                                   # exporte game/export/macos/Kardashev.zip (signé ad hoc) et vérifie qu'il se lance et joue en réseau
 ```
 

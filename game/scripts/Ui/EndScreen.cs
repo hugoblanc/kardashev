@@ -53,6 +53,22 @@ public sealed partial class EndScreen : Control
     private bool HasSystem => SystemsInfo.HasSolarSystem(_sim) && _sim.Players.Any(p => p.PetalDone);
 
     private bool Won => _sim.WinningTeam >= 0 && _sim.WinningTeam == _sim.Players[_player].Team;
+
+    /// <summary>A watched match: nobody here won or lost, the header names the winners instead.</summary>
+    public bool Spectator { get; init; }
+
+    private string SpectatorOutcome()
+    {
+        if (_sim.WinningTeam < 0) return "Aucune civilisation ne reste debout.";
+        string winners = string.Join(" et ", _sim.Players.Where(p => p.Team == _sim.WinningTeam).Select(p => Texts.PlayerName(_sim, p.Index, -1)));
+        return _sim.Victory switch
+        {
+            VictoryKind.Planetary => $"{winners} : le Projet planétaire a tenu, passage au type I.",
+            VictoryKind.Petal => $"{winners} : le Premier Pétale a tenu, passage au type II.",
+            VictoryKind.GreatBeam => $"{winners} : le Grand Faisceau a tenu.",
+            _ => $"{winners} : tous les adversaires sont éliminés.",
+        };
+    }
     private int EndSecond => Math.Max(1, _stats.LastSecond);
 
     public override void _Ready()
@@ -120,11 +136,12 @@ public sealed partial class EndScreen : Control
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 22);
         bool draw = _sim.WinningTeam < 0;
-        var title = UiTheme.Label(draw ? "Match nul" : Won ? "Victoire" : "Défaite", 42, draw ? UiTheme.Text : Won ? UiTheme.Good : UiTheme.Warning, true);
+        var title = Spectator ? UiTheme.Label(draw ? "Match nul" : "Fin de la partie", 42, UiTheme.Text, true)
+            : UiTheme.Label(draw ? "Match nul" : Won ? "Victoire" : "Défaite", 42, draw ? UiTheme.Text : Won ? UiTheme.Good : UiTheme.Warning, true);
         row.AddChild(title);
         var left = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, Alignment = BoxContainer.AlignmentMode.Center };
         left.AddThemeConstantOverride("separation", 2);
-        left.AddChild(UiTheme.Label(Outcome(), 17, UiTheme.Text));
+        left.AddChild(UiTheme.Label(Spectator ? SpectatorOutcome() : Outcome(), 17, UiTheme.Text));
         left.AddChild(UiTheme.Label(Matchup(), 14, UiTheme.TextDim));
         row.AddChild(left);
 
@@ -184,7 +201,7 @@ public sealed partial class EndScreen : Control
 
     /// <summary>Nation, numbered when two players share it; "(vous)" for the local player unless <paramref name="mark"/> is false.</summary>
     private string SeatName(int player, bool mark = true) =>
-        Texts.SeatName(_sim, player, _player) + (player == _player && mark ? " (vous)" : "");
+        Texts.SeatName(_sim, player, _player) + (player == _player && mark && !Spectator ? " (vous)" : "");
 
     private Control TabBar()
     {
@@ -432,7 +449,7 @@ public sealed partial class EndScreen : Control
     private Control? IdleCreditsAdvice()
     {
         var mine = _stats.Of(_player);
-        if (mine.Count == 0 || mine[^1].Credits < 1000) return null;
+        if (Spectator || mine.Count == 0 || mine[^1].Credits < 1000) return null;
         int credits = (int)mine[^1].Credits;
         int project = _sim.Content.Rules.TransitionCost.Credits;
         string text = $"Vous finissez avec {StatChart.Int(credits)} Crédits inutilisés"

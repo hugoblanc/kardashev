@@ -54,8 +54,12 @@ public sealed class MatchDriver
     /// <summary>Raised for every order given through <see cref="Submit"/> (the local player's input, not the bots): audio acknowledgements.</summary>
     public event System.Action<Command>? Submitted;
 
+    /// <summary>A watched match: the spectator's clicks give no order, only the bots play.</summary>
+    public bool ReadOnly { get; set; }
+
     public void Submit(Command command)
     {
+        if (ReadOnly) return;
         Channel.Submit(command);
         Submitted?.Invoke(command);
     }
