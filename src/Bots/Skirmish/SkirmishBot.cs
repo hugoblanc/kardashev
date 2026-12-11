@@ -52,6 +52,8 @@ public sealed class SkirmishBot : IBot
     /// <summary>Strikes launched on an enemy Forge in the solar system.</summary>
     public int SolarAttacks => _solar.Attacks;
     public string Phase => _tactics.PhaseName;
+    /// <summary>Strategy drawn at the start of the match, for match summaries.</summary>
+    public string StrategyName => "classique";
     /// <summary>The bot has decided to race for the Planetary project (spectator panel, match summaries).</summary>
     public bool PlanetaryCommitted => _systems.Plan.Committed;
     /// <summary>Launch time (seconds) and population of each attack wave.</summary>

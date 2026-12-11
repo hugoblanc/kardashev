@@ -13,6 +13,8 @@ namespace Kardashev.Headless;
 internal sealed class PlayerStats
 {
     public string Bot = "";
+    /// <summary>Strategy the bot drew at the start (SkirmishBot only).</summary>
+    public string Strategy = "-";
     public int Workers20 = -1, FirstArmy = -1, FirstBuildingHit = -1;
     public int LowCreditsSeconds, Seconds;
     public int PeakArmyPop, PeakWorkers, Attacks;
@@ -188,7 +190,7 @@ internal static class MatchRunner
             stats[p].UnitsLost = ps.UnitsLost;
             stats[p].Gathered = ps.TotalGathered.ToIntFloor();
             stats[p].BeamWaitSeconds = ps.GreatBeamWaitTicks / Simulation.TicksPerSecond;
-            if (bots[p] is SkirmishBot sb) { stats[p].Attacks = sb.Attacks; stats[p].Waves = sb.Waves.ToList(); stats[p].OrbitAttacks = sb.OrbitAttacks; stats[p].SolarAttacks = sb.SolarAttacks; }
+            if (bots[p] is SkirmishBot sb) { stats[p].Attacks = sb.Attacks; stats[p].Waves = sb.Waves.ToList(); stats[p].Strategy = sb.StrategyName; stats[p].OrbitAttacks = sb.OrbitAttacks; stats[p].SolarAttacks = sb.SolarAttacks; }
             if (!ps.Defeated) stats[p].Maps = ps.EnteredTheatres;
         }
         double toMs = 1000.0 / Stopwatch.Frequency;
