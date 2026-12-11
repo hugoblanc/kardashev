@@ -48,7 +48,8 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Niveau Facile calmé, alerte de surplus | en cours | partie d'Hugo du 11/12 : armée 3 à 4 fois plus petite, 6 000 de nourriture inutilisée |
 | Améliorations d'armée par paliers (M8) | à faire | |
 | Voix des unités : une voix fixe par unité, beaucoup moins de répliques | fait | réglage Toutes, Réduites, Aucune ; 4 questions d'Hugo | retour d'Hugo du 11/12 : la même réplique revient avec une autre voix, et c'est saoulant à la longue |
-| Biais du joueur 0 entre IA de même niveau | en cours | 10 victoires sur 10 en Facile contre Facile |
+| Biais du joueur 0 entre IA de même niveau | fait : pas de biais de siège | c'était le pays : les États-Unis gagnent 74 % des miroirs contre la Chine |
+| Équilibrage des nations (États-Unis contre Chine) | à faire | attend Hugo |
 | Marché, échange et don (M9) | en cours | Hugo a fini une partie avec 13 709 Crédits inutilisés |
 | Voir son économie : répartition des ouvriers, file globale (M12) | en cours | |
 | Annuler un chantier, production en boucle (M14) | à faire | |
