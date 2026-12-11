@@ -92,7 +92,9 @@ public sealed partial class SelfTest
         bool hold = earth.Update(Split, 80, 20, "Continent", 0.1f) == "desert";
         string after = "";
         for (int i = 0; i < 25; i++) after = earth.Update(Split, 80, 20, "Continent", 0.1f);
-        bool none = new EarthAmbience().Update(null, 0, 0, "Archipelago", 0.1f) == "beach" && EarthAmbience.ForMapType("Lakes") == "lakes";
+        bool none = new EarthAmbience().Update(null, 0, 0, "Archipelago", 0.1f) == "beach" && EarthAmbience.ForMapType("Lakes") == "lakes"
+            && new EarthAmbience().Update((_, _) => "Temperate", 0, 0, "Lakes", 0.1f) == "lakes"
+            && new EarthAmbience().Update((_, _) => "Temperate", 0, 0, "Pangaea", 0.1f) == "temperate";
         Check(west && hold && after == "jungle" && none,
               $"audio : l'ambiance suit le biome dominant sous la caméra après {EarthAmbience.HoldSeconds:0} s, et le type de carte sans biome (ouest {west}, tient {hold}, est {after}, repli {none})");
     }

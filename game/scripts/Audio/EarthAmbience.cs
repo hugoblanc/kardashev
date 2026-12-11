@@ -6,7 +6,7 @@ namespace Kardashev.Client.Audio;
 /// <summary>
 /// Which ambience plays on the Earth: the biome covering most of the ground around the point the camera looks at
 /// (ambience/amb_&lt;biome&gt;_N.ogg), held for <see cref="HoldSeconds"/> before it takes over so a pan along a border never
-/// flickers between two; without biomes, one ambience per map type.
+/// flickers between two; on temperate ground of a continent, lakes or highlands map, that map type's own ambience.
 /// </summary>
 public sealed class EarthAmbience
 {
@@ -58,6 +58,9 @@ public sealed class EarthAmbience
     {
         string? now = biomeAt == null ? null : Dominant(biomeAt, x, y);
         if (now == null) return _shown ?? ForMapType(mapType);
+        // The temperate ground of the first three map types keeps their own ambience (a map without biomes is all temperate).
+        if (now == "temperate" && ForMapType(mapType) is "continent" or "lakes" or "highlands" && mapType.ToLowerInvariant() != "pangaea")
+            now = ForMapType(mapType);
         if (_shown == null || now == _shown)
         {
             _shown = now;

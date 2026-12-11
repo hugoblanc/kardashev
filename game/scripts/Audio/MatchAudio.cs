@@ -118,11 +118,12 @@ public sealed partial class MatchAudio : Node
         _ => _earth.Update(BiomeAt(theatre), Mathf.FloorToInt(_camera.Focus.X), Mathf.FloorToInt(_camera.Focus.Z), _sim.Setup.MapType.ToString(), delta),
     };
 
-    /// <summary>
-    /// The biome of a tile of this map, by name ("Desert"), or null while the simulation's maps carry no biome:
-    /// the ambience then follows the map type. To wire when the biomes reach main: (x, y) => map.BiomeAt(x, y).ToString().
-    /// </summary>
-    private static System.Func<int, int, string?>? BiomeAt(int theatre) => null;
+    /// <summary>The biome of a tile of this map, by name ("Desert"); a map without biomes answers Temperate everywhere.</summary>
+    private System.Func<int, int, string?> BiomeAt(int theatre)
+    {
+        var map = _sim.Theatres[theatre].Map;
+        return (x, y) => map.BiomeAt(x, y).ToString();
+    }
 
     private bool InSpace(int theatre) => _sim.Theatres[theatre].Def.Generator != TheatreGenerator.Ground;
 
