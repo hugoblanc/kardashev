@@ -16,10 +16,31 @@
   var rungs = Array.prototype.slice.call(document.querySelectorAll(".rung a"));
   var tops = [];
   var ticking = false;
+  // The passages between two ages are scenes pinned to the window: --p says how far the visitor is through each.
+  var stages = Array.prototype.slice.call(document.querySelectorAll("[data-progress]"));
+  var altitudeEl = document.querySelector("[data-altitude]");
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var spans = [];
+  // Without this class the scenes are one still screen each: no script, or a visitor who asked for less motion.
+  if (stages.length && !still.matches) root.classList.add("staged");
 
   function measure() {
     tops = marks.map(function (el) {
       return { top: el.getBoundingClientRect().top + window.scrollY, k: parseFloat(el.dataset.k), zone: el.dataset.zone };
+    });
+    spans = stages.map(function (el) {
+      var box = el.getBoundingClientRect();
+      return { el: el, top: box.top + window.scrollY, height: box.height };
+    });
+  }
+
+  function stage() {
+    spans.forEach(function (span) {
+      // 0 when the scene enters by the bottom of the window, 1 when its last screen is in place.
+      var travelled = (window.scrollY + window.innerHeight - span.top) / Math.max(1, span.height);
+      var p = root.classList.contains("staged") ? Math.min(1, Math.max(0, travelled)) : 1;
+      span.el.style.setProperty("--p", p.toFixed(3));
+      if (altitudeEl && span.el.contains(altitudeEl)) altitudeEl.textContent = String(Math.round(p * p * 400));
     });
   }
 
@@ -38,6 +59,7 @@
 
   function update() {
     ticking = false;
+    stage();
     if (!tops.length) return;
     // The reading line sits a little above the middle of the window: a section counts once its title is comfortably in view.
     var line = window.scrollY + window.innerHeight * 0.4;
@@ -74,6 +96,34 @@
     window.addEventListener("load", function () { measure(); onScroll(); });
     // Lazy pictures change the height of the page as they load.
     if ("ResizeObserver" in window) new ResizeObserver(function () { measure(); onScroll(); }).observe(document.body);
+  }
+
+  // ---- 1 bis. Le film de l'en-tête ----
+  // The picture is the page; the film comes on top once it plays, and never for a visitor who asked for less motion or less data.
+
+  var film = document.querySelector("[data-film]");
+  var saving = navigator.connection && navigator.connection.saveData;
+  // On a phone the picture is a portrait crop that the film does not match: the picture stays.
+  if (film && !still.matches && !saving && window.matchMedia("(min-width: 701px)").matches) {
+    var toggle = document.querySelector("[data-film-toggle]");
+    // The button only shows once the film really plays: a browser may refuse to start it.
+    film.addEventListener("playing", function () {
+      film.classList.add("is-playing");
+      if (toggle) toggle.hidden = false;
+    }, { once: true });
+    var source = document.createElement("source");
+    source.src = film.dataset.film;
+    source.type = "video/mp4";
+    film.appendChild(source);
+    var started = film.play();
+    if (started && started.catch) started.catch(function () {});
+    if (toggle) {
+      toggle.addEventListener("click", function () {
+        var paused = film.paused;
+        if (paused) film.play(); else film.pause();
+        toggle.textContent = paused ? "Mettre le film en pause" : "Relancer le film";
+      });
+    }
   }
 
   // ---- 2. Le système du visiteur ----
