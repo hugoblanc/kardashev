@@ -67,6 +67,9 @@ public sealed partial class GameContent
             Key = "artillery", Name = "Artillerie", Cost = new(0, 150, 80), Hp = 100, Armor = ArmorClass.Siege,
             Speed = TilesPerSecond(120), Radius = Fix.Cents(55), Damage = 30, Range = Fix.FromInt(11), AttackCooldownTicks = 70,
             Bonuses = [new(ArmorClass.Building, 300)], TrainTicks = Seconds(30), Pop = 2, SightTiles = 9,
+            // A shell that lands where its target stood, over a small blast: it breaks a packed army and the buildings, misses
+            // what keeps moving, and cannot fire at whatever reaches it (Simulation.Shells.cs).
+            MinRange = Fix.FromInt(3), SplashRadius = Fix.Cents(100), SplashEdgePercent = 25, ShellSpeed = TilesPerSecond(600),
         });
 
         // Buildings ---------------------------------------------------------------------

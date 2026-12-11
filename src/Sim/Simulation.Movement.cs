@@ -62,6 +62,8 @@ public sealed partial class Simulation
         var delta = waypoint - u.Position;
         var dist = delta.Length();
         var speed = SpeedOf(u, def);
+        // A group march sets the pace of the walk only: a unit that meets an enemy fights at its own speed.
+        if (u.MarchSpeed > Fix.Zero && u.TargetId == 0 && u.Order is OrderKind.Move or OrderKind.AttackMove) speed = Fix.Min(speed, u.MarchSpeed);
         int climb = ClimbPercent(u, def, waypoint);
         if (climb != 100) speed = speed * climb / 100;
         if (dist <= speed)
@@ -232,6 +234,8 @@ public sealed partial class Simulation
         {
             if (_pushX[i] == 0 && _pushY[i] == 0) continue;
             var u = _entities[i];
+            // Standing its ground, a unit is an anchor: the crowd flows around it instead of shoving it off its spot.
+            if (u.Stance == UnitStance.StandGround && (u.Order == OrderKind.Idle || u.Order == OrderKind.Attack && u.AutoEngaged)) continue;
             TryNudge(u, UnitDef(u), Fix.FromRaw(_pushX[i]), Fix.FromRaw(_pushY[i]));
         }
     }

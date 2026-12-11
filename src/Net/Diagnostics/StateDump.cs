@@ -39,7 +39,8 @@ public static class StateDump
                      $"order={e.Order} target={e.TargetId} targetPos=({e.TargetPos.X.Raw},{e.TargetPos.Y.Raw}) queued={e.OrderQueue.Count} " +
                      $"carry={e.CarryKind}:{e.CarryAmount.Raw} gather={e.GatherTargetId} amount={e.Amount} " +
                      $"complete={e.IsComplete} build={e.BuildProgress.Raw} prod={e.ProductionProgress.Raw} queue=[{string.Join(",", e.ProductionQueue)}] " +
-                     $"research=[{string.Join(",", e.ResearchQueue)}]:{e.ResearchProgress.Raw} paid=[{string.Join(",", e.ResearchPaid)}]{ProductionPaid(sim, e)} rally=({e.RallyPoint?.X.Raw},{e.RallyPoint?.Y.Raw}) strike={e.StrikeUntilTick} shield={e.ShieldUntilTick}");
+                     $"research=[{string.Join(",", e.ResearchQueue)}]:{e.ResearchProgress.Raw} paid=[{string.Join(",", e.ResearchPaid)}]{ProductionPaid(sim, e)} rally=({e.RallyPoint?.X.Raw},{e.RallyPoint?.Y.Raw}) strike={e.StrikeUntilTick} shield={e.ShieldUntilTick}" +
+                     $" stance={e.Stance} post=({e.Post.X.Raw},{e.Post.Y.Raw}) auto={e.AutoEngaged} march={e.MarchSpeed.Raw}");
         foreach (var r in sim.Ruins)
         {
             var work = new System.Text.StringBuilder();
@@ -49,6 +50,8 @@ public static class StateDump
         }
         foreach (var d in sim.Debris)
             Line(sb, $"debris #{d.Id} theatre={d.Theatre} pos=({d.Position.X.Raw},{d.Position.Y.Raw}) mass={d.Mass} born={d.BornTick} expires={d.ExpiresTick}");
+        foreach (var h in sim.Shells)
+            Line(sb, $"shell #{h.Id} gun={h.GunId} p{h.Owner} unit={h.UnitDef} theatre={h.Theatre} from=({h.From.X.Raw},{h.From.Y.Raw}) to=({h.To.X.Raw},{h.To.Y.Raw}) target={h.TargetId} fired={h.FireTick} lands={h.ImpactTick}");
         return sb.ToString();
     }
 

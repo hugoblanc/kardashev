@@ -12,17 +12,19 @@ internal static class CombatModel
 {
     public static readonly string[] Types = ["infantry", "tank", "drone", "artillery", "sniper", "recon", "antiair"];
 
-    // Measured on 8 December 2026 with the four ground units of docs/design/unites-sol-age1.md (--bench prints it).
+    // Measured on 8 December 2026 with the four ground units of docs/design/unites-sol-age1.md (--bench prints it); the
+    // artillery row and column again on 11 December with its shells (blast, minimum range, flight). Its shells cannot hit
+    // drones: the bench reads 14.6 there (drones never lose a unit), capped by hand at 4 so one counter does not swamp the mix.
     private static readonly double[,] Matrix =
     {
         //            infantry tank  drone artillery sniper recon antiair
-        /* infantry */ { 1.0,  0.4,  2.2,  1.5,  0.6,  1.2,  1.35 },
-        /* tank     */ { 2.0,  1.0,  0.5,  1.8,  2.8,  1.4,  1.65 },
-        /* drone    */ { 0.4,  1.9,  1.0,  1.5,  1.05, 1.5,  0.3 },
-        /* artillery*/ { 0.6,  0.5,  0.6,  1.0,  0.7,  0.3,  0.7 },
-        /* sniper   */ { 1.5,  0.3,  0.85, 1.25, 1.0,  0.65, 0.8 },
-        /* recon    */ { 0.8,  0.7,  0.6,  3.2,  1.35, 1.0,  1.15 },
-        /* antiair  */ { 0.7,  0.55, 2.6,  1.2,  1.1,  0.85, 1.0 },
+        /* infantry */ { 1.0,  0.4,  2.2,  0.95, 0.6,  1.2,  1.35 },
+        /* tank     */ { 2.0,  1.0,  0.5,  1.3,  2.8,  1.4,  1.65 },
+        /* drone    */ { 0.4,  1.9,  1.0,  4.0,  1.05, 1.5,  0.3 },
+        /* artillery*/ { 1.05, 0.8,  0.25, 1.0,  1.1,  0.25, 1.1 },
+        /* sniper   */ { 1.5,  0.3,  0.85, 0.8,  1.0,  0.65, 0.8 },
+        /* recon    */ { 0.8,  0.7,  0.6,  4.0,  1.35, 1.0,  1.15 },
+        /* antiair  */ { 0.7,  0.55, 2.6,  0.85, 1.1,  0.85, 1.0 },
     };
 
     /// <summary>Row <paramref name="i"/> against column <paramref name="j"/>: how much enemy value one unit of value beats.</summary>

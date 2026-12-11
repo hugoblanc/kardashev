@@ -100,6 +100,7 @@ public sealed partial class SelfTest : Node
         await MissingInRed();
         OrderLinesClipped();
         await GroundUnits();
+        await Stances();
         await Readability(hq);
         await Recycling(hq);
         await EdgeScrolling();

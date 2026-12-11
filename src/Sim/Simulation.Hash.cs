@@ -71,6 +71,16 @@ public sealed partial class Simulation
             h.Add(_debris.Count);
             foreach (var d in _debris) { h.Add(d.Id); h.Add(d.Theatre); h.Add(d.Position); h.Add(d.Mass); h.Add(d.BornTick); h.Add(d.ExpiresTick); }
         }
+        // Shells in flight (Simulation.Shells.cs): only while an artillery shot is in the air.
+        if (_shells.Count > 0)
+        {
+            h.Add(_shells.Count);
+            foreach (var s in _shells)
+            {
+                h.Add(s.Id); h.Add(s.GunId); h.Add(s.Owner); h.Add(s.UnitDef); h.Add(s.Theatre); h.Add(s.From); h.Add(s.To);
+                h.Add(s.TargetId); h.Add(s.FireTick); h.Add(s.ImpactTick);
+            }
+        }
         return h.Value;
     }
 
@@ -133,5 +143,6 @@ public sealed partial class Simulation
         foreach (int t in e.ResearchQueue) h.Add(t);
         foreach (var c in e.ResearchPaid) { h.Add(c.Food); h.Add(c.Materials); h.Add(c.Credits); }
         h.Add(e.ResearchProgress); h.Add(e.StrikeUntilTick); h.Add(e.Amount);
+        h.Add((int)e.Stance); h.Add(e.Post); h.Add(e.AutoEngaged); h.Add(e.MarchSpeed);
     }
 }

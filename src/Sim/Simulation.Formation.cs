@@ -23,12 +23,48 @@ public sealed partial class Simulation
         var theatre = TheatreOf(units[0]);
         var goal = theatre.Clamp(cmd.TargetPos);
         var slots = units.Count > 1 ? FormationSlots(theatre, units, goal, cmd.Queued) : [goal];
+        var paces = MarchPaces(cmd, units, slots);
         for (int i = 0; i < units.Count; i++)
         {
             var u = units[i];
-            if (!TryQueue(u, cmd.Queued, new QueuedOrder(cmd.Type, 0, slots[i]))) StartPositional(u, cmd.Type, slots[i]);
+            if (TryQueue(u, cmd.Queued, new QueuedOrder(cmd.Type, 0, slots[i]))) continue;
+            StartPositional(u, cmd.Type, slots[i]);
+            if (paces != null) u.MarchSpeed = paces[i];
         }
     }
+
+    /// <summary>Below this distance from its slot for every unit, a group order is not a march: each unit goes at its own speed.</summary>
+    public const int GroupMarchMinTiles = 8;
+
+    /// <summary>
+    /// A group sent far marches as one body: each unit's pace is set so that all of them reach their slot together, which
+    /// is the pace of the slowest when they start side by side. The group keeps its shape on the way and forms up on
+    /// arrival. Null when the order is not a march: one unit, a short move, a patrol, a queued order, or
+    /// <see cref="Command.LooseMarch"/> (a chase or a retreat).
+    /// </summary>
+    private Fix[]? MarchPaces(Command cmd, List<Entity> units, FixVec2[] slots)
+    {
+        if (units.Count < 2 || cmd.Queued || cmd.DefIndex == Command.LooseMarch || cmd.Type is not (CommandType.Move or CommandType.AttackMove)) return null;
+        var distance = new Fix[units.Count];
+        Fix longest = Fix.Zero, ticks = Fix.Zero;
+        for (int i = 0; i < units.Count; i++)
+        {
+            distance[i] = (slots[i] - units[i].Position).Length();
+            longest = Fix.Max(longest, distance[i]);
+            var speed = SpeedOf(units[i], UnitDef(units[i]));
+            if (speed > Fix.Zero) ticks = Fix.Max(ticks, distance[i] / speed);
+        }
+        if (longest < Fix.FromInt(GroupMarchMinTiles) || ticks <= Fix.Zero) return null;
+        var paces = new Fix[units.Count];
+        for (int i = 0; i < units.Count; i++)
+        {
+            // Never under a tenth of a tile per second: a unit already near its slot still gets there.
+            paces[i] = Fix.Max(distance[i] / ticks, MinMarchPace);
+        }
+        return paces;
+    }
+
+    private static readonly Fix MinMarchPace = Fix.Ratio(1, 10 * TicksPerSecond);
 
     /// <summary>
     /// Rows across the direction of movement, about twice as wide as deep, short-range units in front.

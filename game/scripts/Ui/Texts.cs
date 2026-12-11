@@ -72,7 +72,7 @@ public static class Texts
         ["infantry"] = "Polyvalent, efficace contre les drones.",
         ["tank"] = "Lourd, écrase l'infanterie.",
         ["drone"] = "Rapide, vole au-dessus des obstacles, chasse les blindés.",
-        ["artillery"] = "Très longue portée, détruit les bâtiments.",
+        ["artillery"] = "Très longue portée, détruit les bâtiments. Ses obus frappent une zone : ils écrasent une armée groupée et manquent ce qui bouge. Ne tire pas à moins de 3 cases, ni sur les drones.",
         ["sniper"] = "Longue portée, abat les fantassins avant qu'ils approchent. Fragile.",
         ["medic"] = "Sans arme. Soigne les fantassins, tireurs et infirmiers blessés autour de lui et reste en retrait du combat.",
         ["recon"] = "Le plus rapide au sol : harcèle les ouvriers, chasse l'artillerie et les tireurs. Perd les combats francs.",

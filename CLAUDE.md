@@ -111,6 +111,7 @@ $GODOT --path game --watchcheck /tmp/spectateur                      # partie re
 $GODOT --path game --workercheck /tmp/ouvriers                        # 5 ouvriers envoyés sur un arbre : répartition vérifiée, captures forêt et dépôt
 $GODOT --path game --theatre test --perf 25 --perf-from 2 --perf-units 500   # temps par image avec deux armées de 500 unités qui se battent sur la Terre (--perf-select [alt] : la première armée sélectionnée, alt : toutes ses portées)
 $GODOT --path game --readcheck /tmp/lisibilite                      # lisibilité du combat : cercles de portée, fiche d'unité, infobulle, verdict sur la cible, combat chargé ; contrôles et captures (Alt maintenu en partie : toutes les portées)
+$GODOT --path game --combatcheck /tmp/combat                        # postures, obus et zone d'impact : une ligne (défensif, tenir, artillerie) face à une colonne serrée ; contrôles et captures (~40 s)
 $GODOT --path game --autoplay --fast 12 --sim-seconds 180 --screenshot /tmp/3min.png
 game/tools/captures.sh /tmp/captures                                  # toute la série de captures de contrôle
 $GODOT --path game --gallery worker --screenshot /tmp/worker.png      # planche d'un modèle 3D (aussi : all, lineup, --anim)

@@ -24,6 +24,13 @@ public enum OrderKind : byte
     Ruin,
 }
 
+/// <summary>
+/// How a unit reacts to enemies on its own, never to an order: an order given by its player is always carried out.
+/// Aggressive chases what it sees without limit; Defensive chases a few tiles from its post, then walks back; StandGround
+/// shoots what is in range and never moves; Passive neither acquires nor fights back.
+/// </summary>
+public enum UnitStance : byte { Aggressive, Defensive, StandGround, Passive }
+
 /// <summary>An order waiting in a unit's queue (shift-click). Type is Move, AttackMove, Interact or Patrol.</summary>
 public readonly record struct QueuedOrder(Commands.CommandType Type, int TargetId, FixVec2 TargetPos);
 
@@ -78,6 +85,13 @@ public sealed class Entity
     internal readonly List<QueuedOrder> PendingOrders = new();
     /// <summary>The other end of a patrol.</summary>
     public FixVec2 PatrolFrom { get; internal set; }
+    public UnitStance Stance { get; internal set; }
+    /// <summary>Where the unit stood when it last went idle of its own order: a Defensive or StandGround unit walks back to it after a fight.</summary>
+    public FixVec2 Post { get; internal set; }
+    /// <summary>The current fight was started by the unit itself (an enemy in sight, a shot taken), so its stance bounds it.</summary>
+    public bool AutoEngaged { get; internal set; }
+    /// <summary>Pace of a group march in tiles per tick (Simulation.Formation.cs), zero for the unit's own speed.</summary>
+    public Fix MarchSpeed { get; internal set; }
 
     // Building state --------------------------------------------------------------------
     public int TileX { get; internal set; }
