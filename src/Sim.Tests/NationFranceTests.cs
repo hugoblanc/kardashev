@@ -59,6 +59,22 @@ public class NationFranceTests
     }
 
     [Fact]
+    public void A_french_bot_builds_its_nuclear_plant()
+    {
+        // The bots' energy planner reads every plant of the content the player may build: no rule names this one.
+        var sim = Simulation.Create(new MatchSetup { Seed = 4, Players = [new("france", 0), new("usa", 1)] });
+        var bots = new[] { Kardashev.Bots.BotFactory.CreateBot(Kardashev.Bots.BotLevel.Normal, 0, seed: 4), Kardashev.Bots.BotFactory.CreateBot(Kardashev.Bots.BotLevel.Normal, 1, seed: 4) };
+        bool built = false;
+        for (int t = 0; t < 20 * 60 * Simulation.TicksPerSecond && !sim.IsOver && !built; t++)
+        {
+            sim.Step(bots.SelectMany(b => b.Think(sim)).ToList());
+            if (t % 100 == 0)
+                built = sim.Entities.Any(e => e.Alive && e.Owner == 0 && e.Kind == EntityKind.Building && e.IsComplete && sim.BuildingDef(e).Key == GameContent.NuclearPlantKey);
+        }
+        Assert.True(built, "aucune Centrale nucléaire achevée en 20 minutes");
+    }
+
+    [Fact]
     public void The_nuclear_plant_is_clean_takes_the_nuclear_bonus_and_burns_credits_untouched_by_the_fossil_upgrades()
     {
         var sim = Bench("france", "france");
