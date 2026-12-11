@@ -144,7 +144,7 @@ public sealed partial class WorkforcePanel : PanelContainer
         ds.SetCornerRadiusAll(4);
         dot.AddThemeStyleboxOverride("panel", ds);
         row.AddChild(dot);
-        var caption = UiTheme.Label(Short(g), 12, UiTheme.TextDim);
+        var caption = UiTheme.Label(Short(g), 13, UiTheme.TextDim);
         caption.MouseFilter = MouseFilterEnum.Ignore;
         caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.AddChild(caption);
@@ -159,7 +159,22 @@ public sealed partial class WorkforcePanel : PanelContainer
     }
 
     /// <summary>A caption that fits half the left column.</summary>
-    private static string Short(Group g) => g.Activity != Activity.Gathering || g.Caption.Length <= 8 ? g.Caption : g.Caption[..5] + ".";
+    private static string Short(Group g) => g.Activity switch
+    {
+        Activity.Building => "Chantiers",
+        Activity.Idle => "Inactifs",
+        Activity.Other => "Autres",
+        _ => g.Stock switch
+        {
+            ResourceKind.Food => "Nourr.",
+            ResourceKind.Materials => "Matér.",
+            ResourceKind.AdvancedMaterials => "Mat. av.",
+            ResourceKind.OrbitalMass => "Masse",
+            ResourceKind.Helium3 => "Hélium",
+            ResourceKind.ExoticMatter => "Exotique",
+            _ => g.Caption,
+        },
+    };
 
     private string Tip(Group g) => g.Activity switch
     {

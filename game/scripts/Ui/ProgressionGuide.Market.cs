@@ -22,13 +22,16 @@ public static partial class ProgressionGuide
     {
         if (sim.MarketBuilding(player) == null) return null;
         var p = sim.Players[player];
+        // What the Planetary project will cost is kept: the step never offers to trade away the project's savings.
+        var project = sim.PlanetaryCost(player, sim.PlanetaryPathFor(player));
+        int Free(ResourceKind k) => p.Get(k).ToIntFloor() - project[k];
         ResourceKind most = Age1Stocks[0], least = Age1Stocks[0];
         foreach (var k in Age1Stocks)
         {
-            if (p.Get(k) > p.Get(most)) most = k;
+            if (Free(k) > Free(most)) most = k;
             if (p.Get(k) < p.Get(least)) least = k;
         }
-        int high = p.Get(most).ToIntFloor(), low = p.Get(least).ToIntFloor();
+        int high = Free(most), low = p.Get(least).ToIntFloor();
         if (high < SurplusStock || low * 100 >= high * ShortagePercent) return null;
         string detail = $"{Texts.Count(high)} en {StockStyle.Lower(most)} qui dorment, {Texts.Count(low)} en {StockStyle.Lower(least)} : ";
         if (most == ResourceKind.Credits)
