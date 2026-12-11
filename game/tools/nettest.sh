@@ -1,7 +1,7 @@
 #!/bin/sh
-# Test réseau de bout en bout sur cette machine : deux jeux Godot, un hôte et un invité reliés en TCP par localhost.
-# Une IA joue chaque joueur, la partie s'arrête au même tick des deux côtés et chacun compare son état final.
-# L'invité coupe sa connexion en cours de partie et doit se reconnecter tout seul (0 pour ne pas couper).
+# Test réseau de bout en bout sur cette machine : un hôte et 1 à 3 invités Godot reliés en TCP par localhost.
+# Une IA joue chaque joueur, la partie s'arrête au même tick partout et chacun compare son état final.
+# Le premier invité coupe sa connexion en cours de partie et doit se reconnecter tout seul (0 pour ne pas couper).
 #
 #   game/tools/nettest.sh [DOSSIER] [SECONDES_DE_JEU] [COUPURE_A_S]
 #   game/tools/nettest.sh /tmp/nettest 120 40
@@ -9,49 +9,142 @@
 #   NETTEST_WINDOWS=1 game/tools/nettest.sh                     # avec fenêtres (derrière les autres) et captures
 #   GODOT_BIN=CHEMIN game/tools/nettest.sh                      # un autre binaire Godot, toujours lancé par tools/godot.sh
 #
-# Code de sortie 0 si les deux verdicts sont OK. Journaux et verdicts dans DOSSIER (et captures avec NETTEST_WINDOWS=1).
-# Ne tue que ses deux processus, jamais les autres Godot de la machine.
+# Quatre clients (lot 8 de plan-technique-age4.md) :
+#   GUESTS=3                 nombre d'invités (1 à 3, 1 par défaut)
+#   QUIT_AT=S                le dernier invité sauvegarde et ferme son jeu à S secondes de jeu, puis un nouveau jeu
+#                            reprend sa place depuis sa sauvegarde (--join FICHIER), comme un joueur après un plantage
+#   RESUME=S                 seconde étape : l'hôte reprend la partie sauvegardée à la fin de la première
+#                            (--net-resume), de nouveaux invités la rejoignent et elle se joue encore S secondes
+#   GUESTS=3 QUIT_AT=70 RESUME=60 HOST_ARGS="--max-age 4 --scenario galaxie" game/tools/nettest.sh /tmp/nettest4 120 40
+#
+# Code de sortie 0 si tous les verdicts sont OK. Journaux et verdicts dans DOSSIER (DOSSIER/reprise pour la seconde
+# étape), sauvegardes réseau dans DOSSIER/hote et DOSSIER/inviteN : jamais dans celles du joueur.
+# Ne tue que ses propres processus, jamais les autres Godot de la machine.
 set -u
 DIR=${1:-/tmp/nettest}
 GAME_SECONDS=${2:-120}
 DROP_AT=${3:-40}
+GUESTS=${GUESTS:-1}
+QUIT_AT=${QUIT_AT:-0}
+RESUME=${RESUME:-0}
 GODOT=$(cd "$(dirname "$0")/../.." && pwd)/tools/godot.sh
 # Sans fenêtre par défaut : le réseau ne dépend pas de l'image.
 DISPLAY_ARGS="--headless"
 [ "${NETTEST_WINDOWS:-}" = 1 ] && DISPLAY_ARGS=""
 PORT=$((47850 + $$ % 100))
-LIMIT=$((GAME_SECONDS + 240))
+LIMIT=$((GAME_SECONDS + RESUME + 300))
+
+case "$GUESTS" in 1|2|3) ;; *) echo "GUESTS=$GUESTS : de 1 à 3 invités"; exit 2 ;; esac
+if [ "$QUIT_AT" != 0 ] && [ "$GUESTS" -lt 2 ]; then echo "QUIT_AT demande GUESTS=2 ou plus (le premier invité fait la coupure)"; exit 2; fi
 
 cd "$(dirname "$0")/../.." || exit 2
 mkdir -p "$DIR"
-rm -f "$DIR"/nettest-*.txt "$DIR"/nettest-*.png
+rm -f "$DIR"/nettest-*.txt "$DIR"/nettest-*.png "$DIR"/*.log
+[ -d "$DIR/reprise" ] && rm -f "$DIR"/reprise/nettest-*.txt "$DIR"/reprise/nettest-*.png "$DIR"/reprise/*.log
+# Les sauvegardes d'un passage précédent ne doivent jamais servir à celui-ci.
+rm -f "$DIR"/hote/reseau-hote.kdsave "$DIR"/invite*/reseau-invite.kdsave
+PIDS=""
 
-DROP_ARGS=""
-[ "$DROP_AT" != "0" ] && DROP_ARGS="--nettest-drop-at $DROP_AT"
+host() { # PORT DOSSIER SECONDES SAUVEGARDES JOURNAL [ARGS...]
+    port=$1 dir=$2 seconds=$3 saves=$4 log=$5
+    shift 5
+    # shellcheck disable=SC2086
+    "$GODOT" $DISPLAY_ARGS --path game --resolution 1280x720 --host "$port" --guests "$GUESTS" --name Hote --nettest "$dir" \
+        --nettest-seconds "$seconds" --net-saves "$saves" --fast 4 "$@" > "$log" 2>&1 &
+    LAST=$!
+    PIDS="$PIDS $LAST"
+}
 
-"$GODOT" $DISPLAY_ARGS --path game --resolution 1280x720 --host "$PORT" --name Hote --nettest "$DIR" --nettest-seconds "$GAME_SECONDS" --fast 4 ${HOST_ARGS:-} \
-    > "$DIR/hote.log" 2>&1 &
-HOST_PID=$!
-sleep 4
-# shellcheck disable=SC2086
-"$GODOT" $DISPLAY_ARGS --path game --resolution 1280x720 --join "127.0.0.1:$PORT" --name Invite --nettest "$DIR" $DROP_ARGS --fast 4 \
-    > "$DIR/invite.log" 2>&1 &
-GUEST_PID=$!
+guest() { # CIBLE DOSSIER SAUVEGARDES JOURNAL [ARGS...]
+    target=$1 dir=$2 saves=$3 log=$4
+    shift 4
+    # shellcheck disable=SC2086
+    "$GODOT" $DISPLAY_ARGS --path game --resolution 1280x720 --join "$target" --name "Invite" --nettest "$dir" \
+        --net-saves "$saves" --fast 4 "$@" > "$log" 2>&1 &
+    LAST=$!
+    PIDS="$PIDS $LAST"
+}
 
-# Garde-fou : au-delà du temps prévu, on arrête nos deux processus (et eux seuls).
-( sleep "$LIMIT"; kill "$HOST_PID" "$GUEST_PID" 2>/dev/null ) > /dev/null 2>&1 &
+# Garde-fou : au-delà du temps prévu, on arrête nos processus (et eux seuls).
+( sleep "$LIMIT"; for p in $(cat "$DIR/.pids" 2>/dev/null); do kill "$p" 2>/dev/null; done ) > /dev/null 2>&1 &
 WATCHDOG=$!
+track() { echo "$PIDS" > "$DIR/.pids"; }
 
-wait "$HOST_PID"; HOST_CODE=$?
-wait "$GUEST_PID"; GUEST_CODE=$?
+# Étape 1 : la partie, avec coupure du premier invité et départ puis retour du dernier.
+# shellcheck disable=SC2086
+host "$PORT" "$DIR" "$GAME_SECONDS" "$DIR/hote" "$DIR/hote.log" ${HOST_ARGS:-}
+CODES=""
+WAIT=""
+WAIT="$WAIT $LAST"
+sleep 4
+i=1
+QUITTER=""
+while [ "$i" -le "$GUESTS" ]; do
+    set --
+    [ "$i" = 1 ] && [ "$DROP_AT" != 0 ] && set -- --nettest-drop-at "$DROP_AT"
+    [ "$i" = "$GUESTS" ] && [ "$QUIT_AT" != 0 ] && set -- --nettest-quit-at "$QUIT_AT"
+    guest "127.0.0.1:$PORT" "$DIR" "$DIR/invite$i" "$DIR/invite$i.log" "$@"
+    if [ "$i" = "$GUESTS" ] && [ "$QUIT_AT" != 0 ]; then QUITTER=$LAST; else WAIT="$WAIT $LAST"; fi
+    i=$((i + 1))
+    sleep 2
+done
+track
+
+if [ -n "$QUITTER" ]; then
+    wait "$QUITTER"; QUIT_CODE=$?
+    SAVE="$DIR/invite$GUESTS/reseau-invite.kdsave"
+    if [ "$QUIT_CODE" = 0 ] && [ -f "$SAVE" ]; then
+        echo "[nettest] invité $GUESTS : jeu fermé, relancé depuis $SAVE"
+        guest "$SAVE" "$DIR" "$DIR/invite$GUESTS" "$DIR/invite$GUESTS-reprise.log"
+        WAIT="$WAIT $LAST"
+        track
+    else
+        echo "[nettest] invité $GUESTS : fermeture ratée (code $QUIT_CODE, sauvegarde $SAVE)"
+        CODES="$CODES 1"
+    fi
+fi
+for p in $WAIT; do wait "$p"; CODES="$CODES $?"; done
+
+grep -h "nettest\]" "$DIR"/*.log
+cat "$DIR"/nettest-*.txt 2>/dev/null
+FAILED=0
+for c in $CODES; do [ "$c" = 0 ] || FAILED=1; done
+
+# Étape 2 : l'hôte reprend la partie sauvegardée, de nouveaux invités la rejoignent.
+if [ "$FAILED" = 0 ] && [ "$RESUME" != 0 ]; then
+    SAVE="$DIR/hote/reseau-hote.kdsave"
+    if [ ! -f "$SAVE" ]; then
+        echo "[nettest] reprise : pas de sauvegarde de l'hôte ($SAVE)"
+        FAILED=1
+    else
+        mkdir -p "$DIR/reprise"
+        PIDS=""
+        CODES=""
+        host $((PORT + 1)) "$DIR/reprise" "$RESUME" "$DIR/reprise/hote" "$DIR/reprise/hote.log" --net-resume "$SAVE"
+        WAIT="$LAST"
+        sleep 4
+        i=1
+        while [ "$i" -le "$GUESTS" ]; do
+            guest "127.0.0.1:$((PORT + 1))" "$DIR/reprise" "$DIR/reprise/invite$i" "$DIR/reprise/invite$i.log"
+            WAIT="$WAIT $LAST"
+            i=$((i + 1))
+            sleep 2
+        done
+        track
+        for p in $WAIT; do wait "$p"; CODES="$CODES $?"; done
+        grep -h "nettest\]\|partie réseau" "$DIR"/reprise/*.log
+        cat "$DIR"/reprise/nettest-*.txt 2>/dev/null
+        for c in $CODES; do [ "$c" = 0 ] || FAILED=1; done
+    fi
+fi
+
 pkill -P "$WATCHDOG" 2>/dev/null
 wait "$WATCHDOG" 2>/dev/null
-
-grep -h "nettest\]" "$DIR/hote.log" "$DIR/invite.log"
-cat "$DIR"/nettest-*.txt 2>/dev/null
-if [ "$HOST_CODE" = 0 ] && [ "$GUEST_CODE" = 0 ]; then
-    echo "NETTEST : les deux machines sont d'accord"
+rm -f "$DIR/.pids"
+CLIENTS=$((GUESTS + 1))
+if [ "$FAILED" = 0 ]; then
+    echo "NETTEST : les $CLIENTS machines sont d'accord$([ "$RESUME" != 0 ] && echo ", avant et après la reprise de la sauvegarde")"
     exit 0
 fi
-echo "NETTEST : échec (hôte $HOST_CODE, invité $GUEST_CODE), voir $DIR/hote.log et $DIR/invite.log"
+echo "NETTEST : échec, voir les journaux dans $DIR"
 exit 1

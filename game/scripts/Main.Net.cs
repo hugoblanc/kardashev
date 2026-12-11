@@ -16,25 +16,70 @@ public sealed partial class Main
     public const string NetUsage =
         "--host [PORT]            héberge une partie réseau (port 47800 par défaut) et la lance dès que --guests invités sont là (1)\n" +
         "                         réglages : --seed, --map, --size, --nation, --max-age, --scenario, --net-bots N, --level, --coop\n" +
+        "--host PORT --net-resume FICHIER  reprend cette sauvegarde réseau d'hôte dès que ses invités sont revenus\n" +
         "--join ADRESSE[:PORT]    rejoint la partie réseau de cette adresse\n" +
+        "--join FICHIER.kdsave    reprend sa place dans la partie de cette sauvegarde d'invité (hôte, siège et jeton)\n" +
         "--name NOM               nom montré aux autres joueurs (sinon celui du menu)\n" +
         "--nettest DOSSIER        avec --host ou --join : une IA joue chaque joueur, la partie s'arrête à --nettest-seconds (120)\n" +
-        "                         secondes de jeu, les deux machines comparent leur état final et écrivent leur verdict\n" +
-        "--nettest-drop-at S      (invité) coupe la connexion à S secondes de jeu puis se reconnecte tout seul\n";
+        "                         secondes de jeu (après la reprise pour une partie reprise), toutes les machines comparent\n" +
+        "                         leur état final et écrivent leur verdict ; l'hôte sauvegarde alors la partie\n" +
+        "--nettest-drop-at S      (invité) coupe la connexion à S secondes de jeu puis se reconnecte tout seul\n" +
+        "--nettest-quit-at S      (invité) sauvegarde et ferme le jeu à S secondes de jeu, pour le relancer avec --join FICHIER\n" +
+        "--net-saves DOSSIER      sauvegardes automatiques réseau dans ce dossier (par défaut celui de --nettest)\n";
 
     private bool WantsNetLobby => _args.ContainsKey("host") || _args.ContainsKey("join");
     private NetTestCheck? _netTest;
 
-    /// <summary>--join, once: after the first match, the menu must not reconnect by itself.</summary>
-    private string? TakeJoinArg()
+    /// <summary>
+    /// --join, once: after the first match, the menu must not reconnect by itself. A guest's save (.kdsave) gives the
+    /// host's address and the seat to take back.
+    /// </summary>
+    private NetJoinTarget? TakeJoinArg()
     {
+        UseTestSaves();
         if (!_args.Remove("join", out var address)) return null;
-        return address == "true" ? "127.0.0.1" : address;
+        if (!address.EndsWith(".kdsave", StringComparison.OrdinalIgnoreCase)) return new NetJoinTarget(address == "true" ? "127.0.0.1" : address);
+        var save = LoadNetSave(address);
+        if (save == null || NetSaves.Rejoin(save) is not { } r)
+        {
+            GD.PushError($"--join {address} : pas une sauvegarde d'invité d'une partie réseau");
+            return null;
+        }
+        return new NetJoinTarget($"{r.Host}:{r.Port}", (r.Seat, r.Token));
     }
 
-    private (NetHostSettings, int, int)? AutoHostArgs()
+    /// <summary>Test runs never write the player's own network saves: --net-saves, or the --nettest folder.</summary>
+    private void UseTestSaves()
     {
+        if (_args.TryGetValue("net-saves", out var saves)) NetSaves.Folder = saves;
+        else if (_args.TryGetValue("nettest", out var dir)) NetSaves.Folder = dir == "true" ? "nettest" : dir;
+    }
+
+    private static Kardashev.Net.Replays.SaveGame? LoadNetSave(string path)
+    {
+        try { return Kardashev.Net.Replays.SaveGame.Load(path); }
+        catch (Exception e) when (e is System.IO.IOException or System.IO.InvalidDataException or UnauthorizedAccessException)
+        {
+            GD.PushError($"sauvegarde réseau illisible {path} : {e.Message}");
+            return null;
+        }
+    }
+
+    private (NetHostSettings, int, int, Kardashev.Net.Replays.SaveGame?)? AutoHostArgs()
+    {
+        UseTestSaves();
         if (!_args.Remove("host", out var port)) return null;
+        Kardashev.Net.Replays.SaveGame? resume = null;
+        if (_args.TryGetValue("net-resume", out var resumePath))
+        {
+            resume = LoadNetSave(resumePath);
+            if (resume == null) return null;
+            if (Kardashev.Net.ContentFingerprint.Compute(Kardashev.Sim.Content.GameContent.CreateDefault()) != resume.Replay.ContentFingerprint)
+            {
+                GD.PushError($"--net-resume {resumePath} : la sauvegarde vient d'une autre version du jeu");
+                return null;
+            }
+        }
         var options = OptionsFromArgs();
         var settings = new NetHostSettings
         {
@@ -51,7 +96,7 @@ public sealed partial class Main
         };
         int guests = int.TryParse(_args.GetValueOrDefault("guests", "1"), out int g) ? Math.Clamp(g, 1, NetHostSettings.MaxGuests) : 1;
         int listen = int.TryParse(port, NumberStyles.None, CultureInfo.InvariantCulture, out int p) && p is > 0 and < 65536 ? p : LanDiscovery.DefaultGamePort;
-        return (settings, guests, listen);
+        return (settings, guests, listen, resume);
     }
 
     private int NetTestSeconds => int.TryParse(_args.GetValueOrDefault("nettest-seconds", "120"), out int s) ? Math.Max(10, s) : 120;
@@ -98,7 +143,8 @@ public sealed partial class Main
         if (_args.TryGetValue("nettest", out var dir) && _netTest == null)
         {
             _netTest = new NetTestCheck(this, dir == "true" ? "nettest" : dir,
-                _args.TryGetValue("nettest-drop-at", out var drop) ? double.Parse(drop, CultureInfo.InvariantCulture) : -1) { Name = "NetTest" };
+                _args.TryGetValue("nettest-drop-at", out var drop) ? double.Parse(drop, CultureInfo.InvariantCulture) : -1,
+                _args.TryGetValue("nettest-quit-at", out var quit) ? double.Parse(quit, CultureInfo.InvariantCulture) : -1) { Name = "NetTest" };
             AddChild(_netTest);
         }
     }

@@ -5,8 +5,9 @@ using Kardashev.Sim.Commands;
 namespace Kardashev.Headless;
 
 /// <summary>
-/// Who arrives first on the orbit and in the solar system, and does it win (decision 79, lot E1):
+/// Who arrives first on the orbit, in the solar system and in the galaxy, and does it win (decision 79, lot E1; lot 8 of plan-technique-age4.md):
 ///   --arrivals [--games G] [--seed-from S] [--minutes M] [--bots hard,hard] [--scenario spatial --max-age 3] [--peaceful]
+///   --arrivals --max-age 4 --scenario systeme        the race to the galaxy through the Grand Faisceau (age 4 matches are capped, see GalaxyReport)
 /// (--peaceful: no army on the Earth, so that the race to space decides, not a conquest on the ground)
 /// Duels on seeds S (1 by default) to S + G - 1, sides as given. For each map: the minute the first and the second player arrive, the gap
 /// between them, and how often the first one wins the match; a player who never arrives counts as never.
@@ -30,7 +31,6 @@ internal static class ArrivalReport
             ulong seed = (ulong)(g + firstSeed);
             var sim = Simulation.Create(new MatchSetup { Seed = seed, Scenario = MatchRunner.Scenario, MaxAge = MatchRunner.MaxAge });
             var bots = specs.Select((s, p) => MatchRunner.CreateBot(s, p, seed)).ToArray();
-            var arrived = new Dictionary<(int Theatre, int Player), int>();
             var commands = new List<Command>();
             while (!sim.IsOver && sim.Tick < minutes * 60 * Simulation.TicksPerSecond)
             {
@@ -39,8 +39,6 @@ internal static class ArrivalReport
                 var waiting = RaceReport.BeamsWaiting(sim);
                 sim.Step(commands);
                 RaceReport.CountBeamLosses(sim, waiting, losses);
-                foreach (var ev in sim.Events)
-                    if (ev.Type == SimEventType.TheatreOpened && ev.C != Simulation.Ground) arrived.TryAdd((ev.C, ev.B), sim.Tick);
             }
             var line = new List<string>();
             foreach (var theatre in sim.Theatres)
@@ -48,15 +46,18 @@ internal static class ArrivalReport
                 if (theatre.Index == Simulation.Ground) continue;
                 int t = theatre.Index;
                 string key = theatre.Def.Key;
-                var times = Enumerable.Range(0, 2).Select(p => arrived.TryGetValue((t, p), out int at) ? at : int.MaxValue).ToArray();
+                // The simulation's own record of the first arrival: a map open from the start (orbite, systeme, galaxie) reads tick 0.
+                var times = Enumerable.Range(0, 2).Select(p => sim.Players[p].ArrivedAt(t) is var at and >= 0 ? at : int.MaxValue).ToArray();
                 if (times.All(x => x == int.MaxValue)) { line.Add($"{key} personne"); continue; }
+                if (times.All(x => x == 0)) { line.Add($"{key} ouverte au départ"); continue; }
                 int first = times[0] <= times[1] ? 0 : 1;
                 bool decided = sim.IsOver && sim.WinningTeam >= 0;
                 bool won = decided && sim.WinningTeam == sim.Players[first].Team;
                 rows.Add((key, times[first], times[1 - first], won, decided));
                 line.Add($"{key} p{first} {Minute(times[first])} puis {Minute(times[1 - first])}");
             }
-            string end = sim.IsOver ? $"gagnant équipe {sim.WinningTeam} ({sim.Victory}) à {sim.Tick / (60 * Simulation.TicksPerSecond)} min" : "pas de fin";
+            string end = sim.IsOver ? $"gagnant équipe {sim.WinningTeam} ({sim.Victory}) à {sim.Tick / (60 * Simulation.TicksPerSecond)} min"
+                : sim.GreatBeamOpensGalaxy ? "pas de fin (âge 4 plafonné)" : "pas de fin";
             int wait = sim.Players.Max(p => p.GreatBeamWaitTicks);
             if (wait > 0) { end += $", Grand Faisceau en attente {Minute(wait)} min"; waits.Add(wait); }
             Console.WriteLine($"   graine {seed} : {string.Join(" ; ", line)} ; {end}");
@@ -72,6 +73,7 @@ internal static class ArrivalReport
                 + $"le premier arrivé gagne {decided.Count(x => x.FirstWon)} parties décidées sur {decided.Count}");
         }
         PrintWaits(waits);
+        if (MatchRunner.MaxAge >= 4) Console.WriteLine($"== {GalaxyReport.CapNotice(minutes)}");
         Console.WriteLine($"== Grand Faisceau achevé détruit : {losses.Sum(p => p.BeamsLostWaiting)} pendant l'attente des adversaires, {losses.Sum(p => p.BeamsLostCounting)} pendant le décompte");
     }
 

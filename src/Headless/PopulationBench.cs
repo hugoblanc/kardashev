@@ -9,7 +9,7 @@ namespace Kardashev.Headless;
 
 /// <summary>
 /// --perf-pop [2,4,8] [--pop N]: tick cost of armies at the population cap (decision 80), for each count of players
-/// and on each map (the Earth, the orbit, the solar system). Every player gets N population of fighting units (the
+/// and on each map (the Earth, the orbit, the solar system, the galaxy). Every player gets N population of fighting units (the
 /// content's PopulationHardCap by default) in front of its start, and the armies attack-move across the map to the
 /// opposite seat, so they meet and fight in the middle. Spawning bypasses the cap: the bench measures the load the
 /// cap allows, not whether the economy reaches it (that is --series and --perf).
@@ -18,29 +18,41 @@ internal static class PopulationBench
 {
     private const int Seconds = 120;
 
+    // Before Armies, which reads it: static fields are initialized in the order they are written.
+    private static readonly string[] SolarFleet =
+        [GameContent.CorvetteKey, GameContent.DroneSwarmKey, GameContent.StellarFrigateKey, GameContent.SolarSailKey, GameContent.TugKey];
+
     private static readonly (string Map, string[] Pattern)[] Armies =
     [
         (GameContent.GroundTheatre, ["infantry", "infantry", "tank", "drone", "drone", "artillery"]),
         (GameContent.OrbitTheatre, [GameContent.FighterKey, GameContent.FighterKey, GameContent.FrigateKey, GameContent.TorpedoKey]),
-        (GameContent.SolarTheatre, [GameContent.CorvetteKey, GameContent.DroneSwarmKey, GameContent.StellarFrigateKey, GameContent.SolarSailKey, GameContent.TugKey]),
+        (GameContent.SolarTheatre, SolarFleet),
+        // The galaxy has no warship before lot 6b of plan-technique-age4.md: the system's fleet stands in for it there, on the
+        // real galaxy map (its size, its black hole, its nebulae), so that the measure of lot 8 exists before the content.
+        (GameContent.GalaxyTheatre, SolarFleet),
     ];
 
-    public static void Run(ulong seed, string seatsArg, int? pop)
+    /// <param name="maps">--maps ground,orbit,solar,galaxy: only these maps (all of them, and the flood, by default).</param>
+    public static void Run(ulong seed, string seatsArg, int? pop, string? maps = null)
     {
         var seatCounts = seatsArg == "true" ? [2, 4, 8] : seatsArg.Split(',').Select(int.Parse).ToArray();
         int budget = pop ?? GameContent.CreateDefault().PopulationHardCap;
+        var chosen = maps?.Split(',') ?? Armies.Select(a => a.Map).ToArray();
+        if (chosen.FirstOrDefault(m => Armies.All(a => a.Map != m)) is { } unknown)
+            throw new ArgumentException($"--maps : carte inconnue « {unknown} » ({string.Join(", ", Armies.Select(a => a.Map))})");
+        var armies = Armies.Where(a => chosen.Contains(a.Map)).ToList();
         // Warm-up, not reported: the first ticks of a process run the JIT, a third of a second on the whole-army order.
         var quiet = Console.Out;
         Console.SetOut(TextWriter.Null);
-        foreach (var (map, pattern) in Armies) Fight(seed, 2, map, pattern, 100, ticks: 400);
+        foreach (var (map, pattern) in armies) Fight(seed, 2, map, pattern, 100, ticks: 400);
         Console.SetOut(quiet);
-        foreach (var (map, pattern) in Armies)
+        foreach (var (map, pattern) in armies)
             foreach (int seats in seatCounts)
             {
-                Console.WriteLine($"== {seats} armées de {budget} de population, carte {map}, {Seconds} s");
+                Console.WriteLine($"== {seats} armées de {budget} de population, carte {map}, {Seconds} s" + (map == GameContent.GalaxyTheatre ? " (flotte du système en attendant celle du lot 6b)" : ""));
                 Fight(seed, seats, map, pattern, budget);
             }
-        Flood(seed, budget);
+        if (maps == null || chosen.Contains(GameContent.GroundTheatre)) Flood(seed, budget);
     }
 
     /// <summary>
@@ -76,6 +88,7 @@ internal static class PopulationBench
         {
             GameContent.OrbitTheatre => sim.SandboxAddOrbit(cargos: 0),
             GameContent.SolarTheatre => sim.SandboxAddSolar(swarms: 0),
+            GameContent.GalaxyTheatre => sim.SandboxAddGalaxy(replicators: 0),
             _ => Simulation.Ground,
         };
         var starts = Starts(sim, theatre, seats);
