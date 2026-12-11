@@ -170,7 +170,7 @@ uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nea
 uniform sampler2D fog_tex : filter_linear, repeat_disable;
 uniform vec2 map_size;
 // Below 0 (space maps), past the map edge is black. At or above 0 (the Earth and its MapSurroundings), the scenery out there
-// takes the fog of the nearest stretch of edge, widening with the distance, and never clears beyond this value.
+// takes the darkest fog of the nearest stretch of edge, widening with the distance, and never clears beyond this value.
 uniform float outside_clear = -1.0;
 void vertex() {
     POSITION = vec4(VERTEX.xy, 1.0, 1.0);
@@ -201,10 +201,11 @@ void fragment() {
         vec2 edge = clamp(p.xz, vec2(0.5), map_size - 0.5);
         float spread = 2.0 + 0.6 * length(p.xz - edge);
         vec2 along = abs(p.x - edge.x) > abs(p.z - edge.y) ? vec2(0.0, 1.0) : vec2(1.0, 0.0);
-        float sum = 0.0;
+        // The darkest of the samples: the scenery never shows past a stretch of edge not yet explored.
+        float seen = 1.0;
         for (int i = -2; i <= 2; i++)
-            sum += texture(fog_tex, clamp(edge + along * spread * float(i) * 0.5, vec2(0.5), map_size - 0.5) / map_size).r;
-        v = min(sum / 5.0, outside_clear);
+            seen = min(seen, texture(fog_tex, clamp(edge + along * spread * float(i) * 0.5, vec2(0.5), map_size - 0.5) / map_size).r);
+        v = min(seen, outside_clear);
     }
     // 0 = never seen, 0.5 = explored, 1 = visible.
     float a = v < 0.5 ? mix(1.0, 0.5, v * 2.0) : mix(0.5, 0.0, (v - 0.5) * 2.0);

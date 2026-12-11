@@ -74,16 +74,19 @@ public sealed partial class SelfTest
         var mini = Hud.MinimapControl;
         var seen = new System.Collections.Generic.List<string>();
         bool ok = true;
+        var all = mini.LastDrawn;
         for (int i = 0; i < 4; i++)
         {
             bar.SetMode((MinimapMode)i);
             await Frames(2);
             var d = mini.LastDrawn;
+            if (i == 0) all = d;
+            // Military and economy draw exactly what "all" counted of their role (a moving unit can change by one).
             ok &= (MinimapMode)i switch
             {
                 MinimapMode.All => d.Drawn > 0 && d.Drawn >= d.Military && d.Drawn >= d.Economy,
-                MinimapMode.Military => d.Drawn == d.Military,
-                MinimapMode.Economy => d.Drawn == d.Economy,
+                MinimapMode.Military => d.Drawn == d.Military && System.Math.Abs(d.Drawn - all.Military) <= 1,
+                MinimapMode.Economy => d.Drawn == d.Economy && System.Math.Abs(d.Drawn - all.Economy) <= 1,
                 _ => d.Drawn == 0,
             };
             seen.Add($"{d.Drawn}/{d.Military}/{d.Economy}");
@@ -137,6 +140,8 @@ public sealed partial class SelfTest
         SaveCrop("signal-minicarte", MinimapArea(bar, mini));
 
         // Alt + click on the minimap: a second spot, which replaces the first (one signal per player and map).
+        // Past the minimum interval between two signals, which a frame count does not guarantee without a window.
+        await ToSignal(GetTree().CreateTimer(0.5), SceneTreeTimer.SignalName.Timeout);
         var mapPoint = new Vector2(30, 40);
         var onMini = mini.GetGlobalRect().Position + mapPoint * (mini.Size.X / Sim.Theatres[Kardashev.Sim.Simulation.Ground].Map.Width);
         Move(onMini);

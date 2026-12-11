@@ -81,7 +81,9 @@ public static class MapSurroundings
         for (int j = 0; j < zs.Count; j++)
             for (int i = 0; i < xs.Count; i++)
             {
-                var (h, c) = shape.At(xs[i], zs[j]);
+                // Points strictly inside belong to no outside cell.
+                bool inner = xs[i] > 0 && xs[i] < map.Width && zs[j] > 0 && zs[j] < map.Height;
+                var (h, c) = inner ? (0f, Colors.Black) : shape.At(xs[i], zs[j]);
                 points[j * xs.Count + i] = new Vector3(xs[i], h, zs[j]);
                 colors[j * xs.Count + i] = c;
             }

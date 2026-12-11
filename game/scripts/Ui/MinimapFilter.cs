@@ -33,8 +33,6 @@ public sealed class MinimapFilter
     /// <summary>Me, allies and enemies in green, yellow and red instead of each player's colour.</summary>
     public bool Relations { get; set; }
 
-    public bool Shows(EntityVisual v) => Shows(Mode, RoleOf(v.Kind, v.Key));
-
     public static bool Shows(MinimapMode mode, Role role) => mode switch
     {
         MinimapMode.All => true,

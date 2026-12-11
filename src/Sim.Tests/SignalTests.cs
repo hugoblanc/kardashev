@@ -20,6 +20,14 @@ public class SignalTests
         Assert.Equal(twin.ComputeHash(), sim.ComputeHash());
     }
 
+    /// <summary>Two branches adding a command each can pick the same number and still compile: this catches it.</summary>
+    [Fact]
+    public void Every_command_type_has_its_own_number()
+    {
+        var values = System.Enum.GetValues<CommandType>();
+        Assert.Equal(System.Enum.GetNames<CommandType>().Length, values.Distinct().Count());
+    }
+
     [Fact]
     public void A_signal_survives_serialization()
     {

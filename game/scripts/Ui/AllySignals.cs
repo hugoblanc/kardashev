@@ -67,11 +67,11 @@ public sealed partial class AllySignals : Control
     /// <summary>Drops a signal of the local player on the map shown, and sends it to the allies.</summary>
     public void Place(Vector3 at)
     {
-        SetArmed(false);
+        // Too soon after the last one: the click is ignored and the button stays armed for the next.
         if (Now - _lastPlaced < MinInterval) return;
+        SetArmed(false);
         _lastPlaced = Now;
-        var map = _sim.Theatres[_views.Current].Map;
-        at = new Vector3(Mathf.Clamp(at.X, 0, map.Width), 0, Mathf.Clamp(at.Z, 0, map.Height));
+        at = OnMap(_views.Current, at);
         Add(new Signal(_views.Current, at, _player, Now));
         _driver.Submit(Command.Signal(_player, _views.Current, SimBridge.ToFix(at)));
     }
@@ -83,10 +83,16 @@ public sealed partial class AllySignals : Control
             if (c.Type != CommandType.Signal || c.Player == _player || c.Player < 0 || c.Player >= _sim.Players.Count) continue;
             if (_sim.AreEnemies(_player, c.Player) || c.DefIndex < 0 || c.DefIndex >= _sim.Theatres.Count) continue;
             Received++;
-            Add(new Signal(c.DefIndex, SimBridge.ToWorld(c.TargetPos), c.Player, Now));
+            Add(new Signal(c.DefIndex, OnMap(c.DefIndex, SimBridge.ToWorld(c.TargetPos)), c.Player, Now));
             string who = Texts.PlayerName(_sim, c.Player, _player);
             Message?.Invoke(c.DefIndex == _views.Current ? $"{who} : signal" : $"{who} : signal sur {_sim.Theatres[c.DefIndex].Def.Name}");
         }
+    }
+
+    private Vector3 OnMap(int theatre, Vector3 at)
+    {
+        var map = _sim.Theatres[theatre].Map;
+        return new Vector3(Mathf.Clamp(at.X, 0, map.Width), 0, Mathf.Clamp(at.Z, 0, map.Height));
     }
 
     private void Add(Signal s)
@@ -124,7 +130,8 @@ public sealed partial class AllySignals : Control
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (mb.ButtonIndex != MouseButton.Left || !(Armed || mb.AltPressed)) return;
+        // Ctrl + Alt is AltGr on a Windows AZERTY keyboard: not a signal.
+        if (mb.ButtonIndex != MouseButton.Left || !(Armed || mb.AltPressed && !mb.CtrlPressed)) return;
         var hovered = GetViewport().GuiGetHoveredControl();
         Vector3? at = hovered == _minimap ? _minimap.ToWorld(mb.Position - _minimap.GetGlobalRect().Position)
             : hovered == null ? _camera.GroundPoint(mb.Position) : null;
@@ -159,7 +166,9 @@ public sealed partial class AllySignals : Control
         }
     }
 
-    public Color MarkerColor(int player) => player == _player ? MinimapFilter.Me : Palette.TeamColor(player).Lightened(0.25f);
+    /// <summary>The sender's colour as the minimap shows it: its seat colour, or green and yellow in the relations scheme.</summary>
+    public Color MarkerColor(int player) =>
+        player == _player ? MinimapFilter.Me : _minimap.Filter.Relations ? MinimapFilter.Ally : Palette.TeamColor(player).Lightened(0.25f);
 
     private void GroundRing(Vector3 at, float radius, Color color, float width)
     {

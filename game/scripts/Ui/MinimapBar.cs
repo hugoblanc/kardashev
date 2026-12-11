@@ -111,11 +111,14 @@ public sealed partial class MinimapBar : VBoxContainer
     /// <summary>Alt shortcuts, read before the match input: Alt + digit would otherwise recall a group.</summary>
     public override void _Input(InputEvent ev)
     {
-        if (ev is not InputEventKey { Pressed: true, Echo: false, AltPressed: true } k || !IsVisibleInTree()) return;
+        // Ctrl + Alt is AltGr on a Windows AZERTY keyboard: its characters are not shortcuts.
+        if (ev is not InputEventKey { Pressed: true, Echo: false, AltPressed: true, CtrlPressed: false } k || !IsVisibleInTree()) return;
         bool done = true;
         switch (k.PhysicalKeycode)
         {
             case >= Key.Key1 and <= Key.Key4: SetMode((MinimapMode)(k.PhysicalKeycode - Key.Key1)); break;
+            // Alt + any digit belongs to the minimap: Alt + 5 recalling group 5 while Alt + 1 does not would surprise.
+            case Key.Key0 or (>= Key.Key5 and <= Key.Key9): break;
             case Key.C: ToggleColors(); break;
             case Key.F: _signals.SetArmed(!_signals.Armed); break;
             default: done = false; break;
