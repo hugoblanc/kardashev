@@ -9,7 +9,7 @@ namespace Kardashev.Client.Ui;
 
 /// <summary>
 /// The living scene behind the title screen: the game's low-poly Earth turning slowly in the dark, its three orbits, a
-/// dock of the player and cargos of the age 2 going round, the Moon far behind. Drawn in a world of its own (a
+/// dock of the player and cargos of the age 2 going round. Drawn in a world of its own (a
 /// SubViewport), so it never meets a match's camera or environment, at the 1600 x 900 canvas size whatever the window,
 /// without shadows: the frame rate cap of the project (60) keeps it cool.
 /// </summary>
@@ -31,7 +31,7 @@ public sealed partial class MenuBackdrop : SubViewportContainer
     private Tween? _move;
     private (Vector3 Eye, Vector3 Look)? _first;
 
-    /// <summary>Seconds the scene took to build (client checks: the menu must open at once).</summary>
+    /// <summary>Milliseconds the scene took to build (client checks: the menu must open at once).</summary>
     public double BuildMilliseconds { get; private set; }
 
     public override void _Ready()
@@ -73,11 +73,6 @@ public sealed partial class MenuBackdrop : SubViewportContainer
         Add(plane, GameContent.CargoKey, ModelKind.Unit, 0, Orbits[0], 3.6f, 0.05f, 1.7f);
         Add(plane, GameContent.CargoKey, ModelKind.Unit, 0, Orbits[2], 1.2f, 0.022f, 1.8f);
         Add(plane, GameContent.FrigateKey, ModelKind.Unit, 1, Orbits[2], 4.4f, 0.022f, 1.9f);
-
-        var moon = BoardKit.Planet(2.6f, new Color(0.42f, 0.42f, 0.45f), new Color(0.8f, 0.79f, 0.77f), 17, relief: 0.05f);
-        moon.Name = "Moon";
-        moon.Position = new Vector3(34f, 22f, -60f);
-        _viewport.AddChild(moon);
         BuildMilliseconds = clock.Elapsed.TotalMilliseconds;
     }
 

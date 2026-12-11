@@ -39,6 +39,7 @@ public sealed partial class MainMenu : Control
 
     private Label _homeMessage = null!;
     private Button _resume = null!, _play = null!;
+    private Button? _opener;
 
     private Control _home = null!;
     private MenuBackdrop _backdrop = null!;
@@ -125,6 +126,7 @@ public sealed partial class MainMenu : Control
     private void Show(Page page, bool animate)
     {
         bool changed = page != _page;
+        if (_page == Page.Home && page != Page.Home && GetViewport()?.GuiGetFocusOwner() is Button opener && _home.IsAncestorOf(opener)) _opener = opener;
         _page = page;
         _home.Visible = page == Page.Home;
         _setup.Visible = page == Page.Setup;
@@ -147,7 +149,9 @@ public sealed partial class MainMenu : Control
             _veil.Color = new Color(MenuStyle.Void, veil);
             if (!home) _backdrop.Frame(false, false);
         }
-        if (home) _play.CallDeferred(Control.MethodName.GrabFocus);
+        // The keyboard keeps a place: the first control of the page, back home the line that opened it.
+        if (home) (_opener ?? _play).CallDeferred(Control.MethodName.GrabFocus);
+        else MenuStyle.FocusFirst(PageControl(page));
     }
 
     private Control PageControl(Page page) => page switch
@@ -159,6 +163,8 @@ public sealed partial class MainMenu : Control
     public override void _UnhandledInput(InputEvent e)
     {
         if (_page == Page.Home || Guide != null || !e.IsActionPressed("ui_cancel")) return;
+        // Hosting or joining: Retour would drop the players, never on a key pressed by habit.
+        if (_page == Page.Multiplayer && _multi.Busy) return;
         foreach (var node in PageControl(_page).FindChildren("Back", "Button", true, false))
         {
             if (node is not Button { Disabled: false } back || !back.IsVisibleInTree()) continue;
@@ -200,6 +206,7 @@ public sealed partial class MainMenu : Control
         _play = MenuStyle.Primary(new Button { Name = "Play", Text = "Jouer", CustomMinimumSize = new Vector2(400, 68), Alignment = HorizontalAlignment.Left,
             TooltipText = "Une partie contre l'IA : votre pays, vos adversaires, la carte et les règles" }, 28);
         _play.Pressed += () => Show(Page.Setup);
+        _play.MouseEntered += () => _play.GrabFocus();
         buttons.AddChild(_play);
         buttons.AddChild(new Control { CustomMinimumSize = new Vector2(0, 14), MouseFilter = MouseFilterEnum.Ignore });
         _resume = Entry(buttons, "Reprendre", CanResume ? "Reprendre la dernière sauvegarde rapide (F5 en partie)" : "Aucune sauvegarde rapide : F5 en partie pour sauvegarder", () => Resume?.Invoke());

@@ -44,7 +44,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
     private VBoxContainer _seatRows = null!;
     private Button _addAi = null!;
     private OptionButton _size = null!, _stock = null!, _speed = null!, _start = null!, _maxAge = null!;
-    private LineEdit _seed = null!;
+    private SeedField _seed = null!;
     private MapPicker _map = null!;
     private CheckBox _planetary = null!, _fog = null!, _conquest = null!;
     private Label _problem = null!;
@@ -106,9 +106,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         Scenario = ScenarioCatalog.All[_start.Selected].Key,
     };
 
-    public static string NewSeed() => (GD.Randi() % 100000).ToString();
-
-    private ulong Seed => ulong.TryParse(_seed.Text.Trim(), out var s) ? s : 1;
+    private ulong Seed => _seed.Value;
 
     /// <summary>The map type picker (client checks).</summary>
     public MapPicker Map => _map;
@@ -170,7 +168,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         var header = MenuStyle.Bar(8);
         foreach (var (text, width) in new[] { ("", 14), ("Joueur", 64), ("Pays", 140), ("Équipe", 112), ("Niveau de l'IA", 150) })
         {
-            var l = MenuStyle.Text(text, 14, MenuStyle.Faint, MenuStyle.StrongFont);
+            var l = MenuStyle.Text(text, 15, MenuStyle.Faint, MenuStyle.StrongFont);
             l.CustomMinimumSize = new Vector2(width, 0);
             header.AddChild(l);
         }
@@ -219,18 +217,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         col.AddChild(_map = new MapPicker());
         _size = Choice(Sizes.Select(s => $"{s.Name} ({s.Size} x {s.Size})"), 0, 0, _ => Refresh());
         col.AddChild(MenuStyle.Row("Taille", _size, 70));
-        var seedRow = MenuStyle.Bar(8);
-        _seed = new LineEdit { Text = "1", SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 40), TooltipText = "La même graine donne la même carte." };
-        _seed.TextChanged += t =>
-        {
-            var digits = new string(t.Where(char.IsAsciiDigit).Take(18).ToArray());
-            if (digits != t) { _seed.Text = digits; _seed.CaretColumn = digits.Length; }
-        };
-        seedRow.AddChild(_seed);
-        var random = new Button { Text = "Aléatoire", CustomMinimumSize = new Vector2(110, 40) };
-        random.Pressed += () => _seed.Text = NewSeed();
-        seedRow.AddChild(random);
-        col.AddChild(MenuStyle.Row("Graine", seedRow, 70));
+        col.AddChild(SeedField.Row(_seed = new SeedField(), 70));
         return col;
     }
 
@@ -358,8 +345,8 @@ public sealed partial class MatchSetupPanel : PanelContainer
 
     private void Launch()
     {
-        // "Aléatoire" draws from the seed: a new seed each launch, or the remembered one would give the same type every time.
-        if (_map.Choice == null) _seed.Text = NewSeed();
+        // Each match its own map, unless the player typed a seed.
+        _seed.Redraw();
         var options = Options;
         SaveLast(options);
         Start?.Invoke(options);
@@ -379,7 +366,9 @@ public sealed partial class MatchSetupPanel : PanelContainer
         if (!RememberLast) return;
         var cfg = new ConfigFile();
         cfg.SetValue("match", "seats", string.Join(";", o.Seats.Select(s => $"{s.Nation}:{s.Team}:{(s.Bot?.ToString() ?? "human")}")));
-        cfg.SetValue("match", "seed", o.Seed.ToString());
+        // Only a seed the player typed comes back: "seed", always written before, is no longer read.
+        if (_seed.Fixed is { } typed) cfg.SetValue("match", "fixed-seed", typed.ToString());
+        cfg.SetValue("match", "last-seed", o.Seed.ToString());
         cfg.SetValue("match", "size", o.MapSize);
         // The choice, not the type it gave: "Aléatoire" stays "Aléatoire" for the next match.
         cfg.SetValue("match", "map", _map.ChoiceKey);
@@ -408,7 +397,8 @@ public sealed partial class MatchSetupPanel : PanelContainer
         }
         if (_seats.Count < MatchSetup.MinPlayers || _seats.Count > MatchSetup.MaxPlayers) ResetSeats();
         if (!found) return;
-        _seed.Text = cfg.GetValue("match", "seed", "1").AsString();
+        _seed.Input.Text = cfg.GetValue("match", "fixed-seed", "").AsString();
+        if (ulong.TryParse(cfg.GetValue("match", "last-seed", "").AsString(), out var last)) _seed.OfferReplay(last);
         _size.Selected = Math.Max(0, Array.FindIndex(Sizes, s => s.Size == cfg.GetValue("match", "size", MapSizes.Small).AsInt32()));
         // "type" is the MapType number written before the picker, which had no "Aléatoire".
         int before = cfg.GetValue("match", "type", 0).AsInt32();

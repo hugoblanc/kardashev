@@ -70,10 +70,11 @@ public sealed partial class SettingsPanel : PanelContainer
             if (ApplyDisplay) GameSettings.ApplyDisplay(GetWindow());
         };
 
-        // Every change is already applied: the way out also saves, so it is the page's one action.
-        var back = MenuStyle.Primary(new Button { Name = "Back", Text = "Retour", CustomMinimumSize = new Vector2(220, 56) });
+        // Every change is already applied: the way out also saves.
+        var back = MenuStyle.Back();
+        back.Name = "Back";
         back.Pressed += () => { GameSettings.Save(); Back?.Invoke(); };
-        page.AddChild(MenuStyle.Footer(new Control(), back));
+        page.AddChild(MenuStyle.Footer(back, null));
     }
 
     // Also on quit from this page: "Retour" is not the only way out.

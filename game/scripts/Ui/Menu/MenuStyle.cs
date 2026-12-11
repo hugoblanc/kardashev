@@ -338,7 +338,8 @@ public static class MenuStyle
 
     public static OptionButton Choice(IEnumerable<string> items, int selected, float width = 0, Action<int>? changed = null)
     {
-        var o = new OptionButton { CustomMinimumSize = new Vector2(width, 40) };
+        // A fixed width stays fixed (the column headers of the players line up on it), a long item is clipped.
+        var o = new OptionButton { CustomMinimumSize = new Vector2(width, 40), FitToLongestItem = width <= 0, ClipText = width > 0 };
         foreach (var item in items) o.AddItem(item);
         o.Selected = Math.Max(0, selected);
         if (changed != null) o.ItemSelected += i => changed((int)i);
@@ -369,7 +370,13 @@ public static class MenuStyle
         return row;
     }
 
-    /// <summary>A page fades and rises into place: what changed is where the eye already is.</summary>
+    /// <summary>The keyboard lands on the first control of a page just shown.</summary>
+    public static void FocusFirst(Control page) => Callable.From(() =>
+    {
+        if (page.IsVisibleInTree() && page.FindNextValidFocus() is { } first && page.IsAncestorOf(first)) first.GrabFocus();
+    }).CallDeferred();
+
+    /// <summary>A page fades into place: what changed is where the eye already is.</summary>
     public static void Reveal(Control page)
     {
         page.Modulate = new Color(1, 1, 1, 0);

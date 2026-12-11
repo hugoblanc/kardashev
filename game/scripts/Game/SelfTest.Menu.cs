@@ -40,11 +40,13 @@ public sealed partial class SelfTest
         foreach (var page in new[] { MainMenu.Page.Setup, MainMenu.Page.Multiplayer, MainMenu.Page.Watch, MainMenu.Page.Settings })
         {
             menu.Show(page);
-            await Frames(16);
+            // The camera move (0,7 s) and the veil (0,4 s) end before the page is looked at.
+            await Frames(50);
             var shown = page switch { MainMenu.Page.Setup => (Control)menu.Setup, MainMenu.Page.Multiplayer => menu.MultiplayerPage, MainMenu.Page.Watch => menu.WatchPage, _ => (Control)menu.FindChild("Settings", true, false) };
             var small = UiTheme.TextsTooSmall(shown);
             Check(screen.Encloses(shown.GetGlobalRect()) && small.Count == 0 && shown.Modulate.A > 0.99f,
                   $"menu, page {page} : dans l'écran, opaque après sa transition, aucun texte trop petit ({shown.GetGlobalRect()} ; {string.Join(", ", small.Take(3))})");
+            Check(GetViewport().GuiGetFocusOwner() is { } owner && shown.IsAncestorOf(owner), $"menu, page {page} : le clavier a le focus sur la page ({GetViewport().GuiGetFocusOwner()?.Name})");
             menu._UnhandledInput(new InputEventAction { Action = "ui_cancel", Pressed = true });
             await Frames(4);
             Check(menu.Current == MainMenu.Page.Home, $"menu, page {page} : Échap revient à l'accueil");
@@ -53,6 +55,13 @@ public sealed partial class SelfTest
         menu.Show(MainMenu.Page.Setup);
         var ages = menu.Setup.FindChildren("*", "OptionButton", true, false).OfType<OptionButton>().FirstOrDefault(o => o.ItemCount == MatchSetupPanel.Ages.Length && o.GetItemText(0) == MatchSetupPanel.Ages[0]);
         Check(ages != null && ages.IsItemDisabled(3) && ages.GetItemTooltip(3).StartsWith("Bientôt"), "nouvelle partie : l'âge 4 reste grisé, avec sa bulle « Bientôt »");
+        var seed = menu.Setup.FindChildren("*", "", true, false).OfType<SeedField>().First();
+        ulong first = menu.Setup.Options.Seed;
+        bool redrawn = Enumerable.Range(0, 5).Any(_ => { seed.Redraw(); return menu.Setup.Options.Seed != first; });
+        seed.Input.Text = "48213";
+        Check(redrawn && menu.Setup.Options.Seed == 48213 && seed.Fixed == 48213,
+              "nouvelle partie : sans graine tapée, chaque partie en tire une nouvelle ; une graine tapée est gardée");
+        seed.Input.Text = "";
         var add = menu.Setup.FindChildren("*", "Button", true, false).OfType<Button>().First(b => b.Text.StartsWith("+ Ajouter"));
         for (int i = 0; i < Kardashev.Sim.MatchSetup.MaxPlayers - 2; i++) add.EmitSignal(BaseButton.SignalName.Pressed);
         await Frames(16);

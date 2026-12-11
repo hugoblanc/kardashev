@@ -57,7 +57,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
     private Control _hostSettings = null!;
     private Button _launch = null!;
     private OptionButton _mode = null!, _bots = null!, _level = null!, _nation = null!, _size = null!, _stock = null!, _age = null!, _start = null!;
-    private LineEdit _seed = null!;
+    private SeedField _seed = null!;
     private MapPicker _map = null!;
     private Control _hostMap = null!;
     private int _shownGuests = -1;
@@ -66,7 +66,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
     private JoinRunner? _joining;
     private VBoxContainer _found = null!;
     private Label _joinStatus = null!, _hostInfo = null!;
-    private string _foundKey = "";
+    private string? _foundKey;
 
     public Page Current { get; private set; } = Page.Choice;
     /// <summary>The host page's map type picker (captures, client checks).</summary>
@@ -98,6 +98,9 @@ public sealed partial class MultiplayerPanel : PanelContainer
 
     public override void _ExitTree() => Close();
 
+    /// <summary>Hosting or joining a game: leaving the page would drop it.</summary>
+    public bool Busy => _hosting != null || _joining != null;
+
     public void Show(Page page)
     {
         Current = page;
@@ -108,6 +111,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         if (page == Page.Choice) RefreshSaves();
         if (page == Page.Online) OpenOnline();
         if (page == Page.Join && _browser == null) _browser = new LanBrowser();
+        if (IsInsideTree()) MenuStyle.FocusFirst(page switch { Page.Host => _host, Page.Join => _join, Page.Online => _online, _ => _choice });
     }
 
     public override void _Process(double delta)
@@ -158,7 +162,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         ways.AddChild(lan);
         var host = BigButton("Héberger une partie");
         host.Pressed += () => OpenHost(null, LanDiscovery.DefaultGamePort);
-        var join = new Button { Text = "Rejoindre une partie", CustomMinimumSize = new Vector2(0, 52) };
+        var join = new Button { Text = "Rejoindre une partie", CustomMinimumSize = new Vector2(0, 52), TooltipText = "Une partie hébergée sur ce réseau, ou à une adresse donnée" };
         join.Pressed += () => { SaveConfig(); Show(Page.Join); };
         lanCol.AddChild(Actions(host, join));
         ways.AddChild(OnlineChoice());
@@ -264,8 +268,8 @@ public sealed partial class MultiplayerPanel : PanelContainer
         _launch.CustomMinimumSize = new Vector2(300, 56);
         _launch.Pressed += () =>
         {
-            // As in the solo menu: "Aléatoire" with a fresh seed, else the same seed would always give the same type.
-            if (_map.Choice == null) _seed.Text = MatchSetupPanel.NewSeed();
+            // As in the solo menu: each match its own map, unless the host typed a seed.
+            _seed.Redraw();
             Launch();
         };
         footer.AddChild(_launch);
@@ -288,13 +292,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         col.AddChild(Row("Votre pays", _nation));
         _size = Choice(Sizes.Select(s => $"{s.Name} ({s.Size} x {s.Size})"), 0);
         col.AddChild(Row("Taille", _size));
-        _seed = new LineEdit { Text = "1", CustomMinimumSize = new Vector2(0, 40), MaxLength = 18 };
-        _seed.TextChanged += t =>
-        {
-            var digits = new string(t.Where(char.IsAsciiDigit).ToArray());
-            if (digits != t) { _seed.Text = digits; _seed.CaretColumn = digits.Length; }
-        };
-        col.AddChild(Row("Graine", _seed));
+        col.AddChild(Row("Graine", _seed = new SeedField()));
         _stock = Choice(Stocks.Select(s => s.Name), 1);
         col.AddChild(Row("Ressources", _stock));
         _age = Choice(MatchSetupPanel.Ages.Take(MatchSetupPanel.ClientMaxAge), 0);
@@ -322,7 +320,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         Bots = _bots.Selected,
         BotLevel = Levels[_level.Selected].Level,
         HostNation = Nations[_nation.Selected].Key,
-        Seed = ulong.TryParse(_seed.Text, out var s) ? s : 1,
+        Seed = _seed.Value,
         MapSize = Sizes[_size.Selected].Size,
         MapType = _map.Choice ?? MapType.Continent,
         RandomMap = _map.Choice == null,
