@@ -75,5 +75,6 @@ Le code vit dans `src/Net` (protocole, lockstep, lobby, découverte) et `game/sc
 
 ## Hors périmètre
 
-- Traversée de NAT, serveur relais, comptes : pour jouer hors du même réseau, Tailscale (gratuit) donne une adresse joignable.
+- Traversée de NAT et comptes : hors périmètre.
+  Pour jouer hors du même réseau, le serveur de parties en ligne (`docs/serveur-en-ligne.md`, `src/Server`) relaie les mêmes messages par WebSocket ; Tailscale reste possible pour une connexion directe.
 - Changer d'hôte en cours de partie : si l'hôte quitte, la partie est sauvegardée chez lui et se reprend plus tard.

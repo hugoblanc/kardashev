@@ -45,6 +45,17 @@ public static class AudioSettings
 
     public static string BusName(AudioBus bus) => bus.ToString();
 
+    /// <summary>
+    /// Units and announcer speak the player's nation's language (English for the United States, Mandarin for China)
+    /// instead of French. Off by default, Hugo's decision of 11/12: only French players for now. Saved in audio.cfg.
+    /// </summary>
+    public static bool NationVoices
+    {
+        get { EnsureReady(); return _nationVoices; }
+        set { EnsureReady(); _nationVoices = value; AudioCatalog.ClearNationVoices(); Save(); }
+    }
+    private static bool _nationVoices;
+
     /// <summary>Idempotent: creates the buses if needed, then loads and applies the saved volumes.</summary>
     public static void EnsureReady()
     {
@@ -71,6 +82,7 @@ public static class AudioSettings
             Volumes[(int)bus] = Mathf.Clamp(v, 0f, 1f);
             Apply(bus);
         }
+        _nationVoices = loaded && cfg.GetValue("voices", "nation", false).AsBool();
     }
 
     public static float GetVolume(AudioBus bus)
@@ -123,6 +135,7 @@ public static class AudioSettings
         if (!Persist) return;
         var cfg = new ConfigFile();
         foreach (AudioBus bus in Buses) cfg.SetValue(Section, BusName(bus), Volumes[(int)bus]);
+        cfg.SetValue("voices", "nation", _nationVoices);
         var err = cfg.Save(FilePath);
         if (err != Error.Ok) GD.PushWarning($"Réglages audio non enregistrés : {err}");
     }

@@ -44,13 +44,14 @@ public sealed partial class MatchAudio : Node
     private readonly Queue<int> _combatTicks = new();
     private readonly RandomNumberGenerator _rng = new();
     private readonly HashSet<int> _selected = new();
+    private readonly EarthAmbience _earth = new();
     private int _selectionTheatre = -1;
     private int _age = -1;
     private bool _ended;
 
     private static AudioManager? Audio => AudioManager.Instance;
 
-    public void Init(Simulation sim, MatchDriver driver, TheatreViews views, RtsCamera camera, int player, ulong seed)
+    public void Init(Simulation sim, MatchDriver driver, TheatreViews views, RtsCamera camera, int player)
     {
         _sim = sim;
         _driver = driver;
@@ -58,7 +59,7 @@ public sealed partial class MatchAudio : Node
         _camera = camera;
         _player = player;
         _driver.Submitted += OnCommand;
-        Audio?.Music.PlayMatch(seed);
+        Audio?.Music.PlayMatch(MusicAge());
     }
 
     public override void _Ready()
@@ -80,11 +81,17 @@ public sealed partial class MatchAudio : Node
 
     private bool HasPlayer => _player >= 0 && _player < _sim.Players.Count;
 
+    /// <summary>The local player's nation: its units and its announcer speak its language (AudioCatalog.Streams).</summary>
+    public string? Nation => HasPlayer ? _sim.Players[_player].Nation : null;
+
+    /// <summary>The music follows the local player's age; a spectator hears the most advanced player's.</summary>
+    private int MusicAge() => HasPlayer ? _sim.Players[_player].Age : _sim.Players.Max(p => p.Age);
+
     public override void _Process(double delta)
     {
         if (_sim == null) return;
         PlaceListener();
-        _ambience.Play(AmbienceFor(_world.Theatre));
+        _ambience.Play(AmbienceFor(_world.Theatre, (float)delta));
         _labourTimer -= (float)delta;
         if (_labourTimer <= 0)
         {
@@ -96,24 +103,27 @@ public sealed partial class MatchAudio : Node
             CheckAge();
             CheckSelection();
         }
+        Audio?.Music.SetAge(MusicAge());
         while (_combatTicks.Count > 0 && _sim.Tick - _combatTicks.Peek() > CombatWindowSeconds * Simulation.TicksPerSecond) _combatTicks.Dequeue();
         Audio?.Music.SetIntensity(_combatTicks.Count / (float)HitsForFullTension);
         if (_sim.IsOver && !_ended) EndOfMatch();
     }
 
-    /// <summary>Earth: one ambience per map type; the other maps: one each.</summary>
-    private string AmbienceFor(int theatre) => _sim.Theatres[theatre].Def.Generator switch
+    /// <summary>Earth: the biome under the camera (<see cref="EarthAmbience"/>); the other maps: one each.</summary>
+    private string AmbienceFor(int theatre, float delta) => _sim.Theatres[theatre].Def.Generator switch
     {
         TheatreGenerator.Orbit => "orbit",
         TheatreGenerator.Solar => "solar",
         TheatreGenerator.Galaxy => "galaxy",
-        _ => _sim.Setup.MapType switch
-        {
-            MapType.Lakes => "lakes",
-            MapType.Highlands => "highlands",
-            _ => "continent",
-        },
+        _ => _earth.Update(BiomeAt(theatre), Mathf.FloorToInt(_camera.Focus.X), Mathf.FloorToInt(_camera.Focus.Z), _sim.Setup.MapType.ToString(), delta),
     };
+
+    /// <summary>The biome of a tile of this map, by name ("Desert"); a map without biomes answers Temperate everywhere.</summary>
+    private System.Func<int, int, string?> BiomeAt(int theatre)
+    {
+        var map = _sim.Theatres[theatre].Map;
+        return (x, y) => map.BiomeAt(x, y).ToString();
+    }
 
     private bool InSpace(int theatre) => _sim.Theatres[theatre].Def.Generator != TheatreGenerator.Ground;
 
@@ -149,7 +159,7 @@ public sealed partial class MatchAudio : Node
         if (_age >= 0 && age > _age && Audio is { } audio)
         {
             audio.Play("age_up");
-            audio.Play("announce_age");
+            audio.Play("announce_age", Nation);
         }
         _age = age;
     }
@@ -205,7 +215,7 @@ public sealed partial class MatchAudio : Node
     private void OnWonder(AudioManager audio, int owner)
     {
         if (HasPlayer && owner == _player) audio.Play("planetary_own");
-        else if (HasPlayer && _sim.AreEnemies(_player, owner) && audio.Play("alert_planetary")) audio.Play("announce_planetary");
+        else if (HasPlayer && _sim.AreEnemies(_player, owner) && audio.Play("alert_planetary")) audio.Play("announce_planetary", Nation);
     }
 
     private void OnAttack(AudioManager audio, SimEvent ev)
@@ -217,11 +227,12 @@ public sealed partial class MatchAudio : Node
             if (now - _lastAttackAlert > AttackAlertSeconds && audio.Play("alert_attack"))
             {
                 _lastAttackAlert = now;
-                audio.Play("announce_attack");
+                audio.Play("announce_attack", Nation);
             }
         }
         if (!_world.Visuals.TryGetValue(ev.A, out var from) || !_world.Visuals.TryGetValue(ev.B, out var to)) return;
-        if (from.Owner == _player || to.Owner == _player) _combatTicks.Enqueue(_sim.Tick);
+        // The music hears the fights the player sees: on the map shown, in sight, ours (any, for a spectator).
+        if ((!HasPlayer || from.Owner == _player || to.Owner == _player) && (CanHear(from) || CanHear(to))) _combatTicks.Enqueue(_sim.Tick);
         if (Hears(from)) audio.PlayAt(ShotCue(from), from.WorldPosition);
         if (Hears(to) && ImpactCue(from) is { } impact) audio.PlayAt(impact, to.WorldPosition);
     }
@@ -345,7 +356,7 @@ public sealed partial class MatchAudio : Node
         if (defs.Count == 0) return;
         string family = defs.Select(d => VoiceFamily(d.Item1, d.Theatre)).OrderBy(f => System.Array.IndexOf(FamilyRank, f)).First();
         if (kind == "work" && family != "civil") kind = "move";
-        audio.Play($"{kind}_{family}", _sim.Players[_player].Nation);
+        audio.Play($"{kind}_{family}", Nation);
     }
 
     private static readonly string[] FamilyRank = ["space", "crew", "soldier", "civil"];

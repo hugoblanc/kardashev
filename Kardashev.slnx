@@ -7,6 +7,8 @@
     <Project Path="src/Headless/Headless.csproj" />
     <Project Path="src/Net/Net.csproj" />
     <Project Path="src/Net.Tests/Net.Tests.csproj" />
+    <Project Path="src/Server.Tests/Server.Tests.csproj" />
+    <Project Path="src/Server/Server.csproj" />
     <Project Path="src/Sim.Tests/Sim.Tests.csproj" />
     <Project Path="src/Sim/Sim.csproj" />
   </Folder>
