@@ -53,7 +53,7 @@ public sealed partial class GameContent
         c.Add(new DisasterDef
         {
             Key = "heatwave", Kind = DisasterKind.Heatwave, Name = "Canicule",
-            Description = "Chaleur extrême : les ouvriers et fantassins exposés travaillent au ralenti, et certains meurent.",
+            Description = "Chaleur extrême : les ouvriers exposés travaillent au ralenti et certains meurent ; les troupes avancent moins vite.",
             RadiusTiles = 10, DurationTicks = Seconds(40), DeathChancePercent = 3, SpeedPercent = 80, GatherPercent = 60,
             CounterBuilding = CoolingKey, CounterRadiusTiles = 10,
             Maps = [MapType.Desert, MapType.Savanna, MapType.Pangaea],
@@ -93,7 +93,7 @@ public sealed class DisasterDef
     public required string Key { get; init; }
     public required DisasterKind Kind { get; init; }
     public required string Name { get; init; }
-    [NotInFingerprint] public required string Description { get; init; }
+    public required string Description { get; init; }
     public required int RadiusTiles { get; init; }
     public required int DurationTicks { get; init; }
     /// <summary>Hit points a building of the zone loses over the whole disaster, in percent of its maximum.</summary>
@@ -104,7 +104,7 @@ public sealed class DisasterDef
     public int SpeedPercent { get; init; } = 100;
     /// <summary>Percent of its gathering an exposed worker keeps in the zone while it strikes.</summary>
     public int GatherPercent { get; init; } = 100;
-    /// <summary>Wood a forest of the zone loses over the whole disaster, in percent of what it holds.</summary>
+    /// <summary>Wood a forest of the zone loses over the whole disaster, in percent of the wood it started with.</summary>
     public int ForestBurnPercent { get; init; }
     /// <summary>Building that shields its owner's buildings and units within <see cref="CounterRadiusTiles"/> completely.</summary>
     public string? CounterBuilding { get; init; }
@@ -137,6 +137,8 @@ public sealed class DisasterRules
 
     private static int Minutes(int m) => m * 60 * GameContent.TicksPerSecond;
 
-    public int Interval(int tier) => IntervalTicks[System.Math.Clamp(tier, 0, IntervalTicks.Length - 1)];
-    public int Severity(int tier) => SeverityPercent[System.Math.Clamp(tier, 0, SeverityPercent.Length - 1)];
+    public int Interval(int tier) => IntervalTicks[System.Math.Min(System.Math.Max(tier, 0), IntervalTicks.Length - 1)];
+    public int Severity(int tier) => SeverityPercent[System.Math.Min(System.Math.Max(tier, 0), SeverityPercent.Length - 1)];
+    /// <summary>A zone is drawn on a building at most this many tiles from the player's Centre de gouvernement: a forward building never brings the player's disaster onto an opponent.</summary>
+    public int AnchorReachTiles { get; init; } = 16;
 }

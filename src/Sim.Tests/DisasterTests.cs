@@ -238,8 +238,75 @@ public class DisasterTests
         var sim = Simulation.CreateBench(new MatchSetup { Seed = 7, MapSize = 96, MapType = MapType.Desert });
         sim.SandboxAnnounceDisaster("heatwave", strikeNow: true);
         Assert.Equal(sim.Players.Count, sim.DisasterZones.Count);
-        Assert.False(sim.DisasterStriking);
         Assert.Contains(sim.RunCollect(1), e => e.Type == SimEventType.DisasterStarted);
         Assert.True(sim.DisasterStriking);
+    }
+
+    [Fact]
+    public void A_heatwave_slows_soldiers_but_never_kills_them()
+    {
+        var sim = Match(MapType.Desert);
+        sim.ClimateNanoDeg = 3_000_000_000;
+        sim.Run(1);
+        var farm = sim.Place(0, "farm");
+        int infantry = sim.Content.Units.IndexOf("infantry");
+        for (int i = 0; i < 20; i++) sim.SpawnUnitNear(infantry, 0, farm);
+        Strike(sim, "heatwave", farm);
+        sim.Run(Warning(sim) + sim.Disaster!.DurationTicks + 2);
+        Assert.Equal(20, sim.UnitsOf(0, "infantry").Count);
+    }
+
+    [Fact]
+    public void A_zone_is_drawn_near_the_players_headquarters_never_on_a_forward_building()
+    {
+        var sim = Simulation.CreateBench(new MatchSetup { Seed = 7, MapSize = 96, MapType = MapType.Tundra });
+        var hq0 = sim.Hq(0);
+        var hq1 = sim.Hq(1);
+        // A forward building of player 0 right next to the opponent's base.
+        Assert.NotNull(sim.SandboxSpawnBuilding("farm", 0, hq1.TileX - 6, hq1.TileY));
+        int reach = sim.Content.DisasterRules.AnchorReachTiles + 3;
+        for (int i = 0; i < 12; i++)
+        {
+            sim.SandboxAnnounceDisaster("thaw");
+            var zone = sim.DisasterZoneOf(0)!.Value;
+            Assert.True(FixVec2.DistanceSquared(zone.Centre, hq0.Position) <= Fix.FromInt(reach * reach), $"zone {i} far from the headquarters");
+            sim.Run(1);
+        }
+    }
+
+    [Fact]
+    public void A_climate_tier_crossed_while_waiting_brings_the_next_disaster_closer()
+    {
+        var sim = Match(MapType.Lakes);
+        sim.Run(1);
+        Assert.Equal(Minutes(9), sim.NextDisasterTick);
+        sim.ClimateNanoDeg = 2_600_000_000;
+        sim.Run(1);
+        Assert.Equal(Minutes(3), sim.NextDisasterTick);
+    }
+
+    [Fact]
+    public void Reading_the_shelters_between_steps_changes_nothing_in_the_simulation()
+    {
+        ulong Play(bool read)
+        {
+            var sim = Match(MapType.Lakes);
+            sim.ClimateNanoDeg = 2_600_000_000;
+            sim.Run(1);
+            var farm = sim.Place(0, "farm");
+            var dike = sim.Place(0, GameContent.DikeKey);
+            Strike(sim, "flood", farm);
+            var def = sim.Disaster!;
+            sim.Run(Warning(sim) + 10);
+            for (int t = 0; t < def.DurationTicks; t++)
+            {
+                // The HUD asks between two steps, as the client does each frame; the dike is torn down in the next one.
+                if (read) sim.ShieldedFrom(def, 0, farm.Position);
+                sim.Step(t == 5 ? [Command.Delete(0, [dike.Id])] : []);
+            }
+            Assert.True(sim.Get(farm.Id) is not { } f || f.Hp < sim.BuildingDef(farm).Hp, "the farm is flooded once its dike is gone");
+            return sim.ComputeHash();
+        }
+        Assert.Equal(Play(false), Play(true));
     }
 }

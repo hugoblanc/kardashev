@@ -20,12 +20,12 @@ public static class DisasterInfo
     };
 
     /// <summary>What the disaster does at this severity, in one line.</summary>
-    public static string Effect(DisasterDef def, int severity)
+    public static string Effect(Simulation sim, DisasterDef def, int severity)
     {
         int hp = System.Math.Min(100, def.BuildingDamagePercent * severity / 100);
         return def.Kind switch
         {
-            DisasterKind.Heatwave => $"ouvriers et fantassins exposés : {def.DeathChancePercent * severity / 100} % de risque de mort toutes les {SystemsInfo.Seconds(4 * Simulation.TicksPerSecond)}, travail à {def.GatherPercent} %",
+            DisasterKind.Heatwave => $"ouvriers exposés : {Texts.Number(def.DeathChancePercent * severity / 100.0)} % de risque de mort toutes les {SystemsInfo.Seconds(sim.Content.DisasterRules.DeathPulseTicks)}, travail à {def.GatherPercent} % ; troupes ralenties",
             DisasterKind.Wildfire => $"bâtiments jusqu'à -{hp} % de points de vie, forêts brûlées",
             _ => $"bâtiments jusqu'à -{hp} % de points de vie, unités ralenties",
         };
@@ -35,7 +35,7 @@ public static class DisasterInfo
     public static string Counter(Simulation sim, DisasterDef def)
     {
         if (def.CounterBuilding is { } b)
-            return $"{sim.Content.Buildings[b].Name} (ouvriers, page « Climat » de la grille) : protège tout à {def.CounterRadiusTiles} cases";
+            return $"{sim.Content.Buildings[b].Name} (ouvriers, page « Climat » de la grille) : protège vos bâtiments et unités à {def.CounterRadiusTiles} cases";
         if (def.CounterTech is { } t) return $"{sim.Content.Techs[t].Name} (Centre de gouvernement) : {def.CounterTechPercent} % de dégâts en moins";
         return "aucune";
     }

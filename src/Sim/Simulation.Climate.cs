@@ -9,7 +9,6 @@ public sealed partial class Simulation
 {
     /// <summary>Number of climate tiers crossed so far (0 to Content.ClimateTiers.Count).</summary>
     public int ClimateTier { get; private set; }
-    private readonly System.Collections.Generic.List<int> _tierReachedTick = new();
 
     private void UpdateClimate()
     {
@@ -35,7 +34,6 @@ public sealed partial class Simulation
     {
         while (ClimateTier < Content.ClimateTiers.Count && ClimateNanoDeg >= Content.ClimateTiers[ClimateTier].ThresholdNanoDeg)
         {
-            _tierReachedTick.Add(Tick);
             _events.Add(new SimEvent(SimEventType.ClimateTierCrossed, 0, -1, Tick, ClimateTier));
             ClimateTier++;
         }

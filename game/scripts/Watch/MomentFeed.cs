@@ -145,6 +145,14 @@ public sealed class MomentFeed
                 var tier = rules.ClimateTiers[ev.C];
                 return Make(ev, MomentKind.Climate, -1, Simulation.Ground, $"Climat {ClimateGauge.TierDegrees(tier)} : {tier.Name}", tier.Description, "climat");
             }
+            case SimEventType.DisasterStarted:
+            {
+                var d = rules.Disasters[ev.B];
+                int zones = _sim.DisasterZones.Count;
+                return Make(ev, MomentKind.Climate, zones > 0 ? _sim.DisasterZones[0].Player : -1, Simulation.Ground,
+                    $"{d.Name} : {zones} zone{(zones > 1 ? "s" : "")} frappée{(zones > 1 ? "s" : "")}",
+                    $"{d.Description} Gravité x{Texts.Number(_sim.DisasterSeverity / 100.0)} : plus le climat chauffe, plus les catastrophes sont fréquentes et graves.", "climat");
+            }
             case SimEventType.RiotsStarted:
                 // Cohesion can hover around the threshold: one mention per player and three minutes.
                 if (_riotsAt.TryGetValue(ev.B, out int at) && ev.Tick - at < 180 * Simulation.TicksPerSecond) return null;

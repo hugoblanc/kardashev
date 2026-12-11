@@ -19,7 +19,8 @@ public readonly record struct DisasterZone(int Player, FixVec2 Centre, int Radiu
 /// </summary>
 public sealed partial class Simulation
 {
-    private int _nextDisasterTick = -1;
+    /// <summary>Tick the wait for the next warning began (end of the last disaster, 0 at the start), -1 before the first step.</summary>
+    private int _disasterWaitFrom = -1;
     private int _disasterDef = -1;
     private int _lastDisasterDef = -1;
     private int _disasterWarnTick, _disasterStartTick, _disasterEndTick, _disasterSeverity;
@@ -36,8 +37,11 @@ public sealed partial class Simulation
     public int DisasterSeverity => _disasterSeverity;
     public bool DisasterStriking => _disasterDef >= 0 && Tick >= _disasterStartTick;
     public IReadOnlyList<DisasterZone> DisasterZones => _disasterZones;
-    /// <summary>Tick of the next warning while none is under way (-1 before the first step, or on a map without disasters).</summary>
-    public int NextDisasterTick => _nextDisasterTick;
+    /// <summary>
+    /// Tick of the next warning while none is under way (-1 during one, before the first step, or on a map without disasters):
+    /// the interval of the climate reached now, so a tier crossed during the wait brings the next one closer.
+    /// </summary>
+    public int NextDisasterTick => _disasterDef >= 0 || _disasterWaitFrom < 0 ? -1 : _disasterWaitFrom + Content.DisasterRules.Interval(ClimateTier);
 
     /// <summary>The kinds of disaster that strike this match's Earth (none when the content turns them off).</summary>
     public IEnumerable<DisasterDef> DisastersOfMap
@@ -72,7 +76,7 @@ public sealed partial class Simulation
 
     private void HashDisasters(ref StateHasher h)
     {
-        h.Add(_nextDisasterTick); h.Add(_disasterDef); h.Add(_lastDisasterDef);
+        h.Add(_disasterWaitFrom); h.Add(_disasterDef); h.Add(_lastDisasterDef);
         h.Add(_disasterWarnTick); h.Add(_disasterStartTick); h.Add(_disasterEndTick); h.Add(_disasterSeverity);
         h.Add(_disasterZones.Count);
         foreach (var z in _disasterZones) { h.Add(z.Player); h.Add(z.Centre); h.Add(z.Radius); }
@@ -84,12 +88,12 @@ public sealed partial class Simulation
         if (!rules.Enabled) return;
         if (_disasterDef < 0)
         {
-            if (_nextDisasterTick < 0)
+            if (_disasterWaitFrom < 0)
             {
                 if (!AnyDisasterOnMap()) return;
-                _nextDisasterTick = rules.Interval(ClimateTier);
+                _disasterWaitFrom = 0;
             }
-            if (Tick >= _nextDisasterTick) WarnDisaster();
+            if (Tick >= NextDisasterTick) WarnDisaster();
             return;
         }
         var def = Content.Disasters[_disasterDef];
@@ -105,7 +109,7 @@ public sealed partial class Simulation
         _lastDisasterDef = _disasterDef;
         _disasterDef = -1;
         _disasterZones.Clear();
-        _nextDisasterTick = Tick + rules.Interval(ClimateTier);
+        _disasterWaitFrom = Tick;
     }
 
     private bool AnyDisasterOnMap()
@@ -141,7 +145,7 @@ public sealed partial class Simulation
 
     /// <summary>
     /// Sandbox only: this disaster announced now, its zones drawn as for a real warning; with <paramref name="strikeNow"/>
-    /// it strikes from the next tick (the client's captures and self-test).
+    /// it strikes from the next step (the client's captures and self-test).
     /// </summary>
     public void SandboxAnnounceDisaster(string key, bool strikeNow = false)
     {
@@ -149,7 +153,7 @@ public sealed partial class Simulation
         var def = Content.Disasters[key];
         Announce(def, DrawZones(def, DisasterRandom(1)));
         if (!strikeNow) return;
-        _disasterStartTick = Tick + 1;
+        _disasterStartTick = Tick;
         _disasterEndTick = _disasterStartTick + def.DurationTicks;
     }
 
@@ -168,16 +172,21 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// Around one of the player's complete buildings of the Earth: where the disaster comes from when the kind has a source
+    /// Around one of the player's complete buildings of the Earth near its Centre de gouvernement: where the disaster comes from when the kind has a source
     /// (the nearest water for a flood, the nearest forest for a fire) and a building has one near, else on the building.
     /// </summary>
     private FixVec2? ZoneCentre(int player, DisasterDef def, DetRandom rng)
     {
         var withSource = new List<FixVec2>();
         var all = new List<FixVec2>();
+        var anchors = new List<FixVec2>();
+        foreach (var b in _entities)
+            if (b.Alive && b.Owner == player && b.Kind == EntityKind.Building && b.Theatre == Ground && BuildingDef(b).IsHeadquarters) anchors.Add(b.Position);
+        var reach = Fix.FromInt(Content.DisasterRules.AnchorReachTiles);
         foreach (var b in _entities)
         {
             if (!b.Alive || b.Owner != player || b.Kind != EntityKind.Building || !b.IsComplete || b.Theatre != Ground) continue;
+            if (anchors.Count > 0 && !Near(b.Position, anchors, reach)) continue;
             all.Add(b.Position);
             if (SourceNear(def.Kind, b.Position) is { } source) withSource.Add(source);
         }
@@ -185,6 +194,12 @@ public sealed partial class Simulation
         if (all.Count == 0) return null;
         var at = all[rng.Next(all.Count)];
         return new FixVec2(at.X + Fix.FromInt(rng.Range(-2, 3)), at.Y + Fix.FromInt(rng.Range(-2, 3)));
+    }
+
+    private static bool Near(FixVec2 at, List<FixVec2> points, Fix reach)
+    {
+        foreach (var p in points) if (FixVec2.DistanceSquared(p, at) <= reach * reach) return true;
+        return false;
     }
 
     private FixVec2? SourceNear(DisasterKind kind, FixVec2 at)
@@ -329,7 +344,10 @@ public sealed partial class Simulation
         Emit(SimEventType.DisasterKilled, forest, -1, (int)EntityKind.ResourceNode);
     }
 
-    /// <summary>Heatwave: every exposed worker or foot soldier may die, a chance per draw scaled by the severity.</summary>
+    /// <summary>
+    /// Heatwave: every exposed worker may die, a chance per draw scaled by the severity. Soldiers only slow down: deaths drawn
+    /// one by one in a fight would let luck decide it.
+    /// </summary>
     private void HeatDeaths(DisasterDef def)
     {
         var rng = DisasterRandom(2);
@@ -338,7 +356,7 @@ public sealed partial class Simulation
         {
             if (!u.Alive || u.Kind != EntityKind.Unit || u.Owner < 0) continue;
             var udef = UnitDef(u);
-            if (udef.Flying || udef.Armor is not (ArmorClass.Civilian or ArmorClass.Infantry) || !Exposed(u, out _)) continue;
+            if (udef.Flying || udef.Armor != ArmorClass.Civilian || !Exposed(u, out _)) continue;
             if (rng.Next(1000) >= perMille) continue;
             u.Hp = 0;
             _players[u.Owner].UnitsLost++;

@@ -52,8 +52,9 @@ public sealed partial class SelfTest
               $"alerte : bandeau avec le délai, l'effet et la parade ({Hud.DisasterBannerText.Replace('\n', ' ')})");
         Check(view != null && view.ZonesShown >= 1 && Sim.DisasterZoneOf(MatchScene.LocalPlayer) is { } zone && view.Shown(zone),
               $"alerte : notre zone est dessinée sur la carte ({view?.ZonesShown} zones)");
-        Check(Sim.DisasterZones.Where(z => z.Player != MatchScene.LocalPlayer).All(z => !view!.Shown(z) || _match.World.Fog.IsVisible((int)SimBridge.ToWorld(z.Centre).X, (int)SimBridge.ToWorld(z.Centre).Z)),
-              "alerte : la zone de l'adversaire reste cachée hors de vue (elle dirait où est sa base)");
+        var enemyZones = Sim.DisasterZones.Where(z => Sim.AreEnemies(MatchScene.LocalPlayer, z.Player)).ToList();
+        Check(enemyZones.Count > 0 && enemyZones.All(z => !view!.Shown(z)) && view!.ZonesShown == Sim.DisasterZones.Count - enemyZones.Count,
+              $"alerte : la zone de l'adversaire n'est pas dessinée, elle dirait où est sa base ({view?.ZonesShown} zones dessinées sur {Sim.DisasterZones.Count})");
         Check(Hud.MinimapControl.ActivePings > 0, "alerte : la mini-carte signale notre zone");
         In.Select([]);
         Hud.ShowDisasterZone();

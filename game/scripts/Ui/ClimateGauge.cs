@@ -230,8 +230,8 @@ public sealed partial class ClimateGauge : HBoxContainer
         string names = string.Join(", ", System.Linq.Enumerable.Select(kinds, d => d.Name.ToLowerInvariant()));
         string next = _sim.Disaster is { } now ? $"{now.Name} en cours." : _sim.NextDisasterTick > _sim.Tick
             ? $"Prochaine alerte dans {SystemsInfo.Duration(_sim.NextDisasterTick - _sim.Tick)} environ." : "";
-        return $"{char.ToUpperInvariant(names[0])}{names[1..]} : une toutes les {SystemsInfo.Duration(rules.Interval(tier))}, gravité x{rules.Severity(tier) / 100.0:0.#} à ce climat"
-               + $" (x{rules.Severity(rules.SeverityPercent.Length - 1) / 100.0:0.#} au dernier palier). Une alerte prévient {SystemsInfo.Seconds(rules.WarningTicks)} avant. {next}";
+        return $"{char.ToUpperInvariant(names[0])}{names[1..]} : une toutes les {SystemsInfo.Duration(rules.Interval(tier))}, gravité x{Texts.Number(rules.Severity(tier) / 100.0)} à ce climat"
+               + $" (x{Texts.Number(rules.Severity(rules.SeverityPercent.Length - 1) / 100.0)} au dernier palier). Une alerte prévient {SystemsInfo.Seconds(rules.WarningTicks)} avant. {next}";
     }
 
     private static Label Section(string title)

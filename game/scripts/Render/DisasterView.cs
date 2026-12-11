@@ -11,7 +11,7 @@ namespace Kardashev.Client.Render;
 /// The climate disasters of the Earth (biomes v2, rapport-biomes-v2.md). From the warning, each threatened zone is a disc laid on
 /// the ground in the disaster's colour, with a dashed pulsing rim; when it strikes, the disc becomes the disaster itself (water
 /// that rises, heat haze, mud, embers, a swirl of wind) with particles above it (flames and smoke, rain, rising heat).
-/// A zone shows to its owner and allies, to a spectator, and to anyone who has it in sight: the disc marks where a base is.
+/// A zone shows to its owner and allies, and to a spectator: an opponent's disc would tell where its base is.
 /// </summary>
 public sealed partial class DisasterView : Node3D
 {
@@ -56,12 +56,8 @@ public sealed partial class DisasterView : Node3D
         }
     }
 
-    public bool Shown(DisasterZone zone)
-    {
-        if (_fog.Disabled || zone.Player == _player || (zone.Player >= 0 && !_sim.AreEnemies(_player, zone.Player))) return true;
-        var c = SimBridge.ToWorld(zone.Centre);
-        return _fog.IsVisible((int)c.X, (int)c.Z);
-    }
+    public bool Shown(DisasterZone zone) =>
+        _fog.Disabled || zone.Player == _player || (zone.Player >= 0 && !_sim.AreEnemies(_player, zone.Player));
 
     private void Clear()
     {

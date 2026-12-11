@@ -170,6 +170,8 @@ public sealed partial class Simulation
     public void Step(IReadOnlyList<Command> commands)
     {
         _events.Clear();
+        // The client reads ShieldedFrom between steps: the shelters it listed then must not stand in for this step's.
+        _sheltersTick = -1;
         AnnounceScenario();
         if (IsOver) { Tick++; return; }
 

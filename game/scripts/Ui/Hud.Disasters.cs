@@ -42,7 +42,7 @@ public sealed partial class Hud
             ? $"{def.Name.ToUpperInvariant()} EN COURS : encore {SystemsInfo.Seconds(left)}  ·  {where}"
             : $"ALERTE {def.Name.ToUpperInvariant()} dans {SystemsInfo.Seconds(left)}  ·  {where}";
         string status = DisasterInfo.Status(_sim, def, _player) is { } covered ? $"Protégé : {covered}." : $"Parade : {DisasterInfo.Counter(_sim, def)}.";
-        _disasterDetail.Text = $"{Capitalized(DisasterInfo.Effect(def, _sim.DisasterSeverity))} ; {DisasterInfo.Severity(_sim)}.\n{status}";
+        _disasterDetail.Text = $"{Capitalized(DisasterInfo.Effect(_sim, def, _sim.DisasterSeverity))} ; {DisasterInfo.Severity(_sim)}.\n{status}";
         int span = striking ? _sim.DisasterEndTick - _sim.DisasterStartTick : _sim.DisasterStartTick - _sim.DisasterWarnTick;
         _disasterBar.Value = 100.0 * left / System.Math.Max(1, span);
         ((StyleBoxFlat)_disasterBar.GetThemeStylebox("fill")).BgColor = color;

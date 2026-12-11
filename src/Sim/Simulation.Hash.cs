@@ -16,7 +16,7 @@ public sealed partial class Simulation
         h.Add(Tick); h.Add(_rng.State); h.Add(_nextId);
         h.Add(IsOver); h.Add(WinningTeam); h.Add((int)Victory);
         h.Add(ClimateNanoDeg); h.Add(ClimateTier);
-        foreach (int tick in _tierReachedTick) h.Add(tick);
+        // Biomes v2 (11/12/2026) changed every match with a climate: the reference matches were recorded again then.
         HashDisasters(ref h);
         // An age 1 match (one theatre) keeps the exact hash it had before theatres existed, an age 2 match the one it had
         // before age 3, and an age 3 match the one it had before age 4: the reference matches (ReferenceReplayTests) prove
