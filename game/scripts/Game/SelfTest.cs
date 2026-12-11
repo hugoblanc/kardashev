@@ -103,6 +103,7 @@ public sealed partial class SelfTest : Node
         await Recycling(hq);
         await EdgeScrolling();
         await MinimapDrag(workers[0], hq);
+        await MinimapTools();
         await DeleteKey(workers[0]);
         await GuideButton();
 

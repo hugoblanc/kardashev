@@ -88,6 +88,7 @@ public sealed partial class SelfTest
                   "orbite : la carte tirée de la graine, le globe et une Lune par écart entre deux joueurs trouvés sur la carte");
         }
         LayoutCheck(space ? "plateau spatial" : "avec deux cartes");
+        await MinimapOnThisMap(name);
         Check(Visuals(views.View).All(id => Sim.Get(id) is not { } e || e.Theatre == other), $"la vue de l'{name} ne dessine que ses entités");
 
         var watcher = WatchProbe(other);

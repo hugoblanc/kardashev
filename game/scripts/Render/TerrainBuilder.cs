@@ -40,6 +40,7 @@ public static class TerrainBuilder
             Position = new Vector3(map.Width / 2f, -0.7f, map.Height / 2f),
             MaterialOverride = Palette.Mat(new Color(0.05f, 0.06f, 0.07f)),
         });
+        root.AddChild(MapSurroundings.Build(map, fogOfWar));
         return root;
     }
 

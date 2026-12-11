@@ -25,6 +25,7 @@ public sealed partial class SelfTest
               $"départ « galaxie » : vraie partie à quatre cartes, la galaxie affichée, chacun les tient et son Grand Faisceau est debout (carte {views.Current})");
         if (galaxy < 0 || solar < 0) return;
         await Settled();
+        await MinimapOnThisMap("galaxie");
 
         var citadel = Own(e => e.Theatre == galaxy && e.Kind == EntityKind.Building && Sim.BuildingDef(e).Key == GameContent.CitadelKey).FirstOrDefault();
         if (citadel == null) { Check(false, "départ « galaxie » : notre Citadelle"); return; }

@@ -62,6 +62,7 @@ public sealed partial class Hud : Control
         var overlay = new WorldOverlay();
         AddChild(overlay);
         overlay.Init(sim, world, camera, input, player);
+        BuildSignals();
 
         BuildTopBar();
         BuildBottom(world, camera);
@@ -94,14 +95,12 @@ public sealed partial class Hud : Control
         bottom.OffsetRight = -10;
         AddChild(bottom);
 
-        var miniPanel = new PanelContainer { CustomMinimumSize = new Vector2(BottomHeight, BottomHeight) };
+        var miniPanel = new PanelContainer { CustomMinimumSize = new Vector2(MinimapPanelWidth, BottomHeight) };
         var ms = UiTheme.Panel();
-        ms.ContentMarginLeft = ms.ContentMarginRight = ms.ContentMarginTop = ms.ContentMarginBottom = 6;
+        ms.ContentMarginLeft = ms.ContentMarginRight = ms.ContentMarginTop = ms.ContentMarginBottom = MinimapPanelMargin;
         miniPanel.AddThemeStyleboxOverride("panel", ms);
         bottom.AddChild(miniPanel);
-        var minimap = _minimap = new Minimap();
-        miniPanel.AddChild(minimap);
-        minimap.Init(_sim, world, camera, _player);
+        var minimap = _minimap = BuildMinimap(miniPanel, world, camera);
         minimap.RightClickOrder = (ground, shift) => _input.OrderAt(ground, shift);
 
         var infoPanel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -253,6 +252,9 @@ public sealed partial class Hud : Control
         ("Retour arrière", "Vue précédente"),
         ("Clic molette", "Faire glisser la carte"),
         ("Clic droit minicarte", "Déplacement, ou l'ordre du mode attaque ou patrouille"),
+        ("Alt + 1 à 4", "Minicarte : tout, militaire, économie, terrain"),
+        ("Alt + C", "Minicarte : couleurs des joueurs ou moi, alliés, ennemis"),
+        ("Alt + clic (ou Alt + F)", "Signal aux alliés sur la carte ou la minicarte"),
         ("F3", "Pause (solo)"),
         ("F4", "Gouvernement : décrets, génie"),
         ("+ / - (AZERTY : = / ))", "Vitesse du jeu (solo)"),
