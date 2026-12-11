@@ -31,11 +31,11 @@ public sealed partial class GameContent
     public const int CitadelDamage = 40, CitadelRange = 12;
 
     /// <summary>
-    /// The Type III threshold (design, section 6.1): <c>max(TypeIIIMinPercent, 100 / teams + TypeIIIMarginPercent)</c> percent
-    /// of the galaxy's stars; read by the Kardashev index from lot 4, by the victory from lot 6c.
+    /// The Type III threshold (design, section 6.1; decision of Hugo, 11/12): this many stars per player of the match, held by
+    /// a team, 8 in a duel and 16 in a 2v2, never more than the galaxy has; read by the Kardashev index from lot 4, by the
+    /// victory from lot 6c.
     /// </summary>
-    public int TypeIIIMinPercent { get; init; } = 40;
-    public int TypeIIIMarginPercent { get; init; } = 10;
+    public int TypeIIIStarsPerPlayer { get; init; } = 4;
 
     /// <summary>Percent of its speed a unit keeps on a tile of a nebula (design, section 1.1: 30 % slower).</summary>
     public int NebulaSpeedPercent { get; init; } = 70;

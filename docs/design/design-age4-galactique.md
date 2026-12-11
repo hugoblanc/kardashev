@@ -266,11 +266,11 @@ Forme RTS des « couloirs rapides » du rapport d'origine, décidée par Hugo (G
 | Victoire | Condition | Voie naturelle | Ce qui l'arrête |
 | --- | --- | --- | --- |
 | **Conquête** | Éliminer chaque adversaire sur chacune de ses cartes (Centre de gouvernement, Dock orbital, Forge stellaire, Citadelle) | Toutes | - |
-| **Type III** | Tenir au moins une part des étoiles de la carte, puis la garder sans interruption pendant un décompte de 5 minutes vu de tous | Expansion, armée | Raser ou disputer des étoiles du joueur jusqu'à le faire passer sous le seuil : le décompte repart alors de zéro |
+| **Type III** | Tenir au moins 4 étoiles par joueur de la partie, puis la garder sans interruption pendant un décompte de 5 minutes vu de tous | Expansion, armée | Raser ou disputer des étoiles du joueur jusqu'à le faire passer sous le seuil : le décompte repart alors de zéro |
 | **Transcendance** | Bâtir le Cerveau en couches autour d'une étoile tenue, puis tenir un décompte de 5 minutes vu de tous | Économie, défense | Détruire le Cerveau en couches |
 
-- Le seuil du Type III est de `max(40 %, 100 % / nombre d'équipes au départ + 10 points)` des étoiles de la carte, arrondi au supérieur : 60 % en duel (5 étoiles sur 8, c'est-à-dire ses 3 étoiles et les deux géantes des écarts), 43 % à trois équipes, 40 % à quatre et au-delà ; à recaler en headless.
-  Le nombre d'équipes est celui du départ, pour que le seuil ne saute pas pendant un décompte quand une équipe est éliminée.
+- Le seuil du Type III est de 4 étoiles par joueur de la partie, tenues par l'équipe : 8 en duel, 12 à trois, 16 en 2v2 ; jamais plus que les étoiles de la carte (décision d'Hugo du 11/12, qui remplace `max(40 %, 100 % / équipes + 10 points)` des étoiles de la carte, devenu trop haut quand le trou de ver a multiplié les étoiles).
+  Le chiffre est `TypeIIIStarsPerPlayer` dans le contenu ; le nombre de joueurs est celui du départ, vaincus compris, pour que le seuil ne saute pas pendant un décompte quand un joueur est éliminé.
 - Une étoile se dispute avec un seul Collecteur ; c'est voulu (le Type III se défend), mais les PV du Collecteur sont à régler au lot 10b pour qu'un raid d'une Sonde ne suffise pas.
 - Le Type III est la victoire du territoire et de l'armée, la Transcendance celle de l'économie et de la défense : deux styles de jeu, comme le Pétale et la conquête à l'âge 2.
 - Chacune est atteignable par un prédateur et par un vertueux, avec un chemin plus ou moins naturel : le Siphon rend le Type III plus dur, la voie de l'Avaleur rend la merveille plus chère.

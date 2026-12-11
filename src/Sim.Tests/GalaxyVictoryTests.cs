@@ -95,15 +95,15 @@ public class GalaxyVictoryTests
     public void Type_III_waits_for_the_grace_then_wins_after_five_minutes_held()
     {
         var sim = GalaxyStart(0, 1);
-        Assert.Equal(5, sim.TypeIIIThreshold);
-        HoldStars(sim, 0, 4);
+        int threshold = sim.TypeIIIThreshold;
+        HoldStars(sim, 0, threshold - 1);
         sim.Run(Seconds(2));
         Assert.False(sim.Players[0].TypeIIIActive);
         HoldStars(sim, 0, 1);
         var events = Collecting(sim, Seconds(2));
-        Assert.Equal(5, sim.StarsHeld(0));
+        Assert.Equal(threshold, sim.StarsHeld(0));
         Assert.True(sim.Players[0].TypeIIIActive);
-        Assert.Single(events, e => e.Type == SimEventType.TypeIIIStarted && e.B == 0 && e.C == 5);
+        Assert.Single(events, e => e.Type == SimEventType.TypeIIIStarted && e.B == 0 && e.C == threshold);
         Assert.True(sim.TypeIIIWaiting(0), "the enemy arrived at the start: 8 minutes of grace first");
 
         PastGrace(sim);
@@ -122,14 +122,14 @@ public class GalaxyVictoryTests
     public void Type_III_goes_back_to_zero_under_the_threshold()
     {
         var sim = GalaxyStart(0, 1);
-        var collectors = HoldStars(sim, 0, 5);
+        var collectors = HoldStars(sim, 0, sim.TypeIIIThreshold);
         PastGrace(sim);
         sim.Run(Seconds(120));
         Assert.InRange(sim.Players[0].TypeIIITicksDone, Seconds(115), Seconds(121));
 
         collectors[^1].Hp = 0;
         var events = Collecting(sim, Seconds(2));
-        Assert.Contains(events, e => e.Type == SimEventType.TypeIIICancelled && e.B == 0 && e.C == 4);
+        Assert.Contains(events, e => e.Type == SimEventType.TypeIIICancelled && e.B == 0 && e.C == sim.TypeIIIThreshold - 1);
         Assert.False(sim.Players[0].TypeIIIActive);
         Assert.Equal(0, sim.Players[0].TypeIIITicksDone);
 
@@ -146,23 +146,22 @@ public class GalaxyVictoryTests
         var sim = GalaxyStart(0, 1, 0, 1);
         int galaxy = Galaxy(sim);
         int threshold = sim.TypeIIIThreshold;
-        Assert.Equal(10, threshold);
-        // Player 0 holds every star it may reach (its own three and the giants of the gaps), its ally joins it at the giants.
-        var gaps = HoldStars(sim, 0, 16).Select(c => StarOf(sim, c)).Where(i => sim.Theatres[galaxy].Stars[i].Seat < 0).ToList();
+        // Player 0 holds stars up to one short of the threshold, its ally joins it in every disk it may build in.
+        var held = HoldStars(sim, 0, threshold - 1).Select(c => StarOf(sim, c)).ToList();
         int alone = sim.StarsHeldBy(0, galaxy);
-        Assert.NotEmpty(gaps);
-        foreach (int star in gaps) Collect(sim, 2, star);
+        var shared = held.Where(i => DiskSpots(sim, 2, i, GameContent.StellarCollectorKey).Count > 0).ToList();
+        Assert.NotEmpty(shared);
+        foreach (int star in shared) Collect(sim, 2, star);
         Assert.Equal(alone, sim.StarsHeldBy(0, galaxy));
 
-        // The ally's own stars, all but one: under the threshold still.
-        var own = ReachableStars(sim, 2).Where(i => sim.Theatres[galaxy].Stars[i].Seat == 2).ToList();
-        foreach (int star in own.Skip(1)) Collect(sim, 2, star);
+        // The ally fills the rest, still under the threshold.
+        HoldStars(sim, 2, threshold - 1 - alone);
         sim.Run(Seconds(2));
         Assert.Equal(threshold - 1, sim.StarsHeldBy(0, galaxy));
         Assert.False(sim.Players[0].TypeIIIActive || sim.Players[2].TypeIIIActive);
 
-        // The last one: the team's countdown, the same for both, announced once.
-        Collect(sim, 2, own[0]);
+        // One more, by the ally: the team's countdown, the same for both, announced once.
+        HoldStars(sim, 2, 1);
         var events = Collecting(sim, Seconds(2));
         Assert.True(sim.Players[0].TypeIIIActive && sim.Players[2].TypeIIIActive);
         Assert.Single(events, e => e.Type == SimEventType.TypeIIIStarted);
@@ -176,7 +175,7 @@ public class GalaxyVictoryTests
     public void Type_III_is_suspended_while_a_map_is_lost()
     {
         var sim = GalaxyStart(0, 1);
-        HoldStars(sim, 0, 5);
+        HoldStars(sim, 0, sim.TypeIIIThreshold);
         PastGrace(sim);
         sim.Run(Seconds(60));
         // The Earth falls: its Centre de gouvernement deleted, the player is driven off the Earth.
@@ -290,9 +289,9 @@ public class GalaxyVictoryTests
     {
         var sim = GalaxyStart(0, 1);
         int galaxy = Galaxy(sim);
+        // Our own stars, then one the enemy may build in too.
         var collectors = HoldStars(sim, 0, 4);
-        // A giant of the gaps, where the enemy may build too.
-        var shared = collectors.First(c => sim.Theatres[galaxy].Stars[StarOf(sim, c)].Seat < 0);
+        var shared = collectors.First(c => DiskSpots(sim, 1, StarOf(sim, c), GameContent.StellarCollectorKey).Count > 0);
         int star = StarOf(sim, shared);
         var brain = RaiseBrain(sim, 0, star);
         shared.Hp = 0;

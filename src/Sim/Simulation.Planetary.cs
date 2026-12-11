@@ -38,31 +38,11 @@ public sealed partial class Simulation
     public int GalaxyStars => TheatreIndex(GameContent.GalaxyTheatre) is var g and >= 0 ? _theatres[g].Stars.Count : 0;
 
     /// <summary>
-    /// Stars a team must hold for the Type III (design-age4-galactique.md, section 6.1): <c>max(40 %, 100 % / teams + 10
-    /// points)</c> of the galaxy's stars, rounded up, the teams being those of the start (a team beaten later does not move
-    /// it); 5 of 8 in a duel. Exact in integers: 100 / teams + 10 is (100 + 10 teams) / teams. The index reaches 3.00 there.
+    /// Stars a team must hold for the Type III (design-age4-galactique.md, section 6.1; decision of Hugo, 11/12):
+    /// <see cref="GameContent.TypeIIIStarsPerPlayer"/> per player of the match, beaten ones included so that it never moves,
+    /// and never more than the galaxy's stars; 8 in a duel, 16 in a 2v2. The index reaches 3.00 there.
     /// </summary>
-    public int TypeIIIThreshold
-    {
-        get
-        {
-            int total = GalaxyStars, teams = StartTeams();
-            int margin = Content.TypeIIIMarginPercent, floor = Content.TypeIIIMinPercent;
-            // Percent as a fraction num / den: whichever of the two is larger (num1 * den2 against num2 * den1).
-            long num = 100 + margin * teams, den = 100L * teams;
-            if (num * 100 < floor * den) { num = floor; den = 100; }
-            return (int)System.Math.Min(total, (total * num + den - 1) / den);
-        }
-    }
-
-    /// <summary>Teams among the players of the match; a beaten player keeps its team, so this never changes.</summary>
-    private int StartTeams()
-    {
-        var teams = new System.Collections.Generic.List<int>();
-        foreach (var p in _players)
-            if (!teams.Contains(p.Team)) teams.Add(p.Team);
-        return teams.Count;
-    }
+    public int TypeIIIThreshold => System.Math.Min(GalaxyStars, Content.TypeIIIStarsPerPlayer * _players.Count);
 
     private int CountCompleteBuildings(int player, string key)
     {
