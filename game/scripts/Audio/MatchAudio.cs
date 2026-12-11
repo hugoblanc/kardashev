@@ -377,16 +377,39 @@ public sealed partial class MatchAudio : Node
         if (added && sameMap) Speak(now.ToArray(), "select");
     }
 
-    /// <summary>One line from the group's heaviest unit: a tank column answers like a tank crew.</summary>
+    /// <summary>
+    /// One line from the group's heaviest unit (a tank column answers like a tank crew), the lowest Id of its family, in
+    /// that unit's own character; <see cref="VoiceGate"/> and the "Voix des unités" setting decide whether it speaks at all.
+    /// </summary>
     private void Speak(int[] ids, string kind)
     {
         if (Audio is not { } audio) return;
-        var defs = ids.Select(_sim.Get).Where(e => e is { Kind: EntityKind.Unit } && e.Owner == _player).Select(e => (_sim.UnitDef(e!), e!.Theatre)).ToList();
-        if (defs.Count == 0) return;
-        string family = defs.Select(d => VoiceFamily(d.Item1, d.Theatre)).OrderBy(f => System.Array.IndexOf(FamilyRank, f)).First();
-        if (kind == "work" && family != "civil") kind = "move";
-        audio.Play($"{kind}_{family}", Nation);
+        var speaker = ids.Select(_sim.Get).Where(e => e is { Kind: EntityKind.Unit } && e.Owner == _player)
+            .Select(e => (Unit: e!, Family: VoiceFamily(_sim.UnitDef(e!), e!.Theatre)))
+            .OrderBy(u => System.Array.IndexOf(FamilyRank, u.Family)).ThenBy(u => u.Unit.Id).FirstOrDefault();
+        if (speaker.Unit == null) return;
+        bool select = kind == "select";
+        int id = speaker.Unit.Id;
+        double now = VoiceClock;
+        var mode = AudioSettings.UnitVoices;
+        if (!(select ? VoiceGate.MaySelect(mode, id, now) : VoiceGate.MayOrder(mode, now))) return;
+        if (kind == "work" && speaker.Family != "civil") kind = "move";
+        if (audio.Play($"{kind}_{speaker.Family}", Nation, id)) VoiceGate.Heard(select ? id : null, now);
     }
+
+    /// <summary>When the local player's units may speak (<see cref="UnitVoiceGate"/>).</summary>
+    private UnitVoiceGate VoiceGate { get; } = new();
+
+    /// <summary>Real time for the voice gate; the selftest moves it forward with <see cref="SkipVoiceTime"/> instead of waiting.</summary>
+    private double VoiceClock => Time.GetTicksMsec() / 1000.0 + _voiceSkew;
+    private double _voiceSkew;
+
+    public void SkipVoiceTime(double seconds) => _voiceSkew += seconds;
+
+    /// <summary>The character this unit speaks with in its current family (null if not ours or without a cast), for the selftest.</summary>
+    public string? CharacterOf(int unitId) =>
+        _sim.Get(unitId) is { Kind: EntityKind.Unit } e && AudioCatalog.Get($"select_{VoiceFamily(_sim.UnitDef(e), e.Theatre)}") is { } cue
+            ? AudioManager.SpeakerFor(cue, Nation, unitId) : null;
 
     private static readonly string[] FamilyRank = ["space", "crew", "soldier", "civil"];
 

@@ -109,24 +109,37 @@ public sealed partial class AudioManager : Node
         if (node is BaseButton button) button.Pressed += () => Play("ui_click");
     }
 
-    /// <summary>A sound heard wherever the camera is (interface, voices, alerts). A voice speaks with the nation's own lines if it has some.</summary>
-    public bool Play(string cueName, string? nation = null)
+    /// <summary>
+    /// A sound heard wherever the camera is (interface, voices, alerts). A voice speaks with the nation's own lines if it has some.
+    /// <paramref name="speaker"/> (a unit's Id) keeps a unit line to that unit's character (<see cref="SpeakerFor"/>).
+    /// </summary>
+    public bool Play(string cueName, string? nation = null, int? speaker = null)
     {
-        if (!Admit(cueName, nation, out var cue, out var stream)) return false;
+        if (!Admit(cueName, nation, speaker, out var cue, out var stream)) return false;
         var p = Free(_flat) ?? Steal(cue);
         if (p == null) return false;
         Start(p, cue, stream);
-        if (cue.Bus == AudioBus.Voices) LastVoice = (cue.Name, nation, stream);
+        if (cue.Bus == AudioBus.Voices) LastVoice = (cue.Name, nation, stream, AudioCatalog.SpeakerOf(stream));
         return true;
     }
 
-    /// <summary>The last line spoken: its cue, the nation it was asked for and the variant played (for the selftest).</summary>
-    public (string Cue, string? Nation, AudioStream Stream)? LastVoice { get; private set; }
+    /// <summary>The last line spoken: its cue, the nation it was asked for, the variant played and its character (for the selftest).</summary>
+    public (string Cue, string? Nation, AudioStream Stream, string? Speaker)? LastVoice { get; private set; }
+
+    /// <summary>
+    /// The character a unit speaks with: its Id picks one of the cast heard for the cue (French, or the nation's with that
+    /// setting). Always the same one, since the cues of a family share their cast in the same order. Null without a cast.
+    /// </summary>
+    public static string? SpeakerFor(Cue cue, string? nation, int unitId)
+    {
+        var cast = AudioCatalog.Streams(cue, nation).Select(AudioCatalog.SpeakerOf).OfType<string>().Distinct().ToList();
+        return cast.Count == 0 ? null : cast[(int)((uint)unitId % (uint)cast.Count)];
+    }
 
     /// <summary>A sound at a point of the map, fading with distance from the listener. The caller decides it may be heard (fog of war, screen).</summary>
     public bool PlayAt(string cueName, Vector3 position)
     {
-        if (!Admit(cueName, null, out var cue, out var stream)) return false;
+        if (!Admit(cueName, null, null, out var cue, out var stream)) return false;
         var p = Free(_positional);
         if (p == null) return false;
         p.Position = position + new Vector3(0, 0.5f, 0);
@@ -135,8 +148,11 @@ public sealed partial class AudioManager : Node
         return true;
     }
 
-    /// <summary>Applies the cue's interval and voice limit and its bus limit, then picks a variant other than the last one.</summary>
-    private bool Admit(string cueName, string? nation, out Cue cue, out AudioStream stream)
+    /// <summary>
+    /// Applies the cue's interval and voice limit and its bus limit, then picks a variant other than the last one,
+    /// among the takes of the speaker's character when a unit speaks.
+    /// </summary>
+    private bool Admit(string cueName, string? nation, int? speaker, out Cue cue, out AudioStream stream)
     {
         stream = null!;
         cue = AudioCatalog.Get(cueName)!;
@@ -145,10 +161,16 @@ public sealed partial class AudioManager : Node
         if (Voices(cue.Name) >= cue.MaxVoices) return false;
         var streams = AudioCatalog.Streams(cue, nation);
         if (streams.Length == 0) return false;
+        string key = cue.Name;
+        if (speaker is { } id && SpeakerFor(cue, nation, id) is { } who)
+        {
+            streams = streams.Where(s => AudioCatalog.SpeakerOf(s) == who).ToArray();
+            key = $"{cue.Name}/{who}";
+        }
         if (BusVoices(cue.Bus) >= BusLimit(cue.Bus) && !MakeRoom(cue)) return false;
         int k = _rng.RandiRange(0, streams.Length - 1);
-        if (streams.Length > 1 && k == _lastVariant.GetValueOrDefault(cue.Name, -1)) k = (k + 1 + _rng.RandiRange(0, streams.Length - 2)) % streams.Length;
-        _lastVariant[cue.Name] = k;
+        if (streams.Length > 1 && k == _lastVariant.GetValueOrDefault(key, -1)) k = (k + 1 + _rng.RandiRange(0, streams.Length - 2)) % streams.Length;
+        _lastVariant[key] = k;
         stream = streams[k];
         return true;
     }
