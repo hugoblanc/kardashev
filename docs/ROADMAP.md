@@ -35,15 +35,15 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | --- | --- | --- |
 | Postures, marche en groupe, artillerie à obus (M1, M5, M6) | fait | 6 questions d'Hugo dans `rapport-combat.md` |
 | Portée et fiche d'unité visibles (M7) | fait | |
-| Tourelle de défense (M2) | en cours | retour d'Hugo du 11/12 : « ils rentrent comme dans du beurre » |
-| Garnison et alerte générale (M3) | en cours | même lot |
-| Murs et portes (M2) | en cours | même lot, peut glisser au lot suivant |
+| Tourelle de défense (M2) | fait | retour d'Hugo du 11/12 : « ils rentrent comme dans du beurre » |
+| Garnison et alerte générale (M3) | fait | F7 et F8 ; 5 questions d'Hugo |
+| Murs et portes (M2) | à faire | attend Hugo : porte à la main ou automatique pour les alliés |
 | IA sans triche d'information (M10) | fait sur Terre | orbite, système et galaxie encore vus en entier |
 | IA à stratégies tirées au sort, attaques d'essai (M15) | fait | 4 questions d'Hugo |
 | Cinq niveaux : Très facile à Extrême (M15) | fait | Extrême : +30 % de récolte |
 | Voir pourquoi la recherche ou la production ralentit | fait | 3 questions d'Hugo |
 | Menu principal moderne | fait | 3 questions d'Hugo |
-| Catastrophes climatiques par biome | en cours | biomes v2 |
+| Catastrophes climatiques par biome | fait | 4 questions d'Hugo |
 | Cartes variées : nouvelle graine par partie, coin de départ et kit tirés au sort | fait | retour d'Hugo du 11/12 : « comme si les graines ne servaient à rien » |
 | Améliorations d'armée par paliers (M8) | à faire | |
 | Marché, échange et don (M9) | à faire | Hugo a fini une partie avec 13 709 Crédits inutilisés |
