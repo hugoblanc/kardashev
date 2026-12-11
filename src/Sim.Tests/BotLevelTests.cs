@@ -69,10 +69,10 @@ public class BotLevelTests
     [Fact]
     public void A_bonus_seat_gathers_more_than_the_same_seat_without_it()
     {
-        long Gathered(int bonus)
+        long Gathered(int bonus, ulong seed)
         {
-            var sim = Simulation.Create(new MatchSetup { Seed = 3, Players = [new("usa", 0, GatherBonusPercent: bonus), new("usa", 1)] });
-            var bots = new IBot[] { new SkirmishBot(0, BotDifficulty.Hard, 3) { Peaceful = true }, new SkirmishBot(1, BotDifficulty.Hard, 3) { Peaceful = true } };
+            var sim = Simulation.Create(new MatchSetup { Seed = seed, Players = [new("usa", 0, GatherBonusPercent: bonus), new("usa", 1)] });
+            var bots = new IBot[] { new SkirmishBot(0, BotDifficulty.Hard, seed) { Peaceful = true }, new SkirmishBot(1, BotDifficulty.Hard, seed) { Peaceful = true } };
             var commands = new List<Command>();
             for (int t = 0; t < 4 * 60 * Simulation.TicksPerSecond; t++)
             {
@@ -83,6 +83,9 @@ public class BotLevelTests
             return sim.Players[0].TotalGathered.Raw;
         }
         // Workers spend part of their time walking: a +20 % gathering speed shows as clearly more, if not quite +20 %.
-        Assert.True(Gathered(20) * 100 >= Gathered(0) * 110);
+        // Summed over four maps: on one map alone the drawn strategy and the kit can hide most of it (seed 3: +3 %).
+        long with = 0, without = 0;
+        for (ulong seed = 1; seed <= 4; seed++) { with += Gathered(20, seed); without += Gathered(0, seed); }
+        Assert.True(with * 100 >= without * 110);
     }
 }
