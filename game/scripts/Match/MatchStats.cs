@@ -149,6 +149,9 @@ public sealed class MatchStats
             case SimEventType.TypeIIIStarted:
                 _moments.Add(new(s, MomentKind.Planetary, ev.B, $"Seuil du type III atteint : {Nation(ev.B)}"));
                 break;
+            case SimEventType.TypeIIICancelled:
+                _moments.Add(new(s, MomentKind.Planetary, ev.B, $"Type III brisé, sous le seuil : {Nation(ev.B)}"));
+                break;
             case SimEventType.LayeredBrainStarted:
                 _moments.Add(new(s, MomentKind.Planetary, ev.B, $"{Nation(ev.B)} ouvre le chantier du Cerveau en couches"));
                 break;

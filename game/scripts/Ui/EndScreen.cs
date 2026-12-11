@@ -67,7 +67,7 @@ public sealed partial class EndScreen : Control
             VictoryKind.Petal => $"{winners} : le Premier Pétale a tenu, passage au type II.",
             VictoryKind.GreatBeam => $"{winners} : le Grand Faisceau a tenu.",
             VictoryKind.TypeIII => $"{winners} : les étoiles du bras galactique ont tenu, passage au type III.",
-            VictoryKind.Transcendence => $"{winners} : le Cerveau en couches a tenu, la transcendance.",
+            VictoryKind.Transcendence => $"{winners} : le Cerveau en couches a tenu, c'est la transcendance.",
             _ => $"{winners} : tous les adversaires sont éliminés.",
         };
     }
