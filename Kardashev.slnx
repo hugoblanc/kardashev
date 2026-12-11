@@ -3,6 +3,8 @@
     <Project Path="game/Game.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Analysis.Mcp.Tests/Analysis.Mcp.Tests.csproj" />
+    <Project Path="src/Analysis.Mcp/Analysis.Mcp.csproj" />
     <Project Path="src/Bots/Bots.csproj" />
     <Project Path="src/Headless/Headless.csproj" />
     <Project Path="src/Net/Net.csproj" />

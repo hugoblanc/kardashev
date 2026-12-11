@@ -85,7 +85,10 @@ public sealed partial class MatchScene
         try
         {
             // A replay is watched from its start: no snapshot of the state, which would only make it bigger.
-            ArchivedReplay = MatchArchive.Write(CreateSave(withState: false), _startedAt, _options.Watch != null) ?? ArchivedReplay;
+            var save = CreateSave(withState: false);
+            // The analysis server (src/Analysis.Mcp) names the version of a match it cannot replay.
+            save.Options["version"] = Kardashev.Net.SimBuild.Current;
+            ArchivedReplay = MatchArchive.Write(save, _startedAt, _options.Watch != null) ?? ArchivedReplay;
             _archivedTick = _sim.Tick;
             if (ArchivedReplay != null) GD.Print($"replay : {ArchivedReplay} (tick {_sim.Tick}, empreinte {_sim.ComputeHash():x16})");
         }
