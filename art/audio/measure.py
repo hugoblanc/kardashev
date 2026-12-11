@@ -34,6 +34,8 @@ class Measure:
     mid_pct: float
     presence_pct: float
     air_pct: float
+    edge_db: float
+    bursts: int
 
 
 def dbfs(x: float) -> float:
@@ -45,6 +47,62 @@ def true_peak(x: np.ndarray) -> float:
     n = x.shape[0]
     up = np.fft.irfft(np.fft.rfft(x, axis=0), n=4 * n, axis=0) * 4
     return float(np.max(np.abs(up)))
+
+
+# Edges of a one-shot (see edge_db, edge_bursts): what a player hears as a click or a glitch.
+FRAME_MS, SILENT_DB, BURST_MAX_MS, GAP_MIN_MS = 5, -45.0, 80, 25
+
+
+def frames_db(mono: np.ndarray, sr: int) -> np.ndarray:
+    """RMS level (dBFS) of consecutive 5 ms frames."""
+    n = int(sr * FRAME_MS / 1000)
+    k = len(mono) // n
+    if k == 0:
+        return np.array([dbfs(float(np.sqrt(np.mean(mono ** 2))))])
+    rms = np.sqrt(np.mean(mono[: k * n].reshape(k, n) ** 2, axis=1))
+    return 20 * np.log10(np.maximum(rms, 1e-12))
+
+
+def edge_db(mono: np.ndarray, sr: int) -> float:
+    """Loudest of the first and last 5 ms: above -45 dBFS a file starts or stops on a click."""
+    f = frames_db(mono, sr)
+    return float(max(f[0], f[-1]))
+
+
+def edge_bursts(mono: np.ndarray, sr: int) -> list[tuple[int, int]]:
+    """
+    Isolated bursts at either end, as (first, last) frame: a run of sound shorter than 80 ms, cut off from the rest by
+    at least 25 ms under -45 dBFS. ElevenLabs sometimes leaves such a blip before or after the speech.
+    """
+    loud = frames_db(mono, sr) > SILENT_DB
+    runs, i = [], 0
+    while i < len(loud):
+        if loud[i]:
+            j = i
+            while j + 1 < len(loud) and loud[j + 1]:
+                j += 1
+            runs.append((i, j))
+            i = j + 1
+        else:
+            i += 1
+    # Runs closer than the gap are one sound (a breath flickering around the threshold, the syllables of a word).
+    merged = []
+    for r in runs:
+        if merged and (r[0] - merged[-1][1] - 1) * FRAME_MS < GAP_MIN_MS:
+            merged[-1] = (merged[-1][0], r[1])
+        else:
+            merged.append(r)
+    runs = merged
+    if len(runs) < 2:
+        return []
+    short = lambda r: (r[1] - r[0] + 1) * FRAME_MS < BURST_MAX_MS
+    gap = lambda a, b: (b[0] - a[1] - 1) * FRAME_MS >= GAP_MIN_MS
+    out = []
+    if short(runs[0]) and gap(runs[0], runs[1]):
+        out.append(runs[0])
+    if short(runs[-1]) and gap(runs[-2], runs[-1]):
+        out.append(runs[-1])
+    return out
 
 
 def loudness(path: Path, mono: bool) -> tuple[float, float]:
@@ -72,7 +130,8 @@ def measure(path: Path, root: Path | None = None) -> Measure:
         file=str(path.relative_to(root)) if root else path.name, channels=x.shape[1], seconds=len(x) / sr,
         peak_db=dbfs(peak), true_peak_db=dbfs(true_peak(x)), lufs_m_max=m_max, lufs_i=integ, lead_ms=lead,
         centroid_hz=float((freqs * spec).sum() / total), low_pct=band(0, 200), mid_pct=band(200, 2000),
-        presence_pct=band(2000, 6000), air_pct=band(6000, sr / 2 + 1))
+        presence_pct=band(2000, 6000), air_pct=band(6000, sr / 2 + 1),
+        edge_db=edge_db(mono, sr), bursts=len(edge_bursts(mono, sr)))
 
 
 def files_of(args: list[str]) -> list[tuple[Path, Path]]:
@@ -91,10 +150,10 @@ def main() -> int:
         out_csv = args[k + 1]
         del args[k:k + 2]
     rows = [measure(f, root) for f, root in files_of(args)]
-    print(f"{'fichier':44} {'can':>3} {'durée':>6} {'crête':>6} {'vraie':>6} {'M max':>6} {'I':>6} {'tête':>5} {'centr':>6} {'<200':>5} {'2-6k':>5} {'>6k':>5}")
+    print(f"{'fichier':44} {'can':>3} {'durée':>6} {'crête':>6} {'vraie':>6} {'M max':>6} {'I':>6} {'tête':>5} {'centr':>6} {'<200':>5} {'2-6k':>5} {'>6k':>5} {'bord':>6} {'raf':>3}")
     for r in rows:
         print(f"{r.file:44} {r.channels:>3} {r.seconds:>5.2f}s {r.peak_db:>6.1f} {r.true_peak_db:>6.1f} {r.lufs_m_max:>6.1f} {r.lufs_i:>6.1f} "
-              f"{r.lead_ms:>4.0f}m {r.centroid_hz:>6.0f} {r.low_pct:>5.1f} {r.presence_pct:>5.1f} {r.air_pct:>5.1f}")
+              f"{r.lead_ms:>4.0f}m {r.centroid_hz:>6.0f} {r.low_pct:>5.1f} {r.presence_pct:>5.1f} {r.air_pct:>5.1f} {r.edge_db:>6.1f} {r.bursts:>3}")
     if out_csv:
         with open(out_csv, "w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(asdict(rows[0]).keys()))

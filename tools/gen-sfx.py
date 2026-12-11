@@ -42,7 +42,7 @@ import soundfile as sf
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "art" / "audio"))
-from measure import loudness, true_peak  # noqa: E402
+from measure import FRAME_MS, edge_bursts, frames_db, loudness, true_peak  # noqa: E402
 
 AUDIO = ROOT / "game" / "assets" / "audio"
 WORK = ROOT / "art" / "audio" / "elevenlabs"
@@ -339,7 +339,7 @@ def highpass(x: np.ndarray, hz: float) -> np.ndarray:
 
 
 def trim(x: np.ndarray, onset_db: float, preroll: float) -> np.ndarray:
-    """Cuts what comes before the first sample over onset_db (keeping preroll seconds) and the tail under -50 dB of the peak, then fades the ends."""
+    """Cuts what comes before the first sample over onset_db (keeping preroll seconds) and the tail under -50 dB of the peak."""
     level = np.abs(x)
     peak = level.max()
     if peak == 0:
@@ -348,12 +348,7 @@ def trim(x: np.ndarray, onset_db: float, preroll: float) -> np.ndarray:
     tail = np.nonzero(level > peak * 10 ** (-50 / 20))[0]
     start = max(0, loud[0] - int(preroll * SR))
     end = min(len(x), tail[-1] + int(0.03 * SR))
-    y = x[start:end].copy()
-    fin = min(int(0.002 * SR), len(y) // 4)
-    fout = min(int(0.04 * SR), len(y) // 3)
-    y[:fin] *= np.linspace(0, 1, fin)
-    y[len(y) - fout:] *= np.linspace(1, 0, fout) ** 2
-    return y
+    return x[start:end].copy()
 
 
 def seamless(x: np.ndarray, seconds: float = 1.5) -> np.ndarray:
@@ -407,20 +402,61 @@ def radio(x: np.ndarray, level: int, seed: int) -> np.ndarray:
     rng = np.random.default_rng(seed)
     peak = np.max(np.abs(x))
     head, tail = squelch(int(0.03 * SR), rng, 0.25 * peak), squelch(int(0.06 * SR), rng, 0.35 * peak)
-    y = np.concatenate([head, np.zeros(int(0.02 * SR)), x, np.zeros(int(0.03 * SR)), tail])
-    hiss = rng.standard_normal(len(y)) * peak * (0.012 if level == 1 else 0.03)
+    # The squelch touches the speech and the hiss runs under all of it: one transmission, never a blip on its own.
+    y = np.concatenate([head, x, tail])
+    # Loud enough to stay over -45 dBFS once band-limited: the hiss is heard, so the squelch belongs to the voice.
+    hiss = rng.standard_normal(len(y)) * peak * (0.05 if level == 1 else 0.08)
     if level == 2:
         crackle = (rng.random(len(y)) < 25 / SR) * rng.standard_normal(len(y)) * peak * 0.35
         hiss += crackle
-    y[:len(y) - int(0.01 * SR)] += hiss[:len(y) - int(0.01 * SR)]
+    y += hiss
     with tempfile.TemporaryDirectory() as d:
         src, dst = Path(d) / "in.wav", Path(d) / "out.wav"
         sf.write(src, y.astype(np.float32), SR)
         subprocess.run(["ffmpeg", "-v", "error", "-i", str(src), "-af", RADIO_CHAIN.format(drive=6 if level == 1 else 9), str(dst)], check=True)
         out, _ = sf.read(dst)
-    fade = int(0.003 * SR)
-    out[-fade:] *= np.linspace(1, 0, fade)
     return out
+
+
+def soft_edges(x: np.ndarray, fade_in: float, fade_out: float) -> np.ndarray:
+    """Raised-cosine fades, then 10 ms of true zero at both ends: a player never starts or stops on a click."""
+    y = x.copy()
+    for n, sl, ramp in ((int(fade_in * SR), slice(0, None), 1), (int(fade_out * SR), slice(None, None), -1)):
+        n = min(n, len(y) // 3)
+        if n <= 0:
+            continue
+        curve = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, n))
+        if ramp == 1:
+            y[:n] *= curve
+        else:
+            y[len(y) - n:] *= curve[::-1]
+    margin = np.zeros(int(0.01 * SR))
+    return np.concatenate([margin, y, margin])
+
+
+def clean_voice(x: np.ndarray) -> np.ndarray:
+    """
+    A voice as ElevenLabs gives it, cleaned: the isolated blips it sometimes leaves before or after the speech are
+    removed (measure.edge_bursts), then the silence is cut at -50 dBFS keeping 30 ms before the speech and 60 ms after.
+    Thresholds are read on a copy brought to a -3 dBFS peak, the level the file will roughly end at.
+    """
+    scaled = x * (10 ** (-3 / 20) / max(np.max(np.abs(x)), 1e-9))
+    frame = int(SR * FRAME_MS / 1000)
+    for _ in range(3):
+        bursts = edge_bursts(scaled, SR)
+        if not bursts:
+            break
+        for first, last in bursts:
+            scaled[first * frame:(last + 1) * frame] = 0
+            x = x.copy()
+            x[first * frame:(last + 1) * frame] = 0
+    level = frames_db(scaled, SR)
+    on = np.nonzero(level > -50)[0]
+    if len(on) == 0:
+        return x
+    start = max(0, on[0] * frame - int(0.03 * SR))
+    end = min(len(x), (on[-1] + 1) * frame + int(0.06 * SR))
+    return x[start:end]
 
 
 def prepare(item: Item) -> float:
@@ -428,13 +464,28 @@ def prepare(item: Item) -> float:
     x = decode(item.raw, is_loop, item.lowpass)
     if is_loop:
         x = seamless(x - x.mean(axis=0))
-    else:
-        # A voice starts softly (consonants): a lower threshold and a longer lead keep its first syllable whole.
-        voice = item.kind == "voice"
-        x = trim(highpass(x, 120 if voice else 35), -40 if voice else -30, 0.02 if voice else 0.005)
+    elif item.kind == "voice":
+        x = clean_voice(highpass(x, 120))
         if item.radio:
             x = radio(x, item.radio, sum(item.name.encode()))
+        x = soft_edges(x, 0.008, 0.04)
+    else:
+        # Effects keep their attack: cut close to it, a short fade in, a soft fade out. Their short bursts
+        # (a second drum hit, falling stones) are part of the sound and stay.
+        x = soft_edges(trim(highpass(x, 35), -30, 0.005), 0.005, 0.04)
     x, gain = normalize(x, LOOP_TARGET if is_loop else ONE_SHOT_TARGET, is_loop)
+    if item.kind == "voice":
+        # At its final level, a blip the first pass missed (a breath that crossed the threshold on its own) goes too,
+        # then the ends are cut and faded again; repeated until no blip is left.
+        frame = int(SR * FRAME_MS / 1000)
+        for _ in range(6):
+            bursts = edge_bursts(x, SR)
+            if not bursts:
+                break
+            for first, last in bursts:
+                x[first * frame:(last + 1) * frame] = 0
+            live = np.nonzero(np.abs(x) > 1e-6)[0]
+            x = soft_edges(x[live[0]:live[-1] + 1], 0.008, 0.04)
     write_ogg(item.out, x)
     return gain
 

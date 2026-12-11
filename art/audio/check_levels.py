@@ -24,8 +24,10 @@ TRUE_PEAK_MAX = -0.5
 ONE_SHOT_TARGET, LOOP_TARGET, LOUDNESS_TOLERANCE = -16.0, -20.0, 1.5
 # A file whose gain stopped at the true peak ceiling (a short click or crack, waves on a shore) may stay under its target.
 TP_LIMITED = -2.5
-# Longest silence before the attack (ms): an effect starts at once; a voice keeps its breath and first consonant.
-MAX_LEAD_MS = {"fx": 15.0, "voice": 90.0}
+# Longest silence before the attack of an effect (ms), 10 ms of zero margin included. Not for voices: a sigh or a breath may open the line.
+MAX_LEAD_MS = {"fx": 30.0}
+# Level of the first and last 5 ms (dBFS): above it, the file starts or stops on a click (measure.edge_db).
+MAX_EDGE_DB = -45.0
 
 
 def is_loop(path: Path) -> bool:
@@ -44,8 +46,13 @@ def generated_failures(path: Path, rel: Path) -> list[str]:
         return out
     if m.lufs_m_max > ONE_SHOT_TARGET + LOUDNESS_TOLERANCE or (m.lufs_m_max < ONE_SHOT_TARGET - LOUDNESS_TOLERANCE and m.true_peak_db < TP_LIMITED):
         out.append(f"{rel}: loudness {m.lufs_m_max:.1f} LUFS (cible {ONE_SHOT_TARGET})")
-    if m.lead_ms > MAX_LEAD_MS[folder]:
+    if folder in MAX_LEAD_MS and m.lead_ms > MAX_LEAD_MS[folder]:
         out.append(f"{rel}: {m.lead_ms:.0f} ms de silence avant l'attaque")
+    if m.edge_db > MAX_EDGE_DB:
+        out.append(f"{rel}: {m.edge_db:.0f} dBFS dans les 5 premières ou dernières ms (clic)")
+    # Only voices: in an effect, a short separate burst is part of the sound (a second drum hit, a stone falling).
+    if folder == "voice" and m.bursts:
+        out.append(f"{rel}: {m.bursts} rafale(s) isolée(s) au bord (artefact de génération)")
     return out
 
 
