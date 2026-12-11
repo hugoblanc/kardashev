@@ -228,7 +228,7 @@ public class GalaxyPassageTests
         var advanced = sim.Players[0].AdvancedMaterials;
         sim.Run(Seconds(1), Command.Train(0, forge.Id, supply.Index));
         Assert.Empty(forge.ProductionQueue);
-        Assert.True(sim.Players[0].AdvancedMaterials >= advanced);
+        Assert.Equal(advanced, sim.Players[0].AdvancedMaterials);
     }
 
     // The bridge from the system ---------------------------------------------------------------------------
@@ -303,6 +303,14 @@ public class GalaxyPassageTests
         var ship = Unit(sim, GameContent.GalacticReturnKey);
         int paid = WaitToAfford(sim, p, ship.Cost, Minutes(8));
         Assert.True(paid <= Minutes(7), $"the Vaisseau de retour is paid after {paid / Simulation.TicksPerSecond} s");
+        Assert.Null(sim.DeliveryBlocker(0, ship));
+        sim.Run(1, Command.Train(0, citadel.Id, ship.Index));
+        Assert.Equal([ship.Index], citadel.ProductionQueue);
+        Assert.True(p.Flux < Fix.FromInt(1), "its price is paid");
+        // Taken back, paid back: the same Flux now goes the other way out.
+        sim.Run(1, Command.CancelTrain(0, citadel.Id));
+        Assert.Empty(citadel.ProductionQueue);
+        Assert.True(p.CanAfford(ship.Cost));
 
         // The other way out: a Replicator, then a Collector in the home star's disk.
         var replicator = Unit(sim, GameContent.ReplicatorKey);
@@ -475,8 +483,28 @@ public class GalaxyPassageTests
         Assert.Equal(0, SystemStart(3).StarsHeld(0));
     }
 
+    /// <summary>Design, section 3.4: an ally reads the stars of its team, and a star where two allies collect counts once.</summary>
     [Fact]
-    public void A_galaxie_start_with_bots_replays_to_the_same_hash()
+    public void Stars_are_held_by_the_team_and_counted_once()
+    {
+        var sim = GalaxyStart(players: [new("usa", 0), new("china", 1), new("india", 0), new("brazil", 1)]);
+        int galaxy = Galaxy(sim);
+        var collector = sim.Content.Buildings[GameContent.StellarCollectorKey];
+        var home = sim.Theatres[galaxy].Stars.First(s => s.Seat == 0);
+        var (x, y) = NearestSpot(sim, galaxy, collector, home, Anchor(sim, 0, galaxy)!);
+        sim.SpawnBuilding(collector.Index, 0, x, y, complete: true, galaxy);
+        Assert.Equal((1, 1, 0), (sim.StarsHeld(0), sim.StarsHeld(2), sim.StarsHeld(1)));
+        Assert.Equal(sim.KardashevIndex(0), sim.KardashevIndex(2));
+        // The ally collects in the same disk: still one star.
+        var spot = Enumerable.Range(-home.Outer, 2 * home.Outer + 1).SelectMany(dy => Enumerable.Range(-home.Outer, 2 * home.Outer + 1).Select(dx => (X: home.Centre.X.ToIntFloor() + dx, Y: home.Centre.Y.ToIntFloor() + dy)))
+            .First(p => sim.CanPlaceBuilding(galaxy, collector.Index, p.X, p.Y) && sim.CanBuildAt(0, galaxy, collector.Index, p.X, p.Y));
+        sim.SpawnBuilding(collector.Index, 2, spot.X, spot.Y, complete: true, galaxy);
+        Assert.Equal(2, sim.Entities.Count(e => e.Alive && e.DefIndex == collector.Index));
+        Assert.Equal((1, 1), (sim.StarsHeld(0), sim.StarsHeld(2)));
+    }
+
+    [Fact]
+    public void A_galaxie_start_with_bots_runs_twice_to_the_same_hash()
     {
         ulong Play()
         {

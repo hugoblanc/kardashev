@@ -181,14 +181,17 @@ public sealed partial class Hud
         ShowMessage(OnMap(building.Theatre, $"population maximale, bâtissez {housing}"), 6);
     }
 
-    /// <summary>Hover text of a return to another map: what it brings, where, and why it is refused now.</summary>
-    /// <summary>What a supply lands, "Essaim de construction" or "2 Réplicateurs".</summary>
+    /// <summary>
+    /// What a supply lands, "Essaim de construction" or "2 Réplicateurs". The plural adds an s: right for a one-word name
+    /// only, the Réplicateur being the one supply of several units today.
+    /// </summary>
     private string SupplyUnits(UnitDef supply)
     {
         string name = _sim.Content.Units[supply.SupplyUnit!].Name;
         return supply.SupplyUnitCount > 1 ? $"{supply.SupplyUnitCount} {name}s" : name;
     }
 
+    /// <summary>Hover text of a return to another map: what it brings, where, and why it is refused now.</summary>
     private string DeliveryTooltip(UnitDef u, int slot)
     {
         string arrival = Simulation.ArrivalText(u);

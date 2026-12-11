@@ -91,8 +91,8 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// The tile of a star disk of this map nearest to (x, y) where the player may raise this building, by y then x on ties;
-    /// null when none. Scans the square around each disk only.
+    /// The tile of a star disk of this map nearest to (x, y) where the player may raise this building; on ties, the first
+    /// found, star by star in their order, then by y and x. Null when none. Scans the square around each disk only.
     /// </summary>
     private (int X, int Y)? NearestStarSite(int player, int theatre, BuildingDef def, int x, int y)
     {

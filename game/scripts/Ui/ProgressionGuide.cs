@@ -572,7 +572,7 @@ public static class ProgressionGuide
         var cost = sim.BuildingCost(player, def);
         string missing = SystemsInfo.Missing(sim.Players[player], cost);
         string text = first ? "Posez un Segment d'essaim dans le disque de captage" : $"Posez un autre Segment d'essaim : {standing * SystemsInfo.SunPercentPerSegment} % du Soleil capté";
-        string why = $"Un Essaim de construction le bâtit où vous voulez dans le disque de captage : jusqu'à +{def.FluxPerMinute * sim.Content.SegmentNearYieldPercent / 100} Flux par minute près du Soleil, {def.FluxPerMinute * sim.Content.SegmentFarYieldPercent / 100} au bord, et {SystemsInfo.SunPercentPerSegment} % du Soleil capté ; {sim.Content.GreatBeamSegments} ouvrent le Grand Faisceau.";
+        string why = $"Un Essaim de construction le bâtit où vous voulez dans le disque de captage : jusqu'à +{def.FluxPerMinute * sim.Content.SegmentNearYieldPercent / 100} Flux par minute près du Soleil, {def.FluxPerMinute * sim.Content.SegmentFarYieldPercent / 100} au bord, et {SystemsInfo.SunPercentPerSegment} % du Soleil capté" + (sim.Players[player].GreatBeamDone ? "." : $" ; {sim.Content.GreatBeamSegments} ouvrent le Grand Faisceau.");
         return step(text, $"{why} Coût : {Texts.CostText(cost)}" + (missing.Length > 0 ? $" ({missing})." : "."), GuideAction.Build, GameContent.SwarmSegmentKey);
     }
 

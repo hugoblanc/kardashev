@@ -63,7 +63,7 @@ public sealed partial class Hud
         bool galaxy = _sim.GreatBeamOpensGalaxy;
         if (!suspended && galaxy)
             return mine ? $"Grand Faisceau achevé : la sonde part dans {remaining} et vous ouvre le bras galactique. Tenez vos trois cartes !"
-                : $"ALERTE : le Grand Faisceau de l'adversaire ({nation}) lui ouvre le bras galactique dans {remaining}. Détruisez-le !";
+                : $"ALERTE : le Grand Faisceau de l'adversaire ({nation}) lui ouvre le bras galactique dans {remaining}. Détruisez-le, ou prenez-lui une carte !";
         if (!suspended)
             return mine ? $"Grand Faisceau achevé : la sonde part dans {remaining}, victoire. Défendez-le et tenez vos trois cartes !"
                 : $"ALERTE : le Grand Faisceau de l'adversaire ({nation}) l'emporte dans {remaining}. Détruisez-le, ou prenez-lui une carte !";
