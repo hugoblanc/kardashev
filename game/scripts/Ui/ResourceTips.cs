@@ -130,8 +130,8 @@ public sealed class ResourceTips
     /// </summary>
     public string Flux()
     {
-        int forges = 0, segments = 0, substrates = 0, foundries = 0, idle = 0, striking = 0;
-        double made = 0, burnt = 0, smelted = 0;
+        int forges = 0, segments = 0, galactic = 0, substrates = 0, foundries = 0, idle = 0, striking = 0;
+        double made = 0, galaxyMade = 0, burnt = 0, smelted = 0;
         foreach (var e in _own)
         {
             if (e.Kind != EntityKind.Building || !e.IsComplete) continue;
@@ -141,8 +141,11 @@ public sealed class ResourceTips
             if (e.IsOnStrike(_sim.Tick)) { striking++; continue; }
             if (d.FluxPerMinute > 0)
             {
-                if (d.Key == GameContent.StellarForgeKey) forges++; else segments++;
-                made += SimBridge.ToFloat(_sim.FluxPerSecond(e)) * 60;
+                double flux = SimBridge.ToFloat(_sim.FluxPerSecond(e)) * 60;
+                // The galaxy's Collectors and Citadel (age 4) are counted apart: they are not the system's light.
+                if (d.Theatre == GameContent.GalaxyTheatre) { galactic++; galaxyMade += flux; }
+                else if (d.Key == GameContent.StellarForgeKey) forges++; else segments++;
+                made += flux;
             }
             if (uses <= 0) continue;
             bool foundry = d.Key == GameContent.SolarFoundryKey;
@@ -154,15 +157,19 @@ public sealed class ResourceTips
 
         var sb = new StringBuilder();
         sb.Append("Flux\n");
-        sb.Append("La lumière du Soleil captée dans le système solaire, seul endroit où il se produit.\n");
-        sb.Append($"  Forges stellaires ({forges}) et Segments d'essaim ({segments}) : {Texts.Signed(made)}/min\n");
+        bool galaxy = _sim.TheatreIndex(GameContent.GalaxyTheatre) >= 0;
+        sb.Append(galaxy ? "La lumière des étoiles captée : vos Segments du système solaire, vos Collecteurs stellaires et vos Citadelles du bras galactique.\n"
+            : "La lumière du Soleil captée dans le système solaire, seul endroit où il se produit.\n");
+        sb.Append($"  Forges stellaires ({forges}) et Segments d'essaim ({segments}) : {Texts.Signed(made - galaxyMade)}/min\n");
+        if (galaxy) sb.Append($"  Collecteurs stellaires et Citadelles ({galactic}) : {Texts.Signed(galaxyMade)}/min\n");
         sb.Append($"  Substrats de calcul ({substrates}) : {Texts.Signed(-burnt)}/min\n");
         if (foundries > 0) sb.Append($"  Fonderies solaires ({foundries}) : {Texts.Signed(-smelted)}/min\n");
         sb.Append($"Bilan : {Texts.Signed(made - burnt - smelted)}/min");
         if (idle > 0) sb.Append($"\n{idle} bâtiment(s) à l'arrêt, faute de Flux.");
         if (striking > 0) sb.Append($"\n{striking} bâtiment(s) en grève : ni Flux ni calcul.");
         sb.Append("\nPour en gagner plus : des Segments d'essaim dans le disque de captage, d'autant plus près du Soleil.\n");
-        sb.Append("Paie la Forge stellaire, les bâtiments du système hors Segments, et la Navette de retour.\n");
+        sb.Append(galaxy ? "Paie le système et l'économie du bras galactique : Réplicateurs, Collecteurs, Citadelles.\n"
+            : "Paie la Forge stellaire, les bâtiments du système hors Segments, et la Navette de retour.\n");
         sb.Append("En surplus : la Fonderie solaire le change en matériaux avancés, trois pour un.");
         return sb.ToString();
     }

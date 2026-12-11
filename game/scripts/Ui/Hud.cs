@@ -285,6 +285,7 @@ public sealed partial class Hud : Control
         foreach (var b in _buttons) b.Refresh();
         UpdateIdleButtons();
         UpdateSystemsUi();
+        WatchStars();
         _pauseBanner.Visible = _driver.Paused && _watchCard is not { Visible: true };
         _rates.Sample(_sim, _player);
         _tooltipTimer -= delta;
@@ -301,6 +302,7 @@ public sealed partial class Hud : Control
             SetTip(_energyBox, hovered, MapTip(tips.Energy, true));
             SetTip(_cohesionBox, hovered, CohesionTip);
             SetTip(_kardashevBox, hovered, KardashevTip);
+            if (_starsBox.Visible) SetTip(_starsBox, hovered, StarsTooltip);
             // The live Flux balance (lot 6a) once the match has the system; before, the static text of where it comes from.
             if (SystemsInfo.HasSolarSystem(_sim)) SetTip(_laterStocks[ResourceKind.Flux].Box, hovered, () => ShortageTip(ResourceKind.Flux, tips.Flux()));
             foreach (var kind in LaterKinds)
