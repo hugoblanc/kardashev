@@ -87,6 +87,12 @@ public abstract class Model
     public virtual void Animate(in ModelState s) { }
 
     /// <summary>
+    /// Advances the model's own death animation by dt seconds (a skinned character falls with its skeleton).
+    /// False when the model has none: the remains then topple it as a whole (WorldView.Deaths.cs).
+    /// </summary>
+    public virtual bool Die(float dt) => false;
+
+    /// <summary>
     /// Animates the model, then the dressing every model shares (strike picket, damage smoke and fire).
     /// The match and the gallery call this; <see cref="Animate"/> is the model's own part.
     /// </summary>

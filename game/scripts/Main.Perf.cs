@@ -20,6 +20,7 @@ public sealed partial class Main
 
     private void ProbePerf(double delta)
     {
+        ProbeRigShots(delta);
         if (_perfSpan == 0 || _match == null) return;
         if (_perfSpan < 0)
         {
@@ -64,7 +65,16 @@ public sealed partial class Main
     {
         var sim = _match!.Sim;
         if (!sim.IsSandbox) { GD.PushWarning("--perf-units demande --theatre test"); return; }
-        string[] mix = ["infantry", "infantry", "tank", "drone", "drone", "artillery"];
+        // --perf-mix worker: two crowds of workers instead of the armies (skinned workers, docs in
+        // _sessions/.../essai-squelette-ouvrier); --perf-worker old draws them all with the rigid worker.
+        bool workers = _args.GetValueOrDefault("perf-mix") == "worker";
+        if (workers)
+        {
+            bool old = _args.GetValueOrDefault("perf-worker") == "old";
+            Render.ModelFactory.NationModels = !old;
+            Render.ModelFactory.SeatNations = ["usa", "china"];
+        }
+        string[] mix = workers ? ["worker"] : ["infantry", "infantry", "tank", "drone", "drone", "artillery"];
         var map = sim.Theatres[Sim.Simulation.Ground].Map;
         var armies = new List<int>[] { new(), new() };
         for (int side = 0; side < 2; side++)

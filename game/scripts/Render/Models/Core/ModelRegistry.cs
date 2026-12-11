@@ -14,6 +14,7 @@ public static class ModelRegistry
     [
         // Personnages
         WorkerModel.Spec, InfantryModel.Spec, SniperModel.Spec, MedicModel.Spec, GeniusModel.Spec,
+        WorkerRigModel.Usa, WorkerRigModel.China, // ouvriers squelettés par nation (prototype)
         // Véhicules
         TankModel.Spec, DroneModel.Spec, ArtilleryModel.Spec, ReconModel.Spec, AntiAirModel.Spec,
         // Bâtiments civils

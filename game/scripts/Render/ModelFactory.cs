@@ -38,6 +38,22 @@ public static class ModelFactory
     public static string ModelKey(string key) =>
         ModelRegistry.Find(key) == null && StandIns.TryGetValue(key, out var standIn) ? standIn : key;
 
+    /// <summary>
+    /// The owner's nation's own model when there is one (key "&lt;key&gt;_&lt;nation&gt;", like worker_china), else <see cref="ModelKey(string)"/>.
+    /// <see cref="NationModels"/> off draws every nation with the shared model (comparisons, --perf-old-worker).
+    /// </summary>
+    public static string ModelKey(string key, string? nation) =>
+        NationModels && nation != null && ModelRegistry.Find($"{key}_{nation}") != null ? $"{key}_{nation}" : ModelKey(key);
+
+    public static bool NationModels { get; set; } = true;
+
+    /// <summary>Nation drawn for each seat instead of the simulation's: the sandbox has none (benches and captures only).</summary>
+    public static string[]? SeatNations { get; set; }
+
+    public static string? NationOf(Kardashev.Sim.Simulation sim, int owner) =>
+        SeatNations is { } seats && owner >= 0 && owner < seats.Length ? seats[owner]
+        : owner >= 0 && owner < sim.Players.Count ? sim.Players[owner].Nation : null;
+
     /// <summary>Height of the top of the model, for health bars.</summary>
     public static float HeightOf(string key) => ModelRegistry.Find(ModelKey(key))?.Height ?? 1f;
 
