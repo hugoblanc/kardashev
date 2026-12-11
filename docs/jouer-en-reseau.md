@@ -1,6 +1,7 @@
 # Jouer en réseau avec un ami
 
 Deux Mac sur le même réseau, l'un héberge, l'autre rejoint.
+Pour jouer depuis n'importe où sans rien configurer, voir plus bas « Jouer en ligne » (il faut un serveur, `docs/serveur-en-ligne.md`).
 L'ami n'a besoin ni de .NET ni de Godot : il reçoit l'application toute faite.
 Les deux joueurs doivent lancer exactement la même application, sinon l'hôte refuse la connexion avec un message « Version du jeu différente ».
 
@@ -66,6 +67,16 @@ Au premier lancement en réseau, macOS peut poser deux questions, à accepter to
 - Après 45 secondes d'absence, l'hôte peut attendre encore, laisser une IA jouer à la place de l'ami (il reprend sa place en revenant), ou quitter.
 - La partie est sauvegardée toutes les 30 secondes des deux côtés.
   Si un des jeux se ferme, Multijoueur propose « Reprendre la partie réseau sauvegardée » chez l'hôte et « Revenir dans la partie en cours » chez l'invité.
+
+## Jouer en ligne (depuis n'importe où)
+
+Quand Hugo a déployé le serveur de parties en ligne (`docs/serveur-en-ligne.md`), aucune adresse IP ni port n'est à échanger :
+
+- Menu principal > Multijoueur, saisir son nom ; le champ « Serveur » contient déjà `https://kardashev.hugoblanc.fr` (à changer seulement pour jouer sur un autre serveur).
+- Pour héberger : « En ligne : créer une partie », choisir les réglages, attendre les autres joueurs, « Lancer la partie ».
+- Pour rejoindre : « En ligne : rejoindre une partie », puis cliquer sur la partie dans la liste (pseudo de l'hôte, places libres, mode, carte, âge maximal, version).
+  Une partie d'une autre version du jeu est grisée, avec la raison.
+- Une coupure, la fermeture du jeu puis « Revenir dans la partie en cours », ou la reprise de la partie sauvegardée chez l'hôte marchent comme en réseau local, sans rien saisir.
 
 ## Si le wifi du coworking isole les appareils
 

@@ -21,7 +21,7 @@ namespace Kardashev.Client.Ui;
 /// </summary>
 public sealed partial class MultiplayerPanel : PanelContainer
 {
-    public enum Page { Choice, Host, Join }
+    public enum Page { Choice, Host, Join, Online }
 
     /// <summary>The match starts: its launch, and each player's AI level (null for the humans).</summary>
     public event Action<NetLaunch, IReadOnlyList<BotLevel?>>? StartNet;
@@ -53,7 +53,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
     private Button _resumeHost = null!, _rejoin = null!;
 
     private HostLobbyRunner? _hosting;
-    private Label _hostAddress = null!, _hostOther = null!, _hostProblem = null!, _hostTitle = null!;
+    private Label _hostAddressTitle = null!, _hostAddress = null!, _hostOther = null!, _hostProblem = null!, _hostTitle = null!;
     private VBoxContainer _hostPlayers = null!;
     private Control _hostSettings = null!;
     private Button _launch = null!;
@@ -81,13 +81,19 @@ public sealed partial class MultiplayerPanel : PanelContainer
         stack.AddChild(_choice = ChoicePage());
         stack.AddChild(_host = HostPage());
         stack.AddChild(_join = JoinPage());
+        stack.AddChild(_online = OnlinePage());
         LoadConfig();
         if (InitialName != null) _name.Text = Kardashev.Net.Protocol.MessageLimits.TrimText(InitialName, Kardashev.Net.Protocol.MessageLimits.MaxNameLength);
+        if (InitialServer != null) _server.Text = InitialServer;
         Show(Page.Choice);
-        if (AutoHost is { } auto) OpenHost(auto.Resume, auto.Port);
-        else if (FirstPage == Page.Host) OpenHost(null, LanDiscovery.DefaultGamePort);
+        if (AutoHost is { } auto && AutoOnlineHost) { if (OnlineServer() is { } server) OpenHost(auto.Resume, 0, server); }
+        else if (AutoHost is { } lan) OpenHost(lan.Resume, lan.Port);
+        else if (AutoOnlineJoin is { } room) { Show(Page.Online); AutoJoinOnline(room); }
+        // --menu heberger --server URL: the online version of the page, for captures.
+        else if (FirstPage == Page.Host) OpenHost(null, LanDiscovery.DefaultGamePort, InitialServer != null && Kardashev.Net.Relay.RelayServerAddress.TryParse(InitialServer, out var s) ? s : null);
         else if (FirstPage == Page.Join) Show(Page.Join);
-        else if (AutoJoin is { } target) { Show(Page.Join); _address.Text = target.Address; Connect(target.Address, target.Rejoin, null); }
+        else if (FirstPage == Page.Online) Show(Page.Online);
+        else if (AutoJoin is { } target) { Show(target.Route is OnlineRoute ? Page.Online : Page.Join); ConnectRoute(target.Route, target.Rejoin, null); }
     }
 
     public override void _ExitTree() => Close();
@@ -98,7 +104,9 @@ public sealed partial class MultiplayerPanel : PanelContainer
         _choice.Visible = page == Page.Choice;
         _host.Visible = page == Page.Host;
         _join.Visible = page == Page.Join;
+        _online.Visible = page == Page.Online;
         if (page == Page.Choice) RefreshSaves();
+        if (page == Page.Online) OpenOnline();
         if (page == Page.Join && _browser == null) _browser = new LanBrowser();
     }
 
@@ -107,6 +115,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         if (!Visible) return;
         if (Current == Page.Host && _hosting != null) ProcessHost();
         if (Current == Page.Join) ProcessJoin();
+        if (Current == Page.Online) ProcessOnline(delta);
     }
 
     /// <summary>Stops hosting or joining (Retour, leaving the menu).</summary>
@@ -118,6 +127,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         _joining = null;
         _browser?.Dispose();
         _browser = null;
+        _autoJoinFirst = false;
     }
 
     private string PlayerName => _name.Text.Trim() is { Length: > 0 } n ? n : "Joueur";
@@ -129,7 +139,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         var col = new VBoxContainer();
         col.AddThemeConstantOverride("separation", 12);
         col.AddChild(UiTheme.Label("Multijoueur", 22, UiTheme.Text, true));
-        var intro = UiTheme.Label("Deux ordinateurs sur le même réseau (même wifi, partage de connexion d'un téléphone, ou Tailscale). " +
+        var intro = UiTheme.Label("Réseau local : deux ordinateurs sur le même réseau (même wifi, partage de connexion d'un téléphone, ou Tailscale). " +
             "L'un héberge, l'autre rejoint. Les deux doivent avoir exactement la même version du jeu.", 15, UiTheme.TextDim);
         intro.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         intro.CustomMinimumSize = new Vector2(1060, 0);
@@ -146,6 +156,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         var join = BigButton("Rejoindre une partie");
         join.Pressed += () => { SaveConfig(); Show(Page.Join); };
         buttons.AddChild(join);
+        col.AddChild(OnlineChoice());
         _resumeHost = new Button { CustomMinimumSize = new Vector2(0, 40), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         _resumeHost.Pressed += ResumeHosting;
         col.AddChild(_resumeHost);
@@ -169,7 +180,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         var guest = TryLoad(NetSaves.GuestPath);
         var rejoin = guest != null ? NetSaves.Rejoin(guest) : null;
         _rejoin.Visible = rejoin != null;
-        if (rejoin is { } r) _rejoin.Text = $"Revenir dans la partie en cours (hôte {r.Host}:{r.Port})";
+        if (rejoin is { } r) _rejoin.Text = $"Revenir dans la partie en cours ({(r.Route is OnlineRoute o ? $"en ligne sur {o.Server.Http.Host}" : $"hôte {r.Route.Describe()}")})";
     }
 
     private static SaveGame? TryLoad(string path)
@@ -184,7 +195,9 @@ public sealed partial class MultiplayerPanel : PanelContainer
         var save = TryLoad(NetSaves.HostPath);
         if (save == null) { _choiceMessage.Text = "La sauvegarde réseau est illisible."; return; }
         if (ContentFingerprint.Compute(_content) != save.Replay.ContentFingerprint) { _choiceMessage.Text = "La sauvegarde réseau vient d'une autre version du jeu."; return; }
-        OpenHost(save, LanDiscovery.DefaultGamePort);
+        // An online game is resumed online, in its own room: its guests come back without typing anything.
+        if (NetSaves.HostRoom(save) is { } room) OpenHost(save, 0, room.Server);
+        else OpenHost(save, LanDiscovery.DefaultGamePort);
     }
 
     private void RejoinSaved()
@@ -192,8 +205,8 @@ public sealed partial class MultiplayerPanel : PanelContainer
         var save = TryLoad(NetSaves.GuestPath);
         if (save == null || NetSaves.Rejoin(save) is not { } r) { _choiceMessage.Text = "Aucune partie en cours à rejoindre."; return; }
         SaveConfig();
-        Show(Page.Join);
-        Connect($"{r.Host}:{r.Port}", (r.Seat, r.Token), null);
+        Show(r.Route is OnlineRoute ? Page.Online : Page.Join);
+        ConnectRoute(r.Route, (r.Seat, r.Token), null);
     }
 
     // Host ----------------------------------------------------------------------------------------
@@ -210,7 +223,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         var left = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         left.AddThemeConstantOverride("separation", 8);
         columns.AddChild(left);
-        left.AddChild(UiTheme.Label("Adresse à donner à votre ami", 15, UiTheme.TextDim, true));
+        left.AddChild(_hostAddressTitle = UiTheme.Label("Adresse à donner à votre ami", 15, UiTheme.TextDim, true));
         _hostAddress = UiTheme.Label("", 30, UiTheme.Accent, true);
         left.AddChild(_hostAddress);
         _hostOther = UiTheme.Label("", 14, UiTheme.TextDim);
@@ -306,19 +319,29 @@ public sealed partial class MultiplayerPanel : PanelContainer
         Scenario = ScenarioCatalog.All[_start.Selected].Key,
     };
 
-    private void OpenHost(SaveGame? resume, int port)
+    /// <param name="server">Online: the game is listed on this server instead of the local network.</param>
+    private void OpenHost(SaveGame? resume, int port, Kardashev.Net.Relay.RelayServerAddress? server = null)
     {
         SaveConfig();
         Close();
-        try { _hosting = new HostLobbyRunner(PlayerName, _content, port, resume); }
+        try { _hosting = server != null ? new HostLobbyRunner(PlayerName, _content, server, resume) : new HostLobbyRunner(PlayerName, _content, port, resume); }
         catch (Exception e) when (e is System.Net.Sockets.SocketException or ArgumentException)
         {
             _choiceMessage.Text = $"Impossible d'héberger : {e.Message}";
             Show(Page.Choice);
             return;
         }
-        _hostTitle.Text = resume != null ? "Reprendre la partie réseau" : "Héberger une partie";
+        _hostTitle.Text = resume != null ? "Reprendre la partie réseau" : server != null ? "Créer une partie en ligne" : "Héberger une partie";
         _hostSettings.Visible = resume == null && AutoHost == null;
+        _shownGuests = -1;
+        _hostAddressTitle.Text = server != null ? "Partie en ligne sur le serveur" : "Adresse à donner à votre ami";
+        if (server != null)
+        {
+            _hostAddress.Text = server.Http.Host;
+            _hostOther.Text = _hosting.Status ?? "";
+            Show(Page.Host);
+            return;
+        }
         var addresses = LanDiscovery.LocalAddresses();
         _hostAddress.Text = addresses.Count > 0 ? $"{addresses[0].Address}:{_hosting.Port}" : $"port {_hosting.Port}";
         _hostOther.Text = addresses.Count == 0
@@ -334,6 +357,8 @@ public sealed partial class MultiplayerPanel : PanelContainer
         var hosting = _hosting!;
         var settings = Settings;
         hosting.Poll(settings);
+        if (hosting.Status is { } online) _hostOther.Text = online;
+        WriteRoomId(hosting);
         if (hosting.Guests.Count != _shownGuests) RebuildPlayers(hosting);
         string? problem = hosting.Problem(settings);
         _hostProblem.Text = problem ?? (hosting.LastRejection is { } r ? $"Dernier refus : {r}" : "");
@@ -348,6 +373,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         _shownGuests = hosting.Guests.Count;
         foreach (var c in _hostPlayers.GetChildren()) { _hostPlayers.RemoveChild(c); c.QueueFree(); }
         _hostPlayers.AddChild(UiTheme.Label($"Vous ({hosting.HostName}) - hôte", 16, UiTheme.Accent, true));
+        if (hosting.Server != null) _hostPlayers.AddChild(UiTheme.Label($"{hosting.Guests.Count + 1} joueur(s) sur {(hosting.RequiredGuests ?? NetHostSettings.MaxGuests) + 1} au plus", 14, UiTheme.TextDim));
         foreach (var g in hosting.Guests) _hostPlayers.AddChild(UiTheme.Label($"{g.Name} - connecté", 16, UiTheme.Good));
         if (hosting.Guests.Count == 0) _hostPlayers.AddChild(UiTheme.Label("En attente d'un joueur…", 15, UiTheme.TextDim));
     }
@@ -416,10 +442,15 @@ public sealed partial class MultiplayerPanel : PanelContainer
             _joinStatus.Text = "Adresse invalide : écrivez par exemple 192.168.1.23:47800.";
             return;
         }
+        ConnectRoute(new TcpRoute(host, port), rejoin, hostName);
+    }
+
+    private void ConnectRoute(NetRoute route, (int Seat, ulong Token)? rejoin, string? hostName)
+    {
         _joining?.Dispose();
         _hostInfo.Text = "";
-        _joining = new JoinRunner(host, port, PlayerName, _content, rejoin, hostName);
-        _address.Text = _joining.Endpoint;
+        _joining = new JoinRunner(route, PlayerName, _content, rejoin, hostName);
+        if (route is TcpRoute) _address.Text = _joining.Endpoint;
         SaveConfig();
     }
 
@@ -521,6 +552,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         if (cfg.Load(ConfigPath) != Error.Ok) return;
         _name.Text = Kardashev.Net.Protocol.MessageLimits.TrimText(cfg.GetValue("reseau", "nom", "").AsString(), Kardashev.Net.Protocol.MessageLimits.MaxNameLength);
         _address.Text = cfg.GetValue("reseau", "adresse", "").AsString();
+        if (cfg.GetValue("reseau", "serveur", "").AsString() is { Length: > 0 } server) _server.Text = server;
     }
 
     private void SaveConfig()
@@ -529,6 +561,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         var cfg = new ConfigFile();
         cfg.SetValue("reseau", "nom", _name.Text.Trim());
         cfg.SetValue("reseau", "adresse", _address.Text.Trim());
+        cfg.SetValue("reseau", "serveur", _server.Text.Trim());
         cfg.Save(ConfigPath);
     }
 }

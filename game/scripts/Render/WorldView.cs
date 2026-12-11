@@ -318,46 +318,71 @@ public sealed partial class WorldView : Node3D
 
     // Effects -----------------------------------------------------------------------------------
 
+    // Shared by every shot: a burst of fire spawns dozens a second, each only scales its node.
+    private static readonly BoxMesh ShotBeam = new() { Size = Vector3.One };
+    private static readonly SphereMesh ShotBall = new() { Radius = 1f, Height = 2f, RadialSegments = 8, Rings = 4 };
+    private readonly Dictionary<(int Owner, bool Hot), StandardMaterial3D> _shotMats = new();
+
+    /// <summary>The material of a shooter's shots: its team colour, the impact hotter.</summary>
+    private StandardMaterial3D ShotMat(int owner, bool hot)
+    {
+        if (_shotMats.TryGetValue((owner, hot), out var m)) return m;
+        // The streak is opaque and plainly the team's colour (an additive glow turns every colour white on the grass);
+        // the impact glows.
+        var team = Palette.TeamColor(owner);
+        return _shotMats[(owner, hot)] = hot ? Palette.Glow(team.Lightened(0.45f), 1.8f) : Palette.Unshaded(team.Lightened(0.2f), transparent: false);
+    }
+
+    /// <summary>
+    /// A streak from the muzzle to the target in the shooter's team colour (who fires at whom, readable in a melee), a
+    /// flash at the muzzle and a burst at the impact; the width and the life still tell the weapon (manques-genre.md, 7).
+    /// </summary>
     private void SpawnShot(EntityVisual from, EntityVisual to)
     {
         var target = to.Root.Position + new Vector3(0, to.Flying ? EntityVisual.FlyHeight : Mathf.Min(to.Height * 0.45f, 0.9f), 0);
         var start = from.MuzzlePoint;
-        (Color color, float width, float life) style = from.Key switch
+        (float width, float life, float burst) style = from.Key switch
         {
-            "worker" => (new Color(1f, 0.9f, 0.6f), 0f, 0.1f),
-            "infantry" => (new Color(1f, 0.85f, 0.35f), 0.04f, 0.16f),
-            "tank" => (new Color(1f, 0.55f, 0.2f), 0.09f, 0.22f),
-            "drone" => (new Color(0.4f, 0.95f, 1f), 0.05f, 0.16f),
-            "artillery" => (new Color(1f, 0.45f, 0.15f), 0.12f, 0.3f),
-            // A long, thin white streak: the marksman's shot reads apart from the rifles' yellow.
-            "sniper" => (new Color(1f, 0.97f, 0.85f), 0.03f, 0.3f),
-            "recon" => (new Color(1f, 0.8f, 0.3f), 0.035f, 0.12f),
-            "antiair" => (new Color(1f, 0.65f, 0.3f), 0.06f, 0.14f),
-            _ => (new Color(0.5f, 0.85f, 1f), 0.06f, 0.18f),
+            // Wide and lasting enough to be caught in a melee seen from the default zoom (most units fire once a second).
+            "worker" => (0f, 0.1f, 0.12f),
+            "infantry" => (0.07f, 0.24f, 0.18f),
+            "tank" => (0.12f, 0.3f, 0.3f),
+            "drone" => (0.07f, 0.22f, 0.18f),
+            "artillery" => (0.15f, 0.38f, 0.5f),
+            // A long, thin streak that lingers: the marksman's shot reads apart from the rifles.
+            "sniper" => (0.05f, 0.42f, 0.16f),
+            "recon" => (0.06f, 0.2f, 0.16f),
+            "antiair" => (0.08f, 0.2f, 0.2f),
+            _ => (0.08f, 0.24f, 0.22f),
         };
+        // A shooter hidden in the fog does not give its team away: its shot comes in a neutral grey.
+        int team = from.Root.Visible ? from.Owner : -1;
+        var beamMat = ShotMat(team, false);
         if (style.width > 0)
         {
             float len = start.DistanceTo(target);
             if (len < 0.05f) return;
-            var beam = new MeshInstance3D
-            {
-                Mesh = new BoxMesh { Size = new Vector3(style.width, style.width, 1f) },
-                MaterialOverride = Palette.Glow(style.color, 3f),
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            };
+            var beam = new MeshInstance3D { Mesh = ShotBeam, MaterialOverride = beamMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             AddChild(beam);
             beam.Position = (start + target) / 2;
             beam.LookAt(target, Mathf.Abs((target - start).Normalized().Y) > 0.99f ? Vector3.Right : Vector3.Up);
-            beam.Scale = new Vector3(1, 1, len);
-            AddEffect(beam, style.life, (fx, t) => fx.Node.Scale = new Vector3(1 - t, 1 - t, fx.Node.Scale.Z));
+            float w = style.width;
+            beam.Scale = new Vector3(w, w, len);
+            AddEffect(beam, style.life, (fx, t) => fx.Node.Scale = new Vector3(w * (1 - t), w * (1 - t), len));
+            var muzzle = Ball(start, beamMat, w * 2.2f);
+            AddEffect(muzzle, 0.08f, (fx, t) => fx.Node.Scale = Vector3.One * (w * 2.2f * (1f - t)));
         }
-        if (style.width > 0)
-        {
-            var muzzle = Flash(start, style.color, style.width * 2.2f);
-            AddEffect(muzzle, 0.08f, (fx, t) => fx.Node.Scale = Vector3.One * (1f - t));
-        }
-        var flash = Flash(target, style.color, from.Key == "artillery" ? 0.45f : 0.16f);
-        AddEffect(flash, style.life * 1.6f, (fx, t) => fx.Node.Scale = Vector3.One * (0.6f + t));
+        // The impact: a hot burst that swells and vanishes.
+        float r = style.burst;
+        var burst = Ball(target, ShotMat(team, true), r);
+        AddEffect(burst, Mathf.Max(0.18f, style.life * 1.4f), (fx, t) => fx.Node.Scale = Vector3.One * (r * (0.5f + 1.1f * t) * (1f - t * t)));
+    }
+
+    private MeshInstance3D Ball(Vector3 at, Material mat, float radius)
+    {
+        var m = new MeshInstance3D { Mesh = ShotBall, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Position = at, Scale = Vector3.One * radius };
+        AddChild(m);
+        return m;
     }
 
     /// <summary>A soft green glow rising from the soldier a medic just healed: never mistaken for a shot.</summary>
@@ -509,6 +534,9 @@ public sealed partial class WorldView : Node3D
         if (node is CpuParticles3D p) p.Visible = false;
         foreach (var c in node.GetChildren()) ApplyGhostMaterial(c, mat);
     }
+
+    /// <summary>The building being placed and the centre of its footprint, null when none (its range ring, RangeRings).</summary>
+    public (string Key, Vector3 Center)? Ghost => _ghost != null && _ghostKey != null ? (_ghostKey, _ghost.Position) : null;
 
     public void HideGhost()
     {
