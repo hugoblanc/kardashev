@@ -93,7 +93,15 @@ Les états nouveaux (glace, tempêtes) se déduisent du tick et du climat, déj�
 
 ## Captures à regarder d'abord
 
-CAPTURES
+Dossier `_sessions/2026-12-07-rts-futuriste-mvp/captures-biomes/`, en 1600x900 et 1280x720, une planche par résolution (`planche-1600x900.png`, `planche-1280x720.png`).
+Pour chaque type : `1-base` (base de départ), `2-dessus` (carte entière, brouillard levé), `3-relief` et `3-relief-jeu` (point le plus haut, de près et à la distance de jeu), `4-gue`, `5-tempete`, `6-foret-<climat>`, `7-metal-<climat>`, `8-lac-gele`.
+À regarder d'abord :
+
+1. `highlands-...-2-dessus` et `highlands-...-3-relief-jeu` : les crêtes, les cols et le massif enneigé.
+2. `desert-...-3-relief-jeu` et `desert-...-5-tempete` : une mesa et une tempête de sable.
+3. `tundra-...-8-lac-gele` : un lac gelé en hiver, avec le message de l'hiver.
+4. `jungle-...-4-gue` et `archipelago-...-2-dessus` : les gués et les bancs de sable.
+5. `pangaea-...-2-dessus` : tous les climats sur une même carte.
 
 ## Questions pour Hugo
 
@@ -105,4 +113,6 @@ CAPTURES
 
 ## Vérification
 
-VERIFY
+La ligne `VERIFY full` de la pointe de la branche est dans la copie de ce rapport du dossier de session.
+Revue adverse : `_sessions/2026-12-07-rts-futuriste-mvp/revue-biomes.md` ; corrigé : tir à travers une crête, marches trop raides aux cols à 3 joueurs et plus, lacs gelés dessinés en terre après un chargement en hiver, textes du dégel, mesure du centre, code mort.
+Écarté : portée des tours en hauteur (question 2), ralenti de pente qui ne porte que sur la moitié du pas (effet faible, mesures des bots inchangées), poussée en diagonale par un coin de falaise (non reproduite), coût du brouillard (mesuré dans le temps par image ci-dessus).
