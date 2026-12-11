@@ -32,6 +32,11 @@ public readonly record struct TileDisk(FixVec2 Centre, int Radius)
 /// </summary>
 public readonly record struct StartZone(TileRect Area, int AnchorX, int AnchorY, IReadOnlyList<TileDisk>? Disks = null)
 {
+    /// <summary>The zone of a player who has none on this map yet (the galaxy before its wormhole has drawn an exit): it covers nothing.</summary>
+    public static readonly StartZone None = new(default, -1, -1);
+
+    public bool IsNone => AnchorX < 0;
+
     /// <summary>Whether a footprint of <paramref name="size"/> at (x, y) stands in this zone, on a tile of its area or of one of its disks.</summary>
     public bool Overlaps(int x, int y, int size)
     {
@@ -65,7 +70,9 @@ public readonly record struct NodeSpot(string NodeKey, int X, int Y);
 /// Everything a map generator gives: terrain, resources, start zones (one per player, in player order), marked
 /// sites, and the tile at the centre of its main body (the globe of the orbit, the Sun), around which debris gather.
 /// The solar system adds its <see cref="SolarGeometry"/>, the galaxy its <see cref="GalaxyGeometry"/>; both have
-/// <see cref="Stars"/>, the disks where Flux is captured (the Sun's alone in the system).
+/// <see cref="Stars"/>, the disks where Flux is captured (the Sun's alone in the system). On a map that
+/// <see cref="DrawsExits"/> (the galaxy), the start zones are wormhole exits, more than players, and the <c>Seat</c> of a star
+/// or a site is the exit whose kit holds it; the theatre gives each exit to a player when it comes out of it.
 /// </summary>
 public sealed record TheatreLayout(
     Map Map,
@@ -75,7 +82,8 @@ public sealed record TheatreLayout(
     (int X, int Y) Hub,
     SolarGeometry? Solar = null,
     IReadOnlyList<StarDisk>? Stars = null,
-    GalaxyGeometry? Galaxy = null);
+    GalaxyGeometry? Galaxy = null,
+    bool DrawsExits = false);
 
 public enum StarKind : byte { Sun, RedDwarf, YellowDwarf, BlueGiant }
 

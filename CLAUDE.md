@@ -11,7 +11,7 @@ Le design vit dans `docs/design/` : `GDD.md` fait référence et tranche entre l
 | `src/Sim` | Simulation pure C#, déterministe, sans dépendance à Godot. Toute la règle du jeu est ici. |
 | `src/Bots` | IA adverses. Elles lisent la simulation et produisent des `Command`, comme un joueur humain. `BotFactory.CreateBot(niveau, joueur)` ; le bot des niveaux Facile, Normal, Difficile est `Skirmish/` (un module par rôle : économie, construction, armée, tactique, systèmes). Les bots ne tournent que sur la machine de leur siège : ils ont le droit aux `double`. |
 | `src/Net` | Lockstep, transport TCP, WebSocket (serveur en ligne) et en mémoire, lobby, empreinte du contenu, replays. Tests dans `src/Net.Tests`. |
-| `src/Server` | Serveur de parties en ligne (ASP.NET Core) : liste des parties ouvertes et relais WebSocket entre l'hôte et ses invités, sans jamais lire le jeu. Protocole dans `src/Net/Relay`, tests dans `src/Server.Tests`, déploiement Coolify : `docs/serveur-en-ligne.md` ; adresse par défaut du jeu `https://kardashev.hugoblanc.fr` (`RelayServerAddress.Default`, `--server URL` pour une autre). |
+| `src/Server` | Serveur de parties en ligne (ASP.NET Core) : liste des parties ouvertes et relais WebSocket entre l'hôte et ses invités, sans jamais lire le jeu. Protocole dans `src/Net/Relay`, tests dans `src/Server.Tests`, déploiement Coolify : `docs/serveur-en-ligne.md` ; adresse par défaut du jeu `https://kardashev.neverblunder.com` (`RelayServerAddress.Default`, `--server URL` pour une autre). |
 | `src/Headless` | Matchs bot contre bot en console : la boucle de test rapide (économie, équilibrage, perfs). Outils d'escarmouche : `SkirmishTools.cs` (`--bots`, `--series`, `--bench`, `--fight`, `--perf`). |
 | `src/Sim.Tests` | Tests xUnit : scénarios, déterminisme, garde-fous. |
 | `game/` | Client Godot 4.7 (.NET) : rendu 3D, interface, entrées. Il ne fait que traduire des clics en `Command` et afficher l'état. |
@@ -62,7 +62,7 @@ dotnet test Kardashev.slnx                                                   # s
 tools/verify.sh quick age3                                                   # build, tests (ceux qui lisent game/ seulement si src/ n'a pas bougé), selftest 1600x900 sans fenêtre des sections données (age1, age2, age3, age4) : une ligne VERIFY ; VERIFY_WINDOW=1 pour les captures
 tools/verify.sh full                                                         # build, tests, selftest complet fenêtré en 1600x900 et 1280x720 en parallèle, avec captures (~4 min)
 tools/verify.sh build                                                        # build et tests seulement
-python3 tools/gen-sfx.py --dry-run                                           # effets, ambiances et voix ElevenLabs (clé dans ELEVENLABS_API_KEY) : liste ce qui manque ; provenance dans game/assets/audio/PROVENANCE.md
+python3 tools/gen-sfx.py --dry-run                                           # effets, ambiances, voix (françaises et par nation) et musique ElevenLabs (clé dans ELEVENLABS_API_KEY) : liste ce qui manque ; provenance dans game/assets/audio/PROVENANCE.md
 tools/check-no-key.sh                                                        # aucune clé ElevenLabs dans le dépôt, l'index ni l'historique
 tools/lock.sh godot|tests COMMANDE                                           # verrou machine (4 Godot, 1 dotnet test à la fois) pour tout lancement hors verify.sh ; Godot y passe par tools/godot.sh
 dotnet run --project src/Headless -c Release -- --seed 1 --minutes 30        # un match commenté minute par minute

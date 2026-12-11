@@ -162,6 +162,13 @@ public sealed partial class FogOfWar : Node3D
     /// <summary>Lets the scenery past the map edge show through, dimmed: it is never clearer than an explored tile's 3/4 way to visible.</summary>
     public void ShowSurroundings() => _overlay?.SetShaderParameter("outside_clear", 0.72f);
 
+    /// <summary>
+    /// The colour of the unseen: pure black in space (the orbit, the system and the galaxy, adopted after lot 5a of
+    /// plan-technique-age4.md), where the slate of the Earth read as a grey veil over the dark board; a very dark slate on the Earth.
+    /// </summary>
+    public static Color FogColour(Kardashev.Sim.Content.TheatreGenerator generator) =>
+        generator == Kardashev.Sim.Content.TheatreGenerator.Ground ? new Color(0.012f, 0.018f, 0.028f) : new Color(0, 0, 0);
+
     private MeshInstance3D BuildOverlay(int w, int h)
     {
         var shader = new Shader
@@ -175,6 +182,8 @@ uniform vec2 map_size;
 // Below 0 (space maps), past the map edge is black. At or above 0 (the Earth and its MapSurroundings), the scenery out there
 // takes the darkest fog of the nearest stretch of edge, widening with the distance, and never clears beyond this value.
 uniform float outside_clear = -1.0;
+
+uniform vec3 fog_colour;
 void vertex() {
     POSITION = vec4(VERTEX.xy, 1.0, 1.0);
 }
@@ -212,13 +221,14 @@ void fragment() {
     }
     // 0 = never seen, 0.5 = explored, 1 = visible.
     float a = v < 0.5 ? mix(1.0, 0.5, v * 2.0) : mix(0.5, 0.0, (v - 0.5) * 2.0);
-    ALBEDO = vec3(0.012, 0.018, 0.028);
+    ALBEDO = fog_colour;
     ALPHA = a;
 }",
         };
         var mat = _overlay = new ShaderMaterial { Shader = shader, RenderPriority = 100 };
         mat.SetShaderParameter("fog_tex", Texture);
         mat.SetShaderParameter("map_size", new Vector2(w, h));
+        mat.SetShaderParameter("fog_colour", FogColour(_sim.Theatres[_theatre].Def.Generator));
         var quad = new MeshInstance3D
         {
             Name = "FogOverlay",

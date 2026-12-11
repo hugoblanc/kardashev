@@ -40,7 +40,6 @@ public sealed partial class MatchScene
     public const string TestTheatre = "test";
     /// <summary>Next map the player may show; the tabs do the same with the mouse.</summary>
     public const Key SwitchKey = Key.F6;
-    public const float CutSeconds = 1.1f, SettleSeconds = 1.5f;
 
     /// <summary>
     /// The match is a sandbox built for the map switch (--theatre test or orbit-test): spawned outside the rules, so it
@@ -54,9 +53,6 @@ public sealed partial class MatchScene
     private Godot.Environment? _groundEnvironment, _spaceEnvironment;
     private int _switchPending = -1;
     private ulong _switchAskedFrame;
-    private TextureRect? _cut;
-    private float _cutLeft, _cutScale;
-    private (float From, float To, float Elapsed)? _settle;
     /// <summary>Where the camera looks once the asked map is shown (an alert, the guide), null for its last framing.</summary>
     private Vector3? _switchFocus;
     private Ui.TheatreTabs? _tabs;
@@ -262,11 +258,6 @@ public sealed partial class MatchScene
         if (!_views.Several) return;
         _tabs = _hud.AddTheatreTabs(CanShow, t => SwitchTheatre(t), (t, at) => SwitchTheatre(t, at));
         ReadyGovernors();
-        var layer = new CanvasLayer { Name = "Cut", Layer = _ui.Layer - 1 };
-        AddChild(layer);
-        _cut = new TextureRect { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale };
-        _cut.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        layer.AddChild(_cut);
     }
 
     /// <summary>
@@ -327,8 +318,6 @@ public sealed partial class MatchScene
 
     /// <summary>A switch has been asked and not done yet.</summary>
     public bool Switching => _switchPending >= 0;
-    /// <summary>The camera of the map just shown is still settling after the cut.</summary>
-    public bool Settling => _settle != null;
     /// <summary>The sky and light in use: the game's own on Earth, the space one on a space board.</summary>
     public Godot.Environment? ShownEnvironment => _environment?.Environment;
 
@@ -339,13 +328,10 @@ public sealed partial class MatchScene
         {
             int target = _switchPending;
             _switchPending = -1;
-            var frame = NoWindow.Active ? null : GetViewport().GetTexture().GetImage();
             _ui.Visible = true;
-            bool up = target > _views.Current;
+            // A clean cut (Hugo, 11/12: the shrinking cross-fade of the mock-up read as nothing): the new map at once.
             ShowTheatre(target);
-            StartCut(frame, up);
         }
-        AdvanceCut((float)delta);
         Governors?.Update();
     }
 
@@ -369,45 +355,5 @@ public sealed partial class MatchScene
         bool space = _views.View.Space;
         if (space) _spaceEnvironment ??= SpaceBoard.Environment();
         _environment.Environment = space ? _spaceEnvironment : _groundEnvironment;
-    }
-
-    /// <summary>
-    /// The mock-up's cut (game/prototypes/space/Boards/BoardProto.cs): the last picture of the map left stays under the
-    /// HUD and grows (going down to an older map) or shrinks (going up) while it fades, and the camera of the new map
-    /// starts from the matching zoom and settles.
-    /// </summary>
-    private void StartCut(Image? frame, bool up)
-    {
-        if (_cut == null) return;
-        // Without a window nothing was drawn: the cut runs on an empty picture, the camera settles all the same.
-        _cut.Texture = frame == null ? null : ImageTexture.CreateFromImage(frame);
-        _cut.Visible = true;
-        _cut.Modulate = Colors.White;
-        _cut.Scale = Vector2.One;
-        _cutLeft = CutSeconds;
-        _cutScale = up ? 0.35f : 2.6f;
-        float settle = Camera.Distance;
-        float from = Mathf.Clamp(settle * (up ? 0.55f : 1.6f), Camera.MinDistance, Camera.MaxDistance);
-        _settle = (from, settle, 0f);
-        Camera.SetZoom(from);
-    }
-
-    private void AdvanceCut(float delta)
-    {
-        if (_settle is { } s)
-        {
-            float elapsed = s.Elapsed + delta;
-            float k = Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, elapsed / SettleSeconds));
-            Camera.SetZoom(Mathf.Lerp(s.From, s.To, k));
-            _settle = k >= 1f ? null : (s.From, s.To, elapsed);
-        }
-        if (_cut is not { Visible: true } cut) return;
-        _cutLeft -= delta;
-        float t = 1f - Mathf.Clamp(_cutLeft / CutSeconds, 0f, 1f);
-        cut.PivotOffset = cut.Size / 2;
-        cut.Scale = Vector2.One * Mathf.Lerp(1f, _cutScale, t * (2 - t));
-        float a = 1f - t;
-        cut.Modulate = new Color(1, 1, 1, a * a * (3 - 2 * a));
-        if (_cutLeft <= 0) cut.Visible = false;
     }
 }

@@ -1,5 +1,21 @@
 {
  "cast": {
+  "annonce_alerte": {
+   "date": "2026-12-11",
+   "description": "A 45-year-old French military duty officer in a crisis operations room, a man with a low, grave, tense voice, fast and clipped under pressure, deadly serious, never smiles, no warmth, standard French accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "Alerte. Nous sommes attaqués, je répète, nous sommes attaqués. Toutes les unités en position de défense, immédiatement. Attention, l'ennemi lance un grand projet. Nouvel âge atteint.",
+   "voice_id": "uB3YKFtYCMcdmuiNY92V"
+  },
+  "annonce_crise": {
+   "date": "2026-12-11",
+   "description": "A 45-year-old French military duty officer in a crisis operations room, a man with a deep, firm, full chest voice projected clearly at full volume over a loudspeaker, never whispering, never breathy; grave, tense and pressing, fast delivery, deadly serious, never smiles, no warmth, standard French accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "Alerte. Nous sommes attaqués, je répète, nous sommes attaqués. Toutes les unités en position de défense, immédiatement. Attention, l'ennemi lance un grand projet. Nouvel âge atteint.",
+   "voice_id": "kojybYZRzWbCdjqZfPvD"
+  },
   "apprenti_marseille": {
    "date": "2026-12-11",
    "description": "A 22-year-old apprentice builder from Marseille, sing-song Marseille accent, enthusiastic but a bit lazy, playful, exaggerates everything, laughs easily, bright young male voice.",
@@ -23,6 +39,102 @@
    "radio": 1,
    "sample": "Équipage paré. Moteur chaud. Bien reçu, on roule. Pilote, en avant, doucement. Cible acquise. Feu ! Au but. Bon, on ne va pas en faire une histoire.",
    "voice_id": "u89opWhOeWOTTds44DHz"
+  },
+  "china_alerte": {
+   "date": "2026-12-11",
+   "description": "A 40-year-old Chinese military duty officer in a crisis command center, a woman with a low, grave, tense voice, fast and clipped under pressure, deadly serious, never smiles, no warmth, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "警报。我们遭到攻击，重复一遍，我们遭到攻击。所有单位立即进入防御位置，不要犹豫，马上行动。注意，敌方启动了伟大工程，请密切关注敌方的一举一动。我们的文明已经迈入了一个新的时代，请各部门做好准备，等待指挥中心的进一步命令。",
+   "voice_id": "c4WL1YoMudKUbZuXno0j"
+  },
+  "china_banzhang": {
+   "date": "2026-12-11",
+   "description": "A 42-year-old Chinese army squad leader, a man with a firm loud commanding voice, short clipped orders, seasoned and steady, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin.",
+   "model": "eleven_ttv_v3",
+   "radio": 1,
+   "sample": "收到！全班跟我来！快，快，快！保持距离，注意隐蔽，不要出声。前方发现敌人！准备战斗，听我命令，开火！好，继续前进，大家都给我打起精神来！检查弹药，注意掩护，谁也不许掉队，完成任务以后我们一起回营地休息。",
+   "voice_id": "hA6Y80R3AMxnEW4DofKw"
+  },
+  "china_bobao": {
+   "date": "2026-12-11",
+   "description": "A 40-year-old Chinese announcer, a man with a clear, composed, authoritative voice, calm urgency, broadcast quality, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "请注意，请注意。我们遭到攻击，请立即做好防御准备。我们的文明已经进入了一个新的时代。警告：敌人启动了伟大工程，请密切关注敌方的动向。重复一遍，请所有单位提高警惕，随时听候指挥中心的命令。播报完毕，谢谢。",
+   "voice_id": "LlMFk1iZztJzqQTN2s6w"
+  },
+  "china_chezhang": {
+   "date": "2026-12-11",
+   "description": "A 45-year-old Chinese tank commander, a man with a calm low steady voice, laconic, unshakeable, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin.",
+   "model": "eleven_ttv_v3",
+   "radio": 1,
+   "sample": "车组准备完毕，引擎已经热好了。收到，前进，慢一点，稳一点。发现目标，目标锁定，开炮！命中目标。好，不要停，继续前进，保持队形，注意两侧的情况。装填手，准备下一发炮弹。驾驶员，不用着急，稳住方向，我们一步一步来。",
+   "voice_id": "e9wajGKEJmEVIZyTTZuo"
+  },
+  "china_crise": {
+   "date": "2026-12-11",
+   "description": "A 40-year-old Chinese military duty officer in a crisis command center, a woman with a deep, firm, full chest voice projected clearly at full volume over a loudspeaker, never whispering, never breathy; grave, tense and pressing, fast delivery, deadly serious, never smiles, no warmth, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "警报。我们遭到攻击，重复一遍，我们遭到攻击。所有单位立即进入防御位置，不要犹豫，马上行动。注意，敌方启动了伟大工程，请密切关注敌方的一举一动。我们的文明已经迈入了一个新的时代，请各部门做好准备，等待指挥中心的进一步命令。",
+   "voice_id": "XlEewpkkvbAZBW9cXRmw"
+  },
+  "china_feixingyuan": {
+   "date": "2026-12-11",
+   "description": "A 28-year-old Chinese space fighter pilot, a man, confident and relaxed, a bit of a show-off, smiling voice, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin.",
+   "model": "eleven_ttv_v3",
+   "radio": 2,
+   "sample": "这里是飞行中队，信号清楚。航向锁定，引擎全开！目标锁定，交给我吧。太简单了，一点难度都没有。任务完成，我们回家吧？今天晚上我请大家吃饭！说真的，这艘战机是整个舰队里最快的，再给我一次机会，我还能飞得更漂亮。",
+   "voice_id": "6KK3aExEJ5EBeL6Wd3fa"
+  },
+  "china_gongtou": {
+   "date": "2026-12-11",
+   "description": "A 50-year-old Chinese construction foreman, a man, easygoing and dryly funny, warm husky voice, never in a hurry, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "好嘞好嘞，听见了。又要木头啊？行，老板，交给我们吧。活儿我们肯定干完，就是别催我，我这老腰可有意见了。慢慢来，比较快嘛，对不对？走吧走吧，干活儿去咯！先把这堆木头搬过去，再把墙砌起来，天黑之前肯定能完工，你就放心吧。",
+   "voice_id": "F7Ae1gHBuhaavstFjKP7"
+  },
+  "china_jianzhang": {
+   "date": "2026-12-11",
+   "description": "A 45-year-old Chinese starship captain, a woman with a calm, low, commanding voice, cool and precise, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin.",
+   "model": "eleven_ttv_v3",
+   "radio": 2,
+   "sample": "舰桥收到。航线已经设定，所有系统正常。护盾开启。目标锁定，开火。大家保持冷静，按计划行动，我们以前也遇到过这种情况，没有问题的。导航员，报告距离。通讯员，通知舰队其他飞船跟上我们。全体人员，各就各位，准备出发。",
+   "voice_id": "igNMe8CdRPOSNUu01r3A"
+  },
+  "china_jiashiyuan": {
+   "date": "2026-12-11",
+   "description": "A 30-year-old Chinese armored vehicle driver, a woman, energetic and bold, fast talking, loves speed, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin.",
+   "model": "eleven_ttv_v3",
+   "radio": 1,
+   "sample": "大家坐稳了，我们冲进去！全速前进！哈哈，看见目标了，直接压上去！太痛快了，这才叫开车嘛！再来一次，我还能更快，你们可别晕车啊！这辆车我开了好多年了，什么路都走过，山路、河滩、沙漠，没有我开不过去的地方。",
+   "voice_id": "qMWAXk6U5xn1K6v3Gkmd"
+  },
+  "china_nongfu": {
+   "date": "2026-12-11",
+   "description": "A 38-year-old Chinese farmer, a woman, upbeat and quick-witted, cheerful bright energetic voice, laughs easily, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "哎，又叫我呀？哈哈，好好好，我这就来！地里的庄稼可不会自己长，咱们得抓紧时间。今天天气这么好，大家一起加油干，干完了回家吃饭，多好啊！走吧走吧！今年的收成一定不错，等丰收了，我请大家喝茶，再给孩子们做点好吃的。",
+   "voice_id": "Tp3cfJOwSpBSBSM4VfXp"
+  },
+  "china_veille": {
+   "date": "2026-12-11",
+   "description": "A 40-year-old Chinese military duty officer making announcements in a command center, a woman with a clear, firm, authoritative speaking voice, broadcast quality, stern and serious, never cheerful, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "警报。我们遭到攻击，重复一遍，我们遭到攻击。所有单位立即进入防御位置，不要犹豫，马上行动。注意，敌方启动了伟大工程，请密切关注敌方的一举一动。我们的文明已经迈入了一个新的时代，请各部门做好准备，等待指挥中心的进一步命令。",
+   "voice_id": "v3QjQHDZArtsqtKzyLiJ"
+  },
+  "china_xinbing": {
+   "date": "2026-12-11",
+   "description": "A 22-year-old Chinese soldier, a young man, eager and a little nervous, clear quick voice, keen to do well, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin.",
+   "model": "eleven_ttv_v3",
+   "radio": 1,
+   "sample": "到！是，班长！我们马上出发，马上就位！报告，左边好像有动静，我看见了，我看见了！准备攻击！目标已经被消灭了，这一片安全了，请指示下一步行动！班长，我第一次上前线，有点紧张，不过我一定会努力的，绝对不给大家拖后腿！",
+   "voice_id": "Df2ZBxM9a81AIADBxm0k"
   },
   "commandante": {
    "date": "2026-12-11",
@@ -79,9 +191,141 @@
    "radio": 1,
    "sample": "Bien reçu ! Section, en position ! On bouge, on bouge, on bouge ! Gardez vos distances et pas un bruit, compris ? Au contact, feu à volonté !",
    "voice_id": "RTQ50x7jtcFOETU6nYHl"
+  },
+  "usa_alerte": {
+   "date": "2026-12-11",
+   "description": "A 45-year-old American military watch officer in a crisis operations center, a man with a low, grave, tense voice, fast and clipped under pressure, deadly serious, never smiles, no warmth, native American English speaker, General American accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "Alert. We are under attack, I repeat, we are under attack. All units to defensive positions, now. Warning, the enemy has launched a great project. A new age has begun.",
+   "voice_id": "CfZNFquKqwG3SVeHyiD0"
+  },
+  "usa_annonce": {
+   "date": "2026-12-11",
+   "description": "A 40-year-old American announcer, a woman with a clear, composed, authoritative voice, calm urgency, broadcast quality, native American English speaker, General American accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "Attention. We are under attack. Our civilization has entered a new age. Warning: the enemy has launched a great project.",
+   "voice_id": "Bkh7T1wjqdqyFzkfVpkh"
+  },
+  "usa_capitaine": {
+   "date": "2026-12-11",
+   "description": "A 50-year-old American starship captain, a man with a calm authoritative baritone, measured and unflappable, native American English speaker, General American accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 2,
+   "sample": "Bridge here. Course plotted, all systems green. Shields up. Target locked. Open fire. Steady, everyone, we've done this before.",
+   "voice_id": "CAPYT0apQFK4Ics5bmoA"
+  },
+  "usa_chef_de_char": {
+   "date": "2026-12-11",
+   "description": "A 40-year-old American tank commander, a man with a calm low steady voice, laconic, cool under pressure, native American English speaker, General American accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 1,
+   "sample": "Tank crew ready. Engine's warm. Copy, rolling out, nice and easy. Target acquired. Fire. Good hit. Moving on.",
+   "voice_id": "bnLCcOBAKtspb9NGWD5Y"
+  },
+  "usa_contremaitre": {
+   "date": "2026-12-11",
+   "description": "A 50-year-old American construction foreman, easygoing and deadpan, dry wit, warm gravelly baritone, never in a hurry, native American English speaker, General American accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "Yeah, yeah, I hear you. More lumber, huh? Sure thing, boss. We'll get it done, we always do. Just don't ask me to hurry, my back's got opinions.",
+   "voice_id": "8cGZRJdCUu38FDOFrhZL"
+  },
+  "usa_crise": {
+   "date": "2026-12-11",
+   "description": "A 45-year-old American military watch officer in a crisis operations center, a man with a deep, firm, full chest voice projected clearly at full volume over a loudspeaker, never whispering, never breathy; grave, tense and pressing, fast delivery, deadly serious, never smiles, no warmth, native American English speaker, General American accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "Alert. We are under attack, I repeat, we are under attack. All units to defensive positions, now. Warning, the enemy has launched a great project. A new age has begun.",
+   "voice_id": "KtT75sHMhyLRPMUvFGem"
+  },
+  "usa_fermiere": {
+   "date": "2026-12-11",
+   "description": "A 35-year-old American farmer, a woman, upbeat and quick-witted, cheerful, slightly raspy energetic voice, laughs easily, native American English speaker, General American accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "Oh, you need me again? Ha! Alright, alright, I'm coming. Those fields won't plow themselves, and neither will I, but hey, let's go!",
+   "voice_id": "uRXVpArzlk4q0J1cveKR"
+  },
+  "usa_pilote_blinde": {
+   "date": "2026-12-11",
+   "description": "A 30-year-old American armored vehicle driver, a man, cocky and energetic, fast talking, grins through the action, native American English speaker, General American accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 1,
+   "sample": "Hold on tight, we're going in! Full speed! Ha, target in sight, let's roll right over them! Woo, that's what I'm talking about!",
+   "voice_id": "fIeRaOR9hSHzNZ8CQGml"
+  },
+  "usa_pilote_spatial": {
+   "date": "2026-12-11",
+   "description": "A 29-year-old American space fighter pilot, a woman, confident and breezy, quick and playful, native American English speaker, General American accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 2,
+   "sample": "Squadron leader, reading you loud and clear. Course locked, engines at full! Target locked, I've got this. Too easy. Heading home?",
+   "voice_id": "VqepVVaQuN77Qe6Ld0KH"
+  },
+  "usa_sergent": {
+   "date": "2026-12-11",
+   "description": "A 45-year-old American army sergeant, a man with a gruff commanding voice, short clipped orders shouted over noise, seasoned and tough, native American English speaker, General American accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 1,
+   "sample": "Copy that! Squad, on me! Move, move, move! Keep your spacing and stay sharp. Contact front! Open fire, weapons free!",
+   "voice_id": "1usqYSAz6EZtaSSyVGmz"
+  },
+  "usa_soldate": {
+   "date": "2026-12-11",
+   "description": "A 26-year-old American soldier, a woman, alert and focused, firm clear voice, quick and professional, native American English speaker, General American accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 1,
+   "sample": "Ready, sir! Moving to position now. Eyes up, I've got movement on the left. Engaging! Target down, area clear.",
+   "voice_id": "bn94aIZM3B3FHBhf7aZe"
+  },
+  "usa_veille": {
+   "date": "2026-12-11",
+   "description": "A 45-year-old American military watch officer making announcements in a command center, a man with a clear, firm, authoritative speaking voice, broadcast quality, stern and serious, never cheerful, native American English speaker, General American accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "Alert. We are under attack, I repeat, we are under attack. All units to defensive positions, now. Warning, the enemy has launched a great project. A new age has begun.",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
   }
  },
  "files": {
+  "ambience/amb_alpine_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "high mountain ambience above the tree line, cold thin wind, a distant mountain stream, an alpine chough calling, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_alpine_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "high mountain ambience above the tree line, cold thin wind, a distant mountain stream, an alpine chough calling, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_beach_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "tropical beach ambience, gentle waves breaking on sand and drawing back, distant seagulls, light sea breeze, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_beach_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "tropical beach ambience, gentle waves breaking on sand and drawing back, distant seagulls, light sea breeze, no music",
+   "prompt_influence": 0.5
+  },
   "ambience/amb_continent_1.ogg": {
    "api": "sound-generation",
    "date": "2026-12-11",
@@ -98,6 +342,24 @@
    "loop": true,
    "model": "eleven_text_to_sound_v3",
    "prompt": "gentle countryside ambience, birds singing, light wind in tall grass, distant crickets, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_desert_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "hot desert ambience, dry wind over sand dunes, fine sand hissing, very sparse, a distant hawk cry, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_desert_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "hot desert ambience, dry wind over sand dunes, fine sand hissing, very sparse, a distant hawk cry, no music",
    "prompt_influence": 0.5
   },
   "ambience/amb_galaxy_1.ogg": {
@@ -136,6 +398,24 @@
    "prompt": "mountain ambience, wind over rocks and pines, a distant bird of prey, sparse, no music",
    "prompt_influence": 0.5
   },
+  "ambience/amb_jungle_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "dense tropical rainforest ambience, humid, many exotic birds, insects and tree frogs, water dripping from leaves, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_jungle_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "dense tropical rainforest ambience, humid, many exotic birds, insects and tree frogs, water dripping from leaves, no music",
+   "prompt_influence": 0.5
+  },
   "ambience/amb_lakes_1.ogg": {
    "api": "sound-generation",
    "date": "2026-12-11",
@@ -152,6 +432,24 @@
    "loop": true,
    "model": "eleven_text_to_sound_v3",
    "prompt": "calm lake shore ambience, small waves lapping, distant waterbirds, light breeze, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_oasis_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "desert oasis ambience, a small spring trickling, palm fronds rustling in a warm breeze, a few small birds, soft insects, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_oasis_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "desert oasis ambience, a small spring trickling, palm fronds rustling in a warm breeze, a few small birds, soft insects, no music",
    "prompt_influence": 0.5
   },
   "ambience/amb_orbit_1.ogg": {
@@ -172,6 +470,24 @@
    "prompt": "inside a calm space station, soft warm air circulation hum, faint distant machinery, peaceful, no music",
    "prompt_influence": 0.5
   },
+  "ambience/amb_savanna_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "savanna grassland ambience on a hot afternoon, dry grass rustling in a warm wind, cicadas, distant birds calling, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_savanna_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "savanna grassland ambience on a hot afternoon, dry grass rustling in a warm wind, cicadas, distant birds calling, no music",
+   "prompt_influence": 0.5
+  },
   "ambience/amb_solar_1.ogg": {
    "api": "sound-generation",
    "date": "2026-12-11",
@@ -188,6 +504,42 @@
    "loop": true,
    "model": "eleven_text_to_sound_v3",
    "prompt": "deep space ambience, soft warm low drone slowly evolving, peaceful and vast, no melody",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_temperate_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "temperate woodland edge ambience, songbirds, leaves rustling in a light breeze, a distant woodpecker, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_temperate_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "temperate woodland edge ambience, songbirds, leaves rustling in a light breeze, a distant woodpecker, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_tundra_1.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "arctic tundra ambience, cold wind gusting over snow, faint creaking ice, very sparse, a distant raven, no music",
+   "prompt_influence": 0.5
+  },
+  "ambience/amb_tundra_2.ogg": {
+   "api": "sound-generation",
+   "date": "2026-12-11",
+   "duration_seconds": 24.0,
+   "loop": true,
+   "model": "eleven_text_to_sound_v3",
+   "prompt": "arctic tundra ambience, cold wind gusting over snow, faint creaking ice, very sparse, a distant raven, no music",
    "prompt_influence": 0.5
   },
   "fx/age_up_1.ogg": {
@@ -1252,51 +1604,1452 @@
    "prompt": "two soft notes on a wooden slit drum, friendly, short",
    "prompt_influence": 0.6
   },
+  "music/age1_calm.ogg": {
+   "api": "music",
+   "condition": "",
+   "condition_strength": "high",
+   "date": "2026-12-11",
+   "model": "music_v2_5",
+   "plan": [
+    {
+     "context_adherence": "high",
+     "duration_ms": 20000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "instrumental video game score",
+      "real-time strategy game soundtrack",
+      "recurring main theme melody",
+      "D minor",
+      "high quality production",
+      "contemporary organic orchestra",
+      "acoustic guitar",
+      "felt piano",
+      "warm strings",
+      "solo cello",
+      "light hand percussion",
+      "earthy and human",
+      "calm, building and exploring",
+      "soft opening",
+      "theme hinted",
+      "sparse"
+     ],
+     "text": "[Intro]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 40000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "main theme stated clearly by the lead instrument",
+      "calm, contemplative",
+      "80 BPM"
+     ],
+     "text": "[Main Theme]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 40000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "variation of the main theme",
+      "fuller arrangement",
+      "gentle forward motion"
+     ],
+     "text": "[Development]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 35000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "main theme returns, warm and full"
+     ],
+     "text": "[Main Theme Reprise]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 15000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "gentle ending",
+      "last fragment of the theme",
+      "decrescendo to silence"
+     ],
+     "text": "[Outro]"
+    }
+   ],
+   "prompt": "contemporary organic orchestra, acoustic guitar, felt piano, warm strings, solo cello, light hand percussion, earthy and human, calm, building and exploring",
+   "song_id": "t2sc17xJDxArt9NwQDyE"
+  },
+  "music/age1_tense.ogg": {
+   "api": "music",
+   "condition": "age1_calm",
+   "condition_strength": "high",
+   "date": "2026-12-11",
+   "model": "music_v2_5",
+   "plan": [
+    {
+     "condition_strength": "high",
+     "conditioning_ref": {
+      "range": {
+       "end_ms": 52000,
+       "start_ms": 22000
+      },
+      "song_id": "t2sc17xJDxArt9NwQDyE"
+     },
+     "context_adherence": "high",
+     "duration_ms": 10000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "instrumental video game score",
+      "real-time strategy game soundtrack",
+      "recurring main theme melody",
+      "D minor",
+      "high quality production",
+      "contemporary organic orchestra",
+      "acoustic guitar",
+      "felt piano",
+      "warm strings",
+      "solo cello",
+      "light hand percussion",
+      "earthy and human",
+      "taiko and frame drums",
+      "staccato strings ostinato",
+      "low brass stabs",
+      "tense, urgent, dark",
+      "tension rising",
+      "pulsing rhythm starts"
+     ],
+     "text": "[Intro]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 40000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "main theme in a darker minor form on low instruments",
+      "driving rhythm",
+      "tense and urgent combat music",
+      "120 BPM"
+     ],
+     "text": "[Main Theme]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 35000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "intensity building",
+      "rhythm gets denser"
+     ],
+     "text": "[Build]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 35000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "full intensity",
+      "main theme on high instruments",
+      "battle"
+     ],
+     "text": "[Climax]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 15000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "final hits",
+      "ending",
+      "decrescendo"
+     ],
+     "text": "[Outro]"
+    }
+   ],
+   "prompt": "contemporary organic orchestra, acoustic guitar, felt piano, warm strings, solo cello, light hand percussion, earthy and human, taiko and frame drums, staccato strings ostinato, low brass stabs, tense, urgent, dark",
+   "song_id": "QCbfjkaBmJbFCijgjn0n"
+  },
+  "music/age2_calm.ogg": {
+   "api": "music",
+   "condition": "age1_calm",
+   "condition_strength": "high",
+   "date": "2026-12-11",
+   "model": "music_v2_5",
+   "plan": [
+    {
+     "condition_strength": "high",
+     "conditioning_ref": {
+      "range": {
+       "end_ms": 52000,
+       "start_ms": 22000
+      },
+      "song_id": "t2sc17xJDxArt9NwQDyE"
+     },
+     "context_adherence": "high",
+     "duration_ms": 20000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "instrumental video game score",
+      "real-time strategy game soundtrack",
+      "recurring main theme melody",
+      "D minor",
+      "high quality production",
+      "hybrid orchestral score",
+      "strings and french horns",
+      "soft analog synth arpeggio",
+      "warm synth bass pulse",
+      "wider and brighter",
+      "hopeful",
+      "calm, building and exploring",
+      "soft opening",
+      "theme hinted",
+      "sparse"
+     ],
+     "text": "[Intro]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 40000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "main theme stated clearly by the lead instrument",
+      "calm, contemplative",
+      "80 BPM"
+     ],
+     "text": "[Main Theme]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 40000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "variation of the main theme",
+      "fuller arrangement",
+      "gentle forward motion"
+     ],
+     "text": "[Development]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 35000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "main theme returns, warm and full"
+     ],
+     "text": "[Main Theme Reprise]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 15000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "gentle ending",
+      "last fragment of the theme",
+      "decrescendo to silence"
+     ],
+     "text": "[Outro]"
+    }
+   ],
+   "prompt": "hybrid orchestral score, strings and french horns, soft analog synth arpeggio, warm synth bass pulse, wider and brighter, hopeful, calm, building and exploring",
+   "song_id": "ltHq0SSCdrl1FDVt4TVf"
+  },
+  "music/age2_tense.ogg": {
+   "api": "music",
+   "condition": "age1_calm",
+   "condition_strength": "high",
+   "date": "2026-12-11",
+   "model": "music_v2_5",
+   "plan": [
+    {
+     "condition_strength": "high",
+     "conditioning_ref": {
+      "range": {
+       "end_ms": 52000,
+       "start_ms": 22000
+      },
+      "song_id": "t2sc17xJDxArt9NwQDyE"
+     },
+     "context_adherence": "high",
+     "duration_ms": 10000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "instrumental video game score",
+      "real-time strategy game soundtrack",
+      "recurring main theme melody",
+      "D minor",
+      "high quality production",
+      "hybrid orchestral score",
+      "strings and french horns",
+      "soft analog synth arpeggio",
+      "warm synth bass pulse",
+      "wider and brighter",
+      "hopeful",
+      "hybrid trailer percussion",
+      "staccato strings",
+      "driving synth bass ostinato",
+      "tense, urgent, dark",
+      "tension rising",
+      "pulsing rhythm starts"
+     ],
+     "text": "[Intro]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 40000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "main theme in a darker minor form on low instruments",
+      "driving rhythm",
+      "tense and urgent combat music",
+      "120 BPM"
+     ],
+     "text": "[Main Theme]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 35000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "intensity building",
+      "rhythm gets denser"
+     ],
+     "text": "[Build]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 35000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "full intensity",
+      "main theme on high instruments",
+      "battle"
+     ],
+     "text": "[Climax]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 15000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "final hits",
+      "ending",
+      "decrescendo"
+     ],
+     "text": "[Outro]"
+    }
+   ],
+   "prompt": "hybrid orchestral score, strings and french horns, soft analog synth arpeggio, warm synth bass pulse, wider and brighter, hopeful, hybrid trailer percussion, staccato strings, driving synth bass ostinato, tense, urgent, dark",
+   "song_id": "XwUXrAgbQuddjPMqubBt"
+  },
+  "music/age3_calm.ogg": {
+   "api": "music",
+   "condition": "age1_calm",
+   "condition_strength": "high",
+   "date": "2026-12-11",
+   "model": "music_v2_5",
+   "plan": [
+    {
+     "condition_strength": "high",
+     "conditioning_ref": {
+      "range": {
+       "end_ms": 52000,
+       "start_ms": 22000
+      },
+      "song_id": "t2sc17xJDxArt9NwQDyE"
+     },
+     "context_adherence": "high",
+     "duration_ms": 20000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "instrumental video game score",
+      "real-time strategy game soundtrack",
+      "recurring main theme melody",
+      "D minor",
+      "high quality production",
+      "mostly electronic score",
+      "analog synthesizer pads",
+      "arpeggiated synthesizers",
+      "airy wordless synth choir pad",
+      "spacious reverb",
+      "cosmic and expansive",
+      "calm, building and exploring",
+      "soft opening",
+      "theme hinted",
+      "sparse"
+     ],
+     "text": "[Intro]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 40000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "main theme stated clearly by the lead instrument",
+      "calm, contemplative",
+      "80 BPM"
+     ],
+     "text": "[Main Theme]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 40000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "variation of the main theme",
+      "fuller arrangement",
+      "gentle forward motion"
+     ],
+     "text": "[Development]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 35000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "main theme returns, warm and full"
+     ],
+     "text": "[Main Theme Reprise]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 15000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "gentle ending",
+      "last fragment of the theme",
+      "decrescendo to silence"
+     ],
+     "text": "[Outro]"
+    }
+   ],
+   "prompt": "mostly electronic score, analog synthesizer pads, arpeggiated synthesizers, airy wordless synth choir pad, spacious reverb, cosmic and expansive, calm, building and exploring",
+   "song_id": "5FHn1YDxeTDznxki6cbZ"
+  },
+  "music/age3_tense.ogg": {
+   "api": "music",
+   "condition": "age1_calm",
+   "condition_strength": "high",
+   "date": "2026-12-11",
+   "model": "music_v2_5",
+   "plan": [
+    {
+     "condition_strength": "high",
+     "conditioning_ref": {
+      "range": {
+       "end_ms": 52000,
+       "start_ms": 22000
+      },
+      "song_id": "t2sc17xJDxArt9NwQDyE"
+     },
+     "context_adherence": "high",
+     "duration_ms": 10000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "instrumental video game score",
+      "real-time strategy game soundtrack",
+      "recurring main theme melody",
+      "D minor",
+      "high quality production",
+      "mostly electronic score",
+      "analog synthesizer pads",
+      "arpeggiated synthesizers",
+      "airy wordless synth choir pad",
+      "spacious reverb",
+      "cosmic and expansive",
+      "electronic drums",
+      "pulsing synth bass",
+      "aggressive synth arpeggios",
+      "tense, urgent, dark",
+      "tension rising",
+      "pulsing rhythm starts"
+     ],
+     "text": "[Intro]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 40000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "main theme in a darker minor form on low instruments",
+      "driving rhythm",
+      "tense and urgent combat music",
+      "120 BPM"
+     ],
+     "text": "[Main Theme]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 35000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "intensity building",
+      "rhythm gets denser"
+     ],
+     "text": "[Build]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 35000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "full intensity",
+      "main theme on high instruments",
+      "battle"
+     ],
+     "text": "[Climax]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 15000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "final hits",
+      "ending",
+      "decrescendo"
+     ],
+     "text": "[Outro]"
+    }
+   ],
+   "prompt": "mostly electronic score, analog synthesizer pads, arpeggiated synthesizers, airy wordless synth choir pad, spacious reverb, cosmic and expansive, electronic drums, pulsing synth bass, aggressive synth arpeggios, tense, urgent, dark",
+   "song_id": "ogUTQ8meB1q9uw5c5evK"
+  },
+  "music/age4_calm.ogg": {
+   "api": "music",
+   "condition": "age1_calm",
+   "condition_strength": "high",
+   "date": "2026-12-11",
+   "model": "music_v2_5",
+   "plan": [
+    {
+     "condition_strength": "high",
+     "conditioning_ref": {
+      "range": {
+       "end_ms": 52000,
+       "start_ms": 22000
+      },
+      "song_id": "t2sc17xJDxArt9NwQDyE"
+     },
+     "context_adherence": "high",
+     "duration_ms": 20000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "instrumental video game score",
+      "real-time strategy game soundtrack",
+      "recurring main theme melody",
+      "D minor",
+      "high quality production",
+      "vast ambient electronic score",
+      "shimmering evolving synth textures",
+      "huge reverb",
+      "deep sub bass",
+      "ethereal wordless pad",
+      "majestic and transcendent",
+      "calm, building and exploring",
+      "soft opening",
+      "theme hinted",
+      "sparse"
+     ],
+     "text": "[Intro]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 40000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "main theme stated clearly by the lead instrument",
+      "calm, contemplative",
+      "80 BPM"
+     ],
+     "text": "[Main Theme]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 40000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "variation of the main theme",
+      "fuller arrangement",
+      "gentle forward motion"
+     ],
+     "text": "[Development]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 35000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "main theme returns, warm and full"
+     ],
+     "text": "[Main Theme Reprise]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 15000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "gentle ending",
+      "last fragment of the theme",
+      "decrescendo to silence"
+     ],
+     "text": "[Outro]"
+    }
+   ],
+   "prompt": "vast ambient electronic score, shimmering evolving synth textures, huge reverb, deep sub bass, ethereal wordless pad, majestic and transcendent, calm, building and exploring",
+   "song_id": "F0xXLZvk1QnzJd8Seuyy"
+  },
+  "music/age4_tense.ogg": {
+   "api": "music",
+   "condition": "age1_calm",
+   "condition_strength": "high",
+   "date": "2026-12-11",
+   "model": "music_v2_5",
+   "plan": [
+    {
+     "condition_strength": "high",
+     "conditioning_ref": {
+      "range": {
+       "end_ms": 52000,
+       "start_ms": 22000
+      },
+      "song_id": "t2sc17xJDxArt9NwQDyE"
+     },
+     "context_adherence": "high",
+     "duration_ms": 10000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "instrumental video game score",
+      "real-time strategy game soundtrack",
+      "recurring main theme melody",
+      "D minor",
+      "high quality production",
+      "vast ambient electronic score",
+      "shimmering evolving synth textures",
+      "huge reverb",
+      "deep sub bass",
+      "ethereal wordless pad",
+      "majestic and transcendent",
+      "massive cinematic electronic percussion",
+      "distorted sub bass pulses",
+      "soaring synth lead",
+      "tense, urgent, dark",
+      "tension rising",
+      "pulsing rhythm starts"
+     ],
+     "text": "[Intro]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 40000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "main theme in a darker minor form on low instruments",
+      "driving rhythm",
+      "tense and urgent combat music",
+      "120 BPM"
+     ],
+     "text": "[Main Theme]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 35000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "intensity building",
+      "rhythm gets denser"
+     ],
+     "text": "[Build]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 35000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "full intensity",
+      "main theme on high instruments",
+      "battle"
+     ],
+     "text": "[Climax]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 15000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "final hits",
+      "ending",
+      "decrescendo"
+     ],
+     "text": "[Outro]"
+    }
+   ],
+   "prompt": "vast ambient electronic score, shimmering evolving synth textures, huge reverb, deep sub bass, ethereal wordless pad, majestic and transcendent, massive cinematic electronic percussion, distorted sub bass pulses, soaring synth lead, tense, urgent, dark",
+   "song_id": "tmL7Pt1f2BcuyzxrPfxw"
+  },
+  "music/defeat.ogg": {
+   "api": "music",
+   "condition": "age1_calm",
+   "condition_strength": "high",
+   "date": "2026-12-11",
+   "model": "music_v2_5",
+   "plan": [
+    {
+     "condition_strength": "high",
+     "conditioning_ref": {
+      "range": {
+       "end_ms": 52000,
+       "start_ms": 22000
+      },
+      "song_id": "t2sc17xJDxArt9NwQDyE"
+     },
+     "context_adherence": "high",
+     "duration_ms": 10000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "instrumental video game score",
+      "real-time strategy game soundtrack",
+      "recurring main theme melody",
+      "D minor",
+      "high quality production",
+      "orchestral",
+      "sorrowful, resigned",
+      "short sombre statement of the main theme",
+      "slow, falling",
+      "solo cello and low strings",
+      "final chord fading out"
+     ],
+     "text": "[Lament]"
+    }
+   ],
+   "prompt": "orchestral, sorrowful, resigned",
+   "song_id": "QPap12C07eY7S0NYqhlS"
+  },
+  "music/menu.ogg": {
+   "api": "music",
+   "condition": "age1_calm",
+   "condition_strength": "high",
+   "date": "2026-12-11",
+   "model": "music_v2_5",
+   "plan": [
+    {
+     "condition_strength": "high",
+     "conditioning_ref": {
+      "range": {
+       "end_ms": 52000,
+       "start_ms": 22000
+      },
+      "song_id": "t2sc17xJDxArt9NwQDyE"
+     },
+     "context_adherence": "high",
+     "duration_ms": 15000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "instrumental video game score",
+      "real-time strategy game soundtrack",
+      "recurring main theme melody",
+      "D minor",
+      "high quality production",
+      "orchestral strings and piano with a subtle synth pad",
+      "from the present toward the stars",
+      "inviting, hopeful",
+      "80 BPM",
+      "soft opening",
+      "theme hinted"
+     ],
+     "text": "[Intro]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 45000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "main theme stated clearly",
+      "calm, inviting"
+     ],
+     "text": "[Main Theme]"
+    },
+    {
+     "context_adherence": "high",
+     "duration_ms": 20000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "gentle ending",
+      "decrescendo to silence"
+     ],
+     "text": "[Outro]"
+    }
+   ],
+   "prompt": "orchestral strings and piano with a subtle synth pad, from the present toward the stars, inviting, hopeful, 80 BPM",
+   "song_id": "zoj9IelMiJJRRwSlxGxG"
+  },
+  "music/victory.ogg": {
+   "api": "music",
+   "condition": "age1_calm",
+   "condition_strength": "high",
+   "date": "2026-12-11",
+   "model": "music_v2_5",
+   "plan": [
+    {
+     "condition_strength": "high",
+     "conditioning_ref": {
+      "range": {
+       "end_ms": 52000,
+       "start_ms": 22000
+      },
+      "song_id": "t2sc17xJDxArt9NwQDyE"
+     },
+     "context_adherence": "high",
+     "duration_ms": 10000,
+     "negative_styles": [
+      "vocals",
+      "singing",
+      "lyrics",
+      "spoken words",
+      "choir singing words",
+      "rap",
+      "EDM drop",
+      "dubstep",
+      "comedic",
+      "chiptune"
+     ],
+     "positive_styles": [
+      "instrumental video game score",
+      "real-time strategy game soundtrack",
+      "recurring main theme melody",
+      "D minor",
+      "high quality production",
+      "orchestral with a synth shimmer",
+      "triumphant, proud",
+      "short triumphant statement of the main theme",
+      "major key resolution",
+      "brass and strings",
+      "final chord ringing out"
+     ],
+     "text": "[Fanfare]"
+    }
+   ],
+   "prompt": "orchestral with a synth shimmer, triumphant, proud",
+   "song_id": "1yNiS5WWCBC6nkSZadgr"
+  },
   "voice/announce_age_1.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
-   "model": "eleven_multilingual_v2",
-   "text": "Nouvel âge atteint.",
+   "gravity": [
+    4.6,
+    3.9
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 2,
+   "text": "[serious] Nouvel âge atteint.",
    "voice": "anna",
    "voice_id": "PSVUmed8NvS8aUA3d5oO"
   },
   "voice/announce_age_2.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
-   "model": "eleven_multilingual_v2",
-   "text": "Notre civilisation entre dans un nouvel âge.",
+   "gravity": [
+    4.6,
+    5.0
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 2,
+   "text": "[serious] Notre civilisation entre dans un nouvel âge.",
+   "voice": "anna",
+   "voice_id": "PSVUmed8NvS8aUA3d5oO"
+  },
+  "voice/announce_age_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    5.5,
+    6.0
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 2,
+   "text": "[serious] Un nouvel âge commence.",
    "voice": "anna",
    "voice_id": "PSVUmed8NvS8aUA3d5oO"
   },
   "voice/announce_attack_1.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
-   "model": "eleven_multilingual_v2",
-   "text": "Nous sommes attaqués !",
+   "gravity": [
+    10.7,
+    8.6,
+    6.1
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 3,
+   "takes": 3,
+   "text": "[serious] [commanding] Contact. Des troupes ennemies franchissent nos lignes.",
    "voice": "anna",
    "voice_id": "PSVUmed8NvS8aUA3d5oO"
   },
   "voice/announce_attack_2.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
-   "model": "eleven_multilingual_v2",
-   "text": "Notre territoire est attaqué !",
+   "gravity": [
+    9.3,
+    10.1,
+    10.9
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[serious] [commanding] Alerte : notre territoire est attaqué.",
    "voice": "anna",
    "voice_id": "PSVUmed8NvS8aUA3d5oO"
   },
   "voice/announce_attack_3.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
-   "model": "eleven_multilingual_v2",
-   "text": "Des troupes nous attaquent !",
+   "gravity": [
+    9.5,
+    9.9,
+    10.1
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[serious] [commanding] Nous sommes attaqués. Toutes les unités en position de défense.",
    "voice": "anna",
    "voice_id": "PSVUmed8NvS8aUA3d5oO"
   },
   "voice/announce_planetary_1.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
-   "model": "eleven_multilingual_v2",
-   "text": "L'ennemi lance un grand projet !",
+   "gravity": [
+    6.3,
+    5.2
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 2,
+   "text": "[serious] [worried] L'ennemi lance un grand projet.",
+   "voice": "anna",
+   "voice_id": "PSVUmed8NvS8aUA3d5oO"
+  },
+  "voice/announce_planetary_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    6.4,
+    5.0
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 2,
+   "text": "[serious] [worried] Attention. L'ennemi lance un grand projet.",
+   "voice": "anna",
+   "voice_id": "PSVUmed8NvS8aUA3d5oO"
+  },
+  "voice/announce_planetary_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    10.0,
+    9.9
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 2,
+   "text": "[serious] [worried] Alerte. Un grand projet ennemi a commencé.",
    "voice": "anna",
    "voice_id": "PSVUmed8NvS8aUA3d5oO"
   },
@@ -1423,72 +3176,144 @@
   "voice/attack_soldier_1.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    25.9,
+    980.3,
+    33.0
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] On y va !",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[urgent] [shouts] On y va !",
    "voice": "sergent",
    "voice_id": "RTQ50x7jtcFOETU6nYHl"
   },
   "voice/attack_soldier_2.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    29.5,
+    29.8,
+    29.2
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] Feu à volonté !",
+   "stability": 0.5,
+   "take_kept": 3,
+   "takes": 3,
+   "text": "[urgent] [shouts] Feu à volonté !",
    "voice": "sergent",
    "voice_id": "RTQ50x7jtcFOETU6nYHl"
   },
   "voice/attack_soldier_3.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    990.5,
+    983.1,
+    987.7
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] Au contact !",
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 3,
+   "text": "[urgent] [shouts] Au contact !",
    "voice": "sergent",
    "voice_id": "RTQ50x7jtcFOETU6nYHl"
   },
   "voice/attack_soldier_4.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    20.6,
+    23.2,
+    22.2
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] On y va !",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[urgent] [shouts] On y va !",
    "voice": "jeune_soldat",
    "voice_id": "ym1J9LVyQQlzSRtBuVQG"
   },
   "voice/attack_soldier_5.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    12.0,
+    17.9,
+    13.6
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] Feu à volonté !",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[urgent] [shouts] Feu à volonté !",
    "voice": "jeune_soldat",
    "voice_id": "ym1J9LVyQQlzSRtBuVQG"
   },
   "voice/attack_soldier_6.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    20.3,
+    21.7,
+    18.5
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] Au contact !",
+   "stability": 0.5,
+   "take_kept": 3,
+   "takes": 3,
+   "text": "[urgent] [shouts] Au contact !",
    "voice": "jeune_soldat",
    "voice_id": "ym1J9LVyQQlzSRtBuVQG"
   },
   "voice/attack_soldier_7.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    23.6,
+    19.4,
+    17.0
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] On y va !",
+   "stability": 0.5,
+   "take_kept": 3,
+   "takes": 3,
+   "text": "[urgent] [shouts] On y va !",
    "voice": "caporale",
    "voice_id": "JKNTT6b5zVWycV8Pzd1m"
   },
   "voice/attack_soldier_8.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    19.5,
+    23.5,
+    24.4
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] Feu à volonté !",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[urgent] [shouts] Feu à volonté !",
    "voice": "caporale",
    "voice_id": "JKNTT6b5zVWycV8Pzd1m"
   },
   "voice/attack_soldier_9.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    23.9,
+    24.1,
+    22.8
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] Au contact !",
+   "stability": 0.5,
+   "take_kept": 3,
+   "takes": 3,
+   "text": "[urgent] [shouts] Au contact !",
    "voice": "caporale",
    "voice_id": "JKNTT6b5zVWycV8Pzd1m"
   },
@@ -1539,6 +3364,526 @@
    "text": "Engagement, maintenant !",
    "voice": "pilote_spatial",
    "voice_id": "DDNXVcCSWbt07EIk8Dwr"
+  },
+  "voice/china/announce_age_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "我们进入了新时代。",
+   "voice": "china_bobao",
+   "voice_id": "LlMFk1iZztJzqQTN2s6w"
+  },
+  "voice/china/announce_age_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "我们的文明迈入新时代。",
+   "voice": "china_bobao",
+   "voice_id": "LlMFk1iZztJzqQTN2s6w"
+  },
+  "voice/china/announce_age_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "新时代到来了！",
+   "voice": "china_bobao",
+   "voice_id": "LlMFk1iZztJzqQTN2s6w"
+  },
+  "voice/china/announce_attack_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "我们遭到攻击！",
+   "voice": "china_bobao",
+   "voice_id": "LlMFk1iZztJzqQTN2s6w"
+  },
+  "voice/china/announce_attack_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "我们的领土遭到攻击！",
+   "voice": "china_bobao",
+   "voice_id": "LlMFk1iZztJzqQTN2s6w"
+  },
+  "voice/china/announce_attack_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "敌军正在进攻！",
+   "voice": "china_bobao",
+   "voice_id": "LlMFk1iZztJzqQTN2s6w"
+  },
+  "voice/china/announce_planetary_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "敌人启动了伟大工程！",
+   "voice": "china_bobao",
+   "voice_id": "LlMFk1iZztJzqQTN2s6w"
+  },
+  "voice/china/announce_planetary_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "敌人正在建造奇观！",
+   "voice": "china_bobao",
+   "voice_id": "LlMFk1iZztJzqQTN2s6w"
+  },
+  "voice/china/announce_planetary_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "警告：敌方伟大工程已经开始！",
+   "voice": "china_bobao",
+   "voice_id": "LlMFk1iZztJzqQTN2s6w"
+  },
+  "voice/china/attack_civil_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "拿锄头上？！",
+   "voice": "china_gongtou",
+   "voice_id": "F7Ae1gHBuhaavstFjKP7"
+  },
+  "voice/china/attack_civil_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "啊？冲……冲啊！",
+   "voice": "china_nongfu",
+   "voice_id": "Tp3cfJOwSpBSBSM4VfXp"
+  },
+  "voice/china/attack_civil_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[nervous laugh] 您说了算。",
+   "voice": "china_gongtou",
+   "voice_id": "F7Ae1gHBuhaavstFjKP7"
+  },
+  "voice/china/attack_civil_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "好，拼了！",
+   "voice": "china_nongfu",
+   "voice_id": "Tp3cfJOwSpBSBSM4VfXp"
+  },
+  "voice/china/attack_crew_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "目标锁定。",
+   "voice": "china_chezhang",
+   "voice_id": "e9wajGKEJmEVIZyTTZuo"
+  },
+  "voice/china/attack_crew_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] 压上去！",
+   "voice": "china_jiashiyuan",
+   "voice_id": "qMWAXk6U5xn1K6v3Gkmd"
+  },
+  "voice/china/attack_crew_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "开炮！开炮！",
+   "voice": "china_chezhang",
+   "voice_id": "e9wajGKEJmEVIZyTTZuo"
+  },
+  "voice/china/attack_crew_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "冲过去！",
+   "voice": "china_jiashiyuan",
+   "voice_id": "qMWAXk6U5xn1K6v3Gkmd"
+  },
+  "voice/china/attack_soldier_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    20.7,
+    22.1,
+    27.8
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[urgent] 开火！开火！",
+   "voice": "china_banzhang",
+   "voice_id": "hA6Y80R3AMxnEW4DofKw"
+  },
+  "voice/china/attack_soldier_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    18.4,
+    23.5,
+    27.2
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[urgent] 冲啊！冲上去！",
+   "voice": "china_xinbing",
+   "voice_id": "Df2ZBxM9a81AIADBxm0k"
+  },
+  "voice/china/attack_soldier_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    20.7,
+    17.6,
+    17.1
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 3,
+   "takes": 3,
+   "text": "[urgent] 自由射击！",
+   "voice": "china_banzhang",
+   "voice_id": "hA6Y80R3AMxnEW4DofKw"
+  },
+  "voice/china/attack_soldier_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    15.0,
+    12.1,
+    3.6
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 3,
+   "takes": 3,
+   "text": "[urgent] 发现敌人！",
+   "voice": "china_xinbing",
+   "voice_id": "Df2ZBxM9a81AIADBxm0k"
+  },
+  "voice/china/attack_space_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "目标锁定。",
+   "voice": "china_jianzhang",
+   "voice_id": "igNMe8CdRPOSNUu01r3A"
+  },
+  "voice/china/attack_space_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "开火！",
+   "voice": "china_feixingyuan",
+   "voice_id": "6KK3aExEJ5EBeL6Wd3fa"
+  },
+  "voice/china/attack_space_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "武器就绪。",
+   "voice": "china_jianzhang",
+   "voice_id": "igNMe8CdRPOSNUu01r3A"
+  },
+  "voice/china/attack_space_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "开始攻击！",
+   "voice": "china_feixingyuan",
+   "voice_id": "6KK3aExEJ5EBeL6Wd3fa"
+  },
+  "voice/china/move_civil_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "好嘞，这就去。",
+   "voice": "china_gongtou",
+   "voice_id": "F7Ae1gHBuhaavstFjKP7"
+  },
+  "voice/china/move_civil_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "行行行，我走！",
+   "voice": "china_nongfu",
+   "voice_id": "Tp3cfJOwSpBSBSM4VfXp"
+  },
+  "voice/china/move_civil_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[sighs] 知道啦。",
+   "voice": "china_gongtou",
+   "voice_id": "F7Ae1gHBuhaavstFjKP7"
+  },
+  "voice/china/move_civil_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "出发！",
+   "voice": "china_nongfu",
+   "voice_id": "Tp3cfJOwSpBSBSM4VfXp"
+  },
+  "voice/china/move_crew_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "收到，前进。",
+   "voice": "china_chezhang",
+   "voice_id": "e9wajGKEJmEVIZyTTZuo"
+  },
+  "voice/china/move_crew_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] 全速前进！",
+   "voice": "china_jiashiyuan",
+   "voice_id": "qMWAXk6U5xn1K6v3Gkmd"
+  },
+  "voice/china/move_crew_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "明白，出发。",
+   "voice": "china_chezhang",
+   "voice_id": "e9wajGKEJmEVIZyTTZuo"
+  },
+  "voice/china/move_crew_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "马上就到！",
+   "voice": "china_jiashiyuan",
+   "voice_id": "qMWAXk6U5xn1K6v3Gkmd"
+  },
+  "voice/china/move_soldier_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "收到，马上出发！",
+   "voice": "china_banzhang",
+   "voice_id": "hA6Y80R3AMxnEW4DofKw"
+  },
+  "voice/china/move_soldier_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "出发！",
+   "voice": "china_xinbing",
+   "voice_id": "Df2ZBxM9a81AIADBxm0k"
+  },
+  "voice/china/move_soldier_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "全体前进！",
+   "voice": "china_banzhang",
+   "voice_id": "hA6Y80R3AMxnEW4DofKw"
+  },
+  "voice/china/move_soldier_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "明白，行动！",
+   "voice": "china_xinbing",
+   "voice_id": "Df2ZBxM9a81AIADBxm0k"
+  },
+  "voice/china/move_space_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "航线已设定。",
+   "voice": "china_jianzhang",
+   "voice_id": "igNMe8CdRPOSNUu01r3A"
+  },
+  "voice/china/move_space_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "引擎全开！",
+   "voice": "china_feixingyuan",
+   "voice_id": "6KK3aExEJ5EBeL6Wd3fa"
+  },
+  "voice/china/move_space_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "调整航向。",
+   "voice": "china_jianzhang",
+   "voice_id": "igNMe8CdRPOSNUu01r3A"
+  },
+  "voice/china/move_space_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "正在前往！",
+   "voice": "china_feixingyuan",
+   "voice_id": "6KK3aExEJ5EBeL6Wd3fa"
+  },
+  "voice/china/select_civil_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "嗯？老板？",
+   "voice": "china_gongtou",
+   "voice_id": "F7Ae1gHBuhaavstFjKP7"
+  },
+  "voice/china/select_civil_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[sighs] 又怎么了？",
+   "voice": "china_nongfu",
+   "voice_id": "Tp3cfJOwSpBSBSM4VfXp"
+  },
+  "voice/china/select_civil_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "在呢，您说。",
+   "voice": "china_gongtou",
+   "voice_id": "F7Ae1gHBuhaavstFjKP7"
+  },
+  "voice/china/select_civil_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[laughs] 来了来了！",
+   "voice": "china_nongfu",
+   "voice_id": "Tp3cfJOwSpBSBSM4VfXp"
+  },
+  "voice/china/select_crew_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "坦克就位。",
+   "voice": "china_chezhang",
+   "voice_id": "e9wajGKEJmEVIZyTTZuo"
+  },
+  "voice/china/select_crew_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "引擎已启动！",
+   "voice": "china_jiashiyuan",
+   "voice_id": "qMWAXk6U5xn1K6v3Gkmd"
+  },
+  "voice/china/select_crew_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "车组待命。",
+   "voice": "china_chezhang",
+   "voice_id": "e9wajGKEJmEVIZyTTZuo"
+  },
+  "voice/china/select_crew_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "请讲！",
+   "voice": "china_jiashiyuan",
+   "voice_id": "qMWAXk6U5xn1K6v3Gkmd"
+  },
+  "voice/china/select_soldier_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "班长，我在！",
+   "voice": "china_banzhang",
+   "voice_id": "hA6Y80R3AMxnEW4DofKw"
+  },
+  "voice/china/select_soldier_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "准备好了！",
+   "voice": "china_xinbing",
+   "voice_id": "Df2ZBxM9a81AIADBxm0k"
+  },
+  "voice/china/select_soldier_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "请下命令！",
+   "voice": "china_banzhang",
+   "voice_id": "hA6Y80R3AMxnEW4DofKw"
+  },
+  "voice/china/select_soldier_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "随时待命！",
+   "voice": "china_xinbing",
+   "voice_id": "Df2ZBxM9a81AIADBxm0k"
+  },
+  "voice/china/select_space_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "舰桥收到。",
+   "voice": "china_jianzhang",
+   "voice_id": "igNMe8CdRPOSNUu01r3A"
+  },
+  "voice/china/select_space_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "信号清楚。",
+   "voice": "china_feixingyuan",
+   "voice_id": "6KK3aExEJ5EBeL6Wd3fa"
+  },
+  "voice/china/select_space_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "飞船已经准备好了。",
+   "voice": "china_jianzhang",
+   "voice_id": "igNMe8CdRPOSNUu01r3A"
+  },
+  "voice/china/select_space_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "我听到了！",
+   "voice": "china_feixingyuan",
+   "voice_id": "6KK3aExEJ5EBeL6Wd3fa"
+  },
+  "voice/china/work_civil_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "开始干活儿咯！",
+   "voice": "china_gongtou",
+   "voice_id": "F7Ae1gHBuhaavstFjKP7"
+  },
+  "voice/china/work_civil_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "又砍树啊？[sighs] 好吧。",
+   "voice": "china_nongfu",
+   "voice_id": "Tp3cfJOwSpBSBSM4VfXp"
+  },
+  "voice/china/work_civil_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "加油干！",
+   "voice": "china_gongtou",
+   "voice_id": "F7Ae1gHBuhaavstFjKP7"
+  },
+  "voice/china/work_civil_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "交给我吧！",
+   "voice": "china_nongfu",
+   "voice_id": "Tp3cfJOwSpBSBSM4VfXp"
   },
   "voice/move_civil_1.ogg": {
    "api": "text-to-speech",
@@ -2204,6 +4549,589 @@
    "voice": "pilote_spatial",
    "voice_id": "DDNXVcCSWbt07EIk8Dwr"
   },
+  "voice/usa/announce_age_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    55.2,
+    43.1
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 2,
+   "text": "[serious] A new age has begun.",
+   "voice": "usa_veille",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
+  },
+  "voice/usa/announce_age_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    32.5,
+    30.9
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 2,
+   "text": "[serious] Our civilization enters a new age.",
+   "voice": "usa_veille",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
+  },
+  "voice/usa/announce_age_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    30.7,
+    32.6
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 2,
+   "text": "[serious] We have reached a new age.",
+   "voice": "usa_veille",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
+  },
+  "voice/usa/announce_attack_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    29.4,
+    33.9
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 2,
+   "text": "[serious] [urgent] Alert. We are under attack.",
+   "voice": "usa_veille",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
+  },
+  "voice/usa/announce_attack_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    31.5,
+    27.6
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 2,
+   "text": "[serious] [urgent] Our territory is under attack.",
+   "voice": "usa_veille",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
+  },
+  "voice/usa/announce_attack_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    31.5,
+    41.4
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 2,
+   "text": "[serious] [urgent] Alert. Enemy forces are attacking.",
+   "voice": "usa_veille",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
+  },
+  "voice/usa/announce_planetary_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    53.0,
+    38.9
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 2,
+   "text": "[serious] [worried] The enemy has launched a great project.",
+   "voice": "usa_veille",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
+  },
+  "voice/usa/announce_planetary_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    54.5,
+    55.5
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 2,
+   "text": "[serious] [worried] The enemy is building a wonder.",
+   "voice": "usa_veille",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
+  },
+  "voice/usa/announce_planetary_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    36.2,
+    33.9
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 2,
+   "text": "[serious] [worried] Warning. An enemy great project has begun.",
+   "voice": "usa_veille",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
+  },
+  "voice/usa/attack_civil_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "With a shovel?!",
+   "voice": "usa_contremaitre",
+   "voice_id": "8cGZRJdCUu38FDOFrhZL"
+  },
+  "voice/usa/attack_civil_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Uh... charge?",
+   "voice": "usa_fermiere",
+   "voice_id": "uRXVpArzlk4q0J1cveKR"
+  },
+  "voice/usa/attack_civil_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[nervous laugh] If you say so.",
+   "voice": "usa_contremaitre",
+   "voice_id": "8cGZRJdCUu38FDOFrhZL"
+  },
+  "voice/usa/attack_civil_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Okay, here goes nothing!",
+   "voice": "usa_fermiere",
+   "voice_id": "uRXVpArzlk4q0J1cveKR"
+  },
+  "voice/usa/attack_crew_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Target acquired.",
+   "voice": "usa_chef_de_char",
+   "voice_id": "bnLCcOBAKtspb9NGWD5Y"
+  },
+  "voice/usa/attack_crew_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] Let's roll!",
+   "voice": "usa_pilote_blinde",
+   "voice_id": "fIeRaOR9hSHzNZ8CQGml"
+  },
+  "voice/usa/attack_crew_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Fire.",
+   "voice": "usa_chef_de_char",
+   "voice_id": "bnLCcOBAKtspb9NGWD5Y"
+  },
+  "voice/usa/attack_crew_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[laughs] Engaging!",
+   "voice": "usa_pilote_blinde",
+   "voice_id": "fIeRaOR9hSHzNZ8CQGml"
+  },
+  "voice/usa/attack_soldier_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    19.8,
+    23.6,
+    20.4
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[urgent] [shouts] Open fire!",
+   "voice": "usa_sergent",
+   "voice_id": "1usqYSAz6EZtaSSyVGmz"
+  },
+  "voice/usa/attack_soldier_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    18.3,
+    26.6,
+    26.4
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[urgent] [shouts] Engaging!",
+   "voice": "usa_soldate",
+   "voice_id": "bn94aIZM3B3FHBhf7aZe"
+  },
+  "voice/usa/attack_soldier_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    35.5,
+    18.0,
+    21.5
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 3,
+   "text": "[urgent] [shouts] Weapons free!",
+   "voice": "usa_sergent",
+   "voice_id": "1usqYSAz6EZtaSSyVGmz"
+  },
+  "voice/usa/attack_soldier_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    17.0,
+    22.9,
+    19.8
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[urgent] Contact!",
+   "voice": "usa_soldate",
+   "voice_id": "bn94aIZM3B3FHBhf7aZe"
+  },
+  "voice/usa/attack_space_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Target locked.",
+   "voice": "usa_capitaine",
+   "voice_id": "CAPYT0apQFK4Ics5bmoA"
+  },
+  "voice/usa/attack_space_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Opening fire!",
+   "voice": "usa_pilote_spatial",
+   "voice_id": "VqepVVaQuN77Qe6Ld0KH"
+  },
+  "voice/usa/attack_space_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Weapons hot.",
+   "voice": "usa_capitaine",
+   "voice_id": "CAPYT0apQFK4Ics5bmoA"
+  },
+  "voice/usa/attack_space_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Engaging now!",
+   "voice": "usa_pilote_spatial",
+   "voice_id": "VqepVVaQuN77Qe6Ld0KH"
+  },
+  "voice/usa/move_civil_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "On my way.",
+   "voice": "usa_contremaitre",
+   "voice_id": "8cGZRJdCUu38FDOFrhZL"
+  },
+  "voice/usa/move_civil_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Alright, alright, I'm going!",
+   "voice": "usa_fermiere",
+   "voice_id": "uRXVpArzlk4q0J1cveKR"
+  },
+  "voice/usa/move_civil_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[sighs] Sure thing.",
+   "voice": "usa_contremaitre",
+   "voice_id": "8cGZRJdCUu38FDOFrhZL"
+  },
+  "voice/usa/move_civil_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Heading out!",
+   "voice": "usa_fermiere",
+   "voice_id": "uRXVpArzlk4q0J1cveKR"
+  },
+  "voice/usa/move_crew_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Rolling out.",
+   "voice": "usa_chef_de_char",
+   "voice_id": "bnLCcOBAKtspb9NGWD5Y"
+  },
+  "voice/usa/move_crew_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] Full speed!",
+   "voice": "usa_pilote_blinde",
+   "voice_id": "fIeRaOR9hSHzNZ8CQGml"
+  },
+  "voice/usa/move_crew_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Copy, moving.",
+   "voice": "usa_chef_de_char",
+   "voice_id": "bnLCcOBAKtspb9NGWD5Y"
+  },
+  "voice/usa/move_crew_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "On our way!",
+   "voice": "usa_pilote_blinde",
+   "voice_id": "fIeRaOR9hSHzNZ8CQGml"
+  },
+  "voice/usa/move_soldier_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] Copy that!",
+   "voice": "usa_sergent",
+   "voice_id": "1usqYSAz6EZtaSSyVGmz"
+  },
+  "voice/usa/move_soldier_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Moving out!",
+   "voice": "usa_soldate",
+   "voice_id": "bn94aIZM3B3FHBhf7aZe"
+  },
+  "voice/usa/move_soldier_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "On the move!",
+   "voice": "usa_sergent",
+   "voice_id": "1usqYSAz6EZtaSSyVGmz"
+  },
+  "voice/usa/move_soldier_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Roger, moving!",
+   "voice": "usa_soldate",
+   "voice_id": "bn94aIZM3B3FHBhf7aZe"
+  },
+  "voice/usa/move_space_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Course plotted.",
+   "voice": "usa_capitaine",
+   "voice_id": "CAPYT0apQFK4Ics5bmoA"
+  },
+  "voice/usa/move_space_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Engines at full!",
+   "voice": "usa_pilote_spatial",
+   "voice_id": "VqepVVaQuN77Qe6Ld0KH"
+  },
+  "voice/usa/move_space_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Adjusting course.",
+   "voice": "usa_capitaine",
+   "voice_id": "CAPYT0apQFK4Ics5bmoA"
+  },
+  "voice/usa/move_space_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "On my way!",
+   "voice": "usa_pilote_spatial",
+   "voice_id": "VqepVVaQuN77Qe6Ld0KH"
+  },
+  "voice/usa/select_civil_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Yeah, boss?",
+   "voice": "usa_contremaitre",
+   "voice_id": "8cGZRJdCUu38FDOFrhZL"
+  },
+  "voice/usa/select_civil_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[sighs] What now?",
+   "voice": "usa_fermiere",
+   "voice_id": "uRXVpArzlk4q0J1cveKR"
+  },
+  "voice/usa/select_civil_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Yep, I'm here.",
+   "voice": "usa_contremaitre",
+   "voice_id": "8cGZRJdCUu38FDOFrhZL"
+  },
+  "voice/usa/select_civil_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[laughs] Ready when you are!",
+   "voice": "usa_fermiere",
+   "voice_id": "uRXVpArzlk4q0J1cveKR"
+  },
+  "voice/usa/select_crew_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Tank ready.",
+   "voice": "usa_chef_de_char",
+   "voice_id": "bnLCcOBAKtspb9NGWD5Y"
+  },
+  "voice/usa/select_crew_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Engine's hot!",
+   "voice": "usa_pilote_blinde",
+   "voice_id": "fIeRaOR9hSHzNZ8CQGml"
+  },
+  "voice/usa/select_crew_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Crew standing by.",
+   "voice": "usa_chef_de_char",
+   "voice_id": "bnLCcOBAKtspb9NGWD5Y"
+  },
+  "voice/usa/select_crew_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Go ahead!",
+   "voice": "usa_pilote_blinde",
+   "voice_id": "fIeRaOR9hSHzNZ8CQGml"
+  },
+  "voice/usa/select_soldier_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "[shouts] Sir!",
+   "voice": "usa_sergent",
+   "voice_id": "1usqYSAz6EZtaSSyVGmz"
+  },
+  "voice/usa/select_soldier_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Ready!",
+   "voice": "usa_soldate",
+   "voice_id": "bn94aIZM3B3FHBhf7aZe"
+  },
+  "voice/usa/select_soldier_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Orders?",
+   "voice": "usa_sergent",
+   "voice_id": "1usqYSAz6EZtaSSyVGmz"
+  },
+  "voice/usa/select_soldier_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Standing by!",
+   "voice": "usa_soldate",
+   "voice_id": "bn94aIZM3B3FHBhf7aZe"
+  },
+  "voice/usa/select_space_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Bridge here.",
+   "voice": "usa_capitaine",
+   "voice_id": "CAPYT0apQFK4Ics5bmoA"
+  },
+  "voice/usa/select_space_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "I read you.",
+   "voice": "usa_pilote_spatial",
+   "voice_id": "VqepVVaQuN77Qe6Ld0KH"
+  },
+  "voice/usa/select_space_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Ship ready.",
+   "voice": "usa_capitaine",
+   "voice_id": "CAPYT0apQFK4Ics5bmoA"
+  },
+  "voice/usa/select_space_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Loud and clear!",
+   "voice": "usa_pilote_spatial",
+   "voice_id": "VqepVVaQuN77Qe6Ld0KH"
+  },
+  "voice/usa/work_civil_1.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Back to work.",
+   "voice": "usa_contremaitre",
+   "voice_id": "8cGZRJdCUu38FDOFrhZL"
+  },
+  "voice/usa/work_civil_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "More lumber? [sighs] Okay.",
+   "voice": "usa_fermiere",
+   "voice_id": "uRXVpArzlk4q0J1cveKR"
+  },
+  "voice/usa/work_civil_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "Let's get it done!",
+   "voice": "usa_contremaitre",
+   "voice_id": "8cGZRJdCUu38FDOFrhZL"
+  },
+  "voice/usa/work_civil_4.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "model": "eleven_v3",
+   "text": "On it, boss!",
+   "voice": "usa_fermiere",
+   "voice_id": "uRXVpArzlk4q0J1cveKR"
+  },
   "voice/work_civil_1.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
@@ -2301,6 +5229,6 @@
    "voice_id": "5WLmhwkTEcjnS0COh9x4"
   }
  },
- "generations": 341,
+ "generations": 737,
  "retired_unit_voices_v1": 70
 }

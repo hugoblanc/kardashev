@@ -42,7 +42,7 @@ Dans le tableau de bord Coolify :
 3. Réseau :
    - Ports Exposes : `8080`.
    - Ports Mappings : vide (aucun port publié sur la machine).
-   - Domains : `https://kardashev.hugoblanc.fr` (Coolify demande le certificat à Let's Encrypt dès que le DNS pointe sur le VPS).
+   - Domains : `https://kardashev.neverblunder.com` (Coolify demande le certificat à Let's Encrypt dès que le DNS pointe sur le VPS).
 4. Watch Paths, pour ne pas reconstruire le serveur quand seul le client Godot change :
 
    ```text
@@ -81,9 +81,9 @@ Si `RelayProtocol.Version` change, le jeu et le serveur doivent être mis à jou
 
 ### Vérifier
 
-- `https://kardashev.hugoblanc.fr/health` répond `ok` (les nombres de parties et de connexions sont dans les journaux, pas sur cette page publique).
-- `https://kardashev.hugoblanc.fr/v1/rooms` répond `[]`, ou la liste des parties ouvertes.
-- Dans le jeu : Multijoueur, le champ « Serveur » contient déjà `https://kardashev.hugoblanc.fr` ; « En ligne : créer une partie » sur une machine, « En ligne : rejoindre une partie » sur une autre.
+- `https://kardashev.neverblunder.com/health` répond `ok` (les nombres de parties et de connexions sont dans les journaux, pas sur cette page publique).
+- `https://kardashev.neverblunder.com/v1/rooms` répond `[]`, ou la liste des parties ouvertes.
+- Dans le jeu : Multijoueur, le champ « Serveur » contient déjà `https://kardashev.neverblunder.com` ; « En ligne : créer une partie » sur une machine, « En ligne : rejoindre une partie » sur une autre.
   Pour un autre serveur : le taper dans ce champ (il est retenu), ou lancer le jeu avec `--server URL`.
 
 ### Lire les journaux

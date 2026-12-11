@@ -202,8 +202,9 @@ public sealed partial class SelfTest
         Check(end.Tabs.Count == Ui.EndScreen.TabNames.Length + 1 && end.Tabs[tab] == Ui.EndScreen.GalaxyTabName && page.Visible
               && FindControl(page, c => c is Label { Text: "Arrivée dans la galaxie" }) != null && FindControl(page, c => c is Label { Text: "départ" }) != null
               && FindControl(page, c => c is Label { Text: "Bilan de civilisation" }) != null && FindControl(page, c => c is Label { Text: "Étoiles tenues (maximum)" }) != null
-              && FindControl(page, c => c is Ui.StatChart) != null,
-              "écran de fin, onglet Galaxie : arrivées (« départ »), bilan de civilisation, courbe des étoiles tenues");
+              // The curve shows once a star was held at a sample (every few seconds); the short hold of this test may fall between two.
+              && (FindControl(page, c => c is Ui.StatChart) != null) == Sim.Players.Any(p => _match.Stats.Of(p.Index) is { } s && s.Any(x => x.Stars > 0)),
+              "écran de fin, onglet Galaxie : arrivées (« départ »), bilan de civilisation, courbe des étoiles tenues dès qu'une étoile a été tenue");
         var need = page.GetCombinedMinimumSize();
         Check(need.Y <= page.Size.Y + 1 && need.X <= page.Size.X + 1, $"écran de fin, onglet Galaxie : la page tient dans son cadre ({need} dans {page.Size})");
         var small = Ui.UiTheme.TextsTooSmall(end);

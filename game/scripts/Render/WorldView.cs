@@ -99,6 +99,12 @@ public sealed partial class WorldView : Node3D
         Shells = new ShellView();
         Shells.Init(sim, driver, Fog, theatre, SpawnBlast);
         AddChild(Shells);
+        if (WormholeView.Wanted(sim, theatre))
+        {
+            var wormholes = new WormholeView();
+            AddChild(wormholes);
+            wormholes.Init(sim, Fog, player, theatre);
+        }
         if (sim.Theatres[theatre].Def.LeavesDebris)
         {
             Debris = new DebrisView();
