@@ -61,7 +61,7 @@ public class BotTheatreTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData(BotLevel.Easy)]
+    [InlineData(BotLevel.VeryEasy)]
     [InlineData(BotLevel.Normal)]
     [InlineData(BotLevel.Hard)]
     [InlineData(BotLevel.Basic)]
@@ -117,10 +117,20 @@ public class BotTheatreTests(ITestOutputHelper output)
     [InlineData(BotLevel.Normal, true)]
     [InlineData(BotLevel.Hard, true)]
     [InlineData(BotLevel.Basic, true)]
-    public void A_bot_strikes_an_enemy_planetary_spaceport_on_the_earth_only(BotLevel level, bool onEarth)
+    public void A_bot_strikes_an_enemy_planetary_spaceport_on_the_earth_only(BotLevel level, bool onEarth) =>
+        Assert.Equal(onEarth, Strikes(level, onEarth, seen: true) > 0);
+
+    /// <summary>The project is announced to all, not where its spaceport stands: a skirmish bot strikes only one it has seen.</summary>
+    [Theory]
+    [InlineData(BotLevel.Normal)]
+    [InlineData(BotLevel.Extreme)]
+    public void A_skirmish_bot_does_not_strike_a_spaceport_it_never_saw(BotLevel level) => Assert.Equal(0, Strikes(level, true, seen: false));
+
+    private static int Strikes(BotLevel level, bool onEarth, bool seen)
     {
         var (sim, other) = Setup();
         var spaceport = sim.SandboxSpawnBuilding("spaceport", 1, 30, 30, onEarth ? Simulation.Ground : other)!;
+        if (seen && onEarth) sim.SandboxSpawnUnit(Kardashev.Sim.Content.GameContent.ReconKey, 0, spaceport.Position + new FixVec2(Fix.FromInt(5), Fix.Zero));
         var enemy = sim.Players[1];
         enemy.PlanetaryPath = PlanetaryPath.Power;
         enemy.PlanetarySpaceportId = spaceport.Id;
@@ -134,7 +144,6 @@ public class BotTheatreTests(ITestOutputHelper output)
             sim.Step(commands);
         }
         Assert.True(enemy.PlanetaryActive, "the project still runs");
-        if (onEarth) Assert.True(strikes > 0, "the army goes for the spaceport of the Earth");
-        else Assert.Equal(0, strikes);
+        return strikes;
     }
 }

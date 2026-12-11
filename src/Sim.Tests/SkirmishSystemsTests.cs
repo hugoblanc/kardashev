@@ -31,12 +31,13 @@ public class SkirmishSystemsTests(ITestOutputHelper output)
     [Fact]
     public void Easy_against_easy_ends_before_45_minutes_with_a_planetary_project()
     {
-        var (sim, projects) = Play(1, new SkirmishBot(0, BotDifficulty.Easy, 1), new SkirmishBot(1, BotDifficulty.Easy, 1), 45);
+        var (sim, projects) = Play(1, new SkirmishBot(0, BotDifficulty.VeryEasy, 1), new SkirmishBot(1, BotDifficulty.VeryEasy, 1), 45);
         output.WriteLine($"{sim.Victory} by team {sim.WinningTeam} at {sim.Tick / Simulation.TicksPerSecond / 60} min, projects at {string.Join(", ", projects.ConvertAll(p => p.Tick / Simulation.TicksPerSecond))} s");
         Assert.True(sim.IsOver, "two Easy bots must finish their match");
         Assert.NotEmpty(projects);
-        var easy = DifficultyProfile.For(BotDifficulty.Easy);
-        int commit = easy.PlanetaryCommitMinute + easy.PlanetaryVictoryDelayMinutes;
+        var easy = DifficultyProfile.For(BotDifficulty.VeryEasy);
+        // The developing strategy (StrategyPlan.Eager) commits a few minutes sooner.
+        int commit = easy.PlanetaryCommitMinute + easy.PlanetaryVictoryDelayMinutes - PlanetaryPlan.EagerMinutes;
         Assert.True(projects[0].Tick >= commit * 60 * Simulation.TicksPerSecond, $"in an age 1 match, Easy commits to the project at minute {commit} at the earliest");
     }
 
@@ -110,7 +111,13 @@ public class SkirmishSystemsTests(ITestOutputHelper output)
         public void Predator_bot_keeps_its_cohesion_above_strikes_and_hosts_its_genius()
         {
             var sim = Simulation.Create(new MatchSetup { Seed = 2 });
-            var bots = new IBot[] { new SkirmishBot(0, BotDifficulty.Normal, 2, BotProfile.Predator), new SkirmishBot(1, BotDifficulty.Normal, 2, BotProfile.Virtuous) };
+            // Peaceful: what is checked is the predator's own choices; buildings lost in a war move its cohesion too, and
+            // since the bots attack on drawn dates (2026-12-11) that loss falls differently from one change to the next.
+            var bots = new IBot[]
+            {
+                new SkirmishBot(0, BotDifficulty.Normal, 2, BotProfile.Predator) { Peaceful = true },
+                new SkirmishBot(1, BotDifficulty.Normal, 2, BotProfile.Virtuous) { Peaceful = true },
+            };
             var commands = new List<Command>();
             var lowest = Math.Fix.FromInt(100);
             int predatory = 0;
@@ -139,7 +146,7 @@ public class SkirmishSystemsTests(ITestOutputHelper output)
                 Cost = new(0, 60, 0), ResearchTicks = 20 * Simulation.TicksPerSecond,
                 Modifiers = [new(Stat.FarmYield, 40)],
             });
-            var (sim, _) = Play(4, new SkirmishBot(0, BotDifficulty.Normal, 4), new SkirmishBot(1, BotDifficulty.Easy, 4), 12, content);
+            var (sim, _) = Play(4, new SkirmishBot(0, BotDifficulty.Normal, 4), new SkirmishBot(1, BotDifficulty.VeryEasy, 4), 12, content);
             Assert.True(sim.HasTech(0, "test_irrigation"), "Normal should research a cheap farm technology");
             Assert.True(sim.HasTech(1, "test_irrigation"), "Easy too");
         }

@@ -80,7 +80,7 @@ internal sealed class ArmyModule
         if (armyPop >= c.Profile.SteadyArmyPop && armyPop >= KnownPop(c, c.TargetArmy)) return;
         // No enemy left on the Earth while one holds the orbit: a guard against a Return capsule is enough,
         // and the credits go to the fleet that must end the match up there.
-        if (c.EnemyHq == null && OrbitModule.InPlay(c.Sim) && armyPop >= EarthGuardPop) return;
+        if (!c.EnemyOnEarth && OrbitModule.InPlay(c.Sim) && armyPop >= EarthGuardPop) return;
         int medicsWanted = c.Minute >= FirstMedicMinute ? soldiers / SoldiersPerMedic : 0;
         medics += Queued(c, GameContent.MedicKey);
         foreach (var b in c.Buildings)

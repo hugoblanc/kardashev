@@ -55,6 +55,20 @@ internal sealed class BotContext
     public int TargetWorkers;
     /// <summary>What the bot saw: kept from one think to the next, as the context is.</summary>
     public readonly Intel Intel = new();
+
+    /// <summary>
+    /// Whether an enemy still holds the Earth: public (a lost map is announced to all), unlike where its base is.
+    /// Never read "no known base" as "no base": a bot that has not scouted yet would think the Earth was won.
+    /// </summary>
+    public bool EnemyOnEarth
+    {
+        get
+        {
+            foreach (var p in Sim.Players)
+                if (!p.Defeated && Sim.AreEnemies(Player, p.Index) && p.InTheatre(Simulation.Ground)) return true;
+            return false;
+        }
+    }
     /// <summary>The strategy drawn at the start, and its calendar of attacks (see <see cref="StrategyPlan"/>).</summary>
     public StrategyPlan Strategy = null!;
     /// <summary>Resources promised to the next building, so unit production does not starve it.</summary>

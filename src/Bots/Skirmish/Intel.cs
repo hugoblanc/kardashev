@@ -61,6 +61,9 @@ internal sealed class Intel
     public bool Visible(int x, int y) => x >= 0 && y >= 0 && x < _width && y < _height && _visible[y * _width + x];
     public bool Visible(FixVec2 p) => Visible(p.TileX, p.TileY);
 
+    /// <summary>Whether this enemy building has been seen and not seen gone since.</summary>
+    public bool Knows(int buildingId) => _buildingById.ContainsKey(buildingId);
+
     /// <summary>Last tick the bot saw a building of <paramref name="owner"/> (-1 = never): how fresh its picture of that base is.</summary>
     public int LastSawBase(int owner)
     {

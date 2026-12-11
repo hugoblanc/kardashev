@@ -157,7 +157,7 @@ public class LobbyAndReplayTests
         {
             Seed = 77, MapSize = MapSizes.Medium, MapType = MapType.Highlands, StartingResources = ResourceLevel.High,
             PlanetaryVictory = false,
-            Players = [new("usa", 0), new("china", 1), new("china", 0), new("usa", 1)],
+            Players = [new("usa", 0), new("china", 1, GatherBonusPercent: 20), new("china", 0), new("usa", 1)],
         };
         using var stream = new MemoryStream();
         MessageCodec.WriteSetup(new BinaryWriter(stream), setup);
@@ -171,5 +171,31 @@ public class LobbyAndReplayTests
         MessageCodec.WriteSetup(new BinaryWriter(stream), setup with { Players = [new("usa", -1), new("china", 0)] });
         stream.Position = 0;
         Assert.Throws<InvalidDataException>(() => MessageCodec.ReadSetup(new BinaryReader(stream)));
+
+        // Nor a gathering bonus above the cap.
+        stream.SetLength(0);
+        MessageCodec.WriteSetup(new BinaryWriter(stream), setup with { Players = [new("usa", 0, GatherBonusPercent: 101), new("china", 1)] });
+        stream.Position = 0;
+        Assert.Throws<InvalidDataException>(() => MessageCodec.ReadSetup(new BinaryReader(stream)));
+        Assert.Throws<System.ArgumentException>(() => Simulation.Create(setup with { Players = [new("usa", 0, GatherBonusPercent: -5), new("china", 1)] }));
+    }
+
+    [Fact]
+    public void A_replay_written_before_the_gathering_bonus_still_reads()
+    {
+        // Format 6 as it was written before 2026-12-11: the seats have a nation and a team, no bonus byte.
+        using var stream = new MemoryStream();
+        var w = new BinaryWriter(stream);
+        w.Write(0x5052444Bu);
+        w.Write(6);
+        w.Write("empreinte");
+        w.Write(5UL); w.Write(MapSizes.Small); w.Write((byte)MapType.Continent); w.Write((byte)ResourceLevel.Standard); w.Write(true); w.Write((byte)1);
+        w.Write((byte)2); w.Write("usa"); w.Write(0); w.Write("china"); w.Write(1);
+        w.Write(Kardashev.Sim.Scenarios.ScenarioCatalog.Default);
+        w.Write(0); w.Write(0UL); w.Write(0); w.Write(0);
+        stream.Position = 0;
+        var replay = Replay.Read(stream);
+        Assert.Equal([new PlayerSetup("usa", 0), new PlayerSetup("china", 1)], replay.Setup.Players);
+        Assert.Equal(5UL, replay.Setup.Seed);
     }
 }

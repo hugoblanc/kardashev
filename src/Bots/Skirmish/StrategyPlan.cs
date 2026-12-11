@@ -62,12 +62,14 @@ internal sealed class StrategyPlan
         ScheduleFirst();
     }
 
-    /// <summary>Strategy weights per level, in the order of <see cref="StrategyKind"/>: Easy never rushes.</summary>
+    /// <summary>Strategy weights per level, in the order of <see cref="StrategyKind"/>: Very easy never rushes, Easy seldom.</summary>
     private static int[] Weights(BotDifficulty level) => level switch
     {
-        BotDifficulty.Easy => [0, 30, 35, 35],
+        BotDifficulty.VeryEasy => [0, 30, 35, 35],
+        BotDifficulty.Easy => [10, 30, 35, 25],
         BotDifficulty.Normal => [25, 25, 30, 20],
-        _ => [25, 30, 30, 15],
+        BotDifficulty.Hard => [25, 30, 30, 15],
+        _ => [15, 25, 50, 10],
     };
 
     private static StrategyKind Draw(DetRandom rng, BotDifficulty level)
@@ -84,8 +86,8 @@ internal sealed class StrategyPlan
         return StrategyKind.Timing;
     }
 
-    /// <summary>Easy comes two minutes later than the others, still before minute 14.</summary>
-    private int EasyDelay => _level == BotDifficulty.Easy ? 120 : 0;
+    /// <summary>Very easy comes two minutes later than Normal, Easy one, still before minute 14.</summary>
+    private int EasyDelay => _level switch { BotDifficulty.VeryEasy => 120, BotDifficulty.Easy => 60, _ => 0 };
 
     private void ScheduleFirst()
     {
@@ -110,9 +112,11 @@ internal sealed class StrategyPlan
     /// <summary>Seconds between two attacks of the army, by level.</summary>
     private (int From, int To) Interval => _level switch
     {
-        BotDifficulty.Easy => (240, 330),
+        BotDifficulty.VeryEasy => (240, 330),
+        BotDifficulty.Easy => (200, 280),
         BotDifficulty.Normal => (150, 240),
-        _ => (105, 180),
+        BotDifficulty.Hard => (105, 180),
+        _ => (90, 150),
     };
 
     /// <summary>
@@ -165,9 +169,9 @@ internal sealed class StrategyPlan
         _ => "développement",
     };
 
-    /// <summary>Raids on the workers: the Harass strategy from minute 5, Hard always from minute 7.</summary>
+    /// <summary>Raids on the workers: the Harass strategy from minute 5 (never at Very easy, which has no tactics), Hard and Extreme always from minute 7.</summary>
     public bool Raids(DifficultyProfile p, int minute) =>
-        Current == StrategyKind.Harass ? minute >= 5 : p.Harass && minute >= 7;
+        Current == StrategyKind.Harass ? minute >= 5 && p.Level != BotDifficulty.VeryEasy : p.Harass && minute >= 7;
 
     /// <summary>The Planetary project comes early: the Boom strategy, or a bot that gave up attacking.</summary>
     public bool Eager => Current == StrategyKind.Boom;

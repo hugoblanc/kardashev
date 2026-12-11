@@ -24,11 +24,12 @@ internal static class GovernorMode
         int minutes = int.Parse(opts.GetValueOrDefault("minutes", "10"));
         int size = int.Parse(opts.GetValueOrDefault("size", "96"));
         bool trains = opts.ContainsKey("trains");
-        var sim = Simulation.Create(new MatchSetup
+        string foeSpec = opts.GetValueOrDefault("foe", "normal");
+        var sim = Simulation.Create(MatchRunner.WithBonuses(new MatchSetup
         {
             Seed = seed, MapSize = size, Players = [new(MatchRunner.Nations[0], 0), new(MatchRunner.Nations[1 % MatchRunner.Nations.Length], 1)],
             Scenario = MatchRunner.Scenario, MaxAge = MatchRunner.MaxAge,
-        });
+        }, ["basic", foeSpec]));
         int theatre = sim.TheatreIndex(opts["governor"] == "true" ? GameContent.GroundTheatre : opts["governor"]);
         if (theatre < 0)
         {
@@ -37,7 +38,7 @@ internal static class GovernorMode
         }
         var seat = new GovernorSeat(0, theatre);
         seat.Governor.Budget.PerMinute = int.Parse(opts.GetValueOrDefault("budget", GovernorBudget.Default.ToString()));
-        var foe = MatchRunner.CreateBot(opts.GetValueOrDefault("foe", "normal"), 1, seed);
+        var foe = MatchRunner.CreateBot(foeSpec, 1, seed);
         var audit = new GovernorAudit(0, theatre, seat.Governor.Budget.PerMinute);
         var commands = new List<Command>();
         int maxTicks = minutes * 60 * Simulation.TicksPerSecond;

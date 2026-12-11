@@ -61,7 +61,7 @@ public sealed record MatchOptions
     public MatchSetup ToSetup() => new()
     {
         Seed = Seed, MapSize = MapSize, MapType = MapType, StartingResources = StartingResources, PlanetaryVictory = PlanetaryVictory, MaxAge = MaxAge, Scenario = Scenario,
-        Players = Seats.Select(s => new PlayerSetup(s.Nation, s.Team)).ToList(),
+        Players = Seats.Select(s => new PlayerSetup(s.Nation, s.Team, s.Bot is { } level ? Kardashev.Bots.BotLevels.GatherBonusPercent(level) : 0)).ToList(),
     };
 }
 

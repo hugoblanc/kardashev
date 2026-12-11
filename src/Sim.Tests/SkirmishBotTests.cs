@@ -48,7 +48,7 @@ public class SkirmishBotTests(ITestOutputHelper output)
     [Fact]
     public void Hard_beats_easy()
     {
-        var sim = Play(2, BotDifficulty.Easy, BotDifficulty.Hard, 45);
+        var sim = Play(2, BotDifficulty.VeryEasy, BotDifficulty.Hard, 45);
         Assert.Equal(1, sim.WinningTeam);
     }
 
@@ -63,8 +63,8 @@ public class SkirmishBotTests(ITestOutputHelper output)
     [Fact]
     public void Easy_waits_for_its_earliest_minute_and_sends_small_spaced_waves()
     {
-        var easy = new SkirmishBot(0, BotDifficulty.Easy, 3);
-        Play(3, easy, new SkirmishBot(1, BotDifficulty.Easy, 3), 30);
+        var easy = new SkirmishBot(0, BotDifficulty.VeryEasy, 3);
+        Play(3, easy, new SkirmishBot(1, BotDifficulty.VeryEasy, 3), 30);
         output.WriteLine($"{easy.StrategyName}: {string.Join(", ", easy.Waves)}");
         Assert.NotEmpty(easy.Waves);
         Assert.True(easy.Waves[0].Second >= easy.Profile.EarliestAttackMinute * 60);
@@ -82,7 +82,7 @@ public class SkirmishBotTests(ITestOutputHelper output)
     public void Easy_builds_mines_and_opens_the_orbit()
     {
         var sim = Simulation.Create(new MatchSetup { Seed = 1, MaxAge = 2 });
-        var bots = new[] { new SkirmishBot(0, BotDifficulty.Easy, 1), new SkirmishBot(1, BotDifficulty.Easy, 1) };
+        var bots = new[] { new SkirmishBot(0, BotDifficulty.VeryEasy, 1), new SkirmishBot(1, BotDifficulty.VeryEasy, 1) };
         Run(sim, 27, null, bots);
         int mine = sim.Content.Buildings.IndexOf("mine");
         foreach (var p in sim.Players)
@@ -137,7 +137,7 @@ public class SkirmishBotTests(ITestOutputHelper output)
         [Fact]
         public void Hard_beats_easy_on_the_orbit_start()
         {
-            var sim = Run(Orbit(2), 30, null, new SkirmishBot(0, BotDifficulty.Easy, 2), new SkirmishBot(1, BotDifficulty.Hard, 2));
+            var sim = Run(Orbit(2), 30, null, new SkirmishBot(0, BotDifficulty.VeryEasy, 2), new SkirmishBot(1, BotDifficulty.Hard, 2));
             Assert.Equal(1, sim.WinningTeam);
         }
 

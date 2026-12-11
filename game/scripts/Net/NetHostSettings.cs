@@ -48,7 +48,7 @@ public sealed record NetHostSettings
         {
             bool bot = i >= humans;
             int team = Together ? (bot ? 1 : 0) : i;
-            players.Add(new PlayerSetup(NationAt(i), team));
+            players.Add(new PlayerSetup(NationAt(i), team, bot ? BotLevels.GatherBonusPercent(BotLevel) : 0));
             slots.Add(new PlayerSlot(bot ? 0 : i, bot));
             levels.Add(bot ? BotLevel : null);
         }
@@ -94,7 +94,7 @@ public sealed record NetHostSettings
 
     public static bool SaysDrawn(string? hostInfo) => hostInfo != null && hostInfo.Contains($"Carte : {DrawnMap},");
 
-    public static string LevelName(BotLevel level) => level switch { BotLevel.Normal => "normale", BotLevel.Hard => "difficile", _ => "facile" };
+    public static string LevelName(BotLevel level) => BotLevels.Name(level).ToLowerInvariant();
 
     /// <summary>The host's nation, then the other one, alternating around the table.</summary>
     private string NationAt(int i) => i % 2 == 0 ? HostNation : HostNation == "usa" ? "china" : "usa";

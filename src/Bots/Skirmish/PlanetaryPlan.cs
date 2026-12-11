@@ -15,7 +15,7 @@ internal sealed class PlanetaryPlan
     private const int ReviewSeconds = 30;
     private const double ProjectShareOfIncome = 0.7;
     /// <summary>Minutes the developing strategy moves the preparation and the commitment forward.</summary>
-    private const int EagerMinutes = 3;
+    internal const int EagerMinutes = 3;
 
     private bool _committed;
     private int _lastReview = -1000;
@@ -133,7 +133,7 @@ internal sealed class PlanetaryPlan
     /// </summary>
     public static double ConquestMinutes(BotContext c)
     {
-        if (c.EnemyHq == null) return 0;
+        if (!c.EnemyOnEarth) return 0;
         // Only the team we attack: in a free-for-all the sum of every enemy made conquest look endless.
         var mine = CombatModel.Composition(c.Sim, c.Army);
         var theirs = CombatModel.Composition(c.Sim, c.TargetArmy);

@@ -102,7 +102,7 @@ public class SkirmishIntelTests(ITestOutputHelper output)
     [Fact]
     public void The_drawn_strategy_is_stable_for_a_seed_and_varies_between_seeds()
     {
-        foreach (var level in new[] { BotDifficulty.Easy, BotDifficulty.Normal, BotDifficulty.Hard })
+        foreach (var level in System.Enum.GetValues<BotDifficulty>())
         {
             var drawn = new HashSet<StrategyKind>();
             var dates = new HashSet<int>();
@@ -119,7 +119,7 @@ public class SkirmishIntelTests(ITestOutputHelper output)
                 }
             output.WriteLine($"{level}: {string.Join(", ", drawn)}; {dates.Count} first dates");
             Assert.True(dates.Count > 20, "the first attack moves from match to match");
-            if (level == BotDifficulty.Easy) Assert.DoesNotContain(StrategyKind.Rush, drawn);
+            if (level == BotDifficulty.VeryEasy) Assert.DoesNotContain(StrategyKind.Rush, drawn);
             else Assert.Equal(4, drawn.Count);
         }
     }
@@ -143,6 +143,38 @@ public class SkirmishIntelTests(ITestOutputHelper output)
         output.WriteLine($"seed {seed}: waves {string.Join(", ", rusher.Waves)}");
         Assert.NotEmpty(rusher.Waves);
         Assert.True(rusher.Waves[0].Second < 10 * 60);
+    }
+
+    /// <summary>
+    /// A reloaded save restores the simulation, not the bots: a bot then takes its seat mid-match with no memory. It must
+    /// draw the same strategy (from the seed and the seat, not from a history), look again before striking, and attack.
+    /// </summary>
+    [Fact]
+    public void A_bot_taking_its_seat_mid_match_keeps_its_strategy_scouts_and_attacks()
+    {
+        const ulong seed = 5;
+        var sim = NewMatch(seed);
+        var first = new SkirmishBot(0, BotDifficulty.Normal, seed);
+        var bots = new IBot[] { first, new SkirmishBot(1, BotDifficulty.Normal, seed) };
+        var commands = new List<Command>();
+        void Play(int untilMinute)
+        {
+            while (!sim.IsOver && sim.Tick < untilMinute * 60 * Simulation.TicksPerSecond)
+            {
+                commands.Clear();
+                foreach (var bot in bots) commands.AddRange(bot.Think(sim));
+                sim.Step(commands);
+            }
+        }
+        Play(9);
+        var fresh = new SkirmishBot(0, BotDifficulty.Normal, seed);
+        Assert.Equal(first.DrawnStrategy, fresh.DrawnStrategy);
+        bots[0] = fresh;
+        int wavesBefore = first.Waves.Count;
+        Play(18);
+        output.WriteLine($"{fresh.DrawnStrategy}: {wavesBefore} waves before the takeover, then {string.Join(", ", fresh.Waves)}; {fresh.ScoutTrips} scout trips");
+        Assert.True(fresh.ScoutTrips > 0, "the new bot looks for the enemy it no longer remembers");
+        Assert.True(sim.IsOver || fresh.Waves.Count > 0, "and attacks again");
     }
 
     /// <summary>

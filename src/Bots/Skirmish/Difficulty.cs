@@ -1,6 +1,7 @@
 namespace Kardashev.Bots.Skirmish;
 
-public enum BotDifficulty { Easy, Normal, Hard }
+/// <summary>The five levels, weakest first (Hugo, 2026-12-11): VeryEasy is the Easy of before, Easy sits between it and Normal.</summary>
+public enum BotDifficulty { VeryEasy, Easy, Normal, Hard, Extreme }
 
 /// <summary>
 /// Everything that separates the difficulty levels. No level gets extra resources nor extra knowledge: every level sees
@@ -102,7 +103,7 @@ public sealed record DifficultyProfile
 
     public static DifficultyProfile For(BotDifficulty level) => level switch
     {
-        BotDifficulty.Easy => new DifficultyProfile
+        BotDifficulty.VeryEasy => new DifficultyProfile
         {
             // Economy close to Normal's: a beginner sees it grow and reach space.
             Level = level, ThinkInterval = 20, TacticsInterval = 60, ConstructionSites = 2, BuildersPerBigSite = 1,
@@ -118,6 +119,22 @@ public sealed record DifficultyProfile
             Orbit = OrbitProfile.Easy,
             Solar = SolarProfile.Easy,
         },
+        BotDifficulty.Easy => new DifficultyProfile
+        {
+            // Between Very easy and Normal: Very easy's economy with a second barracks, an army that regroups, falls back
+            // from a lost fight and comes back to defend, in waves of medium size; no counters, no micro.
+            Level = level, ThinkInterval = 20, TacticsInterval = 40, ConstructionSites = 2, BuildersPerBigSite = 1,
+            MaxWorkers = 26, MaxBarracks = 2, MaxFactories = 1, MaxBusiness = 2, MaxRecyclers = 3, BuildMines = true, HouseMargin = 3,
+            SystemsFromMinute = 3, SystemsReviewSeconds = 40, ResearchHorizonMinutes = 9,
+            PlanetaryPrepMinute = 13, PlanetaryCommitMinute = 18, PlanetaryVictoryDelayMinutes = 6, PlanetaryRace = false,
+            MaxArmyPop = 70, MaxWavePop = 20, WaveIntervalSeconds = 180, CounterAttackMinute = 14,
+            CounterStrength = 0.3, CompositionRefreshSeconds = 75, EarliestAttackMinute = 8, ProbePop = 5, RushPop = 8,
+            FirstScoutSecond = 120, ScoutIntervalSeconds = 200,
+            AttackValueBase = 1300, AttackValuePerMinute = 60, AttackAdvantage = 0, RetreatRatio = 0.4,
+            Regroup = true, FocusFire = false, WoundedRetreat = false, Harass = false, RecallToDefend = true,
+            Orbit = OrbitProfile.Easy,
+            Solar = SolarProfile.Easy,
+        },
         BotDifficulty.Normal => new DifficultyProfile
         {
             Level = level, ThinkInterval = 20, ConstructionSites = 2, MaxWorkers = 28, UnitQueue = 2, MaxBarracks = 2, MaxFactories = 2, MaxBusiness = 2,
@@ -130,6 +147,21 @@ public sealed record DifficultyProfile
             PlanetaryPrepMinute = 13, PlanetaryCommitMinute = 18, PlanetaryRace = true,
             Orbit = OrbitProfile.Normal,
             Solar = SolarProfile.Normal,
+        },
+        BotDifficulty.Extreme => new DifficultyProfile
+        {
+            // Hard, sharper: faster eyes and hands, a fuller counter of what it saw, earlier and more frequent scouting, a few more
+            // workers, and the one advantage it may have, a gathering bonus (BotLevels.GatherBonusPercent), shown in its tooltip.
+            Level = level, ThinkInterval = 5, ConstructionSites = 3, MaxWorkers = 40, WorkerQueue = 2, UnitQueue = 2, MaxBarracks = 3, MaxFactories = 3, MaxBusiness = 3, MaxRecyclers = 4,
+            CounterAttackMinute = 0,
+            CounterStrength = 1.4, CompositionRefreshSeconds = 5, EarliestAttackMinute = 5, ProbePop = 8, RushPop = 11,
+            FirstScoutSecond = 50, ScoutIntervalSeconds = 70,
+            AttackValueBase = 1400, AttackValuePerMinute = 90, AttackAdvantage = 1.25, RetreatRatio = 0.8, HouseMargin = 7,
+            Regroup = true, FocusFire = true, WoundedRetreat = true, Harass = true, BuildMines = true, RecallToDefend = true,
+            SystemsFromMinute = 2, SystemsReviewSeconds = 10, ResearchHorizonMinutes = 12,
+            PlanetaryPrepMinute = 12, PlanetaryCommitMinute = 16, PlanetaryRace = true,
+            Orbit = OrbitProfile.Hard,
+            Solar = SolarProfile.Hard,
         },
         _ => new DifficultyProfile
         {

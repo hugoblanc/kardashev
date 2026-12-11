@@ -207,10 +207,9 @@ public sealed partial class Main : Node
 
     private static Kardashev.Bots.BotLevel ParseLevel(string s)
     {
-        // Names only: Enum.TryParse also accepts numbers, so "--level 7" silently gave the Basic bot.
-        if (System.Enum.GetNames<Kardashev.Bots.BotLevel>().FirstOrDefault(n => n.Equals(s, System.StringComparison.OrdinalIgnoreCase)) is { } name)
-            return System.Enum.Parse<Kardashev.Bots.BotLevel>(name);
-        GD.PushWarning($"--level {s} inconnu (easy, normal, hard, basic) : easy");
+        // Names only (Enum.TryParse also accepts numbers, so "--level 7" silently gave the Basic bot), French ones too.
+        if (Kardashev.Bots.BotLevels.TryParse(s, out var level)) return level;
+        GD.PushWarning($"--level {s} inconnu (veryeasy, easy, normal, hard, extreme, basic) : easy");
         return Kardashev.Bots.BotLevel.Easy;
     }
 

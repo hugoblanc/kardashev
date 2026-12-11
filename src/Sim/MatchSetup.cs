@@ -4,7 +4,14 @@ using Kardashev.Sim.Scenarios;
 
 namespace Kardashev.Sim;
 
-public sealed record PlayerSetup(string Nation, int Team);
+/// <param name="GatherBonusPercent">
+/// Extra gathering speed of this seat, in percent (0 to <see cref="MaxGatherBonusPercent"/>). Only the Extreme AI gets one,
+/// and the menu says so: it is the one advantage a level may have, never sight (Hugo, 2026-12-11).
+/// </param>
+public sealed record PlayerSetup(string Nation, int Team, int GatherBonusPercent = 0)
+{
+    public const int MaxGatherBonusPercent = 100;
+}
 
 /// <summary>What fills the land between the bases. Starts and their resources are the same on every type.</summary>
 public enum MapType : byte
@@ -79,7 +86,11 @@ public sealed record MatchSetup
         if (ScenarioCatalog.Find(Scenario) is { OrbitOpen: true } && !PlanetaryVictory)
             throw new ArgumentException($"Starting point {Scenario} opens the orbit through the Planetary project, which is off.");
         foreach (var p in Players)
+        {
             if (p.Team < 0 || p.Team >= MaxPlayers) throw new ArgumentException($"Team {p.Team} out of range (0 to {MaxPlayers - 1}).");
+            if (p.GatherBonusPercent < 0 || p.GatherBonusPercent > PlayerSetup.MaxGatherBonusPercent)
+                throw new ArgumentException($"Gathering bonus {p.GatherBonusPercent} out of range (0 to {PlayerSetup.MaxGatherBonusPercent}).");
+        }
         int firstTeam = Players[0].Team;
         bool twoTeams = false;
         foreach (var p in Players) if (p.Team != firstTeam) twoTeams = true;

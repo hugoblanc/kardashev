@@ -81,14 +81,24 @@ internal sealed record MatchResult(ulong Seed, int WinningTeam, int Ticks, ulong
 /// <summary>Runs one bot match to the end (or the time limit), collecting balance milestones.</summary>
 internal static class MatchRunner
 {
-    /// <summary>"level" or "level:profile", e.g. "hard" or "normal:virtuous" (basic, easy, normal, hard; balanced, virtuous, predator).</summary>
+    /// <summary>Each bot's seat with its level's gathering bonus, as the game menu gives it (Extreme only).</summary>
+    public static MatchSetup WithBonuses(MatchSetup setup, IReadOnlyList<string> botSpecs) =>
+        setup with { Players = setup.Players.Select((s, p) => p < botSpecs.Count ? s with { GatherBonusPercent = GatherBonus(botSpecs[p]) } : s).ToList() };
+
+    private static int GatherBonus(string spec)
+    {
+        if (!BotLevels.TryParse(spec.Split('-')[0].Split(':')[0], out var level)) return 0;
+        return BotLevels.GatherBonusPercent(level);
+    }
+
+    /// <summary>"level" or "level:profile", e.g. "hard" or "normal:virtuous" (basic, veryeasy, easy, normal, hard, extreme or their French names; balanced, virtuous, predator).</summary>
     public static IBot CreateBot(string spec, int player, ulong seed)
     {
         // "normal-housing_raise-mine_tailings": the bot never researches the technologies after the dashes.
         var banned = spec.Split('-');
         spec = banned[0];
         var parts = spec.Split(':');
-        var level = Enum.Parse<BotLevel>(parts[0], ignoreCase: true);
+        if (!BotLevels.TryParse(parts[0], out var level)) throw new ArgumentException($"niveau inconnu : {parts[0]} (veryeasy, easy, normal, hard, extreme, basic)");
         var profile = parts.Length > 1 ? Enum.Parse<BotProfile>(parts[1], ignoreCase: true) : BotProfile.Balanced;
         var bot = BotFactory.CreateBot(level, player, profile, seed);
         return (banned.Length > 1 || Peaceful) && bot is SkirmishBot sb
@@ -152,6 +162,7 @@ internal static class MatchRunner
     /// <summary>Any setup (teams, map type): one bot per player, in player order.</summary>
     public static MatchResult Run(MatchSetup setup, int minutes, string[] botSpecs, Action<Simulation, IBot[]>? perMinute = null)
     {
+        setup = WithBonuses(setup, botSpecs);
         ulong seed = setup.Seed;
         var sim = Simulation.Create(setup);
         var bots = new IBot[botSpecs.Length];

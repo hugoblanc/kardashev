@@ -157,9 +157,9 @@ internal sealed class TacticsModule
     {
         var p = c.Profile;
         if (kind == WaveKind.Probe) return p.ProbePop + 2;
-        if (kind == WaveKind.Rush) return 0;
-        // Easy's waves grow by one population per minute after its first, so a long game still ends.
+        // The easy levels' waves grow by one population per minute after their first, so a long game still ends.
         if (p.MaxWavePop > 0) return p.MaxWavePop + (c.Second - _firstLaunch) / 60;
+        if (kind == WaveKind.Rush) return 0;
         // The harasser's attack is a medium one: its raids go on beside it.
         if (c.Strategy.Current == StrategyKind.Harass) return System.Math.Max(p.ProbePop, armyPop * 2 / 3);
         return 0;
@@ -508,7 +508,7 @@ internal sealed class TacticsModule
 
     /// <summary>A unit shooting a live target is left alone; re-ordering it would reset its aim.</summary>
     private static bool Engaged(BotContext c, Entity u) =>
-        c.Busy.Contains(u.Id) || u.Order is OrderKind.Attack or OrderKind.AttackMove && u.TargetId != 0 && c.OnEarth(u.TargetId) != null;
+        c.Busy.Contains(u.Id) || u.Order is OrderKind.Attack or OrderKind.AttackMove && u.TargetId != 0 && c.OnEarth(u.TargetId) is { } t && c.Intel.Visible(t.Position);
 
     // Micro -----------------------------------------------------------------------------------------
 
@@ -534,7 +534,7 @@ internal sealed class TacticsModule
             }
             if (best == null || best.Id == u.TargetId) continue;
             var current = c.OnEarth(u.TargetId);
-            if (current != null && current.Kind == EntityKind.Unit)
+            if (current != null && current.Kind == EntityKind.Unit && c.Intel.Visible(current.Position))
             {
                 var cd = c.Sim.UnitDef(current);
                 double currentScore = CombatModel.Preference(def.Key, cd.Key) * (1.5 - (double)current.Hp / c.Sim.MaxHp(current));

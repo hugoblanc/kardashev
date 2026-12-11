@@ -74,7 +74,7 @@ public class BotSolarTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData(BotLevel.Easy)]
+    [InlineData(BotLevel.VeryEasy)]
     [InlineData(BotLevel.Normal)]
     [InlineData(BotLevel.Hard)]
     public void A_bot_raises_a_segment_within_three_minutes_and_orders_each_unit_on_its_own_map(BotLevel level)
@@ -88,7 +88,7 @@ public class BotSolarTests(ITestOutputHelper output)
 
     /// <summary>Earth and orbit lost (every building there felled): the bot flies home from its Forge by the Return shuttle.</summary>
     [Theory]
-    [InlineData(BotLevel.Easy)]
+    [InlineData(BotLevel.VeryEasy)]
     [InlineData(BotLevel.Hard)]
     public void A_bot_reduced_to_the_system_flies_back_to_the_orbit_by_the_return_shuttle(BotLevel level)
     {

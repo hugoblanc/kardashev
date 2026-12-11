@@ -21,6 +21,7 @@ public sealed partial class Simulation
             AddGeniusModifiers(p);
             for (int t = 0; t < ClimateTier; t++) AddModifiers(p, Content.ClimateTiers[t].Modifiers, 0);
             AddCohesionBonus(p);
+            p.ModifierTotals[(int)Stat.GatherRate] += Setup.Players[p.Index].GatherBonusPercent;
             AddCohesionFromBuildings(p);
             AddRuinModifiers(p);
             ApplyNewHealthUpgrades(p);
