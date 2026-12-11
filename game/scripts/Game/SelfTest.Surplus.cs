@@ -56,8 +56,8 @@ public sealed partial class SelfTest
         Sim.SandboxGive(me, new Cost(3500, 0, 0));
         Check(barracks != null, "surplus : une Base militaire posée");
         if (barracks == null) return;
-        // The waits of the rules, skipped: the HUD's watch is told, in the same frame as the spawn and the gift (before it
-        // looks itself and dates them now), that it saw the empty queue and the stock a while ago.
+        // The waits of the rules, skipped: the HUD's watch is told it saw the empty queue and the stock a while ago (the
+        // earliest date wins, so it holds whether the HUD looked already or not: the self-test's match may start rich).
         int now = Sim.Tick / Kardashev.Sim.Simulation.TicksPerSecond;
         Hud.Surplus.Stopped(now - SurplusWatch.StoppedSeconds, [(barracks.Id, true)]);
         Hud.Surplus.Update(now - SurplusWatch.SustainSeconds, new Dictionary<ResourceKind, int> { [ResourceKind.Food] = Me.Food.ToIntFloor() });

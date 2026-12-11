@@ -9,7 +9,8 @@ namespace Kardashev.Client.Ui;
 /// <see cref="SustainSeconds"/> (saving up for a big building is not sleeping), and two alerts stand at least
 /// <see cref="CooldownSeconds"/> apart. A production building counts as stopped once its queue has stayed empty for
 /// <see cref="StoppedSeconds"/>, so a queue fed one unit at a time does not blink. Seconds are the match's, so a paused or
-/// sped-up match keeps the same rhythm. Display only: it reads the simulation and never writes to it.
+/// sped-up match keeps the same rhythm. The earliest date seen wins, which lets the self-test skip the waits by telling
+/// it an earlier one. Display only: it reads the simulation and never writes to it.
 /// </summary>
 public sealed class SurplusWatch
 {
@@ -39,7 +40,7 @@ public sealed class SurplusWatch
         {
             int amount = stocks.TryGetValue(kind, out int v) ? v : 0;
             if (amount < Threshold) { _aboveSince.Remove(kind); continue; }
-            if (!_aboveSince.TryGetValue(kind, out int since)) _aboveSince[kind] = since = second;
+            if (!_aboveSince.TryGetValue(kind, out int since) || second < since) _aboveSince[kind] = since = second;
             if (second - since >= SustainSeconds && amount > best) { best = amount; pick = kind; }
         }
         if (pick == null || second - _lastAlert < CooldownSeconds) return null;
@@ -57,7 +58,7 @@ public sealed class SurplusWatch
         {
             seen.Add(id);
             if (!empty) { _idleSince.Remove(id); continue; }
-            if (!_idleSince.TryGetValue(id, out int since)) _idleSince[id] = since = second;
+            if (!_idleSince.TryGetValue(id, out int since) || second < since) _idleSince[id] = since = second;
             if (second - since >= StoppedSeconds) stopped.Add(id);
         }
         // Destroyed or given-away buildings leave the watch.
