@@ -97,6 +97,14 @@ Le sous-domaine doit rester en « DNS only » (nuage gris) chez Cloudflare, si l
 Derrière le proxy Cloudflare (nuage orange), le serveur verrait les adresses de Cloudflare au lieu de celles des joueurs : tous les joueurs partageraient quelques adresses, donc les mêmes limites par adresse, et seraient refusés en masse.
 Pour l'activer quand même, il faudrait faire croire l'en-tête `X-Forwarded-For` de Cloudflare à deux endroits : à Traefik (`forwardedHeaders.trustedIPs` de son point d'entrée 443, avec les plages de Cloudflare ; par défaut il jette cet en-tête quand il vient d'Internet) et au serveur (ces mêmes plages dans `Relay__TrustedProxies`, et `ForwardLimit` à 2 dans `src/Server/RelayApp.cs`), puis activer les WebSockets côté Cloudflare.
 
+## Le site vitrine
+
+Le même serveur sert la page du jeu à la racine : `https://kardashev.neverblunder.com/` répond le dossier `site/` du dépôt (`src/Server/SiteFiles.cs`).
+L'image Docker embarque `site/` sans `site/tools/` ; le binaire du jeu n'y est pas, les boutons de téléchargement pointent vers les Releases GitHub.
+La page ne charge que ses propres fichiers : la politique CSP n'autorise qu'un appel externe, `api.github.com`, pour afficher la dernière version.
+Refaire les images : `site/tools/captures.sh <dossier brut>` (le vrai jeu, sans interface), puis `site/tools/images.sh <dossier brut>`.
+`Relay__SiteDirectory` sert un autre dossier ; sans dossier `site/`, la racine répond une ligne de texte comme avant.
+
 ## Lancer le serveur en local
 
 Avec .NET :

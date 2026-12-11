@@ -21,6 +21,8 @@ RUN dotnet publish src/Server/Server.csproj -c Release -o /app --no-restore
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled
 WORKDIR /app
 COPY --from=build /app .
+# The website served at / (SiteFiles.Find looks for site/ beside the binary). The game's binary is not in the image.
+COPY site/ site/
 ENV ASPNETCORE_HTTP_PORTS=8080 \
     Relay__TrustedProxies=10.0.0.0/8 \
     DOTNET_gcServer=0
