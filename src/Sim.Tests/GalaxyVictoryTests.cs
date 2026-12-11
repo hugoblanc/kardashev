@@ -290,7 +290,7 @@ public class GalaxyVictoryTests
     {
         var sim = GalaxyStart(0, 1);
         int galaxy = Galaxy(sim);
-        var collectors = HoldStars(sim, 0, 3);
+        var collectors = HoldStars(sim, 0, 4);
         // A giant of the gaps, where the enemy may build too.
         var shared = collectors.First(c => sim.Theatres[galaxy].Stars[StarOf(sim, c)].Seat < 0);
         int star = StarOf(sim, shared);
