@@ -102,7 +102,7 @@ $GODOT --path game --autostart --scenario spatial                     # démarre
 $GODOT --path game --load rapide                                      # reprend la sauvegarde rapide (F5 en partie, F9 pour la recharger), ou --load FICHIER.kdsave
 $GODOT --path game --selftest /tmp/autotest.png                       # joue les contrôles, vérifie, capture
 $GODOT --path game --resolution 1280x720 --selftest /tmp/a.png        # idem dans la plus petite résolution supportée
-$GODOT --path game --selftest /tmp/a.png --selftest-only age2,age3    # seulement ces sections (age1 ~57 s, age2 ~54 s, age3 ~22 s, age4 ~5 s) ; la ligne AUTOTEST dit « partiel »
+$GODOT --path game --selftest /tmp/a.png --selftest-only age2,age3    # seulement ces sections (age1 ~57 s, age2 ~54 s, age3 ~22 s, age4 ~52 s) ; la ligne AUTOTEST dit « partiel »
 $GODOT --path game --theatre galaxy --players 4 --seed 2                 # bac à sable des quatre cartes, la vraie galaxie ouverte à chacun (2 à 8 joueurs)
 $GODOT --path game --galaxyshots /tmp/galaxie --players 8 --seed 1    # captures du plateau de la galaxie : arrivée, à demi explorée, révélée, trou noir
 $GODOT --path game --teamcheck /tmp/equipes                          # partie à 4 (2v2 ; --teams 4v4, --players 4, --map lakes) : alliés, liste des joueurs, fin
