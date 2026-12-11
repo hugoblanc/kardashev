@@ -22,7 +22,10 @@ internal sealed class DefenseModule
     private const int QuietSeconds = 10;
     private const int QuietTiles = 14;
 
-    private int _quietSince = -1;
+    private int _quietSince = -1, _shelteredSince = -1, _alertAfter;
+    private const int MaxShelterSeconds = 60;
+    /// <summary>After an all clear, the workers get this long at work before the next alert.</summary>
+    private const int RealertSeconds = 30;
 
     /// <summary>Tourelles a level keeps: none for the very easy bot, one for Facile, two for Normal, three above, four in Extrême.</summary>
     public static int TowersWanted(BotContext c) => c.Profile.Level switch
@@ -102,7 +105,7 @@ internal sealed class DefenseModule
         foreach (var e in c.EnemyArmy)
             foreach (var w in c.Workers)
                 if (w.Order != OrderKind.Garrison && BotContext.Within(e.Position, w.Position, RaidTiles)) { raiders.Add(e); break; }
-        if (raiders.Count > 0 && !ArmyAnswers(c, raiders))
+        if (raiders.Count > 0 && c.Second >= _alertAfter && !ArmyAnswers(c, raiders))
         {
             var flee = new List<int>();
             foreach (var w in c.Workers)
@@ -129,18 +132,29 @@ internal sealed class DefenseModule
         return CombatModel.Strength(ours, theirs) >= CombatModel.Strength(theirs, ours);
     }
 
+    /// <summary>
+    /// Ten quiet seconds around the shelters that hold workers end the alert; a minute inside ends it anyway: a harasser
+    /// parked by a forward Tourelle must not keep the whole economy indoors (seen in a Hard mirror, 245 shelterings).
+    /// </summary>
     private void AllClearWhenQuiet(BotContext c)
     {
         bool sheltered = false;
         foreach (var b in c.Buildings) if (b.Occupants.Count > 0) { sheltered = true; break; }
-        if (!sheltered) { _quietSince = -1; return; }
-        foreach (var e in c.EnemyArmy)
-            foreach (var b in c.Buildings)
-                if (BotContext.Within(e.Position, b.Position, QuietTiles)) { _quietSince = -1; return; }
-        if (_quietSince < 0) _quietSince = c.Second;
-        if (c.Second - _quietSince < QuietSeconds) return;
+        if (!sheltered) { _quietSince = -1; _shelteredSince = -1; return; }
+        if (_shelteredSince < 0) _shelteredSince = c.Second;
+        bool tooLong = c.Second - _shelteredSince >= MaxShelterSeconds;
+        if (!tooLong)
+        {
+            foreach (var e in c.EnemyArmy)
+                foreach (var b in c.Buildings)
+                    if (b.Occupants.Count > 0 && BotContext.Within(e.Position, b.Position, QuietTiles)) { _quietSince = -1; return; }
+            if (_quietSince < 0) _quietSince = c.Second;
+            if (c.Second - _quietSince < QuietSeconds) return;
+        }
         c.Issue(Command.AllClearAlert(c.Player));
         _quietSince = -1;
+        _shelteredSince = -1;
+        _alertAfter = c.Second + RealertSeconds;
     }
 
     /// <summary>The enemy Tourelle nearest to the gun within <paramref name="tiles"/>, its first siege target; null when none.</summary>
