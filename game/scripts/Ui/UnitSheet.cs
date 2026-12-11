@@ -12,8 +12,8 @@ namespace Kardashev.Client.Ui;
 /// </summary>
 public static class UnitSheet
 {
-    /// <summary>One figure of the sheet: its short label, its value, and the word that says what it means.</summary>
-    public readonly record struct Entry(string Label, string Value, string Hint);
+    /// <summary>One figure of the sheet: its short label and its value.</summary>
+    public readonly record struct Entry(string Label, string Value);
 
     public static string ArmorName(ArmorClass armor) => armor switch
     {
@@ -49,8 +49,8 @@ public static class UnitSheet
     public static float Speed(UnitDef u) => SimBridge.ToFloat(u.Speed) * Simulation.TicksPerSecond;
 
     /// <summary>
-    /// Damage taken less, in percent, from the armour upgrades of <paramref name="owner"/>: the same rule as
-    /// Simulation.UpgradeArmor (50 at most). Only for the viewer's own units: an opponent's research stays hidden.
+    /// Damage taken less, in percent, from the armour upgrades of <paramref name="owner"/>: a copy of the internal
+    /// Simulation.UpgradeArmor (50 at most), to change with it. Only for the viewer's own units: an opponent's research stays hidden.
     /// </summary>
     public static int ArmorReduction(Simulation sim, int owner, ArmorClass armor)
     {
@@ -72,21 +72,21 @@ public static class UnitSheet
     public static List<Entry> Entries(Simulation sim, int viewer, int owner, UnitDef u, int? maxHp = null)
     {
         bool mine = owner == viewer && owner >= 0;
-        var list = new List<Entry> { new("PV", (maxHp ?? (mine ? sim.UnitMaxHp(owner, u) : u.Hp)).ToString(), "points de vie") };
-        if (u.Heal > 0) list.Add(new("Soin", u.Heal.ToString(), "points de vie rendus à un soldat blessé"));
-        else if (u.Damage > 0) list.Add(new("Dégâts", u.Damage.ToString(), "par tir, avant les bonus"));
+        var list = new List<Entry> { new("PV", (maxHp ?? (mine ? sim.UnitMaxHp(owner, u) : u.Hp)).ToString()) };
+        if (u.Heal > 0) list.Add(new("Soin", u.Heal.ToString()));
+        else if (u.Damage > 0) list.Add(new("Dégâts", u.Damage.ToString()));
         if (u.Damage > 0 || u.Heal > 0)
         {
-            list.Add(new("Cadence", Texts.Number(Cooldown(u), "0.##") + " s", "entre deux tirs"));
+            list.Add(new("Cadence", Texts.Number(Cooldown(u), "0.##") + " s"));
             float min = MinRange(u);
-            list.Add(new("Portée", Texts.Number(Range(u)) + (min > 0 ? $" (min {Texts.Number(min)})" : ""), "cases"));
-            if (SplashRadius(u) > 0) list.Add(new("Zone", Texts.Number(SplashRadius(u)), "cases autour de la cible"));
+            list.Add(new("Portée", Texts.Number(Range(u)) + (min > 0 ? $" (min {Texts.Number(min)})" : "")));
+            if (SplashRadius(u) > 0) list.Add(new("Zone", Texts.Number(SplashRadius(u))));
         }
-        list.Add(new("Vision", u.SightTiles.ToString(), "cases"));
-        if (u.Speed > Sim.Math.Fix.Zero) list.Add(new("Vitesse", Texts.Number(Speed(u)), "cases par seconde"));
+        list.Add(new("Vision", u.SightTiles.ToString()));
+        if (u.Speed > Sim.Math.Fix.Zero) list.Add(new("Vitesse", Texts.Number(Speed(u))));
         int reduction = mine ? ArmorReduction(sim, owner, u.Armor) : 0;
-        list.Add(new("Armure", ArmorName(u.Armor) + (reduction > 0 ? $" -{reduction} %" : ""), reduction > 0 ? "dégâts subis en moins" : "classe d'armure"));
-        list.Add(new("Pop", u.Pop.ToString(), "population"));
+        list.Add(new("Armure", ArmorName(u.Armor) + (reduction > 0 ? $" -{reduction} %" : "")));
+        list.Add(new("Pop", u.Pop.ToString()));
         return list;
     }
 

@@ -259,6 +259,7 @@ public sealed partial class Hud : Control
         ("Retour arrière", "Vue précédente"),
         ("Clic molette", "Faire glisser la carte"),
         ("Clic droit minicarte", "Déplacement, ou l'ordre du mode attaque ou patrouille"),
+        ("Alt maintenu", "Portées de tous les types sélectionnés, et leur vision en pointillé"),
         ("Alt + 1 à 4", "Minicarte : tout, militaire, économie, terrain"),
         ("Alt + C", "Minicarte : couleurs des joueurs ou moi, alliés, ennemis"),
         ("Alt + clic (ou Alt + F)", "Signal aux alliés sur la carte ou la minicarte"),
@@ -358,7 +359,6 @@ public sealed partial class Hud : Control
     {
         foreach (var c in _info.GetChildren()) { _info.RemoveChild(c); c.QueueFree(); }
         _refreshInfo = null;
-        Rings.PanelHoverKey = null;
         UnitSheetText = "";
         var list = _input.SelectedEntities.ToList();
         if (list.Count == 0)

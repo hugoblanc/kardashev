@@ -23,8 +23,6 @@ public sealed partial class RangeRings : Control
 {
     /// <summary>Held: the ranges of every selected type, and their sight.</summary>
     public const Key ShowAllKey = Key.Alt;
-    /// <summary>Most circles merged into one outline: past that, a group is as wide as its outline anyway.</summary>
-    private const int MaxCircles = 160;
 
     private Simulation _sim = null!;
     private TheatreViews _views = null!;
@@ -33,8 +31,8 @@ public sealed partial class RangeRings : Control
     private int _player;
     private WorldView World => _views.View;
 
-    /// <summary>The unit type under the pointer in the selection panel (Hud), null when none.</summary>
-    public string? PanelHoverKey { get; set; }
+    /// <summary>Meta of a control of the selection panel that stands for a unit type (its key): hovering it shows that type's range.</summary>
+    public const string TypeMeta = "range_unit_key";
 
     /// <summary>What the last frame drew, for the self-test: kind ("attaque", "vision", "minimum", "bâtiment", "pose"), key, radius in tiles.</summary>
     public List<(string Kind, string Key, float Radius)> Drawn { get; } = new();
@@ -82,8 +80,8 @@ public sealed partial class RangeRings : Control
         _labels.Clear();
         TargetVerdict = null;
         if (_sim == null || !IsVisibleInTree()) return;
-        bool overUi = GetViewport().GuiGetHoveredControl() != null;
-        var hovered = overUi || _input.Dragging ? null : _input.EntityAt(_input.MousePos);
+        var ui = GetViewport().GuiGetHoveredControl();
+        var hovered = ui != null || _input.Dragging ? null : _input.EntityAt(_input.MousePos);
         bool all = ShowAll;
 
         var groups = new SortedDictionary<int, (UnitDef Def, int Owner, List<Vector2> Centers)>();
@@ -99,7 +97,8 @@ public sealed partial class RangeRings : Control
             g.Centers.Add(at);
         }
 
-        string? focus = PanelHoverKey;
+        // Read from the hovered control every frame: the panel is rebuilt when a selected unit dies, under a still pointer.
+        string? focus = ui != null && ui.HasMeta(TypeMeta) ? ui.GetMeta(TypeMeta).AsString() : null;
         if (focus == null && hovered is { Kind: EntityKind.Unit } h && _input.Selection.Contains(h.Id)) focus = _sim.UnitDef(h).Key;
         bool one = groups.Count <= 1;
         int index = 0;
@@ -149,15 +148,19 @@ public sealed partial class RangeRings : Control
         var def = _sim.BuildingDef(b);
         if (def.Damage <= 0 || !b.IsComplete) return;
         // An opponent's upgrades stay hidden: its range is the content's.
-        float range = SimBridge.ToFloat(b.Owner == _player ? _sim.BuildingRange(_player, def) : def.Range);
+        bool mine = b.Owner == _player;
+        float range = SimBridge.ToFloat(mine ? _sim.BuildingRange(_player, def) : def.Range);
         bool foe = b.Owner >= 0 && _sim.AreEnemies(_player, b.Owner);
         var color = foe ? WorldView.EnemyColor.Lightened(0.3f) : GroupColors[0];
-        Outline([at], range + def.Size / 2f, color, false, $"Portée {Texts.Number(range)}");
+        // "de base": an opponent's research may carry it further (the Lance-faisceau's Optique adaptative).
+        Outline([at], range + def.Size / 2f, color, false, mine ? $"Portée {Texts.Number(range)}" : $"Portée de base {Texts.Number(range)}");
         Drawn.Add((kind, def.Key, range + def.Size / 2f));
         if (all)
         {
-            Outline([at], def.SightTiles, new Color(color, 0.75f), true, null);
-            Drawn.Add(("vision", def.Key, def.SightTiles));
+            // From the centre of the footprint, the storm's cap included (Simulation.SightTilesOf).
+            int sight = _sim.SightTilesOf(b);
+            Outline([at], sight, new Color(color, 0.75f), true, null);
+            Drawn.Add(("vision", def.Key, sight));
         }
     }
 
@@ -165,6 +168,7 @@ public sealed partial class RangeRings : Control
 
     private readonly List<Vector2> _segments = new();
     private readonly List<(float D, int J)> _near = new();
+    private readonly Dictionary<(int, int), List<int>> _grid = new();
 
     /// <summary>
     /// The outer edge of the circles of <paramref name="radius"/> tiles around <paramref name="centers"/>: each circle is
@@ -173,7 +177,7 @@ public sealed partial class RangeRings : Control
     private void Outline(List<Vector2> centers, float radius, Color color, bool dashed, string? label)
     {
         var cam = _camera.Camera;
-        int n = System.Math.Min(centers.Count, MaxCircles);
+        int n = centers.Count;
         if (n == 0 || radius <= 0.05f) return;
         float px = ScreenRadius(centers[0], radius);
         if (px < 4f) return;
@@ -186,16 +190,31 @@ public sealed partial class RangeRings : Control
         float inside = radius * radius * 0.998f;
         Vector2? top = null;
         _segments.Clear();
+        // Circles that can overlap are found through a grid of cells as wide as a diameter: a 500 unit army stays cheap.
+        float cell = 2 * radius;
+        _grid.Clear();
+        for (int i = 0; i < n; i++)
+        {
+            var key = ((int)Mathf.Floor(centers[i].X / cell), (int)Mathf.Floor(centers[i].Y / cell));
+            if (!_grid.TryGetValue(key, out var list)) _grid[key] = list = new List<int>();
+            list.Add(i);
+        }
         for (int i = 0; i < n; i++)
         {
             var c = centers[i];
             _near.Clear();
-            for (int j = 0; j < n; j++)
-            {
-                if (j == i) continue;
-                float d = c.DistanceSquaredTo(centers[j]);
-                if (d < 4 * radius * radius) _near.Add((d, j));
-            }
+            int cx = (int)Mathf.Floor(c.X / cell), cy = (int)Mathf.Floor(c.Y / cell);
+            for (int gx = cx - 1; gx <= cx + 1; gx++)
+                for (int gy = cy - 1; gy <= cy + 1; gy++)
+                {
+                    if (!_grid.TryGetValue((gx, gy), out var list)) continue;
+                    foreach (int j in list)
+                    {
+                        if (j == i) continue;
+                        float d = c.DistanceSquaredTo(centers[j]);
+                        if (d < 4 * radius * radius) _near.Add((d, j));
+                    }
+                }
             _near.Sort((a, b) => a.D.CompareTo(b.D));
             Vector2 prevScreen = default;
             bool prevOk = false;
@@ -207,7 +226,7 @@ public sealed partial class RangeRings : Control
                 foreach (var (_, j) in _near)
                     if (p.DistanceSquaredTo(centers[j]) < inside) { outside = false; break; }
                 // On the drawn relief (biomes): a ring over a hill follows its slope instead of floating through it.
-                var world = new Vector3(p.X, (World.Space ? 0f : GroundHeight.At(World.Map, p.X, p.Y)) + 0.06f, p.Y);
+                var world = outside ? new Vector3(p.X, (World.Space ? 0f : GroundHeight.At(World.Map, p.X, p.Y)) + 0.06f, p.Y) : default;
                 bool ok = outside && !cam.IsPositionBehind(world);
                 var screen = ok ? cam.UnprojectPosition(world) : default;
                 if (ok && prevOk && (!dashed || s % 2 == 0) && WorldOverlay.Clip(prevScreen, screen, area) is { } seg)
@@ -270,22 +289,24 @@ public sealed partial class RangeRings : Control
     {
         if (target.Owner < 0 || !_sim.AreEnemies(_player, target.Owner) || !Shown(target, out _)) return;
         if (_input.Mode is not (InputMode.Normal or InputMode.AttackMove)) return;
-        int attackers = 0, reach = 0, tooClose = 0;
+        int attackers = 0, reach = 0, tooClose = 0, hidden = 0;
         foreach (var id in _input.Selection)
         {
             if (_sim.Get(id) is not { Alive: true, Kind: EntityKind.Unit } u || u.Owner != _player || u.Theatre != target.Theatre) continue;
             var def = _sim.UnitDef(u);
-            if (def.Damage <= 0) continue;
+            if (def.Damage <= 0 || def.CanGather) continue;
             attackers++;
+            if (!CanSpot(u, def, target)) { hidden++; continue; }
             float d = EdgeDistance(u, target) - SimBridge.ToFloat(def.Radius) - TargetRadius(target);
-            if (d <= UnitSheet.Range(def))
+            if (d <= Reach(u, def, target))
             {
                 if (d < UnitSheet.MinRange(def)) tooClose++;
                 else reach++;
             }
         }
         if (attackers == 0 || !World.Visuals.TryGetValue(target.Id, out var v)) return;
-        TargetVerdict = reach == attackers ? InRangeText : reach > 0 ? $"{InRangeText} : {reach} sur {attackers}" : tooClose > 0 ? "Trop près" : OutOfRangeText;
+        TargetVerdict = reach == attackers ? InRangeText : reach > 0 ? $"{InRangeText} : {reach} sur {attackers}"
+            : tooClose > 0 ? "Trop près" : hidden == attackers ? "Hors de vue (crête ou tempête)" : OutOfRangeText;
         var color = reach > 0 ? UiTheme.Good : UiTheme.Warning;
         var cam = _camera.Camera;
         var anchor = v.Root.Position + new Vector3(0, v.Flying ? EntityVisual.FlyHeight : v.Height * 0.5f, 0);
@@ -317,6 +338,32 @@ public sealed partial class RangeRings : Control
         float cx = Mathf.Clamp(p.X, target.TileX, target.TileX + size);
         float cz = Mathf.Clamp(p.Z, target.TileY, target.TileY + size);
         return new Vector2(p.X - cx, p.Z - cz).Length();
+    }
+
+    // The terrain rules of Simulation.ReachOf and CanSpot (biomes), mirrored for display: they are internal to the
+    // simulation, so a change there (Sim/Simulation.Terrain.cs) must be made here too.
+
+    /// <summary>Range against this target where both stand: a tile more from high ground, the storm's cap inside a sandstorm.</summary>
+    private float Reach(Entity u, UnitDef def, Entity target)
+    {
+        float range = UnitSheet.Range(def);
+        var c = _sim.Content;
+        bool flies = def.Flying || target.Kind == EntityKind.Unit && _sim.UnitDef(target).Flying;
+        if (range >= 2 && !flies && World.Map.HasRelief && (_sim.ElevationOf(u) - _sim.ElevationOf(target)) / c.HighGroundStep >= c.HighGroundRangeSteps) range += 1;
+        if (_sim.StormsOn(u.Theatre) && (_sim.InStorm(u.Theatre, u.Position) || _sim.InStorm(target.Theatre, target.Position)))
+            range = Mathf.Min(range, c.StormSightTiles);
+        return range;
+    }
+
+    /// <summary>No ridge between them (unless one flies): the line of sight of the simulation.</summary>
+    private bool CanSpot(Entity u, UnitDef def, Entity target)
+    {
+        var map = World.Map;
+        if (!map.HasRelief || def.Flying || target.Kind == EntityKind.Unit && _sim.UnitDef(target).Flying) return true;
+        var (tx, ty) = target.Kind == EntityKind.Building
+            ? (target.TileX + _sim.BuildingDef(target).Size / 2, target.TileY + _sim.BuildingDef(target).Size / 2)
+            : (target.Position.TileX, target.Position.TileY);
+        return map.LineOfSight(u.Position.TileX, u.Position.TileY, tx, ty);
     }
 
     private float TargetRadius(Entity target) => target.Kind == EntityKind.Unit ? SimBridge.ToFloat(_sim.UnitDef(target).Radius) : 0f;

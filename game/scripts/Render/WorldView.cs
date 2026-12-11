@@ -349,7 +349,9 @@ public sealed partial class WorldView : Node3D
             "antiair" => (0.08f, 0.2f, 0.2f),
             _ => (0.08f, 0.24f, 0.22f),
         };
-        var beamMat = ShotMat(from.Owner, false);
+        // A shooter hidden in the fog does not give its team away: its shot comes in a neutral grey.
+        int team = from.Root.Visible ? from.Owner : -1;
+        var beamMat = ShotMat(team, false);
         if (style.width > 0)
         {
             float len = start.DistanceTo(target);
@@ -366,7 +368,7 @@ public sealed partial class WorldView : Node3D
         }
         // The impact: a hot burst that swells and vanishes.
         float r = style.burst;
-        var burst = Ball(target, ShotMat(from.Owner, true), r);
+        var burst = Ball(target, ShotMat(team, true), r);
         AddEffect(burst, Mathf.Max(0.18f, style.life * 1.4f), (fx, t) => fx.Node.Scale = Vector3.One * (r * (0.5f + 1.1f * t) * (1f - t * t)));
     }
 

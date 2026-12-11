@@ -30,7 +30,9 @@ public sealed partial class Hud
         var def = _sim.UnitDef(e);
         var entries = UnitSheet.Entries(_sim, _player, e.Owner, def, _sim.MaxHp(e));
         UnitSheetText = UnitSheet.Plain(entries, entries.Count);
-        col.AddChild(SheetLabel(UnitSheet.Bbcode(entries), UiTheme.Text));
+        // Non-breaking spaces: the price wraps as a whole rather than leave a lone word on a line.
+        string cost = UnitSheet.Bbcode([new("Coût", Texts.CostText(e.Owner == _player ? _sim.UnitCost(_player, def) : def.Cost).Replace(" ", "\u00A0"))]);
+        col.AddChild(SheetLabel(UnitSheet.Bbcode(entries) + "   " + cost, UiTheme.Text));
         // An opponent's unit too: knowing what beats it is the point.
         string matchups = UnitSheet.MatchupLine(_sim.Content, def);
         if (matchups.Length > 0) col.AddChild(SheetLabel(matchups, UiTheme.TextDim));
@@ -65,7 +67,7 @@ public sealed partial class Hud
 
     /// <summary>
     /// One chip per unit type of a mixed selection, most numerous first: name, count and range; its tooltip is the
-    /// type's sheet, and hovering it draws that type's range (<see cref="Render.RangeRings.PanelHoverKey"/>). The chips
+    /// type's sheet, and hovering it draws that type's range (<see cref="Render.RangeRings.TypeMeta"/>). The chips
     /// wrap on two rows at most, never widening the panel. Returns how many portraits are left room for (0 without chips).
     /// </summary>
     private int AddTypeSummary(List<Entity> list)
@@ -96,9 +98,8 @@ public sealed partial class Hud
             chip.AddThemeConstantOverride("icon_max_width", 20);
             string key = def.Key;
             var ids = g.Select(e => e.Id).ToList();
-            chip.MouseEntered += () => Rings.PanelHoverKey = key;
-            chip.MouseExited += () => { if (Rings.PanelHoverKey == key) Rings.PanelHoverKey = null; };
-            chip.Pressed += () => { Rings.PanelHoverKey = null; _input.Select(ids); };
+            chip.SetMeta(Render.RangeRings.TypeMeta, key);
+            chip.Pressed += () => _input.Select(ids);
             row.AddChild(chip);
             float w = chip.GetCombinedMinimumSize().X;
             if (x > 0 && x + w > width) { rows++; x = 0; }
