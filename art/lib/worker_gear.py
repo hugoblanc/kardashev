@@ -35,30 +35,55 @@ def face(k, eye="eye"):
         k.box(f"eye_{side}", (0.012, 0.022, 0.03), (hi.x - 0.01, y, lo.z + h * 0.5), eye, bevel=0.0, bone="Head")
 
 
+# Outil : (clip source où il frappe, distance du fer au poing le long du manche).
+STRIKES = {"tool_axe": ("TreeChopping_Loop", 0.27), "tool_pick": ("Sword_Attack", 0.245), "tool_hammer": ("Fixing_Kneeling", 0.14)}
+
+
+def check_strikes(k, fist, fwd, strike, required=("tool_axe", "tool_pick")):
+    """Le fer doit frapper du bon côté : à l'image où il va le plus vite, il avance dans le sens de son tranchant.
+
+    On suit le fer et un point posé 10 cm plus loin côté tranchant ; le cosinus entre la vitesse du fer et la direction
+    du tranchant doit être franchement positif (un outil tenu à l'envers frappe du dos : cosinus négatif).
+    Le marteau est seulement affiché : le clip à genoux tapote de trop près pour trancher.
+    """
+    for tool, (clip, reach) in STRIKES.items():
+        head = fist + fwd * reach
+        frames = k.follow("hand_r", clip, [head, head + strike * 0.1])
+        speed, cos = 0.0, 0.0
+        for a, b in zip(frames, frames[1:]):
+            v = b[0] - a[0]
+            if v.length > speed:
+                speed, cos = v.length, v.normalized().dot((b[1] - b[0]).normalized())
+        print(f"[art] {k.key}: {tool} frappe du tranchant, cosinus {cos:+.2f} au plus vite du geste ({clip})")
+        if tool in required and cos < 0.5:
+            raise SystemExit(f"[art] {k.key}: {tool} tenu à l'envers dans {clip} (cosinus {cos:+.2f})")
+
+
 def gear(k):
     """Clips, outils dans la main droite et chargements sur le dos."""
     print(f"[art] {k.key}: course sans glissement à {k.stride(CLIPS['walk']):.2f} unités par seconde (avant l'échelle du jeu)")
+
+    # Repère du poing droit au repos en T : le manche le traverse vers l'avant du personnage (côté pouce) ; le fer
+    # frappe dans le prolongement du bras (vers le bas quand le bras pend), c'est de ce côté que regarde le tranchant.
+    fist, out = k.hand_frame("r")
+    strike = out
+    fwd = Vector((1, 0, 0))
+    check_strikes(k, fist, fwd, strike)
     k.clips(CLIPS)
 
-    # Outils : le manche traverse le poing d'arrière en avant ; au repos en T, « vers le haut » de l'outil
-    # (le haut quand le bras pend) est l'intérieur, vers la tête.
-    fist, out = k.hand_frame("r")
-    up = -out
-    fwd = Vector((1, 0, 0))
-
     def along(d, h=0.0):
-        return fist + fwd * d + up * h
+        """Point du manche à d du poing, décalé de h vers le côté qui frappe."""
+        return fist + fwd * d + strike * h
 
     k.beam("hammer_handle", along(-0.03), along(0.15), 0.024, "wood_light", bone="hand_r", group="tool_hammer")
     k.beam("hammer_head", along(0.14, -0.035), along(0.14, 0.05), (0.045, 0.045), "metal", bone="hand_r", group="tool_hammer")
 
     k.beam("axe_handle", along(-0.06), along(0.32), 0.024, "wood_light", bone="hand_r", group="tool_axe")
-    k.beam("axe_blade", along(0.27, -0.005), along(0.27, 0.1), (0.08, 0.018), "steel_edge", bone="hand_r", group="tool_axe")
+    k.beam("axe_blade", along(0.27, -0.015), along(0.27, 0.1), (0.08, 0.018), "steel_edge", bone="hand_r", group="tool_axe")
 
+    # La pioche : une tête perpendiculaire au manche dans le plan de frappe, une pointe de chaque côté.
     k.beam("pick_handle", along(-0.05), along(0.26), 0.024, "wood_light", bone="hand_r", group="tool_pick")
-    # La pioche frappe dans le plan du bras : sa tête est perpendiculaire au manche et à « vers le haut ».
-    side = fwd.cross(up).normalized()
-    k.beam("pick_head", along(0.245) - side * 0.1, along(0.245) + side * 0.1, (0.035, 0.03), "metal", bone="hand_r", group="tool_pick")
+    k.beam("pick_head", along(0.245, -0.08), along(0.245, 0.11), (0.035, 0.03), "metal", bone="hand_r", group="tool_pick")
 
     # Chargements sur le dos, liés au haut du buste : ils suivent la course sans gêner les bras.
     lo, hi = k.extent("chest")

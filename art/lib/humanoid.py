@@ -284,6 +284,19 @@ class Humanoid(Kit):
         self._unpose()
         return 2 * (max(xs) - min(xs)) / ((f1 - f0) / bpy.context.scene.render.fps)
 
+    def follow(self, bone, clip, points):
+        """Où vont, image par image du clip, des points du monde au repos liés rigidement à bone : [[point posé]]."""
+        arm = self.armature
+        rest = arm.matrix_world @ arm.data.bones[bone].matrix_local
+        f0, f1 = (int(x) for x in bpy.data.actions[clip].frame_range)
+        frames = []
+        for f in range(f0, f1 + 1):
+            self._pose_at(clip, f)
+            move = arm.matrix_world @ arm.pose.bones[bone].matrix @ rest.inverted()
+            frames.append([move @ p for p in points])
+        self._unpose()
+        return frames
+
     # Assemblage ------------------------------------------------------------------------------
 
     def _bake_transform(self):
