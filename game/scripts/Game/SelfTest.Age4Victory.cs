@@ -20,7 +20,8 @@ public sealed partial class SelfTest
 {
     private async Task Age4Victory()
     {
-        await Restart(_match.Options with { Theatre = MatchScene.GalaxySandbox, MaxAge = 4, Scenario = ScenarioCatalog.Galaxy.Key });
+        // A real galaxy (scenario « galaxie »), staged with the Sandbox helpers: the bots do not play it before lot 7b.
+        await Restart(_match.Options with { Theatre = MatchScene.GalaxySandbox, MaxAge = 4, Scenario = ScenarioCatalog.Galaxy.Key, Bench = true });
         int galaxy = Sim.TheatreIndex(GameContent.GalaxyTheatre), me = MatchScene.LocalPlayer;
         int foe = Sim.Players.First(p => Sim.AreEnemies(me, p.Index)).Index;
         await ShowMap(galaxy);
@@ -79,7 +80,11 @@ public sealed partial class SelfTest
         Save(Shot("age4-fin-type3"));
     }
 
-    /// <summary>Complete Collectors of this player in <paramref name="count"/> stars it may build in, its own first; returns them.</summary>
+    /// <summary>
+    /// Complete Collectors of this player in <paramref name="count"/> more stars it may build in, its own first; returns them.
+    /// A Collector counts only if its star is then held by the team: two disks may overlap, and a spot of one star may lie
+    /// in a star already held.
+    /// </summary>
     private List<Entity> HoldStarsHere(int galaxy, int player, int count)
     {
         var stars = Sim.Theatres[galaxy].Stars;
@@ -87,11 +92,15 @@ public sealed partial class SelfTest
         var free = Enumerable.Range(0, stars.Count).Where(i => Sim.StarHolders(galaxy)[i] == Kardashev.Sim.Simulation.NoHolder)
             .OrderBy(i => stars[i].Seat != player).ThenBy(i => Kardashev.Sim.Math.FixVec2.DistanceSquared(stars[i].Centre, citadel).Raw);
         var raised = new List<Entity>();
+        int team = Sim.Players[player].Team;
         foreach (int star in free)
         {
             if (raised.Count == count) break;
-            var spot = Spots(galaxy, player, star, GameContent.StellarCollectorKey).FirstOrDefault((X: -1, Y: -1));
-            if (spot.X >= 0 && Sim.SandboxSpawnBuilding(GameContent.StellarCollectorKey, player, spot.X, spot.Y, galaxy) is { } c) raised.Add(c);
+            if (Sim.StarHolders(galaxy)[star] != Kardashev.Sim.Simulation.NoHolder) continue;
+            var spot = Spots(galaxy, player, star, GameContent.StellarCollectorKey)
+                .Where(s => StarOfTile(galaxy, s.X, s.Y) == star).FirstOrDefault((X: -1, Y: -1));
+            if (spot.X >= 0 && Sim.SandboxSpawnBuilding(GameContent.StellarCollectorKey, player, spot.X, spot.Y, galaxy) is { } c
+                && Sim.StarHolders(galaxy)[star] == team) raised.Add(c);
         }
         Check(raised.Count == count, $"{count} étoiles tenues par le joueur {player} ({raised.Count})");
         return raised;
@@ -111,5 +120,12 @@ public sealed partial class SelfTest
     {
         var stars = Sim.Theatres[galaxy].Stars;
         return Enumerable.Range(0, stars.Count).OrderBy(i => Kardashev.Sim.Math.FixVec2.DistanceSquared(stars[i].Centre, building.Position).Raw).First();
+    }
+
+    private int StarOfTile(int galaxy, int x, int y)
+    {
+        var stars = Sim.Theatres[galaxy].Stars;
+        var at = Kardashev.Sim.Math.FixVec2.TileCenter(x, y);
+        return Enumerable.Range(0, stars.Count).OrderBy(i => Kardashev.Sim.Math.FixVec2.DistanceSquared(stars[i].Centre, at).Raw).First();
     }
 }
