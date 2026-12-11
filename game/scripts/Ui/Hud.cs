@@ -269,7 +269,8 @@ public sealed partial class Hud : Control
     {
         if (_sim == null) return;
         UpdateTopBar();
-        _resign.Visible = !_sim.IsOver;
+        _resign.Visible = !_sim.IsOver && !Watching;
+        UpdateWatch();
         SyncBuildPage();
         var sig = SelectionSignature();
         if (sig != _selectionSignature)
@@ -282,7 +283,7 @@ public sealed partial class Hud : Control
         foreach (var b in _buttons) b.Refresh();
         UpdateIdleButtons();
         UpdateSystemsUi();
-        _pauseBanner.Visible = _driver.Paused;
+        _pauseBanner.Visible = _driver.Paused && _watchCard is not { Visible: true };
         _rates.Sample(_sim, _player);
         _tooltipTimer -= delta;
         if (_tooltipTimer <= 0)

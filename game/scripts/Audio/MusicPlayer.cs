@@ -4,16 +4,20 @@ using Godot;
 namespace Kardashev.Client.Audio;
 
 /// <summary>
-/// Music on the Music bus: the menu loop, then the match tracks in rotation with a crossfade, each
-/// with a "tension" stem faded in by <see cref="Intensity"/> (combat), and the end-of-match stingers.
+/// Music on the Music bus: the menu loop, then the match tracks in rotation, each with a "tension" stem faded in
+/// by <see cref="Intensity"/> (combat), and the end-of-match stingers. In a match a track plays once, then
+/// leaves the map's ambience alone for a while: an hour of game is not an hour of the same three loops.
+/// A fight during that silence brings the next track back at once.
 /// A track is two players started on the same frame: equal lengths keep them sample-locked while looping.
 /// </summary>
 public sealed partial class MusicPlayer : Node
 {
     public static readonly string[] MatchTracks = ["match_aube", "match_reseau", "match_horizon"];
     private const float CrossfadeSeconds = 4f;
-    /// <summary>Each match track plays this many loops before the next one fades in.</summary>
-    private const int LoopsPerTrack = 2;
+    /// <summary>Silence between two match tracks (seconds), drawn in this range.</summary>
+    private const float PauseMin = 45f, PauseMax = 90f;
+    /// <summary>Combat intensity that ends a silence early.</summary>
+    private const float ResumeIntensity = 0.5f;
 
     private sealed class Deck
     {
@@ -30,6 +34,8 @@ public sealed partial class MusicPlayer : Node
     private bool _inMatch;
     private AudioStreamPlayer _stinger = null!;
     private float _intensity, _intensityTarget;
+    private double _resumeAt = -1;
+    private readonly RandomNumberGenerator _rng = new();
 
     /// <summary>The track playing now (or fading in), null if none.</summary>
     public string? CurrentTrack => _decks[_current].Track;
@@ -55,6 +61,7 @@ public sealed partial class MusicPlayer : Node
     {
         _inMatch = false;
         _intensityTarget = 0;
+        _resumeAt = -1;
         _stinger.Stop();
         Switch("menu");
     }
@@ -63,6 +70,7 @@ public sealed partial class MusicPlayer : Node
     public void PlayMatch(ulong seed)
     {
         _inMatch = true;
+        _resumeAt = -1;
         _stinger.Stop();
         _trackIndex = (int)(seed % (ulong)MatchTracks.Length);
         Switch(MatchTracks[_trackIndex]);
@@ -139,9 +147,17 @@ public sealed partial class MusicPlayer : Node
             // Squared like the volume sliders: the tension stem creeps in, then takes over.
             d.Tension.VolumeDb = Mathf.LinearToDb(Mathf.Max(d.Fade * _intensity * _intensity, 1e-4f));
         }
+        if (!_inMatch) return;
         var cur = _decks[_current];
-        if (_inMatch && cur.Active && cur.Elapsed >= cur.Length * LoopsPerTrack - CrossfadeSeconds)
+        double now = Time.GetTicksMsec() / 1000.0;
+        if (cur.Active && cur.FadeTarget > 0 && cur.Elapsed >= cur.Length - CrossfadeSeconds)
         {
+            cur.FadeTarget = 0;
+            _resumeAt = now + CrossfadeSeconds + _rng.RandfRange(PauseMin, PauseMax);
+        }
+        if (_resumeAt >= 0 && (now >= _resumeAt || _intensityTarget >= ResumeIntensity))
+        {
+            _resumeAt = -1;
             _trackIndex = (_trackIndex + 1) % MatchTracks.Length;
             Switch(MatchTracks[_trackIndex]);
         }
