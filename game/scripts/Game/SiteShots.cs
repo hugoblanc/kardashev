@@ -17,8 +17,10 @@ namespace Kardashev.Client.Game;
 /// The plan is a list of shots separated by "|", each a list of "key=value" separated by spaces:
 /// name (file name), map (ground, orbit, solar, galaxy), at (base, foe, center, hub, fight, army, high, ford, ice, X,Y, rel:FX,FY
 /// or the key of a building or unit; fight plays on until one breaks out, at most "patience" seconds of game), dist, pitch, yaw, fov, dx, dz (offset of the point looked at), up (height of the point looked at),
+/// hshift, vshift (the camera slid sideways or up, in tiles),
 /// wait (seconds of game played before the shot), speed (of that wait), winter (1: plays on until winter), reveal (1: no fog of war), labels (0: no name
-/// on the board), size (WxH), frames and sweep (a sequence of pictures while the camera turns by that many degrees).
+/// on the board), size (WxH), frames, sweep and motion (a sequence of pictures while the camera turns by that many degrees, the game at that speed),
+/// fleet and gap (sandbox: two fleets raised around the point and sent at each other).
 /// </summary>
 public sealed partial class SiteShots : Node
 {
@@ -133,25 +135,62 @@ public sealed partial class SiteShots : Node
             _match.Views.View.Fog.Refresh();
         }
         if (Num(shot, "labels", 1) <= 0)
-            foreach (var label in Labels(_match)) label.Visible = false;
+            foreach (var label in Labels(_match)) label.Text = ""; // WorldView shows them again each frame: emptied instead.
         if (shot.TryGetValue("size", out var size) && size.Split('x') is { Length: 2 } wh)
             _viewport.Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1]));
 
+        if (shot.TryGetValue("fleet", out var fleet) && Target(shot.GetValueOrDefault("at", "base")) is { } field)
+        {
+            Clash(fleet, field, Num(shot, "gap", 14));
+            await Frames(10);
+        }
         if (Target(shot.GetValueOrDefault("at", "base")) is not { } at) { GD.PrintErr($"SITESHOTS : rien à cadrer pour {shot.GetValueOrDefault("name")}"); return; }
         at += new Vector3(Num(shot, "dx", 0), Num(shot, "up", 0), Num(shot, "dz", 0));
         float dist = Num(shot, "dist", 30), pitch = Num(shot, "pitch", 55), yaw = Num(shot, "yaw", 0);
         _camera.Fov = Num(shot, "fov", 40);
+        // The subject off-centre without turning the camera: room for a text beside it.
+        _camera.HOffset = Num(shot, "hshift", 0);
+        _camera.VOffset = Num(shot, "vshift", 0);
         // The game's own camera follows: what the game draws or hides around the player's view is drawn here too.
         _match.Camera.LookAtPoint(at);
         _match.Camera.SetZoom(dist);
         string name = shot.GetValueOrDefault("name", "capture");
         int frames = (int)Num(shot, "frames", 1);
+        // Saving a picture takes longer than a frame of the film: the game is slowed down by as much while filming.
+        if (frames > 1) _match.Driver.Speed = Num(shot, "motion", 1);
         float sweep = Num(shot, "sweep", 0);
         for (int i = 0; i < frames; i++)
         {
             Aim(at, dist, pitch, yaw + (frames > 1 ? sweep * i / (frames - 1) : 0));
             await Frames(i == 0 ? 20 : 1);
             await Save(frames > 1 ? $"{name}-{i:0000}.png" : $"{name}.png");
+        }
+        _match.Driver.Speed = 1;
+    }
+
+    /// <summary>
+    /// "fleet=corvette:8,stellar_frigate:4" in a sandbox: this fleet for each of the first two players, on either side
+    /// of the point, sent at each other. The fight then shows with at=fight.
+    /// </summary>
+    private void Clash(string fleet, Vector3 at, float gap)
+    {
+        var sim = _match.Sim;
+        if (!sim.IsSandbox) { GD.PrintErr("SITESHOTS : fleet demande un bac à sable (--theatre)"); return; }
+        int shown = _match.Views.Current;
+        var map = sim.Theatres[shown].Map;
+        var keys = fleet.Split(',').Select(k => k.Split(':')).SelectMany(k => Enumerable.Repeat(k[0], k.Length > 1 ? int.Parse(k[1]) : 1)).ToList();
+        for (int side = 0; side < 2; side++)
+        {
+            var ids = new List<int>();
+            for (int i = 0; i < keys.Count; i++)
+            {
+                int x = (int)(at.X + (side == 0 ? -gap : gap) + (side == 0 ? -1 : 1) * (i / 5) * 2);
+                int y = (int)(at.Z + (i % 5 - 2) * 2);
+                var tile = Kardashev.Sim.Math.FixVec2.TileCenter(Mathf.Clamp(x, 2, map.Width - 3), Mathf.Clamp(y, 2, map.Height - 3));
+                ids.Add(sim.SandboxSpawnUnit(keys[i], side, tile, shown).Id);
+            }
+            var goal = Kardashev.Sim.Math.FixVec2.TileCenter((int)(at.X + (side == 0 ? gap : -gap)), (int)at.Z);
+            _match.Driver.Submit(Kardashev.Sim.Commands.Command.AttackMove(side, ids.ToArray(), goal));
         }
     }
 
