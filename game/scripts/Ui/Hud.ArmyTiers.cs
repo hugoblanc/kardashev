@@ -74,9 +74,9 @@ public sealed partial class Hud
         sb.Append(tech.Name).Append("   (touche ").Append(CommandGrid.Label(slot)).Append(")\n");
         sb.Append("Palier d'armée ").Append(tech.Tier).Append(" sur 3 : ").Append(tech.Description).Append('\n');
         int owned = OwnedTiers(family, attack);
-        sb.Append("Vos ").Append(family.Name).Append(" aujourd'hui : ").Append(LineEffect(family, attack, owned));
-        if (owned < 3) sb.Append(", ensuite ").Append(LineEffect(family, attack, owned + 1));
-        sb.Append(". Unités présentes et futures.\n");
+        sb.Append("Aujourd'hui : ").Append(LineEffect(family, attack, owned));
+        if (owned < 3) sb.Append(" ; avec ce palier : ").Append(LineEffect(family, attack, owned + 1));
+        sb.Append(", pour les unités présentes et futures.\n");
         if (!attack) sb.Append("S'ajoute aux ").Append(family.Food ? "Gilets pare-balles" : "Blindage réactif").Append(", 50 % au plus en tout.\n");
         else if (family.Food) sb.Append("La Tourelle n'en profite pas, mais les fantassins abrités dedans tirent avec cet armement.\n");
         sb.Append("Coût : ").Append(Texts.CostText(_sim.TechCost(_player, tech))).Append("   Durée : ").Append(SystemsInfo.Seconds(tech.ResearchTicks)).Append('\n');

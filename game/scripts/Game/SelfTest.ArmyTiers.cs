@@ -63,7 +63,7 @@ public sealed partial class SelfTest
         await Frames(4);
         attackButton = Slot(Hud.AttackTierSlot);
         Check(attackButton != null && attackButton.TooltipText == second.Name && attackButton.Badge?.Invoke() == "II"
-              && attackButton.CurrentTooltip.Contains("aujourd'hui : dégâts +15 %"),
+              && attackButton.CurrentTooltip.Contains("Aujourd'hui : dégâts +15 %"),
               $"bouton du palier suivant : {second.Name} ({attackButton?.TooltipText}, pastille {attackButton?.Badge?.Invoke()})");
         line = FindControl(Hud, c => c is Label l && l.Text.StartsWith("Paliers de l'infanterie")) as Label;
         Check(line != null && line.Text.Contains("Armement I (dégâts +15 %)"), $"panneau : Armement I acquis ({line?.Text})");
