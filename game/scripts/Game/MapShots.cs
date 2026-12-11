@@ -63,7 +63,7 @@ public sealed partial class MapShots : Node
         cam.EdgeScroll = false;
         cam.HudCompensation = 0;
         string type = sim.Setup.MapType.ToString().ToLowerInvariant();
-        int shot = 0;
+        int shot = 0, saved = 0;
         foreach (var (x, y, score) in Best(sim, map))
         {
             shot++;
@@ -75,11 +75,13 @@ public sealed partial class MapShots : Node
                 string path = System.IO.Path.Combine(_dir, $"{type}-{shot}-{distance:0}.png");
                 if (NoWindow.Capture(GetViewport(), path) is not { } img) continue;
                 var err = img.SavePng(path);
+                if (err == Error.Ok) saved++;
                 GD.Print(err == Error.Ok ? $"capture : {path} (case {x},{y}, note {score:0.00})" : $"MAPSHOTS ÉCHEC : capture {path} : {err}");
             }
         }
-        GD.Print("MAPSHOTS OK");
-        GetTree().Quit(0);
+        // Without a window nothing is captured: that must not pass for a success.
+        GD.Print(saved > 0 ? "MAPSHOTS OK" : "MAPSHOTS ÉCHEC : aucune capture (lancer avec une fenêtre)");
+        GetTree().Quit(saved > 0 ? 0 : 1);
     }
 
     /// <summary>The best scored views, at least a third of the map apart so that they differ.</summary>

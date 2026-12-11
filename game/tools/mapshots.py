@@ -42,6 +42,9 @@ def main() -> None:
     captures, sortie = Path(sys.argv[1]), Path(sys.argv[2])
     types = sys.argv[3:] or list(VUES)
     sortie.mkdir(parents=True, exist_ok=True)
+    inconnus = [t for t in types if t not in VUES]
+    if inconnus:
+        sys.exit(f"Types inconnus : {', '.join(inconnus)} (attendus : {', '.join(VUES)})")
     for t in types:
         rang, distance = VUES[t]
         source = captures / f"{t}-{rang}-{distance}.png"

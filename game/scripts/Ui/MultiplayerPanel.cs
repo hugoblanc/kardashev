@@ -248,7 +248,12 @@ public sealed partial class MultiplayerPanel : PanelContainer
         buttons.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         _launch = BigButton("Lancer la partie");
         _launch.CustomMinimumSize = new Vector2(280, 46);
-        _launch.Pressed += Launch;
+        _launch.Pressed += () =>
+        {
+            // As in the solo menu: "Aléatoire" with a fresh seed, else the same seed would always give the same type.
+            if (_map.Choice == null) _seed.Text = MatchSetupPanel.NewSeed();
+            Launch();
+        };
         buttons.AddChild(_launch);
         return col;
     }

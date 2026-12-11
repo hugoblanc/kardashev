@@ -111,6 +111,8 @@ $GODOT --path game --workercheck /tmp/ouvriers                        # 5 ouvrie
 $GODOT --path game --theatre test --perf 25 --perf-from 2 --perf-units 500   # temps par image avec deux armées de 500 unités qui se battent sur la Terre
 $GODOT --path game --autoplay --fast 12 --sim-seconds 180 --screenshot /tmp/3min.png
 game/tools/captures.sh /tmp/captures                                  # toute la série de captures de contrôle
+tools/lock.sh godot game/tools/mapshots.sh /tmp/cartes                # refait les vignettes du choix de carte (game/assets/ui/maps), vues choisies dans game/tools/mapshots.py
+$GODOT --path game --menu cartes --map desert --screenshot /tmp/c.png # grille du choix de carte (--menu setup|heberger --map TYPE|random : la carte affichée)
 $GODOT --path game --gallery worker --screenshot /tmp/worker.png      # planche d'un modèle 3D (aussi : all, lineup, --anim)
 art/build.sh worker                                                   # régénère game/assets/models/worker.glb avec Blender
 $GODOT --path game --host [PORT] --name Hugo                          # héberge une partie réseau (47800), la lance dès qu'un invité arrive ; réglages : --seed, --map, --net-bots N, --level, --coop, --max-age, --guests N

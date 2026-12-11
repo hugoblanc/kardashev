@@ -57,6 +57,8 @@ public static class MapTypeNames
         z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
         z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
         z ^= z >> 31;
-        return All[(int)(z % (ulong)All.Length)].Type;
+        // The enum's order, not the menu's: reordering the menu must not change the type a seed gives.
+        var types = System.Enum.GetValues<MapType>();
+        return types[(int)(z % (ulong)types.Length)];
     }
 }

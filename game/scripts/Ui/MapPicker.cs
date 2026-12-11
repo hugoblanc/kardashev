@@ -15,11 +15,12 @@ public sealed partial class MapPicker : PanelContainer
     /// <summary>The choices in menu order: the nine types, then null for "Aléatoire".</summary>
     public static readonly MapType?[] Choices = [.. MapTypeNames.All.Select(t => (MapType?)t.Type), null];
 
-    public event Action? Changed;
+    public const string RandomKey = "random";
 
     /// <summary>The type chosen, or null for "Aléatoire".</summary>
     public MapType? Choice { get; private set; } = MapType.Continent;
-    public int ChoiceIndex => Array.IndexOf(Choices, Choice);
+    /// <summary>The choice as --map spells it ("random" for "Aléatoire"): what user://last_match.cfg keeps.</summary>
+    public string ChoiceKey => Choice is { } t ? MapTypeNames.Key(t) : RandomKey;
     /// <summary>The grid of the ten choices while it is open (client checks).</summary>
     public MapGrid? Grid { get; private set; }
 
@@ -60,7 +61,11 @@ public sealed partial class MapPicker : PanelContainer
             text.AddChild(c);
         }
         ShowChoice(Choice);
+        // The grid is a layer of its own: it would stay on screen over the next page of the menu.
+        VisibilityChanged += () => { if (!IsVisibleInTree()) Close(); };
     }
+
+    public override void _ExitTree() => Close();
 
     public override void _GuiInput(InputEvent e)
     {
@@ -74,10 +79,11 @@ public sealed partial class MapPicker : PanelContainer
     {
         Choice = choice;
         if (_frame != null) ShowChoice(choice);
-        Changed?.Invoke();
     }
 
-    public void SelectIndex(int index) => Select(Choices[Math.Clamp(index, 0, Choices.Length - 1)]);
+    /// <summary>The choice of a <see cref="ChoiceKey"/>; an unknown key (another version's) gives Continent.</summary>
+    public void SelectKey(string key) =>
+        Select(key == RandomKey ? null : MapTypeNames.All.Select(t => (MapType?)t.Type).FirstOrDefault(t => MapTypeNames.Key(t!.Value) == key) ?? MapType.Continent);
 
     /// <summary>The type the match plays: the one chosen, or the one "Aléatoire" draws from this seed.</summary>
     public MapType Resolve(ulong seed) => Choice ?? MapTypeNames.Draw(seed);
@@ -95,7 +101,7 @@ public sealed partial class MapPicker : PanelContainer
         if (Grid == null) return;
         Grid.QueueFree();
         Grid = null;
-        GrabFocus();
+        if (IsVisibleInTree()) GrabFocus();
     }
 
     private void ShowChoice(MapType? choice)
@@ -148,10 +154,6 @@ public sealed partial class MapPicker : PanelContainer
         return Cache[type] = tex;
     }
 
-    /// <summary>
-    /// A picture filling its parent: the type's capture, or for "Aléatoire" the nine pictures in a darkened mosaic under a
-    /// big question mark.
-    /// </summary>
     /// <summary>The nine types in the "Aléatoire" mosaic: a dark one in the middle, under the question mark, not the white tundra.</summary>
     private static readonly MapType[] Mosaic =
     [
@@ -160,6 +162,10 @@ public sealed partial class MapPicker : PanelContainer
         MapType.Continent, MapType.Archipelago, MapType.Pangaea,
     ];
 
+    /// <summary>
+    /// A picture filling its parent: the type's capture, or for "Aléatoire" the nine pictures in a darkened mosaic under a
+    /// big question mark.
+    /// </summary>
     public static Control Thumbnail(MapType? choice, float height)
     {
         var box = new Control { MouseFilter = MouseFilterEnum.Ignore };
@@ -245,7 +251,7 @@ public sealed partial class MapGrid : CanvasLayer
         AddChild(root);
         var dim = new ColorRect { Color = new Color(0, 0, 0, 0.62f), MouseFilter = Control.MouseFilterEnum.Stop };
         dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        dim.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true }) _close(); };
+        dim.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right }) _close(); };
         root.AddChild(dim);
         var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
@@ -290,9 +296,6 @@ public sealed partial class MapGrid : CanvasLayer
         GetViewport().SetInputAsHandled();
         _close();
     }
-
-    /// <summary>Picks a choice as a click on its tile would (client checks).</summary>
-    public void Pick(MapType? choice) => _pick(choice);
 
     private Control Tile(MapType? choice)
     {

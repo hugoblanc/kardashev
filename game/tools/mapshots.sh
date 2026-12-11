@@ -5,6 +5,8 @@
 # Puis mapshots.py garde la vue choisie pour chaque type (table VUES), la recadre et la réduit.
 # Usage : game/tools/mapshots.sh <dossier de travail> [types...]   (sans type : les neuf)
 # Regarder chaque vignette produite : si une vue est terne, changer son numéro dans la table VUES de mapshots.py.
+# Demande une fenêtre (les captures sont sautées sans fenêtre) et Pillow pour Python (pip install pillow).
+# Par tools/lock.sh godot, qui pose GODOT ; sinon tools/godot.sh, jamais le binaire Godot directement.
 set -e
 WORK="${1:?dossier de travail}"
 shift
@@ -19,7 +21,7 @@ for type in $TYPES; do
     log="$WORK/$type.log"
     KARDASHEV_MAPSHOTS="$WORK" "$GODOT" --path "$ROOT/game" --resolution 1600x900 --autostart --map "$type" --seed 1 --reveal > "$log" 2>&1 \
         || { tail -20 "$log"; echo "Échec : $type" >&2; exit 1; }
-    grep -q "MAPSHOTS OK" "$log" || { grep "ÉCHEC" "$log"; echo "Échec : $type" >&2; exit 1; }
+    grep -q "MAPSHOTS OK" "$log" || { grep "ÉCHEC" "$log" || tail -20 "$log"; echo "Échec : $type" >&2; exit 1; }
     grep "capture :" "$log"
 done
 python3 "$ROOT/game/tools/mapshots.py" "$WORK" "$ROOT/game/assets/ui/maps" $TYPES

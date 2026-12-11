@@ -16,7 +16,8 @@ public sealed partial class SelfTest
     /// </summary>
     private async Task MapPickerChecks()
     {
-        var layer = new CanvasLayer { Layer = 30 };
+        // Under the grid's layer (20), like the menu.
+        var layer = new CanvasLayer { Layer = 10 };
         var root = new Control { Theme = UiTheme.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -63,14 +64,37 @@ public sealed partial class SelfTest
         Check(map.Choice == null && o.MapTypeDrawn && o.MapType == MapTypeNames.Draw(o.Seed) && o.ToSetup().MapType == o.MapType,
               $"choix « Aléatoire » : la partie reçoit le type tiré de la graine {o.Seed} ({o.MapType})");
         var drawn = Enumerable.Range(1, 400).Select(s => MapTypeNames.Draw((ulong)s)).ToHashSet();
-        Check(drawn.Count == MapTypeNames.All.Length && MapTypeNames.Draw(7) == MapTypeNames.Draw(7),
-              $"« Aléatoire » : même graine, même type ; 400 graines tirent les {drawn.Count} types");
+        Check(drawn.Count == MapTypeNames.All.Length, $"« Aléatoire » : 400 graines tirent les {drawn.Count} types");
 
         map.Open();
         await Frames(2);
         map.Grid!._Input(new InputEventAction { Action = "ui_cancel", Pressed = true });
         await Frames(2);
-        Check(map.Grid == null && map.Choice == null, "choix de carte : Échap ferme la grille sans changer le choix");
+        Check(map.Grid == null && map.Choice == null, "choix de carte : « ui_cancel » (Échap) ferme la grille sans changer le choix");
+
+        // The host page, shown without hosting (no port opened): the same picker, in its left column.
+        center.RemoveChild(panel);
+        panel.QueueFree();
+        var multi = new MultiplayerPanel { Remember = false };
+        center.AddChild(multi);
+        await Frames(2);
+        multi.Show(MultiplayerPanel.Page.Host);
+        multi.Map.Select(MapType.Highlands);
+        await Frames(4);
+        var hostRect = multi.GetGlobalRect();
+        bool fixedType = multi.Settings is { MapType: MapType.Highlands, RandomMap: false };
+        multi.Map.Open();
+        await Frames(2);
+        bool gridOnHost = multi.Map.Grid is { } g && screen.Encloses(g.Box.GetGlobalRect());
+        ClickTile(multi.Map.Grid!.Tiles[^1]);
+        await Frames(2);
+        Check(screen.Encloses(hostRect) && screen.Encloses(multi.Map.GetGlobalRect()) && fixedType && gridOnHost && multi.Settings.RandomMap,
+              $"page Héberger : le choix de carte tient dans l'écran et passe aux réglages de l'hôte (panneau {hostRect})");
+        multi.Map.Open();
+        await Frames(2);
+        multi.Show(MultiplayerPanel.Page.Choice);
+        await Frames(2);
+        Check(multi.Map.Grid == null, "page Héberger quittée : la grille des cartes se ferme avec elle");
 
         var host = new NetHostSettings { RandomMap = true, Seed = 42 };
         string info = host.Describe("Hôte", ["Ami"]);

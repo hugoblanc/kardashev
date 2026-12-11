@@ -108,6 +108,8 @@ public sealed partial class MatchSetupPanel : PanelContainer
         Scenario = ScenarioCatalog.All[_start.Selected].Key,
     };
 
+    public static string NewSeed() => (GD.Randi() % 100000).ToString();
+
     private ulong Seed => ulong.TryParse(_seed.Text.Trim(), out var s) ? s : 1;
 
     /// <summary>The map type picker (client checks).</summary>
@@ -230,7 +232,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         };
         seedRow.AddChild(_seed);
         var random = new Button { Text = "Aléatoire", CustomMinimumSize = new Vector2(100, 34) };
-        random.Pressed += () => _seed.Text = (GD.Randi() % 100000).ToString();
+        random.Pressed += () => _seed.Text = NewSeed();
         seedRow.AddChild(random);
         col.AddChild(Row("Graine", seedRow));
 
@@ -363,6 +365,8 @@ public sealed partial class MatchSetupPanel : PanelContainer
 
     private void Launch()
     {
+        // "Aléatoire" draws from the seed: a new seed each launch, or the remembered one would give the same type every time.
+        if (_map.Choice == null) _seed.Text = NewSeed();
         var options = Options;
         SaveLast(options);
         Start?.Invoke(options);
@@ -385,7 +389,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         cfg.SetValue("match", "seed", o.Seed.ToString());
         cfg.SetValue("match", "size", o.MapSize);
         // The choice, not the type it gave: "Aléatoire" stays "Aléatoire" for the next match.
-        cfg.SetValue("match", "type", _map.ChoiceIndex);
+        cfg.SetValue("match", "map", _map.ChoiceKey);
         cfg.SetValue("match", "stock", (int)o.StartingResources);
         cfg.SetValue("match", "speed", o.Speed);
         cfg.SetValue("match", "planetary", o.PlanetaryVictory);
@@ -413,7 +417,9 @@ public sealed partial class MatchSetupPanel : PanelContainer
         if (!found) return;
         _seed.Text = cfg.GetValue("match", "seed", "1").AsString();
         _size.Selected = Math.Max(0, Array.FindIndex(Sizes, s => s.Size == cfg.GetValue("match", "size", MapSizes.Small).AsInt32()));
-        _map.SelectIndex(cfg.GetValue("match", "type", 0).AsInt32());
+        // "type" is the MapType number written before the picker, which had no "Aléatoire".
+        int before = cfg.GetValue("match", "type", 0).AsInt32();
+        _map.SelectKey(cfg.GetValue("match", "map", Enum.IsDefined((MapType)before) ? MapTypeNames.Key((MapType)before) : "").AsString());
         _stock.Selected = Math.Clamp(cfg.GetValue("match", "stock", 1).AsInt32(), 0, Stocks.Length - 1);
         _speed.Selected = Math.Max(0, Array.FindIndex(Speeds, s => Math.Abs(s.Speed - cfg.GetValue("match", "speed", 1.0).AsDouble()) < 0.01));
         _planetary.ButtonPressed = cfg.GetValue("match", "planetary", true).AsBool();
