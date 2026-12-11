@@ -23,10 +23,14 @@ public static class MatchArchive
     /// <summary>The dated name of a match started at <paramref name="started"/>: one file per match, rewritten as it goes on.</summary>
     public static string DatedName(DateTime started) => $"{DatedPrefix}{started:yyyy-MM-dd_HH-mm-ss}.kdsave";
 
+    /// <summary>Watched matches keep their own replays: they never push the player's matches out of the newest ten.</summary>
+    public const string WatchedFolder = "spectateur";
+
     /// <summary>Writes the match as the latest replay and as its dated copy, then drops the oldest dated copies. Null when off.</summary>
-    public static string? Write(SaveGame save, DateTime started)
+    public static string? Write(SaveGame save, DateTime started, bool watched = false)
     {
         if (Folder is not { } folder) return null;
+        if (watched) Directory.CreateDirectory(folder = Path.Combine(folder, WatchedFolder));
         string latest = Path.Combine(folder, LatestName);
         save.Save(latest);
         string current = Path.Combine(folder, DatedName(started));

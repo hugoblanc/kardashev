@@ -74,6 +74,11 @@ internal static class TeamsMode
         WonderReport.Print(list);
         Console.WriteLine();
         SystemReport.PrintCurtain(list);
+        if (!GalaxyReport.HasGalaxy(list)) return;
+        Console.WriteLine();
+        GalaxyReport.PrintLevels(bots.Distinct(), list);
+        Console.WriteLine();
+        GalaxyReport.PrintCap(list, minutes);
     }
 
     /// <summary>"2v2" gives teams [0, 0, 1, 1]; "ffa" gives one team per player.</summary>

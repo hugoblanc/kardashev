@@ -90,6 +90,9 @@ public static class CommandGrid
         // The galaxy (lot 3 of plan-technique-age4.md), as the system: the Citadel first in the Replicator's build menu, the
         // Collector beside it; the Citadel trains the Replicator first and its Sonde on B, like the Dock and the Forge.
         ["citadel"] = 0, ["stellar_collector"] = 1, ["replicator"] = 0, ["galactic_probe"] = 16,
+        // Ways to and from the galaxy (lot 4): the Graine galactique at the Forge's S, where the Dock has its Graine d'essaim,
+        // the supply at its N like the Dock's; the Vaisseau de retour at the Citadel's D, the key of the Navette.
+        ["galactic_seed"] = 7, ["galactic_supply"] = 17, ["galactic_return"] = 8,
     };
 
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>

@@ -6,3 +6,6 @@ obj/
 game/build/
 .claude/worktrees/
 .claude/settings.local.json
+art/audio/elevenlabs/raw/
+.env
+.env.*

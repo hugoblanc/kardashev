@@ -6,8 +6,9 @@ using Kardashev.Sim.Commands;
 // Headless bot-vs-bot matches: the fast feedback loop for engine, balance and AI work.
 // Usage: dotnet run --project src/Headless -c Release -- [--seed N] [--minutes M] [--size S] [--games G] [--quiet]
 //        [--profiles virtuous,predator] (balanced, virtuous or predator; sides swap every other game) [--nations usa,china]
-//        [--scenario debut|eco|militaire|spatial|fin-age1|orbite|systeme] (starting point, also read by SkirmishTools)
-//        [--max-age N] (last age of the match, 1 to 3; --scenario orbite needs 2 and starts in orbit, systeme needs 3 and starts in the solar system)
+//        [--scenario debut|eco|militaire|spatial|fin-age1|orbite|systeme|galaxie] (starting point, also read by SkirmishTools)
+//        [--max-age N] (last age of the match, 1 to 4; --scenario orbite needs 2 and starts in orbit, systeme needs 3 and starts in the solar system,
+//        galaxie needs 4 and starts with the galaxy open; at age 4, --minutes defaults to GalaxyReport.CappedMinutes)
 // Save and reload timing: --save-bench [--minutes 30] (see SaveBench).
 // Network, replay and desync tools: see NetPlay (--host, --join, --replay, --diff).
 // Skirmish AI, balance and performance tools: see SkirmishTools (--bots, --series, --bench, --fight, --perf).
@@ -48,6 +49,11 @@ if (Kardashev.Sim.Scenarios.ScenarioCatalog.Find(Kardashev.Headless.MatchRunner.
     Environment.ExitCode = 2;
     return;
 }
+// No match that reaches the galaxy ends by a galactic victory before lots 6c and 7b of plan-technique-age4.md: the bot
+// match modes stop at a capped length when the start already opens the system or the galaxy, unless --minutes says
+// otherwise, and say so with their results (GalaxyReport.CapNotice). From an earlier start the system alone takes
+// longer than the cap, so those keep their own default; the other modes (network, governor, save bench) too.
+if (Kardashev.Headless.GalaxyReport.CapsDefaultLength(opts)) opts["minutes"] = Kardashev.Headless.GalaxyReport.CappedMinutes.ToString();
 if (opts.TryGetValue("research", out var research)) Kardashev.Headless.ForcedResearch.Parse(research, 8);
 if (Kardashev.Headless.SaveInspect.Handles(opts))
 {

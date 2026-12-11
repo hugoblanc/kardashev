@@ -75,6 +75,12 @@ public sealed partial class Hud
     {
         var me = _sim.Players[_player];
         var rules = _sim.Content.Rules;
+        // Age 4: the stars the team holds decide it alone (lot 4 of plan-technique-age4.md, section 3.4), the total and the
+        // threshold only here, never in the bar (design-age4-galactique.md, section 3.3).
+        if (_sim.StarsHeld(_player) is var stars and > 0)
+            return "Indice Kardashev (échelle de la civilisation)\n" +
+                   $"Calculé sur les étoiles tenues par votre camp : {stars} sur {_sim.GalaxyStars} étoiles du bras galactique donnent {SystemsInfo.Kardashev(_sim, _player)}.\n" +
+                   $"{_sim.TypeIIIThreshold} étoiles tenues donnent 3,00 : le type III. L'échelle est logarithmique, chaque étoile de plus compte peu.";
         // Age 3: the Segments decide the index alone, one of them outweighs every MW of the Earth (plan-technique-age3.md, section 3.4).
         if (OwnSegments() is var segments and > 0)
             return "Indice Kardashev (échelle de la civilisation)\n" +

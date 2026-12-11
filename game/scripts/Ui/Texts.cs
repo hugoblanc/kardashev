@@ -112,6 +112,10 @@ public static class Texts
         ["drone_swarm"] = "Des milliers de drones en une seule unité : submerge les Frégates, mais rate les Corvettes. Coûte du Calcul.",
         ["stellar_frigate"] = "Ligne de bataille au bouclier de glace : encaisse et brûle les Corvettes. Coûte de l'Hélium-3.",
         ["tug"] = "Lent, lance des astéroïdes de loin : abat les Forges et les bâtiments, sans défense contre les Corvettes.",
+        // Age 4: the ways to and from the galaxy (lot 4 of plan-technique-age4.md).
+        ["galactic_seed"] = "Lancée depuis la Forge stellaire : rend une Citadelle, deux Réplicateurs et un stock si vous avez perdu la galaxie.",
+        ["galactic_return"] = "Lancé depuis la Citadelle, payé en Flux seul : rend une Forge stellaire et un Essaim si vous avez perdu le système.",
+        ["galactic_supply"] = "Lancé depuis la Forge : des matériaux avancés et de l'Hélium-3 deviennent deux Réplicateurs et 80 Matière exotique à la Citadelle.",
     };
 
     /// <summary>A map's name where room is short (end screen columns): "Orbite" for "Orbite terrestre".</summary>

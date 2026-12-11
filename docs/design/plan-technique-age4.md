@@ -280,6 +280,10 @@ Les mesures headless se recopient dans le rapport du lot avec la commande exacte
   - indice : 2,93 avec 1 étoile sur un seuil de 5, 3,00 au seuil ; `MaxAge` 5 refusé ;
   - `StateHashCoverageTests` sur une partie d'âge 4 ; `GalaxyNetTests` sans désynchronisation ; replays de référence des âges 1 à 3 inchangés.
 - Conflits : seul lot de simulation de sa vague ; `CommandGrid.cs` en ajouts localisés.
+- Fait (rapport `rapport-age4-lot4.md`) : la branche d'ouverture existait depuis le lot 3 ; le lot ajoute les trois passages (deux lignes `Delivery` et un ravitaillement à deux Réplicateurs, `SupplyUnitCount`), le départ `galaxie`, l'indice par étoiles tenues et `TypeIIIThreshold` (repris tel quel par le lot 6c), le refus d'un second Grand Faisceau, les textes du client à l'âge 4, `GalaxyNetTests`.
+- Reste pour les lots suivants : étapes du guide « Prochaine étape » pour revenir dans la galaxie ou en partir (5b) ; une partie de bots au départ `galaxie` ne finit jamais (12 sur 12 sans vainqueur en 40 minutes : aucune victoire galactique avant 6c, aucun bot n'attaque une Citadelle avant 7b) ; briefing, bulle du menu et guide « Comment jouer » qui disent encore « le Grand Faisceau gagne » (10a, l'âge 4 restant caché).
+- Reste pour le lot 5b : la case « Kardashev » de la barre du haut montre déjà l'indice par étoiles (2,93 dès la première étoile) sur toutes les cartes ; le design la remplace dans la galaxie par « Étoiles tenues : n / seuil » et garde l'indice dans l'infobulle, que le lot 4 a écrite (revue du lot 4, I2). L'indice parcourt les entités à chaque mise à jour de la barre (`StarHolders`) : à mesurer au lot 8.
+- Reste pour le lot 6d : `GalaxyNetTests` ne fait entrer qu'un joueur dans la galaxie ; y faire arriver le second en retard fera passer le rattrapage par le réseau.
 
 ### Vague 5 : après le lot 4, en trois temps
 

@@ -27,10 +27,10 @@ public sealed partial class MultiplayerPanel : PanelContainer
     public event Action<NetLaunch, IReadOnlyList<BotLevel?>>? StartNet;
     public event Action? Back;
 
-    /// <summary>--host: these settings, launched as soon as this many guests are there.</summary>
-    public (NetHostSettings Settings, int Guests, int Port)? AutoHost { get; init; }
-    /// <summary>--join: connects to this address at once.</summary>
-    public string? AutoJoin { get; init; }
+    /// <summary>--host: these settings, launched as soon as this many guests are there; with a save, that match resumed once its players are back.</summary>
+    public (NetHostSettings Settings, int Guests, int Port, SaveGame? Resume)? AutoHost { get; init; }
+    /// <summary>--join: connects to this address at once, taking a saved seat back when the target has one.</summary>
+    public NetJoinTarget? AutoJoin { get; init; }
     /// <summary>--menu heberger|rejoindre: page opened first (captures).</summary>
     public Page FirstPage { get; init; } = Page.Choice;
     /// <summary>--name: the name shown to the others, instead of the remembered one.</summary>
@@ -84,10 +84,10 @@ public sealed partial class MultiplayerPanel : PanelContainer
         LoadConfig();
         if (InitialName != null) _name.Text = Kardashev.Net.Protocol.MessageLimits.TrimText(InitialName, Kardashev.Net.Protocol.MessageLimits.MaxNameLength);
         Show(Page.Choice);
-        if (AutoHost is { } auto) OpenHost(null, auto.Port);
+        if (AutoHost is { } auto) OpenHost(auto.Resume, auto.Port);
         else if (FirstPage == Page.Host) OpenHost(null, LanDiscovery.DefaultGamePort);
         else if (FirstPage == Page.Join) Show(Page.Join);
-        else if (AutoJoin is { } address) { Show(Page.Join); _address.Text = address; Connect(address, null, null); }
+        else if (AutoJoin is { } target) { Show(Page.Join); _address.Text = target.Address; Connect(target.Address, target.Rejoin, null); }
     }
 
     public override void _ExitTree() => Close();

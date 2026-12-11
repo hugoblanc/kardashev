@@ -88,7 +88,9 @@ public sealed class HostLobbyRunner : IDisposable
         if (ResumeMatch != null)
         {
             levels = Game.SaveOptions.ToOptions(Resume!).Seats.Select((s, i) => ResumeMatch.Slots[i].IsBot ? s.Bot : null).ToList();
-            result = _lobby.Start(ResumeMatch, NetSaves.Resume(Resume!));
+            // A test run (--nettest) plays its seconds from the saved tick; a save holds no limit of its own.
+            var match = settings.TickLimit > 0 ? ResumeMatch with { TickLimit = Resume!.Replay.FinalTick + settings.TickLimit } : ResumeMatch;
+            result = _lobby.Start(match, NetSaves.Resume(Resume!));
         }
         else
         {

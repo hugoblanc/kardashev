@@ -48,7 +48,7 @@ public sealed partial class GameContent
             // gouvernement's credit a second, so that a lone Forge always pays its way back (design, section 2.2).
             Key = StellarForgeKey, Name = "Forge stellaire", Theatre = SolarTheatre, Age = 3,
             Cost = new(0, 0, 0, AdvancedMaterials: 300, Flux: 700), Hp = 6000, Size = SolarMapGenerator.ForgeSize, BuildTicks = Seconds(90),
-            PopProvided = 10, FluxPerMinute = 30, Trains = [ConstructionSwarmKey, SolarProbeKey, ReturnShuttleKey],
+            PopProvided = 10, FluxPerMinute = 30, Trains = [ConstructionSwarmKey, SolarProbeKey, ReturnShuttleKey, GalacticSeedKey, GalacticSupplyKey],
             DropOff = [ResourceKind.AdvancedMaterials, ResourceKind.Helium3], SightTiles = 12,
             Damage = AnchorDamage, Range = Fix.FromInt(AnchorRange), AttackCooldownTicks = AnchorCooldownTicks,
         });
