@@ -74,13 +74,15 @@ public enum Stat : byte
     OthersFluxYield,
     /// <summary>Helium-3 the player's gatherers bring back from a deposit (the Station d'écopage's upgrades, age 3).</summary>
     Helium3Gather,
-    // Reserved for the next lots of manques-genre.md (section 4), read by nothing yet: numbers only, so that lots developed
-    // in parallel never pick the same one.
-    /// <summary>Reserved, lot D (army upgrades): damage of the units, scoped to a unit or an armour class.</summary>
+    // Numbers reserved for the lots of manques-genre.md (section 4), so that lots developed in parallel never pick the same one.
+    /// <summary>Scoped to a unit: its damage, in percent, on top of every other bonus (the army tiers, M8).</summary>
     UnitDamage,
-    /// <summary>Reserved, lot D: range of the units, in hundredths of a tile added (flat).</summary>
+    /// <summary>Reserved: range of the units, in hundredths of a tile added (flat). Read by nothing yet.</summary>
     UnitRange,
-    /// <summary>Reserved, lot D: damage taken by the units, reduced by this percent (max 50), scoped to a unit.</summary>
+    /// <summary>
+    /// Scoped to a unit: damage it takes, reduced by this percent (the army tiers, M8), added to <see cref="InfantryArmor"/>
+    /// or <see cref="VehicleArmor"/> under one cap of 50.
+    /// </summary>
     UnitArmor,
     /// <summary>Reserved, lot B (garrison): damage of a building per unit sheltered inside.</summary>
     GarrisonDamage,
@@ -123,6 +125,13 @@ public sealed class TechDef
     public string? Excludes { get; init; }
     /// <summary>Age that unlocks it, like <see cref="BuildingDef.Age"/>; an age 2 technology stays out of an age 1 match's hash.</summary>
     public int Age { get; init; } = 1;
+    /// <summary>
+    /// Rank of an army tier (M8) in its line, 1 to 3, the next one requiring this one; 0 for any other technology.
+    /// Army tiers are neither building upgrades nor plain research: the client shows only the next tier of each line.
+    /// </summary>
+    [FingerprintSkipsDefault] public int Tier { get; init; }
+    /// <summary>A complete building of this key the player must have when the research starts (the Centre spatial for the last tiers).</summary>
+    [FingerprintSkipsDefault] public string? RequiresBuilding { get; init; }
 
     public int Index { get; internal set; }
 }

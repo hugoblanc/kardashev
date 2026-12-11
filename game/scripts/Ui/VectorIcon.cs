@@ -2,7 +2,7 @@ using Godot;
 
 namespace Kardashev.Client.Ui;
 
-public enum VectorGlyph { Rocket, Planet }
+public enum VectorGlyph { Rocket, Planet, Crosshair, Shield }
 
 /// <summary>
 /// Small icons drawn with lines, for actions that have no 3D model (a satellite launch, the Planetary project).
@@ -25,7 +25,34 @@ public sealed partial class VectorIcon : Control
         float s = Mathf.Min(Size.X, Size.Y);
         var o = (Size - new Vector2(s, s)) / 2;
         Vector2 P(float x, float y) => o + new Vector2(x, y) * s;
-        if (_glyph == VectorGlyph.Rocket) DrawRocket(P, s); else DrawPlanet(P, s);
+        switch (_glyph)
+        {
+            case VectorGlyph.Rocket: DrawRocket(P, s); break;
+            case VectorGlyph.Crosshair: DrawCrosshair(P, s); break;
+            case VectorGlyph.Shield: DrawShield(P, s); break;
+            default: DrawPlanet(P, s); break;
+        }
+    }
+
+    /// <summary>An army attack tier (M8): a sight.</summary>
+    private void DrawCrosshair(System.Func<float, float, Vector2> p, float s)
+    {
+        float w = s * 0.08f;
+        DrawArc(p(0.5f, 0.5f), s * 0.28f, 0, Mathf.Tau, 40, _color, w, true);
+        DrawLine(p(0.5f, 0.1f), p(0.5f, 0.32f), _color, w, true);
+        DrawLine(p(0.5f, 0.68f), p(0.5f, 0.9f), _color, w, true);
+        DrawLine(p(0.1f, 0.5f), p(0.32f, 0.5f), _color, w, true);
+        DrawLine(p(0.68f, 0.5f), p(0.9f, 0.5f), _color, w, true);
+        DrawCircle(p(0.5f, 0.5f), s * 0.07f, UiTheme.Warning, true, -1, true);
+    }
+
+    /// <summary>An army armour tier (M8): a shield with a chevron.</summary>
+    private void DrawShield(System.Func<float, float, Vector2> p, float s)
+    {
+        Vector2[] outline = [p(0.5f, 0.1f), p(0.82f, 0.22f), p(0.78f, 0.58f), p(0.5f, 0.9f), p(0.22f, 0.58f), p(0.18f, 0.22f)];
+        DrawColoredPolygon(outline, _color);
+        DrawPolyline([.. outline, outline[0]], UiTheme.Accent, s * 0.05f, true);
+        DrawPolyline([p(0.32f, 0.42f), p(0.5f, 0.6f), p(0.68f, 0.42f)], UiTheme.Accent, s * 0.09f, true);
     }
 
     private void DrawRocket(System.Func<float, float, Vector2> p, float s)

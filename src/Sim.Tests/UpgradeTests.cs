@@ -28,7 +28,7 @@ public class UpgradeTests
                 or Stat.BuildingRange or Stat.BuildingDamage or Stat.CohesionPerBuildings;
             // Emissions, building prices and production speed may be national or scoped to one building type.
             bool buildingMay = buildingOnly || m.Stat is Stat.Emissions or Stat.BuildingCost or Stat.UnitProductionSpeed;
-            bool unitMay = m.Stat is Stat.UnitCost or Stat.UnitHealth or Stat.GatherRate;
+            bool unitMay = m.Stat is Stat.UnitCost or Stat.UnitHealth or Stat.GatherRate or Stat.UnitDamage or Stat.UnitArmor;
             Assert.True(buildingMay || m.Building == null, $"{m.Stat} does not read a building key");
             Assert.True(!buildingOnly || m.Building != null, $"{m.Stat} needs a building key");
             Assert.True(unitMay || m.Unit == null, $"{m.Stat} does not read a unit key");

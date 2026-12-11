@@ -37,6 +37,8 @@ internal sealed class PlayerStats
     /// <summary>Army units trained, and their value (food + materials + credits), by unit key.</summary>
     public Dictionary<string, int> Trained = new(), TrainedValue = new();
     public int Techs, DecreeChanges, Launches;
+    /// <summary>Army tiers completed (M8): second and key, in order.</summary>
+    public List<(int Second, string Key)> Tiers = new();
     /// <summary>Tourelles completed, and workers or soldiers who went into a shelter (Simulation.Garrison.cs).</summary>
     public int Towers, Sheltered;
     /// <summary>Second the genius arrived and the Planetary project first started (-1 = never).</summary>
@@ -372,7 +374,10 @@ internal static class MatchRunner
         var p = stats[ev.B];
         switch (ev.Type)
         {
-            case SimEventType.ResearchCompleted: p.Techs++; break;
+            case SimEventType.ResearchCompleted:
+                p.Techs++;
+                if (ev.C >= 0 && ev.C < sim.Content.Techs.Count && sim.Content.Techs[ev.C].Tier > 0) p.Tiers.Add((second, sim.Content.Techs[ev.C].Key));
+                break;
             case SimEventType.DecreeChanged: p.DecreeChanges++; break;
             case SimEventType.SatelliteLaunched: p.Launches++; break;
             case SimEventType.GeniusArrived: p.GeniusSecond = second; break;

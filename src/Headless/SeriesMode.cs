@@ -252,7 +252,7 @@ internal static class SeriesMode
     public static void PrintSystems(IEnumerable<string> levels, List<MatchResult> results)
     {
         Console.WriteLine("== Systèmes de l'âge 1 par niveau (moyennes par partie)");
-        Console.WriteLine("niveau            technos  décrets changés  génie (parties / heure moy.)  lancements  projet lancé (parties / heure moy.)  annulés  victoires planétaires");
+        Console.WriteLine("niveau            technos  décrets changés  génie (parties / heure moy.)  lancements  projet lancé (parties / heure moy.)  annulés  victoires planétaires  paliers d'armée (moy. / 1er à)");
         foreach (var level in levels)
         {
             var ps = results.SelectMany(r => r.Players.Select((p, i) => (r, p, i))).Where(x => x.p.Bot == level).ToList();
@@ -262,7 +262,8 @@ internal static class SeriesMode
             int planetaryWins = ps.Count(x => x.r.Victory == VictoryKind.Planetary && x.r.WinningTeam == x.i);
             string When(List<int> v) => v.Count == 0 ? $"0/{ps.Count}" : $"{v.Count}/{ps.Count} {MatchRunner.Clock((int)v.Average())}";
             Console.WriteLine($"{level,-17} {ps.Average(x => x.p.Techs),5:0.0}  {ps.Average(x => x.p.DecreeChanges),10:0.0}       {When(genius),-28} {ps.Average(x => x.p.Launches),6:0.0}      " +
-                              $"{When(project),-36} {ps.Sum(x => x.p.PlanetaryCancelled),5}    {planetaryWins,5}");
+                              $"{When(project),-36} {ps.Sum(x => x.p.PlanetaryCancelled),5}    {planetaryWins,5}                  " +
+                              $"{ps.Average(x => x.p.Tiers.Count),4:0.0} / {When(ps.Where(x => x.p.Tiers.Count > 0).Select(x => x.p.Tiers[0].Second).ToList())}");
         }
     }
 
@@ -376,8 +377,17 @@ internal static class SeriesMode
                 Console.WriteLine($"      stratégie {s.Strategy} ; vagues {string.Join(" ", s.Waves.Select(w => $"{MatchRunner.Clock(w.Second).Trim()}:{w.Pop}"))} ; {s.StrategyLog}");
             Console.WriteLine($"      technos {s.Techs}, décrets {s.DecreeChanges}, génie {MatchRunner.Clock(s.GeniusSecond)}, lancements {s.Launches}, tourelles {s.Towers}, abrités {s.Sheltered}, " +
                               $"projet {MatchRunner.Clock(s.PlanetarySecond)}{(s.PlanetaryCancelled > 0 ? $" (annulé {s.PlanetaryCancelled})" : "")}, produit : {army}");
+            if (s.Tiers.Count > 0)
+                Console.WriteLine($"      paliers d'armée : {string.Join(", ", s.Tiers.Select(t => $"{MatchRunner.Clock(t.Second).Trim()} {TierLabel(t.Key)}"))}");
             SystemReport.PrintPlayer(s, r.MapNames);
             GalaxyReport.PrintPlayer(s);
         }
+    }
+
+    /// <summary>"tier_infantry_attack_2" reads "inf. attaque 2".</summary>
+    private static string TierLabel(string key)
+    {
+        var p = key.Split('_');
+        return $"{(p[1] == "infantry" ? "inf." : "véh.")} {(p[2] == "attack" ? "attaque" : "armure")} {p[3]}";
     }
 }

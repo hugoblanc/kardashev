@@ -46,23 +46,6 @@ public static class UnitSheet
     public static float Speed(UnitDef u) => SimBridge.ToFloat(u.Speed) * Simulation.TicksPerSecond;
 
     /// <summary>
-    /// Damage taken less, in percent, from the armour upgrades of <paramref name="owner"/>: a copy of the internal
-    /// Simulation.UpgradeArmor (50 at most), to change with it. Only for the viewer's own units: an opponent's research stays hidden.
-    /// </summary>
-    public static int ArmorReduction(Simulation sim, int owner, ArmorClass armor)
-    {
-        if (owner < 0) return 0;
-        var p = sim.Players[owner];
-        int r = armor switch
-        {
-            ArmorClass.Infantry => p.Modifier(Stat.InfantryArmor),
-            ArmorClass.Vehicle => p.Modifier(Stat.VehicleArmor),
-            _ => 0,
-        };
-        return System.Math.Clamp(r, 0, 50);
-    }
-
-    /// <summary>
     /// The figures of a unit type. <paramref name="owner"/> is whose unit it is (its upgrades count only when it is the
     /// <paramref name="viewer"/>'s); <paramref name="maxHp"/> overrides the hit points of a unit already trained.
     /// </summary>
@@ -70,8 +53,10 @@ public static class UnitSheet
     {
         bool mine = owner == viewer && owner >= 0;
         var list = new List<Entry> { new("PV", (maxHp ?? (mine ? sim.UnitMaxHp(owner, u) : u.Hp)).ToString()) };
+        // The army tiers (M8) of the viewer's own units only: an opponent's research stays hidden.
+        int attack = mine ? sim.UnitDamagePercent(owner, u) : 0;
         if (u.Heal > 0) list.Add(new("Soin", u.Heal.ToString()));
-        else if (u.Damage > 0) list.Add(new("Dégâts", u.Damage.ToString()));
+        else if (u.Damage > 0) list.Add(new("Dégâts", u.Damage + (attack > 0 ? $" +{attack} %" : "")));
         if (u.Damage > 0 || u.Heal > 0)
         {
             list.Add(new("Cadence", Texts.Number(Cooldown(u), "0.##") + " s"));
@@ -81,7 +66,7 @@ public static class UnitSheet
         }
         list.Add(new("Vision", u.SightTiles.ToString()));
         if (u.Speed > Sim.Math.Fix.Zero) list.Add(new("Vitesse", Texts.Number(Speed(u))));
-        int reduction = mine ? ArmorReduction(sim, owner, u.Armor) : 0;
+        int reduction = mine ? sim.UnitArmorPercent(owner, u) : 0;
         list.Add(new("Armure", ArmorName(u.Armor) + (reduction > 0 ? $" -{reduction} %" : "")));
         list.Add(new("Pop", u.Pop.ToString()));
         return list;

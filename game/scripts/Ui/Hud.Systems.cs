@@ -333,7 +333,8 @@ public sealed partial class Hud
         var bdef = _sim.BuildingDef(buildings[0]);
         var me = _sim.Players[_player];
         AddUpgradeButtons(grid, buildings);
-        foreach (var t in _sim.Content.Techs.All.Where(t => t.Building == bdef.Key && !t.IsUpgrade))
+        AddArmyTierButtons(grid, buildings);
+        foreach (var t in _sim.Content.Techs.All.Where(t => t.Building == bdef.Key && !t.IsUpgrade && t.Tier == 0))
         {
             var tech = t;
             if (!CommandGrid.TechSlotOf.TryGetValue(tech.Key, out int slot) || grid[slot] != null) continue;
@@ -453,6 +454,7 @@ public sealed partial class Hud
     private (Texture2D? Icon, Control? Art) TechArt(int techIndex)
     {
         var tech = _sim.Content.Techs[techIndex];
+        if (tech.Tier > 0) return (null, new VectorIcon(tech.Modifiers[0].Stat == Stat.UnitDamage ? VectorGlyph.Crosshair : VectorGlyph.Shield));
         return tech.IsLaunch ? (null, new VectorIcon(VectorGlyph.Rocket)) : (_icons.Get(SystemsInfo.IconKey(tech), _player), null);
     }
 
@@ -470,7 +472,8 @@ public sealed partial class Hud
         {
             case SimEventType.ResearchCompleted when mine:
                 var done = _sim.Content.Techs[ev.C];
-                ShowMessage(done.IsUpgrade ? $"Amélioration acquise : {done.Name} ({UpgradeScope(done)})" : $"Recherche terminée : {done.Name}", 0);
+                ShowMessage(done.IsUpgrade ? $"Amélioration acquise : {done.Name} ({UpgradeScope(done)})"
+                    : done.Tier > 0 ? $"Palier d'armée acquis : {done.Name}" : $"Recherche terminée : {done.Name}", 0);
                 break;
             case SimEventType.SatelliteLaunched when mine:
                 int orbit = _sim.TheatreIndex(GameContent.OrbitTheatre);

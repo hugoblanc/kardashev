@@ -60,9 +60,26 @@ public static class CombatBench
             (r1.Seconds + r2.Seconds) / 2);
     }
 
-    private static FightResult FightOnce((string Unit, int Count)[] a, (string Unit, int Count)[] b, GameContent? content, int maxSeconds, bool swapSides)
+    /// <summary>
+    /// Like <see cref="Fight((string, int)[], (string, int)[], GameContent?, int)"/>, each side owning these technologies
+    /// from the start (the army tiers, M8): what a tier is worth in a fight.
+    /// </summary>
+    public static FightResult FightWithTechs((string Unit, int Count)[] a, string[] techsA, (string Unit, int Count)[] b, string[] techsB,
+                                             GameContent? content = null, int maxSeconds = 180)
+    {
+        var r1 = FightOnce(a, b, content, maxSeconds, swapSides: false, techsA, techsB);
+        var r2 = FightOnce(a, b, content, maxSeconds, swapSides: true, techsA, techsB);
+        return new FightResult(r1.A, r1.CountA, r1.B, r1.CountB, r1.SurvivorsA + r2.SurvivorsA, r1.SurvivorsB + r2.SurvivorsB,
+            r1.ValueA + r2.ValueA, r1.ValueB + r2.ValueB, r1.ValueLeftA + r2.ValueLeftA, r1.ValueLeftB + r2.ValueLeftB,
+            (r1.Seconds + r2.Seconds) / 2);
+    }
+
+    private static FightResult FightOnce((string Unit, int Count)[] a, (string Unit, int Count)[] b, GameContent? content, int maxSeconds, bool swapSides,
+                                          string[]? techsA = null, string[]? techsB = null)
     {
         var sim = Simulation.CreateSandbox(2, MapSize, content);
+        foreach (var t in techsA ?? []) sim.SandboxGrantTech(0, t);
+        foreach (var t in techsB ?? []) sim.SandboxGrantTech(1, t);
         var left = new FixVec2(Fix.FromInt(20), Fix.FromInt(MapSize / 2));
         var right = new FixVec2(Fix.FromInt(MapSize - 20), Fix.FromInt(MapSize / 2));
         if (swapSides) (left, right) = (right, left);
