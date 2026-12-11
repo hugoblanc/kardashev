@@ -50,6 +50,7 @@ public sealed partial class Main : Node
         "--anim                   ... chaque pose du modèle à quatre instants de son cycle\n" +
         "--perf S [--perf-from T] mesure le temps par image pendant S secondes, à partir de T secondes de jeu (30)\n" +
         "  --perf-units N          avec --theatre test : deux armées de N unités se battent sur la Terre pendant la mesure\n" +
+        "  --perf-select [alt]     avec --perf-units : la première armée est sélectionnée (alt : toutes ses portées affichées)\n" +
         "--workercheck DOSSIER    cinq ouvriers envoyés sur un arbre : captures de la forêt et du dépôt\n" +
         "--unitcheck DOSSIER      deux armées de toutes les unités au sol se battent (bac à sable) : captures, chaque nouvelle unité agit\n" +
         "--readcheck DOSSIER      lisibilité du combat (bac à sable) : cercles de portée, fiche d'unité, infobulle, cible, combat chargé ; captures et contrôles\n" +
