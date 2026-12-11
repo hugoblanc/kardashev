@@ -38,7 +38,7 @@ public sealed partial class SelfTest
         Run(0, 15);
         bool back = !music.Tense && music.CurrentTrack == "age2_calm";
         Check(calm && tense && held && stillTense && back,
-              $"audio : la musique passe de la piste calme à la tendue au combat et revient au calme après {MusicPlayer.CalmAfterSeconds:0} s de répit, sans osciller entre les deux seuils (calme {calm}, combat {tense}, tient à 0,3 {held}, tient {stillTense}, retour {back})");
+              $"audio : la musique passe de la piste calme à la tendue au combat , reste tendue entre les deux seuils et revient au calme après {MusicPlayer.CalmAfterSeconds:0} s de répit (calme {calm}, combat {tense}, tient à 0,3 {held}, tient {stillTense}, retour {back})");
 
         for (int i = 0; i < 1200 && !music.Resting; i++) music.Tick(0.25);
         bool resting = music.Resting && music.CurrentTrack == null;
@@ -56,19 +56,28 @@ public sealed partial class SelfTest
         var cues = AudioCatalog.All.Where(c => c.Bus == AudioBus.Voices).ToList();
         var bad = OwnVoices.SelectMany(n => cues.Where(c =>
         {
-            var own = AudioCatalog.Streams(c, n);
+            var own = AudioCatalog.NationStreams(c, n);
             return own.Length < 3 || own.Length > 5 || own.Intersect(AudioCatalog.Streams(c)).Any();
         }).Select(c => $"{n}/{c.Name}")).ToList();
-        bool fallback = cues.All(c => AudioCatalog.Streams(c, "atlantide") == AudioCatalog.Streams(c));
+        bool fallback = cues.All(c => AudioCatalog.NationStreams(c, "atlantide") == AudioCatalog.Streams(c));
         Check(bad.Count == 0 && fallback,
               $"audio : {OwnVoices.Length} nations ont leurs propres voix, 3 à 5 par réplique ({cues.Count} répliques), une autre nation garde les voix françaises{(bad.Count > 0 ? ", manquent : " + string.Join(", ", bad.Take(6)) : "")}{(fallback ? "" : ", repli absent")}");
 
-        // The match spoke with the local player's nation; a line asked for China plays a Chinese file.
+        // By default (Hugo 11/12) every nation speaks French: the match's last line, said for a nation with its own
+        // voices, is a French file. With the setting on, a line for China plays a Chinese file.
         string? nation = _match.Sound.Nation;
-        bool match = audio.LastVoice is { } last && last.Nation == nation && AudioCatalog.Streams(AudioCatalog.Get(last.Cue)!, nation).Contains(last.Stream);
-        bool china = audio.Play("select_soldier", "china") && audio.LastVoice is { } spoken
-            && AudioCatalog.Streams(AudioCatalog.Get("select_soldier")!, "china").Contains(spoken.Stream);
-        Check(match && china, $"audio : la voix suit la nation du joueur ({nation ?? "aucune"}, dernière réplique {audio.LastVoice?.Cue}), une réplique pour la Chine joue un fichier chinois (partie {match}, Chine {china})");
+        bool off = !AudioSettings.NationVoices;
+        bool french = OwnVoices.Contains(nation) && audio.LastVoice is { } last && last.Nation == nation
+            && AudioCatalog.Streams(AudioCatalog.Get(last.Cue)!).Contains(last.Stream);
+        bool chinaOff = audio.Play("select_soldier", "china") && audio.LastVoice is { } fr
+            && AudioCatalog.Streams(AudioCatalog.Get("select_soldier")!).Contains(fr.Stream);
+        AudioSettings.NationVoices = true;
+        bool chinaOn = audio.Play("select_soldier", "china") && audio.LastVoice is { } zh
+            && AudioCatalog.NationStreams(AudioCatalog.Get("select_soldier")!, "china").Contains(zh.Stream)
+            && !AudioCatalog.Streams(AudioCatalog.Get("select_soldier")!).Contains(zh.Stream);
+        AudioSettings.NationVoices = false;
+        Check(off && french && chinaOff && chinaOn,
+              $"audio : par défaut aucune voix étrangère, toutes les nations parlent français ({nation ?? "aucune"}, dernière réplique {audio.LastVoice?.Cue} : {french}, Chine {chinaOff}) ; le réglage « voix dans la langue de la nation » fait parler la Chine en mandarin ({chinaOn})");
     }
 
     private void BiomeAmbienceChecks()

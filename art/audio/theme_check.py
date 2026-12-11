@@ -6,7 +6,8 @@ envelope), the brightness (spectral centroid) and stereo width, and a "theme" sc
 between the theme's beat-synchronous chroma (its statement, tools/gen-sfx.py THEME_RANGE_MS) and any stretch of the
 piece of the same number of beats, over every offset and transposition. Unrelated music in the same key scores lower
 than a piece that replays the theme: the reference column runs the same score on files outside the theme, if given.
-Usage: python3 art/audio/theme_check.py [--theme music/age1_calm.ogg] [--range 22,52] [--ref FILE...]
+Usage: python3 art/audio/theme_check.py [--theme age1_calm.ogg] [--range 22,52] [--ref FILE...]
+Measured 11/12: every piece 0.90 to 0.93, the old synthesized music 0.74 to 0.81 (under 0.85 means another tune).
 """
 from __future__ import annotations
 
@@ -114,7 +115,7 @@ def main() -> int:
     start, end = (float(v) for v in args.range.split(","))
     theme = analyse(MUSIC / args.theme)
     a, b = int(start * SR / HOP), int(end * SR / HOP)
-    # Both sides at the theme's own beat: a piece at another tempo is compared at its beat, so phrases line up.
+    # Each side is cut at its own beat (the piece below at its tempo), so phrases line up whatever the tempo.
     theme_beats = beat_chroma(theme["chroma"][a:b], theme["bpm"])
     pieces = [MUSIC / f for f in sorted(p.name for p in MUSIC.glob("*.ogg"))] + [Path(r) for r in args.ref]
     print(f"thème : {args.theme} de {start:.0f} à {end:.0f} s, {len(theme_beats)} temps à {theme['bpm']:.0f} BPM")

@@ -1,5 +1,21 @@
 {
  "cast": {
+  "annonce_alerte": {
+   "date": "2026-12-11",
+   "description": "A 45-year-old French military duty officer in a crisis operations room, a man with a low, grave, tense voice, fast and clipped under pressure, deadly serious, never smiles, no warmth, standard French accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "Alerte. Nous sommes attaqués, je répète, nous sommes attaqués. Toutes les unités en position de défense, immédiatement. Attention, l'ennemi lance un grand projet. Nouvel âge atteint.",
+   "voice_id": "uB3YKFtYCMcdmuiNY92V"
+  },
+  "annonce_crise": {
+   "date": "2026-12-11",
+   "description": "A 45-year-old French military duty officer in a crisis operations room, a man with a deep, firm, full chest voice projected clearly at full volume over a loudspeaker, never whispering, never breathy; grave, tense and pressing, fast delivery, deadly serious, never smiles, no warmth, standard French accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "Alerte. Nous sommes attaqués, je répète, nous sommes attaqués. Toutes les unités en position de défense, immédiatement. Attention, l'ennemi lance un grand projet. Nouvel âge atteint.",
+   "voice_id": "kojybYZRzWbCdjqZfPvD"
+  },
   "apprenti_marseille": {
    "date": "2026-12-11",
    "description": "A 22-year-old apprentice builder from Marseille, sing-song Marseille accent, enthusiastic but a bit lazy, playful, exaggerates everything, laughs easily, bright young male voice.",
@@ -24,6 +40,14 @@
    "sample": "Équipage paré. Moteur chaud. Bien reçu, on roule. Pilote, en avant, doucement. Cible acquise. Feu ! Au but. Bon, on ne va pas en faire une histoire.",
    "voice_id": "u89opWhOeWOTTds44DHz"
   },
+  "china_alerte": {
+   "date": "2026-12-11",
+   "description": "A 40-year-old Chinese military duty officer in a crisis command center, a woman with a low, grave, tense voice, fast and clipped under pressure, deadly serious, never smiles, no warmth, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "警报。我们遭到攻击，重复一遍，我们遭到攻击。所有单位立即进入防御位置，不要犹豫，马上行动。注意，敌方启动了伟大工程，请密切关注敌方的一举一动。我们的文明已经迈入了一个新的时代，请各部门做好准备，等待指挥中心的进一步命令。",
+   "voice_id": "c4WL1YoMudKUbZuXno0j"
+  },
   "china_banzhang": {
    "date": "2026-12-11",
    "description": "A 42-year-old Chinese army squad leader, a man with a firm loud commanding voice, short clipped orders, seasoned and steady, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin.",
@@ -47,6 +71,14 @@
    "radio": 1,
    "sample": "车组准备完毕，引擎已经热好了。收到，前进，慢一点，稳一点。发现目标，目标锁定，开炮！命中目标。好，不要停，继续前进，保持队形，注意两侧的情况。装填手，准备下一发炮弹。驾驶员，不用着急，稳住方向，我们一步一步来。",
    "voice_id": "e9wajGKEJmEVIZyTTZuo"
+  },
+  "china_crise": {
+   "date": "2026-12-11",
+   "description": "A 40-year-old Chinese military duty officer in a crisis command center, a woman with a deep, firm, full chest voice projected clearly at full volume over a loudspeaker, never whispering, never breathy; grave, tense and pressing, fast delivery, deadly serious, never smiles, no warmth, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "警报。我们遭到攻击，重复一遍，我们遭到攻击。所有单位立即进入防御位置，不要犹豫，马上行动。注意，敌方启动了伟大工程，请密切关注敌方的一举一动。我们的文明已经迈入了一个新的时代，请各部门做好准备，等待指挥中心的进一步命令。",
+   "voice_id": "XlEewpkkvbAZBW9cXRmw"
   },
   "china_feixingyuan": {
    "date": "2026-12-11",
@@ -87,6 +119,14 @@
    "radio": 0,
    "sample": "哎，又叫我呀？哈哈，好好好，我这就来！地里的庄稼可不会自己长，咱们得抓紧时间。今天天气这么好，大家一起加油干，干完了回家吃饭，多好啊！走吧走吧！今年的收成一定不错，等丰收了，我请大家喝茶，再给孩子们做点好吃的。",
    "voice_id": "Tp3cfJOwSpBSBSM4VfXp"
+  },
+  "china_veille": {
+   "date": "2026-12-11",
+   "description": "A 40-year-old Chinese military duty officer making announcements in a command center, a woman with a clear, firm, authoritative speaking voice, broadcast quality, stern and serious, never cheerful, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "警报。我们遭到攻击，重复一遍，我们遭到攻击。所有单位立即进入防御位置，不要犹豫，马上行动。注意，敌方启动了伟大工程，请密切关注敌方的一举一动。我们的文明已经迈入了一个新的时代，请各部门做好准备，等待指挥中心的进一步命令。",
+   "voice_id": "v3QjQHDZArtsqtKzyLiJ"
   },
   "china_xinbing": {
    "date": "2026-12-11",
@@ -152,6 +192,14 @@
    "sample": "Bien reçu ! Section, en position ! On bouge, on bouge, on bouge ! Gardez vos distances et pas un bruit, compris ? Au contact, feu à volonté !",
    "voice_id": "RTQ50x7jtcFOETU6nYHl"
   },
+  "usa_alerte": {
+   "date": "2026-12-11",
+   "description": "A 45-year-old American military watch officer in a crisis operations center, a man with a low, grave, tense voice, fast and clipped under pressure, deadly serious, never smiles, no warmth, native American English speaker, General American accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "Alert. We are under attack, I repeat, we are under attack. All units to defensive positions, now. Warning, the enemy has launched a great project. A new age has begun.",
+   "voice_id": "CfZNFquKqwG3SVeHyiD0"
+  },
   "usa_annonce": {
    "date": "2026-12-11",
    "description": "A 40-year-old American announcer, a woman with a clear, composed, authoritative voice, calm urgency, broadcast quality, native American English speaker, General American accent.",
@@ -183,6 +231,14 @@
    "radio": 0,
    "sample": "Yeah, yeah, I hear you. More lumber, huh? Sure thing, boss. We'll get it done, we always do. Just don't ask me to hurry, my back's got opinions.",
    "voice_id": "8cGZRJdCUu38FDOFrhZL"
+  },
+  "usa_crise": {
+   "date": "2026-12-11",
+   "description": "A 45-year-old American military watch officer in a crisis operations center, a man with a deep, firm, full chest voice projected clearly at full volume over a loudspeaker, never whispering, never breathy; grave, tense and pressing, fast delivery, deadly serious, never smiles, no warmth, native American English speaker, General American accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "Alert. We are under attack, I repeat, we are under attack. All units to defensive positions, now. Warning, the enemy has launched a great project. A new age has begun.",
+   "voice_id": "KtT75sHMhyLRPMUvFGem"
   },
   "usa_fermiere": {
    "date": "2026-12-11",
@@ -223,6 +279,14 @@
    "radio": 1,
    "sample": "Ready, sir! Moving to position now. Eyes up, I've got movement on the left. Engaging! Target down, area clear.",
    "voice_id": "bn94aIZM3B3FHBhf7aZe"
+  },
+  "usa_veille": {
+   "date": "2026-12-11",
+   "description": "A 45-year-old American military watch officer making announcements in a command center, a man with a clear, firm, authoritative speaking voice, broadcast quality, stern and serious, never cheerful, native American English speaker, General American accent.",
+   "model": "eleven_ttv_v3",
+   "radio": 0,
+   "sample": "Alert. We are under attack, I repeat, we are under attack. All units to defensive positions, now. Warning, the enemy has launched a great project. A new age has begun.",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
   }
  },
  "files": {
@@ -2854,48 +2918,138 @@
   "voice/announce_age_1.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
-   "model": "eleven_multilingual_v2",
-   "text": "Nouvel âge atteint.",
+   "gravity": [
+    4.6,
+    3.9
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 2,
+   "text": "[serious] Nouvel âge atteint.",
    "voice": "anna",
    "voice_id": "PSVUmed8NvS8aUA3d5oO"
   },
   "voice/announce_age_2.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
-   "model": "eleven_multilingual_v2",
-   "text": "Notre civilisation entre dans un nouvel âge.",
+   "gravity": [
+    4.6,
+    5.0
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 2,
+   "text": "[serious] Notre civilisation entre dans un nouvel âge.",
+   "voice": "anna",
+   "voice_id": "PSVUmed8NvS8aUA3d5oO"
+  },
+  "voice/announce_age_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    5.5,
+    6.0
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 2,
+   "text": "[serious] Un nouvel âge commence.",
    "voice": "anna",
    "voice_id": "PSVUmed8NvS8aUA3d5oO"
   },
   "voice/announce_attack_1.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
-   "model": "eleven_multilingual_v2",
-   "text": "Nous sommes attaqués !",
+   "gravity": [
+    10.7,
+    8.6,
+    6.1
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 3,
+   "takes": 3,
+   "text": "[serious] [commanding] Contact. Des troupes ennemies franchissent nos lignes.",
    "voice": "anna",
    "voice_id": "PSVUmed8NvS8aUA3d5oO"
   },
   "voice/announce_attack_2.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
-   "model": "eleven_multilingual_v2",
-   "text": "Notre territoire est attaqué !",
+   "gravity": [
+    9.3,
+    10.1,
+    10.9
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[serious] [commanding] Alerte : notre territoire est attaqué.",
    "voice": "anna",
    "voice_id": "PSVUmed8NvS8aUA3d5oO"
   },
   "voice/announce_attack_3.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
-   "model": "eleven_multilingual_v2",
-   "text": "Des troupes nous attaquent !",
+   "gravity": [
+    9.5,
+    9.9,
+    10.1
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[serious] [commanding] Nous sommes attaqués. Toutes les unités en position de défense.",
    "voice": "anna",
    "voice_id": "PSVUmed8NvS8aUA3d5oO"
   },
   "voice/announce_planetary_1.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
-   "model": "eleven_multilingual_v2",
-   "text": "L'ennemi lance un grand projet !",
+   "gravity": [
+    6.3,
+    5.2
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 2,
+   "text": "[serious] [worried] L'ennemi lance un grand projet.",
+   "voice": "anna",
+   "voice_id": "PSVUmed8NvS8aUA3d5oO"
+  },
+  "voice/announce_planetary_2.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    6.4,
+    5.0
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 2,
+   "text": "[serious] [worried] Attention. L'ennemi lance un grand projet.",
+   "voice": "anna",
+   "voice_id": "PSVUmed8NvS8aUA3d5oO"
+  },
+  "voice/announce_planetary_3.ogg": {
+   "api": "text-to-speech",
+   "date": "2026-12-11",
+   "gravity": [
+    10.0,
+    9.9
+   ],
+   "model": "eleven_v3",
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 2,
+   "text": "[serious] [worried] Alerte. Un grand projet ennemi a commencé.",
    "voice": "anna",
    "voice_id": "PSVUmed8NvS8aUA3d5oO"
   },
@@ -3022,72 +3176,144 @@
   "voice/attack_soldier_1.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    25.9,
+    980.3,
+    33.0
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] On y va !",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[urgent] [shouts] On y va !",
    "voice": "sergent",
    "voice_id": "RTQ50x7jtcFOETU6nYHl"
   },
   "voice/attack_soldier_2.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    29.5,
+    29.8,
+    29.2
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] Feu à volonté !",
+   "stability": 0.5,
+   "take_kept": 3,
+   "takes": 3,
+   "text": "[urgent] [shouts] Feu à volonté !",
    "voice": "sergent",
    "voice_id": "RTQ50x7jtcFOETU6nYHl"
   },
   "voice/attack_soldier_3.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    990.5,
+    983.1,
+    987.7
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] Au contact !",
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 3,
+   "text": "[urgent] [shouts] Au contact !",
    "voice": "sergent",
    "voice_id": "RTQ50x7jtcFOETU6nYHl"
   },
   "voice/attack_soldier_4.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    20.6,
+    23.2,
+    22.2
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] On y va !",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[urgent] [shouts] On y va !",
    "voice": "jeune_soldat",
    "voice_id": "ym1J9LVyQQlzSRtBuVQG"
   },
   "voice/attack_soldier_5.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    12.0,
+    17.9,
+    13.6
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] Feu à volonté !",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[urgent] [shouts] Feu à volonté !",
    "voice": "jeune_soldat",
    "voice_id": "ym1J9LVyQQlzSRtBuVQG"
   },
   "voice/attack_soldier_6.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    20.3,
+    21.7,
+    18.5
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] Au contact !",
+   "stability": 0.5,
+   "take_kept": 3,
+   "takes": 3,
+   "text": "[urgent] [shouts] Au contact !",
    "voice": "jeune_soldat",
    "voice_id": "ym1J9LVyQQlzSRtBuVQG"
   },
   "voice/attack_soldier_7.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    23.6,
+    19.4,
+    17.0
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] On y va !",
+   "stability": 0.5,
+   "take_kept": 3,
+   "takes": 3,
+   "text": "[urgent] [shouts] On y va !",
    "voice": "caporale",
    "voice_id": "JKNTT6b5zVWycV8Pzd1m"
   },
   "voice/attack_soldier_8.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    19.5,
+    23.5,
+    24.4
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] Feu à volonté !",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[urgent] [shouts] Feu à volonté !",
    "voice": "caporale",
    "voice_id": "JKNTT6b5zVWycV8Pzd1m"
   },
   "voice/attack_soldier_9.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    23.9,
+    24.1,
+    22.8
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] Au contact !",
+   "stability": 0.5,
+   "take_kept": 3,
+   "takes": 3,
+   "text": "[urgent] [shouts] Au contact !",
    "voice": "caporale",
    "voice_id": "JKNTT6b5zVWycV8Pzd1m"
   },
@@ -3263,7 +3489,7 @@
    "api": "text-to-speech",
    "date": "2026-12-11",
    "model": "eleven_v3",
-   "text": "开炮。",
+   "text": "开炮！开炮！",
    "voice": "china_chezhang",
    "voice_id": "e9wajGKEJmEVIZyTTZuo"
   },
@@ -3271,39 +3497,71 @@
    "api": "text-to-speech",
    "date": "2026-12-11",
    "model": "eleven_v3",
-   "text": "[laughs] 攻击！",
+   "text": "冲过去！",
    "voice": "china_jiashiyuan",
    "voice_id": "qMWAXk6U5xn1K6v3Gkmd"
   },
   "voice/china/attack_soldier_1.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    20.7,
+    22.1,
+    27.8
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] 开火！",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[urgent] 开火！开火！",
    "voice": "china_banzhang",
    "voice_id": "hA6Y80R3AMxnEW4DofKw"
   },
   "voice/china/attack_soldier_2.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    18.4,
+    23.5,
+    27.2
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] 冲啊！",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[urgent] 冲啊！冲上去！",
    "voice": "china_xinbing",
    "voice_id": "Df2ZBxM9a81AIADBxm0k"
   },
   "voice/china/attack_soldier_3.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    20.7,
+    17.6,
+    17.1
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] 自由射击！",
+   "stability": 0.5,
+   "take_kept": 3,
+   "takes": 3,
+   "text": "[urgent] 自由射击！",
    "voice": "china_banzhang",
    "voice_id": "hA6Y80R3AMxnEW4DofKw"
   },
   "voice/china/attack_soldier_4.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    15.0,
+    12.1,
+    3.6
+   ],
    "model": "eleven_v3",
-   "text": "发现敌人！",
+   "stability": 0.5,
+   "take_kept": 3,
+   "takes": 3,
+   "text": "[urgent] 发现敌人！",
    "voice": "china_xinbing",
    "voice_id": "Df2ZBxM9a81AIADBxm0k"
   },
@@ -3399,7 +3657,7 @@
    "api": "text-to-speech",
    "date": "2026-12-11",
    "model": "eleven_v3",
-   "text": "正在前往！",
+   "text": "马上就到！",
    "voice": "china_jiashiyuan",
    "voice_id": "qMWAXk6U5xn1K6v3Gkmd"
   },
@@ -3407,7 +3665,7 @@
    "api": "text-to-speech",
    "date": "2026-12-11",
    "model": "eleven_v3",
-   "text": "[shouts] 收到！",
+   "text": "收到，马上出发！",
    "voice": "china_banzhang",
    "voice_id": "hA6Y80R3AMxnEW4DofKw"
   },
@@ -3423,7 +3681,7 @@
    "api": "text-to-speech",
    "date": "2026-12-11",
    "model": "eleven_v3",
-   "text": "前进！",
+   "text": "全体前进！",
    "voice": "china_banzhang",
    "voice_id": "hA6Y80R3AMxnEW4DofKw"
   },
@@ -3535,7 +3793,7 @@
    "api": "text-to-speech",
    "date": "2026-12-11",
    "model": "eleven_v3",
-   "text": "[shouts] 到！",
+   "text": "班长，我在！",
    "voice": "china_banzhang",
    "voice_id": "hA6Y80R3AMxnEW4DofKw"
   },
@@ -3551,7 +3809,7 @@
    "api": "text-to-speech",
    "date": "2026-12-11",
    "model": "eleven_v3",
-   "text": "请指示！",
+   "text": "请下命令！",
    "voice": "china_banzhang",
    "voice_id": "hA6Y80R3AMxnEW4DofKw"
   },
@@ -3583,7 +3841,7 @@
    "api": "text-to-speech",
    "date": "2026-12-11",
    "model": "eleven_v3",
-   "text": "飞船就绪。",
+   "text": "飞船已经准备好了。",
    "voice": "china_jianzhang",
    "voice_id": "igNMe8CdRPOSNUu01r3A"
   },
@@ -3599,7 +3857,7 @@
    "api": "text-to-speech",
    "date": "2026-12-11",
    "model": "eleven_v3",
-   "text": "干活儿咯。",
+   "text": "开始干活儿咯！",
    "voice": "china_gongtou",
    "voice_id": "F7Ae1gHBuhaavstFjKP7"
   },
@@ -4294,74 +4552,137 @@
   "voice/usa/announce_age_1.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    55.2,
+    43.1
+   ],
    "model": "eleven_v3",
-   "text": "A new age has begun.",
-   "voice": "usa_annonce",
-   "voice_id": "Bkh7T1wjqdqyFzkfVpkh"
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 2,
+   "text": "[serious] A new age has begun.",
+   "voice": "usa_veille",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
   },
   "voice/usa/announce_age_2.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    32.5,
+    30.9
+   ],
    "model": "eleven_v3",
-   "text": "Our civilization enters a new age.",
-   "voice": "usa_annonce",
-   "voice_id": "Bkh7T1wjqdqyFzkfVpkh"
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 2,
+   "text": "[serious] Our civilization enters a new age.",
+   "voice": "usa_veille",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
   },
   "voice/usa/announce_age_3.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    30.7,
+    32.6
+   ],
    "model": "eleven_v3",
-   "text": "We have reached a new age.",
-   "voice": "usa_annonce",
-   "voice_id": "Bkh7T1wjqdqyFzkfVpkh"
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 2,
+   "text": "[serious] We have reached a new age.",
+   "voice": "usa_veille",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
   },
   "voice/usa/announce_attack_1.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    29.4,
+    33.9
+   ],
    "model": "eleven_v3",
-   "text": "We are under attack!",
-   "voice": "usa_annonce",
-   "voice_id": "Bkh7T1wjqdqyFzkfVpkh"
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 2,
+   "text": "[serious] [urgent] Alert. We are under attack.",
+   "voice": "usa_veille",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
   },
   "voice/usa/announce_attack_2.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    31.5,
+    27.6
+   ],
    "model": "eleven_v3",
-   "text": "Our territory is under attack!",
-   "voice": "usa_annonce",
-   "voice_id": "Bkh7T1wjqdqyFzkfVpkh"
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 2,
+   "text": "[serious] [urgent] Our territory is under attack.",
+   "voice": "usa_veille",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
   },
   "voice/usa/announce_attack_3.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    31.5,
+    41.4
+   ],
    "model": "eleven_v3",
-   "text": "Enemy forces are attacking!",
-   "voice": "usa_annonce",
-   "voice_id": "Bkh7T1wjqdqyFzkfVpkh"
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 2,
+   "text": "[serious] [urgent] Alert. Enemy forces are attacking.",
+   "voice": "usa_veille",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
   },
   "voice/usa/announce_planetary_1.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    53.0,
+    38.9
+   ],
    "model": "eleven_v3",
-   "text": "The enemy has launched a great project!",
-   "voice": "usa_annonce",
-   "voice_id": "Bkh7T1wjqdqyFzkfVpkh"
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 2,
+   "text": "[serious] [worried] The enemy has launched a great project.",
+   "voice": "usa_veille",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
   },
   "voice/usa/announce_planetary_2.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    54.5,
+    55.5
+   ],
    "model": "eleven_v3",
-   "text": "The enemy is building a wonder!",
-   "voice": "usa_annonce",
-   "voice_id": "Bkh7T1wjqdqyFzkfVpkh"
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 2,
+   "text": "[serious] [worried] The enemy is building a wonder.",
+   "voice": "usa_veille",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
   },
   "voice/usa/announce_planetary_3.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    36.2,
+    33.9
+   ],
    "model": "eleven_v3",
-   "text": "Warning: an enemy great project has begun!",
-   "voice": "usa_annonce",
-   "voice_id": "Bkh7T1wjqdqyFzkfVpkh"
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 2,
+   "text": "[serious] [worried] Warning. An enemy great project has begun.",
+   "voice": "usa_veille",
+   "voice_id": "6ADgnGp8Rc1xpZHmjdj9"
   },
   "voice/usa/attack_civil_1.ogg": {
    "api": "text-to-speech",
@@ -4430,32 +4751,64 @@
   "voice/usa/attack_soldier_1.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    19.8,
+    23.6,
+    20.4
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] Open fire!",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[urgent] [shouts] Open fire!",
    "voice": "usa_sergent",
    "voice_id": "1usqYSAz6EZtaSSyVGmz"
   },
   "voice/usa/attack_soldier_2.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    18.3,
+    26.6,
+    26.4
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] Engaging!",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[urgent] [shouts] Engaging!",
    "voice": "usa_soldate",
    "voice_id": "bn94aIZM3B3FHBhf7aZe"
   },
   "voice/usa/attack_soldier_3.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    35.5,
+    18.0,
+    21.5
+   ],
    "model": "eleven_v3",
-   "text": "[shouts] Weapons free!",
+   "stability": 0.5,
+   "take_kept": 2,
+   "takes": 3,
+   "text": "[urgent] [shouts] Weapons free!",
    "voice": "usa_sergent",
    "voice_id": "1usqYSAz6EZtaSSyVGmz"
   },
   "voice/usa/attack_soldier_4.ogg": {
    "api": "text-to-speech",
    "date": "2026-12-11",
+   "gravity": [
+    17.0,
+    22.9,
+    19.8
+   ],
    "model": "eleven_v3",
-   "text": "Contact!",
+   "stability": 0.5,
+   "take_kept": 1,
+   "takes": 3,
+   "text": "[urgent] Contact!",
    "voice": "usa_soldate",
    "voice_id": "bn94aIZM3B3FHBhf7aZe"
   },
@@ -4876,6 +5229,6 @@
    "voice_id": "5WLmhwkTEcjnS0COh9x4"
   }
  },
- "generations": 508,
+ "generations": 737,
  "retired_unit_voices_v1": 70
 }

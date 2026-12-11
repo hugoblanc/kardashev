@@ -41,6 +41,7 @@ public sealed partial class MusicPlayer : Node
     private double _clock, _resumeAt = -1;
     private AudioStreamPlayer _stinger = null!;
     private readonly RandomNumberGenerator _rng = new();
+    private readonly System.Collections.Generic.Dictionary<string, AudioStream> _loaded = new();
 
     /// <summary>The piece playing now (or fading in), null during a silence.</summary>
     public string? CurrentTrack => _decks[_current].FadeTarget > 0 ? _decks[_current].Track : null;
@@ -78,6 +79,7 @@ public sealed partial class MusicPlayer : Node
     {
         _age = age;
         Begin(Mode.Match);
+        Preload();
         Switch(Next());
     }
 
@@ -86,7 +88,9 @@ public sealed partial class MusicPlayer : Node
     {
         if (age == _age) return;
         _age = age;
-        if (_mode == Mode.Match && CurrentTrack != null) Switch(Next());
+        if (_mode != Mode.Match) return;
+        Preload();
+        if (CurrentTrack != null) Switch(Next());
     }
 
     /// <summary>0 = calm, 1 = heavy fighting. Rises in about a second, falls back over several.</summary>
@@ -122,12 +126,28 @@ public sealed partial class MusicPlayer : Node
 
     private string Next() => _mode == Mode.Menu ? "menu" : Track(_age, Tense);
 
+    /// <summary>A piece, read from disk once: the switch to the tense piece comes as a fight starts, never a stall then.</summary>
+    private AudioStream? Load(string track)
+    {
+        if (_loaded.TryGetValue(track, out var s)) return s;
+        s = AudioCatalog.Load($"{AudioCatalog.Root}/music/{track}.ogg");
+        if (s != null) _loaded[track] = s;
+        return s;
+    }
+
+    /// <summary>The age's two pieces, loaded while the music is quiet or calm.</summary>
+    private void Preload()
+    {
+        Load(Track(_age, false));
+        Load(Track(_age, true));
+    }
+
     /// <summary>Cross-fades to a piece from its start; <paramref name="again"/> restarts the piece playing.</summary>
     private void Switch(string track, bool again = false)
     {
         _resumeAt = -1;
         if (!again && CurrentTrack == track) return;
-        if (AudioCatalog.Load($"{AudioCatalog.Root}/music/{track}.ogg") is not { } stream) return;
+        if (Load(track) is not { } stream) return;
         _decks[_current].FadeTarget = 0;
         _current = 1 - _current;
         var d = _decks[_current];

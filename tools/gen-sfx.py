@@ -46,7 +46,7 @@ import soundfile as sf
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "art" / "audio"))
-from measure import FRAME_MS, edge_bursts, frames_db, loudness, true_peak  # noqa: E402
+from measure import FRAME_MS, edge_bursts, frames_db, loudness, tone, true_peak  # noqa: E402
 
 AUDIO = ROOT / "game" / "assets" / "audio"
 WORK = ROOT / "art" / "audio" / "elevenlabs"
@@ -74,6 +74,7 @@ class Item:
     plan: list = field(default_factory=list)  # music: (section, seconds, styles) chunks
     condition: str = ""  # music: the piece whose theme this one is conditioned on (see THEME_RANGE_MS)
     strength: str = ""  # music: how closely it follows that theme (low, medium, high, xhigh)
+    takes: int = 1  # voices: takes generated, the gravest kept (see gravity)
 
     @property
     def name(self) -> str:
@@ -311,6 +312,18 @@ CAST |= {
                     "请注意，请注意。我们遭到攻击，请立即做好防御准备。我们的文明已经进入了一个新的时代。警告：敌人启动了伟大工程，请密切关注敌方的动向。重复一遍，请所有单位提高警惕，随时听候指挥中心的命令。播报完毕，谢谢。", 0),
 }
 
+# The alerts' announcers: a duty officer in a crisis room for each language, grave and pressing, never smiling (Hugo found
+# the library announcer and the first nation announcers too cheerful for "we are under attack", 11/12).
+# "Low", "deep", "tense" or "clipped" in a description gave whispered voices (annonce_alerte, usa_alerte, china_alerte,
+# then annonce_crise, usa_crise, china_crise, 11/12, left in the account; a French annonce_veille was refused, not saved):
+# the tone goes in the lines' tags, the voice is a plain clear broadcaster's, like the announcers that came out well.
+ALERT = "a clear, firm, authoritative speaking voice, broadcast quality, stern and serious, never cheerful"
+ALERT_CAST = {"usa_veille"}  # French: Anna, whose eleven_v3 takes with [serious] came out grave
+CAST |= {
+    "usa_veille": (f"A 45-year-old American military watch officer making announcements in a command center, a man with {ALERT}, {US}.",
+                   "Alert. We are under attack, I repeat, we are under attack. All units to defensive positions, now. Warning, the enemy has launched a great project. A new age has begun.", 0),
+}
+
 # family -> (cast, {kind: lines}). Audio tags in brackets ([sighs], [laughs], [shouts]...) are read by eleven_v3.
 # Every voice of a family says every line. Files: voice/<kind>_<family>_<n>.ogg, announce_<kind>_<n>.ogg for the announcer.
 LINES = {
@@ -323,7 +336,7 @@ LINES = {
     "soldier": (["sergent", "jeune_soldat", "caporale"], {
         "select": ["[shouts] J'écoute !", "Prêt !", "Ordres ?", "[shouts] À vos ordres !"],
         "move": ["[shouts] Bien reçu !", "En position !", "[shouts] On bouge, on bouge !", "Compris, on y va !"],
-        "attack": ["[shouts] On y va !", "[shouts] Feu à volonté !", "[shouts] Au contact !"],
+        "attack": ["[urgent] [shouts] On y va !", "[urgent] [shouts] Feu à volonté !", "[urgent] [shouts] Au contact !"],
     }),
     "crew": (["chef_de_char", "pilote_blinde"], {
         "select": ["Équipage paré !", "Moteur chaud, chef !", "Blindé, j'écoute.", "On vous reçoit !"],
@@ -335,17 +348,21 @@ LINES = {
         "move": ["Trajectoire calculée.", "Cap verrouillé, on y va !", "Bien reçu, manœuvre engagée.", "Propulsion à fond !"],
         "attack": ["Cible verrouillée !", "Ouverture du feu !", "Engagement, maintenant !"],
     }),
+    # An exclamation mark sent the voice up (a cheerful alarm, Hugo 11/12): the alerts end on a period, said [serious].
     "announce": (["anna"], {
-        "attack": ["Nous sommes attaqués !", "Notre territoire est attaqué !", "Des troupes nous attaquent !"],
-        "age": ["Nouvel âge atteint.", "Notre civilisation entre dans un nouvel âge."],
-        "planetary": ["L'ennemi lance un grand projet !"],
+        # A general's tone (Hugo 11/12): alarming but controlled and authoritative, no panic, no enthusiasm.
+        "attack": ["[serious] [commanding] Contact. Des troupes ennemies franchissent nos lignes.", "[serious] [commanding] Alerte : notre territoire est attaqué.",
+                   "[serious] [commanding] Nous sommes attaqués. Toutes les unités en position de défense."],
+        "age": ["[serious] Nouvel âge atteint.", "[serious] Notre civilisation entre dans un nouvel âge.", "[serious] Un nouvel âge commence."],
+        "planetary": ["[serious] [worried] L'ennemi lance un grand projet.", "[serious] [worried] Attention. L'ennemi lance un grand projet.", "[serious] [worried] Alerte. Un grand projet ennemi a commencé."],
     }),
 }
 
 
 # nation -> family -> (cast, {kind: lines}): a few simple words in the nation's language, 3 to 5 per kind. Unlike the
 # French cast, each line is said once, by the family's voices in turn. Files: voice/<nation>/<cue>_<n>.ogg; the game
-# plays them for a player of that nation and the French ones for every other nation (AudioCatalog.Streams).
+# plays them for a player of that nation only with the setting AudioSettings.NationVoices, off by default (Hugo 11/12:
+# French players only for now); otherwise, and for every other nation, the French ones (AudioCatalog.Streams).
 NATION_LINES = {
     "usa": {
         "civil": (["usa_contremaitre", "usa_fermiere"], {
@@ -357,7 +374,7 @@ NATION_LINES = {
         "soldier": (["usa_sergent", "usa_soldate"], {
             "select": ["[shouts] Sir!", "Ready!", "Orders?", "Standing by!"],
             "move": ["[shouts] Copy that!", "Moving out!", "On the move!", "Roger, moving!"],
-            "attack": ["[shouts] Open fire!", "[shouts] Engaging!", "[shouts] Weapons free!", "Contact!"],
+            "attack": ["[urgent] [shouts] Open fire!", "[urgent] [shouts] Engaging!", "[urgent] [shouts] Weapons free!", "[urgent] Contact!"],
         }),
         "crew": (["usa_chef_de_char", "usa_pilote_blinde"], {
             "select": ["Tank ready.", "Engine's hot!", "Crew standing by.", "Go ahead!"],
@@ -369,34 +386,35 @@ NATION_LINES = {
             "move": ["Course plotted.", "Engines at full!", "Adjusting course.", "On my way!"],
             "attack": ["Target locked.", "Opening fire!", "Weapons hot.", "Engaging now!"],
         }),
-        "announce": (["usa_annonce"], {
-            "attack": ["We are under attack!", "Our territory is under attack!", "Enemy forces are attacking!"],
-            "age": ["A new age has begun.", "Our civilization enters a new age.", "We have reached a new age."],
-            "planetary": ["The enemy has launched a great project!", "The enemy is building a wonder!", "Warning: an enemy great project has begun!"],
+        "announce": (["usa_veille"], {
+            "attack": ["[serious] [urgent] Alert. We are under attack.", "[serious] [urgent] Our territory is under attack.", "[serious] [urgent] Alert. Enemy forces are attacking."],
+            "age": ["[serious] A new age has begun.", "[serious] Our civilization enters a new age.", "[serious] We have reached a new age."],
+            "planetary": ["[serious] [worried] The enemy has launched a great project.", "[serious] [worried] The enemy is building a wonder.", "[serious] [worried] Warning. An enemy great project has begun."],
         }),
     },
     "china": {
         "civil": (["china_gongtou", "china_nongfu"], {
             "select": ["嗯？老板？", "[sighs] 又怎么了？", "在呢，您说。", "[laughs] 来了来了！"],
             "move": ["好嘞，这就去。", "行行行，我走！", "[sighs] 知道啦。", "出发！"],
-            "work": ["干活儿咯。", "又砍树啊？[sighs] 好吧。", "加油干！", "交给我吧！"],
+            "work": ["开始干活儿咯！", "又砍树啊？[sighs] 好吧。", "加油干！", "交给我吧！"],
             "attack": ["拿锄头上？！", "啊？冲……冲啊！", "[nervous laugh] 您说了算。", "好，拼了！"],
         }),
         "soldier": (["china_banzhang", "china_xinbing"], {
-            "select": ["[shouts] 到！", "准备好了！", "请指示！", "随时待命！"],
-            "move": ["[shouts] 收到！", "出发！", "前进！", "明白，行动！"],
-            "attack": ["[shouts] 开火！", "[shouts] 冲啊！", "[shouts] 自由射击！", "发现敌人！"],
+            "select": ["班长，我在！", "准备好了！", "请下命令！", "随时待命！"],
+            "move": ["收到，马上出发！", "出发！", "全体前进！", "明白，行动！"],
+            "attack": ["[urgent] 开火！开火！", "[urgent] 冲啊！冲上去！", "[urgent] 自由射击！", "[urgent] 发现敌人！"],
         }),
         "crew": (["china_chezhang", "china_jiashiyuan"], {
             "select": ["坦克就位。", "引擎已启动！", "车组待命。", "请讲！"],
-            "move": ["收到，前进。", "[shouts] 全速前进！", "明白，出发。", "正在前往！"],
-            "attack": ["目标锁定。", "[shouts] 压上去！", "开炮。", "[laughs] 攻击！"],
+            "move": ["收到，前进。", "[shouts] 全速前进！", "明白，出发。", "马上就到！"],
+            "attack": ["目标锁定。", "[shouts] 压上去！", "开炮！开炮！", "冲过去！"],
         }),
         "space": (["china_jianzhang", "china_feixingyuan"], {
-            "select": ["舰桥收到。", "信号清楚。", "飞船就绪。", "我听到了！"],
+            "select": ["舰桥收到。", "信号清楚。", "飞船已经准备好了。", "我听到了！"],
             "move": ["航线已设定。", "引擎全开！", "调整航向。", "正在前往！"],
             "attack": ["目标锁定。", "开火！", "武器就绪。", "开始攻击！"],
         }),
+        # Kept from the first pass: the graver china_veille takes (11/12) were heard wrong by Whisper (0.12 to 0.71).
         "announce": (["china_bobao"], {
             "attack": ["我们遭到攻击！", "我们的领土遭到攻击！", "敌军正在进攻！"],
             "age": ["我们进入了新时代。", "我们的文明迈入新时代。", "新时代到来了！"],
@@ -410,6 +428,11 @@ def cue_of(family: str, kind: str) -> str:
     return f"announce_{kind}" if family == "announce" else f"{kind}_{family}"
 
 
+def takes_of(family: str, line: str) -> int:
+    """Lines under fire and the French attack alerts: three takes, other alerts: two, the most sober kept (gravity); the rest: one."""
+    return 3 if "[commanding]" in line or "[urgent]" in line and family != "announce" else 2 if family == "announce" else 1
+
+
 def voice_items() -> list[Item]:
     items = []
     for family, (voices, kinds) in LINES.items():
@@ -419,13 +442,14 @@ def voice_items() -> list[Item]:
                 for line in lines:
                     n += 1
                     radio = CAST[voice][2] if voice in CAST else 0
-                    items.append(Item(cue_of(family, kind), "voice", n, "voice", line, voice=voice, radio=radio))
+                    items.append(Item(cue_of(family, kind), "voice", n, "voice", line, voice=voice, radio=radio, takes=takes_of(family, line)))
     for nation, families in NATION_LINES.items():
         for family, (voices, kinds) in families.items():
             for kind, lines in kinds.items():
                 for n, line in enumerate(lines):
                     voice = voices[n % len(voices)]
-                    items.append(Item(cue_of(family, kind), f"voice/{nation}", n + 1, "voice", line, voice=voice, radio=CAST[voice][2]))
+                    items.append(Item(cue_of(family, kind), f"voice/{nation}", n + 1, "voice", line, voice=voice, radio=CAST[voice][2],
+                                      takes=takes_of(family, line)))
     return items
 
 
@@ -470,7 +494,10 @@ def pcm_to_wav(pcm: bytes) -> bytes:
 
 
 def design_cast(manifest: dict, key: str) -> None:
-    """Designs and saves each character voice not yet in the manifest. A design is one generation; the preview kept is the first."""
+    """
+    Designs and saves each character voice not yet in the manifest. A design is one generation and gives three previews:
+    the one kept is the first, or for an alert voice the most voiced (a "low, tense" description can give a whisper).
+    """
     cast = manifest.setdefault("cast", {})
     for name, (description, sample, radio) in CAST.items():
         if name in cast:
@@ -478,20 +505,51 @@ def design_cast(manifest: dict, key: str) -> None:
         body = {"voice_description": description, "model_id": DESIGN_MODEL, "text": sample}
         previews = json.loads(post("/v1/text-to-voice/design?output_format=mp3_44100_128", body, key))["previews"]
         chosen = previews[0]
+        if name in ALERT_CAST:
+            shares = [tone(decode_mp3(base64.b64decode(p["audio_base_64"])), SR)["voiced_share"] for p in previews]
+            chosen = previews[int(np.argmax(shares))]
+            with _lock:
+                manifest["generations"] += 1
+                save_manifest(manifest)
+            if max(shares) < VOICED_MIN:
+                print(f"ÉCHEC {name}: les trois essais sont chuchotés ou rauques (part voisée {max(shares):.2f}), voix non enregistrée")
+                continue
         (RAW / "cast").mkdir(parents=True, exist_ok=True)
         (RAW / "cast" / f"{name}.mp3").write_bytes(base64.b64decode(chosen["audio_base_64"]))
         saved = json.loads(post("/v1/text-to-voice", {"voice_name": f"Kardashev - {name}", "voice_description": description,
                                                       "generated_voice_id": chosen["generated_voice_id"]}, key))
         with _lock:
-            manifest["generations"] += 1
+            manifest["generations"] += 0 if name in ALERT_CAST else 1
             cast[name] = {"voice_id": saved["voice_id"], "description": description, "sample": sample, "model": DESIGN_MODEL,
                           "radio": radio, "date": dt.date.today().isoformat()}
             save_manifest(manifest)
         print(f"[voix créée] {name}")
 
 
+def decode_mp3(data: bytes) -> np.ndarray:
+    out = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+                         input=data, capture_output=True, check=True).stdout
+    return np.frombuffer(out, dtype=np.float32).astype(np.float64)
+
+
 def voice_id(name: str, manifest: dict) -> str:
     return LIBRARY_VOICES.get(name) or manifest["cast"][name]["voice_id"]
+
+
+TAKE_STABILITY = 0.5  # eleven_v3 "Natural": follows the [urgent] or [serious] tags without drifting
+VOICED_MIN = 0.2  # voiced share (measure.tone): whispers measured 0.01 to 0.16, spoken lines 0.26 (a low man) to 0.8
+
+
+def gravity(wav: bytes) -> float:
+    """
+    How light a take sounds, lower is graver (measure.tone): rise from the first to the last third plus half the pitch
+    spread, in semitones, plus the median pitch in semitones above 100 Hz. Only compares takes of one line by one voice:
+    a cheerful or questioning delivery rises, moves and sits higher. A proxy, not an ear.
+    """
+    t = tone(np.frombuffer(wav[44:], dtype=np.int16).astype(np.float64) / 32768, SR)
+    if t["voiced_share"] < VOICED_MIN:
+        return 1000 - 100 * t["voiced_share"]  # a whisper or a breath: never kept over a spoken take
+    return t["rise_st"] + 0.5 * t["spread_st"] + 12 * np.log2(t["median_hz"] / 100)
 
 
 def music_plan(item: Item, manifest: dict) -> list[dict]:
@@ -517,10 +575,19 @@ def generate(item: Item, key: str, manifest: dict) -> dict:
         info = {"api": "music", "model": MUSIC_MODEL, "prompt": item.text, "plan": plan, "song_id": headers.get("song-id", ""),
                 "condition": item.condition, "condition_strength": item.strength}
     elif item.kind == "voice":
-        model = TTS_MODEL if item.voice in LIBRARY_VOICES else CAST_TTS_MODEL
+        # Audio tags ([serious], [urgent]) are only read by eleven_v3: a library voice with tags goes through it too.
+        model = TTS_MODEL if item.voice in LIBRARY_VOICES and "[" not in item.text else CAST_TTS_MODEL
         vid = voice_id(item.voice, manifest)
-        data = pcm_to_wav(post(f"/v1/text-to-speech/{vid}?output_format=pcm_44100", {"text": item.text, "model_id": model}, key))
+        body = {"text": item.text, "model_id": model}
+        if item.takes > 1:
+            body["voice_settings"] = {"stability": TAKE_STABILITY}
+        takes = [pcm_to_wav(post(f"/v1/text-to-speech/{vid}?output_format=pcm_44100", body, key)) for _ in range(item.takes)]
+        scores = [gravity(t) for t in takes]
+        best = int(np.argmin(scores))
+        data = takes[best]
         info = {"api": "text-to-speech", "model": model, "voice": item.voice, "voice_id": vid, "text": item.text}
+        if item.takes > 1:
+            info |= {"takes": item.takes, "take_kept": best + 1, "gravity": [round(s, 1) for s in scores], "stability": TAKE_STABILITY}
     else:
         body = {"text": item.text, "model_id": SFX_MODEL, "duration_seconds": item.duration,
                 "prompt_influence": item.influence, "loop": item.kind == "loop"}
@@ -794,14 +861,21 @@ def main() -> int:
         print(f"sons inconnus : {', '.join(sorted(unknown))}")
         return 2
     items = [i for i in ALL if not only or i.cue in only]
+    # Out of the environment at once: the ffmpeg processes started below would inherit it (and show it to ps -E).
+    key = os.environ.pop("ELEVENLABS_API_KEY", "").strip().strip('"').strip("'")
     manifest = load_manifest()
-    missing = [i for i in items if not i.raw.exists() and not i.out.exists()]
+
+    def stale(i: Item) -> bool:
+        """A voice whose line or speaker changed in the catalogue is asked again (its files are replaced)."""
+        entry = manifest["files"].get(f"{i.folder}/{i.name}.ogg")
+        return i.kind == "voice" and entry is not None and (entry.get("text"), entry.get("voice")) != (i.text, i.voice)
+
+    missing = [i for i in items if (not i.raw.exists() and not i.out.exists()) or stale(i)]
     print(f"{len(items)} fichiers, {len(missing)} à générer, {manifest['generations']} générations déjà faites")
     if args.dry_run:
         for i in missing:
             print(f"  {i.folder}/{i.name}: {i.text}")
         return 0
-    key = os.environ.get("ELEVENLABS_API_KEY", "").strip().strip('"').strip("'")
     if missing and not key:
         print("ELEVENLABS_API_KEY absente : seuls les fichiers déjà téléchargés sont préparés")
         missing = []
@@ -813,7 +887,7 @@ def main() -> int:
             print(f"ÉCHEC {item.name}: {getattr(e, 'code', type(e).__name__)}")
             return
         with _lock:
-            manifest["generations"] += 1
+            manifest["generations"] += item.takes
             manifest["files"][f"{item.folder}/{item.name}.ogg"] = info
             save_manifest(manifest)
         print(f"[généré] {item.folder}/{item.name}")

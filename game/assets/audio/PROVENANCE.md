@@ -11,23 +11,28 @@ Musique : API music (modèle music_v2_5), plan de composition par sections ; `ag
 Chaque fichier est ensuite préparé par le même script : mono (ambiances et musique en stéréo), coupe des silences, fondus, boucle sans raccord pour les ambiances, loudness normalisée, crête vraie sous -1 dBFS.
 Effet radio des soldats, équipages et vaisseaux (`radio` 1 ou 2 ci-dessous) : clic et grésillement d'ouverture et de fermeture d'émission, souffle de fond (plus fort, avec des craquements, pour les vaisseaux), puis ffmpeg : passe-bande 300 à 3 000 Hz et légère saturation (tanh).
 
-Générations ElevenLabs utilisées au total, essais refaits compris : 508.
+Générations ElevenLabs utilisées au total, essais refaits compris : 737.
 
 ## Voix des personnages
 
 | Voix | Radio | Description donnée à Voice Design | Date |
 | --- | --- | --- | --- |
+| annonce_alerte | 0 | A 45-year-old French military duty officer in a crisis operations room, a man with a low, grave, tense voice, fast and clipped under pressure, deadly serious, never smiles, no warmth, standard French accent. | 2026-12-11 |
+| annonce_crise | 0 | A 45-year-old French military duty officer in a crisis operations room, a man with a deep, firm, full chest voice projected clearly at full volume over a loudspeaker, never whispering, never breathy; grave, tense and pressing, fast delivery, deadly serious, never smiles, no warmth, standard French accent. | 2026-12-11 |
 | apprenti_marseille | 0 | A 22-year-old apprentice builder from Marseille, sing-song Marseille accent, enthusiastic but a bit lazy, playful, exaggerates everything, laughs easily, bright young male voice. | 2026-12-11 |
 | caporale | 1 | A 35-year-old French army corporal, a woman with a low dry firm voice, determined and unflappable, terse military tone, a hint of dark humour. | 2026-12-11 |
 | chef_de_char | 1 | A 50-year-old French tank commander, deep gravelly smoker's voice, calm and unshakeable, speaks slowly with authority, dry humour. | 2026-12-11 |
+| china_alerte | 0 | A 40-year-old Chinese military duty officer in a crisis command center, a woman with a low, grave, tense voice, fast and clipped under pressure, deadly serious, never smiles, no warmth, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin. | 2026-12-11 |
 | china_banzhang | 1 | A 42-year-old Chinese army squad leader, a man with a firm loud commanding voice, short clipped orders, seasoned and steady, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin. | 2026-12-11 |
 | china_bobao | 0 | A 40-year-old Chinese announcer, a man with a clear, composed, authoritative voice, calm urgency, broadcast quality, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin. | 2026-12-11 |
 | china_chezhang | 1 | A 45-year-old Chinese tank commander, a man with a calm low steady voice, laconic, unshakeable, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin. | 2026-12-11 |
+| china_crise | 0 | A 40-year-old Chinese military duty officer in a crisis command center, a woman with a deep, firm, full chest voice projected clearly at full volume over a loudspeaker, never whispering, never breathy; grave, tense and pressing, fast delivery, deadly serious, never smiles, no warmth, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin. | 2026-12-11 |
 | china_feixingyuan | 2 | A 28-year-old Chinese space fighter pilot, a man, confident and relaxed, a bit of a show-off, smiling voice, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin. | 2026-12-11 |
 | china_gongtou | 0 | A 50-year-old Chinese construction foreman, a man, easygoing and dryly funny, warm husky voice, never in a hurry, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin. | 2026-12-11 |
 | china_jianzhang | 2 | A 45-year-old Chinese starship captain, a woman with a calm, low, commanding voice, cool and precise, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin. | 2026-12-11 |
 | china_jiashiyuan | 1 | A 30-year-old Chinese armored vehicle driver, a woman, energetic and bold, fast talking, loves speed, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin. | 2026-12-11 |
 | china_nongfu | 0 | A 38-year-old Chinese farmer, a woman, upbeat and quick-witted, cheerful bright energetic voice, laughs easily, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin. | 2026-12-11 |
+| china_veille | 0 | A 40-year-old Chinese military duty officer making announcements in a command center, a woman with a clear, firm, authoritative speaking voice, broadcast quality, stern and serious, never cheerful, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin. | 2026-12-11 |
 | china_xinbing | 1 | A 22-year-old Chinese soldier, a young man, eager and a little nervous, clear quick voice, keen to do well, native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin. | 2026-12-11 |
 | commandante | 2 | A 45-year-old French starship captain, a woman with a calm, low, commanding voice, cool and precise, unhurried, absolute confidence. | 2026-12-11 |
 | jeune_soldat | 1 | A 24-year-old French soldier, eager and a little nervous, clear tense young male voice, speaks fast, keen to do well, slightly breathless. | 2026-12-11 |
@@ -36,15 +41,18 @@ Générations ElevenLabs utilisées au total, essais refaits compris : 508.
 | pilote_blinde | 1 | A 30-year-old French armoured vehicle driver, energetic and cocky, laughs in the action, fast talking, a daredevil who loves speed, rough cheerful male voice. | 2026-12-11 |
 | pilote_spatial | 2 | A 28-year-old French space fighter pilot, confident and relaxed, a bit of a show-off, smiling voice, quick and casual, male. | 2026-12-11 |
 | sergent | 1 | A 45-year-old French army sergeant, hoarse gravelly voice, authoritative, shouts orders over the noise of battle, short and clipped, seasoned and tough. | 2026-12-11 |
+| usa_alerte | 0 | A 45-year-old American military watch officer in a crisis operations center, a man with a low, grave, tense voice, fast and clipped under pressure, deadly serious, never smiles, no warmth, native American English speaker, General American accent. | 2026-12-11 |
 | usa_annonce | 0 | A 40-year-old American announcer, a woman with a clear, composed, authoritative voice, calm urgency, broadcast quality, native American English speaker, General American accent. | 2026-12-11 |
 | usa_capitaine | 2 | A 50-year-old American starship captain, a man with a calm authoritative baritone, measured and unflappable, native American English speaker, General American accent. | 2026-12-11 |
 | usa_chef_de_char | 1 | A 40-year-old American tank commander, a man with a calm low steady voice, laconic, cool under pressure, native American English speaker, General American accent. | 2026-12-11 |
 | usa_contremaitre | 0 | A 50-year-old American construction foreman, easygoing and deadpan, dry wit, warm gravelly baritone, never in a hurry, native American English speaker, General American accent. | 2026-12-11 |
+| usa_crise | 0 | A 45-year-old American military watch officer in a crisis operations center, a man with a deep, firm, full chest voice projected clearly at full volume over a loudspeaker, never whispering, never breathy; grave, tense and pressing, fast delivery, deadly serious, never smiles, no warmth, native American English speaker, General American accent. | 2026-12-11 |
 | usa_fermiere | 0 | A 35-year-old American farmer, a woman, upbeat and quick-witted, cheerful, slightly raspy energetic voice, laughs easily, native American English speaker, General American accent. | 2026-12-11 |
 | usa_pilote_blinde | 1 | A 30-year-old American armored vehicle driver, a man, cocky and energetic, fast talking, grins through the action, native American English speaker, General American accent. | 2026-12-11 |
 | usa_pilote_spatial | 2 | A 29-year-old American space fighter pilot, a woman, confident and breezy, quick and playful, native American English speaker, General American accent. | 2026-12-11 |
 | usa_sergent | 1 | A 45-year-old American army sergeant, a man with a gruff commanding voice, short clipped orders shouted over noise, seasoned and tough, native American English speaker, General American accent. | 2026-12-11 |
 | usa_soldate | 1 | A 26-year-old American soldier, a woman, alert and focused, firm clear voice, quick and professional, native American English speaker, General American accent. | 2026-12-11 |
+| usa_veille | 0 | A 45-year-old American military watch officer making announcements in a command center, a man with a clear, firm, authoritative speaking voice, broadcast quality, stern and serious, never cheerful, native American English speaker, General American accent. | 2026-12-11 |
 
 ## Musique
 
@@ -226,12 +234,15 @@ Styles exclus de chaque section : vocals, singing, lyrics, spoken words, choir s
 | `music/defeat.ogg` | 2026-12-11 | music_v2_5 |  | orchestral, sorrowful, resigned |
 | `music/menu.ogg` | 2026-12-11 | music_v2_5 |  | orchestral strings and piano with a subtle synth pad, from the present toward the stars, inviting, hopeful, 80 BPM |
 | `music/victory.ogg` | 2026-12-11 | music_v2_5 |  | orchestral with a synth shimmer, triumphant, proud |
-| `voice/announce_age_1.ogg` | 2026-12-11 | eleven_multilingual_v2 | anna | Nouvel âge atteint. |
-| `voice/announce_age_2.ogg` | 2026-12-11 | eleven_multilingual_v2 | anna | Notre civilisation entre dans un nouvel âge. |
-| `voice/announce_attack_1.ogg` | 2026-12-11 | eleven_multilingual_v2 | anna | Nous sommes attaqués ! |
-| `voice/announce_attack_2.ogg` | 2026-12-11 | eleven_multilingual_v2 | anna | Notre territoire est attaqué ! |
-| `voice/announce_attack_3.ogg` | 2026-12-11 | eleven_multilingual_v2 | anna | Des troupes nous attaquent ! |
-| `voice/announce_planetary_1.ogg` | 2026-12-11 | eleven_multilingual_v2 | anna | L'ennemi lance un grand projet ! |
+| `voice/announce_age_1.ogg` | 2026-12-11 | eleven_v3 | anna | [serious] Nouvel âge atteint. |
+| `voice/announce_age_2.ogg` | 2026-12-11 | eleven_v3 | anna | [serious] Notre civilisation entre dans un nouvel âge. |
+| `voice/announce_age_3.ogg` | 2026-12-11 | eleven_v3 | anna | [serious] Un nouvel âge commence. |
+| `voice/announce_attack_1.ogg` | 2026-12-11 | eleven_v3 | anna | [serious] [commanding] Contact. Des troupes ennemies franchissent nos lignes. |
+| `voice/announce_attack_2.ogg` | 2026-12-11 | eleven_v3 | anna | [serious] [commanding] Alerte : notre territoire est attaqué. |
+| `voice/announce_attack_3.ogg` | 2026-12-11 | eleven_v3 | anna | [serious] [commanding] Nous sommes attaqués. Toutes les unités en position de défense. |
+| `voice/announce_planetary_1.ogg` | 2026-12-11 | eleven_v3 | anna | [serious] [worried] L'ennemi lance un grand projet. |
+| `voice/announce_planetary_2.ogg` | 2026-12-11 | eleven_v3 | anna | [serious] [worried] Attention. L'ennemi lance un grand projet. |
+| `voice/announce_planetary_3.ogg` | 2026-12-11 | eleven_v3 | anna | [serious] [worried] Alerte. Un grand projet ennemi a commencé. |
 | `voice/attack_civil_1.ogg` | 2026-12-11 | eleven_v3 | paysan_sud_ouest | Avec ma pelle ?! |
 | `voice/attack_civil_2.ogg` | 2026-12-11 | eleven_v3 | paysan_sud_ouest | [nervous laugh] Si vous le dites... |
 | `voice/attack_civil_3.ogg` | 2026-12-11 | eleven_v3 | paysan_sud_ouest | Bon... à la charge ! |
@@ -247,15 +258,15 @@ Styles exclus de chaque section : vocals, singing, lyrics, spoken words, choir s
 | `voice/attack_crew_4.ogg` | 2026-12-11 | eleven_v3 | pilote_blinde | [shouts] Cible acquise ! |
 | `voice/attack_crew_5.ogg` | 2026-12-11 | eleven_v3 | pilote_blinde | [shouts] Feu ! |
 | `voice/attack_crew_6.ogg` | 2026-12-11 | eleven_v3 | pilote_blinde | On engage ! |
-| `voice/attack_soldier_1.ogg` | 2026-12-11 | eleven_v3 | sergent | [shouts] On y va ! |
-| `voice/attack_soldier_2.ogg` | 2026-12-11 | eleven_v3 | sergent | [shouts] Feu à volonté ! |
-| `voice/attack_soldier_3.ogg` | 2026-12-11 | eleven_v3 | sergent | [shouts] Au contact ! |
-| `voice/attack_soldier_4.ogg` | 2026-12-11 | eleven_v3 | jeune_soldat | [shouts] On y va ! |
-| `voice/attack_soldier_5.ogg` | 2026-12-11 | eleven_v3 | jeune_soldat | [shouts] Feu à volonté ! |
-| `voice/attack_soldier_6.ogg` | 2026-12-11 | eleven_v3 | jeune_soldat | [shouts] Au contact ! |
-| `voice/attack_soldier_7.ogg` | 2026-12-11 | eleven_v3 | caporale | [shouts] On y va ! |
-| `voice/attack_soldier_8.ogg` | 2026-12-11 | eleven_v3 | caporale | [shouts] Feu à volonté ! |
-| `voice/attack_soldier_9.ogg` | 2026-12-11 | eleven_v3 | caporale | [shouts] Au contact ! |
+| `voice/attack_soldier_1.ogg` | 2026-12-11 | eleven_v3 | sergent | [urgent] [shouts] On y va ! |
+| `voice/attack_soldier_2.ogg` | 2026-12-11 | eleven_v3 | sergent | [urgent] [shouts] Feu à volonté ! |
+| `voice/attack_soldier_3.ogg` | 2026-12-11 | eleven_v3 | sergent | [urgent] [shouts] Au contact ! |
+| `voice/attack_soldier_4.ogg` | 2026-12-11 | eleven_v3 | jeune_soldat | [urgent] [shouts] On y va ! |
+| `voice/attack_soldier_5.ogg` | 2026-12-11 | eleven_v3 | jeune_soldat | [urgent] [shouts] Feu à volonté ! |
+| `voice/attack_soldier_6.ogg` | 2026-12-11 | eleven_v3 | jeune_soldat | [urgent] [shouts] Au contact ! |
+| `voice/attack_soldier_7.ogg` | 2026-12-11 | eleven_v3 | caporale | [urgent] [shouts] On y va ! |
+| `voice/attack_soldier_8.ogg` | 2026-12-11 | eleven_v3 | caporale | [urgent] [shouts] Feu à volonté ! |
+| `voice/attack_soldier_9.ogg` | 2026-12-11 | eleven_v3 | caporale | [urgent] [shouts] Au contact ! |
 | `voice/attack_space_1.ogg` | 2026-12-11 | eleven_v3 | commandante | Cible verrouillée ! |
 | `voice/attack_space_2.ogg` | 2026-12-11 | eleven_v3 | commandante | Ouverture du feu ! |
 | `voice/attack_space_3.ogg` | 2026-12-11 | eleven_v3 | commandante | Engagement, maintenant ! |
@@ -277,12 +288,12 @@ Styles exclus de chaque section : vocals, singing, lyrics, spoken words, choir s
 | `voice/china/attack_civil_4.ogg` | 2026-12-11 | eleven_v3 | china_nongfu | 好，拼了！ |
 | `voice/china/attack_crew_1.ogg` | 2026-12-11 | eleven_v3 | china_chezhang | 目标锁定。 |
 | `voice/china/attack_crew_2.ogg` | 2026-12-11 | eleven_v3 | china_jiashiyuan | [shouts] 压上去！ |
-| `voice/china/attack_crew_3.ogg` | 2026-12-11 | eleven_v3 | china_chezhang | 开炮。 |
-| `voice/china/attack_crew_4.ogg` | 2026-12-11 | eleven_v3 | china_jiashiyuan | [laughs] 攻击！ |
-| `voice/china/attack_soldier_1.ogg` | 2026-12-11 | eleven_v3 | china_banzhang | [shouts] 开火！ |
-| `voice/china/attack_soldier_2.ogg` | 2026-12-11 | eleven_v3 | china_xinbing | [shouts] 冲啊！ |
-| `voice/china/attack_soldier_3.ogg` | 2026-12-11 | eleven_v3 | china_banzhang | [shouts] 自由射击！ |
-| `voice/china/attack_soldier_4.ogg` | 2026-12-11 | eleven_v3 | china_xinbing | 发现敌人！ |
+| `voice/china/attack_crew_3.ogg` | 2026-12-11 | eleven_v3 | china_chezhang | 开炮！开炮！ |
+| `voice/china/attack_crew_4.ogg` | 2026-12-11 | eleven_v3 | china_jiashiyuan | 冲过去！ |
+| `voice/china/attack_soldier_1.ogg` | 2026-12-11 | eleven_v3 | china_banzhang | [urgent] 开火！开火！ |
+| `voice/china/attack_soldier_2.ogg` | 2026-12-11 | eleven_v3 | china_xinbing | [urgent] 冲啊！冲上去！ |
+| `voice/china/attack_soldier_3.ogg` | 2026-12-11 | eleven_v3 | china_banzhang | [urgent] 自由射击！ |
+| `voice/china/attack_soldier_4.ogg` | 2026-12-11 | eleven_v3 | china_xinbing | [urgent] 发现敌人！ |
 | `voice/china/attack_space_1.ogg` | 2026-12-11 | eleven_v3 | china_jianzhang | 目标锁定。 |
 | `voice/china/attack_space_2.ogg` | 2026-12-11 | eleven_v3 | china_feixingyuan | 开火！ |
 | `voice/china/attack_space_3.ogg` | 2026-12-11 | eleven_v3 | china_jianzhang | 武器就绪。 |
@@ -294,10 +305,10 @@ Styles exclus de chaque section : vocals, singing, lyrics, spoken words, choir s
 | `voice/china/move_crew_1.ogg` | 2026-12-11 | eleven_v3 | china_chezhang | 收到，前进。 |
 | `voice/china/move_crew_2.ogg` | 2026-12-11 | eleven_v3 | china_jiashiyuan | [shouts] 全速前进！ |
 | `voice/china/move_crew_3.ogg` | 2026-12-11 | eleven_v3 | china_chezhang | 明白，出发。 |
-| `voice/china/move_crew_4.ogg` | 2026-12-11 | eleven_v3 | china_jiashiyuan | 正在前往！ |
-| `voice/china/move_soldier_1.ogg` | 2026-12-11 | eleven_v3 | china_banzhang | [shouts] 收到！ |
+| `voice/china/move_crew_4.ogg` | 2026-12-11 | eleven_v3 | china_jiashiyuan | 马上就到！ |
+| `voice/china/move_soldier_1.ogg` | 2026-12-11 | eleven_v3 | china_banzhang | 收到，马上出发！ |
 | `voice/china/move_soldier_2.ogg` | 2026-12-11 | eleven_v3 | china_xinbing | 出发！ |
-| `voice/china/move_soldier_3.ogg` | 2026-12-11 | eleven_v3 | china_banzhang | 前进！ |
+| `voice/china/move_soldier_3.ogg` | 2026-12-11 | eleven_v3 | china_banzhang | 全体前进！ |
 | `voice/china/move_soldier_4.ogg` | 2026-12-11 | eleven_v3 | china_xinbing | 明白，行动！ |
 | `voice/china/move_space_1.ogg` | 2026-12-11 | eleven_v3 | china_jianzhang | 航线已设定。 |
 | `voice/china/move_space_2.ogg` | 2026-12-11 | eleven_v3 | china_feixingyuan | 引擎全开！ |
@@ -311,15 +322,15 @@ Styles exclus de chaque section : vocals, singing, lyrics, spoken words, choir s
 | `voice/china/select_crew_2.ogg` | 2026-12-11 | eleven_v3 | china_jiashiyuan | 引擎已启动！ |
 | `voice/china/select_crew_3.ogg` | 2026-12-11 | eleven_v3 | china_chezhang | 车组待命。 |
 | `voice/china/select_crew_4.ogg` | 2026-12-11 | eleven_v3 | china_jiashiyuan | 请讲！ |
-| `voice/china/select_soldier_1.ogg` | 2026-12-11 | eleven_v3 | china_banzhang | [shouts] 到！ |
+| `voice/china/select_soldier_1.ogg` | 2026-12-11 | eleven_v3 | china_banzhang | 班长，我在！ |
 | `voice/china/select_soldier_2.ogg` | 2026-12-11 | eleven_v3 | china_xinbing | 准备好了！ |
-| `voice/china/select_soldier_3.ogg` | 2026-12-11 | eleven_v3 | china_banzhang | 请指示！ |
+| `voice/china/select_soldier_3.ogg` | 2026-12-11 | eleven_v3 | china_banzhang | 请下命令！ |
 | `voice/china/select_soldier_4.ogg` | 2026-12-11 | eleven_v3 | china_xinbing | 随时待命！ |
 | `voice/china/select_space_1.ogg` | 2026-12-11 | eleven_v3 | china_jianzhang | 舰桥收到。 |
 | `voice/china/select_space_2.ogg` | 2026-12-11 | eleven_v3 | china_feixingyuan | 信号清楚。 |
-| `voice/china/select_space_3.ogg` | 2026-12-11 | eleven_v3 | china_jianzhang | 飞船就绪。 |
+| `voice/china/select_space_3.ogg` | 2026-12-11 | eleven_v3 | china_jianzhang | 飞船已经准备好了。 |
 | `voice/china/select_space_4.ogg` | 2026-12-11 | eleven_v3 | china_feixingyuan | 我听到了！ |
-| `voice/china/work_civil_1.ogg` | 2026-12-11 | eleven_v3 | china_gongtou | 干活儿咯。 |
+| `voice/china/work_civil_1.ogg` | 2026-12-11 | eleven_v3 | china_gongtou | 开始干活儿咯！ |
 | `voice/china/work_civil_2.ogg` | 2026-12-11 | eleven_v3 | china_nongfu | 又砍树啊？[sighs] 好吧。 |
 | `voice/china/work_civil_3.ogg` | 2026-12-11 | eleven_v3 | china_gongtou | 加油干！ |
 | `voice/china/work_civil_4.ogg` | 2026-12-11 | eleven_v3 | china_nongfu | 交给我吧！ |
@@ -406,15 +417,15 @@ Styles exclus de chaque section : vocals, singing, lyrics, spoken words, choir s
 | `voice/select_space_6.ogg` | 2026-12-11 | eleven_v3 | pilote_spatial | Vaisseau paré. |
 | `voice/select_space_7.ogg` | 2026-12-11 | eleven_v3 | pilote_spatial | Je vous reçois. |
 | `voice/select_space_8.ogg` | 2026-12-11 | eleven_v3 | pilote_spatial | Systèmes au vert. |
-| `voice/usa/announce_age_1.ogg` | 2026-12-11 | eleven_v3 | usa_annonce | A new age has begun. |
-| `voice/usa/announce_age_2.ogg` | 2026-12-11 | eleven_v3 | usa_annonce | Our civilization enters a new age. |
-| `voice/usa/announce_age_3.ogg` | 2026-12-11 | eleven_v3 | usa_annonce | We have reached a new age. |
-| `voice/usa/announce_attack_1.ogg` | 2026-12-11 | eleven_v3 | usa_annonce | We are under attack! |
-| `voice/usa/announce_attack_2.ogg` | 2026-12-11 | eleven_v3 | usa_annonce | Our territory is under attack! |
-| `voice/usa/announce_attack_3.ogg` | 2026-12-11 | eleven_v3 | usa_annonce | Enemy forces are attacking! |
-| `voice/usa/announce_planetary_1.ogg` | 2026-12-11 | eleven_v3 | usa_annonce | The enemy has launched a great project! |
-| `voice/usa/announce_planetary_2.ogg` | 2026-12-11 | eleven_v3 | usa_annonce | The enemy is building a wonder! |
-| `voice/usa/announce_planetary_3.ogg` | 2026-12-11 | eleven_v3 | usa_annonce | Warning: an enemy great project has begun! |
+| `voice/usa/announce_age_1.ogg` | 2026-12-11 | eleven_v3 | usa_veille | [serious] A new age has begun. |
+| `voice/usa/announce_age_2.ogg` | 2026-12-11 | eleven_v3 | usa_veille | [serious] Our civilization enters a new age. |
+| `voice/usa/announce_age_3.ogg` | 2026-12-11 | eleven_v3 | usa_veille | [serious] We have reached a new age. |
+| `voice/usa/announce_attack_1.ogg` | 2026-12-11 | eleven_v3 | usa_veille | [serious] [urgent] Alert. We are under attack. |
+| `voice/usa/announce_attack_2.ogg` | 2026-12-11 | eleven_v3 | usa_veille | [serious] [urgent] Our territory is under attack. |
+| `voice/usa/announce_attack_3.ogg` | 2026-12-11 | eleven_v3 | usa_veille | [serious] [urgent] Alert. Enemy forces are attacking. |
+| `voice/usa/announce_planetary_1.ogg` | 2026-12-11 | eleven_v3 | usa_veille | [serious] [worried] The enemy has launched a great project. |
+| `voice/usa/announce_planetary_2.ogg` | 2026-12-11 | eleven_v3 | usa_veille | [serious] [worried] The enemy is building a wonder. |
+| `voice/usa/announce_planetary_3.ogg` | 2026-12-11 | eleven_v3 | usa_veille | [serious] [worried] Warning. An enemy great project has begun. |
 | `voice/usa/attack_civil_1.ogg` | 2026-12-11 | eleven_v3 | usa_contremaitre | With a shovel?! |
 | `voice/usa/attack_civil_2.ogg` | 2026-12-11 | eleven_v3 | usa_fermiere | Uh... charge? |
 | `voice/usa/attack_civil_3.ogg` | 2026-12-11 | eleven_v3 | usa_contremaitre | [nervous laugh] If you say so. |
@@ -423,10 +434,10 @@ Styles exclus de chaque section : vocals, singing, lyrics, spoken words, choir s
 | `voice/usa/attack_crew_2.ogg` | 2026-12-11 | eleven_v3 | usa_pilote_blinde | [shouts] Let's roll! |
 | `voice/usa/attack_crew_3.ogg` | 2026-12-11 | eleven_v3 | usa_chef_de_char | Fire. |
 | `voice/usa/attack_crew_4.ogg` | 2026-12-11 | eleven_v3 | usa_pilote_blinde | [laughs] Engaging! |
-| `voice/usa/attack_soldier_1.ogg` | 2026-12-11 | eleven_v3 | usa_sergent | [shouts] Open fire! |
-| `voice/usa/attack_soldier_2.ogg` | 2026-12-11 | eleven_v3 | usa_soldate | [shouts] Engaging! |
-| `voice/usa/attack_soldier_3.ogg` | 2026-12-11 | eleven_v3 | usa_sergent | [shouts] Weapons free! |
-| `voice/usa/attack_soldier_4.ogg` | 2026-12-11 | eleven_v3 | usa_soldate | Contact! |
+| `voice/usa/attack_soldier_1.ogg` | 2026-12-11 | eleven_v3 | usa_sergent | [urgent] [shouts] Open fire! |
+| `voice/usa/attack_soldier_2.ogg` | 2026-12-11 | eleven_v3 | usa_soldate | [urgent] [shouts] Engaging! |
+| `voice/usa/attack_soldier_3.ogg` | 2026-12-11 | eleven_v3 | usa_sergent | [urgent] [shouts] Weapons free! |
+| `voice/usa/attack_soldier_4.ogg` | 2026-12-11 | eleven_v3 | usa_soldate | [urgent] Contact! |
 | `voice/usa/attack_space_1.ogg` | 2026-12-11 | eleven_v3 | usa_capitaine | Target locked. |
 | `voice/usa/attack_space_2.ogg` | 2026-12-11 | eleven_v3 | usa_pilote_spatial | Opening fire! |
 | `voice/usa/attack_space_3.ogg` | 2026-12-11 | eleven_v3 | usa_capitaine | Weapons hot. |
