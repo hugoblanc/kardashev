@@ -214,7 +214,10 @@ public sealed partial class PlayerInput : Node
         if (units.Length > 0) _driver.Submit(Command.SetStance(_player, units, stance));
     }
 
-    /// <summary>Alt (Option on a Mac) held with the order: each unit at its own speed instead of a group march, for a chase or a retreat.</summary>
+    /// <summary>
+    /// Alt (Option on a Mac) held with a right click: each unit at its own speed instead of a group march, for a chase or
+    /// a retreat. Not with a left click, which Alt turns into an ally signal (AllySignals).
+    /// </summary>
     private static bool LooseMarch => Input.IsKeyPressed(Key.Alt);
 
     public void Train(int building, int unitDef) => _driver.Submit(Command.Train(_player, building, unitDef));
@@ -574,7 +577,7 @@ public sealed partial class PlayerInput : Node
         }
         if (_camera.GroundPoint(screen) is not { } g) return;
         var pos = SimBridge.ToFix(g);
-        Submit(patrol ? Command.Patrol(_player, units, pos) : Command.AttackMove(_player, units, pos, LooseMarch), shift);
+        Submit(patrol ? Command.Patrol(_player, units, pos) : Command.AttackMove(_player, units, pos), shift);
         _world.SpawnMarker(g, patrol ? WorldView.PatrolColor : WorldView.EnemyColor);
     }
 

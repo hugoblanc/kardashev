@@ -14,7 +14,7 @@ internal static class CombatModel
 
     // Measured on 8 December 2026 with the four ground units of docs/design/unites-sol-age1.md (--bench prints it); the
     // artillery row and column again on 11 December with its shells (blast, minimum range, flight). Its shells cannot hit
-    // drones: the bench reads 14.6 there (drones never lose a unit), capped at 4 like the scout cars' raid on it.
+    // drones: the bench reads 14.6 there (drones never lose a unit), capped by hand at 4 so one counter does not swamp the mix.
     private static readonly double[,] Matrix =
     {
         //            infantry tank  drone artillery sniper recon antiair

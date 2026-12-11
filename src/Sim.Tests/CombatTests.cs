@@ -166,6 +166,42 @@ public class CombatTests
     }
 
     [Fact]
+    public void Artillery_ordered_onto_a_large_building_too_close_backs_off_far_enough_to_shell_it()
+    {
+        var sim = Simulation.CreateSandbox();
+        var hq = sim.Entities.First(e => e.Owner == 1 && e.Kind == EntityKind.Building && sim.BuildingDef(e).IsHeadquarters);
+        var toward = new FixVec2(Fix.FromInt(32), Fix.FromInt(32)) - hq.Position;
+        var side = toward.X > Fix.Zero ? 1 : -1;
+        var art = sim.SandboxSpawnUnit("artillery", 0, hq.Position + new FixVec2(Fix.FromInt(side * 4), Fix.Zero));
+        int hp = hq.Hp;
+        sim.Run(30 * Second, Command.Interact(0, [art.Id], hq.Id));
+        Assert.True(hq.Hp < hp, $"it shelled the headquarters ({hq.Hp} of {hp})");
+    }
+
+    [Fact]
+    public void Defensive_unit_shelled_from_beyond_its_leash_goes_after_the_gun()
+    {
+        var sim = Simulation.CreateSandbox();
+        var ours = sim.SandboxSpawnUnit("infantry", 0, At(20.5, 32.5));
+        var gun = sim.SandboxSpawnUnit("artillery", 1, At(31, 32.5));
+        Stance(sim, UnitStance.Defensive, ours);
+        sim.Step([Command.Interact(1, [gun.Id], ours.Id)]);
+        sim.Run(15 * Second);
+        Assert.True(gun.Hp < sim.Content.Units["artillery"].Hp, $"it charged the gun beyond its leash ({X(ours)}, gun {gun.Hp})");
+    }
+
+    [Fact]
+    public void Workers_and_medics_keep_no_stance()
+    {
+        var sim = Simulation.CreateSandbox();
+        var worker = sim.SandboxSpawnUnit("worker", 0, At(20.5, 32.5));
+        var medic = sim.SandboxSpawnUnit(GameContent.MedicKey, 0, At(22.5, 32.5));
+        Stance(sim, UnitStance.StandGround, worker, medic);
+        Assert.Equal(UnitStance.Aggressive, worker.Stance);
+        Assert.Equal(UnitStance.Aggressive, medic.Stance);
+    }
+
+    [Fact]
     public void Artillery_does_not_fire_inside_its_minimum_range_and_backs_off_under_a_direct_order()
     {
         var sim = Simulation.CreateSandbox();

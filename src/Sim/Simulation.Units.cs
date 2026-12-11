@@ -101,7 +101,7 @@ public sealed partial class Simulation
     private bool MayFight(Entity u, UnitDef def, Entity enemy) => u.Stance switch
     {
         UnitStance.Passive => false,
-        UnitStance.StandGround => InRange(u, def.Radius, enemy, ReachOf(u, def.Range, enemy)) && !TooClose(u, def, enemy),
+        UnitStance.StandGround => InRange(u, def.Radius, enemy, ReachOf(u, def.Range, enemy)) && CanSpot(u, enemy) && !TooClose(u, def, enemy),
         UnitStance.Defensive => WithinLeash(u, def, enemy),
         _ => true,
     };
@@ -208,7 +208,7 @@ public sealed partial class Simulation
             }
             return true;
         }
-        if (u.RepathCooldown == 0 || u.Path.Count == 0 && def.Flying)
+        if (u.RepathCooldown == 0)
         {
             RequestPath(u, target.Position, target.Id);
             u.RepathCooldown = ChaseRepathTicks;
@@ -238,7 +238,9 @@ public sealed partial class Simulation
         {
             var away = (u.Position - target.Position).Normalized();
             if (away == FixVec2.Zero) away = new FixVec2(-u.Facing.X, -u.Facing.Y);
-            u.TargetPos = TheatreOf(u).Clamp(target.Position + away * (def.MinRange + def.Radius + BackOffMargin));
+            // From the target's centre: a building's half footprint comes on top of the edge distance TooClose measures.
+            var half = target.Kind == EntityKind.Building ? Fix.FromInt(BuildingDef(target).Size) / 2 : Fix.Zero;
+            u.TargetPos = TheatreOf(u).Clamp(target.Position + away * (def.MinRange + def.Radius + half + BackOffMargin));
             RequestPath(u, u.TargetPos, 0);
             u.RepathCooldown = ChaseRepathTicks;
         }
@@ -315,14 +317,16 @@ public sealed partial class Simulation
         var def = UnitDef(u);
         if (def.Damage <= 0 || def.CanGather || !attacker.Alive || !AreEnemies(u.Owner, attacker.Owner) || !CanHit(def, attacker)) return;
         bool idle = u.Order == OrderKind.Idle;
-        // A stance bounds the answer of an idle unit as it bounds what it picks by itself.
-        if (idle && !MayFight(u, def, attacker)) return;
+        // A stance bounds the answer of an idle unit as it bounds what it picks by itself, except that a Defensive unit
+        // shot from beyond its leash (artillery) goes after the shooter as if ordered to: waiting would only get it killed.
+        bool outranged = u.Stance == UnitStance.Defensive && !WithinLeash(u, def, attacker);
+        if (idle && !outranged && !MayFight(u, def, attacker)) return;
         // A unit busy hitting a building switches to the soldier shooting at it.
         var current = Get(u.TargetId);
         bool hittingBuilding = (u.Order == OrderKind.Attack || u.Order == OrderKind.AttackMove)
                                && current != null && current.Kind == EntityKind.Building && attacker.Kind == EntityKind.Unit;
         if (!idle && !hittingBuilding) return;
-        if (idle) { u.Order = OrderKind.Attack; u.AutoEngaged = true; }
+        if (idle) { u.Order = OrderKind.Attack; u.AutoEngaged = !outranged; }
         u.TargetId = attacker.Id;
         u.RepathCooldown = 0;
     }

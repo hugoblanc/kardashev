@@ -357,6 +357,8 @@ public sealed partial class Simulation
         var stance = (UnitStance)cmd.DefIndex;
         foreach (var u in OwnUnits(cmd))
         {
+            // Workers and medics never pick a fight: a stance would only make them anchors in the crowd.
+            if (UnitDef(u).Damage <= 0 || UnitDef(u).CanGather) continue;
             u.Stance = stance;
             u.Post = u.Position;
             if (!u.AutoEngaged) continue;
