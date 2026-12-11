@@ -35,6 +35,7 @@ public sealed class SkirmishBot : IBot
     private readonly OrbitModule _orbit = new();
     private readonly PetalModule _petal = new();
     private readonly SolarModule _solar = new();
+    private readonly DisasterModule _disasters = new();
     private readonly ScoutModule _scout = new();
     private readonly StrategyPlan _strategy;
     private readonly DefenseModule _defense = new();
@@ -103,6 +104,7 @@ public sealed class SkirmishBot : IBot
         // First: workers running for shelter are kept out of the builders and gatherers below.
         _defense.Think(_ctx);
         _construction.Think(_ctx, _economy);
+        _disasters.Think(_ctx);
         SolarModule.SaveForSolar(_ctx);
         _systems.Think(_ctx);
         _economy.Think(_ctx, _army.InfantryShare);

@@ -32,6 +32,8 @@ public sealed partial class WorldView : Node3D
     /// </summary>
     public IReadOnlyCollection<EntityVisual> Remembered => _remembered.Values;
     public FogOfWar Fog { get; private set; } = null!;
+    /// <summary>Climate disasters' zones (biomes v2), on the Earth only.</summary>
+    public DisasterView? Disasters { get; private set; }
     /// <summary>Index of the theatre this view draws, in <see cref="Simulation.Theatres"/>.</summary>
     public int Theatre { get; private set; }
     /// <summary>Drawn as a space board (<see cref="SpaceBoard"/> or <see cref="SolarBoard"/>, with the space sky) rather than terrain.</summary>
@@ -87,6 +89,7 @@ public sealed partial class WorldView : Node3D
         AddChild(board);
         AddChild(Fog);
         if (!space && StormView.For(sim, theatre) is { } storms) AddChild(storms);
+        if (!space && theatre == Simulation.Ground) AddChild(Disasters = DisasterView.Create(sim, player, Fog));
         // A site's name is drawn above the fog veil: it shows only once its tile has been seen (decision 78), else it
         // would tell where each opponent arrived.
         foreach (var label in System.Linq.Enumerable.OfType<Label3D>(board.FindChildren("SiteLabel", nameof(Label3D), true, false)))

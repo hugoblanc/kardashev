@@ -9,7 +9,6 @@ public sealed partial class Simulation
 {
     /// <summary>Number of climate tiers crossed so far (0 to Content.ClimateTiers.Count).</summary>
     public int ClimateTier { get; private set; }
-    private readonly System.Collections.Generic.List<int> _tierReachedTick = new();
 
     private void UpdateClimate()
     {
@@ -29,39 +28,15 @@ public sealed partial class Simulation
         }
         AddThermalLoad();
         CrossClimateTiers();
-        UpdateFloods();
     }
 
     private void CrossClimateTiers()
     {
         while (ClimateTier < Content.ClimateTiers.Count && ClimateNanoDeg >= Content.ClimateTiers[ClimateTier].ThresholdNanoDeg)
         {
-            _tierReachedTick.Add(Tick);
             _events.Add(new SimEvent(SimEventType.ClimateTierCrossed, 0, -1, Tick, ClimateTier));
             ClimateTier++;
         }
-    }
-
-    private void UpdateFloods()
-    {
-        for (int t = 0; t < ClimateTier; t++)
-        {
-            int interval = Content.ClimateTiers[t].FloodIntervalTicks;
-            int elapsed = Tick - _tierReachedTick[t];
-            if (interval <= 0 || elapsed <= 0 || elapsed % interval != 0) continue;
-            foreach (var p in _players)
-                if (!p.Defeated) Flood(p.Index);
-        }
-    }
-
-    /// <summary>Headquarters and spaceports are spared: a flood must hurt, not decide the match. Floods hit the Earth only.</summary>
-    private void Flood(int player)
-    {
-        var victim = RandomBuilding(player, b => b.Theatre == Ground && !BuildingDef(b).IsHeadquarters && BuildingDef(b).Key != Content.Rules.SpaceportKey);
-        if (victim == null) return;
-        victim.Hp = 0;
-        Emit(SimEventType.Flood, victim, player);
-        Emit(SimEventType.EntityDied, victim, player);
     }
 
     /// <summary>Farm yield penalty of the current climate for this player, in percent.</summary>
@@ -89,6 +64,7 @@ public sealed partial class Simulation
         var amount = def.GatherRate * System.Math.Max(0, 100 + p.Modifier(Stat.GatherRate) + p.UnitModifier(def.Index, Stat.GatherRate)) / 100;
         if (def.Theatre == GameContent.OrbitTheatre) amount = p.Scale(Stat.OrbitalGather, amount);
         amount = Helium3GatherAmount(p, source, amount);
+        amount = DisasterGather(worker, amount);
         if (source.Kind != EntityKind.Building)
             return NodeDef(source).Gives == ResourceKind.Materials ? p.Scale(Stat.MaterialsGather, amount) : amount;
         if (source.IsOnStrike(Tick)) return Fix.Zero;

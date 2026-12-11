@@ -154,6 +154,7 @@ public sealed partial class Simulation
         if (def.Key == GameContent.LayeredBrainKey && LayeredBrainRequirement(player) != null) return false;
         foreach (var req in def.RequiresBuildings)
             if (!HasCompletedBuilding(player, req)) return false;
+        if (DisasterCounterUseless(def.Key)) return false;
         return def.RequiresTech == null || HasTech(player, def.RequiresTech);
     }
 
@@ -169,6 +170,8 @@ public sealed partial class Simulation
     public void Step(IReadOnlyList<Command> commands)
     {
         _events.Clear();
+        // The client reads ShieldedFrom between steps: the shelters it listed then must not stand in for this step's.
+        _sheltersTick = -1;
         AnnounceScenario();
         if (IsOver) { Tick++; return; }
 
@@ -189,6 +192,7 @@ public sealed partial class Simulation
         UpdateRuins();
         UpdateDebris();
         UpdateClimate();
+        UpdateDisasters();
         UpdateSystems();
         ReleaseFallenShelters();
         CleanupDead();
@@ -432,8 +436,6 @@ public enum SimEventType : byte
     RiotsEnded,
     /// <summary>C = tier index (0 = +1.5 °C). Shared by every player.</summary>
     ClimateTierCrossed,
-    /// <summary>A = destroyed building, B = player.</summary>
-    Flood,
     /// <summary>B = player. The emergence gauge is full: the genius can be hosted.</summary>
     GeniusReady,
     /// <summary>B = player, C = genius index.</summary>
@@ -497,6 +499,16 @@ public enum SimEventType : byte
     LayeredBrainCancelled,
     /// <summary>A = the Cerveau en couches, B = player. Wins the match (MatchOver follows).</summary>
     LayeredBrainCompleted,
+    /// <summary>B = disaster def index, C = ticks before it strikes. The zones are in <see cref="Simulation.DisasterZones"/>; shared by every player.</summary>
+    DisasterWarning,
+    /// <summary>B = disaster def index. It strikes now.</summary>
+    DisasterStarted,
+    /// <summary>B = disaster def index. It is over.</summary>
+    DisasterEnded,
+    /// <summary>A = a building it damaged, B = its owner, C = hit points lost, at each pulse.</summary>
+    DisasterDamaged,
+    /// <summary>A = the building, unit or forest the current disaster destroyed, B = its owner (-1 for a forest), C = its EntityKind. EntityDied follows for a building or a unit.</summary>
+    DisasterKilled,
     /// <summary>A = the unit that went into a building (gone from the world, not dead), B = the building.</summary>
     Sheltered,
 }

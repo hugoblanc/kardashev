@@ -100,6 +100,7 @@ public sealed partial class Minimap : Control
         LastDrawn = _counting;
         DrawPings();
         DrawSignals();
+        DrawDisasterZones();
         DrawCameraFootprint();
         DrawFrame(full);
         DrawDebrisCounter();
@@ -172,6 +173,23 @@ public sealed partial class Minimap : Control
             float alpha = 1f - age / (float)PingSeconds;
             DrawArc(c, 4 + 14 * pulse, 0, Mathf.Tau, 28, new Color(1f, 0.3f, 0.25f, alpha * (1 - pulse)), 2f);
             DrawCircle(c, 3f, new Color(1f, 0.35f, 0.3f, alpha));
+        }
+    }
+
+    /// <summary>The zones a climate disaster threatens (biomes v2), as on the map: a pulsing ring during the warning, filled once it strikes.</summary>
+    private void DrawDisasterZones()
+    {
+        if (_sim.Disaster is not { } def || _world.Disasters is not { } view) return;
+        var color = DisasterInfo.ColorOf(def.Kind);
+        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.GetTicksMsec() / 1000f * 5f);
+        foreach (var zone in _sim.DisasterZones)
+        {
+            if (!view.Shown(zone)) continue;
+            var at = SimBridge.ToWorld(zone.Centre);
+            var c = ToMini(at.X, at.Z);
+            float r = zone.Radius * MiniScale;
+            DrawCircle(c, r, new Color(color, _sim.DisasterStriking ? 0.45f : 0.12f + 0.12f * pulse));
+            DrawArc(c, r, 0, Mathf.Tau, 32, new Color(color, _sim.DisasterStriking ? 0.95f : 0.55f + 0.45f * pulse), 2f, true);
         }
     }
 

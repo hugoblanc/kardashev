@@ -139,18 +139,18 @@ public sealed partial class GameContent
     {
         c.ClimateTiers.Add(new ClimateTierDef
         {
-            Name = "Canicules", Description = "+1,5 °C : Fermes -10 % pour tous.",
+            Name = "Canicules", Description = "+1,5 °C : Fermes -10 % pour tous. Catastrophes toutes les 6 min au lieu de 9, deux fois plus graves.",
             ThresholdNanoDeg = 1_500_000_000, FarmPenalty = 10,
         });
         c.ClimateTiers.Add(new ClimateTierDef
         {
-            Name = "Inondations", Description = "+2,0 °C : toutes les 3 minutes, un bâtiment de chaque pays est détruit. Cohésion -5 pour tous.",
-            ThresholdNanoDeg = 2_000_000_000, FarmPenalty = 10, FloodIntervalTicks = Seconds(180),
+            Name = "Dérèglement", Description = "+2,0 °C : catastrophes toutes les 4 min, trois fois plus graves qu'au départ. Cohésion -5 pour tous.",
+            ThresholdNanoDeg = 2_000_000_000, FarmPenalty = 10,
             Modifiers = [new(Stat.CohesionTarget, -5)],
         });
         c.ClimateTiers.Add(new ClimateTierDef
         {
-            Name = "Sécheresses", Description = "+2,5 °C : Fermes -25 % pour tous. Cohésion -5 de plus.",
+            Name = "Sécheresses", Description = "+2,5 °C : Fermes -25 % pour tous, catastrophes toutes les 3 min, quatre fois plus graves. Cohésion -5 de plus.",
             ThresholdNanoDeg = 2_500_000_000, FarmPenalty = 25,
             Modifiers = [new(Stat.CohesionTarget, -5)],
         });

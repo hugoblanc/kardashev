@@ -30,6 +30,8 @@ internal static class StateComparer
         ["Simulation._events"] = "output of the last step for the client, cleared at the start of every step",
         ["Simulation._storms"] = "sandstorm centres, a function of the tick, cached with the tick they were computed for",
         ["Simulation._stormsTick"] = "cache key of _storms",
+        ["Simulation._shelters"] = "climate shelters standing, cached with the tick they were listed for",
+        ["Simulation._sheltersTick"] = "cache key of _shelters, reset at the start of every step",
         ["Theatre.<Pathfinder>k__BackingField"] = "path search buffers and regions cache, derived from the grid and its version",
         ["Theatre.CellHead"] = "spatial index, rebuilt right before each use",
         ["Map.<Version>k__BackingField"] = "change counter of the grid, only compared with the pathfinder's cache key",

@@ -56,6 +56,9 @@ public static class AudioCatalog
         Ui("alert_planetary", -6, 2f, CuePriority.Alert),
         Ui("planetary_own", -7, 2f, CuePriority.Alert),
         Ui("alert_warning", -9, 8f, CuePriority.Alert),
+        // A climate disaster nears: "Attention." and "Alerte :", cut from voice/announce_planetary_2 and announce_attack_2 (no new
+        // generation). On the interface bus: the nations' own announcers have no such line, so every nation hears this one.
+        Ui("announce_disaster", -2, 3f, CuePriority.Alert) with { Sources = ["voice/announce_disaster"] },
         Ui("age_up", -5, 5f, CuePriority.Alert),
         // Voices
         .. VoiceFamilies.SelectMany(f => new[] { Voice("select_" + f, -5), Voice("move_" + f, -5), Voice("attack_" + f, -4) }),

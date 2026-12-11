@@ -42,7 +42,8 @@ public sealed partial class Simulation
 
         w.Int(Tick); w.ULong(_rng.State); w.Int(_nextId);
         w.Bool(IsOver); w.Int(WinningTeam); w.Byte((byte)Victory);
-        w.Long(ClimateNanoDeg); w.Int(ClimateTier); w.Ints(_tierReachedTick);
+        w.Long(ClimateNanoDeg); w.Int(ClimateTier);
+        WriteDisaster(w);
         foreach (var p in _players) WritePlayer(w, p);
         w.Int(_entities.Count);
         foreach (var e in _entities) WriteEntity(w, e);
@@ -81,9 +82,7 @@ public sealed partial class Simulation
         _nextId = r.Int(1, int.MaxValue);
         IsOver = r.Bool(); WinningTeam = r.Int(-1, int.MaxValue); Victory = r.Enum<VictoryKind>();
         ClimateNanoDeg = r.Long(); ClimateTier = r.Int(0, Content.ClimateTiers.Count + 1);
-        _tierReachedTick.Clear();
-        _tierReachedTick.AddRange(r.IntList(Content.ClimateTiers.Count));
-        if (_tierReachedTick.Count != ClimateTier) throw StateReader.Bad($"{_tierReachedTick.Count} climate tiers dated for tier {ClimateTier}");
+        ReadDisaster(r);
         foreach (var p in _players) ReadPlayer(r, p);
 
         _entities.Clear();
@@ -109,6 +108,7 @@ public sealed partial class Simulation
             _scenarioEvents.Add(new SimEvent(r.Enum<SimEventType>(), r.Int(), r.Int(), r.Int(), r.Int(), r.Int(-1, _theatres.Count)));
         _events.Clear();
         _stormsTick = -1;
+        _sheltersTick = -1;
         if (!r.AtEnd) throw StateReader.Bad("trailing bytes");
     }
 
@@ -127,6 +127,27 @@ public sealed partial class Simulation
         foreach (var t in _theatres) { r.Expect(t.Map.Width, "map width"); r.Expect(t.Map.Height, "map height"); }
         r.Expect(Content.Units.Count, "units"); r.Expect(Content.Buildings.Count, "buildings"); r.Expect(Content.Nodes.Count, "nodes");
         r.Expect(Content.Techs.Count, "technologies"); r.Expect(Content.Decrees.Count, "decrees");
+    }
+
+    // Disasters -------------------------------------------------------------------------------------------------------
+
+    private void WriteDisaster(StateWriter w)
+    {
+        w.Int(_disasterWaitFrom); w.Int(_disasterDef); w.Int(_lastDisasterDef);
+        w.Int(_disasterWarnTick); w.Int(_disasterStartTick); w.Int(_disasterEndTick); w.Int(_disasterSeverity);
+        w.Int(_disasterZones.Count);
+        foreach (var z in _disasterZones) { w.Int(z.Player); w.Vec(z.Centre); w.Int(z.Radius); }
+    }
+
+    private void ReadDisaster(StateReader r)
+    {
+        _disasterWaitFrom = r.Int(-1, int.MaxValue);
+        _disasterDef = r.Index(Content.Disasters.Count, noneAllowed: true);
+        _lastDisasterDef = r.Index(Content.Disasters.Count, noneAllowed: true);
+        _disasterWarnTick = r.Int(); _disasterStartTick = r.Int(); _disasterEndTick = r.Int(); _disasterSeverity = r.Int(0, int.MaxValue);
+        _disasterZones.Clear();
+        int count = r.Count();
+        for (int i = 0; i < count; i++) _disasterZones.Add(new DisasterZone(r.Int(-1, _players.Count), r.Vec(), r.Int(0, int.MaxValue)));
     }
 
     // Players ---------------------------------------------------------------------------------------------------------

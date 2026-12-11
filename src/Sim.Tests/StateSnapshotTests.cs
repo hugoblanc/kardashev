@@ -311,10 +311,8 @@ public class StateSnapshotTests
             f.SetValue(last, last.Id + 1);
             return;
         }
-        // A tier crossed goes with the tick it was reached.
-        if (owner is Simulation && Name(f) is "ClimateTier" or "_tierReachedTick")
+        if (owner is Simulation && Name(f) == "ClimateTier")
         {
-            ((List<int>)Field(sim, "_tierReachedTick")).Add(sim.Tick);
             typeof(Simulation).GetProperty(nameof(Simulation.ClimateTier))!.SetValue(sim, sim.ClimateTier + 1);
             return;
         }

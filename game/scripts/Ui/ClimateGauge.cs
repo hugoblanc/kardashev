@@ -203,6 +203,12 @@ public sealed partial class ClimateGauge : HBoxContainer
         for (int t = 0; t < tiers.Count; t++) Add(TierRow(t, t < tier));
         Add(Wrapped(Outlook(), 13, UiTheme.Text));
 
+        if (Disasters() is { } disasters)
+        {
+            Add(Section("Catastrophes de cette carte"));
+            Add(Wrapped(disasters, 13, UiTheme.Text));
+        }
+
         Add(Section("Ce qui le fait monter"));
         Add(Wrapped(Causes(), 13, UiTheme.TextDim));
         Add(Wrapped(MyEmissions(), 13, UiTheme.Text));
@@ -213,6 +219,20 @@ public sealed partial class ClimateGauge : HBoxContainer
     }
 
     private void Add(Control c) => _detailsBody.AddChild(c);
+
+    /// <summary>The disasters of this map, how often and how hard at the climate reached, and the next one (biomes v2).</summary>
+    private string? Disasters()
+    {
+        var kinds = System.Linq.Enumerable.ToList(_sim.DisastersOfMap);
+        if (kinds.Count == 0) return null;
+        var rules = _sim.Content.DisasterRules;
+        int tier = _sim.ClimateTier;
+        string names = string.Join(", ", System.Linq.Enumerable.Select(kinds, d => d.Name.ToLowerInvariant()));
+        string next = _sim.Disaster is { } now ? $"{now.Name} en cours." : _sim.NextDisasterTick > _sim.Tick
+            ? $"Prochaine alerte dans {SystemsInfo.Duration(_sim.NextDisasterTick - _sim.Tick)} environ." : "";
+        return $"{char.ToUpperInvariant(names[0])}{names[1..]} : une toutes les {SystemsInfo.Duration(rules.Interval(tier))}, gravité x{Texts.Number(rules.Severity(tier) / 100.0)} à ce climat"
+               + $" (x{Texts.Number(rules.Severity(rules.SeverityPercent.Length - 1) / 100.0)} au dernier palier). Une alerte prévient {SystemsInfo.Seconds(rules.WarningTicks)} avant. {next}";
+    }
 
     private static Label Section(string title)
     {

@@ -109,14 +109,39 @@ public sealed partial class MatchAudio : Node
         if (_sim.IsOver && !_ended) EndOfMatch();
     }
 
-    /// <summary>Earth: the biome under the camera (<see cref="EarthAmbience"/>); the other maps: one each.</summary>
+    /// <summary>Earth: the biome under the camera (<see cref="EarthAmbience"/>), or the disaster striking there; the other maps: one each.</summary>
     private string AmbienceFor(int theatre, float delta) => _sim.Theatres[theatre].Def.Generator switch
     {
         TheatreGenerator.Orbit => "orbit",
         TheatreGenerator.Solar => "solar",
         TheatreGenerator.Galaxy => "galaxy",
-        _ => _earth.Update(BiomeAt(theatre), Mathf.FloorToInt(_camera.Focus.X), Mathf.FloorToInt(_camera.Focus.Z), _sim.Setup.MapType.ToString(), delta),
+        _ => DisasterAmbience() is { } storm ? storm
+            : _earth.Update(BiomeAt(theatre), Mathf.FloorToInt(_camera.Focus.X), Mathf.FloorToInt(_camera.Focus.Z), _sim.Setup.MapType.ToString(), delta),
     };
+
+    /// <summary>A disaster has no sound of its own (no new generation): the biome ambience closest to it, heard inside a zone it strikes.</summary>
+    private string? DisasterAmbience()
+    {
+        if (!_sim.DisasterStriking || _world.Disasters is not { } view) return null;
+        string? key = _sim.Disaster!.Kind switch
+        {
+            DisasterKind.Flood => "beach",
+            DisasterKind.Heatwave => "desert",
+            DisasterKind.Thaw => "tundra",
+            DisasterKind.Storm => "highlands",
+            _ => null,
+        };
+        if (key == null) return null;
+        foreach (var zone in _sim.DisasterZones)
+        {
+            var c = SimBridge.ToWorld(zone.Centre);
+            if (view.Shown(zone) && new Vector2(c.X - _camera.Focus.X, c.Z - _camera.Focus.Z).Length() < zone.Radius) return key;
+        }
+        return null;
+    }
+
+    /// <summary>The warning is for players with a zone, and for a spectator.</summary>
+    private bool DisasterConcernsUs() => !HasPlayer || _sim.DisasterZoneOf(_player) != null;
 
     /// <summary>The biome of a tile of this map, by name ("Desert"); a map without biomes answers Temperate everywhere.</summary>
     private System.Func<int, int, string?> BiomeAt(int theatre)
@@ -201,8 +226,12 @@ public sealed partial class MatchAudio : Node
                 case SimEventType.DeliveryFailed when mine:
                 case SimEventType.RiotsStarted when mine:
                 case SimEventType.Strike when mine:
-                case SimEventType.Flood when mine:
                 case SimEventType.ClimateTierCrossed:
+                    audio.Play("alert_warning"); break;
+                case SimEventType.DisasterWarning when DisasterConcernsUs():
+                    if (audio.Play("alert_warning")) audio.Play("announce_disaster");
+                    break;
+                case SimEventType.DisasterStarted when DisasterConcernsUs():
                     audio.Play("alert_warning"); break;
                 case SimEventType.PlayerDefeated when mine && !_sim.IsOver:
                     _ended = true;

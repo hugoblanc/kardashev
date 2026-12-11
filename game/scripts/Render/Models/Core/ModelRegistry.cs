@@ -23,6 +23,7 @@ public static class ModelRegistry
         // Énergie et ressources
         FarmModel.Spec, MineModel.Spec, ThermalModel.Spec, SolarModel.Spec, FusionModel.Spec,
         RecyclingModel.Spec, // forme provisoire
+        DikeModel.Spec, CoolingModel.Spec, // Parades climatiques (biomes v2)
         // Militaire et spatial
         BarracksModel.Spec, FactoryModel.Spec, SpaceportModel.Spec, TowerModel.Spec,
         // Nature
