@@ -55,14 +55,32 @@ public static class ModelFactory
 
     /// <summary>The key whose model draws this content key: its own, else its stand-in, else itself (the grey placeholder).</summary>
     public static string ModelKey(string key) =>
-        ModelRegistry.Find(key) == null && StandIns.TryGetValue(key, out var standIn) ? standIn : key;
+        ModelRegistry.Find(key) != null ? key
+        : StandIns.TryGetValue(key, out var standIn) ? standIn
+        : CommonUnit(key) is { } common ? ModelKey(common)
+        : key;
+
+    /// <summary>
+    /// The common unit a nation's unit is a version of (UnitDef.BaseUnit): until its own model is made, the Marine is drawn as
+    /// the Fantassin, with the nation's look of it when there is one (<see cref="ModelKey(string, string?)"/>).
+    /// </summary>
+    /// <summary>The common unit a key is a version of, else the key: shots, death sounds and portraits by family.</summary>
+    public static string Family(string key) => CommonUnit(key) ?? key;
+
+    private static string? CommonUnit(string key) =>
+        DefaultContent.Units.Contains(key) ? DefaultContent.Units[key].BaseUnit : null;
+
+    private static Kardashev.Sim.Content.GameContent DefaultContent => Ui.Guide.GuideBook.Content;
 
     /// <summary>
     /// The owner's nation's own model when there is one (key "&lt;key&gt;_&lt;nation&gt;", like worker_china), else <see cref="ModelKey(string)"/>.
     /// <see cref="NationModels"/> off draws every nation with the shared model (comparisons, --perf-models old).
     /// </summary>
-    public static string ModelKey(string key, string? nation) =>
-        NationModels && nation != null && ModelRegistry.Find($"{key}_{nation}") != null ? $"{key}_{nation}" : ModelKey(key);
+    public static string ModelKey(string key, string? nation)
+    {
+        if (NationModels && nation != null && ModelRegistry.Find($"{key}_{nation}") != null) return $"{key}_{nation}";
+        return ModelRegistry.Find(key) == null && !StandIns.ContainsKey(key) && CommonUnit(key) is { } common ? ModelKey(common, nation) : ModelKey(key);
+    }
 
     public static bool NationModels { get; set; } = true;
 

@@ -276,7 +276,7 @@ public sealed partial class MatchAudio : Node
         if (!_world.Visuals.TryGetValue(id, out var v) || v.Kind == EntityKind.ResourceNode || !Hears(v)) return;
         string cue = InSpace(_world.Theatre) ? "explosion_space"
             : v.Kind == EntityKind.Building ? "explosion_building"
-            : v.Key is "worker" or "infantry" or "sniper" or "medic" ? "death_soft" : "explosion_vehicle";
+            : Render.ModelFactory.Family(v.Key) is "worker" or "infantry" or "sniper" or "medic" ? "death_soft" : "explosion_vehicle";
         audio.PlayAt(cue, v.WorldPosition);
     }
 
@@ -286,10 +286,11 @@ public sealed partial class MatchAudio : Node
         var def = shooter.Kind == EntityKind.Unit && _sim.Get(shooter.Id) is { } e ? _sim.UnitDef(e) : null;
         if (InSpace(_world.Theatre))
             return def?.Armor is ArmorClass.Fighter or ArmorClass.Drone or ArmorClass.Torpedo or ArmorClass.Air ? "shot_space_light" : "shot_space_heavy";
-        return shooter.Key switch
+        string family = Render.ModelFactory.Family(shooter.Key);
+        return family switch
         {
             "worker" => "shot_worker",
-            "infantry" or "tank" or "drone" or "artillery" or "sniper" or "recon" or "antiair" => "shot_" + shooter.Key,
+            "infantry" or "tank" or "drone" or "artillery" or "sniper" or "recon" or "antiair" => "shot_" + family,
             _ => def?.Armor switch
             {
                 ArmorClass.Infantry => "shot_infantry",

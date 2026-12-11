@@ -71,6 +71,8 @@ internal sealed class BotContext
     }
     /// <summary>The strategy drawn at the start, and its calendar of attacks (see <see cref="StrategyPlan"/>).</summary>
     public StrategyPlan Strategy = null!;
+    /// <summary>How the bot's nation plays (NationDef.Ai): its strategy weights and the share of its unique units.</summary>
+    public NationAi NationAi = new();
     /// <summary>Resources promised to the next building, so unit production does not starve it.</summary>
     public Cost Reserved;
     /// <summary>The Planetary project is on the way: spaceport, required research, launches (see <see cref="PlanetaryPlan"/>).</summary>
@@ -89,6 +91,7 @@ internal sealed class BotContext
         Sim = sim;
         Player = player;
         Me = sim.Players[player];
+        NationAi = NationAiOf(sim, player);
         Out = output;
         Reserved = Cost.None;
         Busy.Clear();
@@ -298,6 +301,13 @@ internal sealed class BotContext
     // Geometry ------------------------------------------------------------------------------------
 
     public static long Dist2(FixVec2 a, FixVec2 b) => FixVec2.DistanceSquared(a, b).Raw;
+
+    /// <summary>The AI profile of a seat's nation, neutral for a nation without content (the sandbox).</summary>
+    public static NationAi NationAiOf(Simulation sim, int player)
+    {
+        int nation = sim.Players[player].NationIndex;
+        return nation >= 0 ? sim.Content.Nations[nation].Ai : new NationAi();
+    }
     public static long Tiles2(int tiles) => Fix.FromInt(tiles * tiles).Raw;
     public static bool Within(FixVec2 a, FixVec2 b, int tiles) => Dist2(a, b) <= Tiles2(tiles);
 

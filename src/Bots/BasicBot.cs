@@ -143,8 +143,9 @@ public sealed partial class BasicBot : IBot
         foreach (var b in buildings.Where(b => b.IsComplete && b.ProductionQueue.Count < 2))
         {
             var def = sim.BuildingDef(b);
-            if (def.IsHeadquarters || def.Trains.Length == 0) continue;
-            string unit = def.Trains[(sim.Tick / ThinkInterval + b.Id) % def.Trains.Length];
+            var trains = sim.Trains(b);
+            if (def.IsHeadquarters || trains.Length == 0) continue;
+            string unit = trains[(sim.Tick / ThinkInterval + b.Id) % trains.Length];
             var udef = sim.Content.Units[unit];
             if (udef.Delivers != Delivery.None) continue;
             if (me.CanAfford(sim.UnitCost(Player, udef)) && me.PopUsed + udef.Pop <= me.PopCap)

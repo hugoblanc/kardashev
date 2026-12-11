@@ -44,7 +44,6 @@ public sealed partial class GameContent
         AddSubstrateUpgrades(c);
         AddYardUpgrades(c);
         AddLanceUpgrades(c);
-        AddAge3Geniuses(c);
     }
 
     /// <summary>
@@ -162,20 +161,5 @@ public sealed partial class GameContent
             "Le faisceau suit sa cible au lieu de balayer : Lance-faisceaux +25 % de dégâts contre les vaisseaux.",
             new(0, 0, 0, Compute: 120, AdvancedMaterials: 150, Flux: 100), 45,
             [.. ships.Select(a => new Modifier(Stat.BuildingDamage, 25, Building: BeamLanceKey, Against: a))]);
-    }
-
-    /// <summary>
-    /// Each existing genius gains an age 3 effect (design, section 8, the simplest proposal), as the Chinese genius gained
-    /// its +2 Credits/s at age 2: active while hosted, once the player reached age 3.
-    /// </summary>
-    private static void AddAge3Geniuses(GameContent c)
-    {
-        var usa = c.Geniuses["usa_genius"];
-        usa.Age3Modifiers = [new(Stat.UnitCost, -25, Unit: ReturnShuttleKey), new(Stat.UnitCost, -25, Unit: SolarSailKey)];
-        usa.Age3Description = "Âge 3 : lanceurs à bas prix, Voiles photoniques et Navettes de retour -25 %.";
-
-        var china = c.Geniuses["china_genius"];
-        china.Age3Modifiers = [new(Stat.BuildingCost, -15, Building: SwarmSegmentKey)];
-        china.Age3Description = "Âge 3 : stockage d'énergie en masse, Segments d'essaim -15 %.";
     }
 }

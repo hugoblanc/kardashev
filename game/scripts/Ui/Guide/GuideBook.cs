@@ -165,6 +165,11 @@ public static class GuideBook
                     "Chaque flèche va du plus fort au plus faible : un bonus de dégâts contre ce type d'unité.",
                     "L'Infirmier n'a pas d'arme : il soigne l'infanterie. Mélangez les types et visez les faiblesses adverses.",
                 ], a => GuideVisuals.GroundMatchups(a, Content)),
+                new("unites-nations", "Les unités propres des nations",
+                [
+                    "Chaque nation a ses unités : une version d'une unité commune, à sa place ou en plus d'elle.",
+                    "Une version reçoit les améliorations de son unité commune, et se contre comme elle : un Marine reste un fantassin.",
+                ], a => GuideVisuals.NationUnits(Content)),
                 new("qui-bat-qui-orbite", "Qui bat qui en orbite",
                 [
                     "Même lecture en orbite : chaque flèche est un bonus de dégâts.",

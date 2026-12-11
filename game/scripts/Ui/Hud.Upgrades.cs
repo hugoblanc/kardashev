@@ -14,8 +14,11 @@ namespace Kardashev.Client.Ui;
 public sealed partial class Hud
 {
     /// <summary>Upgrades offered by a building type, in grid order.</summary>
+    /// <summary>A building or technology of no nation, or of the player's (another nation's stays off the grid).</summary>
+    private bool Mine(string? nation) => GameContent.ForNation(nation, _sim.Players[_player].Nation);
+
     private List<TechDef> UpgradesOf(string buildingKey) =>
-        _sim.Content.Techs.All.Where(t => t.IsUpgrade && t.Building == buildingKey).ToList();
+        _sim.Content.Techs.All.Where(t => t.IsUpgrade && t.Building == buildingKey && Mine(t.Nation)).ToList();
 
     private void AddUpgradeButtons(CommandButton?[] grid, List<Entity> buildings)
     {

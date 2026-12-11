@@ -54,11 +54,12 @@ internal sealed class StrategyPlan
     /// <summary>Every change of plan, with its second, for match summaries and the spectator.</summary>
     public readonly List<(int Second, string What)> Changes = new();
 
-    public StrategyPlan(ulong seed, int player, BotDifficulty level)
+    /// <param name="nation">The seat's nation profile (NationDef.Ai): it weighs the level's strategies; null plays them as they are.</param>
+    public StrategyPlan(ulong seed, int player, BotDifficulty level, Kardashev.Sim.Content.NationAi? nation = null)
     {
         _level = level;
         _rng = new DetRandom(seed * 0x9E3779B97F4A7C15UL ^ (ulong)(player + 1) * 0xC2B2AE3D27D4EB4FUL ^ 0x5157A7E6UL);
-        Drawn = Current = Draw(_rng, level);
+        Drawn = Current = Draw(_rng, Weighted(Weights(level), nation));
         ScheduleFirst();
     }
 
@@ -72,11 +73,21 @@ internal sealed class StrategyPlan
         _ => [15, 25, 50, 10],
     };
 
-    private static StrategyKind Draw(DetRandom rng, BotDifficulty level)
+    /// <summary>The level's weights times the nation's, in percent: a strategy the level never plays stays out.</summary>
+    internal static int[] Weighted(int[] level, Kardashev.Sim.Content.NationAi? nation)
     {
-        var w = Weights(level);
+        if (nation == null) return level;
+        int[] factor = [nation.Rush, nation.Harass, nation.Timing, nation.Boom];
+        var w = new int[level.Length];
+        for (int i = 0; i < w.Length; i++) w[i] = level[i] * System.Math.Max(0, factor[i]) / 100;
+        return w;
+    }
+
+    private static StrategyKind Draw(DetRandom rng, int[] w)
+    {
         int total = 0;
         foreach (int x in w) total += x;
+        if (total <= 0) return StrategyKind.Timing;
         int roll = rng.Next(total);
         for (int i = 0; i < w.Length; i++)
         {

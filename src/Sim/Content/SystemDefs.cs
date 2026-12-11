@@ -123,6 +123,8 @@ public sealed class TechDef
     public string? Excludes { get; init; }
     /// <summary>Age that unlocks it, like <see cref="BuildingDef.Age"/>; an age 2 technology stays out of an age 1 match's hash.</summary>
     public int Age { get; init; } = 1;
+    /// <summary>Key of the only nation that researches it (a civilisation's unique technology); null for a common one.</summary>
+    [FingerprintSkipsDefault] public string? Nation { get; init; }
 
     public int Index { get; internal set; }
 }
@@ -180,17 +182,42 @@ public sealed class GeniusDef
     public int Index { get; internal set; }
 }
 
+/// <summary>
+/// A civilisation (docs/design/civilisations/GABARIT.md): its bonuses, its genius, its unique units, and how its bots play.
+/// Each one lives in its own file, GameContent.Nation.&lt;Name&gt;.cs, listed once in GameContent.Nations.cs.
+/// </summary>
 public sealed class NationDef
 {
     public required string Key { get; init; }
     public required string Name { get; init; }
+    /// <summary>Its bonuses, in a sentence with their figures.</summary>
     public required string Description { get; init; }
     public Modifier[] Modifiers { get; init; } = [];
     public int ExtraStartingWorkers { get; init; }
     public required string Genius { get; init; }
+    /// <summary>How it plays, in one sentence, for the menu.</summary>
+    [NotInFingerprint] public string Identity { get; init; } = "";
+    /// <summary>The units only it trains, each at one building, in place of a common unit or beside the common ones.</summary>
+    public NationUnit[] UniqueUnits { get; init; } = [];
+    /// <summary>How its bots play: read on the bot's own machine only, never by the simulation.</summary>
+    [NotInFingerprint] public NationAi Ai { get; init; } = new();
 
     public int Index { get; internal set; }
 }
+
+/// <summary>
+/// A unique unit of a nation, trained at <paramref name="Building"/>. <paramref name="Replaces"/>: from its age on, it takes the
+/// place of its <see cref="UnitDef.BaseUnit"/> in that building (the common unit is no longer offered); otherwise it is
+/// offered beside the common units, greyed until its age.
+/// </summary>
+public readonly record struct NationUnit(string Unit, string Building, bool Replaces);
+
+/// <summary>
+/// The bots of a nation: each weight multiplies, in percent, the chance its level gives a strategy (rush, harassment, big
+/// timing attack, economy first), and <see cref="UniqueSharePercent"/> is the share of its base type's production that goes
+/// to a unique unit offered beside the common one. 100 everywhere plays like a nation without a profile.
+/// </summary>
+public sealed record NationAi(int Rush = 100, int Harass = 100, int Timing = 100, int Boom = 100, int UniqueSharePercent = 50);
 
 /// <summary>Thresholds of the shared climate, in nano-degrees above pre-industrial.</summary>
 public sealed class ClimateTierDef

@@ -149,7 +149,7 @@ public sealed partial class Simulation
 
     public bool MeetsRequirements(int player, BuildingDef def)
     {
-        if (def.Age > _players[player].Age) return false;
+        if (def.Age > _players[player].Age || !GameContent.ForNation(def.Nation, _players[player].Nation)) return false;
         if (def.Key == GameContent.GreatBeamKey && GreatBeamRequirement(player) != null) return false;
         if (def.Key == GameContent.LayeredBrainKey && LayeredBrainRequirement(player) != null) return false;
         foreach (var req in def.RequiresBuildings)

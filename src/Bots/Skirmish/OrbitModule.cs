@@ -157,7 +157,7 @@ internal sealed partial class OrbitModule
             || Returns.Underway(c, Delivery.ReturnShuttle)) return;
         foreach (var b in c.Buildings)
         {
-            if (!b.IsComplete || System.Array.IndexOf(c.Sim.BuildingDef(b).Trains, module.Key) < 0) continue;
+            if (!b.IsComplete || System.Array.IndexOf(c.Sim.Trains(b), module.Key) < 0) continue;
             if (b.ProductionQueue.Count == 0) { Returns.TrainOrSave(c, b, module); return; }
         }
     }

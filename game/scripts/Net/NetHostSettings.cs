@@ -96,6 +96,6 @@ public sealed record NetHostSettings
 
     public static string LevelName(BotLevel level) => BotLevels.Name(level).ToLowerInvariant();
 
-    /// <summary>The host's nation, then the other one, alternating around the table.</summary>
-    private string NationAt(int i) => i % 2 == 0 ? HostNation : HostNation == "usa" ? "china" : "usa";
+    /// <summary>The host's nation, then the next ones of the content around the table.</summary>
+    private string NationAt(int i) => Ui.NationCatalog.AtSeat(HostNation, i);
 }

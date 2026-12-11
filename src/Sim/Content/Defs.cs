@@ -146,6 +146,20 @@ public sealed class UnitDef
     public int FastNearHubTiles { get; init; }
     public int FastNearHubPercent { get; init; }
 
+    // Civilisations (docs/design/civilisations/GABARIT.md): a unit of one nation only, listed in its NationDef.
+
+    /// <summary>Key of the only nation that trains it (<see cref="NationDef.UniqueUnits"/>); null for a common unit.</summary>
+    [FingerprintSkipsDefault] public string? Nation { get; init; }
+    /// <summary>
+    /// The common unit this one is a version of: it takes every upgrade scoped to that unit (Simulation.Modifiers.cs), its
+    /// place in the bots' army mix and its model, icon and sounds until it has its own. Null for a common unit.
+    /// </summary>
+    [FingerprintSkipsDefault] public string? BaseUnit { get; init; }
+    /// <summary>Age its owner must have reached to train it (PlayerState.Age); 0 or 1: from the start.</summary>
+    [FingerprintSkipsDefault] public int Age { get; init; }
+    /// <summary>Its role in a sentence, for its tooltip (the common units have theirs in the client's texts).</summary>
+    [NotInFingerprint] public string Description { get; init; } = "";
+
     public int Index { get; internal set; }
 }
 
@@ -240,6 +254,8 @@ public sealed class BuildingDef
     [FingerprintSkipsDefault] public int GarrisonSlots { get; internal set; }
     /// <summary>Damage each sheltered unit adds to every shot of its defence, before <see cref="Stat.GarrisonDamage"/>.</summary>
     [FingerprintSkipsDefault] public int GarrisonShotDamage { get; internal set; }
+    /// <summary>Key of the only nation that raises it (a civilisation's unique building); null for a common building.</summary>
+    [FingerprintSkipsDefault] public string? Nation { get; init; }
 
     public int Index { get; internal set; }
 }

@@ -24,7 +24,6 @@ public sealed partial class MatchSetupPanel : PanelContainer
     public bool RememberLast { get; init; } = true;
 
     private const string SavePath = "user://last_match.cfg";
-    private static readonly (string Key, string Name)[] Nations = [("usa", "États-Unis"), ("china", "Chine")];
     private static readonly (BotLevel Level, string Name)[] Levels = BotLevels.Skirmish.Select(l => (l, BotLevels.Name(l))).ToArray();
     private static readonly (int Size, string Name)[] Sizes =
         [(MapSizes.Small, "Petite"), (MapSizes.Medium, "Moyenne"), (MapSizes.Large, "Grande"), (MapSizes.Huge, "Très grande")];
@@ -48,6 +47,8 @@ public sealed partial class MatchSetupPanel : PanelContainer
     private MapPicker _map = null!;
     private CheckBox _planetary = null!, _fog = null!, _conquest = null!;
     private Label _problem = null!;
+    /// <summary>What the player's nation is, under the seats: its play, bonus, genius and own units.</summary>
+    private Label _nationInfo = null!;
     private Button _play = null!;
 
     public override void _Ready()
@@ -137,6 +138,11 @@ public sealed partial class MatchSetupPanel : PanelContainer
             RebuildSeats();
         };
         col.AddChild(_addAi);
+        _nationInfo = MenuStyle.Text("", 15, MenuStyle.Chalk);
+        _nationInfo.Name = "NationInfo";
+        _nationInfo.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _nationInfo.CustomMinimumSize = new Vector2(560, 0);
+        col.AddChild(_nationInfo);
         return col;
     }
 
@@ -147,19 +153,17 @@ public sealed partial class MatchSetupPanel : PanelContainer
         b.Pressed += () =>
         {
             var level = _seats.FirstOrDefault(s => s.Bot != null)?.Bot ?? BotLevel.Easy;
-            string mine = _seats.Count > 0 ? _seats[0].Nation : "usa";
+            string mine = _seats.Count > 0 ? _seats[0].Nation : NationCatalog.Default;
             _seats.Clear();
             for (int p = 0; p < teams.Length; p++)
-                _seats.Add(new SeatOptions(p == 0 ? mine : Other(mine, p), teams[p], p == 0 ? null : level));
+                _seats.Add(new SeatOptions(NationCatalog.AtSeat(mine, p), teams[p], p == 0 ? null : level));
             RebuildSeats();
         };
         return b;
     }
 
-    /// <summary>Alternates the two nations around the table, starting from the player's.</summary>
-    private static string Other(string mine, int seat) => seat % 2 == 0 ? mine : mine == "usa" ? "china" : "usa";
-
-    private string NextNation() => Other(_seats.Count > 0 ? _seats[0].Nation : "usa", _seats.Count);
+    /// <summary>The next nations of the content around the table, starting from the player's.</summary>
+    private string NextNation() => NationCatalog.AtSeat(_seats.Count > 0 ? _seats[0].Nation : NationCatalog.Default, _seats.Count);
 
     private void RebuildSeats()
     {
@@ -175,7 +179,14 @@ public sealed partial class MatchSetupPanel : PanelContainer
         _seatRows.AddChild(header);
         for (int p = 0; p < _seats.Count; p++) _seatRows.AddChild(SeatRow(p));
         _addAi.Disabled = _seats.Count >= MatchSetup.MaxPlayers;
+        ShowNation();
         Refresh();
+    }
+
+    private void ShowNation()
+    {
+        if (_nationInfo == null || _seats.Count == 0) return;
+        _nationInfo.Text = $"{NationCatalog.Name(_seats[0].Nation)} : {NationCatalog.Describe(_seats[0].Nation)}";
     }
 
     private Control SeatRow(int p)
@@ -188,8 +199,9 @@ public sealed partial class MatchSetupPanel : PanelContainer
         row.AddChild(MenuStyle.Text(seat.Bot == null ? "Vous" : $"IA {p + 1}", 16, seat.Bot == null ? MenuStyle.Cyan : MenuStyle.Chalk, seat.Bot == null ? MenuStyle.HeadingFont : MenuStyle.StrongFont));
         row.GetChild<Control>(1).CustomMinimumSize = new Vector2(64, 0);
 
-        row.AddChild(Choice(Nations.Select(n => n.Name), Array.FindIndex(Nations, n => n.Key == seat.Nation), 140,
-            i => _seats[p] = _seats[p] with { Nation = Nations[i].Key }));
+        var nations = NationCatalog.All;
+        row.AddChild(NationCatalog.Describe(Choice(nations.Select(n => n.Name), Math.Max(0, nations.ToList().FindIndex(n => n.Key == seat.Nation)), 140,
+            i => { _seats[p] = _seats[p] with { Nation = nations[i].Key }; ShowNation(); })));
         row.AddChild(Choice(Enumerable.Range(1, MatchSetup.MaxPlayers).Select(t => $"Équipe {t}"), seat.Team, 112,
             i => { _seats[p] = _seats[p] with { Team = i }; Refresh(); }));
         if (seat.Bot is { } level)
@@ -357,8 +369,8 @@ public sealed partial class MatchSetupPanel : PanelContainer
     private void ResetSeats()
     {
         _seats.Clear();
-        _seats.Add(new SeatOptions("usa", 0, null));
-        _seats.Add(new SeatOptions("china", 1, BotLevel.Easy));
+        _seats.Add(new SeatOptions(NationCatalog.AtSeat(NationCatalog.Default, 0), 0, null));
+        _seats.Add(new SeatOptions(NationCatalog.AtSeat(NationCatalog.Default, 1), 1, BotLevel.Easy));
     }
 
     private void SaveLast(MatchOptions o)
@@ -390,7 +402,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         foreach (var part in (found ? cfg.GetValue("match", "seats", "").AsString() : "").Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             var f = part.Split(':');
-            if (f.Length != 3 || !Nations.Any(n => n.Key == f[0]) || !int.TryParse(f[1], out int team) || team < 0 || team >= MatchSetup.MaxPlayers) continue;
+            if (f.Length != 3 || !NationCatalog.Contains(f[0]) || !int.TryParse(f[1], out int team) || team < 0 || team >= MatchSetup.MaxPlayers) continue;
             BotLevel? bot = f[2] == "human" ? null : Enum.TryParse<BotLevel>(f[2], out var l) && Levels.Any(x => x.Level == l) ? l : BotLevel.Easy;
             if ((_seats.Count == 0) != (bot == null)) continue;
             _seats.Add(new SeatOptions(f[0], team, bot));

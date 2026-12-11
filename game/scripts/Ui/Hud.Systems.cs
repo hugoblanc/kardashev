@@ -333,7 +333,7 @@ public sealed partial class Hud
         var bdef = _sim.BuildingDef(buildings[0]);
         var me = _sim.Players[_player];
         AddUpgradeButtons(grid, buildings);
-        foreach (var t in _sim.Content.Techs.All.Where(t => t.Building == bdef.Key && !t.IsUpgrade))
+        foreach (var t in _sim.Content.Techs.All.Where(t => t.Building == bdef.Key && !t.IsUpgrade && Mine(t.Nation)))
         {
             var tech = t;
             if (!CommandGrid.TechSlotOf.TryGetValue(tech.Key, out int slot) || grid[slot] != null) continue;

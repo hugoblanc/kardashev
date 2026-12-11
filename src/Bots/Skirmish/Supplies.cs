@@ -45,7 +45,7 @@ internal static class Supplies
         foreach (var e in c.Sim.Entities)
         {
             if (!e.Alive || e.Owner != c.Player || e.Kind != EntityKind.Building || e.Theatre != theatre || !e.IsComplete || e.ProductionQueue.Count > 0) continue;
-            if (System.Array.IndexOf(c.Sim.BuildingDef(e).Trains, key) < 0) continue;
+            if (System.Array.IndexOf(c.Sim.Trains(e), key) < 0) continue;
             c.Issue(Command.Train(c.Player, e.Id, supply.Index));
             c.Reserve(price);
             return;

@@ -318,9 +318,8 @@ public sealed partial class Simulation
         var b = OwnBuilding(cmd);
         if (b == null || !b.IsComplete || cmd.DefIndex < 0 || cmd.DefIndex >= Content.Units.Count) return;
         var unit = Content.Units[cmd.DefIndex];
-        var bdef = BuildingDef(b);
-        if (System.Array.IndexOf(bdef.Trains, unit.Key) < 0 || unit.Theatre != TheatreOf(b).Def.Key) return;
-        if (b.ProductionQueue.Count >= MaxQueue || DeliveryBlocker(cmd.Player, unit) != null) return;
+        if (System.Array.IndexOf(Trains(b), unit.Key) < 0 || unit.Theatre != TheatreOf(b).Def.Key) return;
+        if (b.ProductionQueue.Count >= MaxQueue || TrainBlocker(cmd.Player, unit) != null) return;
         var player = _players[cmd.Player];
         var cost = UnitCost(cmd.Player, unit);
         if (!player.CanAfford(cost))

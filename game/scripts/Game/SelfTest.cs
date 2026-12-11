@@ -138,6 +138,7 @@ public sealed partial class SelfTest : Node
         await UpdateOffer();
         await Slowdowns();
         await SurplusChecks();
+        await NationChecks();
     }
 
     private void Finish()

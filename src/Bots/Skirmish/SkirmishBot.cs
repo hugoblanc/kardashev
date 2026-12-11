@@ -39,7 +39,9 @@ public sealed class SkirmishBot : IBot
     private readonly SolarModule _solar = new();
     private readonly DisasterModule _disasters = new();
     private readonly ScoutModule _scout = new();
-    private readonly StrategyPlan _strategy;
+    private StrategyPlan _strategy;
+    private readonly ulong _seed;
+    private bool _nationWeighed;
     private readonly DefenseModule _defense = new();
     private readonly MarketModule _market = new();
     private readonly DetRandom _rng;
@@ -52,6 +54,7 @@ public sealed class SkirmishBot : IBot
         Profile = DifficultyProfile.For(difficulty);
         Stance = stance;
         _rng = new DetRandom(seed * 7919 + (ulong)player);
+        _seed = seed;
         _strategy = new StrategyPlan(seed, player, difficulty);
     }
 
@@ -89,6 +92,12 @@ public sealed class SkirmishBot : IBot
         // Players think at evenly spread ticks, so no bot always reacts right after another.
         int offset = Player * Profile.ThinkInterval / sim.Players.Count;
         if (sim.Players[Player].Defeated || (sim.Tick + offset) % Profile.ThinkInterval != 0) return _out;
+        // The nation is known with the match only: the plan is drawn again, from the same seed, with its weights.
+        if (!_nationWeighed)
+        {
+            _nationWeighed = true;
+            _strategy = new StrategyPlan(_seed, Player, Profile.Level, BotContext.NationAiOf(sim, Player));
+        }
         _ctx.Profile = Profile;
         _ctx.Stance = Stance;
         _ctx.ForbiddenTechs = ForbiddenTechs;

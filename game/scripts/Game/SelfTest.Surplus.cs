@@ -83,7 +83,7 @@ public sealed partial class SelfTest
         await ToSignal(GetTree().CreateTimer(1.2), SceneTreeTimer.SignalName.Timeout);
         Check(Hud.Surplus.Alerts == 1, $"surplus : pas de deuxième alerte tout de suite ({Hud.Surplus.Alerts})");
 
-        In.Train(barracks.Id, Sim.Content.Units.IndexOf(Sim.BuildingDef(barracks).Trains[0]));
+        In.Train(barracks.Id, Sim.Content.Units.IndexOf(Sim.Trains(barracks)[0]));
         await Ticks(2);
         await Until(() => !Hud.StoppedProductionButton.Visible, 120, "compteur de production arrêtée éteint");
         Check(!Hud.StoppedProductionButton.Visible && Hud.StoppedProduction.Count == 0, "production : une unité en file, le compteur s'efface");

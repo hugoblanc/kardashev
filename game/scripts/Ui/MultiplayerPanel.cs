@@ -39,7 +39,6 @@ public sealed partial class MultiplayerPanel : PanelContainer
     public bool Remember { get; init; } = true;
 
     private const string ConfigPath = "user://reseau.cfg";
-    private static readonly (string Key, string Name)[] Nations = [("usa", "États-Unis"), ("china", "Chine")];
     private static readonly (BotLevel Level, string Name)[] Levels = BotLevels.Skirmish.Select(l => (l, BotLevels.Name(l))).ToArray();
     private static readonly (int Size, string Name)[] Sizes = [(MapSizes.Small, "Petite"), (MapSizes.Medium, "Moyenne"), (MapSizes.Large, "Grande"), (MapSizes.Huge, "Très grande")];
     private static readonly (ResourceLevel Level, string Name)[] Stocks = [(ResourceLevel.Low, "Réduites"), (ResourceLevel.Standard, "Standard"), (ResourceLevel.High, "Abondantes")];
@@ -287,8 +286,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         col.AddChild(Row("IA", _bots));
         _level = LevelTooltips.Describe(Choice(Levels.Select(l => l.Name), Array.FindIndex(Levels, l => l.Level == BotLevel.Easy)), BotLevels.Skirmish);
         col.AddChild(Row("Niveau des IA", _level));
-        _nation = Choice(Nations.Select(n => n.Name), 0);
-        _nation.TooltipText = "Votre pays ; votre ami joue l'autre.";
+        _nation = NationCatalog.Describe(Choice(NationCatalog.All.Select(n => n.Name), 0));
         col.AddChild(Row("Votre pays", _nation));
         _size = Choice(Sizes.Select(s => $"{s.Name} ({s.Size} x {s.Size})"), 0);
         col.AddChild(Row("Taille", _size));
@@ -319,7 +317,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         Together = _mode.Selected == 1,
         Bots = _bots.Selected,
         BotLevel = Levels[_level.Selected].Level,
-        HostNation = Nations[_nation.Selected].Key,
+        HostNation = NationCatalog.All[_nation.Selected].Key,
         Seed = _seed.Value,
         MapSize = Sizes[_size.Selected].Size,
         MapType = _map.Choice ?? MapType.Continent,

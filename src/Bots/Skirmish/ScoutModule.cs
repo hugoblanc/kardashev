@@ -71,7 +71,7 @@ internal sealed class ScoutModule
     {
         foreach (var key in new[] { GameContent.ReconKey, "drone" })
             foreach (var u in c.Army)
-                if (c.Sim.UnitDef(u).Key == key && u.Hp * 10 >= c.Sim.MaxHp(u) * 7 && !c.Busy.Contains(u.Id)) return u;
+                if ((c.Sim.UnitDef(u).BaseUnit ?? c.Sim.UnitDef(u).Key) == key && u.Hp * 10 >= c.Sim.MaxHp(u) * 7 && !c.Busy.Contains(u.Id)) return u;
         if (c.Minute < WorkerScoutUntilMinute && c.Workers.Count >= 6)
         {
             Entity? best = null;
@@ -88,11 +88,12 @@ internal sealed class ScoutModule
 
     private static void TrainRecon(BotContext c)
     {
-        var recon = c.Sim.Content.Units[GameContent.ReconKey];
-        if (c.Queued(GameContent.ReconKey) > 0 || !c.CanAfford(c.Price(recon)) || !c.PopRoom(recon.Pop)) return;
+        // The nation's own scout car when it has one (GameContent.UnitFor).
+        var recon = c.Sim.Content.Units[c.Sim.UnitFor(c.Player, GameContent.ReconKey)];
+        if (c.Queued(recon.Key) > 0 || !c.CanAfford(c.Price(recon)) || !c.PopRoom(recon.Pop)) return;
         foreach (var b in c.Buildings)
         {
-            if (!b.IsComplete || b.ProductionQueue.Count >= c.Profile.UnitQueue || System.Array.IndexOf(c.Sim.BuildingDef(b).Trains, recon.Key) < 0) continue;
+            if (!b.IsComplete || b.ProductionQueue.Count >= c.Profile.UnitQueue || System.Array.IndexOf(c.Sim.Trains(b), recon.Key) < 0) continue;
             c.Issue(Command.Train(c.Player, b.Id, recon.Index));
             c.Reserve(c.Price(recon));
             return;

@@ -357,7 +357,7 @@ public sealed partial class WorldView : Node3D
     {
         var target = to.Root.Position + new Vector3(0, to.Flying ? EntityVisual.FlyHeight : Mathf.Min(to.Height * 0.45f, 0.9f), 0);
         var start = from.MuzzlePoint;
-        (float width, float life, float burst) style = from.Key switch
+        (float width, float life, float burst) style = ModelFactory.Family(from.Key) switch
         {
             // Wide and lasting enough to be caught in a melee seen from the default zoom (most units fire once a second).
             "worker" => (0f, 0.1f, 0.12f),

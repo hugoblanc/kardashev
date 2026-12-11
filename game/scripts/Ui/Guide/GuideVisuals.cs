@@ -427,6 +427,24 @@ public static class GuideVisuals
              ("tank", 0.85f, 0.37f), ("recon", 0.3f, 0.64f), ("artillery", 0.65f, 0.64f)], null,
             new Vector2(Size.X, Size.Y), 372, 2);
 
+    /// <summary>Each nation and its own units: where they train, what they replace, and who beats them, from the content.</summary>
+    public static Control NationUnits(GameContent content)
+    {
+        var col = new VBoxContainer { CustomMinimumSize = Size };
+        col.AddThemeConstantOverride("separation", 4);
+        foreach (var nation in content.Nations.All)
+        {
+            col.AddChild(Wrapped(nation.Name, 18, UiTheme.Accent, Size.X, true));
+            foreach (var nu in nation.UniqueUnits)
+            {
+                var u = content.Units[nu.Unit];
+                col.AddChild(Wrapped($"{u.Name} : {u.Description}", 15, UiTheme.Text, Size.X));
+                col.AddChild(Wrapped(string.Join("   ", Matchups.Lines(content, u)), 14, UiTheme.TextDim, Size.X));
+            }
+        }
+        return col;
+    }
+
     /// <summary>The system's triangle (Corvette, Nuée, Frégate), the raider and the siege ship beside it, the Lance-faisceau below.</summary>
     public static Control SystemMatchups(GuideArt art, GameContent content) =>
         new MatchupGraph(art, content, GameContent.SolarTheatre, "Dans le système",

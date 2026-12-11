@@ -30,7 +30,7 @@ internal sealed partial class SolarModule
     /// </summary>
     private UnitDef? RolePick(BotContext c, SolarProfile p, Entity yard)
     {
-        var trains = c.Sim.BuildingDef(yard).Trains;
+        var trains = c.Sim.Trains(yard);
         int raiders = Queued(c, GameContent.SolarSailKey);
         foreach (var u in _raiders) if (u.Hp * 2 >= c.Sim.MaxHp(u)) raiders++;
         if (raiders < p.Raiders && _threats.Count == 0 && System.Array.IndexOf(trains, GameContent.SolarSailKey) >= 0)

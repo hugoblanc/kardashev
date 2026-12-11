@@ -91,6 +91,11 @@ if (Kardashev.Headless.DisasterReport.Handles(opts))
     Kardashev.Headless.DisasterReport.Report(opts);
     return;
 }
+if (Kardashev.Headless.NationTable.Handles(opts))
+{
+    Kardashev.Headless.NationTable.Run(opts);
+    return;
+}
 if (Kardashev.Headless.TeamsMode.Handles(opts))
 {
     Kardashev.Headless.TeamsMode.Run(opts);

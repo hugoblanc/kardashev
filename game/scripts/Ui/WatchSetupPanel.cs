@@ -110,7 +110,7 @@ public sealed partial class WatchSetupPanel : PanelContainer
         {
             var teams = Tables[_players.Selected].Teams;
             var level = Levels[_level.Selected].Level;
-            var seats = teams.Select((t, p) => new SeatOptions(p % 2 == 0 ? "usa" : "china", t, level)).ToList();
+            var seats = teams.Select((t, p) => new SeatOptions(NationCatalog.AtSeat(NationCatalog.Default, p), t, level)).ToList();
             return new MatchOptions
             {
                 Seed = ulong.TryParse(_seed.Text.Trim(), out var s) ? s : 1,

@@ -51,9 +51,11 @@ internal sealed partial class OrbitModule
         }
     }
 
-    /// <summary>The three ships of the triangle (lot 6b): Chasseur, Frégate, Torpilleur.</summary>
+    /// <summary>The three ships of the triangle (lot 6b): Chasseur, Frégate, Torpilleur, or the nation's versions of them.</summary>
     private static UnitDef[] Ships(BotContext c) =>
-        [c.Sim.Content.Units[GameContent.FighterKey], c.Sim.Content.Units[GameContent.FrigateKey], c.Sim.Content.Units[GameContent.TorpedoKey]];
+        [Ship(c, GameContent.FighterKey), Ship(c, GameContent.FrigateKey), Ship(c, GameContent.TorpedoKey)];
+
+    private static UnitDef Ship(BotContext c, string common) => c.Sim.Content.Units[c.Sim.UnitFor(c.Player, common)];
 
     /// <summary>
     /// Share of the fleet's value wanted in each ship. A bot that reads the enemy builds against what it fields: for

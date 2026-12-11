@@ -96,42 +96,65 @@ internal sealed class ArmyModule
         // and the credits go to the fleet that must end the match up there.
         if (!c.EnemyOnEarth && OrbitModule.InPlay(c.Sim) && armyPop >= EarthGuardPop) return;
         int medicsWanted = c.Minute >= FirstMedicMinute ? soldiers / SoldiersPerMedic : 0;
-        medics += Queued(c, GameContent.MedicKey);
+        medics += Queued(c, c.Sim.UnitFor(c.Player, GameContent.MedicKey));
         foreach (var b in c.Buildings)
         {
             if (!b.IsComplete || b.ProductionQueue.Count >= c.Profile.UnitQueue) continue;
             var def = c.Sim.BuildingDef(b);
-            if (def.IsHeadquarters || def.Trains.Length == 0) continue;
-            string? pick = null;
+            // What this building offers this bot's nation: its versions in place of the common units, its additions (Simulation.Trains).
+            var trains = c.Sim.Trains(b);
+            if (def.IsHeadquarters || trains.Length == 0) continue;
+            UnitDef? pick = null;
             double bestGap = double.MinValue;
             double total = CombatModel.Total(have) + 1;
-            foreach (var key in def.Trains)
+            foreach (var key in trains)
             {
+                var u = c.Sim.Content.Units[key];
                 // Ways back to a lost map are the orbit module's call, not army production; a unit of another map is not the Earth's army.
-                if (c.Sim.Content.Units[key] is { Delivers: not Delivery.None } or { Theatre: not GameContent.GroundTheatre }) continue;
+                if (u is { Delivers: not Delivery.None } or { Theatre: not GameContent.GroundTheatre } || c.Sim.TrainBlocker(c.Player, u) != null) continue;
                 double gap;
-                if (key == GameContent.MedicKey)
+                if ((u.BaseUnit ?? key) == GameContent.MedicKey)
                 {
                     if (medics >= medicsWanted) continue;
                     gap = 1; // above any share gap: the soldiers it tends are already there
                 }
                 else
                 {
-                    int t = CombatModel.TypeIndex(key);
+                    int t = CombatModel.TypeOf(u);
                     double share = t < 0 ? 0.1 : _target[t];
                     if (share <= 0) continue;
                     gap = share - (t < 0 ? 0 : have[t] / total);
                 }
-                if (gap > bestGap) { bestGap = gap; pick = key; }
+                // A unique unit offered beside its common one (same type, same gap) takes its nation's share of that type.
+                if (gap > bestGap || gap == bestGap && pick != null && u.Nation != null && UniqueWanted(c, u)) { bestGap = gap; pick = u; }
             }
             if (pick == null) continue;
-            var unit = c.Sim.Content.Units[pick];
-            if (!c.CanAfford(c.Price(unit)) || !c.PopRoom(unit.Pop + QueuedPop(c))) continue;
-            c.Issue(Command.Train(c.Player, b.Id, unit.Index));
-            if (pick == GameContent.MedicKey) medics++;
-            int ti = CombatModel.TypeIndex(pick);
-            if (ti >= 0) have[ti] += BotContext.Value(unit.Cost);
+            if (!c.CanAfford(c.Price(pick)) || !c.PopRoom(pick.Pop + QueuedPop(c))) continue;
+            c.Issue(Command.Train(c.Player, b.Id, pick.Index));
+            if ((pick.BaseUnit ?? pick.Key) == GameContent.MedicKey) medics++;
+            int ti = CombatModel.TypeOf(pick);
+            if (ti >= 0) have[ti] += BotContext.Value(pick.Cost);
         }
+    }
+
+    /// <summary>
+    /// Whether a unique unit offered beside its common one is due: while it makes less than its nation's
+    /// <see cref="NationAi.UniqueSharePercent"/> of the units of its type, queued ones included.
+    /// </summary>
+    private static bool UniqueWanted(BotContext c, UnitDef unique)
+    {
+        int type = CombatModel.TypeOf(unique), mine = Queued(c, unique.Key), all = 0;
+        foreach (var u in c.Army)
+        {
+            var d = c.Sim.UnitDef(u);
+            if (CombatModel.TypeOf(d) != type) continue;
+            all++;
+            if (d == unique) mine++;
+        }
+        foreach (var b in c.Buildings)
+            foreach (int q in b.ProductionQueue) if (CombatModel.TypeOf(c.Sim.Content.Units[q]) == type && q != unique.Index) all++;
+        all += Queued(c, unique.Key);
+        return mine * 100 < c.NationAi.UniqueSharePercent * (all + 1);
     }
 
     private static int Queued(BotContext c, string key)

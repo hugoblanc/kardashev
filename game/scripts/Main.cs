@@ -217,13 +217,13 @@ public sealed partial class Main : Node
     /// <summary>The match the command line asks for: seat 0 is the player, the others are bots of --level.</summary>
     private MatchOptions OptionsFromArgs()
     {
-        string nation = _args.GetValueOrDefault("nation", "usa");
+        string nation = _args.GetValueOrDefault("nation", Ui.NationCatalog.Default);
         var level = ParseLevel(_args.GetValueOrDefault("level", "easy"));
         string teamSpec = _args.GetValueOrDefault("teams", _args.ContainsKey("teamcheck") ? "2v2" : "1v1");
         var teams = _args.TryGetValue("players", out var n) && !_args.ContainsKey("teams")
             ? Enumerable.Range(0, ParsePlayerCount(n)).ToList()
             : ParseTeams(teamSpec);
-        var seats = teams.Select((t, p) => new SeatOptions(p == 0 ? nation : (p % 2 == 1) == (nation == "usa") ? "china" : "usa", t, p == 0 ? null : level)).ToList();
+        var seats = teams.Select((t, p) => new SeatOptions(Ui.NationCatalog.AtSeat(nation, p), t, p == 0 ? null : level)).ToList();
         ulong seed = ulong.Parse(_args.GetValueOrDefault("seed", "1"));
         bool drawn = _args.GetValueOrDefault("map") == "random";
         var type = drawn ? Ui.MapTypeNames.Draw(seed)

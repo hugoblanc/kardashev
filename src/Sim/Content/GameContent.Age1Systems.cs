@@ -25,8 +25,8 @@ public sealed partial class GameContent
         AddFusionPlant(c);
         AddDecrees(c);
         AddClimateTiers(c);
-        AddGeniuses(c);
-        AddNations(c);
+        // The civilisations: each genius and nation from its own file (GameContent.Nations.cs).
+        DefineNations(c);
         AddUpgrades(c);
     }
 
@@ -153,48 +153,6 @@ public sealed partial class GameContent
             Name = "Sécheresses", Description = "+2,5 °C : Fermes -25 % pour tous, catastrophes toutes les 3 min, quatre fois plus graves. Cohésion -5 de plus.",
             ThresholdNanoDeg = 2_500_000_000, FarmPenalty = 25,
             Modifiers = [new(Stat.CohesionTarget, -5)],
-        });
-    }
-
-    private static void AddGeniuses(GameContent c)
-    {
-        c.Add(new GeniusDef
-        {
-            Key = "usa_genius", Name = RealWorldNames.UsaGeniusName, Title = RealWorldNames.UsaGeniusTitle,
-            Inspiration = RealWorldNames.UsaGeniusInspiration,
-            Description = $"Lancements -25 %, Centres d'affaires +25 %. Après 3 lancements, la {RealWorldNames.ConstellationName} donne +3 Crédits/s et Projet planétaire -20 %. Ego : Cohésion -5.",
-            HostCost = new(0, 0, 300), Accelerator = GeniusCondition.HasSpaceport,
-            Modifiers = [new(Stat.LaunchCost, -25), new(Stat.BusinessIncome, 25), new(Stat.CohesionTarget, -5)],
-            SignatureLaunches = 3,
-            SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 300), new(Stat.PlanetaryCost, -20)],
-        });
-        c.Add(new GeniusDef
-        {
-            Key = "china_genius", Name = RealWorldNames.ChinaGeniusName, Title = RealWorldNames.ChinaGeniusTitle,
-            Inspiration = RealWorldNames.ChinaGeniusInspiration,
-            Description = "Batteries de réseau : Parcs solaires +25 % de MW et -15 % de coût, véhicules -30 % de consommation. Dès l'orbite ouverte (âge 2), ses batteries s'exportent : +2 Crédits/s.",
-            HostCost = new(0, 0, 250), Accelerator = GeniusCondition.ThreeRenewableParks,
-            Modifiers = [new(Stat.RenewableOutput, 25), new(Stat.RenewableCost, -15), new(Stat.VehicleUpkeep, -30)],
-            // The age 2 counterpart of the American Constellation (+3 Credits/s): from the orbit on, Credits buy Advanced
-            // materials (Nanofabrique), so without it the United States dominate age 2. Measurements: critique-gameplay-age2.md.
-            SignatureAge = 2,
-            SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 200)],
-        });
-    }
-
-    private static void AddNations(GameContent c)
-    {
-        c.Add(new NationDef
-        {
-            Key = "usa", Name = RealWorldNames.UsaName, Genius = "usa_genius",
-            Description = "Innovation privée : recherche +10 %.",
-            Modifiers = [new(Stat.ResearchSpeed, 10)],
-        });
-        c.Add(new NationDef
-        {
-            Key = "china", Name = RealWorldNames.ChinaName, Genius = "china_genius",
-            Description = "Planification : construction +15 % plus rapide.",
-            Modifiers = [new(Stat.BuildSpeed, 15)], ExtraStartingWorkers = 0,
         });
     }
 }

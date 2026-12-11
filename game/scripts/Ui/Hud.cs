@@ -691,7 +691,7 @@ public sealed partial class Hud : Control
             {
                 var d = def;
                 if (d.Theatre != _sim.Theatres[_input.Theatre].Def.Key) continue;
-                if (!OnBuildPage(d)) continue;
+                if (!OnBuildPage(d) || !Mine(d.Nation)) continue;
                 if (!CommandGrid.SlotOf.TryGetValue(d.Key, out int slot) || grid[slot] != null) continue;
                 var cost = _sim.BuildingCost(_player, d);
                 bool petal = d.Key == GameContent.PetalKey, beam = d.Key == GameContent.GreatBeamKey;
@@ -713,14 +713,15 @@ public sealed partial class Hud : Control
         {
             var bdef = _sim.BuildingDef(buildings[0]);
             AddResearchButtons(grid, buildings);
-            foreach (var key in bdef.Trains)
+            foreach (var key in _sim.Trains(buildings[0]))
             {
                 var u = _sim.Content.Units[key];
-                if (!CommandGrid.SlotOf.TryGetValue(u.Key, out int slot) || grid[slot] != null || !_sim.HasDeliveryMap(u)) continue;
+                int slot = CommandGrid.TrainSlot(u, grid);
+                if (slot < 0 || !_sim.HasDeliveryMap(u)) continue;
                 grid[slot] = new CommandButton(_icons.Get(u.Key, _player), "", slot, ShortCost(_sim.UnitCost(_player, u)), TrainTooltip(u, slot), shift => TrainFrom(buildings, u.Index, shift ? 5 : 1))
                 {
                     Blocker = () => !buildings.Any(b => b.IsComplete) ? "Bâtiment en construction" : buildings.All(b => b.ProductionQueue.Count >= Simulation.MaxQueue) ? "File pleine"
-                        : _sim.DeliveryBlocker(_player, u) ?? SystemsInfo.Unaffordable(me, _sim.UnitCost(_player, u)),
+                        : _sim.TrainBlocker(_player, u) ?? SystemsInfo.Unaffordable(me, _sim.UnitCost(_player, u)),
                     Price = () => _sim.UnitCost(_player, u), Payer = me,
                     Badge = () => buildings.Sum(b => b.ProductionQueue.Count(q => q == u.Index)) is > 0 and var n ? n.ToString() : "",
                     TooltipSource = u.Delivers != Delivery.None ? () => DeliveryTooltip(u, slot) : null,
@@ -817,6 +818,7 @@ public sealed partial class Hud : Control
         sb.Append(UnitSheet.Plain(UnitSheet.Entries(_sim, _player, _player, u))).Append('\n');
         if (u.EnergyUpkeep > 0) sb.Append($"Consomme {u.EnergyUpkeep} MW\n");
         foreach (var line in Matchups.Lines(_sim.Content, u)) sb.Append(line).Append('\n');
+        if (u.Nation != null) sb.Append(NationCatalog.UnitOrigin(u)).Append('\n');
         if (Texts.BlurbOf(_sim.Content, u.Key) is { } blurb) sb.Append(blurb);
         return sb.ToString().TrimEnd();
     }

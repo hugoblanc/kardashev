@@ -99,9 +99,16 @@ public sealed partial class Simulation
             int value = m.Value + Drift(m, minutes);
             if (m.Against is { } armor) p.BuildingDamageTotals[PlayerState.DamageSlot(Content.Buildings.IndexOf(m.Building!), armor)] += value;
             else if (m.Building != null) p.BuildingTotals[Content.Buildings.IndexOf(m.Building) * PlayerState.StatCount + (int)m.Stat] += value;
-            else if (m.Unit != null) p.UnitTotals[Content.Units.IndexOf(m.Unit) * PlayerState.StatCount + (int)m.Stat] += value;
+            else if (m.Unit != null) AddUnitModifier(p, Content.Units.IndexOf(m.Unit), m.Stat, value);
             else p.ModifierTotals[(int)m.Stat] += value;
         }
+    }
+
+    /// <summary>A modifier scoped to a unit also reaches the nations' versions of it (UnitDef.BaseUnit): a Marine takes the Fantassin's upgrades.</summary>
+    private void AddUnitModifier(PlayerState p, int unit, Stat stat, int value)
+    {
+        p.UnitTotals[unit * PlayerState.StatCount + (int)stat] += value;
+        foreach (int version in Content.VersionsOf(unit)) p.UnitTotals[version * PlayerState.StatCount + (int)stat] += value;
     }
 
     private static int Drift(Modifier m, int minutes)
@@ -162,7 +169,7 @@ public sealed partial class Simulation
     {
         foreach (var e in _entities)
         {
-            if (!e.Alive || e.Owner != p.Index || e.Kind != EntityKind.Unit || m.Unit != null && UnitDef(e).Key != m.Unit) continue;
+            if (!e.Alive || e.Owner != p.Index || e.Kind != EntityKind.Unit || m.Unit != null && UnitDef(e).Key != m.Unit && UnitDef(e).BaseUnit != m.Unit) continue;
             var def = UnitDef(e);
             int percent = 100 + p.Modifier(Stat.UnitHealth) + p.UnitModifier(def.Index, Stat.UnitHealth);
             int before = System.Math.Max(1, def.Hp * System.Math.Max(0, percent - m.Value) / 100);

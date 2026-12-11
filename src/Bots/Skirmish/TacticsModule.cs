@@ -415,7 +415,7 @@ internal sealed class TacticsModule
         {
             if (Engaged(c, u)) continue;
             var def = c.Sim.UnitDef(u);
-            if (def.Key == "artillery" && SiegeTarget(c, u) is { } building)
+            if ((def.BaseUnit ?? def.Key) == "artillery" && SiegeTarget(c, u) is { } building)
             {
                 c.Issue(Command.Interact(c.Player, [u.Id], building.Id));
                 continue;
@@ -522,7 +522,7 @@ internal sealed class TacticsModule
             if (c.Busy.Contains(u.Id) || u.Order is not (OrderKind.Attack or OrderKind.AttackMove)) continue;
             var def = c.Sim.UnitDef(u);
             // Medics have no weapon: they pick their patients themselves (Simulation.Medics.cs).
-            if (def.Key == "artillery" || def.Damage <= 0) continue;
+            if ((def.BaseUnit ?? def.Key) == "artillery" || def.Damage <= 0) continue;
             var reach = def.Range + Fix.FromInt(2);
             long reach2 = (reach * reach).Raw;
             Entity? best = null;
@@ -531,7 +531,7 @@ internal sealed class TacticsModule
             {
                 if (BotContext.Dist2(e.Position, u.Position) > reach2) continue;
                 var ed = c.Sim.UnitDef(e);
-                double score = CombatModel.Preference(def.Key, ed.Key) * (1.5 - (double)e.Hp / c.Sim.MaxHp(e));
+                double score = CombatModel.Preference(def, ed) * (1.5 - (double)e.Hp / c.Sim.MaxHp(e));
                 if (score > bestScore) { bestScore = score; best = e; }
             }
             if (best == null || best.Id == u.TargetId) continue;
@@ -539,7 +539,7 @@ internal sealed class TacticsModule
             if (current != null && current.Kind == EntityKind.Unit && c.Intel.Visible(current.Position))
             {
                 var cd = c.Sim.UnitDef(current);
-                double currentScore = CombatModel.Preference(def.Key, cd.Key) * (1.5 - (double)current.Hp / c.Sim.MaxHp(current));
+                double currentScore = CombatModel.Preference(def, cd) * (1.5 - (double)current.Hp / c.Sim.MaxHp(current));
                 if (currentScore * 1.3 >= bestScore) continue;
             }
             c.Issue(Command.Interact(c.Player, [u.Id], best.Id));

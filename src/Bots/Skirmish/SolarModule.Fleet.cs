@@ -28,7 +28,7 @@ internal sealed partial class SolarModule
         foreach (var b in _buildings)
         {
             if (!b.IsComplete) continue;
-            foreach (var key in c.Sim.BuildingDef(b).Trains)
+            foreach (var key in c.Sim.Trains(b))
             {
                 var def = c.Sim.Content.Units[key];
                 if (FleetMath.IsWarship(def) && !_ships.Contains(def) && Array.IndexOf(Roles, key) < 0) _ships.Add(def);
@@ -99,7 +99,7 @@ internal sealed partial class SolarModule
             double gap = double.MinValue;
             for (int k = 0; k < ships.Length; k++)
             {
-                if (Array.IndexOf(c.Sim.BuildingDef(b).Trains, ships[k].Key) < 0 || !Affordable(c, c.Price(ships[k]))) continue;
+                if (Array.IndexOf(c.Sim.Trains(b), ships[k].Key) < 0 || !Affordable(c, c.Price(ships[k]))) continue;
                 double g = wanted[k] - have[k] / total;
                 if (g > gap) { gap = g; pick = ships[k]; }
             }

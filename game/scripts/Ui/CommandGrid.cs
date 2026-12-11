@@ -122,6 +122,19 @@ public static class CommandGrid
         ["tower"] = 6,
     };
 
+    /// <summary>
+    /// The slot of a trained unit: its own, else (a nation's version) its common unit's when free, as the Marine takes the
+    /// Fantassin's Q, else the first free of row 2 short of the cancel keys (A S D). -1 when none is left.
+    /// </summary>
+    public static int TrainSlot(Kardashev.Sim.Content.UnitDef u, CommandButton?[] grid)
+    {
+        if (SlotOf.TryGetValue(u.Key, out int own)) return grid[own] == null ? own : -1;
+        if (u.BaseUnit != null && SlotOf.TryGetValue(u.BaseUnit, out int common) && grid[common] == null) return common;
+        for (int s = 6; s < CancelResearchSlot; s++)
+            if (grid[s] == null) return s;
+        return -1;
+    }
+
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>
     public static readonly Dictionary<string, int> TechSlotOf = new()
     {

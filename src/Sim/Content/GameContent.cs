@@ -163,6 +163,8 @@ public sealed partial class GameContent
         AddDisasters(c);
         // Defences of age 1 (the Tourelle, the shelter of the Centre de gouvernement): last again, so that no index moves.
         AddDefenses(c);
+        // The civilisations' unique units, buildings and technologies (GameContent.Nations.cs): last, so that no index moves.
+        AddNationContent(c);
         return c;
     }
 

@@ -8,13 +8,7 @@ namespace Kardashev.Client.Ui;
 /// <summary>Player-facing French texts that are not in the game content.</summary>
 public static class Texts
 {
-    public static string Nation(string key) => key switch
-    {
-        "usa" => "États-Unis",
-        "china" => "Chine",
-        "sandbox" => "Joueur",
-        _ => key,
-    };
+    public static string Nation(string key) => key == "sandbox" ? "Joueur" : NationCatalog.Name(key);
 
     /// <summary>
     /// How a player is named to <paramref name="viewer"/>: "Vous", or the nation, numbered by seat
@@ -55,6 +49,8 @@ public static class Texts
             + $"Abrite {content.Buildings[key].GarrisonSlots} ouvriers ou fantassins (+{content.Buildings[key].GarrisonShotDamage} à ses tirs chacun). {GameContent.MaxTowers} au plus.",
         GameContent.SolarSailKey when content.Units.Contains(key) =>
             $"Pillard poussé par la lumière : {content.Units[key].FastNearHubPercent} % plus rapide près du Soleil, chasse les Essaims et rase les Segments fragiles. Perd contre tout vaisseau de guerre.",
+        // A nation's unit says its own role (UnitDef.Description, from its civilisation's file).
+        _ when content.Units.Contains(key) && content.Units[key].Description.Length > 0 => content.Units[key].Description,
         _ => Blurb.GetValueOrDefault(key),
     };
 

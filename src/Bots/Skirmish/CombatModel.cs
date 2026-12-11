@@ -32,6 +32,9 @@ internal static class CombatModel
 
     public static int TypeIndex(string key) => System.Array.IndexOf(Types, key);
 
+    /// <summary>A nation's unit counts as the common unit it is a version of (UnitDef.BaseUnit): a Marine is infantry.</summary>
+    public static int TypeOf(Kardashev.Sim.Content.UnitDef def) => TypeIndex(def.BaseUnit ?? def.Key);
+
     /// <summary>Value of each army type (hp-weighted), indexed like <see cref="Types"/>.</summary>
     public static double[] Composition(Simulation sim, List<Entity> units)
     {
@@ -39,7 +42,7 @@ internal static class CombatModel
         foreach (var u in units)
         {
             var def = sim.UnitDef(u);
-            int t = TypeIndex(def.Key);
+            int t = TypeOf(def);
             if (t < 0) continue;
             v[t] += BotContext.Value(def.Cost) * (double)u.Hp / sim.MaxHp(u);
         }
@@ -53,7 +56,7 @@ internal static class CombatModel
         foreach (var u in units)
         {
             var def = sim.Content.Units[u.DefIndex];
-            int t = TypeIndex(def.Key);
+            int t = TypeOf(def);
             if (t >= 0) v[t] += BotContext.Value(def.Cost) * u.HpShare;
         }
         return v;
@@ -89,11 +92,11 @@ internal static class CombatModel
     }
 
     /// <summary>Preference of an attacker type for a target type, for focus fire (higher first).</summary>
-    public static double Preference(string attacker, string target)
+    public static double Preference(Kardashev.Sim.Content.UnitDef attacker, Kardashev.Sim.Content.UnitDef target)
     {
-        int i = TypeIndex(attacker), j = TypeIndex(target);
+        int i = TypeOf(attacker), j = TypeOf(target);
         if (i < 0) return 1;
-        if (j < 0) return target == "worker" ? 0.3 : 0.1;
+        if (j < 0) return target.CanGather ? 0.3 : 0.1;
         return Matrix[i, j];
     }
 }

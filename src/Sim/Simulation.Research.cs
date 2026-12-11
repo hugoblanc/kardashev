@@ -14,6 +14,7 @@ public sealed partial class Simulation
         var p = _players[player];
         if (building.Owner != player || building.Kind != EntityKind.Building || !building.IsComplete) return "Bâtiment indisponible";
         if (BuildingDef(building).Key != tech.Building) return "Pas dans ce bâtiment";
+        if (!GameContent.ForNation(tech.Nation, p.Nation)) return "Réservée à une autre nation";
         if (tech.Age > p.Age) return AgeRequirement(tech.Age);
         if (DisasterCounterUseless(tech.Key)) return "Aucune catastrophe de ce type sur cette carte";
         if (!tech.Repeatable && (p.HasTech(tech.Index) || IsQueuedAnywhere(player, tech.Index))) return "Déjà recherchée";
