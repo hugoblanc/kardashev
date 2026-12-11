@@ -64,6 +64,11 @@ if (Kardashev.Headless.NetPlay.Handles(opts))
     Environment.ExitCode = Kardashev.Headless.NetPlay.Run(opts, args);
     return;
 }
+if (Kardashev.Headless.MapDump.Handles(opts))
+{
+    Environment.ExitCode = Kardashev.Headless.MapDump.Run(opts);
+    return;
+}
 if (Kardashev.Headless.TeamsMode.Handles(opts))
 {
     Kardashev.Headless.TeamsMode.Run(opts);

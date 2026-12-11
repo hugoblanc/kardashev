@@ -62,6 +62,8 @@ public sealed partial class Simulation
         var delta = waypoint - u.Position;
         var dist = delta.Length();
         var speed = SpeedOf(u, def);
+        int climb = ClimbPercent(u, def, waypoint);
+        if (climb != 100) speed = speed * climb / 100;
         if (dist <= speed)
         {
             u.Position = waypoint;
@@ -101,7 +103,9 @@ public sealed partial class Simulation
             int dx = u.Position.TileX - hub.X, dy = u.Position.TileY - hub.Y;
             if (dx * dx + dy * dy <= def.FastNearHubTiles * def.FastNearHubTiles) speed = def.Speed * (100 + def.FastNearHubPercent) / 100;
         }
-        return theatre.Map.IsSlow(u.Position.TileX, u.Position.TileY) ? speed * Content.NebulaSpeedPercent / 100 : speed;
+        if (theatre.Map.IsSlow(u.Position.TileX, u.Position.TileY)) speed = speed * Content.NebulaSpeedPercent / 100;
+        int ground = GroundSpeedPercent(u, def);
+        return ground == 100 ? speed : speed * ground / 100;
     }
 
     private static readonly Fix CornerCheckStep = Fix.Cents(20);
@@ -242,11 +246,14 @@ public sealed partial class Simulation
     /// Moves a ground unit out of a blocked tile to the nearest free tile. Nearest by distance, not
     /// by scan order: a fixed scan order pushed every stuck unit toward the same map corner.
     /// </summary>
-    private void Unstick(Entity u)
+    private const int UnstickRings = 8;
+
+    /// <returns>False when no free tile lies within <see cref="UnstickRings"/> tiles: the unit stays where it is.</returns>
+    private bool Unstick(Entity u)
     {
         int ux = u.Position.TileX, uy = u.Position.TileY;
         var map = MapOf(u);
-        for (int r = 1; r <= 8; r++)
+        for (int r = 1; r <= UnstickRings; r++)
         {
             FixVec2? best = null;
             Fix bestD = Fix.MaxValue;
@@ -258,7 +265,8 @@ public sealed partial class Simulation
                     var d = FixVec2.DistanceSquared(u.Position, c);
                     if (d < bestD) { bestD = d; best = c; }
                 }
-            if (best is { } b) { u.Position = b; return; }
+            if (best is { } b) { u.Position = b; return true; }
         }
+        return false;
     }
 }
