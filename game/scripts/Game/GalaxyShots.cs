@@ -61,6 +61,14 @@ public sealed partial class GalaxyShots : Node
         await Shot("1-arrivee");
 
         var t = sim.Theatres[galaxy];
+        // Our wormhole up close while the Citadel's arrival still flashes, then the sweep of a whole board.
+        var camera = (_match.Camera.Focus, _match.Camera.Distance);
+        _match.Camera.LookAtPoint(Render.WormholeView.ExitPoint(t, t.ExitOf(MatchScene.LocalPlayer)));
+        _match.Camera.SetZoom(26f);
+        await Frames(6);
+        await Shot("0-trou-de-ver");
+        _match.Camera.LookAtPoint(camera.Focus);
+        _match.Camera.SetZoom(camera.Distance);
         var hole = new Vector3(t.Hub.X, 0, t.Hub.Y);
         var probes = sim.Entities.Where(e => e.Alive && e.Owner == MatchScene.LocalPlayer && e.Theatre == galaxy && e.Kind == EntityKind.Unit
             && sim.UnitDef(e).Key == GameContent.GalacticProbeKey).ToList();

@@ -40,7 +40,7 @@ public sealed partial class Simulation
     /// <summary>
     /// Stars a team must hold for the Type III (design-age4-galactique.md, section 6.1): <c>max(40 %, 100 % / teams + 10
     /// points)</c> of the galaxy's stars, rounded up, the teams being those of the start (a team beaten later does not move
-    /// it); 5 of 8 in a duel. Exact in integers: 100 / teams + 10 is (100 + 10 teams) / teams. The index reaches 3.00 there.
+    /// it); 15 of 24 in a duel, the galaxy having four stars for each wormhole exit (decision 84). Exact in integers: 100 / teams + 10 is (100 + 10 teams) / teams. The index reaches 3.00 there.
     /// </summary>
     public int TypeIIIThreshold
     {

@@ -65,7 +65,7 @@ public sealed partial class Simulation
         if (_theatres.Count >= MaxTheatres) throw new System.InvalidOperationException($"A match holds at most {MaxTheatres} theatres.");
         int anchor = Content.Buildings.Contains(def.AnchorBuilding) ? Content.Buildings.IndexOf(def.AnchorBuilding) : -1;
         var costs = new TerrainCosts(Content.UphillSlowPercentPerUnit, Content.FordSpeedPercent, Content.IceSpeedPercent);
-        var theatre = new Theatre(_theatres.Count, def, map, anchor, layout, costs);
+        var theatre = new Theatre(_theatres.Count, def, map, anchor, layout, costs, _players.Count);
         _theatres.Add(theatre);
         return theatre;
     }

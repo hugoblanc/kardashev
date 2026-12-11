@@ -36,6 +36,7 @@ public sealed partial class Simulation
             }
             if (age3) { h.Add(p.PetalDone); h.Add(p.Flux); h.Add(p.GreatBeamId); h.Add(p.GreatBeamTicksDone); h.Add(p.GreatBeamWaitTicks); }
             if (age4) { h.Add(p.GreatBeamDone); h.Add(p.ExoticMatter); }
+            if (age4) HashWormholeExits(ref h, p.Index);
         }
         h.Add(_entities.Count);
         foreach (var e in _entities)
