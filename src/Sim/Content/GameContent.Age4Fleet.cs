@@ -9,8 +9,9 @@ namespace Kardashev.Sim.Content;
 /// Bastion, its turret. No new rule and no new armour: the ships wear the Fighter, Torpedo, Ship and Siege classes of the
 /// older maps, since no bonus reaches from one map to another. The Exotic matter is in every warship: who holds it holds
 /// the size of the fleets (design, section 5.1). Registered after every other definition, so that no older index moves.
-/// Measured (--bench-galaxy, eight phases of target acquisition): one unit of a counter's price beats 1.68 to 1.85 of its
-/// victim's, the design's x1.5 to x2; without the bonuses no ship of the triangle sweeps another. Damage is whole, so a
+/// Measured (--bench-galaxy, eight phases of target acquisition): one unit of a counter's price beats 1.85 (to 2.0) of
+/// the Brise-coque's, 1.68 (to 1.8) of the Vaisseau-monde's and 1.8 (to 2.25) of the Sentinelle's, the design's x1.5 to x2
+/// (the counter's fleet shrinks a ship at a time, hence an interval); without the bonuses no ship of the triangle sweeps another. Damage is whole, so a
 /// bonus acts through the shots it takes to kill: the Sentinelle's 15 break a Brise-coque in 8 shots, the Brise-coque's
 /// 108 a Vaisseau-monde in 8, the Vaisseau-monde's 60 a Sentinelle in 3; a bonus between two such steps changes nothing.
 /// </summary>
@@ -70,7 +71,9 @@ public sealed partial class GameContent
         });
         c.Add(new BuildingDef
         {
-            // 25 damage a second (design, section 4.1), beyond every ship's guns but within the Lanceur's reach.
+            // 25 damage a second (design, section 4.1), beyond every ship's guns but within the Lanceur's reach. 3,000 hit
+            // points: a raid of light ships breaks on it, a line of four times its price without a Lanceur breaks it
+            // (GalaxyFleetTests), the Citadel (7,000) stays the harder nut.
             Key = BastionKey, Name = "Bastion", Theatre = GalaxyTheatre, Age = 4,
             Cost = new(0, 0, 0, Flux: 250, ExoticMatter: 50), Hp = 3000, Size = 2, BuildTicks = Seconds(45), SightTiles = 14,
             Damage = 50, Range = Fix.FromInt(BastionRange), AttackCooldownTicks = 2 * TicksPerSecond,

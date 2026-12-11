@@ -16,7 +16,7 @@ internal static class SolarBench
 {
     public const int Budget = 2100;
 
-    private sealed record Fleet(string Title, int Budget, (string A, string B)[] Pairs, int Phases, Func<GameContent, (Simulation Sim, int Theatre, int X, int Y)> Arena);
+    private sealed record Fleet(string Title, int Budget, (string A, string B)[] Pairs, int Phases, bool Loose, Func<GameContent, (Simulation Sim, int Theatre, int X, int Y)> Arena);
 
     private static readonly Fleet Solar = new("Flotte du système", Budget,
     [
@@ -24,7 +24,7 @@ internal static class SolarBench
         (GameContent.StellarFrigateKey, GameContent.CorvetteKey), (GameContent.CorvetteKey, GameContent.SolarSailKey),
         (GameContent.DroneSwarmKey, GameContent.SolarSailKey), (GameContent.StellarFrigateKey, GameContent.SolarSailKey),
         (GameContent.CorvetteKey, GameContent.TugKey), (GameContent.StellarFrigateKey, GameContent.TugKey), (GameContent.DroneSwarmKey, GameContent.TugKey),
-    ], 1, content =>
+    ], 1, false, content =>
     {
         var sim = Simulation.CreateSandbox(2, 64, content);
         int solar = sim.SandboxAddSolar(swarms: 0);
@@ -38,7 +38,7 @@ internal static class SolarBench
         (GameContent.SentinelKey, GameContent.HullBreakerKey), (GameContent.HullBreakerKey, GameContent.WorldShipKey),
         (GameContent.WorldShipKey, GameContent.SentinelKey), (GameContent.SentinelKey, GameContent.RelativisticLauncherKey),
         (GameContent.HullBreakerKey, GameContent.RelativisticLauncherKey), (GameContent.WorldShipKey, GameContent.RelativisticLauncherKey),
-    ], 8, content =>
+    ], 8, true, content =>
     {
         var sim = Simulation.CreateSandbox(2, 64, content);
         int galaxy = sim.SandboxAddGalaxy(replicators: 0);
@@ -57,12 +57,13 @@ internal static class SolarBench
     {
         var content = GameContent.CreateDefault();
         Console.WriteLine($"== {fleet.Title} à prix égal ({fleet.Budget} de chaque côté ; prix = {price})");
-        Console.WriteLine("A > B : effectifs, prix restant A / B (côtés échangés), puis prix de B que bat une unité de prix de A, et de A que bat une unité de prix de B");
+        Console.WriteLine("A > B : effectifs, prix restant moyen par combat A / B (côtés échangés), puis prix de B que bat une unité de prix de A, et de A que bat une unité de prix de B");
         foreach (var (a, b) in fleet.Pairs)
         {
             var (da, db) = (content.Units[a], content.Units[b]);
             int na = fleet.Budget / Price(da), nb = fleet.Budget / Price(db);
             var (leftA, leftB) = Fight(fleet, content, a, na, b, nb);
+            (leftA, leftB) = (leftA / (2 * fleet.Phases), leftB / (2 * fleet.Phases));
             Console.WriteLine($"   {a,-21} x{na,-2} > {b,-21} x{nb,-2} : reste {leftA,5} / {leftB,-5}  rapport {BreakEven(fleet, content, a, b):0.00}  (sens inverse {BreakEven(fleet, content, b, a):0.00})");
         }
     }
@@ -110,13 +111,11 @@ internal static class SolarBench
         var fleetA = Enumerable.Range(0, na).Select(i => sim.SandboxSpawnUnit(a, 0, At(x + i % 5 * 2, ya + i / 5 * 2), theatre)).ToList();
         var fleetB = Enumerable.Range(0, nb).Select(i => sim.SandboxSpawnUnit(b, 1, At(x + i % 5 * 2, yb + i / 5 * 2), theatre)).ToList();
         int two = 2 * Simulation.TicksPerSecond;
-        // Loose orders on the galaxy, as its tests: the group march re-forms the fleets at each order of this loop.
-        bool loose = fleet.Phases > 1;
         for (int t = 0; t < 120 * Simulation.TicksPerSecond && fleetA.Any(u => u.Alive) && fleetB.Any(u => u.Alive); t++)
         {
             if (t % two == 0)
-                sim.Step([Command.AttackMove(0, fleetA.Where(u => u.Alive).Select(u => u.Id).ToArray(), At(x + 4, yb), loose),
-                          Command.AttackMove(1, fleetB.Where(u => u.Alive).Select(u => u.Id).ToArray(), At(x + 4, ya), loose)]);
+                sim.Step([Command.AttackMove(0, fleetA.Where(u => u.Alive).Select(u => u.Id).ToArray(), At(x + 4, yb), fleet.Loose),
+                          Command.AttackMove(1, fleetB.Where(u => u.Alive).Select(u => u.Id).ToArray(), At(x + 4, ya), fleet.Loose)]);
             else sim.Step([]);
         }
         int Left(List<Kardashev.Sim.Entities.Entity> group, string key) =>

@@ -123,10 +123,10 @@ public static class Texts
         ["condenser"] = "Change le Flux en trop en Matière exotique, dix pour un : moins bien qu'un gisement, mais jamais à sec. Deux au plus.",
         ["galactic_habitat"] = "Loge 20 de population dans la galaxie, deux fois une Citadelle.",
         // Age 4: the war in the galaxy (lot 6b).
-        ["galactic_yard"] = "Forme les vaisseaux de guerre de la galaxie : Sentinelles, Brise-coques, Vaisseaux-mondes et Lanceurs relativistes. Chacun coûte de la Matière exotique.",
+        ["galactic_yard"] = "Forme les vaisseaux de guerre de la galaxie : Sentinelles, Brise-coques, Vaisseaux-mondes et Lanceurs.",
         ["bastion"] = "Tourelle de la galaxie : tire plus loin que tous les vaisseaux, sauf le Lanceur relativiste.",
         ["sentinel"] = "Légère et rapide : chasse les Brise-coques, les Lanceurs et les Réplicateurs, mais fond sous les canons d'un Vaisseau-monde.",
-        ["hull_breaker"] = "Torpilles à singularité : brise les Vaisseaux-mondes de loin, mais trop lent pour viser une Sentinelle.",
+        ["hull_breaker"] = "Torpilles à singularité : brise les Vaisseaux-mondes, mais trop lent pour viser une Sentinelle.",
         ["world_ship"] = "Ligne de bataille : lent, encaisse et brûle les Sentinelles, mais cède aux torpilles des Brise-coques.",
         ["relativistic_launcher"] = "Tire de plus loin que le Bastion et la Citadelle : c'est lui qui abat une base. Sans défense contre les Sentinelles.",
     };

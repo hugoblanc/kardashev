@@ -92,7 +92,8 @@ public class GalaxyFleetTests
     [InlineData(GameContent.SentinelKey, GameContent.HullBreakerKey)]
     [InlineData(GameContent.HullBreakerKey, GameContent.WorldShipKey)]
     [InlineData(GameContent.WorldShipKey, GameContent.SentinelKey)]
-    // The Lanceur is a siege ship: every warship of the triangle beats it in open space, the Sentinelle most of all.
+    // The Lanceur is a siege ship: the Sentinelle and the Vaisseau-monde beat it clearly in open space (the Brise-coque by
+    // little, 1.14 at --bench-galaxy).
     [InlineData(GameContent.SentinelKey, GameContent.RelativisticLauncherKey)]
     [InlineData(GameContent.WorldShipKey, GameContent.RelativisticLauncherKey)]
     public void Each_ship_beats_the_one_it_counters_at_equal_cost(string winner, string loser)
@@ -121,14 +122,18 @@ public class GalaxyFleetTests
         return left > 0;
     }
 
-    /// <summary>The price of the victim that one unit of the counter's price beats (design, section 5.1: x1.5 to x2).</summary>
-    private static double BreakEven(string counter, string victim)
+    /// <summary>
+    /// The price of the victim that one unit of the counter's price beats (design, section 5.1: x1.5 to x2), as an interval:
+    /// the counter's fleet shrinks one ship at a time, so the true ratio lies between the last fleet that wins and the
+    /// first that loses. Nine Vaisseaux-mondes step through 1.5, 1.8, 2.25: a measure of 1.8 means 1.8 to 2.25.
+    /// </summary>
+    private static (double Low, double High) BreakEven(string counter, string victim)
     {
         var c = GameContent.CreateDefault();
         int pc = Price(c.Units[counter]), pv = Price(c.Units[victim]);
         int nv = Budget / pv, nc = Budget / pc;
         while (nc > 1 && Wins(counter, nc - 1, victim, nv)) nc--;
-        return nv * pv / (double)(nc * pc);
+        return (nv * pv / (double)(nc * pc), nc > 1 ? nv * pv / (double)((nc - 1) * pc) : double.PositiveInfinity);
     }
 
     /// <summary>Nested so that xUnit runs these longer fights beside the other tests of the class.</summary>
@@ -140,9 +145,11 @@ public class GalaxyFleetTests
         [InlineData(GameContent.WorldShipKey, GameContent.SentinelKey)]
         public void Each_counter_of_the_triangle_beats_one_and_a_half_to_twice_its_price(string counter, string victim)
         {
-            double ratio = BreakEven(counter, victim);
-            System.Console.WriteLine($"{counter} > {victim}: {ratio:0.00}");
-            Assert.InRange(ratio, 1.5, 2.0);
+            var (low, high) = BreakEven(counter, victim);
+            System.Console.WriteLine($"{counter} > {victim}: {low:0.00} to {high:0.00}");
+            // The smallest winning fleet within x1.5 to x2, and one ship fewer no longer winning at x2.5: a counter at x3 fails.
+            Assert.InRange(low, 1.5, 2.0);
+            Assert.True(high <= 2.5, $"{counter} > {victim}: {low:0.00} to {high:0.00}");
         }
     }
 
@@ -247,6 +254,23 @@ public class GalaxyFleetTests
         Assert.True(sentinel.Alive, "the Sentinelle died");
         // The Lanceur fought back: the Sentinelle won on its bonus, not on a free run.
         Assert.True(sentinel.Hp < sim.UnitDef(sentinel).Hp, "the Lanceur never fired");
+    }
+
+    [Fact]
+    public void A_bastion_falls_to_four_times_its_price_of_world_ships_without_a_launcher()
+    {
+        // A turret, not a fortress: a line of battle of four times its price breaks it, losing about one ship; the Lanceur
+        // only does it from out of reach.
+        var (sim, galaxy) = Galaxy();
+        var (x, y) = Arena(sim, galaxy);
+        var bastion = sim.SandboxSpawnBuilding(GameContent.BastionKey, 1, x + 9, y + 2, galaxy)!;
+        var def = sim.BuildingDef(bastion);
+        int count = 4 * (def.Cost.Flux + def.Cost.ExoticMatter) / Price(sim.Content.Units[GameContent.WorldShipKey]);
+        var ships = Enumerable.Range(0, count).Select(i => sim.SandboxSpawnUnit(GameContent.WorldShipKey, 0, At(x + 4 + 3 * i, y + 30), galaxy)).ToList();
+        sim.Step([Command.Interact(0, ships.Select(s => s.Id).ToArray(), bastion.Id)]);
+        for (int t = 0; t < Seconds(120) && bastion.Alive && ships.Any(s => s.Alive); t++) sim.Step([]);
+        Assert.False(bastion.Alive, $"the Bastion holds against {count} Vaisseaux-mondes: {bastion.Hp} hit points left");
+        Assert.True(ships.Count(s => s.Alive) >= count - 2, $"{ships.Count(s => s.Alive)} of {count} Vaisseaux-mondes left");
     }
 
     [Fact]
