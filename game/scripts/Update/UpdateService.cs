@@ -88,8 +88,7 @@ public sealed partial class UpdateService : Node
 
     /// <summary>
     /// At launch: when a newer version is installed, starts it with this launch's arguments and returns true (the caller
-    /// quits). Otherwise removes the versions older than this one, and if this one was installed by the updater, notes
-    /// that it starts fine.
+    /// quits). Otherwise removes the versions older than this one.
     /// </summary>
     public static bool HandOver(bool enabled)
     {
@@ -97,7 +96,8 @@ public sealed partial class UpdateService : Node
         var store = new UpdateStore(DefaultStoreRoot);
         try
         {
-            if (store.FindNewer(Current.Build, platform) is { } newer)
+            string? mine = store.DirOf(OS.GetExecutablePath());
+            if (store.FindNewer(Current.Build, platform) is { } newer && newer.Dir != mine)
             {
                 UpdateStore.CountStart(newer.Dir);
                 var (program, args) = platform.Launch(newer.Dir, UpdatePlatform.PassedOn(OS.GetCmdlineArgs()));
@@ -109,7 +109,6 @@ public sealed partial class UpdateService : Node
                 GD.PushWarning($"mise à jour : impossible de lancer la version {newer.Version.Version} ({program})");
             }
             store.RemoveOlderThan(Current.Build);
-            if (store.DirOf(OS.GetExecutablePath()) is { } mine) UpdateStore.MarkHealthy(mine);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { GD.PushWarning("mise à jour : " + e.Message); }
         return false;
@@ -176,8 +175,31 @@ public sealed partial class UpdateService : Node
     /// <summary>The page where the game is downloaded by hand.</summary>
     public static void OpenDownloadPage() => OS.ShellOpen(UpdateTrust.DownloadPage);
 
+    /// <summary>The main menu is on screen: the only moment the game may quit to restart on a new version.</summary>
+    private bool AtMenu => GetParent() is not Main main || main.Menu != null;
+
+    private double _menuSeconds;
+    private string? _restartPending;
+
+    /// <summary>A version installed by the updater that shows its menu for a few seconds starts fine: clears its failed starts.</summary>
+    private void NoteHealthy(double delta)
+    {
+        if (_menuSeconds < 0 || !AtMenu) return;
+        if ((_menuSeconds += delta) < 5) return;
+        _menuSeconds = -1;
+        if (!Current.IsRelease) return;
+        try { if (new UpdateStore(DefaultStoreRoot).DirOf(OS.GetExecutablePath()) is { } mine) UpdateStore.MarkHealthy(mine); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { GD.PushWarning("mise à jour : " + e.Message); }
+    }
+
     public override void _Process(double delta)
     {
+        if (!DryRun) NoteHealthy(delta);
+        if (_restartPending is { } pending && AtMenu)
+        {
+            _restartPending = null;
+            Relaunch(pending);
+        }
         if (_checking is { IsCompleted: true } check)
         {
             _checking = null;
@@ -220,6 +242,14 @@ public sealed partial class UpdateService : Node
         Launched = launch;
         GD.Print($"mise à jour : version {Offer?.Manifest.Version} installée dans {dir}");
         if (DryRun) return;
+        // Never in the middle of a match or a lobby: the restart waits for the menu (or the next launch hands over).
+        if (AtMenu) Relaunch(dir);
+        else _restartPending = dir;
+    }
+
+    private void Relaunch(string dir)
+    {
+        var launch = _platform!.Launch(dir, UpdatePlatform.PassedOn(OS.GetCmdlineArgs()));
         UpdateStore.CountStart(dir);
         if (OS.CreateProcess(launch.Program, launch.Args) > 0) GetTree().Quit();
         else

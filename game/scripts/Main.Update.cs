@@ -17,7 +17,7 @@ public sealed partial class Main
     public static string WindowTitle => $"Kardashev - {UpdateService.Current.Version}";
 
     /// <summary>
-    /// Off for development builds (no res://build.json), automated runs, agents (tools/godot.sh sets KARDASHEV_NO_REPLAY),
+    /// Off for development builds (no build number), automated runs, agents (tools/godot.sh sets KARDASHEV_NO_REPLAY),
     /// KARDASHEV_NO_UPDATE=1 and --no-update.
     /// </summary>
     private bool UpdatesWanted => !IsAutomated && !_args.ContainsKey("no-update") && !_args.ContainsKey("updatecheck")

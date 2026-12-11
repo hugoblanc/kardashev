@@ -13,6 +13,7 @@ on:
       - "src/Sim/**"
       - "src/Bots/**"
       - "src/Net/**"
+      - "src/Headless/**"
       - "tools/export-release.sh"
       - "tools/export-mac.sh"
       - "tools/release-manifest.py"
@@ -23,10 +24,10 @@ on:
 permissions:
   contents: read
 
-# Des dizaines de push par jour : seule la dernière version compte, une publication plus récente annule la précédente.
+# Une publication à la fois ; GitHub ne garde en attente que la plus récente, les autres sont abandonnées.
 concurrency:
   group: release
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   GODOT_VERSION: "4.7.2-stable"
@@ -124,6 +125,10 @@ jobs:
 
   publish:
     needs: [test, export]
+    # Only main is published (a run started by hand on another branch tests and exports, nothing more). The
+    # environment lets the signing key be restricted to main in the repository settings (docs/distribution.md).
+    if: github.ref == 'refs/heads/main'
+    environment: release
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -163,9 +168,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            echo "La release $TAG existe déjà : rien à publier."
-            exit 0
+          if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "$draft" != "true" ]; then
+              echo "La release $TAG existe déjà : rien à publier."
+              exit 0
+            fi
+            # Left over by an interrupted run: start again.
+            gh release delete "$TAG" --yes
           fi
           cd dist
           # Draft first, published once every file is there: a cancelled run never leaves a half release as the latest.

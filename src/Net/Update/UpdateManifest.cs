@@ -17,7 +17,7 @@ public sealed record UpdateManifest
     public int Format { get; init; }
     /// <summary>Increasing build number (commits on main): the only thing compared to decide what is newer.</summary>
     public long Build { get; init; }
-    /// <summary>As shown to the player ("1234").</summary>
+    /// <summary>As shown to the player: the release tag ("v2026.12.11-1a3594f").</summary>
     public string Version { get; init; } = "";
     /// <summary>When the build was made (ISO 8601, UTC).</summary>
     public string Date { get; init; } = "";
@@ -53,7 +53,7 @@ public sealed record UpdateManifest
     }
 }
 
-/// <param name="Name">File name of the archive in the release ("Kardashev-macOS.zip").</param>
+/// <param name="Name">File name of the archive in the release ("Kardashev-macos.zip").</param>
 public sealed record UpdateDownload(string Name, string Url, string Sha256, long Size);
 
 /// <summary>

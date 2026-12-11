@@ -74,7 +74,8 @@ Le jeu installe donc l'archive entière de la version, telle que la CI l'a produ
 - L'application que le joueur a téléchargée n'est jamais modifiée ; elle sert de lanceur : à chaque lancement, si une version installée plus récente existe, elle la démarre avec les mêmes arguments et se ferme (`UpdateService.HandOver`).
 - Chaque version installée est octet pour octet l'archive publiée : pas de re-signature, et un changement de moteur (nouvelle version de Godot ou de .NET) passe comme une mise à jour ordinaire.
 - Les fichiers écrits par le jeu lui-même ne portent pas la quarantaine (vérifié : seul l'attribut `com.apple.provenance`, posé par macOS sur tout fichier écrit par une application) : pas de nouvelle alerte Gatekeeper ; sous Windows, pas de marque « venu d'Internet », donc pas de SmartScreen.
-- Une version installée lancée trois fois de suite sans arriver au démarrage de son code est sautée : l'application téléchargée démarre à sa place.
+- Une version installée lancée trois fois de suite sans garder son menu affiché cinq secondes est sautée : l'application téléchargée démarre à sa place.
+- Le redémarrage sur la nouvelle version n'a lieu que depuis le menu : une mise à jour finie pendant une partie attend le retour au menu.
 - Les versions plus anciennes que celle qui tourne sont supprimées au lancement.
 - Coût : la mise à jour pèse le jeu entier, environ 82 Mo sur un Mac Apple Silicon et 94 Mo sous Windows.
 
@@ -116,7 +117,8 @@ Workflow `.github/workflows/release.yml`, à chaque push sur `main` qui touche `
 - Seuls secrets : le `GITHUB_TOKEN` du workflow et `RELEASE_SIGNING_KEY`, lu par la seule étape qui signe, écrit dans un fichier temporaire en `0600` et effacé.
   Le workflow vérifie la signature avec la clé publique du dépôt avant de publier.
 - Pas de déclenchement sur les pull requests : le secret n'est jamais exposé à du code venu d'ailleurs.
-- Une publication plus récente annule celle en cours (des dizaines de push par jour).
+- Une publication à la fois : un push pendant une publication attend, et seul le plus récent en attente est gardé.
+- Seul `main` est publié, par un job lié à l'environnement GitHub `release`.
 
 En local : `tools/export-release.sh` (arbre propre et `game/update-public-key.pem` requis ; `ALLOW_DIRTY=1` pour un essai) écrit les mêmes archives dans `game/export/release/`.
 
@@ -133,6 +135,8 @@ openssl ec -in ~/kardashev-release-key.pem -pubout -out game/update-public-key.p
 2. GitHub, dépôt `hugoblanc/kardashev`, Settings > Secrets and variables > Actions > New repository secret : nom `RELEASE_SIGNING_KEY`, valeur le contenu entier de `~/kardashev-release-key.pem` (lignes `BEGIN` et `END` comprises).
    Ou : `gh secret set RELEASE_SIGNING_KEY < ~/kardashev-release-key.pem`.
 3. Ranger la clé privée dans le gestionnaire de mots de passe, puis l'effacer du disque.
+
+Durcissement conseillé : Settings > Environments > `release` > Deployment branches : `main` seulement, et y ranger le secret (`gh secret set RELEASE_SIGNING_KEY --env release ...`) au lieu du secret de dépôt ; aucun workflow d'une autre branche ne pourra alors le lire.
 
 Changer de clé : les jeux déjà installés ne font confiance qu'à l'ancienne clé ; leurs joueurs devront retélécharger le jeu depuis la page une fois.
 

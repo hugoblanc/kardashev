@@ -86,7 +86,7 @@ public sealed class UpdateStore(string root)
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
-    /// <summary>Called by an installed version once its menu shows: it starts fine.</summary>
+    /// <summary>Called by an installed version once its menu has been on screen a few seconds: it starts fine.</summary>
     public static void MarkHealthy(string dir)
     {
         try { File.Delete(Path.Combine(dir, StartsFile)); }

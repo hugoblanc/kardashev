@@ -177,7 +177,7 @@ public sealed class UpdateTests : IDisposable
     }
 
     [Fact]
-    public void A_version_that_never_reaches_its_menu_is_skipped_after_three_starts()
+    public void A_version_that_fails_three_starts_in_a_row_is_skipped()
     {
         var store = new UpdateStore(Path.Combine(_dir, "versions"));
         var m = Parsed(12);

@@ -65,14 +65,18 @@ public sealed class UpdateClient(UpdateTrust trust, string manifestUrl = UpdateT
         {
             using (var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
             {
+                // A server that stops answering fails after a minute instead of hanging the progress bar forever.
+                using var stalled = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+                stalled.CancelAfter(TimeSpan.FromSeconds(60));
+                Stream opened;
+                try { opened = await OpenAsync(d.Url, stalled.Token).ConfigureAwait(false); }
+                catch (OperationCanceledException) when (!cancel.IsCancellationRequested) { throw new UpdateException("le serveur ne répond pas depuis une minute"); }
                 await using (var output = new FileStream(partial, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16, useAsync: true))
-                await using (var input = await OpenAsync(d.Url, cancel).ConfigureAwait(false))
+                await using (var input = opened)
                 {
                     var buffer = new byte[1 << 16];
                     long done = 0;
                     int read;
-                    // A connection that stops sending fails after a minute instead of hanging the progress bar forever.
-                    using var stalled = CancellationTokenSource.CreateLinkedTokenSource(cancel);
                     while (true)
                     {
                         stalled.CancelAfter(TimeSpan.FromSeconds(60));
