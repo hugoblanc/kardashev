@@ -17,7 +17,10 @@ public sealed class Ruin
 {
     public int Index { get; }
     public int Theatre { get; }
-    public TheatreSite Site { get; }
+    /// <summary>Its site as the map shows it now: in the galaxy, its seat is the player who came out at its exit, once drawn.</summary>
+    public TheatreSite Site => _map.Sites[_site];
+    private readonly World.Theatre _map;
+    private readonly int _site;
     /// <summary>The middle of its footprint, where its Replicator walks.</summary>
     public FixVec2 Centre { get; }
     public bool Pillaged { get; internal set; }
@@ -28,13 +31,15 @@ public sealed class Ruin
     internal readonly bool[] Plunders;
     internal readonly int[] WorkTicks;
 
-    internal Ruin(int index, int theatre, TheatreSite site, int players)
+    internal Ruin(int index, World.Theatre map, int site, int players)
     {
         Index = index;
-        Theatre = theatre;
-        Site = site;
-        var half = Fix.Ratio(site.Size, 2);
-        Centre = new FixVec2(Fix.FromInt(site.TileX) + half, Fix.FromInt(site.TileY) + half);
+        Theatre = map.Index;
+        _map = map;
+        _site = site;
+        var place = map.Sites[site];
+        var half = Fix.Ratio(place.Size, 2);
+        Centre = new FixVec2(Fix.FromInt(place.TileX) + half, Fix.FromInt(place.TileY) + half);
         StudyEnds = new int[players];
         System.Array.Fill(StudyEnds, -1);
         Workers = new int[players];
@@ -58,8 +63,8 @@ public sealed partial class Simulation
 
     private void AddRuins(Theatre theatre)
     {
-        foreach (var site in theatre.Sites)
-            if (site.Kind == SiteKind.Ruin) _ruins.Add(new Ruin(_ruins.Count, theatre.Index, site, _players.Count));
+        for (int i = 0; i < theatre.Sites.Count; i++)
+            if (theatre.Sites[i].Kind == SiteKind.Ruin) _ruins.Add(new Ruin(_ruins.Count, theatre, i, _players.Count));
     }
 
     /// <summary>Why this player may not study (or plunder) this ruin, or null: read by the screens and by the command.</summary>

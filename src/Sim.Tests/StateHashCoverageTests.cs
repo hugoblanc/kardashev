@@ -122,7 +122,7 @@ public class StateHashCoverageTests
     public void Every_ruin_field_changes_the_hash()
     {
         var failures = new List<string>();
-        string[] constant = ["Index", "Theatre", "Site", "Centre"];
+        string[] constant = ["Index", "Theatre", "_map", "_site", "Centre"]; // its site's seat follows the exits drawn, hashed with the players
         foreach (var f in StateFields(typeof(Ruin)))
         {
             if (constant.Contains(Name(f))) continue;
