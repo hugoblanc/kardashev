@@ -1,6 +1,6 @@
 #!/bin/sh
 # Vérification d'un worktree, résumée en une ligne « VERIFY ... ».
-# Usage : tools/verify.sh quick [age1,age2,age3]   build, tests (seulement ceux qui lisent game/ si rien n'a changé sous src/ depuis main),
+# Usage : tools/verify.sh quick [age1,...,age4]    build, tests (seulement ceux qui lisent game/ si rien n'a changé sous src/ depuis main),
 #                                                  selftest en 1600x900 sans fenêtre (sections données, toutes par défaut)
 #         tools/verify.sh full                     build, tests, selftest complet en 1600x900 et 1280x720 en parallèle, fenêtrés,
 #                                                  avec leurs captures
