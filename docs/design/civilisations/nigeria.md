@@ -27,16 +27,18 @@ Elle se joue différemment parce que son joueur se demande « que vendre au Marc
 | Âge | Bâtiment | Unité | Remplace ou ajoute | Chiffres | Contres |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Base militaire | Voltigeur à moto (`moto_rifleman`) | En plus du Fantassin | 45 Nourriture, 30 Crédits ; 60 PV ; dégâts 6, portée 3,5, 1 tir/s ; 3,4 cases/s ; +50 % contre les drones, +100 % contre les civils, +50 % contre le siège, -40 % contre les véhicules, -50 % contre les bâtiments ; 17 s | Blindé, Tireur d'élite, Fantassin à coût égal |
-| 2 | Dock orbital | Intercepteur Harmattan (`harmattan_fighter`) | Remplace le Chasseur orbital | 36 Matériaux avancés, 72 Masse orbitale ; 81 PV ; 8 dégâts toutes les 0,75 s, portée 4 ; 6,9 cases/s ; vue 12 ; +150 % contre les civils, +100 % contre les Torpilleurs ; 16 s | Frégate laser, Plateforme de défense |
-| 3 | Chantier stellaire | Nuée de microdrones (`micro_swarm`) | Remplace la Nuée de drones | 35 Matériaux avancés, 55 Flux, aucun Calcul ; 90 PV ; 10 dégâts/s, portée 3 ; 4,95 cases/s ; +150 % contre les vaisseaux, -50 % contre les chasseurs ; 18 s ; population 2 | Corvette à laser |
-| 4 | Chantier galactique | Coursière stellaire (`star_courier`) | Remplace la Sentinelle | 77 Flux, 7 Matière exotique ; 140 PV ; 10 dégâts toutes les 0,75 s, portée 4 ; 6,9 cases/s ; vue 13 ; +50 % contre les Brise-coque, +150 % contre le siège, +150 % contre les civils, -50 % contre les bâtiments ; 18 s | Vaisseau-monde, Bastion |
+| 2 | Dock orbital | Intercepteur Harmattan (`harmattan_fighter`) | Remplace le Chasseur orbital | 36 Matériaux avancés, 72 Masse orbitale ; 76 PV ; 8 dégâts toutes les 0,75 s, portée 4 ; 6,9 cases/s ; vue 12 ; +150 % contre les civils, +100 % contre les Torpilleurs ; 16 s | Frégate laser, Plateforme de défense |
+| 3 | Chantier stellaire | Nuée de microdrones (`micro_swarm`) | Remplace la Nuée de drones | 35 Matériaux avancés, 55 Flux, aucun Calcul ; 85 PV ; 10 dégâts/s, portée 3 ; 4,95 cases/s ; +150 % contre les vaisseaux, -50 % contre les chasseurs ; 18 s ; population 2 | Corvette à laser |
+| 4 | Chantier galactique | Coursière stellaire (`star_courier`) | Remplace la Sentinelle | 77 Flux, 7 Matière exotique ; 125 PV ; 10 dégâts toutes les 0,75 s, portée 4 ; 6,9 cases/s ; vue 13 ; +50 % contre les Brise-coque, +150 % contre le siège, +150 % contre les civils, -50 % contre les bâtiments ; 18 s | Vaisseau-monde, Bastion |
 
 Banc à coût égal de la Terre (`--nation-bench nigeria`, valeur adverse battue par unité de valeur) : contre le Fantassin 0,89 (famille, et le Fantassin le bat à 1,07) ; contre le drone 1,87 et l'Artillerie 1,79 (ses cibles) ; le Blindé (2,08) et le Tireur d'élite (1,58) le battent.
 
 Les vaisseaux n'ont pas de banc par nation : ils ont pris leur place dans les tests de triangle de leur carte (`OrbitFleetTests`, `SolarFleetTests`, `GalaxyFleetTests`).
-- L'Intercepteur bat le Torpilleur et perd contre la Frégate à coût égal, des deux côtés du champ.
-- La Corvette bat la Nuée de microdrones de 1,85 fois son prix (1,88 contre la Nuée commune), et la Nuée de microdrones bat la Frégate de 1,67 (1,62 pour la commune).
-- La Coursière bat le Brise-coque de 1,86 à 1,98 fois son prix (1,85 à 1,98 pour la Sentinelle) ; le Vaisseau-monde la bat de 1,50 à 1,80 (1,80 à 2,25 contre la Sentinelle).
+- L'Intercepteur bat le Torpilleur et perd contre la Frégate à coût égal, des deux côtés du champ ; à 76 PV pour 90 % du prix, il vaut un peu moins par coût que le Chasseur et gagne en vitesse et en vue.
+- La Corvette bat la Nuée de microdrones de 1,85 fois son prix (1,88 contre la Nuée commune), et la Nuée de microdrones bat la Frégate de 1,67 (1,62 pour la commune) ; le prix des tests compte le Calcul comme le Flux, donc son vrai avantage, ne demander aucun Calcul, n'y paraît pas.
+- La Coursière bat le Brise-coque de 1,75 à 1,86 fois son prix (1,85 à 1,98 pour la Sentinelle) ; le Vaisseau-monde la bat de 1,50 à 1,80 (1,80 à 2,25 contre la Sentinelle).
+  La mesure avance par marches : à 120 PV elle saute à 2,25 à 3,00, hors de la borne du test (2,5) ; 125 PV est le réglage le plus fragile qui reste dans les deux bornes.
+  Le document la voulait en ajout ; le cadre refuse un ajout dans la galaxie, elle remplace donc la Sentinelle et garde son bonus contre le Brise-coque (+50 %).
 
 ## Profil d'IA
 
@@ -51,7 +53,18 @@ Les vaisseaux n'ont pas de banc par nation : ils ont pris leur place dans les te
 
 ## Équilibre
 
-NATION-CHECK : voir le rapport de réalisation `rapport-nation-nigeria.md` du dossier de session.
+`tools/check-nation.sh nigeria` (12/12/2026, pointe 6fbc4c3, `TradeFee` pas encore branchée) : banc OK, parties OK.
+
+| Niveau | contre les États-Unis | contre la Chine | Total |
+| --- | --- | --- | --- |
+| Très facile | 8 / 20 | 9 / 20 | 17 / 40 (42 %) |
+| Facile | 7 / 20 | 8 / 20 | 15 / 40 (38 %) |
+| Normale | 12 / 20 | 6 / 20 | 18 / 40 (45 %) |
+| Difficile | 9 / 20 | 7 / 20 | 16 / 40 (40 %) |
+| Tous niveaux | 36 / 80 | 30 / 80 | 66 / 160 (41 %, 2,2 écarts types) |
+
+Le Nigeria est dans la borne, mais près de son plancher (40 %) : le Marché à 24 % n'y joue pas encore.
+Une fois `TradeFee` branchée, relancer la mesure ; s'il reste sous 45 %, la première retouche est la part de Voltigeurs (`UniqueSharePercent`) ou le coût de l'Ouvrier (-20 %).
 
 ## Risques
 
