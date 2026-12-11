@@ -15,6 +15,7 @@ Le design vit dans `docs/design/` : `GDD.md` fait référence et tranche entre l
 | `src/Sim.Tests` | Tests xUnit : scénarios, déterminisme, garde-fous. |
 | `game/` | Client Godot 4.7 (.NET) : rendu 3D, interface, entrées. Il ne fait que traduire des clics en `Command` et afficher l'état. |
 | `game/scripts/Game` | `MatchScene` (une partie), `PlayerInput` (souris et clavier vers `Command`), `SelfTest` et `EndScreenCheck` (tests joués dans le vrai client). |
+| `game/scripts/Watch` | Mode spectateur : `WatchController` (moments clés tirés des événements, vitesse, cartes d'explication, notes QA dans `user://qa-notes`), `WatchDirector` (caméra qui passe d'une carte à l'autre), `MomentTimeline` (frise). Lit la partie sans la changer. |
 | `game/scripts/Net` | Multijoueur côté client : `HostLobbyRunner` et `JoinRunner` (lobby hors partie), `NetMatchController` (pause, reconnexion, choix de l'hôte, désynchronisation, sauvegarde auto), `NetLaunch` et `NetSaves`. Le menu est `Ui/MultiplayerPanel`. |
 | `game/scripts/Match` | `MatchDriver` (pas fixe, interpolation), `ICommandChannel`, `MatchStats` (historique lu côté client pour l'écran de fin). |
 | `game/scripts/Ui` | `Hud` (barre du haut, panneau du bas), `CommandGrid`, `EndScreen`, `ClimateGauge`, `Minimap`, `IdleButton`. Le HUD est le fichier le plus partagé : y ajouter peu, préférer un nouveau fichier. |
@@ -102,6 +103,8 @@ $GODOT --path game --galaxyshots /tmp/galaxie --players 8 --seed 1    # captures
 $GODOT --path game --teamcheck /tmp/equipes                          # partie à 4 (2v2 ; --teams 4v4, --players 4, --map lakes) : alliés, liste des joueurs, fin
 $GODOT --path game --menu setup --teams 3v3 --screenshot /tmp/m.png   # page du menu (home, setup, settings) pour une capture
 $GODOT --path game --endcheck /tmp/fin                                # joue une partie jusqu'au bout, vérifie et capture l'écran de fin
+$GODOT --path game --watch --scenario orbite --players 4              # mode spectateur (menu « Regarder une partie », Regarder.command) : IA partout, action à x1, temps morts x16-x32, cartes d'explication, frise, intentions des IA, B note QA ; --all-reading, --no-explain, --reading-speed 2
+$GODOT --path game --watchcheck /tmp/spectateur                      # partie regardée depuis fin-age1 : touches, caméra qui passe seule sur l'orbite, frise, note QA, fluidité à x16 et x32 (lignes WATCHPERF), captures (~2 min)
 $GODOT --path game --workercheck /tmp/ouvriers                        # 5 ouvriers envoyés sur un arbre : répartition vérifiée, captures forêt et dépôt
 $GODOT --path game --theatre test --perf 25 --perf-from 2 --perf-units 500   # temps par image avec deux armées de 500 unités qui se battent sur la Terre
 $GODOT --path game --autoplay --fast 12 --sim-seconds 180 --screenshot /tmp/3min.png
