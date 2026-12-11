@@ -12,7 +12,7 @@ namespace Kardashev.Headless;
 ///   --size small|medium|large|huge|N              map size (default: the smallest one that fits the players)
 ///   --bots normal | easy,hard,...                 one level for every seat, or one per seat
 ///   --games G --seed N --minutes M               G matches on seeds N..N+G-1
-///   --nations usa,china,...                       nation per seat (default usa,china repeated)
+///   --nations usa,china,...                       nations (default usa,china repeated), turned over the seats from one seed to the next
 ///   --fairness                                    only the start check, on G seeds, without playing (orbit, system and galaxy too with --max-age)
 /// </summary>
 internal static class TeamsMode
@@ -34,7 +34,8 @@ internal static class TeamsMode
         MatchSetup SetupFor(ulong s) => new()
         {
             Seed = s, MapSize = size, MapType = type, MaxAge = MatchRunner.MaxAge, Scenario = MatchRunner.Scenario,
-            Players = teams.Select((t, p) => new PlayerSetup(MatchRunner.Nations[p % MatchRunner.Nations.Length], t)).ToList(),
+            // The nations turn over the seats from one seed to the next, so a nation's edge never reads as a seat's (SeatReport).
+            Players = teams.Select((t, p) => new PlayerSetup(MatchRunner.Nations[(p + (int)(s - seed)) % MatchRunner.Nations.Length], t)).ToList(),
         };
 
         Console.WriteLine($"== {teams.Count} joueurs, équipes {string.Join(" ", teams)}, carte {type} {size}x{size}");
@@ -66,6 +67,8 @@ internal static class TeamsMode
                           $"durée moyenne {results.Average(r => r.Ticks) / Simulation.TicksPerSecond / 60.0:0.0} min, " +
                           $"fins {string.Join(" ", results.Where(r => r.WinningTeam >= 0).GroupBy(r => r.Victory).OrderBy(k => k.Key).Select(k => $"{k.Key}={k.Count()}"))}");
         var list = results.ToList();
+        SeatReport.PrintHeader();
+        SeatReport.Print("toutes", list);
         if (results.Any(r => r.MapNames.Length > 1)) { Console.WriteLine(); RaceReport.Print(list); }
         if (!SystemReport.HasSystem(results)) return;
         Console.WriteLine();

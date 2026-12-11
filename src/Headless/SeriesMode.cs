@@ -5,10 +5,10 @@ namespace Kardashev.Headless;
 /// <summary>--series: every pairing of difficulty levels over many seeds, in parallel (one simulation per thread).</summary>
 internal static class SeriesMode
 {
-    public static List<MatchResult> RunMany(List<(ulong Seed, string[] Bots)> matches, int minutes, int size)
+    public static List<MatchResult> RunMany(List<(ulong Seed, string[] Bots, int NationShift)> matches, int minutes, int size)
     {
         var results = new MatchResult[matches.Count];
-        Parallel.For(0, matches.Count, i => results[i] = MatchRunner.Run(matches[i].Seed, minutes, size, matches[i].Bots));
+        Parallel.For(0, matches.Count, i => results[i] = MatchRunner.Run(matches[i].Seed, minutes, size, matches[i].Bots, nationShift: matches[i].NationShift));
         return results.ToList();
     }
 
@@ -18,11 +18,13 @@ internal static class SeriesMode
         for (int i = 0; i < levels.Length; i++)
             for (int j = i; j < levels.Length; j++) pairings.Add((levels[i], levels[j]));
 
-        // Sides alternate with the seed so that neither level always gets the same corner.
-        var matches = new List<(ulong, string[])>();
+        // Sides alternate with the seed so that neither level always gets the same seat, and the nations turn over the
+        // seats every other game: with the nations fixed by seat, the first seat's wins were the first nation's
+        // (rapport-biais-siege.md). Over four games, each level plays each nation from each seat.
+        var matches = new List<(ulong, string[], int)>();
         foreach (var (a, b) in pairings)
             for (int g = 0; g < games; g++)
-                matches.Add((seed + (ulong)g, g % 2 == 0 ? [a, b] : [b, a]));
+                matches.Add((seed + (ulong)g, g % 2 == 0 ? [a, b] : [b, a], g / 2));
         var results = RunMany(matches, minutes, size);
 
         Console.WriteLine($"== Séries : {games} graines par affrontement, {minutes} min max, carte {size}");
@@ -44,6 +46,12 @@ internal static class SeriesMode
             string dur = durations.Count == 0 ? "   -" : $"{durations.Average(),5:0.0}  [{durations.Min():0.0}, {durations.Max():0.0}]";
             Console.WriteLine($"{a,-7} vs {b,-7}     {winA,3} / {winB,3} / {draws,3}          {dur}      {p0Wins}/{games - draws}");
         }
+
+        Console.WriteLine();
+        SeatReport.PrintHeader();
+        k = 0;
+        foreach (var (a, b) in pairings) { SeatReport.Print($"{a} vs {b}", results.Skip(k).Take(games).ToList()); k += games; }
+        SeatReport.Print("toutes", results);
 
         Console.WriteLine();
         Console.WriteLine("== Jalons moyens par niveau (secondes de jeu ; - = jamais atteint)");

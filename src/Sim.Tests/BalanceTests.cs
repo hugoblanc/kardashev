@@ -35,6 +35,24 @@ public class BalanceTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Seat_order_wins_no_more_mirror_fights_than_chance()
+    {
+        // Units act in Id order and a shot lands at once, so within a tick seat 0 (spawned first) fires first. One mirror
+        // fight may tip on that, but over many the seats must stay even: a rule that lets the first seat strike first
+        // would win it nearly all of them (rapport-biais-siege.md).
+        int seat0 = 0, seat1 = 0;
+        foreach (var unit in new[] { "infantry", "tank", "sniper", "drone" })
+            for (int n = 4; n <= 18; n += 2)
+            {
+                int w = CombatBench.Fight(unit, n, unit, n).Winner;
+                if (w > 0) seat0++;
+                else if (w < 0) seat1++;
+            }
+        output.WriteLine($"seat 0 {seat0}, seat 1 {seat1}");
+        Assert.InRange(seat0, (seat0 + seat1) / 4, (seat0 + seat1) * 3 / 4);
+    }
+
+    [Fact]
     public void Artillery_is_the_siege_unit_and_weak_in_open_battle()
     {
         var content = Content.GameContent.CreateDefault();

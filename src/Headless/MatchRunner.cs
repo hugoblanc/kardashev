@@ -13,6 +13,8 @@ namespace Kardashev.Headless;
 internal sealed class PlayerStats
 {
     public string Bot = "";
+    /// <summary>Nation of the seat, for the fairness report (SeatReport).</summary>
+    public string Nation = "";
     /// <summary>Strategy the bot drew at the start (SkirmishBot only).</summary>
     public string Strategy = "-";
     /// <summary>Its changes of plan and its scouting trips on the Earth, for the match lines.</summary>
@@ -153,11 +155,12 @@ internal static class MatchRunner
         return null;
     }
 
-    public static MatchResult Run(ulong seed, int minutes, int size, string[] botSpecs, Action<Simulation, IBot[]>? perMinute = null)
+    /// <param name="nationShift">Turns the nations over the seats: seat p plays <see cref="Nations"/>[(p + shift) % count].</param>
+    public static MatchResult Run(ulong seed, int minutes, int size, string[] botSpecs, Action<Simulation, IBot[]>? perMinute = null, int nationShift = 0)
     {
         var players = new List<PlayerSetup>();
         var nations = Nations;
-        for (int p = 0; p < botSpecs.Length; p++) players.Add(new PlayerSetup(nations[p % nations.Length], p));
+        for (int p = 0; p < botSpecs.Length; p++) players.Add(new PlayerSetup(nations[(p + nationShift) % nations.Length], p));
         return Run(new MatchSetup { Seed = seed, MapSize = size, Players = players, Scenario = Scenario, MaxAge = MaxAge }, minutes, botSpecs, perMinute);
     }
 
@@ -169,7 +172,7 @@ internal static class MatchRunner
         var sim = Simulation.Create(setup);
         var bots = new IBot[botSpecs.Length];
         var stats = new PlayerStats[botSpecs.Length];
-        for (int p = 0; p < bots.Length; p++) { bots[p] = CreateBot(botSpecs[p], p, seed); stats[p] = new PlayerStats { Bot = botSpecs[p], GatheredOn = new int[sim.Theatres.Count], ArrivalSecond = Enumerable.Repeat(-1, sim.Theatres.Count).ToArray() }; }
+        for (int p = 0; p < bots.Length; p++) { bots[p] = CreateBot(botSpecs[p], p, seed); stats[p] = new PlayerStats { Bot = botSpecs[p], Nation = setup.Players[p].Nation, GatheredOn = new int[sim.Theatres.Count], ArrivalSecond = Enumerable.Repeat(-1, sim.Theatres.Count).ToArray() }; }
 
         var commands = new List<Command>();
         int maxTicks = minutes * 60 * Simulation.TicksPerSecond;
