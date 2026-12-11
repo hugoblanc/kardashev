@@ -41,6 +41,8 @@ public class RelayMatchTests
         Wait(() => { lobby.Poll(); guests.ForEach(g => g.Lobby.Poll()); return lobby.Guests.Count == 2; });
         var hostResult = lobby.Start(Match(3));
         Wait(() => { guests.ForEach(g => g.Lobby.Poll()); return guests.All(g => g.Lobby.State == ClientLobbyState.Started); });
+        // Through the relay the second guest may reach the host first: index the guests by their seat, not their join order.
+        guests = guests.OrderBy(g => g.Lobby.Result!.LocalSeat).ToList();
 
         var config = new LockstepConfig { AdaptiveDelay = false, InputDelay = 2, HoldAbsentSeats = true };
         var peers = new[] { hostResult }.Concat(guests.Select(g => g.Lobby.Result!))
