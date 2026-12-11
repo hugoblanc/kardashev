@@ -9,11 +9,11 @@ namespace Kardashev.Sim.World;
 /// every player gets the same start kit (resources at the same relative offsets, mirrored toward
 /// the map centre), so starts are fair by construction. The map type only shapes the land between bases.
 /// </summary>
-internal static class MapGenerator
+internal static partial class MapGenerator
 {
     public const int StartInset = 14;
     // Covers the whole start kit, so terrain never eats a resource of one player only.
-    private const int ClearRadius = 22;
+    internal const int ClearRadius = 22;
     private const long FullTurn = 360_000;
     // The first start sits toward the top-left corner (tile 0, 0), the next ones follow around the ring.
     private const long FirstStartAngle = 225_000;
@@ -32,12 +32,13 @@ internal static class MapGenerator
         var nodes = new List<NodePlacement>();
         var taken = new bool[size * size];
 
-        // 1. Land between the bases.
+        // 1. Land between the bases; a map with relief gets its elevations, cliffs and climates here.
+        var fields = FieldStyle.Default;
         switch (setup.MapType)
         {
+            case MapType.Continent: PaintContinent(map, rng, starts); break;
             case MapType.Lakes: PaintLakes(map, rng, starts); break;
-            case MapType.Highlands: PaintHighlands(map, rng, starts, taken); break;
-            default: PaintContinent(map, rng, starts); break;
+            default: fields = PaintBiomeMap(setup.MapType, map, rng, starts, taken, nodes); break;
         }
         // Map border is rock, so units never walk off the edge.
         for (int i = 0; i < size; i++)
@@ -57,15 +58,15 @@ internal static class MapGenerator
         }
 
         // 3. Contested resources in the open field.
-        int fields = size / 12;
-        for (int i = 0; i < fields; i++)
+        int count = size / fields.Divisor;
+        for (int i = 0; i < count; i++)
         {
             int cx = rng.Range(8, size - 8), cy = rng.Range(8, size - 8);
-            if (NearAnyStart(starts, cx, cy, ClearRadius + 4)) continue;
-            bool forest = rng.Chance(60);
-            int count = forest ? rng.Range(10, 22) : rng.Range(4, 8);
-            for (int k = 0; k < count; k++)
-                TryPlace(map, nodes, taken, forest ? "forest" : "ore", cx + rng.Range(-3, 4), cy + rng.Range(-3, 4));
+            if (NearAnyStart(starts, cx, cy, ClearRadius + 4 + 2 * (fields.Spread - FieldStyle.Default.Spread))) continue;
+            bool forest = rng.Chance(fields.ForestPercent);
+            int trees = forest ? rng.Range(fields.ForestMin, fields.ForestMax) : rng.Range(4, 8);
+            for (int k = 0; k < trees; k++)
+                TryPlace(map, nodes, taken, forest ? "forest" : "ore", cx + rng.Range(-fields.Spread, fields.Spread + 1), cy + rng.Range(-fields.Spread, fields.Spread + 1));
         }
 
         // 4. Every base must reach every other on foot.
@@ -196,50 +197,6 @@ internal static class MapGenerator
         }
     }
 
-    /// <summary>
-    /// A rocky ridge between each pair of neighbouring bases, from near the centre to the map edge,
-    /// crossed by one narrow pass at the same distance on every ridge, plus a rocky massif in the
-    /// middle. Fights happen at the passes.
-    /// </summary>
-    private static void PaintHighlands(Map map, DetRandom rng, List<(int X, int Y)> starts, bool[] taken)
-    {
-        int size = map.Width, n = starts.Count;
-        var centre = Fix.Ratio(size - 1, 2);
-        PaintBlob(map, rng, size / 2, size / 2, size / 14, Terrain.Rock, starts);
-        int inner = size / 7, outer = size;
-        // Pass centred between the massif and the ring of bases, seven tiles long.
-        int passAt = size * 2 / 7, passHalf = 3;
-        var slots = SlotAngles(n);
-        for (int k = 0; k < n; k++)
-        {
-            long next = k + 1 < n ? slots[k + 1] : slots[0] + FullTurn;
-            long angle = (slots[k] + next) / 2;
-            var cos = FixTrig.Cos(angle);
-            var sin = FixTrig.Sin(angle);
-            for (int step = inner * 2; step <= outer * 2; step++)
-            {
-                var r = Fix.Ratio(step, 2);
-                int x = (centre + r * cos).ToIntRound(), y = (centre + r * sin).ToIntRound();
-                bool pass = step >= (passAt - passHalf) * 2 && step <= (passAt + passHalf) * 2;
-                for (int dy = -1; dy <= 1; dy++)
-                    for (int dx = -1; dx <= 1; dx++)
-                    {
-                        int tx = x + dx, ty = y + dy;
-                        if (!map.InBounds(tx, ty)) continue;
-                        // The pass stays clear of trees too, or a forest field could plug it.
-                        if (pass) { taken[ty * size + tx] = true; map.SetTerrain(tx, ty, Terrain.Grass); continue; }
-                        if (!NearAnyStart(starts, tx, ty, ClearRadius) && !taken[ty * size + tx]) map.SetTerrain(tx, ty, Terrain.Rock);
-                    }
-            }
-        }
-        int outcrops = size * size / 1800;
-        for (int i = 0; i < outcrops; i++)
-        {
-            int cx = rng.Range(4, size - 4), cy = rng.Range(4, size - 4);
-            PaintBlob(map, rng, cx, cy, rng.Range(2, 4), Terrain.Rock, starts);
-        }
-    }
-
     // Connectivity -----------------------------------------------------------------------------
 
     /// <summary>
@@ -275,6 +232,7 @@ internal static class MapGenerator
                     int tx = x + dx, ty = y + dy;
                     if (tx < 1 || ty < 1 || tx >= map.Width - 1 || ty >= map.Height - 1) continue;
                     map.SetTerrain(tx, ty, Terrain.Grass);
+                    if (map.HasFeatures) map.SetFeature(tx, ty, TileFeature.None);
                     corridor[ty * map.Width + tx] = true;
                 }
             if (x == c && y == c) return;
@@ -316,7 +274,7 @@ internal static class MapGenerator
     {
         if (x < 1 || y < 1 || x >= map.Width - 1 || y >= map.Height - 1) return;
         int i = y * map.Width + x;
-        if (taken[i] || map.GetTerrain(x, y) != Terrain.Grass) return;
+        if (taken[i] || map.GetTerrain(x, y) != Terrain.Grass || map.FeatureAt(x, y) != TileFeature.None) return;
         taken[i] = true;
         nodes.Add(new NodePlacement(key, x, y));
     }
