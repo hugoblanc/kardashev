@@ -53,8 +53,8 @@ public sealed class ModelDressing
         _picket = new PicketModel(_model.Owner, _model.Seed);
         _picket.Root.Position = new Vector3(half * 0.35f, 0, half + 0.22f);
         _model.Root.AddChild(_picket.Root);
-        if (ModelRegistry.Find("worker") is not { } worker) return;
-        _striker = worker.Create(_model.Owner, _model.Seed + 1);
+        // A nation's striker ("striker_<nation>", a skinned worker brandishing a placard), else the shared worker.
+        _striker = ModelRegistry.Create(ModelFactory.ModelKey("striker", ModelFactory.OwnerNation(_model.Owner)), ModelKind.Unit, _model.Owner, _model.Seed + 1);
         _striker.Root.Scale = Vector3.One * EntityVisual.UnitScale;
         // Units face +X: a quarter turn makes it face the camera, beside the brazier.
         _striker.Root.Position = _picket.Root.Position + new Vector3(-0.32f, 0, 0.12f);
