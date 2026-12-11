@@ -152,7 +152,6 @@ public sealed partial class SelfTest
         Check(views.Current == other && _match.Camera.MapSize == new Vector2(otherMap.Width, otherMap.Height) && _match.World.Space == space,
               $"onglet : retour sur l'{name}, caméra à sa taille");
         Check(In.Selection.SequenceEqual(otherSelection), $"retour : la sélection de l'{name} est retrouvée");
-        await Until(() => !_match.Settling, 200);
         Check(_match.Camera.Focus.DistanceTo(otherFocus) < 0.01f, "retour : la caméra reprend là où on l'avait laissée");
         Check(fleet.All(u => _match.World.Visuals.TryGetValue(u.Id, out var v) && new Vector2(v.Root.Position.X, v.Root.Position.Z).DistanceTo(new Vector2(SimBridge.ToWorld(u.Position).X, SimBridge.ToWorld(u.Position).Z)) < 0.6f),
               $"retour : les modèles de l'{name} ont rattrapé la simulation");
@@ -226,7 +225,6 @@ public sealed partial class SelfTest
     /// <summary>After a switch: the cut has faded and the camera has settled, so a capture shows the new map only.</summary>
     private async Task Settled()
     {
-        await Until(() => !_match.Settling, 200);
         await Frames(5);
     }
 

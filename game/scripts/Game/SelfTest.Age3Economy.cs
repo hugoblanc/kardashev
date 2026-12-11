@@ -62,7 +62,6 @@ public sealed partial class SelfTest
         In.CancelMode();
         Click(Hud.Tabs!.TabButton(solar).GetGlobalRect().GetCenter());
         await Until(() => _match.Views.Current == solar, 20, "retour au système");
-        await Until(() => !_match.Settling, 200);
         In.Select([]);
         _match.Camera.LookAtPoint(focus);
         await Frames(5);

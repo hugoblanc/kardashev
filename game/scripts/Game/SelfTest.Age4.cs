@@ -63,7 +63,6 @@ public sealed partial class SelfTest
         await OrderOnShownMap(soldiers, replicators, new Vector3(6, 0, 14), "Terre (partie à quatre cartes)");
         Click(tabs.TabButton(galaxy).GetGlobalRect().GetCenter());
         await Until(() => views.Current == galaxy, 20);
-        await Until(() => !_match.Settling, 200);
         Check(views.Current == galaxy && _match.World.GetNodeOrNull("GalaxyBoard") != null && _match.Camera.Focus.DistanceTo(focus) < 0.01f,
               "onglet « Bras galactique » : retour sur la galaxie et sa caméra");
         Check(_sent.Count >= 3 && _sent.All(SingleTheatre) && _sent.Select(c => (c.Units.Length > 0 ? Sim.Get(c.Units[0])?.Theatre : null)).Distinct().Count() >= 2, $"quatre cartes : aucun ordre envoyé ne mélange deux cartes ({_sent.Count} ordres, sur {_sent.Select(c => (c.Units.Length > 0 ? Sim.Get(c.Units[0])?.Theatre : null)).Distinct().Count()} cartes)");
