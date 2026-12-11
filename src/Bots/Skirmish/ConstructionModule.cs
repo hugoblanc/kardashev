@@ -49,7 +49,10 @@ internal sealed class ConstructionModule
         if (SolarModule.EarthWish(c.Sim, c.Player) is { } age3 && !Building(c, age3)) return age3;
 
         int barracks = c.CountBuildings("barracks"), factories = c.CountBuildings("factory"), business = c.CountBuildings("business");
-        if (barracks == 0 && workers >= 8) return "barracks";
+        // The rush raises its barracks sooner, and a second one before the factory.
+        bool rush = c.Strategy.Current == StrategyKind.Rush && c.Strategy.NextKind == WaveKind.Rush;
+        if (barracks == 0 && workers >= (rush ? 6 : 8)) return "barracks";
+        if (rush && barracks < 2 && barracks < p.MaxBarracks && workers >= 11) return "barracks";
         if (business == 0 && workers >= 10) return "business";
         if (factories == 0 && workers >= 12) return "factory";
         if (business < 2 && business < p.MaxBusiness && workers >= System.Math.Min(16, p.MaxWorkers)) return "business";

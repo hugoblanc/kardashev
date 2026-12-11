@@ -18,7 +18,8 @@ public sealed class Replay
     private const uint Magic = 0x5052444B; // "KDRP"
     // 5: the state hash covers every field, so older checkpoints cannot match.
     // 6: the setup carries MaxAge.
-    private const int FormatVersion = 6;
+    // 7: each seat carries its gathering bonus (Extreme AI). 6 is still read, with no bonus.
+    private const int FormatVersion = 7;
     private const int MaxTicks = 24 * 3600 * Simulation.TicksPerSecond;
 
     public required string ContentFingerprint { get; init; }
@@ -60,8 +61,8 @@ public sealed class Replay
         using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         if (r.ReadUInt32() != Magic) throw new InvalidDataException("Not a Kardashev replay.");
         int version = r.ReadInt32();
-        if (version != FormatVersion) throw new InvalidDataException($"Replay format {version} is not supported (expected {FormatVersion}).");
-        var replay = new Replay { ContentFingerprint = MessageCodec.ReadText(r), Setup = MessageCodec.ReadSetup(r) };
+        if (version != FormatVersion && version != 6) throw new InvalidDataException($"Replay format {version} is not supported (expected {FormatVersion}).");
+        var replay = new Replay { ContentFingerprint = MessageCodec.ReadText(r), Setup = MessageCodec.ReadSetup(r, gatherBonus: version >= 7) };
         replay.FinalTick = r.ReadInt32();
         // No match lasts a day: a bigger tick is a damaged file, and replaying it would freeze the game.
         if (replay.FinalTick < 0 || replay.FinalTick > MaxTicks) throw new InvalidDataException($"Bad final tick {replay.FinalTick}.");

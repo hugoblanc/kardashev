@@ -24,19 +24,22 @@ internal sealed class DefenseModule
 
     private int _quietSince = -1;
 
-    /// <summary>Tourelles a level keeps: a beginner one, a Normal bot two, a Hard bot three.</summary>
+    /// <summary>Tourelles a level keeps: none for the very easy bot, one for Facile, two for Normal, three above, four in Extrême.</summary>
     public static int TowersWanted(BotContext c) => c.Profile.Level switch
     {
+        BotDifficulty.VeryEasy => 0,
         BotDifficulty.Easy => 1,
         BotDifficulty.Normal => 2,
-        _ => 3,
+        BotDifficulty.Hard => 3,
+        _ => 4,
     };
 
     private static int FirstTowerMinute(BotContext c) => c.Profile.Level switch
     {
         BotDifficulty.Easy => 12,
         BotDifficulty.Normal => 9,
-        _ => 8,
+        BotDifficulty.Hard => 8,
+        _ => 7,
     };
 
     /// <summary>The Tourelle when the base wants one more (ConstructionModule's wishes), else null.</summary>
@@ -67,7 +70,8 @@ internal sealed class DefenseModule
     public static double SiegeShare(BotContext c)
     {
         int towers = 0;
-        foreach (var b in c.EnemyBuildings) if (c.Sim.BuildingDef(b).Key == GameContent.TowerKey) towers++;
+        // Only the Tourelles the bot saw or remembers (Intel): it cannot plan against what its units never saw.
+        foreach (var b in c.EnemyBuildings) if (IsTower(c, b)) towers++;
         return System.Math.Min(0.2, 0.05 * towers);
     }
 
@@ -83,14 +87,14 @@ internal sealed class DefenseModule
 
     /// <summary>
     /// A raid on the workers that the army near them cannot answer sends them to the nearest shelter; ten quiet seconds
-    /// bring everyone back to work. The beginner level never does: its workers keep working under fire.
+    /// bring everyone back to work. The two beginner levels never do: their workers keep working under fire.
     /// </summary>
     public void Think(BotContext c)
     {
         if (c.Hq == null) return;
         // The beginner level never sounds the alert, but a worker that walked into a building (a site finished under its
         // feet becomes a shelter on a right click) must still come out.
-        if (c.Profile.Level == BotDifficulty.Easy) { AllClearWhenQuiet(c); return; }
+        if (c.Profile.Level <= BotDifficulty.Easy) { AllClearWhenQuiet(c); return; }
         // Workers on their way in stay out of the other modules' hands (no builder, no new gathering order).
         foreach (var w in c.Workers) if (w.Order == OrderKind.Garrison) c.Busy.Add(w.Id);
 
@@ -140,16 +144,18 @@ internal sealed class DefenseModule
     }
 
     /// <summary>The enemy Tourelle nearest to the gun within <paramref name="tiles"/>, its first siege target; null when none.</summary>
-    public static Entity? NearestTower(BotContext c, FixVec2 from, int tiles)
+    public static KnownBuilding? NearestTower(BotContext c, FixVec2 from, int tiles)
     {
-        Entity? best = null;
+        KnownBuilding? best = null;
         long bestD = BotContext.Tiles2(tiles);
         foreach (var b in c.EnemyBuildings)
         {
-            if (c.Sim.BuildingDef(b).Key != GameContent.TowerKey) continue;
+            if (!IsTower(c, b)) continue;
             long d = BotContext.Dist2(b.Position, from);
             if (d < bestD) { bestD = d; best = b; }
         }
         return best;
     }
+
+    private static bool IsTower(BotContext c, KnownBuilding b) => c.Sim.Content.Buildings[b.DefIndex].Key == GameContent.TowerKey;
 }

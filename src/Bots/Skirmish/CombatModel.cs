@@ -46,6 +46,19 @@ internal static class CombatModel
         return v;
     }
 
+    /// <summary>The same for enemy units as last seen (<see cref="Intel"/>): their health is the one seen then.</summary>
+    public static double[] Composition(Simulation sim, List<KnownUnit> units)
+    {
+        var v = new double[Types.Length];
+        foreach (var u in units)
+        {
+            var def = sim.Content.Units[u.DefIndex];
+            int t = TypeIndex(def.Key);
+            if (t >= 0) v[t] += BotContext.Value(def.Cost) * u.HpShare;
+        }
+        return v;
+    }
+
     public static double Total(double[] comp)
     {
         double s = 0;

@@ -98,6 +98,34 @@ public sealed class Theatre
         Rebuild();
     }
 
+    /// <summary>State snapshot (Simulation.Snapshot.cs): the exits drawn, the homes of the last step, the grid.</summary>
+    internal void WriteState(Core.StateWriter w)
+    {
+        w.Ints(_exitOf);
+        w.Int(Homes.Length);
+        foreach (var home in Homes) w.OptVec(home);
+        Map.WriteState(w);
+    }
+
+    internal void ReadState(Core.StateReader r, int players, System.Func<int, bool> isEntity)
+    {
+        var exits = new int[_exitOf.Length];
+        r.Ints(exits);
+        for (int p = 0; p < exits.Length; p++)
+        {
+            bool given = DrawsExits ? exits[p] >= -1 && exits[p] < Exits.Count && (exits[p] < 0 || System.Array.IndexOf(exits, exits[p]) == p)
+                                    : exits[p] == _exitOf[p];
+            if (!given) throw Core.StateReader.Bad($"exit {exits[p]} of player {p}");
+            _exitOf[p] = exits[p];
+        }
+        Rebuild();
+        r.Expect(players, "homes");
+        var homes = new FixVec2?[players];
+        for (int p = 0; p < homes.Length; p++) homes[p] = r.OptVec();
+        Homes = homes;
+        Map.ReadState(r, isEntity);
+    }
+
     /// <summary>The views by player of what the layout lists by exit: start zones, the stars and the ruins of each kit.</summary>
     private void Rebuild()
     {

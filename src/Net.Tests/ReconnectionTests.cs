@@ -236,7 +236,7 @@ public class ReconnectionTests
         peers[1].Session.TickExecuted += recorder.Record;
         NetHarness.RunUntil(first, peers, OneMinute);
         // The client's own copy of the match: any machine's autosave can be resumed.
-        var save = new SaveGame { Replay = recorder.Snapshot(peers[1].Sim) };
+        var save = new SaveGame { Replay = recorder.Snapshot(peers[1].Sim), Snapshots = [StateSnapshot.Take(peers[1].Sim)] };
         var bytes = new MemoryStream();
         save.Write(bytes);
         bytes.Position = 0;
@@ -247,10 +247,11 @@ public class ReconnectionTests
         var guest = new ClientLobby(net.Connect(), content, "ami");
         NetHarness.Pump(net, () => { host.Poll(); guest.Poll(); return host.Guests.Count == 1; });
         var hostSim = loaded.Restore(content);
+        Assert.Equal(OneMinute, loaded.ResumedFromTick);
         var resume = new ResumeData
         {
             Tick = loaded.Replay.FinalTick, NextSendTick = loaded.Replay.FinalTick, Frames = loaded.Replay.Frames,
-            Checkpoint = (loaded.Replay.FinalTick, loaded.Replay.FinalHash),
+            Checkpoint = (loaded.Replay.FinalTick, loaded.Replay.FinalHash), State = loaded.Snapshots[^1],
         };
         var hostResult = host.Start(match, resume);
         NetHarness.Pump(net, () => { guest.Poll(); return guest.State == ClientLobbyState.Started; });
@@ -284,7 +285,14 @@ public class ReconnectionTests
         var valid = new ResumeData { Tick = 10, NextSendTick = 12, Frames = [new ReplayFrame(3, [0, 0])], Pending = [new PendingInput(1, 11, [0, 0])], Left = [(1, 5)] };
         var back = ResumeData.Decode(valid.Encode(), 2);
         Assert.Equal((10, 12, 1, 1, 1), (back.Tick, back.NextSendTick, back.Frames.Count, back.Pending.Count, back.Left.Count));
+        Assert.Null(back.State);
         Assert.Throws<InvalidDataException>(() => ResumeData.Decode(valid.Encode(), 1));
+
+        // A snapshot from after the resume tick is refused before anything is loaded.
+        var late = valid with { State = new StateSnapshot(11, 0, SimBuild.Current, [1, 2, 3]) };
+        Assert.Throws<InvalidDataException>(() => ResumeData.Decode(late.Encode(), 2));
+        var withState = ResumeData.Decode((valid with { State = new StateSnapshot(10, 5, SimBuild.Current, [1, 2, 3]) }).Encode(), 2);
+        Assert.Equal((10, 5UL, 3), (withState.State!.Tick, withState.State.Hash, withState.State.Compressed.Length));
     }
 
     [Fact]

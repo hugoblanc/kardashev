@@ -1,12 +1,15 @@
 namespace Kardashev.Bots.Skirmish;
 
-public enum BotDifficulty { Easy, Normal, Hard }
+/// <summary>The five levels, weakest first (Hugo, 2026-12-11): VeryEasy is the Easy of before, Easy sits between it and Normal.</summary>
+public enum BotDifficulty { VeryEasy, Easy, Normal, Hard, Extreme }
 
 /// <summary>
-/// Everything that separates the difficulty levels. No level gets extra resources: a harder bot
-/// only reacts faster and decides better (economy size, counters, micro). Easy plays a sound economy
-/// and climbs the ages (Hugo's 2026-12-09 match: an Easy bot that hoards its Credits and never reaches
-/// space feels like playing alone); it is easy only through its army: small, late, uncoordinated, slow to react.
+/// Everything that separates the difficulty levels. No level gets extra resources nor extra knowledge: every level sees
+/// only what its units see (<see cref="Intel"/>); a harder bot only reacts faster and decides better (economy size,
+/// counters, micro, scouting). Easy plays a sound economy and climbs the ages (Hugo's 2026-12-09 match: an Easy bot that
+/// hoards its Credits and never reaches space feels like playing alone); it is easy only through its army: small, late,
+/// uncoordinated, slow to react. The calendar of attacks is not here: it comes from the strategy each bot draws
+/// (<see cref="StrategyPlan"/>); the level sets their intensity.
 /// </summary>
 public sealed record DifficultyProfile
 {
@@ -31,11 +34,19 @@ public sealed record DifficultyProfile
     public required double CounterStrength { get; init; }
     /// <summary>How often the bot looks at the enemy army to update its composition.</summary>
     public required int CompositionRefreshSeconds { get; init; }
-    public required int FirstAttackMinute { get; init; }
+    /// <summary>No attack before this minute, whatever the strategy or the enemy seen.</summary>
+    public required int EarliestAttackMinute { get; init; }
+    /// <summary>Population a probe needs; it sends two more at most.</summary>
+    public required int ProbePop { get; init; }
+    /// <summary>Population the rush waits for (it goes with less once a minute and a half late).</summary>
+    public int RushPop { get; init; } = 10;
+    /// <summary>Second of the first scouting trip, and seconds between two trips (sooner when an attack wants a fresh look).</summary>
+    public required int FirstScoutSecond { get; init; }
+    public required int ScoutIntervalSeconds { get; init; }
     /// <summary>Army value (food + materials + credits) needed to launch an attack, at minute 0 and per minute.</summary>
     public required int AttackValueBase { get; init; }
     public required int AttackValuePerMinute { get; init; }
-    /// <summary>Required ratio of own to enemy army strength before attacking (0 = ignore the enemy).</summary>
+    /// <summary>Required ratio of own to enemy army strength, as seen lately, before a main attack (0 = ignore the enemy).</summary>
     public required double AttackAdvantage { get; init; }
     /// <summary>Retreat when local strength falls below this share of the enemy's (0 = fight to the death).</summary>
     public required double RetreatRatio { get; init; }
@@ -44,6 +55,7 @@ public sealed record DifficultyProfile
     public required bool Regroup { get; init; }
     public required bool FocusFire { get; init; }
     public required bool WoundedRetreat { get; init; }
+    /// <summary>Raids on the workers from minute 7 whatever the strategy (the harassing strategy raids at every level).</summary>
     public required bool Harass { get; init; }
     public required bool BuildMines { get; init; }
     public required bool RecallToDefend { get; init; }
@@ -56,7 +68,7 @@ public sealed record DifficultyProfile
     /// the orbit). An arms race still goes up to the ceiling.
     /// </summary>
     public int SteadyArmyPop { get; init; } = 90;
-    /// <summary>Population sent by the first attack, plus one per minute after it; the rest stays home (0 = the whole army).</summary>
+    /// <summary>Population sent by the first attack, plus one per minute after it; the rest stays home (0 = the whole army as the strategy decides).</summary>
     public int MaxWavePop { get; init; }
     /// <summary>Minimum time between two attack launches.</summary>
     public int WaveIntervalSeconds { get; init; }
@@ -91,7 +103,7 @@ public sealed record DifficultyProfile
 
     public static DifficultyProfile For(BotDifficulty level) => level switch
     {
-        BotDifficulty.Easy => new DifficultyProfile
+        BotDifficulty.VeryEasy => new DifficultyProfile
         {
             // Economy close to Normal's: a beginner sees it grow and reach space.
             Level = level, ThinkInterval = 20, TacticsInterval = 60, ConstructionSites = 2, BuildersPerBigSite = 1,
@@ -100,9 +112,26 @@ public sealed record DifficultyProfile
             PlanetaryPrepMinute = 13, PlanetaryCommitMinute = 18, PlanetaryVictoryDelayMinutes = 11, PlanetaryRace = false,
             // Army: small, late, sent in small blind waves, no micro, slow to react.
             MaxArmyPop = 40, MaxWavePop = 12, WaveIntervalSeconds = 240,
-            CounterStrength = 0, CompositionRefreshSeconds = 120, FirstAttackMinute = 14,
+            CounterStrength = 0, CompositionRefreshSeconds = 120, EarliestAttackMinute = 9, ProbePop = 5,
+            FirstScoutSecond = 150, ScoutIntervalSeconds = 300,
             AttackValueBase = 1200, AttackValuePerMinute = 40, AttackAdvantage = 0, RetreatRatio = 0,
             Regroup = false, FocusFire = false, WoundedRetreat = false, Harass = false, RecallToDefend = false,
+            Orbit = OrbitProfile.Easy,
+            Solar = SolarProfile.Easy,
+        },
+        BotDifficulty.Easy => new DifficultyProfile
+        {
+            // Between Very easy and Normal: Very easy's economy with a second barracks, an army that regroups, falls back
+            // from a lost fight and comes back to defend, in waves of medium size; no counters, no micro.
+            Level = level, ThinkInterval = 20, TacticsInterval = 40, ConstructionSites = 2, BuildersPerBigSite = 1,
+            MaxWorkers = 26, MaxBarracks = 2, MaxFactories = 1, MaxBusiness = 2, MaxRecyclers = 3, BuildMines = true, HouseMargin = 3,
+            SystemsFromMinute = 3, SystemsReviewSeconds = 40, ResearchHorizonMinutes = 9,
+            PlanetaryPrepMinute = 13, PlanetaryCommitMinute = 18, PlanetaryVictoryDelayMinutes = 6, PlanetaryRace = false,
+            MaxArmyPop = 70, MaxWavePop = 20, WaveIntervalSeconds = 180, CounterAttackMinute = 14,
+            CounterStrength = 0.3, CompositionRefreshSeconds = 75, EarliestAttackMinute = 8, ProbePop = 5, RushPop = 8,
+            FirstScoutSecond = 120, ScoutIntervalSeconds = 200,
+            AttackValueBase = 1300, AttackValuePerMinute = 60, AttackAdvantage = 0, RetreatRatio = 0.4,
+            Regroup = true, FocusFire = false, WoundedRetreat = false, Harass = false, RecallToDefend = true,
             Orbit = OrbitProfile.Easy,
             Solar = SolarProfile.Easy,
         },
@@ -110,7 +139,8 @@ public sealed record DifficultyProfile
         {
             Level = level, ThinkInterval = 20, ConstructionSites = 2, MaxWorkers = 28, UnitQueue = 2, MaxBarracks = 2, MaxFactories = 2, MaxBusiness = 2,
             CounterAttackMinute = 10,
-            CounterStrength = 0.6, CompositionRefreshSeconds = 45, FirstAttackMinute = 13,
+            CounterStrength = 0.6, CompositionRefreshSeconds = 45, EarliestAttackMinute = 6, ProbePop = 6, RushPop = 9,
+            FirstScoutSecond = 90, ScoutIntervalSeconds = 150,
             AttackValueBase = 1500, AttackValuePerMinute = 80, AttackAdvantage = 1.1, RetreatRatio = 0.55, HouseMargin = 4,
             Regroup = true, FocusFire = false, WoundedRetreat = false, Harass = false, BuildMines = true, RecallToDefend = true,
             SystemsFromMinute = 3, SystemsReviewSeconds = 30, ResearchHorizonMinutes = 9,
@@ -118,11 +148,27 @@ public sealed record DifficultyProfile
             Orbit = OrbitProfile.Normal,
             Solar = SolarProfile.Normal,
         },
+        BotDifficulty.Extreme => new DifficultyProfile
+        {
+            // Hard, sharper: faster eyes and hands, a fuller counter of what it saw, earlier and more frequent scouting, a few more
+            // workers, and the one advantage it may have, a gathering bonus (BotLevels.GatherBonusPercent), shown in its tooltip.
+            Level = level, ThinkInterval = 5, ConstructionSites = 3, MaxWorkers = 40, WorkerQueue = 2, UnitQueue = 2, MaxBarracks = 3, MaxFactories = 3, MaxBusiness = 3, MaxRecyclers = 4,
+            CounterAttackMinute = 0,
+            CounterStrength = 1.4, CompositionRefreshSeconds = 5, EarliestAttackMinute = 5, ProbePop = 8, RushPop = 11,
+            FirstScoutSecond = 50, ScoutIntervalSeconds = 70,
+            AttackValueBase = 1400, AttackValuePerMinute = 90, AttackAdvantage = 1.25, RetreatRatio = 0.8, HouseMargin = 7,
+            Regroup = true, FocusFire = true, WoundedRetreat = true, Harass = true, BuildMines = true, RecallToDefend = true,
+            SystemsFromMinute = 2, SystemsReviewSeconds = 10, ResearchHorizonMinutes = 12,
+            PlanetaryPrepMinute = 12, PlanetaryCommitMinute = 16, PlanetaryRace = true,
+            Orbit = OrbitProfile.Hard,
+            Solar = SolarProfile.Hard,
+        },
         _ => new DifficultyProfile
         {
             Level = level, ThinkInterval = 8, ConstructionSites = 3, MaxWorkers = 36, WorkerQueue = 2, UnitQueue = 2, MaxBarracks = 3, MaxFactories = 3, MaxBusiness = 3, MaxRecyclers = 4,
             CounterAttackMinute = 0,
-            CounterStrength = 1.2, CompositionRefreshSeconds = 10, FirstAttackMinute = 11,
+            CounterStrength = 1.2, CompositionRefreshSeconds = 10, EarliestAttackMinute = 5, ProbePop = 8, RushPop = 11,
+            FirstScoutSecond = 60, ScoutIntervalSeconds = 100,
             AttackValueBase = 1400, AttackValuePerMinute = 90, AttackAdvantage = 1.25, RetreatRatio = 0.75, HouseMargin = 6,
             Regroup = true, FocusFire = true, WoundedRetreat = true, Harass = true, BuildMines = true, RecallToDefend = true,
             SystemsFromMinute = 2, SystemsReviewSeconds = 10, ResearchHorizonMinutes = 12,

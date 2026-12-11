@@ -151,7 +151,7 @@ public sealed class HostLobbyRunner : IDisposable
             Announce(relay, Listing(settings, open: false));
             room = new OnlineRoom(Server!, relay.RoomId, relay.Key);
         }
-        return new NetLaunch { Lobby = result, Names = names, Room = room, MapTypeDrawn = ResumeMatch == null && settings.RandomMap };
+        return new NetLaunch { Lobby = result, Names = names, Room = room, MapTypeDrawn = ResumeMatch == null && settings.RandomMap, Save = ResumeMatch != null ? Resume : null };
     }
 
     /// <summary>Online: the room's internal id, once open (tests write it for the guests they start).</summary>

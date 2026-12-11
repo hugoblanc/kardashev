@@ -30,7 +30,7 @@ public readonly record struct EthicsChoice(int Second, int Player, string Name, 
 /// Client-side history of the match, sampled once per second of game time for every player.
 /// It only reads the simulation (never feeds anything back), so it has no effect on determinism.
 /// </summary>
-public sealed class MatchStats
+public sealed partial class MatchStats
 {
     private readonly Simulation _sim;
     private readonly List<StatSample>[] _samples;

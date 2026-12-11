@@ -20,7 +20,7 @@ Le code vit dans `src/Net` (protocole, lockstep, lobby, découverte) et `game/sc
 
 ## Poignée de main
 
-- L'invité envoie `Hello` : version du protocole (7), empreinte du contenu (`ContentFingerprint`), version de build de la simulation (`SimBuild`, qui contient le commit), son nom.
+- L'invité envoie `Hello` : version du protocole (8), empreinte du contenu (`ContentFingerprint`), version de build de la simulation (`SimBuild`, qui contient le commit), son nom.
 - Au moindre écart, l'hôte répond `Reject` avec un message en français qui dit quoi faire (« Version du jeu différente (hôte …, vous …). Les deux joueurs doivent avoir la même version du jeu. »), puis ferme.
 - Le `Start` porte la partie complète (réglages, graine, sièges) et un jeton de siège aléatoire de 64 bits, propre à chaque invité.
 
@@ -45,8 +45,10 @@ Le code vit dans `src/Net` (protocole, lockstep, lobby, découverte) et `game/sc
 ## Reconnexion
 
 - L'invité qui perd l'hôte réessaie seul toutes les 2 s, avec son siège et son jeton (`Rejoin`).
-- L'hôte vérifie version, empreinte, siège et jeton, remplace l'ancienne connexion, et envoie `Resume` : l'historique complet des ordres, compressé (GZip, 64 Mo décompressés au plus), découpé en morceaux de 64 Ko.
-- L'invité rejoue l'historique depuis la graine, vérifie le dernier point de contrôle de hash, et reprend la partie au tick courant (14 ms pour 20 s de jeu en test).
+- L'hôte vérifie version, empreinte, siège et jeton, remplace l'ancienne connexion, et envoie `Resume` : un instantané de l'état au tick courant avec son hash, et l'historique complet des ordres, le tout compressé (GZip, 64 Mo décompressés au plus), découpé en morceaux de 64 Ko.
+- L'invité charge l'instantané, vérifie son hash, et reprend la partie au tick courant sans rien rejouer.
+- Si l'instantané ne peut pas servir (autre version du jeu, abîmé, hash différent), l'invité rejoue l'historique depuis la graine, vérifie le dernier point de contrôle de hash, et reprend de même.
+- L'historique reste envoyé dans tous les cas : c'est lui que l'invité garde pour ses propres sauvegardes et pour le diagnostic d'une désynchronisation.
 - Après 45 s d'absence, l'hôte voit un choix : « Attendre encore », « Continuer contre l'IA » (une IA joue le siège ; le joueur peut le reprendre en revenant), « Quitter (partie sauvegardée) ».
 - Un jeton faux, un siège déjà libéré ou un siège abandonné sont refusés avec un message clair.
 
@@ -58,8 +60,8 @@ Le code vit dans `src/Net` (protocole, lockstep, lobby, découverte) et `game/sc
 
 ## Sauvegarde automatique et reprise
 
-- Toutes les 30 s, chaque machine sauvegarde la partie réseau (`user://saves/reseau-hote.kdsave` chez l'hôte, `reseau-invite.kdsave` chez l'invité) : réglages, ordres rejoués, et pour l'invité l'adresse de l'hôte, son siège et son jeton.
-- Chez l'hôte, « Reprendre la partie réseau sauvegardée » rouvre le lobby avec la même partie ; l'invité qui revient reçoit l'historique et reprend son siège.
+- Toutes les 30 s, chaque machine sauvegarde la partie réseau (`user://saves/reseau-hote.kdsave` chez l'hôte, `reseau-invite.kdsave` chez l'invité) : réglages, ordres, un instantané de l'état, et pour l'invité l'adresse de l'hôte, son siège et son jeton.
+- Chez l'hôte, « Reprendre la partie réseau sauvegardée » rouvre le lobby avec la même partie, chargée depuis l'instantané ; l'invité qui revient reçoit l'instantané et l'historique, et reprend son siège.
 - Chez l'invité, « Revenir dans la partie en cours » relance la reconnexion après un plantage ou une fermeture.
 - La sauvegarde est effacée à la fin normale de la partie.
 
@@ -72,6 +74,8 @@ Le code vit dans `src/Net` (protocole, lockstep, lobby, découverte) et `game/sc
 - Rien de personnel ne part : ni nom de machine, ni compte, seulement le nom saisi dans le menu (32 caractères).
 - Une connexion qui ne s'identifie pas en 10 s, au salon comme en partie, est fermée ; trois connexions au plus par adresse du réseau local, et la liste des parties trouvées en garde deux par adresse.
 - L'historique reçu à la reconnexion est vérifié avant d'être rejoué : 24 h de jeu au plus, ordres décodables.
+- L'instantané reçu est lu avec des bornes partout (nombres d'éléments, indices de contenu, de joueur et de carte, positions sur la carte, valeurs d'énumération), puis son hash est comparé : un instantané abîmé ou incohérent est refusé et l'historique est rejoué à la place.
+- Le hash voyage avec l'instantané : il détecte une erreur, pas une falsification. Un instantané forgé avec soin peut donner un état faux mais lisible ; il ne doit pas faire planter la partie (`A_damaged_snapshot_is_refused_cleanly` joue quelques ticks après chaque état abîmé accepté), et l'hôte qui l'envoie peut de toute façon tricher autrement, comme avec les ordres.
 
 ## Hors périmètre
 

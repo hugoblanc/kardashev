@@ -63,7 +63,7 @@ public sealed record MatchOptions
     public MatchSetup ToSetup() => new()
     {
         Seed = Seed, MapSize = MapSize, MapType = MapType, StartingResources = StartingResources, PlanetaryVictory = PlanetaryVictory, MaxAge = MaxAge, Scenario = Scenario,
-        Players = Seats.Select(s => new PlayerSetup(s.Nation, s.Team)).ToList(),
+        Players = Seats.Select(s => new PlayerSetup(s.Nation, s.Team, s.Bot is { } level ? Kardashev.Bots.BotLevels.GatherBonusPercent(level) : 0)).ToList(),
     };
 }
 
@@ -103,7 +103,9 @@ public sealed partial class MatchScene : Node3D
         var setup = options.Net?.Lobby.Match.Setup ?? save?.Replay.Setup ?? options.ToSetup();
         if (TheatreViews.Unshowable(content, setup) is { } why) throw new UnshowableMatchException(why);
         if (options.Net is { } net) { SetupNet(options, net, content); return; }
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         _sim = save?.Begin(content) ?? CreateSimulation(options, content);
+        _beginTime = save != null ? clock.Elapsed : TimeSpan.Zero;
         Driver = new MatchDriver(_sim, new LocalCommandChannel()) { Speed = options.Speed };
         for (int p = 0; p < options.Seats.Count; p++)
             if (p != LocalPlayer && !options.PassiveFoe)

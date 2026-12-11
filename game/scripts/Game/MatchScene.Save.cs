@@ -10,16 +10,19 @@ using Kardashev.Sim.Content;
 namespace Kardashev.Client.Game;
 
 /// <summary>
-/// Saving and resuming a solo match. A save is the match's command log (src/Net replays): loading
-/// replays it without rendering, so the state is exact, and the hash check proves it.
+/// Saving and resuming a solo match. A save is the match's command log (src/Net replays) with a snapshot of its state:
+/// loading starts from the snapshot and replays the commands after it without rendering (all of them when the snapshot
+/// cannot be used), so the state is exact, and the hash check proves it.
 /// </summary>
 public sealed partial class MatchScene
 {
     /// <summary>F9: the player asks to reload the quick save (Main swaps the match).</summary>
     public event Action? LoadRequested;
     public MatchOptions Options => _options;
-    /// <summary>Wall time of the replay when this match was loaded from a save, else zero.</summary>
+    /// <summary>Wall time of the snapshot's load and the replay when this match was loaded from a save, else zero.</summary>
     public TimeSpan RestoreTime { get; private set; }
+    /// <summary>Wall time of <see cref="SaveGame.Begin"/>, measured by <see cref="Setup"/> (the snapshot's load).</summary>
+    private TimeSpan _beginTime;
 
     private ReplayRecorder _recorder = null!;
 
@@ -28,15 +31,41 @@ public sealed partial class MatchScene
         if (save != null)
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
+            NoteResignsBefore(save.Replay.Frames, save.ResumedFromTick);
+            ResumeStats(save);
             save.CatchUp(_sim, Driver.Bots, (sim, commands) =>
             {
                 Driver.NoteResigns(commands);
                 _stats.Observe(sim.Events);
             });
-            RestoreTime = clock.Elapsed;
+            RestoreTime = _beginTime + clock.Elapsed;
+            GD.Print($"sauvegarde reprise en {RestoreTime.TotalMilliseconds:0} ms : " + (save.ResumedFromTick > 0
+                ? $"instantané du tick {save.ResumedFromTick}, {save.Replay.FinalTick - save.ResumedFromTick} ticks rejoués"
+                : $"{save.Replay.FinalTick} ticks rejoués depuis le début") + (save.SnapshotRefused is { } why ? $" ({why})" : ""));
         }
         _recorder = save != null ? new ReplayRecorder(save.Replay) : new ReplayRecorder(_sim.Setup, content);
         Driver.TickExecuted += _recorder.Record;
+    }
+
+    /// <summary>
+    /// The end screen's history up to the saved tick, when loading started there (no event is replayed); otherwise the
+    /// replay rebuilds it, tick by tick.
+    /// </summary>
+    private void ResumeStats(SaveGame save)
+    {
+        if (save.ResumedFromTick == 0 || save.ResumedFromTick != save.Replay.FinalTick) return;
+        if (save.ClientState is not { } history || !_stats.Load(history))
+            GD.PushWarning("historique de la partie absent de la sauvegarde : les courbes de fin commencent à la reprise");
+    }
+
+    /// <summary>The resigns of the ticks a snapshot skipped: the end screen tells a resign from a defeat.</summary>
+    private void NoteResignsBefore(IEnumerable<ReplayFrame> frames, int tick)
+    {
+        foreach (var frame in frames)
+        {
+            if (frame.Tick >= tick) break;
+            Driver.NoteResigns(Kardashev.Sim.Commands.Command.Deserialize(frame.Commands));
+        }
     }
 
     public void RequestLoad() => LoadRequested?.Invoke();
@@ -55,7 +84,8 @@ public sealed partial class MatchScene
         if (_sim == null || Driver == null || !Driver.IsSolo || TheatreSandbox || _sim.Tick == 0 || _sim.Tick == _archivedTick) return;
         try
         {
-            ArchivedReplay = MatchArchive.Write(CreateSave(), _startedAt, _options.Watch != null) ?? ArchivedReplay;
+            // A replay is watched from its start: no snapshot of the state, which would only make it bigger.
+            ArchivedReplay = MatchArchive.Write(CreateSave(withState: false), _startedAt, _options.Watch != null) ?? ArchivedReplay;
             _archivedTick = _sim.Tick;
             if (ArchivedReplay != null) GD.Print($"replay : {ArchivedReplay} (tick {_sim.Tick}, empreinte {_sim.ComputeHash():x16})");
         }
@@ -67,11 +97,13 @@ public sealed partial class MatchScene
 
     public override void _ExitTree() => ArchiveReplay();
 
-    /// <summary>The match as it stands, with what the client needs to rebuild it.</summary>
-    public SaveGame CreateSave() => new()
+    /// <summary>The match as it stands, with what the client needs to rebuild it, and a snapshot of its state to resume fast.</summary>
+    public SaveGame CreateSave(bool withState = true) => new()
     {
         Replay = _recorder.Snapshot(_sim),
         Options = _net == null ? SaveOptions.From(_options) : Network.NetSaves.Options(_options, _net.Session, _net.Launch),
+        Snapshots = withState && !_sim.IsSandbox ? [StateSnapshot.Take(_sim)] : [],
+        ClientState = withState ? _stats.Save() : null,
     };
 }
 
