@@ -196,13 +196,14 @@ internal static partial class MapGenerator
 
         // Map types ------------------------------------------------------------------------------------------
 
+        /// <summary>Half width of a ridge's rock crest, in tiles.</summary>
+        private static readonly Fix Crest = Fix.Ratio(5, 2);
+
         /// <summary>
         /// Alpine: a ridge between each pair of neighbouring bases, from near the centre to the map's edge, rising in cliffs
         /// on both sides and crossed by one pass, a saddle at the same distance on every ridge; a high massif in the middle.
         /// Fights happen at the passes, and a ridge hides what lies behind it.
         /// </summary>
-        private static readonly Fix Crest = Fix.Ratio(5, 2);
-
         public FieldStyle Highlands()
         {
             Hills(24, 22);
@@ -254,7 +255,7 @@ internal static partial class MapGenerator
 
         /// <summary>
         /// Dunes, a mesa between each pair of neighbours with one ramp toward the centre and metal on its top, an oasis of
-        /// palms between each pair further out, a larger one in the middle. Sandstorms cross the middle (Simulation.Weather).
+        /// palms between each pair further out, a larger one in the middle. Sandstorms cross the middle (Simulation.Terrain.cs).
         /// </summary>
         public FieldStyle Desert()
         {
@@ -455,13 +456,6 @@ internal static partial class MapGenerator
             return FieldStyle.Default;
         }
 
-        private int Distance(int x, int y)
-        {
-            var dx = Fix.FromInt(x) - _centre;
-            var dy = Fix.FromInt(y) - _centre;
-            return Fix.Sqrt(dx * dx + dy * dy).ToIntRound();
-        }
-
         // Settling ---------------------------------------------------------------------------------------------
 
         /// <summary>
@@ -483,12 +477,19 @@ internal static partial class MapGenerator
                     _h[i] = StartBlended(x, y, h);
                     _map.SetElevation(x, y, _h[i]);
                 }
-            for (int y = 1; y < _size - 1; y++)
-                for (int x = 1; x < _size - 1; x++)
-                {
-                    CliffBetween(x, y, x + 1, y);
-                    CliffBetween(x, y, x, y + 1);
-                }
+            // A step neither tile of which may turn to rock (a pass, a ford, a start zone) is eased instead; easing can steepen
+            // the next step, so the sweep repeats until every walkable step is a climb.
+            for (int sweep = 0; sweep < 16; sweep++)
+            {
+                bool eased = false;
+                for (int y = 1; y < _size - 1; y++)
+                    for (int x = 1; x < _size - 1; x++)
+                    {
+                        eased |= CliffBetween(x, y, x + 1, y);
+                        eased |= CliffBetween(x, y, x, y + 1);
+                    }
+                if (!eased) break;
+            }
         }
 
         /// <summary>The shores are beaches (the archipelago's): sand, and palms instead of the jungle's trees.</summary>
@@ -508,14 +509,26 @@ internal static partial class MapGenerator
             return StartElevation + (h - StartElevation) * (d - ClearRadius) / StartBlend;
         }
 
-        private void CliffBetween(int ax, int ay, int bx, int by)
+        /// <summary>Turns one tile of a too steep walkable step to rock, or eases the step; true when it eased one.</summary>
+        private bool CliffBetween(int ax, int ay, int bx, int by)
         {
-            if (!Walkable(ax, ay) || !Walkable(bx, by)) return;
+            if (!Walkable(ax, ay) || !Walkable(bx, by)) return false;
             int ha = _h[ay * _size + ax], hb = _h[by * _size + bx];
-            if (System.Math.Abs(ha - hb) <= Relief.MaxClimb) return;
+            if (System.Math.Abs(ha - hb) <= Relief.MaxClimb) return false;
             var (hx, hy, lx, ly) = ha > hb ? (ax, ay, bx, by) : (bx, by, ax, ay);
-            if (Cliffable(hx, hy)) _map.SetTerrain(hx, hy, Terrain.Rock);
-            else if (Cliffable(lx, ly)) _map.SetTerrain(lx, ly, Terrain.Rock);
+            if (Cliffable(hx, hy)) { _map.SetTerrain(hx, hy, Terrain.Rock); return false; }
+            if (Cliffable(lx, ly)) { _map.SetTerrain(lx, ly, Terrain.Rock); return false; }
+            int high = _h[hy * _size + hx], low = _h[ly * _size + lx];
+            // A start zone stays flat: the other tile moves.
+            if (InStartZone(hx, hy)) SetHeight(lx, ly, high - Relief.MaxClimb);
+            else SetHeight(hx, hy, low + Relief.MaxClimb);
+            return true;
+        }
+
+        private void SetHeight(int x, int y, int h)
+        {
+            _h[y * _size + x] = h;
+            _map.SetElevation(x, y, h);
         }
 
         private bool Walkable(int x, int y) => _map.GetTerrain(x, y) == Terrain.Grass;

@@ -25,7 +25,7 @@ public static class ModelRegistry
         BarracksModel.Spec, FactoryModel.Spec, SpaceportModel.Spec,
         // Nature
         ForestModel.Spec, OreModel.Spec,
-        ForestModel.Desert, ForestModel.Tundra, ForestModel.Jungle, ForestModel.Savanna, // biomes de la Terre
+        ForestModel.Desert, ForestModel.Tundra, ForestModel.Jungle, ForestModel.Savanna, // Earth biomes
         OreModel.Desert, OreModel.Snow, OreModel.Jungle,
         // Terre, âge 2 (lot C)
         NanofactoryModel.Spec, DatacityModel.Spec, CaptiveStarModel.Spec, LaunchPadModel.Spec,

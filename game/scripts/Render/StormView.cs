@@ -5,7 +5,7 @@ using Kardashev.Sim;
 namespace Kardashev.Client.Render;
 
 /// <summary>
-/// The desert's sandstorms (rapport-biomes.md): a swirling dome of dust over each storm of the simulation, the size of the
+/// The desert's sandstorms (docs/design/rapport-biomes.md): a swirling dome of dust over each storm of the simulation, the size of the
 /// area where sight and range drop. Weather is the same for every player, so it shows through the fog.
 /// </summary>
 public sealed partial class StormView : Node3D

@@ -1,12 +1,11 @@
 namespace Kardashev.Sim.Content;
 
 /// <summary>
-/// Rules of the Earth's relief and weather (docs/design/rapport-biomes.md, in the session folder until it is merged into
-/// the GDD). Heights are in <see cref="World.Relief"/> units; a tile of a flat map never triggers any of them.
+/// Rules of the Earth's relief and weather (docs/design/rapport-biomes.md). Heights are in <see cref="World.Relief"/> units; a tile of a flat map never triggers any of them.
 /// </summary>
 public sealed partial class GameContent
 {
-    /// <summary>Difference of elevation from which a shot counts as from above (or from below): about one metre as drawn.</summary>
+    /// <summary>Difference of elevation from which a shot counts as from above (or from below): about 80 cm as drawn.</summary>
     public int HighGroundStep { get; init; } = 8;
     /// <summary>Damage bonus of a shot from above, and malus of a shot from below, in percent.</summary>
     public int HighGroundDamagePercent { get; init; } = 25;

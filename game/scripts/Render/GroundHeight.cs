@@ -4,7 +4,7 @@ using Kardashev.Sim.World;
 namespace Kardashev.Client.Render;
 
 /// <summary>
-/// Height of the drawn ground under a point of the Earth, from the map's elevation (rapport-biomes.md): what the terrain
+/// Height of the drawn ground under a point of the Earth, from the map's elevation (docs/design/rapport-biomes.md): what the terrain
 /// mesh is built on, where entities stand and where a click lands. Zero everywhere on a flat map, as before the relief.
 /// </summary>
 public static class GroundHeight

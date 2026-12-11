@@ -75,7 +75,7 @@ public static partial class TerrainBuilder
             var queue = new Queue<int>();
             for (int i = 0; i < d.Length; i++)
             {
-                d[i] = source(map.GetTerrain(i % map.Width, i / map.Width)) ? 0 : Far;
+                d[i] = source(Drawn(map, i % map.Width, i / map.Width)) ? 0 : Far;
                 if (d[i] == 0) queue.Enqueue(i);
             }
             while (queue.Count > 0)
@@ -177,7 +177,7 @@ public static partial class TerrainBuilder
                 int tx = vx + dx, ty = vy + dy;
                 if (!map.InBounds(tx, ty)) continue;
                 total++;
-                var t = map.GetTerrain(tx, ty);
+                var t = Drawn(map, tx, ty);
                 if (t == Terrain.Rock) rock++;
                 else if (t == Terrain.Water) water++;
                 else if (map.Has(tx, ty, TileFeature.Ford)) ford++;
@@ -242,7 +242,7 @@ public static partial class TerrainBuilder
         for (int y = 0; y < map.Height; y++)
             for (int x = 0; x < map.Width; x++)
             {
-                if (map.GetTerrain(x, y) != Terrain.Rock) continue;
+                if (Drawn(map, x, y) != Terrain.Rock) continue;
                 bool edge = x == 0 || y == 0 || x == map.Width - 1 || y == map.Height - 1;
                 // The border is a ridge of large boulders with smaller ones at their feet; inner rock tiles are looser piles.
                 int count = edge ? 3 : rng.RandiRange(1, 2);
@@ -399,7 +399,7 @@ void fragment() {
         for (int y = 1; y < map.Height - 1; y++)
             for (int x = 1; x < map.Width - 1; x++)
             {
-                var terrain = map.GetTerrain(x, y);
+                var terrain = Drawn(map, x, y);
                 int toWater = f.TileToWater(x, y);
                 if (terrain == Terrain.Water)
                 {
@@ -498,7 +498,7 @@ void fragment() {
     {
         for (int dy = -1; dy <= 1; dy++)
             for (int dx = -1; dx <= 1; dx++)
-                if (map.InBounds(x + dx, y + dy) && map.GetTerrain(x + dx, y + dy) == t) return true;
+                if (map.InBounds(x + dx, y + dy) && Drawn(map, x + dx, y + dy) == t) return true;
         return false;
     }
 

@@ -55,6 +55,9 @@ public sealed partial class TheatreViews : Node3D
     /// <summary>Clicks land on the relief of the map shown.</summary>
     private void ShowGround() => GroundHeight.Shown = View.Space ? null : View.Map;
 
+    /// <summary>Back at the menu, clicks no longer meet the ground of the match that ended.</summary>
+    public override void _ExitTree() => GroundHeight.Shown = null;
+
     /// <summary>Shows another theatre; the one left stops updating its models and keeps its fog at 2 Hz.</summary>
     public void Show(int theatre)
     {

@@ -5,7 +5,7 @@ using Kardashev.Sim.World;
 namespace Kardashev.Client.Render;
 
 /// <summary>
-/// The biomes of the Earth (rapport-biomes.md): ground colour per climate and altitude, rocks capped with snow or sand,
+/// The biomes of the Earth (docs/design/rapport-biomes.md): ground colour per climate and altitude, rocks capped with snow or sand,
 /// decor props (cacti, ferns, termite mounds...) and the ice sheet of the lakes that freeze in winter.
 /// A temperate tile keeps the meadow of the flat maps, so a continent looks as it did.
 /// </summary>
@@ -74,6 +74,12 @@ public static partial class TerrainBuilder
     }
 
     /// <summary>
+    /// The terrain as drawn: a lake that freezes is always water, the ice being the water's material. The ground is built
+    /// once, and may be built in winter (a save or a reconnection replayed up to then), so it never draws ice as land.
+    /// </summary>
+    private static Terrain Drawn(Map map, int x, int y) => map.Has(x, y, TileFeature.Freezes) ? Terrain.Water : map.GetTerrain(x, y);
+
+    /// <summary>
     /// Bare rock on steep ground and snow on the heights, after the heights are known: the faces of cliffs, mesas and crests
     /// read as stone, and every peak above <see cref="SnowLine"/> as white, whatever the climate (but the hot ones).
     /// </summary>
@@ -110,7 +116,7 @@ public static partial class TerrainBuilder
             for (int dx = -1; dx <= 0; dx++)
             {
                 int tx = Mathf.Clamp(vx + dx, 0, map.Width - 1), ty = Mathf.Clamp(vy + dy, 0, map.Height - 1);
-                if (map.GetTerrain(tx, ty) == Terrain.Water || map.Has(tx, ty, TileFeature.Ford)) continue;
+                if (Drawn(map, tx, ty) == Terrain.Water || map.Has(tx, ty, TileFeature.Ford)) continue;
                 sum += map.Elevation(tx, ty) * GroundHeight.MetresPerUnit;
                 n++;
             }
@@ -207,12 +213,12 @@ public static partial class TerrainBuilder
         for (int y = 1; y < map.Height - 1; y++)
             for (int x = 1; x < map.Width - 1; x++)
             {
-                if (map.GetTerrain(x, y) == Terrain.Water || map.FeatureAt(x, y) != TileFeature.None) continue;
+                if (Drawn(map, x, y) == Terrain.Water || map.FeatureAt(x, y) != TileFeature.None) continue;
                 var biome = map.BiomeAt(x, y);
                 if (!PropsOf.TryGetValue(biome, out var props)) continue;
                 // Props gather in thickets where the patch noise is high (jungle undergrowth, desert scrub), sparse elsewhere.
                 float thicket = Mathf.SmoothStep(0.05f, 0.4f, f.Meadows.GetNoise2D(x * 1.3f, y * 1.3f));
-                float perTile = props.PerTile * (1f + thicket * (biome is Biome.Jungle ? 5f : 3f)) * (map.GetTerrain(x, y) == Terrain.Rock ? 0.4f : 1f);
+                float perTile = props.PerTile * (1f + thicket * (biome is Biome.Jungle ? 5f : 3f)) * (Drawn(map, x, y) == Terrain.Rock ? 0.4f : 1f);
                 for (int n = (int)perTile + (rng.Randf() < perTile - (int)perTile ? 1 : 0); n > 0; n--)
                 {
                     var key = props.Props[rng.RandiRange(0, props.Props.Length - 1)];
@@ -318,7 +324,7 @@ void fragment() {
     /// <summary>Minimap colour of a tile: its climate, lighter up high; fords and freezing water stand out.</summary>
     private static Color MinimapColor(Map map, int x, int y)
     {
-        var t = map.GetTerrain(x, y);
+        var t = Drawn(map, x, y);
         if (map.Has(x, y, TileFeature.Ice)) return new Color(0.80f, 0.90f, 0.96f);
         if (map.Has(x, y, TileFeature.Ford)) return new Color(0.36f, 0.58f, 0.62f);
         if (t == Terrain.Water) return new Color(0.12f, 0.36f, 0.52f);

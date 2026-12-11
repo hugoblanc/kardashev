@@ -126,7 +126,8 @@ public sealed partial class Simulation
     private bool EngageTarget(Entity u, UnitDef def, Entity target)
     {
         if (!target.Alive || target.Theatre != u.Theatre || !AreEnemies(u.Owner, target.Owner) || def.Damage <= 0 || IsShielded(target)) return false;
-        if (InRange(u, def.Radius, target, ReachOf(u, def.Range, target)))
+        // A target behind a crest cannot be shot: the unit keeps closing in, around or over the ridge.
+        if (InRange(u, def.Radius, target, ReachOf(u, def.Range, target)) && CanSpot(u, target))
         {
             u.Path.Clear();
             Face(u, target.Position);

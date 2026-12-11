@@ -5,7 +5,7 @@ namespace Kardashev.Sim.World;
 
 /// <summary>
 /// Units and shapes of the Earth's relief. An elevation is an integer per tile; the client draws one unit as
-/// <c>TerrainBuilder.MetresPerUnit</c>. Walkable neighbours never differ by more than <see cref="MaxClimb"/>: a steeper
+/// <c>GroundHeight.MetresPerUnit</c> (10 cm). Walkable neighbours never differ by more than <see cref="MaxClimb"/>: a steeper
 /// step is a cliff, painted as rock by the generator.
 /// </summary>
 public static class Relief

@@ -7,7 +7,7 @@ using Kardashev.Sim.World;
 namespace Kardashev.Sim;
 
 /// <summary>
-/// The Earth's relief, fords, seasons and sandstorms (rapport-biomes.md). Every rule reads the map or the tick, both
+/// The Earth's relief, fords, seasons and sandstorms (docs/design/rapport-biomes.md). Every rule reads the map or the tick, both
 /// the same on every machine, and nothing here happens on a flat map without features: those matches play as before.
 /// </summary>
 public sealed partial class Simulation
@@ -183,16 +183,6 @@ public sealed partial class Simulation
 
     /// <summary>Winter now: from <see cref="GameContent.WinterTicks"/> before the end of each year to its end.</summary>
     public bool IsWinter => HasSeasons && Tick % Content.YearTicks >= Content.YearTicks - Content.WinterTicks;
-
-    /// <summary>Ticks until the season changes.</summary>
-    public int TicksToNextSeason
-    {
-        get
-        {
-            int phase = Tick % Content.YearTicks, winterAt = Content.YearTicks - Content.WinterTicks;
-            return phase < winterAt ? winterAt - phase : Content.YearTicks - phase;
-        }
-    }
 
     /// <summary>Freezes the lakes at the start of winter, unless the warming has passed the threshold; thaws them at its end.</summary>
     private void UpdateSeasons()

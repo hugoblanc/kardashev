@@ -8,7 +8,7 @@ using static Kardashev.Sim.Tests.SystemsTestUtil;
 namespace Kardashev.Sim.Tests;
 
 /// <summary>
-/// The relief and weather of the Earth (rapport-biomes.md): high ground, slopes, ridges that hide, fords, seasons and
+/// The relief and weather of the Earth (docs/design/rapport-biomes.md): high ground, slopes, ridges that hide, fords, seasons and
 /// sandstorms, each played on a sandbox map shaped by hand or on a generated map of its type.
 /// </summary>
 public class TerrainTests
@@ -93,6 +93,21 @@ public class TerrainTests
     }
 
     [Fact]
+    public void An_ordered_attack_does_not_shoot_through_a_ridge()
+    {
+        var sim = Simulation.CreateSandbox();
+        var map = sim.Theatres[Simulation.Ground].Map;
+        // A rock crest, as the generator paints it: no way over, so the shooter can only wait below.
+        for (int y = 0; y < map.Height; y++) { map.SetElevation(32, y, 30); map.SetTerrain(32, y, Terrain.Rock); }
+        var shooter = sim.SandboxSpawnUnit("infantry", 0, At(29, 30));
+        var hidden = sim.SandboxSpawnUnit("infantry", 1, At(33, 30));
+        Assert.True(sim.InRange(shooter, sim.UnitDef(shooter).Radius, hidden, sim.ReachOf(shooter, sim.UnitDef(shooter).Range, hidden)));
+        int hp = hidden.Hp;
+        sim.Run(5 * Simulation.TicksPerSecond, Command.Interact(0, [shooter.Id], hidden.Id));
+        Assert.Equal(hp, hidden.Hp);
+    }
+
+    [Fact]
     public void Climbing_slows_a_unit_and_going_down_does_not()
     {
         int Ticks(int slope, bool up)
@@ -169,22 +184,27 @@ public class TerrainTests
     [MemberData(nameof(ReliefTypes))]
     public void Every_new_map_type_has_relief_no_walkable_cliff_and_flat_starts(MapType type)
     {
-        var sim = Match(type);
-        var map = sim.Theatres[Simulation.Ground].Map;
-        Assert.True(map.HasRelief);
-        for (int y = 1; y < map.Height - 1; y++)
-            for (int x = 1; x < map.Width - 1; x++)
+        foreach (int players in new[] { 2, 3, 4, 5, 8 })
+            for (ulong seed = 1; seed <= 2; seed++)
             {
-                if (map.GetTerrain(x, y) != Terrain.Grass) continue;
-                foreach (var (nx, ny) in new[] { (x + 1, y), (x, y + 1) })
-                    if (map.GetTerrain(nx, ny) == Terrain.Grass)
-                        Assert.True(System.Math.Abs(map.Elevation(x, y) - map.Elevation(nx, ny)) <= Relief.MaxClimb, $"{type}: ({x},{y}) {map.Elevation(x, y)} vs ({nx},{ny}) {map.Elevation(nx, ny)}");
+                var sim = Match(type, players, seed);
+                var map = sim.Theatres[Simulation.Ground].Map;
+                Assert.True(map.HasRelief);
+                for (int y = 1; y < map.Height - 1; y++)
+                    for (int x = 1; x < map.Width - 1; x++)
+                    {
+                        if (map.GetTerrain(x, y) != Terrain.Grass) continue;
+                        foreach (var (nx, ny) in new[] { (x + 1, y), (x, y + 1) })
+                            if (map.GetTerrain(nx, ny) == Terrain.Grass)
+                                Assert.True(System.Math.Abs(map.Elevation(x, y) - map.Elevation(nx, ny)) <= Relief.MaxClimb,
+                                    $"{type} {players}p graine {seed}: ({x},{y}) {map.Elevation(x, y)} vs ({nx},{ny}) {map.Elevation(nx, ny)}");
+                    }
+                foreach (var p in sim.Players)
+                {
+                    var hq = sim.Hq(p.Index);
+                    Assert.Equal(MapGenerator.StartElevation, map.Elevation(hq.TileX, hq.TileY));
+                }
             }
-        foreach (var p in sim.Players)
-        {
-            var hq = sim.Hq(p.Index);
-            Assert.Equal(MapGenerator.StartElevation, map.Elevation(hq.TileX, hq.TileY));
-        }
     }
 
     [Theory]

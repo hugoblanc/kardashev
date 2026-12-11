@@ -10,13 +10,15 @@ namespace Kardashev.Client.Game;
 
 /// <summary>
 /// KARDASHEV_BIOMESHOTS=DOSSIER with --autostart --map TYPE --seed S --reveal: the captures of an Earth map for the review
-/// of its biomes (rapport-biomes.md). The base up close, the whole map from above, then each feature of the map up close
+/// of its biomes (docs/design/rapport-biomes.md). The base up close, the whole map from above, then each feature of the map up close
 /// (the highest ground, a ford, a sandstorm, a frozen lake in winter, a forest and a deposit of each climate). An
 /// environment variable rather than an option, so that Main.cs, shared with other work, stays as it is. Quits once done.
 /// </summary>
 public sealed partial class BiomeShots : Node
 {
-    public static string? Requested => System.Environment.GetEnvironmentVariable("KARDASHEV_BIOMESHOTS") is { Length: > 0 } d ? d : null;
+    /// <summary>A test tool: armed only for a match started from the command line (--autostart), never from the menu.</summary>
+    public static string? Requested =>
+        System.Environment.GetEnvironmentVariable("KARDASHEV_BIOMESHOTS") is { Length: > 0 } d && OS.GetCmdlineArgs().Concat(OS.GetCmdlineUserArgs()).Contains("--autostart") ? d : null;
 
     private readonly string _dir;
     private MatchScene _match = null!;

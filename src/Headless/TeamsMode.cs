@@ -304,20 +304,22 @@ internal static class TeamsMode
     /// </summary>
     private static int ToCentre(Map map, int[] dist)
     {
-        int cx = map.Width / 2, cy = map.Height / 2, r = 4;
+        // In half tiles around the true middle, (size - 1) / 2: the map is symmetric about it, not about size / 2.
+        int w = map.Width - 1, h = map.Height - 1, r = 4;
+        bool Inside(int x, int y, int radius) => (2 * x - w) * (2 * x - w) + (2 * y - h) * (2 * y - h) <= 4 * radius * radius;
         bool Open(int radius)
         {
-            for (int y = cy - radius; y <= cy + radius; y++)
-                for (int x = cx - radius; x <= cx + radius; x++)
-                    if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= radius * radius && map.IsWalkable(x, y)) return true;
+            for (int y = 0; y < map.Height; y++)
+                for (int x = 0; x < map.Width; x++)
+                    if (Inside(x, y, radius) && map.IsWalkable(x, y)) return true;
             return false;
         }
         while (r < map.Width / 4 && !Open(r)) r++;
         r += 2;
         int best = int.MaxValue;
-        for (int y = cy - r; y <= cy + r; y++)
-            for (int x = cx - r; x <= cx + r; x++)
-                if (map.InBounds(x, y) && (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) best = Math.Min(best, dist[y * map.Width + x]);
+        for (int y = 0; y < map.Height; y++)
+            for (int x = 0; x < map.Width; x++)
+                if (Inside(x, y, r)) best = Math.Min(best, dist[y * map.Width + x]);
         return best;
     }
 

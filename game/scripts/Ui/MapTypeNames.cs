@@ -11,7 +11,7 @@ public static class MapTypeNames
         (MapType.Lakes, "Lacs", "Un grand lac central et beaucoup de petits : il faut les contourner. Plate."),
         (MapType.Highlands, "Montagnes et cols", "Une crête entre chaque base voisine, franchie par un col : on tire mieux d'en haut, et une crête cache ce qu'il y a derrière."),
         (MapType.Desert, "Désert", "Dunes, mesas riches en métal qu'on prend par une rampe, oasis boisées. Des tempêtes de sable tournent autour du centre : on n'y voit qu'à trois cases."),
-        (MapType.Tundra, "Toundra", "Conifères et lacs qui gèlent l'hiver : la glace ouvre des raccourcis, le dégel noie ceux qui y traînent. À +2 °C de réchauffement, plus d'hiver."),
+        (MapType.Tundra, "Toundra", "Conifères et lacs qui gèlent l'hiver : la glace ouvre des raccourcis, le dégel renvoie à la nage ceux qui y traînent. À +2 °C de réchauffement, plus d'hiver."),
         (MapType.Jungle, "Jungle", "Forêt dense coupée de rivières qu'on ne passe qu'aux gués, où l'on avance et tire mal."),
         (MapType.Savanna, "Savane", "Plaine ouverte et un plateau central riche en métal, qu'on tient d'en haut."),
         (MapType.Archipelago, "Archipel", "Une île par base, reliées par des bancs de sable à gué : chaque passage est un goulet."),

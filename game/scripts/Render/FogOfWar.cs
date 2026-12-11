@@ -119,7 +119,7 @@ public sealed partial class FogOfWar : Node3D
             bool enemy = _sim.AreEnemies(_player, e.Owner);
             if (enemy && !_sim.IsPetal(e) && !(_sim.IsGreatBeam(e) && e.IsComplete)) continue;
             int sight = enemy ? _sim.BuildingDef(e).Size / 2 + 1 : _sim.SightTilesOf(e);
-            // Ridges and sandstorms hide what a unit could not pick out (rapport-biomes.md).
+            // Ridges and sandstorms hide what a unit could not pick out (docs/design/rapport-biomes.md).
             bool blocked = !enemy && blockable;
             int cx = e.Position.TileX, cy = e.Position.TileY;
             int r2 = sight * sight + sight;
