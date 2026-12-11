@@ -128,7 +128,8 @@ public sealed partial class Simulation
     private bool EngageTarget(Entity u, UnitDef def, Entity target)
     {
         if (!target.Alive || target.Theatre != u.Theatre || !AreEnemies(u.Owner, target.Owner) || def.Damage <= 0 || IsShielded(target)) return false;
-        if (InRange(u, def.Radius, target, def.Range))
+        // A target behind a crest cannot be shot: the unit keeps closing in, around or over the ridge.
+        if (InRange(u, def.Radius, target, ReachOf(u, def.Range, target)) && CanSpot(u, target))
         {
             u.Path.Clear();
             Face(u, target.Position);
@@ -156,6 +157,7 @@ public sealed partial class Simulation
         foreach (var b in bonuses) if (b.Against == armor) percent += b.Percent;
         percent += UpgradeDamage(attacker, armor);
         percent += HomeDefenseBonus(attacker);
+        percent += TerrainDamagePercent(attacker, target);
         percent = percent * (100 - System.Math.Min(50, HomeDefenseBonus(target))) / 100;
         percent = percent * (100 - UpgradeArmor(target, armor)) / 100;
         int dmg = System.Math.Max(1, baseDamage * percent / 100);
@@ -242,7 +244,7 @@ public sealed partial class Simulation
         {
             if (!e.Alive || e.Kind == EntityKind.ResourceNode || e.Theatre != from.Theatre || !AreEnemies(from.Owner, e.Owner) || IsShielded(e)) continue;
             var d = DistanceToEdgeSquared(from.Position, e);
-            if (d > r2) continue;
+            if (d > r2 || !CanSpot(from, e)) continue;
             int rank = e.Kind == EntityKind.Unit ? (UnitDef(e).Damage > 0 && !UnitDef(e).CanGather ? 0 : 1) : 2;
             if (rank < bestRank || rank == bestRank && d < bestDist)
             {

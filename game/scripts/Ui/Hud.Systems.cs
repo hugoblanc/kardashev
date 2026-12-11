@@ -494,6 +494,18 @@ public sealed partial class Hud
             case SimEventType.PlanetaryProjectCancelled:
                 ShowMessage(mine ? "Centre spatial détruit : Projet planétaire annulé" : "Projet planétaire adverse annulé : son Centre spatial est tombé", 0, null, mine ? UiTheme.Warning : UiTheme.Good);
                 break;
+            // Seasons of the tundra and the Pangaea (docs/design/rapport-biomes.md): B is 1 for a freeze, 2 for a winter too warm to freeze, 0 for the thaw.
+            case SimEventType.SeasonChanged:
+                ShowMessage(ev.B switch
+                {
+                    1 => $"L'hiver arrive : les lacs gèlent, traversables pendant {SystemsInfo.Duration(_sim.Content.WinterTicks)}",
+                    2 => "Hiver sans glace : le réchauffement dépasse 2 °C, les lacs ne gèlent plus",
+                    _ => "Dégel : les lacs sont de nouveau infranchissables",
+                }, 0, null, ev.B == 2 ? new Color(1f, 0.75f, 0.4f) : null);
+                break;
+            case SimEventType.ThawComing:
+                ShowMessage($"Dégel dans {SystemsInfo.Duration(ev.B)} : quittez la glace, qui y reste rejoint la rive à la nage, ou se noie au large", 0, null, UiTheme.Warning);
+                break;
         }
     }
 

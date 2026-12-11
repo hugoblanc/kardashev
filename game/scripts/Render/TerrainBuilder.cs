@@ -10,7 +10,7 @@ namespace Kardashev.Client.Render;
 /// small ground details (grass tufts, flowers, pebbles, reeds). Boulders and details are multimeshes, so the
 /// screen costs a few dozen draw calls.
 /// </summary>
-public static class TerrainBuilder
+public static partial class TerrainBuilder
 {
     public const float WaterLevel = -0.16f;
     /// <summary>Height of the shoreline vertices: just under the surface, so the shore is a shallow shelf.</summary>
@@ -27,12 +27,13 @@ public static class TerrainBuilder
         root.AddChild(Ground(map, field));
         root.AddChild(Boulders(map, fog));
         root.AddChild(GroundDetails(map, field, fogOfWar));
-        if (WaterMesh(map, field) is { } water)
+        if (WaterMesh(map, field, freezing: false) is { } water)
             root.AddChild(new MeshInstance3D
             {
                 Name = "Water", Mesh = water, MaterialOverride = WaterMaterial(),
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             });
+        if (FreezingWater(map, field) is { } frozen) root.AddChild(frozen);
         root.AddChild(new MeshInstance3D
         {
             Name = "Outside",
@@ -75,7 +76,7 @@ public static class TerrainBuilder
             var queue = new Queue<int>();
             for (int i = 0; i < d.Length; i++)
             {
-                d[i] = source(map.GetTerrain(i % map.Width, i / map.Width)) ? 0 : Far;
+                d[i] = source(Drawn(map, i % map.Width, i / map.Width)) ? 0 : Far;
                 if (d[i] == 0) queue.Enqueue(i);
             }
             while (queue.Count > 0)
@@ -130,6 +131,7 @@ public static class TerrainBuilder
                 field.Heights[vy * vw + vx] = h;
                 colors[vy * vw + vx] = c;
             }
+        if (map.HasRelief) ShadeSlopes(map, field.Heights, colors);
 
         // Inner vertices move a little sideways, so lake and rock outlines do not follow the tile grid.
         var points = field.Points = new Vector3[field.Heights.Length];
@@ -169,16 +171,17 @@ public static class TerrainBuilder
     private static (float Height, Color Color) VertexInfo(Field f, int vx, int vy)
     {
         var map = f.Map;
-        int rock = 0, water = 0, total = 0, toWater = 99, toLand = 99;
+        int rock = 0, water = 0, ford = 0, total = 0, toWater = 99, toLand = 99;
         for (int dy = -1; dy <= 0; dy++)
             for (int dx = -1; dx <= 0; dx++)
             {
                 int tx = vx + dx, ty = vy + dy;
                 if (!map.InBounds(tx, ty)) continue;
                 total++;
-                var t = map.GetTerrain(tx, ty);
+                var t = Drawn(map, tx, ty);
                 if (t == Terrain.Rock) rock++;
                 else if (t == Terrain.Water) water++;
+                else if (map.Has(tx, ty, TileFeature.Ford)) ford++;
                 toWater = Mathf.Min(toWater, f.TileToWater(tx, ty));
                 toLand = Mathf.Min(toLand, f.TileToLand(tx, ty));
             }
@@ -195,18 +198,21 @@ public static class TerrainBuilder
         }
         // Shore heights wander, so the waterline meanders across the tile edges instead of tracing them.
         float wander = Hash(vx + 7, vy + 13) * 2f - 1f;
-        if (water > 0) return (Shelf + wander * 0.09f, wetSand * jitter);
-        var grass = f.Grass(vx, vy) * jitter;
+        // A ford is a sandy bed under a hand of water, its banks a shelf like a lake's.
+        if (ford > 0 && water + ford == total) return (GroundHeight.FordBed + wander * 0.03f, wetSand.Lerp(new Color(0.62f, 0.56f, 0.40f), 0.5f) * jitter);
+        if (water > 0 || ford > 0) return (Shelf + wander * 0.09f + (water == 0 ? VertexLift(map, vx, vy) * 0.5f : 0f), wetSand * jitter);
+        float lift = VertexLift(map, vx, vy);
+        var grass = GroundColor(f, vx, vy) * jitter;
         if (rock > 0)
         {
             float n2 = (f.Patches.GetNoise2D(vx * 0.5f + 300, vy * 0.5f) + 1f) * 0.5f;
             var stone = new Color(0.47f, 0.45f, 0.41f).Lerp(new Color(0.38f, 0.39f, 0.33f), n2);
-            return (0.06f + Mathf.Abs(n) * 0.08f, grass.Lerp(stone, (float)rock / total * 0.8f + 0.15f));
+            return (lift + 0.06f + Mathf.Abs(n) * 0.08f, grass.Lerp(stone, (float)rock / total * 0.8f + 0.15f));
         }
         var sand = new Color(0.67f, 0.62f, 0.45f) * jitter;
-        if (toWater <= 1) return (-0.04f + wander * 0.04f, sand.Lerp(grass, Mathf.Clamp(0.25f + wander * 0.3f, 0f, 0.55f)));
-        if (toWater == 2) return (n * 0.03f, sand.Lerp(grass, 0.88f));
-        return (n * 0.06f, grass);
+        if (toWater <= 1) return (lift - 0.04f + wander * 0.04f, sand.Lerp(grass, Mathf.Clamp(0.25f + wander * 0.3f, 0f, 0.55f)));
+        if (toWater == 2) return (lift + n * 0.03f, sand.Lerp(grass, 0.88f));
+        return (lift + n * 0.06f, grass);
     }
 
     private static float Hash(int x, int y)
@@ -232,12 +238,12 @@ public static class TerrainBuilder
         var root = new Node3D { Name = "Rocks" };
         var rng = new RandomNumberGenerator { Seed = (ulong)(map.Width * 977 + 3) };
         const int variants = 4;
-        var lists = new List<(Transform3D, Color)>[variants];
+        var lists = new List<(Transform3D, Color, Color)>[variants];
         for (int i = 0; i < variants; i++) lists[i] = new();
         for (int y = 0; y < map.Height; y++)
             for (int x = 0; x < map.Width; x++)
             {
-                if (map.GetTerrain(x, y) != Terrain.Rock) continue;
+                if (Drawn(map, x, y) != Terrain.Rock) continue;
                 bool edge = x == 0 || y == 0 || x == map.Width - 1 || y == map.Height - 1;
                 // The border is a ridge of large boulders with smaller ones at their feet; inner rock tiles are looser piles.
                 int count = edge ? 3 : rng.RandiRange(1, 2);
@@ -248,26 +254,29 @@ public static class TerrainBuilder
                     float sy = (edge ? rng.RandfRange(1.3f, 2.1f) : rng.RandfRange(0.55f, 1.4f)) * big;
                     // Now and then a low slab instead of a round boulder: piles of identical stones read as eggs.
                     if (!edge && rng.Randf() < 0.3f) { sxz *= 1.3f; sy *= 0.45f; }
+                    // On a mountain the ground itself is the rock face: a few crags only, not a pile of stones.
+                    if (!edge && map.Elevation(x, y) >= 40 && (k > 0 || rng.Randf() < 0.8f)) continue;
+                    if (!edge && map.Elevation(x, y) >= 40) { sxz *= 1.2f; sy *= 1.6f; }
                     var tilt = new Vector3(rng.RandfRange(-1, 1), 0, rng.RandfRange(-1, 1)).Normalized();
                     var basis = new Basis(Vector3.Up, rng.RandfRange(0, Mathf.Tau))
                         .Rotated(tilt, rng.RandfRange(-0.15f, 0.15f))
                         .Scaled(new Vector3(sxz * rng.RandfRange(0.8f, 1.2f), sy, sxz));
                     float spread = k == 0 ? 0.15f : 0.4f;
                     var pos = new Vector3(x + 0.5f + rng.RandfRange(-spread, spread), 0.0f, y + 0.5f + rng.RandfRange(-spread, spread));
-                    float g = rng.RandfRange(0.46f, 0.6f);
-                    float warm = rng.RandfRange(-0.015f, 0.02f);
-                    lists[rng.RandiRange(0, variants - 1)].Add((new Transform3D(basis, pos), new Color(g + warm, g * 0.97f, g * 0.92f - warm)));
+                    pos.Y = GroundHeight.At(map, pos.X, pos.Z);
+                    lists[rng.RandiRange(0, variants - 1)].Add((new Transform3D(basis, pos), RockStone(map, x, y, rng), RockCap(map, x, y)));
                 }
             }
         var mat = BoulderMaterial(map, fog);
         for (int v = 0; v < variants; v++)
         {
-            var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = RockMesh(v) };
+            var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = RockMesh(v) };
             mm.InstanceCount = lists[v].Count;
             for (int i = 0; i < lists[v].Count; i++)
             {
                 mm.SetInstanceTransform(i, lists[v][i].Item1);
                 mm.SetInstanceColor(i, lists[v][i].Item2);
+                mm.SetInstanceCustomData(i, lists[v][i].Item3);
             }
             root.AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = mat });
         }
@@ -336,8 +345,10 @@ uniform vec2 map_size;
 varying float seen;
 varying float up;
 varying float foot;
+varying vec4 cap;
 " + SrgbToLinear + @"
 void vertex() {
+    cap = INSTANCE_CUSTOM;
     vec2 anchor = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz;
     seen = textureLod(fog_tex, anchor / map_size, 0.0).r;
     up = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
@@ -346,7 +357,7 @@ void vertex() {
 void fragment() {
     if (seen < 0.25) discard;
     vec3 c = to_linear(COLOR.rgb);
-    c = mix(c, vec3(0.11, 0.2, 0.07), smoothstep(0.62, 0.92, up) * 0.6);
+    c = mix(c, to_linear(cap.rgb), smoothstep(0.62, 0.92, up) * cap.a);
     c *= mix(0.62, 1.0, smoothstep(-0.05, 0.28, foot));
     ALBEDO = c;
     ROUGHNESS = 1.0;
@@ -389,7 +400,7 @@ void fragment() {
         for (int y = 1; y < map.Height - 1; y++)
             for (int x = 1; x < map.Width - 1; x++)
             {
-                var terrain = map.GetTerrain(x, y);
+                var terrain = Drawn(map, x, y);
                 int toWater = f.TileToWater(x, y);
                 if (terrain == Terrain.Water)
                 {
@@ -409,28 +420,29 @@ void fragment() {
                     Add(Detail.Reed, x + rng.Randf(), y + rng.Randf(), rng.RandfRange(0.7f, 1f), Colors.White);
                 if (rng.Randf() < (nearRock ? 0.45f : 0.07f))
                     Add(Detail.Pebble, x + rng.Randf(), y + rng.Randf(), rng.RandfRange(0.7f, 1.2f), Gray(rng));
-                if (toWater <= 1) continue;
+                if (toWater <= 1 || !Meadow(map.BiomeAt(x, y))) continue;
                 // Tufts thicken in lush areas; their colour follows the ground, a little lighter or darker.
                 float lush = (f.Patches.GetNoise2D(x * 1.7f, y * 1.7f) + 1f) * 0.5f;
                 int tufts = (int)(lush * 1.7f + rng.Randf());
                 for (int k = 0; k < tufts; k++)
                 {
                     float px = x + rng.Randf(), pz = y + rng.Randf();
-                    Add(Detail.Tuft, px, pz, rng.RandfRange(0.95f, 1.5f), f.Grass(px, pz) * rng.RandfRange(1.05f, 1.35f));
+                    Add(Detail.Tuft, px, pz, rng.RandfRange(0.95f, 1.5f), TuftColor(f, px, pz) * rng.RandfRange(1.05f, 1.35f));
                 }
                 // Flowers grow in meadows, each meadow mostly one colour.
                 float meadow = f.Meadows.GetNoise2D(x, y);
-                if (meadow > 0.36f && rng.Randf() < 0.7f)
+                if (meadow > 0.36f && rng.Randf() < 0.7f && map.BiomeAt(x, y) is Biome.Temperate or Biome.Alpine && map.Elevation(x, y) < 40)
                 {
                     var color = flowers[(int)((f.Meadows.GetNoise2D(x * 0.2f + 500, y * 0.2f) + 1f) * 2f) % flowers.Length];
                     for (int k = rng.RandiRange(1, 3); k > 0; k--)
-                        Add(Detail.Flower, x + rng.Randf(), y + rng.Randf(), rng.RandfRange(0.8f, 1.15f), f.Grass(x, y), color);
+                        Add(Detail.Flower, x + rng.Randf(), y + rng.Randf(), rng.RandfRange(0.8f, 1.15f), TuftColor(f, x, y), color);
                 }
             }
 
         var occupancy = Image.CreateEmpty(map.Width, map.Height, false, Image.Format.L8);
         var occTex = ImageTexture.CreateFromImage(occupancy);
         var mat = DetailMaterial(map, fog, occTex);
+        if (Props(map, f, fog, occTex) is { } props) root.AddChild(props);
         var meshes = new Dictionary<Detail, Mesh>
         {
             [Detail.Tuft] = TuftMesh(), [Detail.Flower] = FlowerMesh(), [Detail.Pebble] = PebbleMesh(), [Detail.Reed] = ReedMesh(),
@@ -487,7 +499,7 @@ void fragment() {
     {
         for (int dy = -1; dy <= 1; dy++)
             for (int dx = -1; dx <= 1; dx++)
-                if (map.InBounds(x + dx, y + dy) && map.GetTerrain(x + dx, y + dy) == t) return true;
+                if (map.InBounds(x + dx, y + dy) && Drawn(map, x + dx, y + dy) == t) return true;
         return false;
     }
 
@@ -693,7 +705,8 @@ void fragment() {
     /// The water surface only over lakes and their banks (a tile of margin), not the whole map: the water shader
     /// reads the depth buffer, and a map-wide plane cost it on every pixel of grass.
     /// </summary>
-    private static ArrayMesh? WaterMesh(Map map, Field f)
+    /// <param name="freezing">The surface of the water that freezes in winter (its own mesh, whose material turns to ice), or of the rest.</param>
+    private static ArrayMesh? WaterMesh(Map map, Field f, bool freezing)
     {
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
@@ -701,7 +714,8 @@ void fragment() {
         for (int y = 0; y < map.Height; y++)
             for (int x = 0; x < map.Width; x++)
             {
-                if (f.TileToWater(x, y) > 1) continue;
+                if (f.TileToWater(x, y) > 1 && !NearFord(map, x, y)) continue;
+                if (NearFeature(map, x, y, TileFeature.Freezes) != freezing) continue;
                 any = true;
                 Vector3 a = new(x, WaterLevel, y), b = new(x + 1, WaterLevel, y), c = new(x + 1, WaterLevel, y + 1), d = new(x, WaterLevel, y + 1);
                 foreach (var v in new[] { a, b, c, a, c, d })
@@ -728,6 +742,9 @@ uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nea
 uniform vec3 deep : source_color = vec3(0.04, 0.19, 0.31);
 uniform vec3 shallow : source_color = vec3(0.10, 0.52, 0.55);
 uniform vec3 foam_color : source_color = vec3(0.86, 0.93, 0.93);
+uniform vec3 ice_color : source_color = vec3(0.80, 0.89, 0.95);
+/// 0 for open water, 1 for a frozen lake (tundra in winter).
+uniform float ice = 0.0;
 varying vec3 world;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
@@ -760,6 +777,15 @@ void fragment() {
     ALPHA = mix(mix(0.66, 0.95, deepness), 0.9, foam);
     ROUGHNESS = mix(0.1, 0.7, foam);
     SPECULAR = 0.3;
+    if (ice > 0.0) {
+        // Ice: milky where it is thick, cracked, still showing the dark deep water a little; no waves nor foam.
+        float crack = smoothstep(0.035, 0.0, abs(vnoise(p * 1.6) - 0.5)) * 0.35 + smoothstep(0.03, 0.0, abs(vnoise(p * 3.7 + 9.0) - 0.5)) * 0.25;
+        vec3 frozen = mix(ice_color, ice_color * vec3(0.72, 0.82, 0.92), deepness * 0.6 + vnoise(p * 0.7) * 0.25) - crack * 0.18;
+        ALBEDO = mix(ALBEDO, frozen, ice);
+        ALPHA = mix(ALPHA, 0.97, ice);
+        ROUGHNESS = mix(ROUGHNESS, 0.35, ice);
+        NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, ice));
+    }
 }",
         };
         return new ShaderMaterial { Shader = shader };
@@ -772,13 +798,7 @@ void fragment() {
         for (int y = 0; y < map.Height; y++)
             for (int x = 0; x < map.Width; x++)
             {
-                var c = map.GetTerrain(x, y) switch
-                {
-                    Terrain.Water => new Color(0.12f, 0.36f, 0.52f),
-                    Terrain.Rock => new Color(0.50f, 0.48f, 0.45f),
-                    _ => new Color(0.28f, 0.44f, 0.2f),
-                };
-                img.SetPixel(x, y, c);
+                img.SetPixel(x, y, MinimapColor(map, x, y));
             }
         return img;
     }

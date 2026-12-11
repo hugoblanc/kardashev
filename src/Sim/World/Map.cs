@@ -43,13 +43,71 @@ public sealed class Map
     public bool IsWalkable(int x, int y) =>
         InBounds(x, y) && _terrain[y * Width + x] == Terrain.Grass && _occupant[y * Width + x] == 0;
 
+    /// <summary>
+    /// A building fits there: walkable tiles, no ford nor ice, and ground flat enough (elevations within
+    /// <see cref="Relief.BuildSpan"/> of each other).
+    /// </summary>
     public bool CanPlace(int x, int y, int size)
     {
+        int low = int.MaxValue, high = int.MinValue;
         for (int dy = 0; dy < size; dy++)
             for (int dx = 0; dx < size; dx++)
-                if (!IsWalkable(x + dx, y + dy)) return false;
+            {
+                if (!IsWalkable(x + dx, y + dy) || (FeatureAt(x + dx, y + dy) & NoBuild) != 0) return false;
+                int h = Elevation(x + dx, y + dy);
+                if (h < low) low = h;
+                if (h > high) high = h;
+            }
+        return high - low <= Relief.BuildSpan;
+    }
+
+    private const TileFeature NoBuild = TileFeature.Ford | TileFeature.Ice;
+
+    // Relief, biomes and features: the Earth only, and each layer stays null on a flat temperate map ------------------
+
+    private short[]? _elevation;
+    private Biome[]? _biome;
+    private TileFeature[]? _feature;
+
+    /// <summary>The map has elevations: the relief rules apply (line of sight, slopes, high ground).</summary>
+    public bool HasRelief => _elevation != null;
+    /// <summary>The map has fords, ice or freezing water.</summary>
+    public bool HasFeatures => _feature != null;
+
+    /// <summary>Height of the ground, in <see cref="Relief"/> units; 0 on a flat map and outside it.</summary>
+    public int Elevation(int x, int y) => _elevation != null && InBounds(x, y) ? _elevation[y * Width + x] : 0;
+    internal void SetElevation(int x, int y, int h) => (_elevation ??= new short[Width * Height])[y * Width + x] = (short)h;
+
+    public Biome BiomeAt(int x, int y) => _biome != null && InBounds(x, y) ? _biome[y * Width + x] : Biome.Temperate;
+    internal void SetBiome(int x, int y, Biome b) => (_biome ??= new Biome[Width * Height])[y * Width + x] = b;
+
+    public TileFeature FeatureAt(int x, int y) => _feature != null && InBounds(x, y) ? _feature[y * Width + x] : TileFeature.None;
+    public bool Has(int x, int y, TileFeature f) => (FeatureAt(x, y) & f) != 0;
+
+    internal void SetFeature(int x, int y, TileFeature f)
+    {
+        (_feature ??= new TileFeature[Width * Height])[y * Width + x] = f;
+        Version++;
+    }
+
+    /// <summary>
+    /// Whether an eye standing on tile 0 sees tile 1 over the relief: no tile strictly between them rises above the higher
+    /// of the two by more than <see cref="Relief.EyeHeight"/>. A ridge hides what lies behind it; a cliff does not hide the
+    /// plateau it holds up. Always true on a flat map. Integer steps from centre to centre, the same on every machine.
+    /// </summary>
+    public bool LineOfSight(int x0, int y0, int x1, int y1)
+    {
+        if (_elevation == null) return true;
+        int dx = x1 - x0, dy = y1 - y0;
+        int steps = System.Math.Max(System.Math.Abs(dx), System.Math.Abs(dy));
+        if (steps <= 1) return true;
+        int eye = System.Math.Max(Elevation(x0, y0), Elevation(x1, y1)) + Relief.EyeHeight;
+        for (int i = 1; i < steps; i++)
+            if (Elevation(x0 + RoundDiv(dx * i, steps), y0 + RoundDiv(dy * i, steps)) > eye) return false;
         return true;
     }
+
+    private static int RoundDiv(int a, int b) => a >= 0 ? (2 * a + b) / (2 * b) : -((-2 * a + b) / (2 * b));
 
     internal void Occupy(int x, int y, int size, int entityId)
     {

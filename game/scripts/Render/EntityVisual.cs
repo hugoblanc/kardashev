@@ -66,7 +66,8 @@ public sealed class EntityVisual
                 Key = sim.NodeDef(e).Key;
                 Forest = sim.NodeDef(e).Kind == NodeKind.Forest;
                 Radius = 0.45f;
-                _model = ModelRegistry.Create(ModelFactory.ModelKey(Key), ModelKind.Node, Owner, e.Id);
+                var map = sim.Theatres[e.Theatre].Map;
+                _model = ModelRegistry.Create(BiomeModels.For(ModelFactory.ModelKey(Key), map.BiomeAt(e.TileX, e.TileY)), ModelKind.Node, Owner, e.Id);
                 break;
         }
         Height = ModelFactory.HeightOf(Key) * (Kind == EntityKind.Unit ? UnitScale : 1f);
@@ -90,10 +91,16 @@ public sealed class EntityVisual
 
         var f = e.Facing;
         _yaw = Mathf.Atan2(-SimBridge.ToFloat(f.Y), SimBridge.ToFloat(f.X));
-        _lastPos = SimBridge.ToWorld(e.Position);
+        _map = sim.Theatres[e.Theatre].Map;
+        _lastPos = OnGround(SimBridge.ToWorld(e.Position));
         Root.Position = _lastPos;
         if (Kind == EntityKind.Unit) Root.Rotation = new Vector3(0, _yaw, 0);
     }
+
+    private readonly Kardashev.Sim.World.Map _map;
+
+    /// <summary>The point lifted onto the relief; a flying unit's model adds its own altitude.</summary>
+    private Vector3 OnGround(Vector3 p) => new(p.X, GroundHeight.At(_map, p.X, p.Z), p.Z);
 
     public void SetSelected(bool selected, Color color)
     {
@@ -144,7 +151,7 @@ public sealed class EntityVisual
     private void UpdateUnit(Simulation sim, MatchDriver driver, Entity e, float dt, ref ModelState s)
     {
         var (x, y) = driver.DisplayPosition(e);
-        var pos = new Vector3(x, 0, y);
+        var pos = OnGround(new Vector3(x, 0, y));
         float moved = pos.DistanceTo(_lastPos);
         _lastPos = pos;
         Root.Position = pos;
@@ -178,7 +185,7 @@ public sealed class EntityVisual
 
     private void UpdateBuilding(Simulation sim, Entity e, ref ModelState s)
     {
-        Root.Position = SimBridge.ToWorld(e.Position);
+        Root.Position = OnGround(SimBridge.ToWorld(e.Position));
         var def = sim.BuildingDef(e);
         s.Progress = e.IsComplete ? 1f : Mathf.Clamp(SimBridge.ToFloat(e.BuildProgress) / def.BuildTicks, 0f, 0.999f);
         s.Producing = e.ProductionQueue.Count > 0 || e.ResearchQueue.Count > 0;

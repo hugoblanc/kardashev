@@ -74,7 +74,7 @@ public sealed record NetHostSettings
             $"Hôte : {hostName}",
             guests.Count == 0 ? "Invités : aucun" : $"Invités : {string.Join(", ", guests)}",
             (Together ? "Ensemble contre l'IA" : "Chacun pour soi") + (Bots > 0 ? $", {Bots} IA {LevelName(BotLevel)}" : ", sans IA"),
-            $"Carte : {MapType switch { MapType.Lakes => "lacs", MapType.Highlands => "montagnes et cols", _ => "continent" }}, {Math.Max(MapSize, MapSizes.MinFor(guests.Count + 1 + Bots))} cases, graine {Seed}",
+            $"Carte : {Kardashev.Client.Ui.MapTypeNames.Name(MapType).ToLowerInvariant()}, {Math.Max(MapSize, MapSizes.MinFor(guests.Count + 1 + Bots))} cases, graine {Seed}",
             $"Âge maximal : {MaxAge}, départ : {ScenarioCatalog.Find(Scenario)?.Name ?? Scenario}",
         };
         return string.Join("\n", lines);
