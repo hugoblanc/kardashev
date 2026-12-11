@@ -75,10 +75,12 @@ public sealed partial class Hud : Control
         BuildBottom(world, camera);
         BuildMessages();
         BuildIdleButtons();
+        BuildWorkforce();
         BuildTopColumn();
         BuildPauseBanner();
         BuildGovernment(icons);
         BuildGovernmentButton();
+        BuildMarket();
         BuildPlayersPanel();
         BuildGuide();
         input.HotkeyHandler = TryHotkey;

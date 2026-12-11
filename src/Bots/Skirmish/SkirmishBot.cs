@@ -24,6 +24,8 @@ public sealed class SkirmishBot : IBot
     public string[] ForbiddenTechs { get; init; } = [];
     /// <summary>Never attacks (headless experiments): long matches to measure an economy once the map runs dry.</summary>
     public bool Peaceful { get; init; }
+    /// <summary>Never trades at the market (headless experiments): what the market is worth to a bot.</summary>
+    public bool NoMarket { get; init; }
 
     private readonly List<Command> _out = new();
     private readonly BotContext _ctx = new();
@@ -39,6 +41,7 @@ public sealed class SkirmishBot : IBot
     private readonly ScoutModule _scout = new();
     private readonly StrategyPlan _strategy;
     private readonly DefenseModule _defense = new();
+    private readonly MarketModule _market = new();
     private readonly DetRandom _rng;
     /// <summary>First tick the army may be looked at again (see <see cref="DifficultyProfile.TacticsInterval"/>).</summary>
     private int _nextTactics;
@@ -52,6 +55,8 @@ public sealed class SkirmishBot : IBot
         _strategy = new StrategyPlan(seed, player, difficulty);
     }
 
+    /// <summary>Lots bought and sold at the market so far, for match summaries.</summary>
+    public (int Bought, int Sold) MarketLots => (_market.Bought, _market.Sold);
     /// <summary>Number of attacks launched so far, for match summaries.</summary>
     public int Attacks => _tactics.Attacks;
     /// <summary>Strikes launched on an enemy Dock in orbit.</summary>
@@ -108,6 +113,8 @@ public sealed class SkirmishBot : IBot
         SolarModule.SaveForSolar(_ctx);
         _systems.Think(_ctx);
         _economy.Think(_ctx, _army.InfantryShare);
+        // After the modules that reserve, before the ones that spend on units.
+        if (!NoMarket) _market.Think(_ctx);
         // Before the Earth army, so that a way back or the fleet is not starved by land units. The system after the orbit:
         // first, its Segments took the Advanced materials of the orbit's Docks and fleet (headless, lot 7b), and once the
         // orbit's fleet is full they still rise as fast.

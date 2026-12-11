@@ -511,6 +511,8 @@ public enum SimEventType : byte
     DisasterKilled,
     /// <summary>A = the unit that went into a building (gone from the world, not dead), B = the building.</summary>
     Sheltered,
+    /// <summary>A = the giver, B = the ally, C = the stock and the amount, read by <see cref="Simulation.DonationOf"/>.</summary>
+    Donated,
 }
 
 /// <summary>

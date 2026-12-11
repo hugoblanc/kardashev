@@ -123,6 +123,7 @@ public sealed partial class Hud
         _government.Visible = !_government.Visible;
         if (_government.Visible && _help != null) _help.Visible = false;
         if (_government.Visible && GovernorPanel != null) GovernorPanel.Visible = false;
+        if (_government.Visible) CloseMarket();
         if (_government.Visible) _government.Refresh();
         _systemsTick = -1;
     }
@@ -132,6 +133,8 @@ public sealed partial class Hud
         if (_government.Visible) { _government.Visible = false; return true; }
         if (GovernorPanel is { Visible: true }) { GovernorPanel.Visible = false; return true; }
         if (_help is { Visible: true }) { _help.Visible = false; return true; }
+        if (_donate is { Visible: true }) { _donate.Close(); return true; }
+        if (_market.Visible) { CloseMarket(); return true; }
         return false;
     }
 
@@ -185,6 +188,7 @@ public sealed partial class Hud
             GuideAction.Build => "Clic : choisir un ouvrier et poser le bâtiment",
             GuideAction.SelectBuilding => "Clic : sélectionner le bâtiment",
             GuideAction.OpenGovernment => "Clic : ouvrir le Gouvernement (F4)",
+            GuideAction.OpenMarket => "Clic : ouvrir le Marché",
             GuideAction.ShowMap => $"Clic : afficher la carte « {MapName(s.Map)} »",
             _ => "",
         };
@@ -210,6 +214,9 @@ public sealed partial class Hud
         {
             case GuideAction.OpenGovernment:
                 OpenGovernment();
+                break;
+            case GuideAction.OpenMarket:
+                OpenMarket();
                 break;
             case GuideAction.SelectBuilding when s.Key != null:
                 if (SystemsInfo.OwnBuilding(_sim, _player, s.Key, complete: false) is { } b) { _input.Select(new[] { b.Id }); if (_input.OnShownMap(b)) _input.CenterOnSelection(); }
@@ -457,6 +464,7 @@ public sealed partial class Hud
         if (ev.Type is SimEventType.GreatBeamStarted or SimEventType.GreatBeamCountdownStarted or SimEventType.GreatBeamCancelled) { HandleGreatBeamEvent(ev); return; }
         if (ev.Type is SimEventType.TypeIIIStarted or SimEventType.TypeIIICancelled or SimEventType.LayeredBrainStarted
             or SimEventType.LayeredBrainCountdownStarted or SimEventType.LayeredBrainCancelled) { HandleGalaxyVictoryEvent(ev); return; }
+        if (ev.Type == SimEventType.Donated) { OnDonation(ev); return; }
         bool mine = ev.B == _player;
         switch (ev.Type)
         {

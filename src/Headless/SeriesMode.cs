@@ -343,7 +343,7 @@ internal static class SeriesMode
     public static void PrintMaterials(IEnumerable<string> levels, List<MatchResult> results)
     {
         Console.WriteLine($"== Mur des matériaux (moins de {MatchRunner.LowMaterials} Matériaux ; stocks moyens à partir de 10 min)");
-        Console.WriteLine("niveau            1er blocage d'une minute (joueurs / heure moy.)  temps bloqué dès 5 min  Nourriture inutilisée  Crédits inutilisés  départ épuisé à 90 % (joueurs / heure moy.)  Centre de recyclage (joueurs / 1er / pic moy.)");
+        Console.WriteLine("niveau            1er blocage d'une minute (joueurs / heure moy.)  temps bloqué dès 5 min  Nourriture inutilisée  Crédits inutilisés  départ épuisé à 90 % (joueurs / heure moy.)  Centre de recyclage (joueurs / 1er / pic moy.)  marché (lots achetés / vendus par joueur)");
         foreach (var level in levels)
         {
             var ps = results.SelectMany(r => r.Players).Where(p => p.Bot == level).ToList();
@@ -356,7 +356,7 @@ internal static class SeriesMode
             string kit = empty.Count == 0 ? $"0/{ps.Count}" : $"{empty.Count}/{ps.Count} {MatchRunner.Clock((int)empty.Average())}";
             var built = ps.Where(p => p.FirstRecycler >= 0).ToList();
             string recycling = built.Count == 0 ? $"0/{ps.Count}" : $"{built.Count}/{ps.Count} {MatchRunner.Clock((int)built.Average(p => p.FirstRecycler))} {built.Average(p => p.PeakRecyclers):0.0}";
-            Console.WriteLine($"{level,-17} {wall,-48} {low,8:0}%            {ps.Sum(p => p.IdleFoodSum) / from10,8}             {ps.Sum(p => p.IdleCreditsSum) / from10,8}         {kit,-42}  {recycling}");
+            Console.WriteLine($"{level,-17} {wall,-48} {low,8:0}%            {ps.Sum(p => p.IdleFoodSum) / from10,8}             {ps.Sum(p => p.IdleCreditsSum) / from10,8}         {kit,-42}  {recycling,-30}  {ps.Average(p => p.MarketBought):0.0} / {ps.Average(p => p.MarketSold):0.0}");
         }
     }
 
@@ -370,7 +370,7 @@ internal static class SeriesMode
             Console.WriteLine($"   p{p} {s.Bot,-7} 20 ouvriers {MatchRunner.Clock(s.Workers20)}, armée {MatchRunner.Clock(s.FirstArmy)}, " +
                               $"1er coup sur bâtiment {MatchRunner.Clock(s.FirstBuildingHit)}, attaques {s.Attacks}, pic armée {s.PeakArmyPop} pop, " +
                               $"tués {s.UnitsKilled} perdus {s.UnitsLost}, collecté {s.Gathered}, crédits bas {s.LowCreditsSeconds * 100 / Math.Max(1, s.Seconds)}%, " +
-                              $"mur des matériaux {MatchRunner.Clock(s.MaterialsWall)}, départ épuisé {MatchRunner.Clock(s.KitEmpty)}, recyclage {MatchRunner.Clock(s.FirstRecycler)} (pic {s.PeakRecyclers})");
+                              $"mur des matériaux {MatchRunner.Clock(s.MaterialsWall)}, départ épuisé {MatchRunner.Clock(s.KitEmpty)}, recyclage {MatchRunner.Clock(s.FirstRecycler)} (pic {s.PeakRecyclers}), marché {s.MarketBought} lots achetés {s.MarketSold} vendus");
             string army = string.Join(" ", s.Trained.OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => $"{k.Key}={k.Value}"));
             if (s.Strategy != "-")
                 Console.WriteLine($"      stratégie {s.Strategy} ; vagues {string.Join(" ", s.Waves.Select(w => $"{MatchRunner.Clock(w.Second).Trim()}:{w.Pop}"))} ; {s.StrategyLog}");

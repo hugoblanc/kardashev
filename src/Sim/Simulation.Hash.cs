@@ -123,6 +123,7 @@ public sealed partial class Simulation
             if (techs[t].Age <= ageCap) h.Add(p.TechTicks[techs[t].Index]);
         foreach (int o in p.DecreeOptions) h.Add(o);
         foreach (int t in p.DecreeTicks) h.Add(t);
+        foreach (int price in p.MarketPrices) h.Add(price);
     }
 
     private static void HashOccupants(ref StateHasher h, Entity e)

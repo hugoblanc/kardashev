@@ -9,7 +9,7 @@ using Kardashev.Sim.World;
 namespace Kardashev.Client.Ui;
 
 /// <summary>What clicking the objective does: start building, select the building to use, open the Government panel, or show a map.</summary>
-public enum GuideAction { None, Build, SelectBuilding, OpenGovernment, ShowMap }
+public enum GuideAction { None, Build, SelectBuilding, OpenGovernment, ShowMap, OpenMarket }
 
 /// <param name="Key">Building to build or select (content key), for Build and SelectBuilding.</param>
 /// <param name="Done">Prerequisites of the Planetary project already met, out of <see cref="Total"/> (0 after the project).</param>
@@ -53,6 +53,8 @@ public static partial class ProgressionGuide
             return Step($"Défendez votre Centre spatial : {SystemsInfo.Clock(sim.PlanetaryTicksRemaining(player))} avant {SystemsInfo.ProjectGoal(sim)}",
                         "L'adversaire est averti et peut détruire le Centre spatial pour annuler le projet.", GuideAction.SelectBuilding, sim.Content.Rules.SpaceportKey);
 
+        // A stock piling up beyond what the project will need, another short: the market turns one into the other.
+        if (Surplus(sim, player, Step) is { } trade) return trade;
         Item[] items = [Spaceport(sim, player, Step), Launchers(sim, player, Step), Launches(sim, player, Step), Genius(sim, player, Step), Power(sim, player, Step)];
         if (items.FirstOrDefault(i => i.State == State.Actionable) is { } next) return next.Step;
         if (items.FirstOrDefault(i => i.State == State.Waiting) is { } wait) return wait.Step;

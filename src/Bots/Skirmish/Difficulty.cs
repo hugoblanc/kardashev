@@ -28,6 +28,11 @@ public sealed record DifficultyProfile
     public required int MaxBarracks { get; init; }
     public required int MaxFactories { get; init; }
     public required int MaxBusiness { get; init; }
+    /// <summary>
+    /// Seconds between two lots the bot trades at the market (<see cref="MarketModule"/>), 0 = never: the
+    /// beginner levels leave the market to the player. The prices and the commission are the player's.
+    /// </summary>
+    public int MarketIntervalSeconds { get; init; }
     /// <summary>Centres de recyclage once the Materials near the base run out (see <see cref="EconomyModule.RecyclersWanted"/>).</summary>
     public int MaxRecyclers { get; init; } = 3;
     /// <summary>0 = fixed army mix, 1 = full counter of the enemy composition.</summary>
@@ -149,7 +154,7 @@ public sealed record DifficultyProfile
         BotDifficulty.Normal => new DifficultyProfile
         {
             Level = level, ThinkInterval = 20, ConstructionSites = 2, MaxWorkers = 28, UnitQueue = 2, MaxBarracks = 2, MaxFactories = 2, MaxBusiness = 2,
-            CounterAttackMinute = 10,
+            MarketIntervalSeconds = 30, CounterAttackMinute = 10,
             CounterStrength = 0.6, CompositionRefreshSeconds = 45, EarliestAttackMinute = 6, ProbePop = 6, RushPop = 9,
             FirstScoutSecond = 90, ScoutIntervalSeconds = 150,
             AttackValueBase = 1500, AttackValuePerMinute = 80, AttackAdvantage = 1.1, RetreatRatio = 0.55, HouseMargin = 4,
@@ -164,7 +169,7 @@ public sealed record DifficultyProfile
             // Hard, sharper: faster eyes and hands, a fuller counter of what it saw, earlier and more frequent scouting, a few more
             // workers, and the one advantage it may have, a gathering bonus (BotLevels.GatherBonusPercent), shown in its tooltip.
             Level = level, ThinkInterval = 5, ConstructionSites = 3, MaxWorkers = 40, WorkerQueue = 2, UnitQueue = 2, MaxBarracks = 3, MaxFactories = 3, MaxBusiness = 3, MaxRecyclers = 4,
-            CounterAttackMinute = 0,
+            MarketIntervalSeconds = 15, CounterAttackMinute = 0,
             CounterStrength = 1.4, CompositionRefreshSeconds = 5, EarliestAttackMinute = 5, ProbePop = 8, RushPop = 11,
             FirstScoutSecond = 50, ScoutIntervalSeconds = 70,
             AttackValueBase = 1400, AttackValuePerMinute = 90, AttackAdvantage = 1.25, RetreatRatio = 0.8, HouseMargin = 7,
@@ -177,7 +182,7 @@ public sealed record DifficultyProfile
         _ => new DifficultyProfile
         {
             Level = level, ThinkInterval = 8, ConstructionSites = 3, MaxWorkers = 36, WorkerQueue = 2, UnitQueue = 2, MaxBarracks = 3, MaxFactories = 3, MaxBusiness = 3, MaxRecyclers = 4,
-            CounterAttackMinute = 0,
+            MarketIntervalSeconds = 20, CounterAttackMinute = 0,
             CounterStrength = 1.2, CompositionRefreshSeconds = 10, EarliestAttackMinute = 5, ProbePop = 8, RushPop = 11,
             FirstScoutSecond = 60, ScoutIntervalSeconds = 100,
             AttackValueBase = 1400, AttackValuePerMinute = 90, AttackAdvantage = 1.25, RetreatRatio = 0.75, HouseMargin = 6,

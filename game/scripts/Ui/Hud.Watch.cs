@@ -25,7 +25,7 @@ public sealed partial class Hud
         _bottom.AddChild(console);
         _bottom.MoveChild(console, 1);
         _idleWorkers.Visible = _idleArmy.Visible = false;
-        _govButton.Visible = false;
+        _govButton.Visible = _marketButton.Visible = false;
         if (_playersPanel != null) _playersPanel.Visible = false;
         _messages.Visible = false;
         _topColumn.AddChild(banner);
