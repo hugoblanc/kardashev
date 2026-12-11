@@ -210,6 +210,9 @@ public sealed partial class PlayerInput : Node
 
     public void Train(int building, int unitDef) => _driver.Submit(Command.Train(_player, building, unitDef));
 
+    /// <summary>The Replicator studies or plunders a ruin of the galaxy (lot 6a of plan-technique-age4.md).</summary>
+    public void RuinWork(int replicator, int ruin, bool pillage) => _driver.Submit(Command.RuinWork(_player, [replicator], ruin, pillage));
+
     /// <summary>Units ordered this tick and not yet in the queues: two quick presses must not both pick the same building.</summary>
     private readonly Dictionary<int, (int Seen, int Pending)> _pendingTrain = new();
 

@@ -150,6 +150,8 @@ public sealed partial class GameContent
         // Lot 4 of plan-technique-age4.md: the ways to and from the galaxy, after its first content.
         AddAge4Returns(c);
         AddGalacticSupply(c);
+        // Lot 6a of plan-technique-age4.md: the galaxy's economy, last again.
+        AddAge4Economy(c);
         return c;
     }
 
