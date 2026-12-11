@@ -53,9 +53,10 @@ public static partial class ProgressionGuide
             return Step($"Défendez votre Centre spatial : {SystemsInfo.Clock(sim.PlanetaryTicksRemaining(player))} avant {SystemsInfo.ProjectGoal(sim)}",
                         "L'adversaire est averti et peut détruire le Centre spatial pour annuler le projet.", GuideAction.SelectBuilding, sim.Content.Rules.SpaceportKey);
 
-        if (Surplus(sim, player, Step) is { } trade) return trade;
         Item[] items = [Spaceport(sim, player, Step), Launchers(sim, player, Step), Launches(sim, player, Step), Genius(sim, player, Step), Power(sim, player, Step)];
         if (items.FirstOrDefault(i => i.State == State.Actionable) is { } next) return next.Step;
+        // A stock piling up while the project waits: the market turns it into what is missing.
+        if (Surplus(sim, player, Step) is { } trade) return trade;
         if (items.FirstOrDefault(i => i.State == State.Waiting) is { } wait) return wait.Step;
         // A nation without a genius stays blocked: say so rather than offer a launch the rules refuse.
         if (sim.PlanetaryBlocker(player) is { } blocker) return Step("Projet planétaire hors d'atteinte", blocker + ".");

@@ -6,7 +6,7 @@ using Kardashev.Sim.Math;
 namespace Kardashev.Sim;
 
 /// <summary>
-/// The market of the Centre d'affaires and the gifts between allies (element 9 of manques-genre.md). Both only move stocks
+/// The market of the Centre de gouvernement and the gifts between allies (element 9 of manques-genre.md). Both only move stocks
 /// between players or into Credits: everything goes through a <see cref="Command"/>, so every machine sees the same trade.
 /// The rules and their numbers are in <see cref="MarketRules"/>.
 /// </summary>
@@ -18,12 +18,11 @@ public sealed partial class Simulation
     /// <summary>The player's first complete market building (his Centre de gouvernement), or null: the market is closed to him.</summary>
     public Entity? MarketBuilding(int player)
     {
+        int market = Content.Buildings[Content.Market.BuildingKey].Index;
         foreach (var e in _entities)
-            if (e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.IsComplete && IsMarket(e)) return e;
+            if (e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.DefIndex == market && e.IsComplete) return e;
         return null;
     }
-
-    private bool IsMarket(Entity e) => Content.Buildings[e.DefIndex].Key == Content.Market.BuildingKey;
 
     /// <summary>Credits one lot of <paramref name="kind"/> costs the player now, commission included.</summary>
     public int MarketBuyCost(int player, ResourceKind kind) => Content.Market.BuyCost(_players[player].MarketPrice(Content.Market, kind));
@@ -98,16 +97,17 @@ public sealed partial class Simulation
         if ((Tick + 1) % rules.RecoveryTicks != 0) return;
         foreach (var p in _players)
             for (int g = 0; g < p.MarketPrices.Length; g++)
-                p.MarketPrices[g] += System.Math.Sign(rules.BasePrice - p.MarketPrices[g]);
+                p.MarketPrices[g] += p.MarketPrices[g] < rules.BasePrice ? 1 : p.MarketPrices[g] > rules.BasePrice ? -1 : 0;
     }
 
     /// <summary>
-    /// DefIndex = the stock, TargetId = the ally, TileX = the amount. As much as the giver holds, whole units only, to a living
-    /// ally (never to oneself nor to an opponent). No commission: what one gives, the other gets.
+    /// DefIndex = the stock (Credits or a good of the market: the stocks of age 1), TargetId = the ally, TileX = the amount.
+    /// As much as the giver holds, whole units only, to a living ally (never to oneself nor to an opponent). No commission:
+    /// what one gives, the other gets.
     /// </summary>
     private void ApplyDonate(Command cmd)
     {
-        if ((uint)cmd.DefIndex >= (uint)Cost.Kinds.Count || cmd.TargetId < 0 || cmd.TargetId >= _players.Count) return;
+        if (!Giftable((ResourceKind)cmd.DefIndex) || cmd.TargetId < 0 || cmd.TargetId >= _players.Count) return;
         if (cmd.TargetId == cmd.Player || AreEnemies(cmd.Player, cmd.TargetId) || _players[cmd.TargetId].Defeated) return;
         var kind = (ResourceKind)cmd.DefIndex;
         var giver = _players[cmd.Player];
@@ -119,6 +119,9 @@ public sealed partial class Simulation
     }
 
     private const int DonationKindSlots = 16;
+
+    /// <summary>The stocks a gift may carry: Credits and the goods of the market.</summary>
+    public bool Giftable(ResourceKind kind) => kind == ResourceKind.Credits || Content.Market.GoodIndex(kind) >= 0;
 
     /// <summary>The stock and the amount of a <see cref="SimEventType.Donated"/> event (A is the giver, B the ally).</summary>
     public static (ResourceKind Kind, int Amount) DonationOf(SimEvent ev) =>

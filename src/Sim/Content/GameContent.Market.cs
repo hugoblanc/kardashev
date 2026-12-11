@@ -6,8 +6,8 @@ namespace Kardashev.Sim.Content;
 /// Credits, looking for a way to convert them: the market is held by the Centre de gouvernement, open from the first
 /// second, and reached by a button of the HUD.
 /// Each player has his own prices: what an ally or an enemy trades never moves them. A lot bought raises the price, a lot
-/// sold lowers it, and the price drifts back to its base with time. A commission on both sides makes a round trip lose a
-/// third of the lot: the market helps out of a shortage, it never replaces the gathering nor feeds itself.
+/// sold lowers it, and the price drifts back to its base with time. A commission on both sides makes a round trip lose
+/// 60 Credits a lot at the base price, nearly half of what was paid: the market helps out of a shortage, it never replaces the gathering nor feeds itself.
 /// </summary>
 public sealed class MarketRules
 {
@@ -27,7 +27,7 @@ public sealed class MarketRules
     public int MaxPrice { get; init; } = 400;
     /// <summary>Every this many ticks, each price moves one Credit back toward <see cref="BasePrice"/>.</summary>
     public int RecoveryTicks { get; init; } = 6 * GameContent.TicksPerSecond;
-    /// <summary>Lots one order may carry (Shift + click: five).</summary>
+    /// <summary>Most lots one order may carry: the panel sends one, or five with Shift; the cap bounds a forged order.</summary>
     public int MaxLotsPerOrder { get; init; } = 10;
 
     /// <summary>Credits paid for one lot at <paramref name="price"/>, commission included.</summary>

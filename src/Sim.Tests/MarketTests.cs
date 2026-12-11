@@ -191,6 +191,24 @@ public class MarketTests
     }
 
     [Fact]
+    public void A_gift_carries_only_the_stocks_of_age_1_and_at_most_the_cap()
+    {
+        var sim = Teams();
+        var giver = sim.Players[0];
+        giver.Credits = Fix.FromInt(50_000);
+        giver.AddResource(ResourceKind.Compute, Fix.FromInt(500));
+        var compute = sim.Players[2].Get(ResourceKind.Compute);
+        var credits = sim.Players[2].Credits;
+        sim.Run(1,
+            new Command { Type = CommandType.Donate, Player = 0, TargetId = 2, DefIndex = (int)ResourceKind.Compute, TileX = 500 },
+            new Command { Type = CommandType.Donate, Player = 0, TargetId = 2, DefIndex = (int)ResourceKind.Credits, TileX = short.MaxValue });
+        Assert.Equal(compute, sim.Players[2].Get(ResourceKind.Compute));
+        // The ally also earns one tick of income.
+        int received = (sim.Players[2].Credits - credits).ToIntFloor();
+        Assert.InRange(received, Simulation.MaxDonation, Simulation.MaxDonation + 10);
+    }
+
+    [Fact]
     public void No_gift_to_an_opponent_to_oneself_to_a_defeated_ally_nor_of_a_negative_amount()
     {
         var sim = Teams();

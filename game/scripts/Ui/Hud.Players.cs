@@ -34,9 +34,11 @@ public sealed partial class Hud
 
     private void OpenDonate(int ally)
     {
-        if (_donate == null || _playersPanel == null) return;
+        if (_donate == null || _playersPanel == null || Watching) return;
         if (_donate.Visible && _donate.Ally == ally) { _donate.Close(); return; }
-        _donate.Position = new Vector2(IdleColumnWidth + 4, _playersPanel.GetGlobalRect().Position.Y);
         _donate.Open(ally);
+        // Beside the players list, kept on screen however long the left column has grown.
+        float y = Mathf.Min(_playersPanel.GetGlobalRect().Position.Y, GetViewportRect().Size.Y - _donate.GetCombinedMinimumSize().Y - 230);
+        _donate.Position = new Vector2(IdleColumnWidth + 4, Mathf.Max(TopBarHeight + 8, y));
     }
 }

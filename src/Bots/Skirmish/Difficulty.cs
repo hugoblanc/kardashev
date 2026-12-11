@@ -29,7 +29,7 @@ public sealed record DifficultyProfile
     public required int MaxFactories { get; init; }
     public required int MaxBusiness { get; init; }
     /// <summary>
-    /// Seconds between two lots the bot trades at its Centre d'affaires (<see cref="MarketModule"/>), 0 = never: the
+    /// Seconds between two lots the bot trades at the market (<see cref="MarketModule"/>), 0 = never: the
     /// beginner levels leave the market to the player. The prices and the commission are the player's.
     /// </summary>
     public int MarketIntervalSeconds { get; init; }

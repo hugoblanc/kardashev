@@ -27,7 +27,7 @@ public sealed partial class SelfTest
         Check(!buy.Disabled && buy.Text == $"Acheter {rules.LotSize} : {Sim.MarketBuyCost(MatchScene.LocalPlayer, ResourceKind.Materials)} Cr"
               && sell.Text == $"Vendre {rules.LotSize} : {Sim.MarketSellGain(MatchScene.LocalPlayer, ResourceKind.Food)} Cr" && sell.TooltipText.Contains("Maj + clic"),
               $"panneau du Marché : prix d'achat et de vente ({buy.Text} | {sell.Text})");
-        Check(FindControl(panel, c => c is Label l && l.Text.StartsWith("Commission de 30 %")) != null, "panneau du Marché : la règle de la commission et des cours");
+        Check(FindControl(panel, c => c is Label l && l.Text.StartsWith($"Commission de {rules.CommissionPercent} %")) != null, "panneau du Marché : la règle de la commission et des cours");
 
         int materialsPrice = Me.MarketPrice(rules, ResourceKind.Materials), foodPrice = Me.MarketPrice(rules, ResourceKind.Food);
         var credits = Me.Credits;
@@ -58,7 +58,7 @@ public sealed partial class SelfTest
         await Ticks(2);
         await Until(() => Hud.GuideShown?.Action == GuideAction.OpenMarket, 300, "étape du guide vers le Marché");
         var step = Hud.GuideShown;
-        Check(step is { Action: GuideAction.OpenMarket } && step.Text.Contains("au Marché") && step.Detail.Contains("inutilisés"),
+        Check(step is { Action: GuideAction.OpenMarket } && step.Text.Contains("au Marché") && step.Detail.Contains("qui dorment"),
               $"surplus et matériaux à {Me.Materials.ToIntFloor()} : la Prochaine étape envoie au Marché ({step?.Text} / {step?.Detail})");
         Click(Hud.GuideCard.GetGlobalRect().GetCenter());
         await Frames(4);

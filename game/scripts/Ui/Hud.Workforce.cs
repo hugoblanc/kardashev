@@ -13,6 +13,6 @@ public sealed partial class Hud
     {
         _workforce = new WorkforcePanel { Name = "Workforce", SizeFlagsHorizontal = SizeFlags.ShrinkBegin, CustomMinimumSize = new Vector2(IdleButtonWidth, 0) };
         _leftColumn.AddChild(_workforce);
-        _workforce.Init(_sim, _input, () => Watching);
+        _workforce.Init(_sim, _input, _player, () => Watching);
     }
 }

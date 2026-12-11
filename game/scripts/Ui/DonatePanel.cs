@@ -116,8 +116,10 @@ public sealed partial class DonatePanel : PanelContainer
             held.Text = $"vous : {Texts.Count(have)}";
             for (int i = 0; i < sends.Count; i++)
             {
-                sends[i].Disabled = have < Amounts[i];
-                sends[i].TooltipText = have < Amounts[i] ? $"Il vous faut {Amounts[i]} {StockStyle.Lower(stock)}" : $"Donner {Amounts[i]} {StockStyle.Lower(stock)}";
+                // Short of the amount, the button gives what is left: the rules cap a gift at the giver's stock.
+                sends[i].Disabled = have <= 0;
+                sends[i].TooltipText = have <= 0 ? $"Vous n'avez pas de {StockStyle.Lower(stock)}"
+                    : have < Amounts[i] ? $"Donner tout ce qui reste : {Texts.Count(have)} {StockStyle.Lower(stock)}" : $"Donner {Amounts[i]} {StockStyle.Lower(stock)}";
             }
         }
     }

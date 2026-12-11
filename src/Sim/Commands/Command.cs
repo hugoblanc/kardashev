@@ -132,7 +132,7 @@ public sealed class Command
     public static Command Trade(int player, Content.ResourceKind good, int lots) =>
         new() { Type = CommandType.Trade, Player = player, DefIndex = (int)good, TargetId = lots };
     public static Command Donate(int player, int ally, Content.ResourceKind stock, int amount) =>
-        new() { Type = CommandType.Donate, Player = player, TargetId = ally, DefIndex = (int)stock, TileX = System.Math.Clamp(amount, 0, Simulation.MaxDonation) };
+        new() { Type = CommandType.Donate, Player = player, TargetId = ally, DefIndex = (int)stock, TileX = amount < 0 ? 0 : System.Math.Min(amount, Simulation.MaxDonation) };
     /// <summary>Removes the unit at <paramref name="slot"/> of the production queue (TargetId = slot + 1; 0 means the last one).</summary>
     public static Command CancelTrainAt(int player, int building, int slot) => new() { Type = CommandType.CancelTrain, Player = player, Units = [building], TargetId = slot + 1 };
     public static Command CancelResearchAt(int player, int building, int slot) => new() { Type = CommandType.CancelResearch, Player = player, Units = [building], TargetId = slot + 1 };

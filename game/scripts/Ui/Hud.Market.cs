@@ -35,11 +35,16 @@ public sealed partial class Hud
         _market.Init(_sim, _input, _player);
     }
 
-    /// <summary>Opens the market panel (and closes the Government panel, which takes the same place).</summary>
+    /// <summary>
+    /// Opens the market panel (and closes the Government panel, which takes the same place). Does nothing in a watched
+    /// match: its buttons would trade for an AI's seat.
+    /// </summary>
     public void OpenMarket()
     {
+        if (Watching) return;
         if (_government.Visible) ToggleGovernment();
         if (_help != null) _help.Visible = false;
+        if (GovernorPanel != null) GovernorPanel.Visible = false;
         _market.Open();
     }
 

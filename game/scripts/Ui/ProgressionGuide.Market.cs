@@ -16,6 +16,8 @@ public static partial class ProgressionGuide
 
     private static readonly ResourceKind[] Age1Stocks = [ResourceKind.Food, ResourceKind.Materials, ResourceKind.Credits];
 
+    private static string Partitive(ResourceKind k) => k == ResourceKind.Food ? "de la nourriture" : $"des {StockStyle.Lower(k)}";
+
     private static GuideStep? Surplus(Simulation sim, int player, System.Func<string, string, GuideAction, string?, GuideStep> step)
     {
         if (sim.MarketBuilding(player) == null) return null;
@@ -28,10 +30,10 @@ public static partial class ProgressionGuide
         }
         int high = p.Get(most).ToIntFloor(), low = p.Get(least).ToIntFloor();
         if (high < SurplusStock || low * 100 >= high * ShortagePercent) return null;
-        string detail = $"{Texts.Count(high)} {StockStyle.Lower(most)} inutilisés et seulement {Texts.Count(low)} {StockStyle.Lower(least)} : ";
+        string detail = $"{Texts.Count(high)} en {StockStyle.Lower(most)} qui dorment, {Texts.Count(low)} en {StockStyle.Lower(least)} : ";
         if (most == ResourceKind.Credits)
-            return step($"Achetez des {StockStyle.Lower(least)} au Marché", detail + "le Marché les change.", GuideAction.OpenMarket, null);
-        string then = least == ResourceKind.Credits ? "" : $", puis achetez des {StockStyle.Lower(least)}";
+            return step($"Achetez {Partitive(least)} au Marché", detail + "le Marché les change.", GuideAction.OpenMarket, null);
+        string then = least == ResourceKind.Credits ? "" : $", puis achetez {Partitive(least)}";
         return step($"Vendez votre surplus de {StockStyle.Lower(most)} au Marché", detail + $"vendez-en contre des crédits{then}.", GuideAction.OpenMarket, null);
     }
 }

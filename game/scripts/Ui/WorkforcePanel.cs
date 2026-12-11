@@ -26,18 +26,20 @@ public sealed partial class WorkforcePanel : PanelContainer
     private Simulation _sim = null!;
     private PlayerInput _input = null!;
     private Func<bool> _hidden = null!;
+    private int _player;
     private Label _title = null!;
     private Control _bar = null!;
-    private HBoxContainer _chips = null!;
+    private GridContainer _chips = null!;
     private double _refresh;
     private string _shown = "";
 
     /// <summary>The groups as last drawn (self-test).</summary>
     public IReadOnlyList<Group> Groups { get; private set; } = [];
 
-    public void Init(Simulation sim, PlayerInput input, Func<bool> hidden)
+    public void Init(Simulation sim, PlayerInput input, int player, Func<bool> hidden)
     {
         _sim = sim;
+        _player = player;
         _input = input;
         _hidden = hidden;
         MouseFilter = MouseFilterEnum.Ignore;
@@ -55,8 +57,9 @@ public sealed partial class WorkforcePanel : PanelContainer
         _bar = new Control { CustomMinimumSize = new Vector2(0, 6), MouseFilter = MouseFilterEnum.Ignore };
         _bar.Draw += DrawBar;
         col.AddChild(_bar);
-        _chips = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        _chips.AddThemeConstantOverride("separation", 2);
+        _chips = new GridContainer { Columns = 2, MouseFilter = MouseFilterEnum.Ignore };
+        _chips.AddThemeConstantOverride("h_separation", 2);
+        _chips.AddThemeConstantOverride("v_separation", 0);
         col.AddChild(_chips);
         Refresh();
     }
@@ -99,7 +102,7 @@ public sealed partial class WorkforcePanel : PanelContainer
         var other = new List<int>();
         foreach (var e in _sim.Entities)
         {
-            if (!e.Alive || e.Owner != MatchScene.LocalPlayer || !_input.OnShownMap(e) || !_input.IsWorker(e)) continue;
+            if (!e.Alive || e.Owner != _player || !_input.OnShownMap(e) || !_input.IsWorker(e)) continue;
             if (Gathered(e) is { } kind)
             {
                 if (!stocks.TryGetValue(kind, out var list)) stocks[kind] = list = new List<int>();
@@ -133,7 +136,7 @@ public sealed partial class WorkforcePanel : PanelContainer
     {
         var chip = new Button { FocusMode = FocusModeEnum.None, Flat = true, MouseDefaultCursorShape = CursorShape.PointingHand, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         chip.TooltipText = $"{g.Caption} : {g.Ids.Count} " + Tip(g) + (g.Ids.Count > 0 ? "\nClic : les sélectionner" : "");
-        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
+        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 3);
         row.SetAnchorsPreset(LayoutPreset.FullRect);
         var dot = new Panel { CustomMinimumSize = new Vector2(8, 8), SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
@@ -141,19 +144,26 @@ public sealed partial class WorkforcePanel : PanelContainer
         ds.SetCornerRadiusAll(4);
         dot.AddThemeStyleboxOverride("panel", ds);
         row.AddChild(dot);
-        var count = UiTheme.Label(g.Ids.Count.ToString(), 15, g.Ids.Count > 0 ? UiTheme.Text : UiTheme.TextDim, true);
+        var caption = UiTheme.Label(Short(g), 12, UiTheme.TextDim);
+        caption.MouseFilter = MouseFilterEnum.Ignore;
+        caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        row.AddChild(caption);
+        var count = UiTheme.Label(g.Ids.Count.ToString(), 13, g.Ids.Count > 0 ? UiTheme.Text : UiTheme.TextDim, true);
         count.MouseFilter = MouseFilterEnum.Ignore;
         row.AddChild(count);
         chip.AddChild(row);
-        chip.CustomMinimumSize = new Vector2(0, 22);
+        chip.CustomMinimumSize = new Vector2(76, 20);
         var ids = g.Ids.ToArray();
         chip.Pressed += () => { if (ids.Length > 0) _input.Select(ids); };
         return chip;
     }
 
+    /// <summary>A caption that fits half the left column.</summary>
+    private static string Short(Group g) => g.Activity != Activity.Gathering || g.Caption.Length <= 8 ? g.Caption : g.Caption[..5] + ".";
+
     private string Tip(Group g) => g.Activity switch
     {
-        Activity.Gathering => $"{Gatherers()} sur {(g.Stock is ResourceKind.Food ? "la" : "les")} {StockStyle.Lower(g.Stock)}",
+        Activity.Gathering => $"{Gatherers()} à la récolte",
         Activity.Building => $"{Gatherers()} construisent ou réparent",
         Activity.Idle => $"{Gatherers()} inactifs, sans ordre",
         _ => $"{Gatherers()} en marche, à l'abri ou au combat",

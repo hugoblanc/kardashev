@@ -55,7 +55,7 @@ public sealed partial class MarketPanel : PanelContainer
         close.Pressed += () => CloseRequested?.Invoke();
         head.AddChild(close);
         col.AddChild(head);
-        col.AddChild(Wrapped($"Changez un surplus en crédits, ou des crédits en ce qui vous manque, par lots de {rules.LotSize}. Maj + clic : {ShiftLots} lots.", 14, UiTheme.Text));
+        col.AddChild(Wrapped($"Changez un surplus en crédits, ou des crédits en ce qui vous manque, par lots de {rules.LotSize} (Maj + clic : {ShiftLots} lots).", 14, UiTheme.Text));
 
         var grid = new GridContainer { Columns = 5 };
         grid.AddThemeConstantOverride("h_separation", 14);

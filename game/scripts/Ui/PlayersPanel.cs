@@ -18,7 +18,7 @@ public sealed partial class PlayersPanel : PanelContainer
     private readonly List<(int Player, Button Button)> _gifts = new();
     private double _refresh;
 
-    /// <param name="donate">Opens the gift panel for an ally; null: no gift button (a watched match).</param>
+    /// <param name="donate">Opens the gift panel for an ally; null: no gift button.</param>
     public void Init(Simulation sim, int player, System.Action<int>? donate = null)
     {
         _sim = sim;
