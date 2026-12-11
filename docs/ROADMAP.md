@@ -27,7 +27,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Mises à jour automatiques signées, numéro de version | fait | clé privée hors dépôt, secret `RELEASE_SIGNING_KEY` |
 | Fabrication des versions par GitHub | à fiabiliser | les machines Mac de GitHub ont manqué deux fois ; publication à la main en attendant |
 | Partie Mac contre Windows | à éprouver | jamais jouée ; le rapport de désynchronisation dira tout |
-| Reprise rapide des longues parties | en cours | instantanés de l'état |
+| Reprise rapide des longues parties | fait | instantanés : 90 min à 8 joueurs en 0,9 s ; 3 questions d'Hugo |
 
 ## J2. L'âge 1 au niveau du genre - priorité actuelle
 
@@ -41,8 +41,8 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | IA sans triche d'information (M10) | en cours | décision 100 |
 | IA à stratégies tirées au sort, attaques d'essai (M15) | en cours | décision 100 |
 | Cinq niveaux : Très facile à Extrême (M15) | en cours | décision 102 |
-| Voir pourquoi la recherche ou la production ralentit | en cours | énergie, grève |
-| Menu principal moderne | en cours | |
+| Voir pourquoi la recherche ou la production ralentit | fait | 3 questions d'Hugo |
+| Menu principal moderne | fait | 3 questions d'Hugo |
 | Catastrophes climatiques par biome | en cours | biomes v2 |
 | Cartes variées : nouvelle graine par partie, coin de départ et kit tirés au sort | en cours | retour d'Hugo du 11/12 : « comme si les graines ne servaient à rien » |
 | Améliorations d'armée par paliers (M8) | à faire | |
@@ -62,7 +62,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | 6a | économie de la galaxie | fait, 4 questions d'Hugo |
 | 6c | victoires Type III et Transcendance | fait, 5 questions d'Hugo |
 | Trou de ver, sortie près d'un allié | | fait (décision 92) |
-| 6b | guerre dans la galaxie | en cours |
+| 6b | guerre dans la galaxie | fait, 5 questions d'Hugo |
 | 6d | Portails | attend Hugo (question 4 du plan) |
 | 6e | améliorations, Siphon, génies d'âge 4 | à faire |
 | 7b | les IA jouent la galaxie | à faire, après la refonte des IA |
