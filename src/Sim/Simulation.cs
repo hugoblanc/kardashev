@@ -182,6 +182,7 @@ public sealed partial class Simulation
             if (e.Alive && e.Kind == EntityKind.Unit) UpdateUnit(e);
         }
         SeparateUnits();
+        UpdateRuins();
         UpdateDebris();
         UpdateClimate();
         UpdateSystems();
@@ -459,6 +460,13 @@ public enum SimEventType : byte
     CatchUpGranted,
     /// <summary>A = the anchor a supply launch landed beside (its map is the event's theatre), B = player, C = the supply's unit def index (lot E2).</summary>
     SupplyLanded,
+    /// <summary>A = the Replicator, B = player, C = ruin index (lot 6a of plan-technique-age4.md): its study is done, it pays from now.</summary>
+    RuinStudied,
+    /// <summary>
+    /// A = the Replicator, B = the plunderer, C = ruin index: the ruin is gone for everyone. Every player who studied it
+    /// is told too, by a second event with B = that player and A = 0.
+    /// </summary>
+    RuinPillaged,
 }
 
 /// <summary>

@@ -24,7 +24,7 @@ public sealed record GuideStep(string Text, string Detail, GuideAction Action, s
 /// the guide follows the map shown, and first of all leads back to a lost map. Once the Petal has opened the solar
 /// system (age 3), the system's chain leads on every map: Segments, then the system's buildings, then more Segments.
 /// </summary>
-public static class ProgressionGuide
+public static partial class ProgressionGuide
 {
     private enum State { Done, Actionable, Waiting, Blocked }
 
@@ -40,8 +40,8 @@ public static class ProgressionGuide
         var p = sim.Players[player];
         if (sim.IsOver || p.Defeated) return null;
         _explored = explored ?? ((_, _, _) => true);
-        // The galaxy has no step of its own until lot 5b of plan-technique-age4.md: no advice there rather than the system's.
-        if (sim.Theatres[shown].Def.Key == GameContent.GalaxyTheatre) return null;
+        // The galaxy: its economy's steps (lot 6a of plan-technique-age4.md), no advice there rather than the system's.
+        if (sim.Theatres[shown].Def.Key == GameContent.GalaxyTheatre) return GalaxyEconomyStep(sim, player, shown, Simple(0, 0));
         if (p.PlanetaryDone) return BeyondProject(sim, player, shown);
         // Only the sandbox of --theatre solar puts an age 1 player in the system: its chain, not the Earth's.
         if (sim.Theatres[shown].Def.Key == GameContent.SolarTheatre && p.InTheatre(shown)) return InSystem(sim, player, shown, shown, Simple(0, 0));

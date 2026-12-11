@@ -38,6 +38,11 @@ public enum CommandType : byte
     Patrol = 15,
     /// <summary>Destroys the player's own Units (units, buildings or sites) at once, with no refund.</summary>
     Delete = 16,
+    /// <summary>
+    /// The first Replicator of Units walks to ruin TargetId of the galaxy (its index in Simulation.Ruins) and studies it
+    /// (DefIndex 0) or plunders it (DefIndex 1): lot 6a of plan-technique-age4.md.
+    /// </summary>
+    RuinWork = 17,
 }
 
 /// <summary>
@@ -73,6 +78,8 @@ public sealed class Command
     public static Command StartPlanetaryProject(int player, int spaceport) => new() { Type = CommandType.StartPlanetaryProject, Player = player, Units = [spaceport] };
     public static Command Patrol(int player, int[] units, FixVec2 pos) => new() { Type = CommandType.Patrol, Player = player, Units = units, TargetPos = pos };
     public static Command Delete(int player, int[] entities) => new() { Type = CommandType.Delete, Player = player, Units = entities };
+    public static Command RuinWork(int player, int[] units, int ruin, bool pillage) =>
+        new() { Type = CommandType.RuinWork, Player = player, Units = units, TargetId = ruin, DefIndex = pillage ? 1 : 0 };
     /// <summary>Removes the unit at <paramref name="slot"/> of the production queue (TargetId = slot + 1; 0 means the last one).</summary>
     public static Command CancelTrainAt(int player, int building, int slot) => new() { Type = CommandType.CancelTrain, Player = player, Units = [building], TargetId = slot + 1 };
     public static Command CancelResearchAt(int player, int building, int slot) => new() { Type = CommandType.CancelResearch, Player = player, Units = [building], TargetId = slot + 1 };
