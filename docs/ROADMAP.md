@@ -46,7 +46,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Catastrophes climatiques par biome | fait | 4 questions d'Hugo |
 | Cartes variées : nouvelle graine par partie, coin de départ et kit tirés au sort | fait | retour d'Hugo du 11/12 : « comme si les graines ne servaient à rien » |
 | Niveau Facile calmé, alerte de surplus | fait | Facile ne bat presque plus Normal : adoucir Normal ? | partie d'Hugo du 11/12 : armée 3 à 4 fois plus petite, 6 000 de nourriture inutilisée |
-| Améliorations d'armée par paliers (M8) | en cours | |
+| Améliorations d'armée par paliers (M8) | fait | infanterie et véhicules, 3 paliers d'attaque et d'armure ; 5 questions d'Hugo |
 | Voix des unités : une voix fixe par unité, beaucoup moins de répliques | fait | réglage Toutes, Réduites, Aucune ; 4 questions d'Hugo | retour d'Hugo du 11/12 : la même réplique revient avec une autre voix, et c'est saoulant à la longue |
 | Biais du joueur 0 entre IA de même niveau | fait : pas de biais de siège | c'était le pays : les États-Unis gagnent 74 % des miroirs contre la Chine |
 | Équilibrage des nations (États-Unis contre Chine) | à faire | attend Hugo |
