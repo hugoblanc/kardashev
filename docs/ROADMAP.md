@@ -46,8 +46,10 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Catastrophes climatiques par biome | fait | 4 questions d'Hugo |
 | Cartes variées : nouvelle graine par partie, coin de départ et kit tirés au sort | fait | retour d'Hugo du 11/12 : « comme si les graines ne servaient à rien » |
 | Améliorations d'armée par paliers (M8) | à faire | |
-| Marché, échange et don (M9) | à faire | Hugo a fini une partie avec 13 709 Crédits inutilisés |
-| Voir son économie : répartition des ouvriers, file globale (M12) | à faire | |
+| Voix des unités : une voix fixe par unité, beaucoup moins de répliques | à faire, après la partie d'Hugo | retour d'Hugo du 11/12 : la même réplique revient avec une autre voix, et c'est saoulant à la longue |
+| Biais du joueur 0 entre IA de même niveau | en pause | 10 victoires sur 10 en Facile contre Facile |
+| Marché, échange et don (M9) | en pause | Hugo a fini une partie avec 13 709 Crédits inutilisés |
+| Voir son économie : répartition des ouvriers, file globale (M12) | en cours | |
 | Annuler un chantier, production en boucle (M14) | à faire | |
 | Réparer les véhicules (M13) | à faire | |
 | Raisons de sortir de sa base : objectifs neutres (M18) | à faire | |
