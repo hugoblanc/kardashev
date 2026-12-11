@@ -27,7 +27,7 @@ public sealed partial class Simulation
         {
             GeniusCondition.HasSpaceport => HasCompletedBuilding(player, Content.Rules.SpaceportKey),
             GeniusCondition.ThreeRenewableParks => CountCompleted(player, b => BuildingDef(b).Source == EnergySource.Renewable) >= 3,
-            GeniusCondition.ThreeMines => CountCompleted(player, b => BuildingDef(b).Key == Content.Rules.MineKey) >= 3,
+            GeniusCondition.ThreeMines => CountCompleted(player, b => b.DefIndex == Content.Buildings.IndexOf(Content.Rules.MineKey)) >= 3,
             _ => false,
         };
     }

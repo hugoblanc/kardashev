@@ -53,27 +53,28 @@ public sealed partial class GameContent
         c.Add(new UnitDef
         {
             Key = MotoRiflemanKey, Name = "Voltigeur à moto", Nation = "nigeria", BaseUnit = "infantry",
-            Description = "Fantassin à moto : rapide, il chasse les ouvriers et l'artillerie, mais ne tient pas une ligne.",
+            Description = "Fantassin à moto : rapide, il frappe l'artillerie et les arrières ennemis, mais ne tient pas une ligne.",
             Cost = new(45, 0, 30), Hp = 60, Armor = ArmorClass.Infantry,
-            Speed = TilesPerSecond(340), Damage = 6, Range = Fix.Cents(350), AttackCooldownTicks = 20, SightTiles = 8,
+            Speed = TilesPerSecond(340), Damage = 6, Range = Fix.Cents(350), AttackCooldownTicks = 20,
             Bonuses = [new(ArmorClass.Air, 50), new(ArmorClass.Civilian, 100), new(ArmorClass.Siege, 50), new(ArmorClass.Vehicle, -40), new(ArmorClass.Building, -50)],
             TrainTicks = Seconds(17),
         });
-        // In place of the Chasseur orbital: cheaper, faster, sees further, a little more fragile; the same value per cost.
+        // In place of the Chasseur orbital: cheaper, faster, sees further, more fragile: a little less value per cost.
         c.Add(new UnitDef
         {
             Key = HarmattanFighterKey, Name = "Intercepteur Harmattan", Nation = "nigeria", BaseUnit = FighterKey, Age = 2, Theatre = OrbitTheatre,
             Description = "Chasseur plus rapide et moins cher, qui voit plus loin : il traque les Cargos et les Torpilleurs.",
-            Cost = new(0, 0, 0, AdvancedMaterials: 36, OrbitalMass: 72), Hp = 81, Armor = ArmorClass.Fighter,
+            Cost = new(0, 0, 0, AdvancedMaterials: 36, OrbitalMass: 72), Hp = 76, Armor = ArmorClass.Fighter,
             Speed = TilesPerSecond(690), Radius = Fix.Cents(40), Damage = 8, Range = Fix.FromInt(4), AttackCooldownTicks = 15,
             Bonuses = [new(ArmorClass.Civilian, 150), new(ArmorClass.Torpedo, 100)], TrainTicks = Seconds(16), SightTiles = 12,
         });
-        // In place of the Nuée de drones: no Compute at all, paid in Flux, so the Compute goes to the age 3 research.
+        // In place of the Nuée de drones: no Compute at all, paid in Flux, so the Compute goes to the age 3 research; more
+        // fragile, so that the Compute saved is its whole advantage.
         c.Add(new UnitDef
         {
             Key = MicroSwarmKey, Name = "Nuée de microdrones", Nation = "nigeria", BaseUnit = DroneSwarmKey, Age = 3, Theatre = SolarTheatre,
             Description = "Nuée sans Calcul, payée en Flux : un peu plus fragile, elle se remplace vite.",
-            Cost = new(0, 0, 0, AdvancedMaterials: 35, Flux: 55), Hp = 90, Armor = ArmorClass.Drone,
+            Cost = new(0, 0, 0, AdvancedMaterials: 35, Flux: 55), Hp = 85, Armor = ArmorClass.Drone,
             Speed = TilesPerSecond(495), Radius = Fix.Cents(55), Damage = 10, Range = Fix.FromInt(3), AttackCooldownTicks = 20,
             Bonuses = [new(ArmorClass.Ship, 150), new(ArmorClass.Fighter, -50)], TrainTicks = Seconds(18), Pop = 2, SightTiles = 9,
         });
@@ -83,7 +84,7 @@ public sealed partial class GameContent
         {
             Key = StarCourierKey, Name = "Coursière stellaire", Nation = "nigeria", BaseUnit = SentinelKey, Age = 4, Theatre = GalaxyTheatre,
             Description = "Sentinelle légère et rapide, qui voit loin : elle chasse les Réplicateurs et les Sondes.",
-            Cost = new(0, 0, 0, Flux: 77, ExoticMatter: 7), Hp = 140, Armor = ArmorClass.Fighter,
+            Cost = new(0, 0, 0, Flux: 77, ExoticMatter: 7), Hp = 125, Armor = ArmorClass.Fighter,
             Speed = TilesPerSecond(690), Radius = Fix.Cents(40), Damage = 10, Range = Fix.FromInt(4), AttackCooldownTicks = 15,
             Bonuses = [new(ArmorClass.Torpedo, 50), new(ArmorClass.Siege, 150), new(ArmorClass.Civilian, 150), new(ArmorClass.Building, -50)],
             TrainTicks = Seconds(18), SightTiles = 13,

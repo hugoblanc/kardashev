@@ -43,18 +43,17 @@ public class NationNigeriaTests
     [Fact]
     public void Three_complete_mines_double_the_genius_gauge_and_two_do_not()
     {
-        var sim = Match();
-        sim.Place(0, "mine");
-        sim.Place(0, "mine");
-        sim.Run(1);
-        Assert.False(sim.GeniusAccelerated(0));
-        sim.Place(0, "mine");
-        sim.Run(Seconds(100));
-        Assert.True(sim.GeniusAccelerated(0));
-        Assert.Equal(20, sim.Players[0].GeniusGauge.ToIntRound());
-        // A mine of another player does not count.
+        // Two Nigerias: the other seat's mines never count for the first.
+        var sim = Simulation.Create(new MatchSetup { Seed = 7, MapSize = 96, Players = [new("nigeria", 0), new("nigeria", 1)] });
         sim.Place(1, "mine");
+        sim.Place(1, "mine");
+        sim.Run(1);
         Assert.False(sim.GeniusAccelerated(1));
+        sim.Place(1, "mine");
+        sim.Run(Seconds(100));
+        Assert.True(sim.GeniusAccelerated(1));
+        Assert.False(sim.GeniusAccelerated(0));
+        Assert.Equal(2 * sim.Players[0].GeniusGauge.ToIntRound(), sim.Players[1].GeniusGauge.ToIntRound());
     }
 
     [Fact]
@@ -71,6 +70,7 @@ public class NationNigeriaTests
         Assert.True(sim.Players[0].GeniusHosted);
         sim.Run(1);
         Assert.Equal(new Cost(0, 90, 0), sim.BuildingCost(0, mine));
+        Assert.Equal(new Cost(0, 135, 0), sim.BuildingCost(0, sim.Content.Buildings["thermal"]));
         Assert.Equal(-30, sim.Players[0].Modifier(Stat.FossilFuel));
         Assert.Equal(-4, sim.Players[0].Modifier(Stat.CohesionTarget));
     }
