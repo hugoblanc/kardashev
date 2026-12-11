@@ -1,0 +1,99 @@
+# Feuille de route de Kardashev
+
+Ce fichier dit où va le jeu, dans quel ordre, et où on en est.
+Il est tenu à jour par l'intégrateur à chaque fusion dans `main` et à chaque décision d'Hugo.
+Un lot confié à un agent correspond toujours à une ligne de ce fichier ; un retour de partie d'Hugo y entre comme une ligne nouvelle ou une priorité changée.
+
+Références : `docs/design/GDD.md` (le jeu visé), `docs/design/plan-technique-age4.md` (les lots de l'âge 4), la liste des manques du genre (`_sessions/2026-12-07-rts-futuriste-mvp/manques-genre.md`, numéros M1 à M25 ci-dessous).
+
+Légende : **fait** (dans `main`, vérifié), **en cours** (un agent y travaille), **à faire**, **attend Hugo** (une décision bloque).
+
+## Le cap
+
+1. **J1. Jouable entre amis** : les âges 1 à 3 complets, une partie en ligne en un clic, un téléchargement et des mises à jour automatiques.
+2. **J2. L'âge 1 au niveau du genre** : on peut se défendre, les IA sont loyales et variées, l'économie se lit, chaque partie est différente.
+3. **J3. L'âge 4 jouable** : la galaxie ouverte dans le menu, jouée par les IA, avec ses victoires.
+4. **J4. Prêt pour d'autres joueurs** : tutoriel, finitions, Windows éprouvé, contenu de fin de partie.
+
+On ne commence pas un jalon tant que le précédent a un trou critique : J2 passe avant J3, parce que c'est l'âge 1 qu'Hugo et ses amis jouent.
+
+## J1. Jouable entre amis - presque fini
+
+| Sujet | État | Note |
+| --- | --- | --- |
+| Âges 1 à 3 jouables, cartes précédentes toujours jouables | fait | |
+| Serveur en ligne, liste des parties, reconnexion (M17) | fait | `kardashev.neverblunder.com`, décisions 89 et 94 |
+| Site vitrine et téléchargement | fait, 2e passe en cours | décisions 96, 97, 99 |
+| Mises à jour automatiques signées, numéro de version | fait | clé privée hors dépôt, secret `RELEASE_SIGNING_KEY` |
+| Fabrication des versions par GitHub | à fiabiliser | les machines Mac de GitHub ont manqué deux fois ; publication à la main en attendant |
+| Partie Mac contre Windows | à éprouver | jamais jouée ; le rapport de désynchronisation dira tout |
+| Reprise rapide des longues parties | en cours | instantanés de l'état |
+
+## J2. L'âge 1 au niveau du genre - priorité actuelle
+
+| Sujet | État | Note |
+| --- | --- | --- |
+| Postures, marche en groupe, artillerie à obus (M1, M5, M6) | fait | 6 questions d'Hugo dans `rapport-combat.md` |
+| Portée et fiche d'unité visibles (M7) | fait | |
+| Tourelle de défense (M2) | en cours | retour d'Hugo du 11/12 : « ils rentrent comme dans du beurre » |
+| Garnison et alerte générale (M3) | en cours | même lot |
+| Murs et portes (M2) | en cours | même lot, peut glisser au lot suivant |
+| IA sans triche d'information (M10) | en cours | décision 100 |
+| IA à stratégies tirées au sort, attaques d'essai (M15) | en cours | décision 100 |
+| Cinq niveaux : Très facile à Extrême (M15) | en cours | décision 102 |
+| Voir pourquoi la recherche ou la production ralentit | en cours | énergie, grève |
+| Menu principal moderne | en cours | |
+| Catastrophes climatiques par biome | en cours | biomes v2 |
+| Améliorations d'armée par paliers (M8) | à faire | |
+| Marché, échange et don (M9) | à faire | Hugo a fini une partie avec 13 709 Crédits inutilisés |
+| Voir son économie : répartition des ouvriers, file globale (M12) | à faire | |
+| Annuler un chantier, production en boucle (M14) | à faire | |
+| Réparer les véhicules (M13) | à faire | |
+| Raisons de sortir de sa base : objectifs neutres (M18) | à faire | |
+| Nations qui se jouent différemment (M11) | à faire | gros lot, à concevoir avec Hugo |
+| Multijoueur : discussion, vitesse (M4) | à vérifier | pause et signaux aux alliés faits |
+
+## J3. L'âge 4 jouable
+
+| Lot | Sujet | État |
+| --- | --- | --- |
+| 1 à 5b, 7a, 8 | plateau, trou de ver, arrivée, Grand Faisceau, sauvegardes | fait |
+| 6a | économie de la galaxie | fait, 4 questions d'Hugo |
+| 6c | victoires Type III et Transcendance | fait, 5 questions d'Hugo |
+| Trou de ver, sortie près d'un allié | | fait (décision 92) |
+| 6b | guerre dans la galaxie | en cours |
+| 6d | Portails | attend Hugo (question 4 du plan) |
+| 6e | améliorations, Siphon, génies d'âge 4 | à faire |
+| 7b | les IA jouent la galaxie | à faire, après la refonte des IA |
+| 9 | modèles 3D de la galaxie | attend Hugo (validation du plateau) |
+| 10 | âge 4 ouvert dans le menu, mesures de durée | à faire, dernier |
+| 11 | finitions | à faire |
+
+## J4. Prêt pour d'autres joueurs
+
+| Sujet | État |
+| --- | --- |
+| Tutoriel jouable et défis (M24) | à faire |
+| Remappage des touches (M19) | à faire |
+| Arbre des technologies consultable (M20) | à faire |
+| Score et chronologie en partie (M21) | à faire |
+| Application Mac signée et notarisée | attend Hugo (99 dollars par an) |
+| Personnages par nation, deux vagues (USA puis Chine) | attend Hugo (4 questions de la base des personnages) |
+
+## Décisions qui attendent Hugo
+
+Chaque question vit dans le rapport de son lot ; cette liste dit seulement où regarder.
+
+- Combat : 6 questions, `rapport-combat.md`.
+- Âge 4 lot 6a : 4 questions, `rapport-age4-lot6a.md`.
+- Âge 4 lot 6c : 5 questions, `rapport-age4-lot6c.md`.
+- Personnages : 4 questions, vitesse de marche, éclaireur, limite de triangles, casque d'équipe.
+- Menu des cartes : graine avec « Aléatoire », nom du bouton de graine.
+- Site : noms parodiques des génies, licence.
+- Son : thème musical d'un âge à l'autre, case à cocher des voix par nation.
+
+## Comment on avance
+
+- Chaque lot : un agent dans son worktree, une revue adverse, un `tools/verify.sh full`, puis une fusion dans `main` par l'intégrateur.
+- Une version publiée sort de `main` vérifié ; on ne publie rien pendant une partie d'Hugo.
+- Après chaque partie d'Hugo, ses retours entrent ici avant de lancer un nouveau lot.

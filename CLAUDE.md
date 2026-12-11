@@ -168,6 +168,7 @@ Hugo travaille sur ce Mac pendant que les agents testent : un lancement d'agent 
 - Pour rendre l'avance rapide possible, l'agent fusionne `main` dans sa branche juste avant son dernier `full`.
 - Un `verify.sh full` sur `main` au moins une fois par vague, et toujours pour déclarer un âge fini.
 - Le dossier `_sessions/` (ignoré par git) contient l'état de la session en cours, les rapports et les décisions d'Hugo : le lire avant de reprendre un sujet.
+- La feuille de route `docs/ROADMAP.md` dit l'ordre des chantiers et leur état : chaque lot y correspond à une ligne, l'intégrateur la tient à jour.
 - Les documents de conception dans `docs/design/` : `GDD.md` d'abord, puis les rapports thématiques (`design-ia.md`, `design-critique-sociale.md`, `direction-artistique.md`, les `rapport-*.md` des agents).
 - Les noms de personnes réelles (génies parodiques) vivent tous dans `src/Sim/Content/RealWorldNames.cs`.
 
