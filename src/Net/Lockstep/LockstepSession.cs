@@ -43,6 +43,8 @@ public sealed partial class LockstepSession
     private double _accumulator;
     private bool _desyncRaised;
     private bool _awaitingStep;
+    /// <summary>The simulation this session steps (the one given to <see cref="TryTakeNext"/>): a reconnecting machine gets a snapshot of it.</summary>
+    private Simulation? _sim;
 
     /// <param name="seatByPeer">Transport peer to seat. Host: every client. Client: {0: 0}.</param>
     /// <param name="bots">Players driven by AI on this machine. Their player must belong to <paramref name="localSeat"/>.</param>
@@ -172,6 +174,7 @@ public sealed partial class LockstepSession
         commands = [];
         if (_awaitingStep) throw new InvalidOperationException("CompleteTick was not called for the previous tick.");
         if (sim.Tick != _nextTick) throw new InvalidOperationException($"Simulation at tick {sim.Tick}, session at {_nextTick}: only the session may step it.");
+        _sim = sim;
         Poll();
         // Stopping at victory keeps every machine on the same final tick, whatever batch of ticks Update was running.
         if (HostLost || _left || ReachedTickLimit || sim.IsOver) return false;
@@ -226,7 +229,10 @@ public sealed partial class LockstepSession
             if (_inputs.CanAdd(p.Seat, p.Tick)) _inputs.Add(p.Seat, p.Tick, Command.Deserialize(p.Commands));
     }
 
-    /// <summary>What a machine needs to join this match now, as <paramref name="seat"/>.</summary>
+    /// <summary>
+    /// What a machine needs to join this match now, as <paramref name="seat"/>: the state of the simulation when it stands
+    /// between two ticks at <see cref="ResumeData.Tick"/>, and the whole history in any case.
+    /// </summary>
     public ResumeData Snapshot(int seat) => new()
     {
         Tick = _nextTick,
@@ -235,6 +241,7 @@ public sealed partial class LockstepSession
         Pending = _inputs.Pending(),
         Left = _inputs.LeftSeats(),
         Checkpoint = _hashes.LastLocal,
+        State = _sim is { IsSandbox: false } sim && sim.Tick == _nextTick && !_awaitingStep ? StateSnapshot.Take(sim) : null,
     };
 
     private void ThinkBots(Simulation sim)

@@ -43,6 +43,11 @@ Le moindre écart diverge en désynchronisation. Donc, dans `src/Sim` :
 Le test `Simulation_source_has_no_nondeterministic_constructs` fait échouer le build si une de ces règles est violée.
 Le client Godot peut utiliser des `float` librement, pour l'affichage seulement : il ne réinjecte jamais un float dans la simulation.
 
+Une sauvegarde et une reprise réseau partent d'un instantané de tout l'état (`Simulation.SaveState` et `LoadState`, dans `src/Sim/Simulation.Snapshot.cs`), puis rejouent les ordres qui suivent.
+Tout champ ajouté à l'état d'une classe de `SnapshotLayout.StateTypes` (simulation, joueur, entité, carte, ruine...) ou d'une structure qu'elle contient (obus, débris, ordre en file) s'écrit dans la méthode Write de son propriétaire et se relit au même rang dans Read, avec les mêmes contrôles (indice, énumération).
+Un champ qui n'a pas à être sauvé (tampon, cache, constante tirée du setup) se déclare dans `NotSaved` de `StateSnapshotTests` ou dans `StateComparer.Scratch`, avec la raison.
+`StateSnapshotTests` échoue sur un champ oublié, et sur une nouvelle classe d'état absente de `SnapshotLayout.StateTypes`.
+
 ## Tester sans services externes
 
 Pas d'authentification, de serveur, de compte ni de paiement tant que le jeu n'en a pas besoin.
@@ -81,7 +86,7 @@ dotnet run --project src/Headless -c Release -- --perf-pop 2,4,8 --maps galaxy  
 dotnet run --project src/Headless -c Release -- --bench-solar                    # flotte du système à prix égal : combats et rapports de contre (décision 64)
 dotnet run --project src/Headless -c Release -- --bench-galaxy                   # flotte de la galaxie à prix égal, sur les 8 phases d'acquisition (~1 min 15)
 dotnet run --project src/Headless -c Release -- --max-age 3 --scenario systeme --games 4 --research segment_curtain@0  # force une technologie chez un joueur (ou @all) : les bots n'achètent rien de l'âge 3
-dotnet run --project src/Headless -c Release -- --save-bench --minutes 30       # sauvegarde une partie de bots puis mesure son rechargement
+dotnet run --project src/Headless -c Release -- --save-bench --minutes 30       # sauvegarde une partie de bots puis mesure son rechargement, depuis l'instantané et en rejouant tous les ordres (--no-full : sans ce dernier)
 dotnet run --project src/Headless -c Release -- --save-bench --max-age 4 --scenario galaxie --minutes 90 --players 4 --level hard   # partie de 90 min à quatre cartes : cible de reprise < 60 s (lot 8), temps réel et temps processeur
 dotnet run --project src/Headless -c Release -- --teams 2v2 --map highlands --games 8   # 2 à 8 joueurs, équipes (2v2, 3v3, ffa avec --players N), types de carte
 dotnet run --project src/Headless -c Release -- --players 6 --fairness                  # équité des départs seulement (ressources, marche vers le centre et l'ennemi)

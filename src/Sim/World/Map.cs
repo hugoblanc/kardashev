@@ -109,6 +109,45 @@ public sealed class Map
 
     private static int RoundDiv(int a, int b) => a >= 0 ? (2 * a + b) / (2 * b) : -((-2 * a + b) / (2 * b));
 
+    // State snapshot (Simulation.Snapshot.cs): every layer, since the seasons change the terrain and the features ----
+
+    private static readonly int AllFeatures = Core.StateReader.AllBits<TileFeature>();
+
+    internal void WriteState(Core.StateWriter w)
+    {
+        int n = Width * Height;
+        var terrain = new byte[n];
+        for (int i = 0; i < n; i++) terrain[i] = (byte)_terrain[i];
+        w.Bytes(terrain);
+        w.Ints(_occupant);
+        w.Bool(_slow != null);
+        if (_slow != null) w.Bytes(System.Array.ConvertAll(_slow, b => b ? (byte)1 : (byte)0));
+        w.Bool(_elevation != null);
+        if (_elevation != null) w.Shorts(_elevation);
+        w.Bool(_biome != null);
+        if (_biome != null) w.Bytes(System.Array.ConvertAll(_biome, b => (byte)b));
+        w.Bool(_feature != null);
+        if (_feature != null) w.Bytes(System.Array.ConvertAll(_feature, f => (byte)f));
+    }
+
+    /// <param name="isEntity">Whether an id is an entity of the snapshot: an occupant is one of them, or 0.</param>
+    internal void ReadState(Core.StateReader r, System.Func<int, bool> isEntity)
+    {
+        int n = Width * Height;
+        var terrain = r.Bytes(n);
+        for (int i = 0; i < n; i++)
+            _terrain[i] = System.Enum.IsDefined((Terrain)terrain[i]) ? (Terrain)terrain[i] : throw Core.StateReader.Bad($"terrain {terrain[i]}");
+        r.Ints(_occupant);
+        foreach (int id in _occupant)
+            if (id != 0 && !isEntity(id)) throw Core.StateReader.Bad($"occupant {id}");
+        _slow = r.Bool() ? System.Array.ConvertAll(r.Bytes(n), b => b switch { 0 => false, 1 => true, _ => throw Core.StateReader.Bad("slow tile") }) : null;
+        _elevation = r.Bool() ? r.Shorts(n) : null;
+        _biome = r.Bool() ? System.Array.ConvertAll(r.Bytes(n), b => System.Enum.IsDefined((Biome)b) ? (Biome)b : throw Core.StateReader.Bad($"biome {b}")) : null;
+        _feature = r.Bool() ? System.Array.ConvertAll(r.Bytes(n), b => (b & ~AllFeatures) == 0 ? (TileFeature)b : throw Core.StateReader.Bad($"feature {b}")) : null;
+        // Whatever the pathfinder derived from the grid is stale now.
+        Version++;
+    }
+
     internal void Occupy(int x, int y, int size, int entityId)
     {
         for (int dy = 0; dy < size; dy++)

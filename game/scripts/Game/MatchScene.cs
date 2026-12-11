@@ -103,7 +103,9 @@ public sealed partial class MatchScene : Node3D
         var setup = options.Net?.Lobby.Match.Setup ?? save?.Replay.Setup ?? options.ToSetup();
         if (TheatreViews.Unshowable(content, setup) is { } why) throw new UnshowableMatchException(why);
         if (options.Net is { } net) { SetupNet(options, net, content); return; }
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         _sim = save?.Begin(content) ?? CreateSimulation(options, content);
+        _beginTime = save != null ? clock.Elapsed : TimeSpan.Zero;
         Driver = new MatchDriver(_sim, new LocalCommandChannel()) { Speed = options.Speed };
         for (int p = 0; p < options.Seats.Count; p++)
             if (p != LocalPlayer && !options.PassiveFoe)

@@ -10,8 +10,8 @@ namespace Kardashev.Net.Protocol;
 public static class MessageCodec
 {
     /// <summary>Bump on any change of the encoding or of the lockstep rules.</summary>
-    /// <remarks>7: seat tokens in Start, reconnection (Rejoin, Resume, Chunk), lobby text, state dumps after a desync.</remarks>
-    public const int ProtocolVersion = 7;
+    /// <remarks>7: seat tokens in Start, reconnection (Rejoin, Resume, Chunk), lobby text, state dumps after a desync. 8: a state snapshot in the resume data.</remarks>
+    public const int ProtocolVersion = 8;
 
     /// <summary>Largest piece of a chunked payload: well under <see cref="MessageLimits.MaxMessageBytes"/>.</summary>
     public const int ChunkBytes = 64 * 1024;

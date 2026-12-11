@@ -23,6 +23,8 @@ public sealed record NetLaunch
     public OnlineRoom? Room { get; init; }
     /// <summary>Names by seat, as typed by each player (seat 0 is the host).</summary>
     public IReadOnlyDictionary<int, string> Names { get; init; } = new Dictionary<int, string>();
+    /// <summary>Host resuming a saved network match: that save, for what the client kept beside the state (the end screen's history).</summary>
+    public SaveGame? Save { get; init; }
     /// <summary>The host chose "Aléatoire": its setup holds the type drawn, which the start of the match announces.</summary>
     public bool MapTypeDrawn { get; init; }
 
@@ -119,11 +121,15 @@ public static class NetSaves
         return match;
     }
 
-    /// <summary>The history a resumed match sends to its guests: every saved command, checked against the saved hash.</summary>
+    /// <summary>
+    /// The history a resumed match sends to its guests: the save's latest snapshot of the state and every saved command,
+    /// checked against the saved hash.
+    /// </summary>
     public static ResumeData Resume(SaveGame save) => new()
     {
         Tick = save.Replay.FinalTick, NextSendTick = save.Replay.FinalTick, Frames = save.Replay.Frames,
         Checkpoint = (save.Replay.FinalTick, save.Replay.FinalHash),
+        State = save.Snapshots.Count > 0 ? save.Snapshots[^1] : null,
     };
 
     /// <summary>Names saved with the match, by seat.</summary>
