@@ -7,8 +7,8 @@ namespace Kardashev.Client.Ui;
 /// <summary>
 /// The victories of the galaxy in the "Prochaine étape" guide (lot 6c of plan-technique-age4.md). On every map, an enemy's
 /// running countdown comes first (break its Type III, destroy or dispute its Cerveau en couches), then our own to defend.
-/// In the galaxy, once its economy has nothing to ask (ProgressionGuide.Galaxy.cs), the way to a victory: lay the Cerveau
-/// en couches when it may be laid, else hold more stars toward the Type III threshold.
+/// In the galaxy (ProgressionGuide.Galaxy.cs, whose Collector step leads to the Type III threshold), the Cerveau en couches
+/// once it may be laid.
 /// </summary>
 public static partial class ProgressionGuide
 {
@@ -47,7 +47,7 @@ public static partial class ProgressionGuide
         return null;
     }
 
-    /// <summary>The way to a victory in the galaxy: lay the Cerveau en couches, else hold more stars. Null when neither applies.</summary>
+    /// <summary>The Cerveau en couches under construction, or to lay once it may be; null otherwise.</summary>
     private static GuideStep? GalaxyVictoryStep(Simulation sim, int player, int galaxy, MapStep step)
     {
         if (!sim.Players[player].InTheatre(galaxy)) return null;
@@ -55,7 +55,6 @@ public static partial class ProgressionGuide
         if (sim.FindLayeredBrain(player) is { IsComplete: false } site)
             return step($"Cerveau en couches en construction : {site.BuildProgress.ToIntFloor() * 100 / c.Buildings[GameContent.LayeredBrainKey].BuildTicks} %",
                 "Des Réplicateurs en plus le finissent plus vite. Achevé, il attend les adversaires puis lance un décompte que chacun voit.", GuideAction.SelectBuilding, GameContent.LayeredBrainKey, galaxy);
-        int held = sim.StarsHeld(player), threshold = sim.TypeIIIThreshold;
         if (sim.LayeredBrainBlocker(player) == null)
         {
             var def = c.Buildings[GameContent.LayeredBrainKey];
@@ -66,9 +65,6 @@ public static partial class ProgressionGuide
                 $"Dans le disque d'une étoile que vous tenez ; achevé, il gagne après {SystemsInfo.Duration(c.LayeredBrainCountdownTicks)} de décompte. {path} : {Texts.CostText(cost)}" + (missing.Length > 0 ? $" ({missing})." : "."),
                 missing.Length > 0 ? GuideAction.None : GuideAction.Build, GameContent.LayeredBrainKey, galaxy);
         }
-        if (held == 0) return null;
-        string brain = held < c.LayeredBrainStars ? $" ; à {c.LayeredBrainStars}, le Cerveau en couches." : ".";
-        return step($"Tenez plus d'étoiles : {held}/{threshold}",
-            $"Un Collecteur achevé dans le disque d'une étoile libre la tient. À {threshold}, le décompte du type III commence{brain}", GuideAction.Build, GameContent.StellarCollectorKey, galaxy);
+        return null;
     }
 }

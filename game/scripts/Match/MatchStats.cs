@@ -15,7 +15,8 @@ public readonly record struct StatSample(
     double EmittedDeg, int Responsibility,
     double Cohesion, double Kardashev,
     int Kills, int Losses,
-    double Flux, int SunPercent);
+    double Flux, int SunPercent,
+    int Stars = 0);
 
 public enum MomentKind : byte { ClimateTier, FirstAttack, Genius, Planetary, Riots, End, Theatre }
 
@@ -137,6 +138,10 @@ public sealed class MatchStats
             case SimEventType.GreatBeamCountdownStarted:
                 _moments.Add(new(s, MomentKind.Planetary, ev.B, $"Grand Faisceau achevé : {Nation(ev.B)}"));
                 break;
+            // In a match of age 4 the Grand Faisceau opens the galaxy (lot 4 of plan-technique-age4.md): the first entry there.
+            case SimEventType.GreatBeamCompleted when _sim.GreatBeamOpensGalaxy:
+                _moments.Add(new(s, MomentKind.Theatre, ev.B, $"{Nation(ev.B)} entre dans le bras galactique"));
+                break;
             case SimEventType.GreatBeamCancelled:
                 _moments.Add(new(s, MomentKind.Planetary, ev.B, $"Grand Faisceau détruit : {Nation(ev.B)}"));
                 break;
@@ -211,7 +216,8 @@ public sealed class MatchStats
                 p.EmittedNanoDeg / 1e9, _sim.ClimateResponsibilityPercent(p.Index),
                 SimBridge.ToFloat(p.Cohesion), SimBridge.ToFloat(_sim.KardashevIndex(p.Index)),
                 p.UnitsKilled, p.UnitsLost,
-                SimBridge.ToFloat(p.Flux), segments[p.Index] * Ui.SystemsInfo.SunPercentPerSegment));
+                SimBridge.ToFloat(p.Flux), segments[p.Index] * Ui.SystemsInfo.SunPercentPerSegment,
+                _sim.StarsHeld(p.Index)));
         }
     }
 

@@ -42,7 +42,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
     private static readonly (string Key, string Name)[] Nations = [("usa", "États-Unis"), ("china", "Chine")];
     private static readonly (BotLevel Level, string Name)[] Levels = [(BotLevel.Easy, "Facile"), (BotLevel.Normal, "Normale"), (BotLevel.Hard, "Difficile")];
     private static readonly (int Size, string Name)[] Sizes = [(MapSizes.Small, "Petite"), (MapSizes.Medium, "Moyenne"), (MapSizes.Large, "Grande"), (MapSizes.Huge, "Très grande")];
-    private static readonly (MapType Type, string Name)[] Types = [(MapType.Continent, "Continent"), (MapType.Lakes, "Lacs"), (MapType.Highlands, "Montagnes et cols")];
+    private static readonly (MapType Type, string Name, string Tip)[] Types = MapTypeNames.All;
     private static readonly (ResourceLevel Level, string Name)[] Stocks = [(ResourceLevel.Low, "Réduites"), (ResourceLevel.Standard, "Standard"), (ResourceLevel.High, "Abondantes")];
 
     private readonly GameContent _content = GameContent.CreateDefault();
@@ -261,6 +261,8 @@ public sealed partial class MultiplayerPanel : PanelContainer
         _size = Choice(Sizes.Select(s => $"{s.Name} ({s.Size} x {s.Size})"), 0);
         col.AddChild(Row("Taille", _size));
         _type = Choice(Types.Select(t => t.Name), 0);
+        _type.ItemSelected += i => _type.TooltipText = Types[(int)i].Tip;
+        _type.TooltipText = Types[0].Tip;
         col.AddChild(Row("Carte", _type));
         _seed = new LineEdit { Text = "1", CustomMinimumSize = new Vector2(0, 34), MaxLength = 18 };
         _seed.TextChanged += t =>

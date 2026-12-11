@@ -34,7 +34,7 @@ public sealed class Theatre
     /// <summary>The galaxy's black hole, dead stars and nebulae; null on every other map.</summary>
     public GalaxyGeometry? Galaxy { get; }
 
-    internal Theatre(int index, TheatreDef def, Map map, int anchorDef, TheatreLayout? layout = null)
+    internal Theatre(int index, TheatreDef def, Map map, int anchorDef, TheatreLayout? layout = null, TerrainCosts? costs = null)
     {
         Index = index;
         Def = def;
@@ -46,7 +46,7 @@ public sealed class Theatre
         Solar = layout?.Solar;
         Stars = layout?.Stars ?? [];
         Galaxy = layout?.Galaxy;
-        Pathfinder = new Pathfinder(map, SearchBudget(def, map), def.BlockedGoalRings);
+        Pathfinder = new Pathfinder(map, SearchBudget(def, map), def.BlockedGoalRings, costs);
     }
 
     /// <summary>

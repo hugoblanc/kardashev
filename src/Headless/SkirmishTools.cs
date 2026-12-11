@@ -34,7 +34,7 @@ internal static class SkirmishTools
         if (opts.ContainsKey("bench-solar")) { SolarBench.Run(); return; }
         if (opts.ContainsKey("bench")) { BenchMode.Run(int.Parse(opts.GetValueOrDefault("budget", "1500"))); return; }
         if (opts.TryGetValue("perf-pop", out var seats)) { PopulationBench.Run(seed, seats, opts.TryGetValue("pop", out var pop) ? int.Parse(pop) : null, opts.GetValueOrDefault("maps")); return; }
-        if (opts.ContainsKey("perf")) { PerfMode.Run(seed, minutes); return; }
+        if (opts.ContainsKey("perf")) { PerfMode.Run(seed, minutes, Enum.Parse<MapType>(opts.GetValueOrDefault("map", "continent"), ignoreCase: true)); return; }
         if (opts.TryGetValue("series", out var levels)) { SeriesMode.Run(levels.Split(','), seed, games, minutes, size); return; }
 
         if (games == 1)

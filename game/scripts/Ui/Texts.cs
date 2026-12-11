@@ -127,6 +127,7 @@ public static class Texts
     {
         GameContent.OrbitTheatre => "Orbite",
         GameContent.SolarTheatre => "Système",
+        GameContent.GalaxyTheatre => "Galaxie",
         _ => map.Name,
     };
 

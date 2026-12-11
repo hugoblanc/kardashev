@@ -65,6 +65,18 @@ public sealed partial class TeamCheck : Node
         // Every view (models, minimap, players list, end screen) reads Palette.TeamColor.
         Check(allies.All(a => Palette.TeamColor(a) != Palette.FirstEnemyColor), "couleurs : aucun allié en rouge");
         Check(Sim.Players.Select(p => Palette.TeamColor(p.Index)).Distinct().Count() == Sim.Players.Count, "couleurs : une couleur par joueur");
+        if (allies.Count > 0 && foes.Count > 0)
+        {
+            // A signal of an ally is shown and announced; one of an opponent is not.
+            var signals = _match.Hud.Signals;
+            int before = signals.Received;
+            var at = SimBridge.ToWorld(Hq(allies[0]).Position);
+            _match.Driver.Submit(Kardashev.Sim.Commands.Command.Signal(allies[0], Kardashev.Sim.Simulation.Ground, SimBridge.ToFix(at)));
+            _match.Driver.Submit(Kardashev.Sim.Commands.Command.Signal(foes[0], Kardashev.Sim.Simulation.Ground, SimBridge.ToFix(at)));
+            await Until(() => signals.Received > before, "signal d'un allié : reçu", 300);
+            Check(signals.Received == before + 1 && signals.Active.Any(s => s.Player == allies[0] && s.At.DistanceTo(at) < 0.5f)
+                  && signals.Active.All(s => s.Player != foes[0]), "signal d'un allié : affiché à son endroit ; celui d'un adversaire : ignoré");
+        }
         // The players list only shows from three players on: the self-test (two players) never sees it.
         var small = Kardashev.Client.Ui.UiTheme.TextsTooSmall(GetTree().Root);
         Check(small.Count == 0, $"taille du texte : rien sous {Kardashev.Client.Ui.UiTheme.MinTextSize}" + (small.Count > 0 ? " - " + string.Join(" ; ", small.Take(6)) : ""));
