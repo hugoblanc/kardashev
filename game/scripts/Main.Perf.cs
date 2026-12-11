@@ -20,6 +20,7 @@ public sealed partial class Main
 
     private void ProbePerf(double delta)
     {
+        ProbeRigShots(delta);
         if (_perfSpan == 0 || _match == null) return;
         if (_perfSpan < 0)
         {
@@ -64,7 +65,17 @@ public sealed partial class Main
     {
         var sim = _match!.Sim;
         if (!sim.IsSandbox) { GD.PushWarning("--perf-units demande --theatre test"); return; }
-        string[] mix = ["infantry", "infantry", "tank", "drone", "drone", "artillery"];
+        // --perf-mix worker|infantry: two crowds of that single role, as skinned characters of both nations
+        // (docs/design/personnages-kit.md); --perf-models old draws them with the shared rigid model instead, and
+        // --perf-lod off animates every character every frame, seen or not (RigLod).
+        string? role = _args.GetValueOrDefault("perf-mix");
+        if (role != null)
+        {
+            Render.ModelFactory.NationModels = _args.GetValueOrDefault("perf-models") != "old";
+            Render.ModelFactory.SeatNations = ["usa", "china"];
+            Render.Models.RigLod.Enabled = _args.GetValueOrDefault("perf-lod") != "off";
+        }
+        string[] mix = role != null ? [role] : ["infantry", "infantry", "tank", "drone", "drone", "artillery"];
         var map = sim.Theatres[Sim.Simulation.Ground].Map;
         var armies = new List<int>[] { new(), new() };
         for (int side = 0; side < 2; side++)
@@ -89,6 +100,7 @@ public sealed partial class Main
             _match.PlayerInput.Select(armies[0]);
             if (select == "alt") _match.Hud.Rings.ForceShowAll = true;
         }
-        GD.Print($"PERF armées : {armies[0].Count} + {armies[1].Count} unités sur la Terre");
+        string drawn = string.Join(", ", mix.Distinct().SelectMany(k => new[] { 0, 1 }.Select(side => Render.ModelFactory.ModelKey(k, Render.ModelFactory.NationOf(sim, side)))).Distinct());
+        GD.Print($"PERF armées : {armies[0].Count} + {armies[1].Count} unités sur la Terre ({drawn}{(Render.Models.RigLod.Enabled ? "" : ", tout animé à chaque image")})");
     }
 }

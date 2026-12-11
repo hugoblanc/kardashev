@@ -12,6 +12,8 @@ namespace Kardashev.Client.Render.Gallery;
 /// <item>key: game view at the real camera distance and pixel scale, the same in silhouette, a 3/4 close-up
 /// (blue and red side by side), then one cell per pose. With --anim, each pose at four instants of its cycle.</item>
 /// <item>all: every registered model in 3/4 close-up with its triangle count.</item>
+/// <item>reel: the skeletal characters' gestures one after the other, to film (<c>ModelGallery.Reel.cs</c>).</item>
+/// <item>nations: each role's shared model and every nation's character at the game distance (<c>ModelGallery.Nations.cs</c>).</item>
 /// <item>lineup: every model side by side from the game camera, to compare sizes; rows wrap and the camera backs
 /// off only as far as needed to show them all.</item>
 /// </list>
@@ -51,12 +53,16 @@ public sealed partial class ModelGallery : Control
         var size = GetViewportRect().Size;
         if (_what == "all") BuildAll(size);
         else if (_what == "lineup") BuildLineup(size);
+        else if (IsReel) BuildReel(size);
+        else if (_what == "nations" || _what.StartsWith("nations:")) BuildNations(size);
+        else if (_what.StartsWith("closeup:") && ModelRegistry.Find(_what["closeup:".Length..]) is { } close) BuildCloseups(close, size);
         else if (ModelRegistry.Find(_what) is { } spec) BuildSheet(spec, size);
         else Title($"Pas de modèle « {_what} ». Clés : {string.Join(", ", ModelRegistry.All.Select(s => s.Key))}, all, lineup", new Vector2(20, 20));
     }
 
     public override void _Process(double delta)
     {
+        if (IsReel) { ProcessReel((float)delta); return; }
         // A capture shows each cell exactly at the instant written on it: the clock only runs in a live window.
         if (_fixedClock) return;
         float dt = (float)delta;
@@ -81,7 +87,7 @@ public sealed partial class ModelGallery : Control
         Title($"{spec.Key}  -  {spec.Kind}  -  {Triangles(spec)} triangles  -  hauteur {spec.Height:0.00}  -  emprise {spec.Footprint}x{spec.Footprint}", new Vector2(12, 6));
         if (_anim)
         {
-            int rows = Mathf.Min(poses.Count, 6);
+            int rows = Mathf.Min(poses.Count, 8);
             float h = (size.Y - top) / rows, w = size.X / 4;
             for (int r = 0; r < rows; r++)
                 for (int i = 0; i < 4; i++)

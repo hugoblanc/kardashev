@@ -44,6 +44,8 @@ public struct ModelState
     public UpgradeMarks Upgrades;
     /// <summary>Resource node: a unit works just behind it as seen from the camera, so the model should let it show.</summary>
     public bool Screening;
+    /// <summary>A skinned character's clip asked by name (gallery, staged scenes: the genius talks or points), or null.</summary>
+    public string? Gesture;
 
     public static ModelState Default => new() { Progress = 1f, Health = 1f, SinceShot = 999f, Dt = 1f / 60f };
     public readonly bool Moving => Speed > 0f;
@@ -85,6 +87,12 @@ public abstract class Model
     private bool? _dressable;
 
     public virtual void Animate(in ModelState s) { }
+
+    /// <summary>
+    /// Advances the model's own death animation by dt seconds (a skinned character falls with its skeleton).
+    /// False when the model has none: the remains then topple it as a whole (WorldView.Deaths.cs).
+    /// </summary>
+    public virtual bool Die(float dt) => false;
 
     /// <summary>
     /// Animates the model, then the dressing every model shares (strike picket, damage smoke and fire).

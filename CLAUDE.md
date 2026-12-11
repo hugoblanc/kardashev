@@ -65,7 +65,7 @@ tools/verify.sh full                                                         # b
 tools/verify.sh build                                                        # build et tests seulement
 python3 tools/gen-sfx.py --dry-run                                           # effets, ambiances, voix (françaises et par nation) et musique ElevenLabs (clé dans ELEVENLABS_API_KEY) : liste ce qui manque ; provenance dans game/assets/audio/PROVENANCE.md
 tools/check-no-key.sh                                                        # aucune clé ElevenLabs dans le dépôt, l'index ni l'historique
-tools/lock.sh godot|tests COMMANDE                                           # verrou machine (4 Godot, 1 dotnet test à la fois) pour tout lancement hors verify.sh ; Godot y passe par tools/godot.sh
+tools/lock.sh godot|tests COMMANDE                                           # verrou machine (6 Godot, 2 dotnet test à la fois) pour tout lancement hors verify.sh ; Godot y passe par tools/godot.sh
 dotnet run --project src/Headless -c Release -- --seed 1 --minutes 30        # un match commenté minute par minute
 dotnet run --project src/Headless -c Release -- --games 20 --minutes 40       # 20 matchs, taux de victoire
 dotnet run --project src/Headless -c Release -- --games 40 --profiles virtuous,predator  # profils de bot, camps alternés

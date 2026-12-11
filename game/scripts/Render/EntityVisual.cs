@@ -52,7 +52,7 @@ public sealed class EntityVisual
                 Key = ud.Key;
                 Flying = ud.Flying;
                 Radius = Mathf.Max(0.32f, SimBridge.ToFloat(ud.Radius) * 1.15f);
-                _model = ModelRegistry.Create(ModelFactory.ModelKey(Key), ModelKind.Unit, Owner, e.Id);
+                _model = ModelRegistry.Create(ModelFactory.ModelKey(Key, ModelFactory.NationOf(sim, Owner)), ModelKind.Unit, Owner, e.Id);
                 _model.Root.Scale = Vector3.One * UnitScale;
                 break;
             case EntityKind.Building:
@@ -248,6 +248,9 @@ public sealed class EntityVisual
         if (_scaffold != null) _scaffold.Visible = false;
         _model.Update(_last with { Health = 0.05f, Dt = 0f, Speed = 0f });
     }
+
+    /// <summary>Advances the model's own death animation; false when it has none (see <see cref="Model.Die"/>).</summary>
+    public bool PlayDeath(float dt) => _model.Die(dt);
 
     /// <summary>Point where shots leave and hit.</summary>
     public Vector3 MuzzlePoint => Root.Position + new Vector3(0, Flying ? FlyHeight - 0.05f : Mathf.Min(Height * 0.6f, 1.2f), 0);
