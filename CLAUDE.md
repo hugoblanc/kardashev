@@ -77,8 +77,9 @@ dotnet run --project src/Headless -c Release -- --arrivals --max-age 4 --scenari
 dotnet run --project src/Headless -c Release -- --perf --max-age 3 --minutes 20   # coût d'un tick, dont 8 bots Difficile sur trois cartes (départ systeme)
 dotnet run --project src/Headless -c Release -- --perf --max-age 4 --minutes 20   # coût d'un tick, dont 8 bots Difficile sur quatre cartes (départ galaxie), et coût d'un appel à l'indice par étoiles
 dotnet run --project src/Headless -c Release -- --perf-pop 2,4,8              # armées au plafond de population (500) sur Terre, en orbite, dans le système et dans la galaxie : coût d'un ordre à toute l'armée et des ticks de combat
-dotnet run --project src/Headless -c Release -- --perf-pop 2,4,8 --maps galaxy   # la même chose sur la galaxie seule (flotte du système en attendant celle du lot 6b)
+dotnet run --project src/Headless -c Release -- --perf-pop 2,4,8 --maps galaxy   # la même chose sur la galaxie seule, avec sa flotte (lot 6b)
 dotnet run --project src/Headless -c Release -- --bench-solar                    # flotte du système à prix égal : combats et rapports de contre (décision 64)
+dotnet run --project src/Headless -c Release -- --bench-galaxy                   # flotte de la galaxie à prix égal, sur les 8 phases d'acquisition (~1 min 15)
 dotnet run --project src/Headless -c Release -- --max-age 3 --scenario systeme --games 4 --research segment_curtain@0  # force une technologie chez un joueur (ou @all) : les bots n'achètent rien de l'âge 3
 dotnet run --project src/Headless -c Release -- --disasters --games 10 --minutes 45   # catastrophes climatiques : chaque partie avec, sans, et avec un tick de retard (bruit) ; --maps, --pairs normal,normal/hard,hard
 dotnet run --project src/Headless -c Release -- --save-bench --minutes 30       # sauvegarde une partie de bots puis mesure son rechargement
@@ -102,7 +103,7 @@ $GODOT --path game --autostart --scenario spatial                     # démarre
 $GODOT --path game --load rapide                                      # reprend la sauvegarde rapide (F5 en partie, F9 pour la recharger), ou --load FICHIER.kdsave
 $GODOT --path game --selftest /tmp/autotest.png                       # joue les contrôles, vérifie, capture
 $GODOT --path game --resolution 1280x720 --selftest /tmp/a.png        # idem dans la plus petite résolution supportée
-$GODOT --path game --selftest /tmp/a.png --selftest-only age2,age3    # seulement ces sections (age1 ~57 s, age2 ~54 s, age3 ~22 s, age4 ~5 s) ; la ligne AUTOTEST dit « partiel »
+$GODOT --path game --selftest /tmp/a.png --selftest-only age2,age3    # seulement ces sections (age1 ~57 s, age2 ~54 s, age3 ~22 s, age4 ~52 s) ; la ligne AUTOTEST dit « partiel »
 $GODOT --path game --theatre galaxy --players 4 --seed 2                 # bac à sable des quatre cartes, la vraie galaxie ouverte à chacun (2 à 8 joueurs)
 $GODOT --path game --galaxyshots /tmp/galaxie --players 8 --seed 1    # captures du plateau de la galaxie : arrivée, à demi explorée, révélée, trou noir
 $GODOT --path game --teamcheck /tmp/equipes                          # partie à 4 (2v2 ; --teams 4v4, --players 4, --map lakes) : alliés, liste des joueurs, fin

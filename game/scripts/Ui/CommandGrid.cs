@@ -112,6 +112,11 @@ public static class CommandGrid
         ["layered_brain"] = 4,
         // Climate shelters (biomes v2): the Earth's second page, after the age 2 buildings (Hud.Stocks.cs); only the useful one shows.
         ["dike"] = 4, ["cooling"] = 5,
+        // The galaxy's fleet (lot 6b), as the system's: the Chantier on the Replicator's row 2 where the Essaim has its
+        // Chantier (S), the Bastion beside it where the Essaim has its Lance-faisceau (D). The Chantier trains the triangle
+        // on Q W E and the Lanceur on S, like the Remorqueur, clear of the upgrades (R T Y, lot 6e).
+        ["galactic_yard"] = 7, ["bastion"] = 8,
+        ["sentinel"] = 0, ["hull_breaker"] = 1, ["world_ship"] = 2, ["relativistic_launcher"] = 7,
     };
 
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>
