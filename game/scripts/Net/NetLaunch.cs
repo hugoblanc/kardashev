@@ -8,6 +8,7 @@ using Kardashev.Client.Game;
 using Kardashev.Net;
 using Kardashev.Net.Lobby;
 using Kardashev.Net.Lockstep;
+using Kardashev.Net.Relay;
 using Kardashev.Net.Replays;
 
 namespace Kardashev.Client.Network;
@@ -16,9 +17,10 @@ namespace Kardashev.Client.Network;
 public sealed record NetLaunch
 {
     public required LobbyResult Lobby { get; init; }
-    /// <summary>Client: where the host is, to reconnect after a drop. Null on the host.</summary>
-    public string? HostAddress { get; init; }
-    public int HostPort { get; init; }
+    /// <summary>Client: how to reach the host again after a drop. Null on the host.</summary>
+    public NetRoute? Route { get; init; }
+    /// <summary>Host of an online game: its room on the server, saved so that a resumed match gets it back.</summary>
+    public OnlineRoom? Room { get; init; }
     /// <summary>Names by seat, as typed by each player (seat 0 is the host).</summary>
     public IReadOnlyDictionary<int, string> Names { get; init; } = new Dictionary<int, string>();
     /// <summary>The host chose "Aléatoire": its setup holds the type drawn, which the start of the match announces.</summary>
@@ -87,7 +89,15 @@ public static class NetSaves
         if (!launch.IsHost && session.TokenOf(session.LocalSeat) is ulong token)
         {
             options["net-token"] = token.ToString(CultureInfo.InvariantCulture);
-            options["net-host"] = $"{launch.HostAddress}:{launch.HostPort}";
+            if (launch.Route is TcpRoute tcp) options["net-host"] = tcp.Describe();
+            if (launch.Route is OnlineRoute online) { options["net-server"] = online.Server.ToString(); options["net-room"] = online.RoomId; }
+        }
+        // The room key stays on this machine, in the host's own save: it only proves to the server that the room is ours.
+        if (launch.IsHost && launch.Room is { } room)
+        {
+            options["net-server"] = room.Server.ToString();
+            options["net-room"] = room.RoomId;
+            options["net-room-key"] = Convert.ToHexString(room.Key);
         }
         return options;
     }
@@ -129,20 +139,33 @@ public static class NetSaves
         return names;
     }
 
-    /// <summary>A guest's way back into a running match: host address, seat and token. Null when the save has none.</summary>
-    public static (string Host, int Port, int Seat, ulong Token)? Rejoin(SaveGame save)
+    /// <summary>A guest's way back into a running match: route to the host, seat and token. Null when the save has none.</summary>
+    public static (NetRoute Route, int Seat, ulong Token)? Rejoin(SaveGame save)
     {
         var o = save.Options;
         if (o.GetValueOrDefault("net-role") != "guest") return null;
         if (!int.TryParse(o.GetValueOrDefault("net-seat"), NumberStyles.None, CultureInfo.InvariantCulture, out int seat)
-            || !ulong.TryParse(o.GetValueOrDefault("net-token"), NumberStyles.None, CultureInfo.InvariantCulture, out ulong token)
-            || !Endpoints.TryParse(o.GetValueOrDefault("net-host", ""), out var host, out int port)) return null;
-        return (host, port, seat, token);
+            || !ulong.TryParse(o.GetValueOrDefault("net-token"), NumberStyles.None, CultureInfo.InvariantCulture, out ulong token)) return null;
+        if (OnlineRoomOf(o) is { } online) return (new OnlineRoute(online.Server, online.RoomId), seat, token);
+        if (!Endpoints.TryParse(o.GetValueOrDefault("net-host", ""), out var host, out int port)) return null;
+        return (new TcpRoute(host, port), seat, token);
     }
+
+    /// <summary>The online room of a host's save, to take it back on resuming. Null for a game on the local network.</summary>
+    public static OnlineRoom? HostRoom(SaveGame save)
+    {
+        if (save.Options.GetValueOrDefault("net-role") != "host" || OnlineRoomOf(save.Options) is not { } room) return null;
+        try { return room with { Key = Convert.FromHexString(save.Options.GetValueOrDefault("net-room-key", "")) }; }
+        catch (FormatException) { return null; }
+    }
+
+    private static OnlineRoom? OnlineRoomOf(IReadOnlyDictionary<string, string> o) =>
+        RelayServerAddress.TryParse(o.GetValueOrDefault("net-server"), out var server) && RelayProtocol.IsValidRoomId(o.GetValueOrDefault("net-room", ""))
+            ? new OnlineRoom(server, o["net-room"], []) : null;
 }
 
-/// <summary>--join: the host to reach, and the seat and token to take back when joining from a guest's save.</summary>
-public sealed record NetJoinTarget(string Address, (int Seat, ulong Token)? Rejoin = null);
+/// <summary>--join, --online-join: the host to reach, and the seat and token to take back when joining from a guest's save.</summary>
+public sealed record NetJoinTarget(NetRoute Route, (int Seat, ulong Token)? Rejoin = null);
 
 public static class Endpoints
 {

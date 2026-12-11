@@ -25,9 +25,13 @@ public sealed partial class Main
         "                         leur état final et écrivent leur verdict ; l'hôte sauvegarde alors la partie\n" +
         "--nettest-drop-at S      (invité) coupe la connexion à S secondes de jeu puis se reconnecte tout seul\n" +
         "--nettest-quit-at S      (invité) sauvegarde et ferme le jeu à S secondes de jeu, pour le relancer avec --join FICHIER\n" +
-        "--net-saves DOSSIER      sauvegardes automatiques réseau dans ce dossier (par défaut celui de --nettest)\n";
+        "--net-saves DOSSIER      sauvegardes automatiques réseau dans ce dossier (par défaut celui de --nettest)\n" +
+        "--server ADRESSE         serveur de parties en ligne (https par défaut ; http://127.0.0.1:8080 pour un serveur local)\n" +
+        "--online-host            comme --host, mais la partie est listée sur le serveur en ligne au lieu du réseau local\n" +
+        "                         (avec --nettest DOSSIER, l'identifiant interne de la partie est écrit dans DOSSIER/partie-en-ligne.txt)\n" +
+        "--online-join [ID]       rejoint la partie en ligne de cet identifiant, ou la première partie ouverte de cette version\n";
 
-    private bool WantsNetLobby => _args.ContainsKey("host") || _args.ContainsKey("join");
+    private bool WantsNetLobby => _args.ContainsKey("host") || _args.ContainsKey("join") || _args.ContainsKey("online-host") || _args.ContainsKey("online-join");
     private NetTestCheck? _netTest;
 
     /// <summary>
@@ -38,7 +42,12 @@ public sealed partial class Main
     {
         UseTestSaves();
         if (!_args.Remove("join", out var address)) return null;
-        if (!address.EndsWith(".kdsave", StringComparison.OrdinalIgnoreCase)) return new NetJoinTarget(address == "true" ? "127.0.0.1" : address);
+        if (!address.EndsWith(".kdsave", StringComparison.OrdinalIgnoreCase))
+        {
+            if (Endpoints.TryParse(address == "true" ? "127.0.0.1" : address, out var host, out int port)) return new NetJoinTarget(new TcpRoute(host, port));
+            GD.PushError($"--join {address} : adresse invalide");
+            return null;
+        }
         var save = LoadNetSave(address);
         if (save == null || NetSaves.Rejoin(save) is not { } r)
         {
@@ -46,7 +55,7 @@ public sealed partial class Main
             if (_args.ContainsKey("nettest")) GetTree().Quit(1);
             return null;
         }
-        return new NetJoinTarget($"{r.Host}:{r.Port}", (r.Seat, r.Token));
+        return new NetJoinTarget(r.Route, (r.Seat, r.Token));
     }
 
     /// <summary>Test runs never write the player's own network saves: --net-saves, or the --nettest folder.</summary>
@@ -69,7 +78,8 @@ public sealed partial class Main
     private (NetHostSettings, int, int, Kardashev.Net.Replays.SaveGame?)? AutoHostArgs()
     {
         UseTestSaves();
-        if (!_args.Remove("host", out var port)) return null;
+        if (!_args.Remove("host", out var port) && !_args.ContainsKey("online-host")) return null;
+        port ??= "0";
         Kardashev.Net.Replays.SaveGame? resume = null;
         if (_args.TryGetValue("net-resume", out var resumePath))
         {
@@ -104,6 +114,17 @@ public sealed partial class Main
         int guests = int.TryParse(_args.GetValueOrDefault("guests", "1"), out int g) ? Math.Clamp(g, 1, NetHostSettings.MaxGuests) : 1;
         int listen = int.TryParse(port, NumberStyles.None, CultureInfo.InvariantCulture, out int p) && p is > 0 and < 65536 ? p : LanDiscovery.DefaultGamePort;
         return (settings, guests, listen, resume);
+    }
+
+    /// <summary>--server, --online-host and --online-join, once: after the first match the menu acts no more by itself.</summary>
+    private NetOnlineArgs? OnlineArgs()
+    {
+        bool host = _args.Remove("online-host");
+        bool join = _args.Remove("online-join", out var room);
+        _args.TryGetValue("server", out var server);
+        if (server == null && !host && !join) return null;
+        string? file = host && _args.TryGetValue("nettest", out var dir) ? System.IO.Path.Combine(System.IO.Path.GetFullPath(dir == "true" ? "nettest" : dir), "partie-en-ligne.txt") : null;
+        return new NetOnlineArgs(server, host, join ? (room == "true" ? "" : room) : null, file);
     }
 
     private int NetTestSeconds => int.TryParse(_args.GetValueOrDefault("nettest-seconds", "120"), out int s) ? Math.Max(10, s) : 120;

@@ -17,6 +17,8 @@ public sealed partial class MainMenu : Control
     /// <summary>--host and --join: the multiplayer page acts by itself.</summary>
     public (Network.NetHostSettings Settings, int Guests, int Port, Kardashev.Net.Replays.SaveGame? Resume)? AutoHost { get; init; }
     public Network.NetJoinTarget? AutoJoin { get; init; }
+    /// <summary>--server, --online-host, --online-join.</summary>
+    public Network.NetOnlineArgs? Online { get; init; }
     public string? PlayerName { get; init; }
     public MultiplayerPanel.Page MultiplayerFirst { get; init; } = MultiplayerPanel.Page.Choice;
 
@@ -63,7 +65,8 @@ public sealed partial class MainMenu : Control
         _settings = new SettingsPanel { Name = "Settings", ApplyDisplay = ApplyDisplay };
         _settings.Back += () => Show(Page.Home);
         center.AddChild(_settings);
-        _multi = new MultiplayerPanel { Name = "Multiplayer", AutoHost = AutoHost, AutoJoin = AutoJoin, InitialName = PlayerName, Remember = RememberLast, FirstPage = MultiplayerFirst };
+        _multi = new MultiplayerPanel { Name = "Multiplayer", AutoHost = AutoHost, AutoJoin = AutoJoin, InitialName = PlayerName, Remember = RememberLast, FirstPage = MultiplayerFirst,
+            InitialServer = Online?.Server, AutoOnlineHost = Online?.Host == true, AutoOnlineJoin = Online?.Join, RoomIdFile = Online?.RoomIdFile };
         _multi.StartNet += (launch, levels) => StartNet?.Invoke(launch, levels);
         _multi.Back += () => Show(Page.Home);
         center.AddChild(_multi);

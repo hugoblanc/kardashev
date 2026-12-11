@@ -1,0 +1,8 @@
+# Only what the online server's image needs (src/Server/Dockerfile).
+*
+!src/Sim/
+!src/Bots/
+!src/Net/
+!src/Server/
+**/bin/
+**/obj/

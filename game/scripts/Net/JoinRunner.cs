@@ -9,31 +9,31 @@ using Kardashev.Sim.Content;
 namespace Kardashev.Client.Network;
 
 /// <summary>
-/// A guest joining a host, without any screen: connects in the background (the menu stays responsive), says hello
-/// or asks for its seat back, then waits for the match. Used by the menu and by --join.
+/// A guest joining a host, without any screen: connects in the background (the menu stays responsive), directly or
+/// through the online server, says hello or asks for its seat back, then waits for the match. Used by the menu,
+/// --join and --online-join.
 /// </summary>
 public sealed class JoinRunner : IDisposable
 {
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(5);
-    private readonly string _host;
-    private readonly int _port;
+    private readonly NetRoute _route;
     private readonly Func<ITransport, ClientLobby> _lobbyFor;
-    private Task<TcpClientTransport>? _connecting;
-    private TcpClientTransport? _transport;
+    private Task<ITransport>? _connecting;
+    private ITransport? _transport;
     private ClientLobby? _lobby;
     private bool _handedOver;
 
     /// <param name="rejoin">Seat and token to take a seat back in a running match, instead of joining a new one.</param>
-    public JoinRunner(string host, int port, string name, GameContent content, (int Seat, ulong Token)? rejoin = null, string? hostName = null)
+    public JoinRunner(NetRoute route, string name, GameContent content, (int Seat, ulong Token)? rejoin = null, string? hostName = null)
     {
-        _host = host;
-        _port = port;
+        _route = route;
         HostName = hostName;
         _lobbyFor = t => rejoin is { } r ? ClientLobby.Rejoin(t, content, r.Seat, r.Token) : new ClientLobby(t, content, name);
-        _connecting = Task.Run(() => TcpClientTransport.Connect(host, port, ConnectTimeout));
+        _connecting = route.ConnectAsync(content, ConnectTimeout);
     }
 
-    public string Endpoint => $"{_host}:{_port}";
+    public string Endpoint => _route.Describe();
+    public NetRoute Route => _route;
     public string? HostName { get; }
     public NetLaunch? Launch { get; private set; }
     /// <summary>Why it failed, in French, or null.</summary>
@@ -67,7 +67,7 @@ public sealed class JoinRunner : IDisposable
             case ClientLobbyState.Started:
                 var names = new Dictionary<int, string>();
                 if (HostName != null) names[0] = HostName;
-                Launch = new NetLaunch { Lobby = _lobby.Result!, HostAddress = _host, HostPort = _port, Names = names,
+                Launch = new NetLaunch { Lobby = _lobby.Result!, Route = _route, Names = names,
                     MapTypeDrawn = _lobby.Result!.Resume == null && NetHostSettings.SaysDrawn(_lobby.HostInfo) };
                 _handedOver = true;
                 break;
@@ -88,10 +88,13 @@ public sealed class JoinRunner : IDisposable
 
     private string Explain(Exception? e) => e switch
     {
+        RelayRefusedException r => r.Message,
+        TimeoutException when _route is OnlineRoute => $"Aucune réponse de {Endpoint}. Vérifiez la connexion à Internet et l'adresse du serveur.",
         TimeoutException => $"Aucune réponse de {Endpoint}. Vérifiez l'adresse, que l'hôte est sur le même réseau et que son pare-feu accepte Kardashev.",
         SocketException { SocketErrorCode: SocketError.ConnectionRefused } => $"{Endpoint} refuse la connexion : l'hôte n'a pas ouvert de partie, ou le port est faux.",
-        SocketException { SocketErrorCode: SocketError.HostNotFound or SocketError.NoData } => $"Adresse introuvable : {_host}.",
+        SocketException { SocketErrorCode: SocketError.HostNotFound or SocketError.NoData } => $"Adresse introuvable : {Endpoint}.",
         SocketException s => $"Connexion impossible ({s.SocketErrorCode}).",
+        System.Net.WebSockets.WebSocketException => $"Connexion impossible à {Endpoint} : le serveur est injoignable ou ce n'est pas un serveur Kardashev.",
         _ => "Connexion impossible.",
     };
 }

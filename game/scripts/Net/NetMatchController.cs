@@ -43,9 +43,9 @@ public sealed partial class NetMatchController : Node
     private double _lostFor;
     private double _retryIn;
     private int _attempts;
-    private Task<TcpClientTransport>? _connecting;
+    private Task<ITransport>? _connecting;
     private ClientLobby? _rejoin;
-    private TcpClientTransport? _rejoinTransport;
+    private ITransport? _rejoinTransport;
     private string? _lastError;
     private string? _refusal;
 
@@ -84,7 +84,7 @@ public sealed partial class NetMatchController : Node
         if (!_launch.IsHost && _session.HostLost) { Reconnect(delta); return; }
         if (_launch.IsHost && _session.AbsentSeats.Count > 0) { OnAbsent(); }
         else Overlay.HideDialog();
-        Overlay.ShowBanner(_stalled > 1.0 && _session.IsWaiting ? WaitingText() : null);
+        Overlay.ShowBanner(ServerLost() ?? (_stalled > 1.0 && _session.IsWaiting ? WaitingText() : null));
         Autosave(delta);
     }
 
@@ -116,6 +116,12 @@ public sealed partial class NetMatchController : Node
         DropRejoin();
         _connecting?.ContinueWith(t => { if (t.IsCompletedSuccessfully) t.Result.Dispose(); }, TaskScheduler.Default);
     }
+
+    /// <summary>Host of an online game: its own link to the server is down (the transport reopens it by itself).</summary>
+    private string? ServerLost() =>
+        _launch.Lobby.Transport is RelayHostTransport { Online: false } relay
+            ? "Connexion au serveur en ligne perdue, reconnexion…" + (relay.LastError is { } e ? $" ({e})" : "")
+            : null;
 
     private string WaitingText()
     {
@@ -171,7 +177,7 @@ public sealed partial class NetMatchController : Node
         if (_refusal != null) return;
         Overlay.ShowBanner(null);
         Overlay.ShowDialog("Connexion à l'hôte perdue",
-            $"Reconnexion à {_launch.HostAddress}:{_launch.HostPort} en cours (tentative {Math.Max(1, _attempts)}, {_lostFor:0} s).\n" +
+            $"Reconnexion à {_launch.Route?.Describe()} en cours (tentative {Math.Max(1, _attempts)}, {_lostFor:0} s).\n" +
             "Vérifiez le wifi des deux machines. La partie reprendra là où elle s'est arrêtée." +
             (_lastError != null ? $"\nDernière erreur : {_lastError}" : ""),
             ("Retour au menu", Quit));
@@ -222,9 +228,7 @@ public sealed partial class NetMatchController : Node
         _retryIn -= delta;
         if (_retryIn > 0) return;
         _attempts++;
-        string host = _launch.HostAddress!;
-        int port = _launch.HostPort;
-        _connecting = Task.Run(() => TcpClientTransport.Connect(host, port, TimeSpan.FromSeconds(3)));
+        _connecting = _launch.Route!.ConnectAsync(_match.Sim.Content, TimeSpan.FromSeconds(3));
     }
 
     // Desync --------------------------------------------------------------------------------------

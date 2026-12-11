@@ -42,7 +42,7 @@ public sealed partial class WorldOverlay : Control
             int maxHp = _sim.MaxHp(e);
             bool building = e.Kind == EntityKind.Building;
             bool site = building && !e.IsComplete;
-            if (!isSel && e.Hp >= maxHp && !site) continue;
+            if (!isSel && e.Hp >= maxHp && !site && !Engaged(e)) continue;
 
             float top = site ? 0.4f + v.Height * Mathf.Clamp(SimBridge.ToFloat(e.BuildProgress) / _sim.BuildingDef(e).BuildTicks, 0.05f, 1f) : v.Height;
             var anchor = v.Root.Position + new Vector3(0, top + 0.35f, 0);
@@ -295,6 +295,10 @@ public sealed partial class WorldOverlay : Control
             DrawString(font, top + new Vector2(-15, 9), index.ToString(), HorizontalAlignment.Right, 10, 13, new Color(1, 1, 1, 0.95f));
         }
     }
+
+    /// <summary>A unit that fired (or healed) in the last seconds shows its bar even unhurt: a fight reads at a glance.</summary>
+    private bool Engaged(Entity e) => e.Kind == EntityKind.Unit && _sim.Tick - e.LastAttackTick < EngagedTicks;
+    private const int EngagedTicks = 3 * Simulation.TicksPerSecond;
 
     private static Color HpColor(float f) =>
         f > 0.6f ? new Color(0.35f, 0.95f, 0.45f) : f > 0.3f ? new Color(1f, 0.8f, 0.25f) : new Color(1f, 0.3f, 0.25f);
