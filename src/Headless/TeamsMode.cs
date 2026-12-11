@@ -8,7 +8,7 @@ namespace Kardashev.Headless;
 /// <summary>
 /// Matches of 2 to 8 bots, alone or in teams, on any map size and type, and a check of the starts' fairness.
 ///   --teams 2v2|3v3|1v1v1v1|ffa [--players N]   teams by size ("ffa" with --players N: everyone alone; default ffa, 4 players)
-///   --map continent|lakes|highlands              map type (default continent)
+///   --map continent|lakes|highlands|desert|tundra|jungle|savanna|archipelago|pangaea   map type (default continent)
 ///   --size small|medium|large|huge|N              map size (default: the smallest one that fits the players)
 ///   --bots normal | easy,hard,...                 one level for every seat, or one per seat
 ///   --games G --seed N --minutes M               G matches on seeds N..N+G-1
@@ -110,7 +110,9 @@ internal static class TeamsMode
     /// </summary>
     private static void PrintFairness(Simulation sim)
     {
-        Console.WriteLine($"-- graine {sim.Setup.Seed} : départs (minerai, forêt à 20 cases ; marche vers le centre, vers l'ennemi le plus proche)");
+        Console.WriteLine($"-- graine {sim.Setup.Seed} : départs (minerai, forêt à 20 cases ; marche vers le centre, vers l'ennemi le plus proche, " +
+                          "en cases de plat : une montée ou un gué comptent le temps qu'ils coûtent)");
+        var rows = new List<int[]>();
         foreach (var p in sim.Players)
         {
             var hq = sim.Entities.First(e => e.Owner == p.Index && e.Kind == EntityKind.Building);
@@ -121,14 +123,20 @@ internal static class TeamsMode
                 if (sim.NodeDef(e).Key == "ore") ore++; else forest++;
             }
             var dist = Walk(sim, Simulation.Ground, hq.TileX, hq.TileY, sim.BuildingDef(hq).Size);
-            int centre = NearestTo(sim, Simulation.Ground, dist, sim.Theatres[Simulation.Ground].Map.Width / 2, sim.Theatres[Simulation.Ground].Map.Height / 2);
+            int centre = ToCentre(sim.Theatres[Simulation.Ground].Map, dist);
             int Nearest(bool enemies) => sim.Players.Where(o => o.Index != p.Index && sim.AreEnemies(p.Index, o.Index) == enemies)
                 .Select(o => sim.Entities.First(e => e.Owner == o.Index && e.Kind == EntityKind.Building))
                 .Select(e => NearestTo(sim, Simulation.Ground, dist, e.Position.TileX, e.Position.TileY)).DefaultIfEmpty(-1).Min();
             int ally = Nearest(false);
+            rows.Add([ore, forest, centre, Nearest(true)]);
             Console.WriteLine($"   p{p.Index} équipe {p.Team} QG ({hq.TileX},{hq.TileY})  minerai {ore,3}  forêt {forest,3}  centre {Text(centre),4}  ennemi {Text(Nearest(true)),4}" +
                               (ally < 0 ? "" : $"  allié {Text(ally),4}"));
         }
+        // In teams, a seat between two allies is farther from the enemy by design: only the first three columns count there.
+        bool teams = sim.Players.GroupBy(p => p.Team).Any(g => g.Count() > 1);
+        var spread = Enumerable.Range(0, teams ? 3 : 4).Select(i => rows.Max(r => r[i]) == rows.Min(r => r[i]) ? 0 : rows.Max(r => r[i]) - rows.Min(r => r[i])).ToArray();
+        Console.WriteLine($"   écart  minerai {spread[0]}  forêt {spread[1]}  centre {Text(spread[2])}" + (teams ? "" : $"  ennemi {Text(spread[3])}"));
+        FairnessSpreads.Add(($"terre ({sim.Setup.MapType})", spread.Max()));
         if (sim.TheatreIndex(GameContent.OrbitTheatre) >= 0) PrintOrbitFairness(sim);
         if (sim.TheatreIndex(GameContent.SolarTheatre) >= 0) PrintSystemFairness(sim);
         if (sim.TheatreIndex(GameContent.GalaxyTheatre) >= 0) PrintGalaxyFairness(sim);
@@ -281,6 +289,10 @@ internal static class TeamsMode
     {
         var map = sim.Theatres[theatre].Map;
         int w = map.Width;
+        var c0 = sim.Content;
+        // The Earth's slopes and fords slow the walk as they slow a unit (Pathfinder): the table counts time, in tiles of flat.
+        var terrain = theatre == Simulation.Ground && (map.HasRelief || map.HasFeatures)
+            ? new TerrainCosts(c0.UphillSlowPercentPerUnit, c0.FordSpeedPercent, c0.IceSpeedPercent) : null;
         var cost = Enumerable.Repeat(int.MaxValue, w * map.Height).ToArray();
         var queue = new PriorityQueue<(int X, int Y), int>();
         for (int y = tileY - 1; y <= tileY + size; y++)
@@ -292,13 +304,41 @@ internal static class TeamsMode
             for (int dy = -1; dy <= 1; dy++)
                 for (int dx = -1; dx <= 1; dx++)
                 {
-                    int nx = t.X + dx, ny = t.Y + dy, nc = c + (dx != 0 && dy != 0 ? 14 : 10);
-                    if ((dx == 0 && dy == 0) || !map.IsWalkable(nx, ny) || nc >= cost[ny * w + nx]) continue;
+                    int nx = t.X + dx, ny = t.Y + dy;
+                    if ((dx == 0 && dy == 0) || !map.IsWalkable(nx, ny)) continue;
+                    int step = dx != 0 && dy != 0 ? 14 : 10;
+                    int nc = c + (terrain == null ? step : step * 100 / terrain.StepPercent(map, t.X, t.Y, nx, ny));
+                    if (nc >= cost[ny * w + nx]) continue;
                     cost[ny * w + nx] = nc;
                     queue.Enqueue((nx, ny), nc);
                 }
         }
         return cost.Select(c => c == int.MaxValue ? c : c / 10).ToArray();
+    }
+
+    /// <summary>
+    /// Walk to the middle of the Earth: to the nearest tile within two tiles of the shore of whatever fills the middle
+    /// (a lake, a massif), so that every seat aims at the same ring rather than at the one bay that comes within 4 tiles.
+    /// </summary>
+    private static int ToCentre(Map map, int[] dist)
+    {
+        // In half tiles around the true middle, (size - 1) / 2: the map is symmetric about it, not about size / 2.
+        int w = map.Width - 1, h = map.Height - 1, r = 4;
+        bool Inside(int x, int y, int radius) => (2 * x - w) * (2 * x - w) + (2 * y - h) * (2 * y - h) <= 4 * radius * radius;
+        bool Open(int radius)
+        {
+            for (int y = 0; y < map.Height; y++)
+                for (int x = 0; x < map.Width; x++)
+                    if (Inside(x, y, radius) && map.IsWalkable(x, y)) return true;
+            return false;
+        }
+        while (r < map.Width / 4 && !Open(r)) r++;
+        r += 2;
+        int best = int.MaxValue;
+        for (int y = 0; y < map.Height; y++)
+            for (int x = 0; x < map.Width; x++)
+                if (Inside(x, y, r)) best = Math.Min(best, dist[y * map.Width + x]);
+        return best;
     }
 
     /// <summary>Smallest distance among the reached tiles within 4 tiles of (x, y): the target itself may be blocked.</summary>

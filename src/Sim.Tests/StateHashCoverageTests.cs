@@ -22,7 +22,7 @@ public class StateHashCoverageTests
         ["Setup"] = "constant, sent with the match",
         ["Scenario"] = "constant, comes from the setup",
         ["IsSandbox"] = "constant, benches and tests only",
-        ["_theatres"] = "maps: terrain comes from the setup, occupancy and homes from the entities; path search and spatial index are scratch; the wormhole exits drawn in the galaxy are hashed with the players (WormholeTests)",
+        ["_theatres"] = "maps: terrain comes from the setup and the season (tick and climate, hashed), occupancy and homes from the entities; path search and spatial index are scratch; the wormhole exits drawn in the galaxy are hashed with the players (WormholeTests)",
         ["_players"] = "covered field by field below",
         ["_entities"] = "covered field by field below",
         ["_byId"] = "lookup index of _entities",
@@ -37,6 +37,9 @@ public class StateHashCoverageTests
         ["_events"] = "output of the last step, never read back",
         ["_scenarioEvents"] = "output announced on the first step, never read back",
         ["_groundStarts"] = "constant, start tiles from the setup",
+        ["_stormsTick"] = "cache key of _storms, a tick",
+        ["_storms"] = "sandstorm centres, a function of the tick cached once per tick",
+        ["_ruins"] = "covered field by field below (the galaxy's ruins)",
     };
 
     // "Recomputed every step": from hashed state, after the commands. Commands read the previous step's
@@ -113,6 +116,22 @@ public class StateHashCoverageTests
         Assert.True(failures.Count == 0, string.Join("\n", failures));
     }
 
+    /// <summary>Every changing field of a ruin of the galaxy (lot 6a of plan-technique-age4.md) is in the hash.</summary>
+    [Fact]
+    public void Every_ruin_field_changes_the_hash()
+    {
+        var failures = new List<string>();
+        string[] constant = ["Index", "Theatre", "Site", "Centre"];
+        foreach (var f in StateFields(typeof(Ruin)))
+        {
+            if (constant.Contains(Name(f))) continue;
+            var sim = MatchOfAge(4);
+            Check(sim, sim.Ruins[0], f, failures);
+        }
+        Assert.True(failures.Count == 0, string.Join("\n", failures));
+        Assert.Empty(MatchOfAge(3).Ruins);
+    }
+
     /// <summary>The stock <see cref="Different"/> changes in a price; set by the entity test before each check (tests of one class run one at a time).</summary>
     private static ResourceKind _costKind = ResourceKind.Credits;
 
@@ -146,7 +165,7 @@ public class StateHashCoverageTests
     public void State_is_read_only_outside_the_simulation()
     {
         var leaks = new List<string>();
-        foreach (var t in new[] { typeof(Simulation), typeof(Entity), typeof(PlayerState), typeof(MapEconomy), typeof(World.Map), typeof(World.Theatre) })
+        foreach (var t in new[] { typeof(Simulation), typeof(Entity), typeof(PlayerState), typeof(MapEconomy), typeof(World.Map), typeof(World.Theatre), typeof(Ruin) })
         {
             foreach (var p in t.GetProperties(BindingFlags.Instance | BindingFlags.Public))
             {

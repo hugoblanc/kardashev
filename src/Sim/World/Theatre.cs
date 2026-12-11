@@ -56,7 +56,7 @@ public sealed class Theatre
     private StarDisk[] _stars = [];
     private TheatreSite[] _sites = [];
 
-    internal Theatre(int index, TheatreDef def, Map map, int anchorDef, TheatreLayout? layout = null, int players = 0)
+    internal Theatre(int index, TheatreDef def, Map map, int anchorDef, TheatreLayout? layout = null, int players = 0, TerrainCosts? costs = null)
     {
         Index = index;
         Def = def;
@@ -71,7 +71,7 @@ public sealed class Theatre
         _exitOf = new int[layout == null ? 0 : players];
         for (int p = 0; p < _exitOf.Length; p++) _exitOf[p] = DrawsExits ? -1 : p;
         Rebuild();
-        Pathfinder = new Pathfinder(map, SearchBudget(def, map), def.BlockedGoalRings);
+        Pathfinder = new Pathfinder(map, SearchBudget(def, map), def.BlockedGoalRings, costs);
     }
 
     /// <summary>The stars as the generator laid them, whose <see cref="StarDisk.Seat"/> is the exit whose kit holds them (fairness of the exits).</summary>

@@ -49,6 +49,16 @@ public sealed partial class Simulation
             if (age3) foreach (var c in e.ResearchPaid) h.Add(c.Flux);
             if (age4) foreach (var c in e.ResearchPaid) h.Add(c.ExoticMatter);
         }
+        // Only the galaxy has ruins (lot 6a of plan-technique-age4.md): a match without it keeps its hash.
+        if (_ruins.Count > 0)
+        {
+            h.Add(_ruins.Count);
+            foreach (var r in _ruins)
+            {
+                h.Add(r.Pillaged); h.Add(r.PillagedBy); h.Add(r.PillagedTick);
+                for (int p = 0; p < r.StudyEnds.Length; p++) { h.Add(r.StudyEnds[p]); h.Add(r.Workers[p]); h.Add(r.Plunders[p]); h.Add(r.WorkTicks[p]); }
+            }
+        }
         // Only orbital losses leave debris: an age 1 match never has any, and keeps its hash.
         if (_debris.Count > 0)
         {

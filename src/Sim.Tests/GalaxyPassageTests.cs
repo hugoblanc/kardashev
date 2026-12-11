@@ -182,7 +182,7 @@ public class GalaxyPassageTests
     }
 
     [Fact]
-    public void The_return_ship_brings_back_a_shielded_forge_with_one_swarm()
+    public void The_return_ship_brings_back_a_shielded_forge_with_one_swarm_and_150_advanced_materials()
     {
         var sim = GalaxyStart();
         var p = sim.Players[0];
@@ -203,8 +203,39 @@ public class GalaxyPassageTests
         Assert.Equal((zone.AnchorX, zone.AnchorY), (forge.TileX, forge.TileY));
         Assert.True(sim.IsShielded(forge));
         Assert.Equal(1, Count(sim, 0, GameContent.ConstructionSwarmKey, solar));
-        Assert.Equal(advanced, p.AdvancedMaterials);
+        // Decision 85 (lot 6a): its stock, a second Essaim at once and most of a Segment.
+        Assert.Equal(new Cost(0, 0, 0, AdvancedMaterials: 150), ship.SupplyStock);
+        Assert.Equal(advanced + Fix.FromInt(150), p.AdvancedMaterials);
         Assert.Single(events, e => e.Type == SimEventType.TheatreOpened && e.B == 0 && e.Theatre == solar);
+        // Less than its price, at one for one: losing the Forge on purpose and coming back never pays.
+        Assert.True(ship.SupplyStock.AdvancedMaterials < ship.Cost.Flux);
+    }
+
+    [Fact]
+    public void A_return_ship_that_finds_the_system_held_again_is_paid_back_without_its_stock()
+    {
+        var sim = GalaxyStart();
+        var p = sim.Players[0];
+        var ship = Unit(sim, GameContent.GalacticReturnKey);
+        var seed = Unit(sim, GameContent.SwarmSeedKey);
+        int solar = Solar(sim), orbit = sim.TheatreIndex(GameContent.OrbitTheatre);
+        sim.Run(Seconds(1), Command.Delete(0, [Anchor(sim, 0, solar)!.Id]));
+        sim.Give(0, seed.Cost);
+        sim.Give(0, ship.Cost);
+        // The Graine d'essaim from the Dock lands first (2 minutes); the Vaisseau, queued later, finds the system held.
+        sim.Run(Seconds(70), Command.Train(0, Anchor(sim, 0, orbit)!.Id, seed.Index));
+        var beforeShip = p.Flux;
+        sim.Run(1, Command.Train(0, Anchor(sim, 0, Galaxy(sim))!.Id, ship.Index));
+        Assert.True(p.Flux <= beforeShip - Fix.FromInt(ship.Cost.Flux) + Fix.One, "its price is paid");
+        var flux = p.Flux;
+        var events = sim.RunCollect(Seconds(60));
+        Assert.True(p.InTheatre(solar));
+        var advanced = p.AdvancedMaterials;
+        events.AddRange(sim.RunCollect(Seconds(15)));
+        Assert.Contains(events, e => e.Type == SimEventType.DeliveryFailed && e.B == 0 && e.C == ship.Index);
+        Assert.Equal(advanced, p.AdvancedMaterials);
+        Assert.True(p.Flux >= flux + Fix.FromInt(ship.Cost.Flux), "paid back");
+        Assert.Single(sim.Entities, e => e.Alive && e.Owner == 0 && e.Theatre == solar && e.DefIndex == sim.Theatres[solar].AnchorDef);
     }
 
     [Fact]

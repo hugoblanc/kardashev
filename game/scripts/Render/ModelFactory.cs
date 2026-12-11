@@ -36,6 +36,10 @@ public static class ModelFactory
         ["galactic_seed"] = "swarm_seed",
         ["galactic_supply"] = "swarm_seed",
         ["galactic_return"] = "return_shuttle",
+        // The galaxy's economy (lot 6a of plan-technique-age4.md) until lot 9: the system's building of the same role.
+        ["exotic_refinery"] = "scoop_station",
+        ["condenser"] = "compute_substrate",
+        ["galactic_habitat"] = "solar_habitat",
     };
 
     /// <summary>The key whose model draws this content key: its own, else its stand-in, else itself (the grey placeholder).</summary>

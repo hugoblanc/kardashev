@@ -64,7 +64,8 @@ public sealed partial class Simulation
         // PlayerState.EnteredTheatres holds one bit per theatre.
         if (_theatres.Count >= MaxTheatres) throw new System.InvalidOperationException($"A match holds at most {MaxTheatres} theatres.");
         int anchor = Content.Buildings.Contains(def.AnchorBuilding) ? Content.Buildings.IndexOf(def.AnchorBuilding) : -1;
-        var theatre = new Theatre(_theatres.Count, def, map, anchor, layout, _players.Count);
+        var costs = new TerrainCosts(Content.UphillSlowPercentPerUnit, Content.FordSpeedPercent, Content.IceSpeedPercent);
+        var theatre = new Theatre(_theatres.Count, def, map, anchor, layout, _players.Count, costs);
         _theatres.Add(theatre);
         return theatre;
     }
@@ -182,6 +183,8 @@ public sealed partial class Simulation
             if (e.Alive && e.Kind == EntityKind.Unit) UpdateUnit(e);
         }
         SeparateUnits();
+        UpdateSeasons();
+        UpdateRuins();
         UpdateDebris();
         UpdateClimate();
         UpdateSystems();
@@ -459,6 +462,17 @@ public enum SimEventType : byte
     CatchUpGranted,
     /// <summary>A = the anchor a supply launch landed beside (its map is the event's theatre), B = player, C = the supply's unit def index (lot E2).</summary>
     SupplyLanded,
+    /// <summary>A = the Replicator, B = player, C = ruin index (lot 6a of plan-technique-age4.md): its study is done, it pays from now.</summary>
+    RuinStudied,
+    /// <summary>
+    /// A = the Replicator, B = the plunderer, C = ruin index: the ruin is gone for everyone. Every player who studied it
+    /// is told too, by a second event with B = that player and A = 0.
+    /// </summary>
+    RuinPillaged,
+    /// <summary>B = 1 winter with frozen lakes, 2 winter but the warming kept the lakes open, 0 thaw. Shared by every player.</summary>
+    SeasonChanged,
+    /// <summary>B = ticks left before the thaw: get off the ice. Shared by every player.</summary>
+    ThawComing,
 }
 
 /// <summary>

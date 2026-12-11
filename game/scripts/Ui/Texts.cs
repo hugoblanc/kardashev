@@ -114,8 +114,12 @@ public static class Texts
         ["tug"] = "Lent, lance des astéroïdes de loin : abat les Forges et les bâtiments, sans défense contre les Corvettes.",
         // Age 4: the ways to and from the galaxy (lot 4 of plan-technique-age4.md).
         ["galactic_seed"] = "Lancée depuis la Forge stellaire : rend une Citadelle, deux Réplicateurs et un stock si vous avez perdu la galaxie.",
-        ["galactic_return"] = "Lancé depuis la Citadelle, payé en Flux seul : rend une Forge stellaire et un Essaim si vous avez perdu le système.",
+        ["galactic_return"] = "Lancé depuis la Citadelle, payé en Flux seul : rend une Forge stellaire, un Essaim et 150 matériaux avancés si vous avez perdu le système.",
         ["galactic_supply"] = "Lancé depuis la Forge : des matériaux avancés et de l'Hélium-3 deviennent deux Réplicateurs et 80 Matière exotique à la Citadelle.",
+        // Age 4: the galaxy's economy (lot 6a).
+        ["exotic_refinery"] = "Dépôt de la Matière exotique : posez-la près d'une étoile morte ou du disque d'accrétion, vos Réplicateurs y déposent sans aller jusqu'à la Citadelle.",
+        ["condenser"] = "Change le Flux en trop en Matière exotique, dix pour un : moins bien qu'un gisement, mais jamais à sec. Deux au plus.",
+        ["galactic_habitat"] = "Loge 20 de population dans la galaxie, deux fois une Citadelle.",
     };
 
     /// <summary>A map's name where room is short (end screen columns): "Orbite" for "Orbite terrestre".</summary>
@@ -123,6 +127,7 @@ public static class Texts
     {
         GameContent.OrbitTheatre => "Orbite",
         GameContent.SolarTheatre => "Système",
+        GameContent.GalaxyTheatre => "Galaxie",
         _ => map.Name,
     };
 
@@ -147,6 +152,7 @@ public static class Texts
         OrderKind.Build => "Construction",
         OrderKind.Patrol => "En patrouille",
         OrderKind.Repair => "Réparation",
+        OrderKind.Ruin => "Vers une ruine",
         _ => "",
     };
 
