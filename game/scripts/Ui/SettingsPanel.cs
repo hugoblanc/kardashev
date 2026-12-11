@@ -29,7 +29,10 @@ public sealed partial class SettingsPanel : PanelContainer
         col.AddChild(UiTheme.Label("Son", 15, UiTheme.TextDim, true));
         col.AddChild(Volume("Volume général", AudioBus.Master));
         col.AddChild(Volume("Musique", AudioBus.Music));
-        col.AddChild(Volume("Effets", AudioBus.Effects));
+        col.AddChild(Volume("Combats et travaux", AudioBus.Effects));
+        col.AddChild(Volume("Voix", AudioBus.Voices));
+        col.AddChild(Volume("Interface et alertes", AudioBus.Interface));
+        col.AddChild(Volume("Ambiance", AudioBus.Ambience));
 
         col.AddChild(UiTheme.Label("Caméra", 15, UiTheme.TextDim, true));
         col.AddChild(Slider("Défilement", GameSettings.CameraSpeed, 50, 200, "%", v => GameSettings.CameraSpeed = v));

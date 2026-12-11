@@ -1,5 +1,9 @@
 # Rapport audio : bruitages, musique, réglages de volume
 
+> Mise à jour de décembre 2026 : les bruitages synthétisés (`sfx.py`) et les sons CC0 décrits plus bas ont été remplacés par des effets, ambiances et voix générés avec ElevenLabs.
+> Le script est `tools/gen-sfx.py`, la provenance de chaque fichier est dans `game/assets/audio/PROVENANCE.md`, et `art/audio/build.sh` ne fabrique plus que la musique.
+> Ce rapport reste juste pour la musique, les bus et `check_levels.py`.
+
 Le jeu n'avait aucun son.
 Il a maintenant des bruitages pour l'interface, les ordres, la construction, la récolte, le combat et les alertes, une musique de menu, trois pistes de partie qui montent en tension pendant les combats, et des jingles de victoire et de défaite.
 Décision d'Hugo appliquée : synthèse par code et sons CC0 téléchargés, licence notée, aucun service payant ni compte.
