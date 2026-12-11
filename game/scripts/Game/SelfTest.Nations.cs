@@ -71,5 +71,21 @@ public sealed partial class SelfTest
         await Frames(4);
         LayoutCheck("nation-unite");
         Save(Shot("nation-unite"));
+        await NationTechOnScreen(hq);
+    }
+
+    /// <summary>The nation's own technology, if it has one, on its building's grid at its slot. Capture nation-technologie.</summary>
+    private async Task NationTechOnScreen(Entity hq)
+    {
+        string nation = Sim.Players[MatchScene.LocalPlayer].Nation;
+        var tech = Sim.Content.Techs.All.FirstOrDefault(t => t.Nation == nation && t.Building == Sim.BuildingDef(hq).Key);
+        if (tech == null) return;
+        In.Select(new[] { hq.Id });
+        In.CenterOnSelection();
+        await Frames(6);
+        bool shown = CommandGrid.TechSlotOf.TryGetValue(tech.Key, out int slot)
+            && Hud.Buttons.Any(b => b.Slot == slot && b.TooltipText.StartsWith(tech.Name));
+        Check(shown, $"nations : {tech.Name} au {Sim.BuildingDef(hq).Name} ({string.Join(" | ", Hud.Buttons.Select(b => b.TooltipText.Split('\n')[0]))})");
+        Save(Shot("nation-technologie"));
     }
 }
