@@ -18,7 +18,6 @@ public class MarketBotTests
     private static Simulation Rich(int food, int materials, int credits)
     {
         var sim = Simulation.Create(new MatchSetup { Seed = 7 });
-        sim.Place(0, "business");
         var p = sim.Players[0];
         p.Food = Fix.FromInt(food);
         p.Materials = Fix.FromInt(materials);
@@ -83,14 +82,5 @@ public class MarketBotTests
         Assert.All(trades, t => Assert.Equal(1, System.Math.Abs(t.TargetId)));
         var rules = sim.Content.Market;
         Assert.True(sim.Players[0].MarketPrice(rules, ResourceKind.Materials) * 100 <= rules.BasePrice * MarketModule.PricePercent + 100 * rules.PriceStep);
-    }
-
-    [Fact]
-    public void Without_a_centre_d_affaires_a_bot_never_trades()
-    {
-        var sim = Simulation.Create(new MatchSetup { Seed = 7 });
-        sim.Players[0].Credits = Fix.FromInt(5000);
-        sim.Players[0].Materials = Fix.Zero;
-        Assert.Empty(Trades(sim, BotDifficulty.Hard, 2));
     }
 }

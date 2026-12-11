@@ -15,7 +15,7 @@ public sealed partial class Simulation
     /// <summary>Most a single gift may carry: the amount rides a 16-bit field of the command.</summary>
     public const int MaxDonation = 30_000;
 
-    /// <summary>The player's first complete market building (a Centre d'affaires), or null: the market is closed to him.</summary>
+    /// <summary>The player's first complete market building (his Centre de gouvernement), or null: the market is closed to him.</summary>
     public Entity? MarketBuilding(int player)
     {
         foreach (var e in _entities)
@@ -54,14 +54,13 @@ public sealed partial class Simulation
     };
 
     /// <summary>
-    /// Units[0] = an own complete Centre d'affaires, DefIndex = the good, TargetId = lots, positive to buy, negative to sell.
-    /// Lot after lot, each at the price the one before left; stops at the first the player cannot pay.
+    /// DefIndex = the good, TargetId = lots, positive to buy, negative to sell; open while the player holds a complete
+    /// market building. Lot after lot, each at the price the one before left; stops at the first the player cannot pay.
     /// </summary>
     private void ApplyTrade(Command cmd)
     {
         var rules = Content.Market;
-        if (cmd.Units.Length == 0 || Get(cmd.Units[0]) is not { } building || building.Owner != cmd.Player
-            || building.Kind != EntityKind.Building || !building.IsComplete || !IsMarket(building)) return;
+        if (MarketBuilding(cmd.Player) == null) return;
         if ((uint)cmd.DefIndex >= (uint)Cost.Kinds.Count) return;
         var kind = (ResourceKind)cmd.DefIndex;
         int good = rules.GoodIndex(kind);

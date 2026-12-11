@@ -7,18 +7,16 @@ using static Kardashev.Sim.Tests.SystemsTestUtil;
 namespace Kardashev.Sim.Tests;
 
 /// <summary>
-/// The market of the Centre d'affaires and the gifts between allies (Simulation.Market.cs, element 9 of manques-genre.md).
+/// The market of the Centre de gouvernement and the gifts between allies (Simulation.Market.cs, element 9 of manques-genre.md).
 /// Each trade is checked against a twin simulation that does not trade, so the Credits of the Centre de gouvernement
 /// that tick do not blur the figures.
 /// </summary>
 public class MarketTests
 {
-    private static (Simulation Sim, Simulation Twin, int Market) WithMarket(int credits = 5000, int food = 0, int materials = 0)
+    private static (Simulation Sim, Simulation Twin) WithMarket(int credits = 5000, int food = 0, int materials = 0)
     {
         var sim = Simulation.CreateSandbox(2, 64);
         var twin = Simulation.CreateSandbox(2, 64);
-        int market = sim.Place(0, "business").Id;
-        twin.Place(0, "business");
         foreach (var s in new[] { sim, twin })
         {
             var p = s.Players[0];
@@ -26,7 +24,7 @@ public class MarketTests
             p.Materials = Fix.FromInt(materials);
             p.Credits = Fix.FromInt(credits);
         }
-        return (sim, twin, market);
+        return (sim, twin);
     }
 
     private static void Step(Simulation sim, Simulation twin, params Command[] commands)
@@ -40,11 +38,11 @@ public class MarketTests
     [Fact]
     public void Buying_a_lot_costs_the_price_plus_the_commission_and_raises_the_price()
     {
-        var (sim, twin, market) = WithMarket();
+        var (sim, twin) = WithMarket();
         var rules = sim.Content.Market;
         var p = sim.Players[0];
         Assert.Equal(rules.BasePrice, p.MarketPrice(rules, ResourceKind.Materials));
-        Step(sim, twin, Command.Trade(0, market, ResourceKind.Materials, 1));
+        Step(sim, twin, Command.Trade(0, ResourceKind.Materials, 1));
         Assert.Equal(Fix.FromInt(rules.LotSize), p.Materials);
         Assert.Equal(rules.BasePrice * (100 + rules.CommissionPercent) / 100, Spent(sim, twin));
         Assert.Equal(rules.BasePrice + rules.PriceStep, p.MarketPrice(rules, ResourceKind.Materials));
@@ -55,10 +53,10 @@ public class MarketTests
     [Fact]
     public void Selling_a_lot_brings_the_price_minus_the_commission_and_lowers_the_price()
     {
-        var (sim, twin, market) = WithMarket(credits: 0, food: 250);
+        var (sim, twin) = WithMarket(credits: 0, food: 250);
         var rules = sim.Content.Market;
         var p = sim.Players[0];
-        Step(sim, twin, Command.Trade(0, market, ResourceKind.Food, -2));
+        Step(sim, twin, Command.Trade(0, ResourceKind.Food, -2));
         Assert.Equal(Fix.FromInt(50), p.Food);
         // Two lots, the second at the price the first left.
         int expected = rules.SellGain(rules.BasePrice) + rules.SellGain(rules.BasePrice - rules.PriceStep);
@@ -69,10 +67,10 @@ public class MarketTests
     [Fact]
     public void A_round_trip_always_loses_credits_so_the_market_never_feeds_itself()
     {
-        var (sim, twin, market) = WithMarket(credits: 5000);
+        var (sim, twin) = WithMarket(credits: 5000);
         var rules = sim.Content.Market;
-        Step(sim, twin, Command.Trade(0, market, ResourceKind.Materials, 10));
-        Step(sim, twin, Command.Trade(0, market, ResourceKind.Materials, -10));
+        Step(sim, twin, Command.Trade(0, ResourceKind.Materials, 10));
+        Step(sim, twin, Command.Trade(0, ResourceKind.Materials, -10));
         Assert.Equal(Fix.Zero, sim.Players[0].Materials);
         // The price is back where it started; the commission kept 60 % of a lot's price on every lot.
         Assert.Equal(rules.BasePrice, sim.Players[0].MarketPrice(rules, ResourceKind.Materials));
@@ -83,36 +81,36 @@ public class MarketTests
     [Fact]
     public void An_order_stops_at_the_first_lot_the_player_cannot_pay_and_at_the_cap()
     {
-        var (sim, twin, market) = WithMarket(credits: 300);
+        var (sim, twin) = WithMarket(credits: 300);
         var rules = sim.Content.Market;
-        Step(sim, twin, Command.Trade(0, market, ResourceKind.Food, 5));
+        Step(sim, twin, Command.Trade(0, ResourceKind.Food, 5));
         // 130 then 136: the third (143) is more than the 34 left.
         Assert.Equal(Fix.FromInt(2 * rules.LotSize), sim.Players[0].Food);
 
-        var (rich, richTwin, richMarket) = WithMarket(credits: 100_000);
-        Step(rich, richTwin, Command.Trade(0, richMarket, ResourceKind.Food, 1000));
+        var (rich, richTwin) = WithMarket(credits: 100_000);
+        Step(rich, richTwin, Command.Trade(0, ResourceKind.Food, 1000));
         Assert.Equal(Fix.FromInt(rules.MaxLotsPerOrder * rules.LotSize), rich.Players[0].Food);
-        Step(rich, richTwin, Command.Trade(0, richMarket, ResourceKind.Food, int.MinValue));
+        Step(rich, richTwin, Command.Trade(0, ResourceKind.Food, int.MinValue));
         Assert.Equal(Fix.Zero, rich.Players[0].Food);
     }
 
     [Fact]
     public void Prices_stay_within_their_bounds()
     {
-        var (sim, twin, market) = WithMarket(credits: 1_000_000, food: 1_000_000);
+        var (sim, twin) = WithMarket(credits: 1_000_000, food: 1_000_000);
         var rules = sim.Content.Market;
-        for (int i = 0; i < 20; i++) Step(sim, twin, Command.Trade(0, market, ResourceKind.Materials, 10));
+        for (int i = 0; i < 20; i++) Step(sim, twin, Command.Trade(0, ResourceKind.Materials, 10));
         Assert.Equal(rules.MaxPrice, sim.Players[0].MarketPrice(rules, ResourceKind.Materials));
-        for (int i = 0; i < 20; i++) Step(sim, twin, Command.Trade(0, market, ResourceKind.Food, -10));
+        for (int i = 0; i < 20; i++) Step(sim, twin, Command.Trade(0, ResourceKind.Food, -10));
         Assert.Equal(rules.MinPrice, sim.Players[0].MarketPrice(rules, ResourceKind.Food));
     }
 
     [Fact]
     public void Prices_drift_back_to_their_base_by_one_credit_per_period()
     {
-        var (sim, twin, market) = WithMarket(credits: 5000, food: 1000);
+        var (sim, twin) = WithMarket(credits: 5000, food: 1000);
         var rules = sim.Content.Market;
-        Step(sim, twin, Command.Trade(0, market, ResourceKind.Materials, 4), Command.Trade(0, market, ResourceKind.Food, -4));
+        Step(sim, twin, Command.Trade(0, ResourceKind.Materials, 4), Command.Trade(0, ResourceKind.Food, -4));
         var p = sim.Players[0];
         Assert.Equal(rules.BasePrice + 4 * rules.PriceStep, p.MarketPrice(rules, ResourceKind.Materials));
         sim.Run(5 * rules.RecoveryTicks);
@@ -126,40 +124,35 @@ public class MarketTests
     [Fact]
     public void Each_player_has_his_own_prices()
     {
-        var (sim, twin, _) = WithMarket();
+        var (sim, twin) = WithMarket();
         var rules = sim.Content.Market;
-        int other = sim.Place(1, "business").Id;
         sim.Players[1].Credits = Fix.FromInt(5000);
-        Step(sim, twin, Command.Trade(1, other, ResourceKind.Materials, 10));
+        Step(sim, twin, Command.Trade(1, ResourceKind.Materials, 10));
         Assert.Equal(rules.BasePrice + 10 * rules.PriceStep, sim.Players[1].MarketPrice(rules, ResourceKind.Materials));
         Assert.Equal(rules.BasePrice, sim.Players[0].MarketPrice(rules, ResourceKind.Materials));
     }
 
     [Fact]
-    public void The_market_needs_an_own_complete_centre_d_affaires_and_trades_only_food_and_materials()
+    public void The_market_needs_a_complete_centre_de_gouvernement_and_trades_only_food_and_materials()
     {
-        var (sim, twin, market) = WithMarket();
+        var (sim, twin) = WithMarket();
         var p = sim.Players[0];
-        int foreign = sim.Place(1, "business").Id;
-        var site = sim.Place(0, "business");
-        site.IsComplete = false;
-        int farm = sim.Place(0, "farm").Id;
         Step(sim, twin,
-            Command.Trade(0, foreign, ResourceKind.Materials, 1),
-            Command.Trade(0, site.Id, ResourceKind.Materials, 1),
-            Command.Trade(0, farm, ResourceKind.Materials, 1),
-            Command.Trade(0, market, ResourceKind.Credits, 1),
-            Command.Trade(0, market, ResourceKind.Compute, 1),
-            Command.Trade(0, market, ResourceKind.Materials, 0),
-            new Command { Type = CommandType.Trade, Player = 0, Units = [market], DefIndex = 99, TargetId = 1 },
-            new Command { Type = CommandType.Trade, Player = 0, DefIndex = (int)ResourceKind.Food, TargetId = 1 });
+            Command.Trade(0, ResourceKind.Credits, 1),
+            Command.Trade(0, ResourceKind.Compute, 1),
+            Command.Trade(0, ResourceKind.Materials, 0),
+            new Command { Type = CommandType.Trade, Player = 0, DefIndex = 99, TargetId = 1 });
         Assert.Equal(0, Spent(sim, twin));
         Assert.Equal(Fix.Zero, p.Materials);
-        Assert.Equal(Fix.Zero, p.Food);
-
-        Assert.NotNull(sim.TradeBlocker(1, ResourceKind.Food, buy: false));
         Assert.Null(sim.TradeBlocker(0, ResourceKind.Food, buy: true));
         Assert.Contains("Nourriture", sim.TradeBlocker(0, ResourceKind.Food, buy: false));
+
+        // Without its Centre de gouvernement (a site again, here), the market is closed.
+        sim.Hq(0).IsComplete = false;
+        twin.Hq(0).IsComplete = false;
+        Step(sim, twin, Command.Trade(0, ResourceKind.Materials, 1));
+        Assert.Equal(Fix.Zero, p.Materials);
+        Assert.Contains("Centre de gouvernement", sim.TradeBlocker(0, ResourceKind.Food, buy: true));
     }
 
     // Gifts -----------------------------------------------------------------------------------------------------------
@@ -225,9 +218,8 @@ public class MarketTests
     {
         var copy = Simulation.Create(new MatchSetup { Seed = 4 });
         var original = Simulation.Create(new MatchSetup { Seed = 4 });
-        int m = original.Place(0, "business").Id;
         original.Players[0].Credits = Fix.FromInt(5000);
-        original.Run(1, Command.Trade(0, m, ResourceKind.Materials, 3));
+        original.Run(1, Command.Trade(0, ResourceKind.Materials, 3));
         copy.LoadState(original.SaveState());
         var rules = original.Content.Market;
         Assert.Equal(original.Players[0].MarketPrice(rules, ResourceKind.Materials), copy.Players[0].MarketPrice(rules, ResourceKind.Materials));

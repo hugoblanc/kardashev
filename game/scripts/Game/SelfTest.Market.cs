@@ -8,54 +8,63 @@ using Kardashev.Sim.Entities;
 namespace Kardashev.Client.Game;
 
 /// <summary>
-/// The market of the Centre d'affaires, the split of the workers, and the gift to an ally (Simulation.Market.cs,
+/// The market, the split of the workers, and the gift to an ally (Simulation.Market.cs,
 /// elements 9 and 12 of manques-genre.md). The gift needs an ally: it restarts a 2 against 2 match, then the self-test's own.
 /// </summary>
 public sealed partial class SelfTest
 {
-    private async Task Market(Entity hq)
+    /// <summary>The "Marché" button under the Government button, its panel, a lot bought and one sold by a click.</summary>
+    private async Task Market()
     {
-        var business = Own(e => e.Kind == EntityKind.Building && e.IsComplete && Sim.BuildingDef(e).Key == Sim.Content.Market.BuildingKey).FirstOrDefault()
-                       ?? await BuildForTest(hq, Sim.Content.Market.BuildingKey);
-        if (business == null) return;
         var rules = Sim.Content.Market;
-        In.Select(new[] { business.Id });
-        In.CenterOnSelection();
-        await Frames(6);
-        foreach (var good in rules.Goods)
-            foreach (bool buy in new[] { true, false })
-            {
-                int slot = Hud.MarketSlot(good, buy);
-                string head = buy ? $"Acheter {rules.LotSize} {StockStyle.Lower(good)} pour {Sim.MarketBuyCost(MatchScene.LocalPlayer, good)} crédits"
-                    : $"Vendre {rules.LotSize} {StockStyle.Lower(good)} pour {Sim.MarketSellGain(MatchScene.LocalPlayer, good)} crédits";
-                Check(Slot(slot) is { Disabled: false } b && b.CurrentTooltip.StartsWith(head) && b.CurrentTooltip.Contains("commission"),
-                      $"Centre d'affaires, touche {CommandGrid.Label(slot)} : « {head} », cours et commission en infobulle");
-            }
-        var line = FindControl(Hud, c => c is Label l && l.Text.StartsWith("Marché, en crédits")) as Label;
-        Check(line != null && line.Text.Contains("Nourriture achat 130, vente 70"), $"panneau du Centre d'affaires : les cours ({line?.Text})");
+        Check(Hud.MarketButton.Visible && Hud.MarketButton.TooltipText.Contains("surplus"), "bouton « Marché » visible dès le début, sous le Gouvernement");
+        Click(Hud.MarketButton.GetGlobalRect().GetCenter());
+        await Frames(4);
+        Check(Hud.MarketVisible && !Hud.GovernmentVisible, "« Marché » : le panneau s'ouvre");
+        var panel = Hud.Market;
+        var buy = panel.TradeButton(ResourceKind.Materials, buy: true);
+        var sell = panel.TradeButton(ResourceKind.Food, buy: false);
+        Check(!buy.Disabled && buy.Text == $"Acheter {rules.LotSize} : {Sim.MarketBuyCost(MatchScene.LocalPlayer, ResourceKind.Materials)} Cr"
+              && sell.Text == $"Vendre {rules.LotSize} : {Sim.MarketSellGain(MatchScene.LocalPlayer, ResourceKind.Food)} Cr" && sell.TooltipText.Contains("Maj + clic"),
+              $"panneau du Marché : prix d'achat et de vente ({buy.Text} | {sell.Text})");
+        Check(FindControl(panel, c => c is Label l && l.Text.StartsWith("Commission de 30 %")) != null, "panneau du Marché : la règle de la commission et des cours");
 
-        // A key buys one lot: the price goes up; Shift sells five: the price goes down five steps.
-        int buySlot = Hud.MarketSlot(ResourceKind.Materials, true), sellSlot = Hud.MarketSlot(ResourceKind.Food, false);
         int materialsPrice = Me.MarketPrice(rules, ResourceKind.Materials), foodPrice = Me.MarketPrice(rules, ResourceKind.Food);
         var credits = Me.Credits;
-        Key(CommandGrid.PhysicalKeys[buySlot]);
+        Click(buy.GetGlobalRect().GetCenter());
         await Ticks(2);
         Check(Me.MarketPrice(rules, ResourceKind.Materials) >= materialsPrice + rules.PriceStep - 1 && Me.Credits < credits,
-              $"{CommandGrid.Label(buySlot)} : un lot de matériaux acheté, le cours monte ({materialsPrice} puis {Me.MarketPrice(rules, ResourceKind.Materials)})");
-        Key(CommandGrid.PhysicalKeys[sellSlot], shift: true);
+              $"Acheter : un lot de matériaux, le cours monte ({materialsPrice} puis {Me.MarketPrice(rules, ResourceKind.Materials)})");
+        Click(sell.GetGlobalRect().GetCenter());
         await Ticks(2);
-        Check(Me.MarketPrice(rules, ResourceKind.Food) <= foodPrice - 5 * rules.PriceStep + 1,
-              $"Maj + {CommandGrid.Label(sellSlot)} : cinq lots de nourriture vendus, le cours baisse ({foodPrice} puis {Me.MarketPrice(rules, ResourceKind.Food)})");
+        Check(Me.MarketPrice(rules, ResourceKind.Food) <= foodPrice - rules.PriceStep + 1,
+              $"Vendre : un lot de nourriture, le cours baisse ({foodPrice} puis {Me.MarketPrice(rules, ResourceKind.Food)})");
+        Move(buy.GetGlobalRect().GetCenter());
+        await ToSignal(GetTree().CreateTimer(0.9), SceneTreeTimer.SignalName.Timeout);
+        Save(Shot("marche"));
+        Move(new Vector2(700, 300));
+        Key(Godot.Key.Escape);
+        await Frames(3);
+        Check(!Hud.MarketVisible, "Échap ferme le Marché");
+    }
+
+    /// <summary>
+    /// A stock that piles up while another is empty: the "Prochaine étape" card sends to the market, and a click opens it.
+    /// The Materials are sold off through the market itself, in the match the gift check restarts anyway.
+    /// </summary>
+    private async Task GuideToMarket()
+    {
+        for (int i = 0; i < 25; i++) _match.Driver.Submit(Kardashev.Sim.Commands.Command.Trade(MatchScene.LocalPlayer, ResourceKind.Materials, -10));
+        await Ticks(2);
+        await Until(() => Hud.GuideShown?.Action == GuideAction.OpenMarket, 300, "étape du guide vers le Marché");
+        var step = Hud.GuideShown;
+        Check(step is { Action: GuideAction.OpenMarket } && step.Text.Contains("au Marché") && step.Detail.Contains("inutilisés"),
+              $"surplus et matériaux à {Me.Materials.ToIntFloor()} : la Prochaine étape envoie au Marché ({step?.Text} / {step?.Detail})");
+        Click(Hud.GuideCard.GetGlobalRect().GetCenter());
         await Frames(4);
-        if (Slot(buySlot) is { } button)
-        {
-            var at = button.GetGlobalRect().GetCenter();
-            Move(at + new Vector2(-2, 0));
-            Move(at);
-            await ToSignal(GetTree().CreateTimer(0.9), SceneTreeTimer.SignalName.Timeout);
-            Save(Shot("marche"));
-            Move(new Vector2(700, 300));
-        }
+        Check(Hud.MarketVisible, "clic sur l'étape : le Marché s'ouvre");
+        Save(Shot("marche-guide"));
+        Hud.CloseMarket();
     }
 
     /// <summary>The split of the workers under the idle counters: one count per activity, adding up to every worker.</summary>
@@ -92,6 +101,7 @@ public sealed partial class SelfTest
             {
                 Seats = [new("usa", 0, null), new("china", 1, Kardashev.Bots.BotLevel.Easy), new("china", 0, Kardashev.Bots.BotLevel.Easy), new("usa", 1, Kardashev.Bots.BotLevel.Easy)],
             });
+            await GuideToMarket();
             const int ally = 2;
             var players = Hud.PlayersShown;
             var gift = players?.GiftButtonOf(ally);

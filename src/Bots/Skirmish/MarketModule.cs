@@ -5,7 +5,7 @@ using Kardashev.Sim.Math;
 namespace Kardashev.Bots.Skirmish;
 
 /// <summary>
-/// The market of the Centre d'affaires (Simulation.Market.cs), from the Normal level on: one lot at a time, at most every
+/// The market (Simulation.Market.cs), from the Normal level on: one lot at a time, at most every
 /// <see cref="DifficultyProfile.MarketIntervalSeconds"/>, only to fill a shortage out of a surplus, and only near the base
 /// price, so a bot never pays the high prices of a panic nor sells at a loss. It runs after the modules that reserve
 /// (construction, systems), so what it spends was not promised elsewhere. Prices and commission are the player's.
@@ -33,10 +33,8 @@ internal sealed class MarketModule
     {
         int interval = c.Profile.MarketIntervalSeconds;
         if (interval <= 0 || c.Sim.Tick < _nextTick) return;
-        var market = c.Sim.MarketBuilding(c.Player);
-        if (market == null) return;
-        if (Decide(c) is not { } trade) return;
-        c.Issue(Command.Trade(c.Player, market.Id, trade.Good, trade.Buy ? 1 : -1));
+        if (c.Sim.MarketBuilding(c.Player) == null || Decide(c) is not { } trade) return;
+        c.Issue(Command.Trade(c.Player, trade.Good, trade.Buy ? 1 : -1));
         if (trade.Buy) Bought++; else Sold++;
         _nextTick = c.Sim.Tick + interval * Kardashev.Sim.Simulation.TicksPerSecond;
     }

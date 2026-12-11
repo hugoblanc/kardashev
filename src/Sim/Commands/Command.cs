@@ -61,8 +61,7 @@ public enum CommandType : byte
     /// </summary>
     Ungarrison = 21,
     /// <summary>
-    /// Market of own Centre d'affaires Units[0] (Simulation.Market.cs): TargetId lots of stock DefIndex, bought for Credits
-    /// when positive, sold when negative.
+    /// Market (Simulation.Market.cs): TargetId lots of stock DefIndex, bought for Credits when positive, sold when negative.
     /// </summary>
     Trade = 22,
     /// <summary>Gives TileX of stock DefIndex to ally TargetId (Simulation.Market.cs).</summary>
@@ -130,8 +129,8 @@ public sealed class Command
     public static Command RuinWork(int player, int[] units, int ruin, bool pillage) =>
         new() { Type = CommandType.RuinWork, Player = player, Units = units, TargetId = ruin, DefIndex = pillage ? 1 : 0 };
     /// <param name="lots">Lots to buy, or to sell when negative.</param>
-    public static Command Trade(int player, int building, Content.ResourceKind good, int lots) =>
-        new() { Type = CommandType.Trade, Player = player, Units = [building], DefIndex = (int)good, TargetId = lots };
+    public static Command Trade(int player, Content.ResourceKind good, int lots) =>
+        new() { Type = CommandType.Trade, Player = player, DefIndex = (int)good, TargetId = lots };
     public static Command Donate(int player, int ally, Content.ResourceKind stock, int amount) =>
         new() { Type = CommandType.Donate, Player = player, TargetId = ally, DefIndex = (int)stock, TileX = System.Math.Clamp(amount, 0, Simulation.MaxDonation) };
     /// <summary>Removes the unit at <paramref name="slot"/> of the production queue (TargetId = slot + 1; 0 means the last one).</summary>

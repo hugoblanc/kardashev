@@ -80,6 +80,7 @@ public sealed partial class Hud : Control
         BuildPauseBanner();
         BuildGovernment(icons);
         BuildGovernmentButton();
+        BuildMarket();
         BuildPlayersPanel();
         BuildGuide();
         input.HotkeyHandler = TryHotkey;
@@ -581,7 +582,6 @@ public sealed partial class Hud : Control
                 if (b.EmissionsMilliDegPerMinute > 0) stats.Add("Émet du CO2");
                 if (stats.Count > 0) lines.Add(string.Join("   ", stats));
                 if (ShelterLine(e) is { } shelter) lines.Add(shelter);
-                if (MarketLine(e) is { } market) lines.Add(market);
                 if (Texts.BlurbOf(_sim.Content, b.Key) is { } blurb) lines.Add(blurb);
                 if (e.Owner == _player && e.IsComplete && b.DrawsLargestStock) lines.Add(DrawingNow(b));
                 else if (e.Owner == _player && e.IsComplete && b.ConsumesPerMinute.Flux > 0 && !_sim.ConverterFed(_player, b)) lines.Add("À l'arrêt : plus de Flux");
@@ -730,7 +730,6 @@ public sealed partial class Hud : Control
                 grid[CommandGrid.CancelTrainSlot] = new CommandButton(null, "✕", CommandGrid.CancelTrainSlot, UiTheme.Caption("unité"), $"Annuler le dernier de la file, remboursé ({CommandGrid.Label(CommandGrid.CancelTrainSlot)})", _ => _input.CancelTrain(b.Id));
             }
             AddShelterButton(grid, buildings);
-            AddMarketButtons(grid, buildings);
         }
 
         if (units.Count > 0)

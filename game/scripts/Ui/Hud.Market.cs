@@ -1,111 +1,54 @@
-using System.Collections.Generic;
-using System.Linq;
 using Godot;
 using Kardashev.Sim;
-using Kardashev.Sim.Content;
-using Kardashev.Sim.Entities;
 
 namespace Kardashev.Client.Ui;
 
 /// <summary>
-/// The market of the Centre d'affaires (Simulation.Market.cs): four buttons on the bottom row of its grid, free on a
-/// building (Z X C V on QWERTY, W X C V on AZERTY), to buy and sell Food and Materials by lots of 100; its prices in the
-/// selection panel; and the message of a gift received from an ally.
+/// The market (Simulation.Market.cs, MarketPanel.cs): a "Marché" button under the Government button, in sight from the
+/// first second, the panel it opens, and the message of a gift from an ally.
+/// Other parts of the HUD (the "Prochaine étape" card, a surplus alert) open it with <see cref="OpenMarket"/>.
 /// </summary>
 public sealed partial class Hud
 {
-    /// <summary>Buy Food, sell Food, buy Materials, sell Materials: the first four slots of the bottom row.</summary>
-    public const int FirstMarketSlot = CommandGrid.OrdersRow;
+    private MarketPanel _market = null!;
+    private Button _marketButton = null!;
 
-    /// <summary>The slot of a market button, for the self-test.</summary>
-    public static int MarketSlot(ResourceKind good, bool buy) =>
-        FirstMarketSlot + 2 * (good == ResourceKind.Materials ? 1 : 0) + (buy ? 0 : 1);
+    public MarketPanel Market => _market;
+    public Button MarketButton => _marketButton;
+    public bool MarketVisible => _market.Visible;
 
-    private bool IsMarket(Entity building) => _sim.BuildingDef(building).Key == _sim.Content.Market.BuildingKey;
-
-    private void AddMarketButtons(CommandButton?[] grid, List<Entity> buildings)
+    private void BuildMarket()
     {
-        var market = buildings.FirstOrDefault(b => b.Owner == _player && IsMarket(b));
-        if (market == null) return;
-        foreach (var good in _sim.Content.Market.Goods)
-            foreach (bool buy in new[] { true, false })
-            {
-                int slot = MarketSlot(good, buy);
-                if (grid[slot] != null) continue;
-                grid[slot] = MarketButton(market, buildings, good, buy, slot);
-            }
-    }
-
-    private CommandButton MarketButton(Entity market, List<Entity> buildings, ResourceKind good, bool buy, int slot)
-    {
-        var me = _sim.Players[_player];
-        int lot = _sim.Content.Market.LotSize;
-        Cost Price() => buy ? Cost.Of(ResourceKind.Credits, _sim.MarketBuyCost(_player, good)) : Cost.Of(good, lot);
-        return new CommandButton(null, "", slot, ShortCost(Price()), "", shift => Trade(buildings, good, buy, shift ? 5 : 1),
-            art: MarketArt(good, buy))
+        _marketButton = new Button
         {
-            Blocker = () => !buildings.Any(b => b.IsComplete) ? "Bâtiment en construction" : _sim.TradeBlocker(_player, good, buy),
-            TooltipSource = () => MarketTooltip(good, buy, slot),
-            Price = Price, Payer = me,
+            Text = "Marché", FocusMode = FocusModeEnum.None, MouseDefaultCursorShape = CursorShape.PointingHand,
+            TooltipText = "Marché : vendre un surplus de nourriture ou de matériaux contre des crédits,\nou acheter ce qui vous manque avec vos crédits",
+            CustomMinimumSize = new Vector2(IdleButtonWidth, 32), SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
         };
+        _marketButton.AddThemeFontSizeOverride("font_size", 14);
+        _marketButton.Pressed += ToggleMarket;
+        _leftColumn.AddChild(_marketButton);
+
+        _market = new MarketPanel { Name = "Market", SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        _market.CloseRequested += CloseMarket;
+        _topColumn.AddChild(_market);
+        _market.Init(_sim, _input, _player);
     }
 
-    /// <summary>Through the first complete one: the market is national, any Centre d'affaires will do.</summary>
-    private void Trade(List<Entity> buildings, ResourceKind good, bool buy, int lots)
+    /// <summary>Opens the market panel (and closes the Government panel, which takes the same place).</summary>
+    public void OpenMarket()
     {
-        var at = buildings.FirstOrDefault(b => b.IsComplete && b.Owner == _player);
-        if (at != null) _input.Trade(at.Id, good, buy ? lots : -lots);
+        if (_government.Visible) ToggleGovernment();
+        if (_help != null) _help.Visible = false;
+        _market.Open();
     }
 
-    /// <summary>The good's model, and an arrow: up in green to buy it, down in amber to sell it.</summary>
-    private Control MarketArt(ResourceKind good, bool buy)
-    {
-        var art = new Control();
-        var icon = new TextureRect
-        {
-            Texture = _icons.Get(good == ResourceKind.Food ? "farm" : "ore", _player),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            MouseFilter = MouseFilterEnum.Ignore,
-        };
-        icon.SetAnchorsPreset(LayoutPreset.FullRect);
-        art.AddChild(icon);
-        var arrow = UiTheme.Label(buy ? "▲" : "▼", 17, buy ? UiTheme.Good : UiTheme.Credits, true);
-        arrow.SetAnchorsPreset(LayoutPreset.BottomRight);
-        arrow.GrowHorizontal = GrowDirection.Begin;
-        arrow.GrowVertical = GrowDirection.Begin;
-        arrow.AddThemeConstantOverride("outline_size", 4);
-        arrow.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.8f));
-        art.AddChild(arrow);
-        return art;
-    }
+    public void CloseMarket() => _market.Visible = false;
 
-    private string MarketTooltip(ResourceKind good, bool buy, int slot)
+    public void ToggleMarket()
     {
-        var rules = _sim.Content.Market;
-        string name = StockStyle.Lower(good);
-        int price = _sim.Players[_player].MarketPrice(rules, good);
-        string head = buy
-            ? $"Acheter {rules.LotSize} {name} pour {_sim.MarketBuyCost(_player, good)} crédits"
-            : $"Vendre {rules.LotSize} {name} pour {_sim.MarketSellGain(_player, good)} crédits";
-        var lines = new List<string>
-        {
-            $"{head}   (touche {CommandGrid.Label(slot)}, Maj + clic : 5 lots)",
-            $"Cours : {price} crédits les {rules.LotSize}, commission {rules.CommissionPercent} % à l'achat comme à la vente.",
-            buy ? $"Chaque lot acheté fait monter le cours de {rules.PriceStep}." : $"Chaque lot vendu fait baisser le cours de {rules.PriceStep}.",
-            $"Le cours revient vers {rules.BasePrice} de lui-même, d'un crédit toutes les {rules.RecoveryTicks / Simulation.TicksPerSecond} s.",
-            "Vos cours sont à vous : ce qu'échangent les autres joueurs ne les change pas.",
-        };
-        if (_sim.TradeBlocker(_player, good, buy) is { } why) lines.Add($"Impossible : {why}");
-        return string.Join("\n", lines);
-    }
-
-    /// <summary>The prices, in the panel of an own complete Centre d'affaires.</summary>
-    private string? MarketLine(Entity e)
-    {
-        if (e.Owner != _player || !e.IsComplete || !IsMarket(e)) return null;
-        var parts = _sim.Content.Market.Goods.Select(g =>
-            $"{StockStyle.Title(g)} achat {_sim.MarketBuyCost(_player, g)}, vente {_sim.MarketSellGain(_player, g)}");
-        return $"Marché, en crédits les {_sim.Content.Market.LotSize} : {string.Join("   ", parts)}";
+        if (_market.Visible) CloseMarket();
+        else OpenMarket();
     }
 
     /// <summary>A gift from an ally, or the confirmation of one we made.</summary>

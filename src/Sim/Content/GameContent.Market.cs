@@ -1,17 +1,18 @@
 namespace Kardashev.Sim.Content;
 
 /// <summary>
-/// The market of age 1 (element 9 of manques-genre.md): the Centre d'affaires buys and sells Food and Materials for
-/// Credits, by lots, Age of Empires style. Hugo ended a match with 13 709 Credits he could not spend, and a player short of
-/// one stock had no way to turn another into it.
+/// The market of age 1 (element 9 of manques-genre.md): Food and Materials bought and sold for Credits, by lots, Age of
+/// Empires style. Hugo ended a match with 13 709 Credits he could not spend, then another with 6 000 Food and 7 000
+/// Credits, looking for a way to convert them: the market is held by the Centre de gouvernement, open from the first
+/// second, and reached by a button of the HUD.
 /// Each player has his own prices: what an ally or an enemy trades never moves them. A lot bought raises the price, a lot
 /// sold lowers it, and the price drifts back to its base with time. A commission on both sides makes a round trip lose a
 /// third of the lot: the market helps out of a shortage, it never replaces the gathering nor feeds itself.
 /// </summary>
 public sealed class MarketRules
 {
-    /// <summary>The building that holds the market: any complete one of the player's will do.</summary>
-    public string BuildingKey { get; init; } = "business";
+    /// <summary>The building that holds the market: while the player has a complete one, the market is open to him.</summary>
+    public string BuildingKey { get; init; } = "hq";
     /// <summary>The stocks bought and sold, for Credits.</summary>
     public ResourceKind[] Goods { get; init; } = [ResourceKind.Food, ResourceKind.Materials];
     /// <summary>Units of a stock in one lot.</summary>
