@@ -1,0 +1,47 @@
+<!--
+  Version du jeu, injectée au build (docs/distribution.md). Elle devient la version informative de Sim.dll, que le jeu
+  affiche (menu, titre de la fenêtre, liste en ligne, rapport de désynchronisation) et que le salon compare (SimBuild).
+  Elle ne touche pas l'empreinte du contenu, calculée sur GameContent.
+  - Release (tools/export-release.sh, workflow release.yml) : variables d'environnement KardashevVersion (le tag,
+    « v2026.12.11-1a3594f »), KardashevBuild (nombre croissant, comparé par la mise à jour) et KardashevDate (ISO 8601).
+  - Ailleurs : « <commit court>-dev », suivi de « +modifs » si l'arbre n'est pas propre ; « dev » sans git (image Docker).
+-->
+<Project>
+  <PropertyGroup>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <KardashevBuild Condition="'$(KardashevBuild)' == ''">0</KardashevBuild>
+  </PropertyGroup>
+
+  <Target Name="KardashevDevVersion" BeforeTargets="GetAssemblyAttributes;GenerateAssemblyInfo" Condition="'$(KardashevVersion)' == ''">
+    <Exec Command="git rev-parse --short=7 HEAD" WorkingDirectory="$(MSBuildThisFileDirectory)" ConsoleToMSBuild="true" IgnoreExitCode="true"
+          StandardOutputImportance="low" StandardErrorImportance="low" EchoOff="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_KardashevCommit" />
+      <Output TaskParameter="ExitCode" PropertyName="_KardashevGitExit" />
+    </Exec>
+    <Exec Command="git status --porcelain" WorkingDirectory="$(MSBuildThisFileDirectory)" ConsoleToMSBuild="true" IgnoreExitCode="true"
+          StandardOutputImportance="low" StandardErrorImportance="low" EchoOff="true" Condition="'$(_KardashevGitExit)' == '0'">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_KardashevStatus" />
+    </Exec>
+    <PropertyGroup>
+      <KardashevVersion Condition="'$(_KardashevGitExit)' == '0'">$(_KardashevCommit)-dev</KardashevVersion>
+      <KardashevVersion Condition="'$(_KardashevGitExit)' == '0' And '$(_KardashevStatus)' != ''">$(KardashevVersion)+modifs</KardashevVersion>
+      <KardashevVersion Condition="'$(KardashevVersion)' == ''">dev</KardashevVersion>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="KardashevVersionAttributes" AfterTargets="KardashevDevVersion" BeforeTargets="GetAssemblyAttributes;GenerateAssemblyInfo">
+    <PropertyGroup>
+      <InformationalVersion>$(KardashevVersion)</InformationalVersion>
+    </PropertyGroup>
+    <ItemGroup>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>KardashevBuild</_Parameter1>
+        <_Parameter2>$(KardashevBuild)</_Parameter2>
+      </AssemblyAttribute>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>KardashevDate</_Parameter1>
+        <_Parameter2>$(KardashevDate)</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+</Project>

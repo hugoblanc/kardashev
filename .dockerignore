@@ -4,5 +4,8 @@
 !src/Bots/
 !src/Net/
 !src/Server/
+# The website served at / : its pages, pictures and fonts, not the tools that make the pictures.
+!site/
+site/tools/
 **/bin/
 **/obj/
