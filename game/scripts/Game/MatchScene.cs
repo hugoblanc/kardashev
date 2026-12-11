@@ -53,6 +53,8 @@ public sealed record MatchOptions
     public int LocalPlayer { get; init; }
     /// <summary>A network match: the lobby's result and how to reach the host again. Null in solo.</summary>
     public Network.NetLaunch? Net { get; init; }
+    /// <summary>A match watched, not played (menu "Regarder une partie", --watch): every seat is an AI, seat 0's level included. Null otherwise.</summary>
+    public Watch.WatchSettings? Watch { get; init; }
 
     public MatchSetup ToSetup() => new()
     {
@@ -102,7 +104,7 @@ public sealed partial class MatchScene : Node3D
         for (int p = 0; p < options.Seats.Count; p++)
             if (p != LocalPlayer && !options.PassiveFoe)
                 Driver.AddBot(BotFactory.CreateBot(options.Seats[p].Bot ?? BotLevel.Easy, p, options.FoeProfile, options.Seed));
-        if (options.Autoplay) Driver.AddBot(BotFactory.CreateBot(BotLevel.Normal, LocalPlayer, options.HumanBotProfile, options.Seed));
+        if (options.Autoplay) Driver.AddBot(BotFactory.CreateBot(options.Seats[LocalPlayer].Bot ?? BotLevel.Normal, LocalPlayer, options.HumanBotProfile, options.Seed));
         _stats = new MatchStats(_sim, Driver);
         Palette.AssignSeatColors(_sim.Players.Select(p => p.Team).ToList(), LocalPlayer);
         StartRecording(content, save);
@@ -144,6 +146,7 @@ public sealed partial class MatchScene : Node3D
         AddChild(new QuickSave(this) { Name = "QuickSave" });
         ReadyTheatres();
         ReadyNet();
+        ReadyWatch();
     }
 
     public override void _Process(double delta)
@@ -162,6 +165,7 @@ public sealed partial class MatchScene : Node3D
             _audio.HandleEvents(Driver.PendingEvents);
             _views.HandleEvents(Driver.PendingEvents);
             _hud.HandleEvents(Driver.PendingEvents);
+            _watch?.HandleEvents(Driver.PendingEvents);
             Driver.PendingEvents.Clear();
         }
         if (_options.Director) Direct(delta);
@@ -170,7 +174,7 @@ public sealed partial class MatchScene : Node3D
 
     private void ShowEndScreen()
     {
-        EndScreen = new EndScreen(_sim, _stats, LocalPlayer, _views, Camera) { Name = "EndScreen" };
+        EndScreen = new EndScreen(_sim, _stats, LocalPlayer, _views, Camera) { Name = "EndScreen", Spectator = _options.Watch != null };
         EndScreen.BackToMenu += () => Exit?.Invoke();
         _ui.AddChild(EndScreen);
         ArchiveReplay();
