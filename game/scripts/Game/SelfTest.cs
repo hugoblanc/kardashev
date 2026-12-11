@@ -101,6 +101,7 @@ public sealed partial class SelfTest : Node
         OrderLinesClipped();
         await GroundUnits();
         await Characters();
+        await Readability(hq);
         await Recycling(hq);
         await EdgeScrolling();
         await MinimapDrag(workers[0], hq);
