@@ -45,13 +45,13 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Menu principal moderne | fait | 3 questions d'Hugo |
 | Catastrophes climatiques par biome | fait | 4 questions d'Hugo |
 | Cartes variées : nouvelle graine par partie, coin de départ et kit tirés au sort | fait | retour d'Hugo du 11/12 : « comme si les graines ne servaient à rien » |
-| Niveau Facile calmé, alerte de surplus | en cours | partie d'Hugo du 11/12 : armée 3 à 4 fois plus petite, 6 000 de nourriture inutilisée |
+| Niveau Facile calmé, alerte de surplus | fait | Facile ne bat presque plus Normal : adoucir Normal ? | partie d'Hugo du 11/12 : armée 3 à 4 fois plus petite, 6 000 de nourriture inutilisée |
 | Améliorations d'armée par paliers (M8) | à faire | |
 | Voix des unités : une voix fixe par unité, beaucoup moins de répliques | fait | réglage Toutes, Réduites, Aucune ; 4 questions d'Hugo | retour d'Hugo du 11/12 : la même réplique revient avec une autre voix, et c'est saoulant à la longue |
 | Biais du joueur 0 entre IA de même niveau | fait : pas de biais de siège | c'était le pays : les États-Unis gagnent 74 % des miroirs contre la Chine |
 | Équilibrage des nations (États-Unis contre Chine) | à faire | attend Hugo |
-| Marché, échange et don (M9) | en cours | Hugo a fini une partie avec 13 709 Crédits inutilisés |
-| Voir son économie : répartition des ouvriers, file globale (M12) | en cours | |
+| Marché, échange et don (M9) | fait | au Centre de gouvernement ; 4 questions d'Hugo | Hugo a fini une partie avec 13 709 Crédits inutilisés |
+| Voir son économie : répartition des ouvriers, file globale (M12) | fait (répartition) | file globale à faire | |
 | Annuler un chantier, production en boucle (M14) | à faire | |
 | Réparer les véhicules (M13) | à faire | |
 | Raisons de sortir de sa base : objectifs neutres (M18) | à faire | |
@@ -82,7 +82,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Remappage des touches (M19) | à faire |
 | Arbre des technologies consultable (M20) | à faire |
 | Score et chronologie en partie (M21) | à faire |
-| Analyser ses parties avec Claude : serveur MCP local et skill | en cours |
+| Analyser ses parties avec Claude : serveur MCP local et skill | fait dans le dépôt | pas encore publié avec les versions : 6 questions d'Hugo |
 | Application Mac signée et notarisée | attend Hugo (99 dollars par an) |
 | Personnages par nation, deux vagues (USA puis Chine) | attend Hugo (4 questions de la base des personnages) |
 
