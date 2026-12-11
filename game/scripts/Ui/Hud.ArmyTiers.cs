@@ -62,7 +62,7 @@ public sealed partial class Hud
     /// <summary>What the line gives now, in the words of the unit sheet: "dégâts +15 %" or "dégâts subis -10 %".</summary>
     private string LineEffect(GameContent.ArmyFamily f, bool attack, int tiers)
     {
-        int[] steps = attack ? GameContent.AttackTierPercent : GameContent.ArmorTierPercent;
+        var steps = attack ? GameContent.AttackTierPercent : GameContent.ArmorTierPercent;
         int total = steps.Take(tiers).Sum();
         return tiers == 0 ? "rien encore" : attack ? $"dégâts +{total} %" : $"dégâts subis -{total} %";
     }
@@ -77,7 +77,7 @@ public sealed partial class Hud
         sb.Append("Aujourd'hui : ").Append(LineEffect(family, attack, owned));
         if (owned < 3) sb.Append(" ; avec ce palier : ").Append(LineEffect(family, attack, owned + 1));
         sb.Append(", pour les unités présentes et futures.\n");
-        if (!attack) sb.Append("S'ajoute aux ").Append(family.Food ? "Gilets pare-balles" : "Blindage réactif").Append(", 50 % au plus en tout.\n");
+        if (!attack) sb.Append(family.Food ? "S'ajoute aux Gilets pare-balles" : "S'ajoute au Blindage réactif").Append(", 50 % au plus en tout.\n");
         else if (family.Food) sb.Append("La Tourelle n'en profite pas, mais les fantassins abrités dedans tirent avec cet armement.\n");
         sb.Append("Coût : ").Append(Texts.CostText(_sim.TechCost(_player, tech))).Append("   Durée : ").Append(SystemsInfo.Seconds(tech.ResearchTicks)).Append('\n');
         if (tech.Requires != null)
@@ -88,12 +88,12 @@ public sealed partial class Hud
         if (tech.RequiresBuilding != null)
         {
             var b = _sim.Content.Buildings[tech.RequiresBuilding];
-            sb.Append(_sim.HasCompletedBuilding(_player, b.Key) ? "✓ " : "✗ ").Append("Prérequis : un ").Append(b.Name).Append(" (fin de l'âge 1)\n");
+            sb.Append(_sim.HasCompletedBuilding(_player, b.Key) ? "✓ " : "✗ ").Append("Prérequis : ").Append(b.Name).Append(" (fin de l'âge 1)\n");
         }
         if (me.HasTech(tech.Index)) return sb.Append("✓ Les trois paliers sont acquis").ToString();
         if (SystemsInfo.Researching(_sim, _player, tech.Index) is { } r) sb.Append($"En cours : {(int)(r.Progress * 100)} %\n");
         var blocker = ResearchBlocker(buildings, tech);
-        sb.Append(blocker != null ? $"Impossible : {blocker}" : "Clic : lancer la recherche (une à la fois par bâtiment).");
+        sb.Append(blocker != null ? $"Impossible : {blocker}" : "Clic : lancer la recherche.");
         return sb.ToString();
     }
 
@@ -103,7 +103,7 @@ public sealed partial class Hud
         if (e.Kind != EntityKind.Building || e.Owner != _player || !e.IsComplete || ArmyFamilyOf(_sim.BuildingDef(e).Key) is not { } family) return;
         int attack = OwnedTiers(family, true), armor = OwnedTiers(family, false);
         string Line(bool atk, int n) => (atk ? "Armement " : "Protection ") + (n == 0 ? "0" : Roman(n)) + " (" + LineEffect(family, atk, n) + ")";
-        var text = $"Paliers de l'{(family.Food ? "infanterie" : "armée motorisée")} : {Line(true, attack)}   {Line(false, armor)}";
+        var text = $"Paliers de {family.Name} : {Line(true, attack)}   {Line(false, armor)}";
         if (attack + armor == 0) text += $"   ({CommandGrid.Label(AttackTierSlot)} {CommandGrid.Label(ArmorTierSlot)} dans la grille)";
         var label = UiTheme.Label(text, 13, attack + armor > 0 ? UiTheme.Good : UiTheme.TextDim);
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;

@@ -53,6 +53,8 @@ internal sealed class ArmyTierModule
         int tier = (takeAttack ? attack : armor) + 1;
         if (tier > max) return null;
         var tech = c.Sim.Content.Techs[GameContent.ArmyTierKey(family.Key, takeAttack, tier)];
+        // Tier III waits for a Centre spatial: offering it without one would block the other family's tiers.
+        if (tech.RequiresBuilding != null && !c.Sim.HasCompletedBuilding(c.Player, tech.RequiresBuilding)) return null;
         var price = c.Sim.TechCost(c.Player, tech);
         if (familyValue < ValuePerTierPrice * BotContext.Value(price)) return null;
         if (System.Array.IndexOf(c.ForbiddenTechs, tech.Key) >= 0) return null;

@@ -24,13 +24,22 @@ public sealed partial class Simulation
     /// Damage the occupants add to each shot of the building. A soldier inside fires with his own attack tier (M8): the
     /// building itself never gets the army tiers, the men behind its loopholes do.
     /// </summary>
-    public int GarrisonFire(Entity b)
+    public int GarrisonFire(Entity b) => GarrisonFireHundredths(b) / 100;
+
+    /// <summary>
+    /// What the occupants add to one shot at this target: a tier's share of a point is rounded up or down by the shot's
+    /// fixed hash, as a soldier's own shot is (<see cref="TieredDamage"/>), so a lone soldier's +15 % still counts.
+    /// </summary>
+    internal int GarrisonShot(Entity b, Entity target) => (GarrisonFireHundredths(b) + ShotNoise(b.Id, target.Id, Tick) % 100) / 100;
+
+    /// <summary>Occupants' damage in hundredths of a point: exact hundreds without a tier, so the rounding changes nothing then.</summary>
+    private int GarrisonFireHundredths(Entity b)
     {
         int armedPercent = 0;
         // A medic inside has no weapon: only the armed occupants add to the shots.
         foreach (var o in b.Sheltered)
             if (Content.Units[o.UnitDef] is { Damage: > 0 } def) armedPercent += 100 + UnitDamagePercent(b.Owner, def);
-        return armedPercent == 0 ? 0 : armedPercent * _players[b.Owner].Scale(Stat.GarrisonDamage, BuildingDef(b).GarrisonShotDamage) / 100;
+        return armedPercent == 0 ? 0 : armedPercent * _players[b.Owner].Scale(Stat.GarrisonDamage, BuildingDef(b).GarrisonShotDamage);
     }
 
     /// <summary>Occupants plus the units on their way in: what will be inside once everyone arrived.</summary>

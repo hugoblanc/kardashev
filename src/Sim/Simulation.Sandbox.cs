@@ -201,7 +201,7 @@ public sealed partial class Simulation
     public void SandboxGrantTech(int player, string key)
     {
         RequireSandbox();
-        _players[player].TechTicks[Content.Techs.IndexOf(key)] = Tick;
+        _players[player].TechTicks[Content.Techs[key].Index] = Tick;
     }
 
     /// <summary>Sandbox only: the building goes on strike for that long, as a Cohesion strike would (no income, no Flux).</summary>

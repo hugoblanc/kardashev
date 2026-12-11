@@ -259,9 +259,16 @@ public sealed partial class Simulation
         percent += HomeDefenseBonus(attacker);
         percent += TerrainDamagePercent(attacker, target);
         percent = percent * (100 - System.Math.Min(50, HomeDefenseBonus(target))) / 100;
-        percent = percent * (100 - UpgradeArmor(target, armor)) / 100;
-        int dmg = System.Math.Max(1, scalePercent == 100 ? baseDamage * percent / 100 : baseDamage * percent * scalePercent / 10000);
-        dmg = ApplyArmyTiers(attacker, target, armor, dmg);
+        int classArmor = UpgradeArmor(target, armor);
+        int attack = attacker.Kind == EntityKind.Unit ? UnitDamagePercent(attacker.Owner, UnitDef(attacker)) : 0;
+        int totalArmor = target.Kind == EntityKind.Unit && target.Owner >= 0 ? UnitArmorPercent(target.Owner, UnitDef(target)) : classArmor;
+        int dmg;
+        if (attack == 0 && totalArmor == classArmor)
+        {
+            percent = percent * (100 - classArmor) / 100;
+            dmg = System.Math.Max(1, scalePercent == 100 ? baseDamage * percent / 100 : baseDamage * percent * scalePercent / 10000);
+        }
+        else dmg = TieredDamage((long)baseDamage * percent * scalePercent, attack, totalArmor, ShotNoise(attacker.Id, target.Id, Tick));
         target.Hp -= dmg;
         attacker.LastAttackTick = Tick;
         attacker.LastAttackTargetId = target.Id;
@@ -317,19 +324,16 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// The army tiers (M8) on a shot already reckoned the older way: the attacker's damage tier and the share of the
-    /// target's armour tiers left under the cap. A unit deals a few points per shot (6 for a soldier), so the result is
-    /// rounded up or down by a fixed hash of the shot rather than truncated: +10 % on 6 then gives 6.6 on average, not 6.
-    /// No tier on either side leaves the shot untouched.
+    /// A shot with an army tier on either side (M8): the attacker's damage tier, then the target's whole armour (class
+    /// upgrade and tiers, under one cap of 50) in a single step. A unit deals a few points per shot (6 for a soldier), so
+    /// the result is rounded up or down by a fixed hash of the shot rather than truncated: +15 % on 6 gives 6.9 on average,
+    /// not 6. A shot with no tier on either side keeps the older reckoning, to the point.
     /// </summary>
-    private int ApplyArmyTiers(Entity attacker, Entity target, ArmorClass armor, int dmg)
+    /// <param name="raw">Damage before armour, in ten-thousandths (base damage times percent times share that lands).</param>
+    private static int TieredDamage(long raw, int attack, int armor, int noise)
     {
-        int attack = attacker.Kind == EntityKind.Unit ? UnitDamagePercent(attacker.Owner, UnitDef(attacker)) : 0;
-        int extraArmor = target.Kind == EntityKind.Unit && target.Owner >= 0
-            ? UnitArmorPercent(target.Owner, UnitDef(target)) - UpgradeArmor(target, armor) : 0;
-        if (attack == 0 && extraArmor == 0) return dmg;
-        long scaled = (long)dmg * (100 + attack) * (100 - extraArmor) + ShotNoise(attacker.Id, target.Id, Tick);
-        return System.Math.Max(1, (int)(scaled / 10000));
+        long scaled = raw * (100 + attack) * (100 - armor) + noise * 10000L;
+        return (int)System.Math.Max(1, scaled / 100_000_000);
     }
 
     /// <summary>A number from 0 to 9 999 fixed by the shot (who, at whom, when): the same on every machine.</summary>

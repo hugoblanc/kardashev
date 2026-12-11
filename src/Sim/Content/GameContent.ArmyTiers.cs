@@ -13,22 +13,22 @@ namespace Kardashev.Sim.Content;
 public sealed partial class GameContent
 {
     /// <summary>Damage added by each attack tier, in percent, cumulated.</summary>
-    public static readonly int[] AttackTierPercent = [15, 15, 20];
+    public static readonly System.Collections.Generic.IReadOnlyList<int> AttackTierPercent = [15, 15, 20];
     /// <summary>Damage taken less with each armour tier, in percent, cumulated.</summary>
-    public static readonly int[] ArmorTierPercent = [10, 10, 10];
+    public static readonly System.Collections.Generic.IReadOnlyList<int> ArmorTierPercent = [10, 10, 10];
 
-    /// <summary>A family of the army tiers: the building that sells them and its trained units.</summary>
+    /// <summary>A family of the army tiers: the building that sells them and its trained units; Name as the HUD writes it after « de ».</summary>
     public sealed record ArmyFamily(string Key, string Building, string Name, bool Food, string[] AttackNames, string[] AttackFlavours,
                                     string[] ArmorNames, string[] ArmorFlavours);
 
-    public static readonly ArmyFamily[] ArmyFamilies =
+    public static readonly System.Collections.Generic.IReadOnlyList<ArmyFamily> ArmyFamilies =
     [
-        new("infantry", "barracks", "infanterie", Food: true,
+        new("infantry", "barracks", "l'infanterie", Food: true,
             ["Armement d'infanterie I", "Armement d'infanterie II", "Armement d'infanterie III"],
             ["Lunettes de visée et tir d'entraînement", "Munitions perforantes", "Désignation des cibles par satellite"],
             ["Protection d'infanterie I", "Protection d'infanterie II", "Protection d'infanterie III"],
             ["Casques et plaques en céramique", "Plaques en polyéthylène haute densité", "Tenues en fibres de graphène"]),
-        new("vehicles", "factory", "véhicules", Food: false,
+        new("vehicles", "factory", "l'armée motorisée", Food: false,
             ["Armement des véhicules I", "Armement des véhicules II", "Armement des véhicules III"],
             ["Conduite de tir numérique", "Obus et roquettes guidés", "Ciblage partagé par satellite"],
             ["Blindage des véhicules I", "Blindage des véhicules II", "Blindage des véhicules III"],
@@ -50,7 +50,7 @@ public sealed partial class GameContent
         }
     }
 
-    private static void AddTierLine(GameContent c, ArmyFamily f, bool attack, string[] units, Stat stat, int[] percents)
+    private static void AddTierLine(GameContent c, ArmyFamily f, bool attack, string[] units, Stat stat, System.Collections.Generic.IReadOnlyList<int> percents)
     {
         string who = Names(c, units);
         int total = 0;

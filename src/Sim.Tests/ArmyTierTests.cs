@@ -98,7 +98,7 @@ public class ArmyTierTests
         Assert.Null(sim.ResearchBlocker(0, barracks, second));
 
         sim.GrantTech(0, second.Key);
-        Assert.Equal("Nécessite un Centre spatial", sim.ResearchBlocker(0, barracks, third));
+        Assert.Equal("Nécessite : Centre spatial", sim.ResearchBlocker(0, barracks, third));
         sim.Place(0, "spaceport");
         Assert.Null(sim.ResearchBlocker(0, barracks, third));
     }
@@ -184,8 +184,9 @@ public class ArmyTierTests
         sim.Step([]);
         var def = sim.UnitDef(theirs);
         Assert.Equal(50, sim.UnitArmorPercent(1, def));
-        // Vests alone: 6 x 0.8 = 4.8, truncated to 4 as before the tiers; then the tiers' 30 points, as the cap leaves them.
-        Assert.InRange(Shots(sim, ours, theirs, 2000).Average(), 4 * 0.7 - 0.08, 4 * 0.7 + 0.08);
+        // The fight takes off what the sheet says, in one step: 6 x (1 - 0.5) = 3 on every shot, the vests' 20 and the
+        // tiers' 30 added rather than taken one after the other (6 x 0.8 x 0.7 = 3.4).
+        Assert.All(Shots(sim, ours, theirs, 500), d => Assert.Equal(3, d));
         // The sheet reads the same number for every unit of the family, the medic included; a drone has none of it.
         Assert.Equal(50, sim.UnitArmorPercent(1, sim.Content.Units[GameContent.MedicKey]));
         Assert.Equal(0, sim.UnitArmorPercent(1, sim.Content.Units["drone"]));
@@ -233,8 +234,25 @@ public class ArmyTierTests
         Assert.Equal(3 * 4, sim.GarrisonFire(tower));
         GrantLine(sim, 0, "infantry", attack: true, 2);
         sim.Step([]);
-        // Two soldiers at +30 % and one worker: 4 x 1.3 x 2 + 4 = 14.4, truncated.
+        // Two soldiers at +30 % and one worker: 4 x 1.3 x 2 + 4 = 14.4, shown truncated.
         Assert.Equal(14, sim.GarrisonFire(tower));
+    }
+
+    [Fact]
+    public void A_lone_soldier_in_a_tower_still_fires_with_his_first_tier_on_average()
+    {
+        var sim = Simulation.CreateSandbox();
+        var tower = sim.SandboxSpawnBuilding(GameContent.TowerKey, 0, 12, 8)!;
+        var soldier = sim.SandboxSpawnUnit("infantry", 0, At(15.5, 8.5));
+        var target = sim.SandboxSpawnUnit("infantry", 1, At(40.5, 40.5));
+        sim.Run(10 * Second, Command.Garrison(0, [soldier.Id], tower.Id));
+        Assert.Single(tower.Occupants);
+        double Average() => Enumerable.Range(0, 2000).Select(_ => { sim.Step([]); return sim.GarrisonShot(tower, target); }).Average();
+        Assert.Equal(4.0, Average());
+        GrantLine(sim, 0, "infantry", attack: true, 1);
+        sim.Step([]);
+        // 4 x 1.15 = 4.6: 4 or 5 a shot, 4.6 on average, where a truncation would leave 4.
+        Assert.InRange(Average(), 4.6 - 0.08, 4.6 + 0.08);
     }
 
     [Fact]
@@ -260,21 +278,30 @@ public class ArmyTierTests
     // Bots --------------------------------------------------------------------------------------------------------------
 
     /// <summary>Tier research orders a peaceful, rich bot sends over <paramref name="minutes"/>.</summary>
-    private static List<string> TiersBought(BotDifficulty level, int minutes, System.Action<Simulation>? setup = null)
+    private static List<string> TiersBought(BotDifficulty level, int minutes, System.Action<Simulation>? setup = null) =>
+        TierOrders(level, minutes, setup).Bought;
+
+    /// <summary>Tier orders, and how many of them came while another tier was still being researched.</summary>
+    private static (List<string> Bought, int Overlaps) TierOrders(BotDifficulty level, int minutes, System.Action<Simulation>? setup = null)
     {
         var sim = Simulation.Create(new MatchSetup { Seed = 7 });
         sim.Give(0, 20_000, 20_000, 20_000);
         setup?.Invoke(sim);
         var bot = new SkirmishBot(0, level, 7) { Peaceful = true };
         var bought = new List<string>();
+        int overlaps = 0;
         for (int t = 0; t < minutes * 60 * Second; t++)
         {
             var commands = bot.Think(sim).ToList();
             foreach (var c in commands)
-                if (c.Type == CommandType.Research && sim.Content.Techs[c.DefIndex].Tier > 0) bought.Add(sim.Content.Techs[c.DefIndex].Key);
+            {
+                if (c.Type != CommandType.Research || sim.Content.Techs[c.DefIndex].Tier == 0) continue;
+                bought.Add(sim.Content.Techs[c.DefIndex].Key);
+                if (sim.Entities.Any(e => e.Owner == 0 && e.ResearchQueue.Any(r => sim.Content.Techs[r].Tier > 0))) overlaps++;
+            }
             sim.Step(commands);
         }
-        return bought;
+        return (bought, overlaps);
     }
 
     [Theory]
@@ -288,8 +315,9 @@ public class ArmyTierTests
     [InlineData(BotDifficulty.Hard)]
     public void From_normal_a_bot_with_an_army_buys_its_first_tiers_one_at_a_time(BotDifficulty level)
     {
-        var bought = TiersBought(level, 12);
+        var (bought, overlaps) = TierOrders(level, 12);
         Assert.NotEmpty(bought);
+        Assert.Equal(0, overlaps);
         Assert.EndsWith("_1", bought[0]);
         Assert.DoesNotContain(bought, k => k.EndsWith("_3"));
         Assert.Equal(bought.Count, bought.Distinct().Count());
@@ -314,11 +342,29 @@ public class ArmyTierTests
     public void A_bot_alternates_attack_and_armour_rather_than_rushing_one_line()
     {
         var bought = TiersBought(BotDifficulty.Hard, 14);
-        // Both lines of a family are bought before the third tier of either: attack and armour alternate.
-        var infantry = bought.Where(k => k.StartsWith("tier_infantry")).ToList();
-        for (int i = 1; i < infantry.Count; i++)
-            Assert.True(TierOf(infantry[i]) >= TierOf(infantry[i - 1]), string.Join(", ", infantry));
+        Assert.True(bought.Count(k => k.StartsWith("tier_infantry_")) >= 2, string.Join(", ", bought));
+        foreach (var f in GameContent.ArmyFamilies)
+        {
+            // At every step the two lines of a family stand level or one tier apart.
+            int attack = 0, armor = 0;
+            foreach (var k in bought.Where(k => k.StartsWith($"tier_{f.Key}_")))
+            {
+                if (k.Contains("_attack_")) attack++; else armor++;
+                Assert.True(System.Math.Abs(attack - armor) <= 1, string.Join(", ", bought));
+            }
+        }
     }
 
-    private static int TierOf(string key) => key[^1] - '0';
+    [Fact]
+    public void Without_a_centre_spatial_a_bot_whose_infantry_waits_for_tier_three_turns_to_its_vehicles()
+    {
+        var bought = TiersBought(BotDifficulty.Hard, 14, sim =>
+        {
+            GrantLine(sim, 0, "infantry", attack: true, 2);
+            GrantLine(sim, 0, "infantry", attack: false, 2);
+        });
+        Assert.DoesNotContain(bought, k => k.StartsWith("tier_infantry"));
+        Assert.Contains(bought, k => k.StartsWith("tier_vehicles"));
+    }
+
 }
