@@ -42,8 +42,8 @@ public sealed partial class GameContent
     {
         if (nation < 0 || nation >= Nations.Count) return building.Trains;
         var table = _trains ??= new string[]?[(Nations.Count) * Buildings.Count * Ages];
-        int slot = (nation * Buildings.Count + building.Index) * Ages + System.Math.Clamp(age, 1, Ages) - 1;
-        return table[slot] ??= ComputeTrains(Nations[nation], building, System.Math.Clamp(age, 1, Ages));
+        int slot = (nation * Buildings.Count + building.Index) * Ages + System.Math.Min(System.Math.Max(age, 1), Ages) - 1;
+        return table[slot] ??= ComputeTrains(Nations[nation], building, System.Math.Min(System.Math.Max(age, 1), Ages));
     }
 
     private string[] ComputeTrains(NationDef nation, BuildingDef building, int age)

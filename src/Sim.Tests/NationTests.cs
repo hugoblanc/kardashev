@@ -128,6 +128,29 @@ public class NationTests
     }
 
     [Fact]
+    public void Army_tiers_of_the_family_reach_its_nation_versions()
+    {
+        // The tiers list the family's common units (GameContent.ArmyTiers.cs); a version inherits them through BaseUnit.
+        var sim = Simulation.Create(new MatchSetup { Seed = 1, Players = [new("usa", 0), new("china", 1)] });
+        foreach (var p in new[] { 0, 1 })
+        {
+            sim.GrantTech(p, GameContent.ArmyTierKey("infantry", attack: true, 1));
+            sim.GrantTech(p, GameContent.ArmyTierKey("infantry", attack: false, 1));
+        }
+        sim.Run(1);
+        foreach (var (p, key) in new[] { (0, GameContent.MarineKey), (1, GameContent.ExosoldierKey), (1, "infantry") })
+        {
+            int unit = sim.Content.Units.IndexOf(key);
+            Assert.Equal(GameContent.AttackTierPercent[0], sim.Players[p].UnitModifier(unit, Stat.UnitDamage));
+            Assert.Equal(GameContent.ArmorTierPercent[0], sim.Players[p].UnitModifier(unit, Stat.UnitArmor));
+        }
+        // The vehicles' tiers stay off the infantry, versions included.
+        sim.GrantTech(0, GameContent.ArmyTierKey("vehicles", attack: true, 1));
+        sim.Run(1);
+        Assert.Equal(GameContent.AttackTierPercent[0], sim.Players[0].UnitModifier(sim.Content.Units.IndexOf(GameContent.MarineKey), Stat.UnitDamage));
+    }
+
+    [Fact]
     public void A_replacement_of_a_later_age_keeps_the_common_unit_until_then_and_an_addition_waits_greyed()
     {
         var c = new GameContent();

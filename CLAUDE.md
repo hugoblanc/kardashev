@@ -93,6 +93,7 @@ dotnet run --project src/Headless -c Release -- --save-bench --max-age 4 --scena
 dotnet run --project src/Headless -c Release -- --teams 2v2 --map highlands --games 8   # 2 à 8 joueurs, équipes (2v2, 3v3, ffa avec --players N), types de carte
 dotnet run --project src/Headless -c Release -- --players 6 --fairness                  # équité des départs seulement (ressources, marche vers le centre et l'ennemi)
 dotnet run --project src/Headless -c Release -- --players 4 --fairness --max-age 4 --games 6   # la même chose avec l'orbite, le système et la galaxie (étoiles, géante, étoile morte, accrétion, ruine)
+dotnet run --project src/Headless -c Release -- --nation-table veryeasy,easy,normal,hard --games 20   # équilibre des civilisations : chaque paire de nations, même niveau des deux côtés, sièges alternés ; signale une nation au-dessus de 60 % (docs/design/civilisations/GABARIT.md)
 ```
 
 Godot .NET : `/Applications/Godot_mono.app/Contents/MacOS/Godot` (version 4.7.2), qu'un agent ne lance jamais directement : toujours `tools/godot.sh` (voir plus bas).
@@ -179,6 +180,7 @@ Hugo travaille sur ce Mac pendant que les agents testent : un lancement d'agent 
 - La feuille de route `docs/ROADMAP.md` dit l'ordre des chantiers et leur état : chaque lot y correspond à une ligne, l'intégrateur la tient à jour.
 - Les documents de conception dans `docs/design/` : `GDD.md` d'abord, puis les rapports thématiques (`design-ia.md`, `design-critique-sociale.md`, `direction-artistique.md`, les `rapport-*.md` des agents).
 - Les noms de personnes réelles (génies parodiques) vivent tous dans `src/Sim/Content/RealWorldNames.cs`.
+- Une civilisation est un fichier, `src/Sim/Content/GameContent.Nation.<Clé>.cs`, et une ligne du tableau `Civilisations` (`GameContent.Nations.cs`) ; contrat et étapes : `docs/design/civilisations/GABARIT.md`.
 
 ## Conventions
 

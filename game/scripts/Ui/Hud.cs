@@ -424,6 +424,7 @@ public sealed partial class Hud : Control
         var details = UiTheme.Label("", 13, UiTheme.TextDim);
         col.AddChild(details);
         AddUpgradesLine(col, e);
+        AddArmyTiersLine(col, e);
 
         RichTextLabel? checklist = null;
         Label? planetary = null;

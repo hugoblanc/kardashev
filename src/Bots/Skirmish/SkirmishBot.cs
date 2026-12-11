@@ -44,6 +44,7 @@ public sealed class SkirmishBot : IBot
     private bool _nationWeighed;
     private readonly DefenseModule _defense = new();
     private readonly MarketModule _market = new();
+    private readonly ArmyTierModule _tiers = new();
     private readonly DetRandom _rng;
     /// <summary>First tick the army may be looked at again (see <see cref="DifficultyProfile.TacticsInterval"/>).</summary>
     private int _nextTactics;
@@ -124,6 +125,8 @@ public sealed class SkirmishBot : IBot
         _economy.Think(_ctx, _army.InfantryShare);
         // After the modules that reserve, before the ones that spend on units.
         if (!NoMarket) _market.Think(_ctx);
+        // After the market's trades, before the units: a tier takes what the modules that reserve left, with a margin.
+        _tiers.Think(_ctx);
         // Before the Earth army, so that a way back or the fleet is not starved by land units. The system after the orbit:
         // first, its Segments took the Advanced materials of the orbit's Docks and fleet (headless, lot 7b), and once the
         // orbit's fleet is full they still rise as fast.

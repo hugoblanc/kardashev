@@ -194,6 +194,16 @@ public sealed partial class Simulation
         _players[player].Refund(stock);
     }
 
+    /// <summary>
+    /// Sandbox only: the player owns this technology from now on, without its building nor its price (combat benches of the
+    /// army tiers). Its modifiers count from the next step.
+    /// </summary>
+    public void SandboxGrantTech(int player, string key)
+    {
+        RequireSandbox();
+        _players[player].TechTicks[Content.Techs[key].Index] = Tick;
+    }
+
     /// <summary>Sandbox only: the building goes on strike for that long, as a Cohesion strike would (no income, no Flux).</summary>
     public void SandboxStrike(Entity building, int ticks)
     {

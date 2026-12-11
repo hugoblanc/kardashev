@@ -158,7 +158,7 @@ public sealed class UnitDef
     /// <summary>Age its owner must have reached to train it (PlayerState.Age); 0 or 1: from the start.</summary>
     [FingerprintSkipsDefault] public int Age { get; init; }
     /// <summary>Its role in a sentence, for its tooltip (the common units have theirs in the client's texts).</summary>
-    [NotInFingerprint] public string Description { get; init; } = "";
+    public string Description { get; init; } = "";
 
     public int Index { get; internal set; }
 }

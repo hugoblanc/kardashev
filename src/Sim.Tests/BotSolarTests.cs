@@ -69,7 +69,7 @@ public class BotSolarTests(ITestOutputHelper output)
         if (c.Type == CommandType.Train)
         {
             Assert.Equal(EntityKind.Building, sim.Get(c.Units[0])!.Kind);
-            Assert.Contains(sim.Content.Units[c.DefIndex].Key, sim.BuildingDef(sim.Get(c.Units[0])!).Trains);
+            Assert.Contains(sim.Content.Units[c.DefIndex].Key, sim.Trains(sim.Get(c.Units[0])!));
         }
     }
 

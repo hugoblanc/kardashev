@@ -2,6 +2,7 @@
 
 Ce document est le contrat d'une civilisation de Kardashev : ce qu'elle doit définir, dans quelles bornes, et comment on la vérifie.
 Une civilisation se conçoit d'abord dans un document `docs/design/civilisations/<clé>.md` qui suit ce gabarit section par section, puis se réalise dans un seul fichier de contenu, `src/Sim/Content/GameContent.Nation.<Clé>.cs`.
+Les sections 2 à 9 suivent l'ordre du brief de conception des civilisations (`_sessions/2026-12-07-rts-futuriste-mvp/civilisations/BRIEF.md`) : un document écrit selon ce brief se réalise directement, avec les conversions de cette page.
 Les deux premières réalisées dans ce cadre sont les États-Unis (`usa.md`) et la Chine (`chine.md`) : elles servent d'exemples.
 
 ## 1. Le cadre dans le code
@@ -56,7 +57,7 @@ Un bâtiment ou une technologie propre porte seulement `Nation` : il n'apparaît
 
 | Élément | Borne |
 | --- | --- |
-| Bonus permanent de nation (`NationDef.Modifiers`) | Un ou deux modificateurs, au plus +15 % sur une vitesse ou une production, ou -15 % sur un coût ; jamais sur le combat direct (dégâts, points de vie) : celui-là passe par les unités. |
+| Bonus permanent de nation (`NationDef.Modifiers`) | Deux ou trois modificateurs, chacun entre 5 et 20 %, avec une faiblesse compensatoire si le total paraît fort ; jamais sur le combat direct (dégâts, points de vie) : celui-là passe par les unités. Un bonus doit exister comme `Stat` (liste dans `SystemDefs.cs`) ; sinon c'est une règle générique nouvelle, avec son test. |
 | Génie (`GeniusDef.Modifiers`) | Trois modificateurs au plus, dont de préférence un défaut (l'« ego » américain) ; somme des avantages comparable aux deux génies existants (environ +25 % sur deux postes). |
 | Signature du génie | Un seuil atteignable vers 20 minutes, un effet de l'ordre de +2 à +3 Crédits/s ou -20 % sur un coût de projet. |
 | Effets d'âge 3 du génie | Un poste, -15 à -25 %. |
@@ -64,14 +65,16 @@ Un bâtiment ou une technologie propre porte seulement `Nation` : il n'apparaît
 
 Toute valeur hors de ces bornes se justifie dans le document de la nation, avec la mesure qui la soutient.
 
-## 4. Unités propres
+## 4. Unités propres, bâtiment ou technologie unique
 
 - **Au moins une par âge**, dont **une à la Base militaire dès l'âge 1** ; les suivantes dans le Complexe industriel, le Dock orbital, le Chantier stellaire, le Chantier galactique.
-- Pour chacune : son rôle en une phrase, ce qu'elle remplace ou complète, ses chiffres complets (coût, points de vie, vitesse, dégâts, portée, cadence, bonus, temps de formation, consommation), ses contres.
+- Pour chacune : son rôle en une phrase, ce qu'elle remplace ou complète, ses chiffres relatifs à son unité commune (« Fantassin, PV +20 %, coût +25 % », que la réalisation convertit en valeurs), ses contres.
+- **Famille de paliers d'armée** : elle n'est pas déclarée, elle se déduit de `BaseUnit`. Une version d'une unité de la Base militaire reçoit les paliers d'infanterie, une version d'une unité du Complexe industriel ceux des véhicules (test `Army_tiers_of_the_family_reach_its_nation_versions`). Les paliers n'existent qu'à l'âge 1 : une unité propre des âges 2 à 4 (Dock, Chantiers) n'en reçoit pas, comme les vaisseaux communs.
 - **À coût égal, à 15 % près de sa famille** sur le banc de combat (`--fight "<clé> 8-16 <famille> 12"`) ; elle peut être nettement meilleure contre une cible, à condition d'être moins bonne ailleurs.
 - **Toujours contrable** : au moins une unité commune la bat à coût égal (`Faible contre` de son infobulle non vide).
 - Un remplacement change le jeu de toute la partie (la nation n'a plus l'unité commune) ; un ajout est plus prudent : préférer l'ajout quand l'unité commune joue un rôle de contre indispensable.
 - Ne jamais introduire de nouvelle mécanique de simulation pour une seule nation : une capacité nouvelle passe par une règle générique avec son test, utilisable par toutes.
+- Un bâtiment ou une technologie unique, un au plus, optionnel : `Nation` sur la `BuildingDef` ou la `TechDef`, ajouté dans `Add<Clé>Unique`. Il lui faut aussi sa touche dans `CommandGrid.SlotOf` ou `TechSlotOf` (pas encore de repli automatique, contrairement aux unités).
 
 ## 5. Génie parodique
 
@@ -83,16 +86,19 @@ Toute valeur hors de ces bornes se justifie dans le document de la nation, avec 
 
 `NationAi(Rush, Harass, Timing, Boom, UniqueSharePercent)` :
 
-- Les quatre poids multiplient, en pour cent, les poids de stratégie du niveau (`StrategyPlan`) : `Boom: 130` rend le développement 1,3 fois plus probable.
+- Le document de conception donne quatre poids qui totalisent 100 (Rush, Harcèlement, Frappe, Développement) ; 25 partout est la nation neutre.
+  La réalisation les convertit en multiplicateurs : multiplicateur = 4 × poids (20/25/32/23 donne `Rush: 80, Harass: 100, Timing: 128, Boom: 92`).
+- Les quatre multiplicateurs pondèrent, en pour cent, les poids de stratégie du niveau (`StrategyPlan`) : `Boom: 130` rend le développement 1,3 fois plus probable.
   La stratégie reste tirée par la graine : une nation tirée vers le développement rushe quand même parfois.
-- Chaque poids entre 50 et 150, pour que toutes les stratégies restent possibles.
+- Chaque multiplicateur entre 50 et 150 (chaque poids du document entre 13 et 37), pour que toutes les stratégies restent possibles.
 - `UniqueSharePercent` : la part de la famille que les bots veulent en unités propres quand elles s'ajoutent (40 à 100) ; sans effet sur un remplacement.
 - Dire en une phrase pourquoi ce profil sert l'identité (une nation qui construit vite tire vers le développement).
 
-## 7. Modèles 3D et voix à produire
+## 7. Modèles 3D, voix et audio
 
 - Un modèle par unité propre (`art/models/<clé>.py`, style de `docs/design/direction-artistique.md`, règles de `docs/design/personnages-nations.md`), en option : le cadre dessine la famille en attendant.
 - Les voix de la nation (`tools/gen-sfx.py`), en option : les voix françaises jouent en attendant.
+- Le ton de l'annonceur et des unités, la langue, trois répliques d'exemple en français.
 - Lister ce qui est à produire et dans quel ordre ; aucune génération ElevenLabs sans accord d'Hugo.
 
 ## 8. Risques d'équilibre

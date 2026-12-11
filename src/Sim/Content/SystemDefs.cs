@@ -74,13 +74,15 @@ public enum Stat : byte
     OthersFluxYield,
     /// <summary>Helium-3 the player's gatherers bring back from a deposit (the Station d'écopage's upgrades, age 3).</summary>
     Helium3Gather,
-    // Reserved for the next lots of manques-genre.md (section 4), read by nothing yet: numbers only, so that lots developed
-    // in parallel never pick the same one.
-    /// <summary>Reserved, lot D (army upgrades): damage of the units, scoped to a unit or an armour class.</summary>
+    // Numbers reserved for the lots of manques-genre.md (section 4), so that lots developed in parallel never pick the same one.
+    /// <summary>Scoped to a unit: its damage, in percent, on top of every other bonus (the army tiers, M8).</summary>
     UnitDamage,
-    /// <summary>Reserved, lot D: range of the units, in hundredths of a tile added (flat).</summary>
+    /// <summary>Reserved: range of the units, in hundredths of a tile added (flat). Read by nothing yet.</summary>
     UnitRange,
-    /// <summary>Reserved, lot D: damage taken by the units, reduced by this percent (max 50), scoped to a unit.</summary>
+    /// <summary>
+    /// Scoped to a unit: damage it takes, reduced by this percent (the army tiers, M8), added to <see cref="InfantryArmor"/>
+    /// or <see cref="VehicleArmor"/> under one cap of 50.
+    /// </summary>
     UnitArmor,
     /// <summary>Reserved, lot B (garrison): damage of a building per unit sheltered inside.</summary>
     GarrisonDamage,
@@ -125,6 +127,13 @@ public sealed class TechDef
     public int Age { get; init; } = 1;
     /// <summary>Key of the only nation that researches it (a civilisation's unique technology); null for a common one.</summary>
     [FingerprintSkipsDefault] public string? Nation { get; init; }
+    /// <summary>
+    /// Rank of an army tier (M8) in its line, 1 to 3, the next one requiring this one; 0 for any other technology.
+    /// Army tiers are neither building upgrades nor plain research: the client shows only the next tier of each line.
+    /// </summary>
+    [FingerprintSkipsDefault] public int Tier { get; init; }
+    /// <summary>A complete building of this key the player must have when the research starts (the Centre spatial for the last tiers).</summary>
+    [FingerprintSkipsDefault] public string? RequiresBuilding { get; init; }
 
     public int Index { get; internal set; }
 }
@@ -196,11 +205,11 @@ public sealed class NationDef
     public int ExtraStartingWorkers { get; init; }
     public required string Genius { get; init; }
     /// <summary>How it plays, in one sentence, for the menu.</summary>
-    [NotInFingerprint] public string Identity { get; init; } = "";
+    public string Identity { get; init; } = "";
     /// <summary>The units only it trains, each at one building, in place of a common unit or beside the common ones.</summary>
     public NationUnit[] UniqueUnits { get; init; } = [];
     /// <summary>How its bots play: read on the bot's own machine only, never by the simulation.</summary>
-    [NotInFingerprint] public NationAi Ai { get; init; } = new();
+    public NationAi Ai { get; init; } = new();
 
     public int Index { get; internal set; }
 }

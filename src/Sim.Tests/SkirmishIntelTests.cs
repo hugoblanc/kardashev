@@ -168,10 +168,11 @@ public class SkirmishIntelTests(ITestOutputHelper output)
         }
         Play(9);
         var fresh = new SkirmishBot(0, BotDifficulty.Normal, seed);
-        Assert.Equal(first.DrawnStrategy, fresh.DrawnStrategy);
         bots[0] = fresh;
         int wavesBefore = first.Waves.Count;
         Play(18);
+        // Drawn at its first look at the match, with its nation's weights (NationAi), as the first bot did.
+        Assert.Equal(first.DrawnStrategy, fresh.DrawnStrategy);
         output.WriteLine($"{fresh.DrawnStrategy}: {wavesBefore} waves before the takeover, then {string.Join(", ", fresh.Waves)}; {fresh.ScoutTrips} scout trips");
         Assert.True(fresh.ScoutTrips > 0, "the new bot looks for the enemy it no longer remembers");
         Assert.True(sim.IsOver || fresh.Waves.Count > 0, "and attacks again");
