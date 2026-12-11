@@ -1,0 +1,183 @@
+# Publie une version du jeu à chaque push sur main qui touche au jeu (docs/distribution.md) :
+#   test     les tests de la simulation et du réseau ;
+#   export   les archives macOS et Windows, exportées avec Godot 4.7.2 .NET (version et modèles fixés, vérifiés, en cache) ;
+#   publish  latest.json signé, puis la release GitHub (tag vAAAA.MM.JJ-<sha court>), marquée comme la plus récente.
+# Seul secret : RELEASE_SIGNING_KEY (clé privée ECDSA P-256 qui signe latest.json), lu par la seule étape qui signe.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "game/**"
+      - "src/Sim/**"
+      - "src/Bots/**"
+      - "src/Net/**"
+      - "tools/export-release.sh"
+      - "tools/export-mac.sh"
+      - "tools/release-manifest.py"
+      - "tools/godot.sh"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Des dizaines de push par jour : seule la dernière version compte, une publication plus récente annule la précédente.
+concurrency:
+  group: release
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.7.2-stable"
+  GODOT_EDITOR_SHA512: "0862c53d7158c7a67f745e2e46f90b68cf5343cbe8b95d6d4333c469e42ca104af9c121d1746a50e5d221a99d09d82ef7016495f8e0d09255842884ed0502795"
+  GODOT_TEMPLATES_SHA512: "bb5c41d72370ed743660361f6228006f808ab04ca33abdc545d740b044f3fe057f32ae8cb7873a1bc86ddcd82ae683b9f6dfdfe4179852f2c0f1acde2ff6bd5a"
+  DOTNET_VERSION: "10.0.x"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Tests de la simulation
+        run: dotnet test src/Sim.Tests -c Release
+      - name: Tests du réseau et de la mise à jour
+        run: dotnet test src/Net.Tests -c Release
+
+  export:
+    runs-on: macos-15
+    timeout-minutes: 60
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      date: ${{ steps.version.outputs.date }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # le numéro de build est le nombre de commits
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Cache de Godot
+        id: godot-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-mono-macos-${{ env.GODOT_EDITOR_SHA512 }}-${{ env.GODOT_TEMPLATES_SHA512 }}
+      - name: Télécharger Godot et ses modèles d'export (sha512 vérifiés)
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          set -eu
+          base="https://github.com/godotengine/godot-builds/releases/download/$GODOT_VERSION"
+          mkdir -p ~/godot/templates "$RUNNER_TEMP/godot"
+          cd "$RUNNER_TEMP/godot"
+          curl -fsSL --retry 3 -o editor.zip "$base/Godot_v${GODOT_VERSION}_mono_macos.universal.zip"
+          curl -fsSL --retry 3 -o templates.tpz "$base/Godot_v${GODOT_VERSION}_mono_export_templates.tpz"
+          echo "$GODOT_EDITOR_SHA512  editor.zip" | shasum -a 512 -c -
+          echo "$GODOT_TEMPLATES_SHA512  templates.tpz" | shasum -a 512 -c -
+          ditto -x -k editor.zip ~/godot
+          unzip -q -j templates.tpz templates/macos.zip templates/windows_release_x86_64.exe templates/version.txt -d ~/godot/templates
+          rm -rf "$RUNNER_TEMP/godot"
+      - name: Installer les modèles d'export
+        run: |
+          set -eu
+          dest="$HOME/Library/Application Support/Godot/export_templates/$(cat ~/godot/templates/version.txt)"
+          mkdir -p "$dest"
+          cp ~/godot/templates/* "$dest/"
+          ls ~/godot/Godot_mono.app/Contents/MacOS/Godot
+      - name: Version
+        id: version
+        run: |
+          set -eu
+          date=$(TZ=UTC git show -s --format=%cd --date=format-local:%Y-%m-%dT%H:%M:%SZ HEAD)
+          tag="v$(echo "$date" | cut -c1-10 | tr - .)-$(echo "$GITHUB_SHA" | cut -c1-7)"
+          build=$(git rev-list --count HEAD)
+          {
+            echo "KardashevVersion=$tag"
+            echo "KardashevBuild=$build"
+            echo "KardashevDate=$date"
+          } >> "$GITHUB_ENV"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "date=$date" >> "$GITHUB_OUTPUT"
+      - name: Exporter macOS et Windows
+        env:
+          DIST: dist
+        run: |
+          export GODOT_BIN="$HOME/godot/Godot_mono.app/Contents/MacOS/Godot"
+          tools/export-release.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            dist/*.zip
+            dist/identity.json
+          if-no-files-found: error
+          retention-days: 2
+
+  publish:
+    needs: [test, export]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.export.outputs.tag }}
+      DATE: ${{ needs.export.outputs.date }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+      - name: Manifeste latest.json
+        run: python3 tools/release-manifest.py dist "$TAG" "$GITHUB_REPOSITORY" "$DATE" "$GITHUB_SHA"
+      - name: Signer le manifeste
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          set -eu
+          if [ -z "$RELEASE_SIGNING_KEY" ]; then
+            echo "::error::Secret RELEASE_SIGNING_KEY absent : voir docs/distribution.md, « Clé de signature »."
+            exit 1
+          fi
+          umask 077
+          key="$RUNNER_TEMP/release-key.pem"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$RELEASE_SIGNING_KEY" > "$key"
+          openssl dgst -sha256 -sign "$key" -out "$RUNNER_TEMP/latest.sig" dist/latest.json
+          # The key must be the one whose public half is in the game, or no game would accept this release.
+          openssl dgst -sha256 -verify game/update-public-key.pem -signature "$RUNNER_TEMP/latest.sig" dist/latest.json
+          base64 -w0 "$RUNNER_TEMP/latest.sig" > dist/latest.json.sig
+      - name: Publier la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "La release $TAG existe déjà : rien à publier."
+            exit 0
+          fi
+          cd dist
+          # Draft first, published once every file is there: a cancelled run never leaves a half release as the latest.
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Kardashev $TAG" \
+            --notes "Version $TAG du jeu, construite depuis le commit $GITHUB_SHA. Téléchargement et marche à suivre : https://kardashev.neverblunder.com" \
+            Kardashev-macos.zip Kardashev-macos-arm64.zip Kardashev-macos-x86_64.zip Kardashev-windows.zip latest.json latest.json.sig
+          gh release edit "$TAG" --draft=false --latest
+      - name: Garder les 20 dernières releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release list --limit 200 --json tagName,createdAt --jq 'sort_by(.createdAt) | reverse | .[20:] | .[].tagName' |
+            grep -E '^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}-[0-9a-f]{7}$' |
+            while read -r old; do gh release delete "$old" --cleanup-tag --yes; done

@@ -13,6 +13,7 @@ using Kardashev.Sim.Commands;
 // Network, replay and desync tools: see NetPlay (--host, --join, --replay, --diff); latency of the online server: RelayPing (--relay-ping URL).
 // Skirmish AI, balance and performance tools: see SkirmishTools (--bots, --series, --bench, --fight, --perf).
 // 2 to 8 players, teams, map types and start fairness: see TeamsMode (--teams 2v2, --players 4, --map lakes, --fairness).
+// --identity: protocol, content fingerprint, version and build number as JSON (release workflow).
 // Who arrives first on the orbit and the system, and does it win: see ArrivalReport (--arrivals).
 // The map governor alone on a seat against a bot: see GovernorMode (--governor ground [--trains] [--budget 200]).
 // --research tech@player,tech@all: those players also research these technologies as soon as they can (see ForcedResearch).
@@ -55,6 +56,11 @@ if (Kardashev.Sim.Scenarios.ScenarioCatalog.Find(Kardashev.Headless.MatchRunner.
 // longer than the cap, so those keep their own default; the other modes (network, governor, save bench) too.
 if (Kardashev.Headless.GalaxyReport.CapsDefaultLength(opts)) opts["minutes"] = Kardashev.Headless.GalaxyReport.CappedMinutes.ToString();
 if (opts.TryGetValue("research", out var research)) Kardashev.Headless.ForcedResearch.Parse(research, 8);
+if (Kardashev.Headless.Identity.Handles(opts))
+{
+    Environment.ExitCode = Kardashev.Headless.Identity.Run();
+    return;
+}
 if (Kardashev.Headless.SaveInspect.Handles(opts))
 {
     Environment.ExitCode = Kardashev.Headless.SaveInspect.Run(opts);

@@ -121,6 +121,7 @@ public sealed partial class SelfTest : Node
         await RememberedRuins();
         await PlanetaryRace();
         await AudioChecks();
+        await UpdateOffer();
     }
 
     private void Finish()

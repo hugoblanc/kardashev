@@ -11,13 +11,14 @@ Le design vit dans `docs/design/` : `GDD.md` fait référence et tranche entre l
 | `src/Sim` | Simulation pure C#, déterministe, sans dépendance à Godot. Toute la règle du jeu est ici. |
 | `src/Bots` | IA adverses. Elles lisent la simulation et produisent des `Command`, comme un joueur humain. `BotFactory.CreateBot(niveau, joueur)` ; le bot des niveaux Facile, Normal, Difficile est `Skirmish/` (un module par rôle : économie, construction, armée, tactique, systèmes). Les bots ne tournent que sur la machine de leur siège : ils ont le droit aux `double`. |
 | `src/Net` | Lockstep, transport TCP, WebSocket (serveur en ligne) et en mémoire, lobby, empreinte du contenu, replays. Tests dans `src/Net.Tests`. |
-| `src/Server` | Serveur de parties en ligne (ASP.NET Core) : liste des parties ouvertes et relais WebSocket entre l'hôte et ses invités, sans jamais lire le jeu. Protocole dans `src/Net/Relay`, tests dans `src/Server.Tests`, déploiement Coolify : `docs/serveur-en-ligne.md` ; adresse par défaut du jeu `https://kardashev.hugoblanc.fr` (`RelayServerAddress.Default`, `--server URL` pour une autre). |
+| `src/Server` | Serveur de parties en ligne (ASP.NET Core) : liste des parties ouvertes et relais WebSocket entre l'hôte et ses invités, sans jamais lire le jeu. Protocole dans `src/Net/Relay`, tests dans `src/Server.Tests`, déploiement Coolify : `docs/serveur-en-ligne.md` ; adresse par défaut du jeu `https://kardashev.neverblunder.com` (`RelayServerAddress.Default`, `--server URL` pour une autre). |
 | `src/Headless` | Matchs bot contre bot en console : la boucle de test rapide (économie, équilibrage, perfs). Outils d'escarmouche : `SkirmishTools.cs` (`--bots`, `--series`, `--bench`, `--fight`, `--perf`). |
 | `src/Sim.Tests` | Tests xUnit : scénarios, déterminisme, garde-fous. |
 | `game/` | Client Godot 4.7 (.NET) : rendu 3D, interface, entrées. Il ne fait que traduire des clics en `Command` et afficher l'état. |
 | `game/scripts/Game` | `MatchScene` (une partie), `PlayerInput` (souris et clavier vers `Command`), `SelfTest` et `EndScreenCheck` (tests joués dans le vrai client). |
 | `game/scripts/Watch` | Mode spectateur : `WatchController` (moments clés tirés des événements, vitesse, cartes d'explication, notes QA dans `user://qa-notes`), `WatchDirector` (caméra qui passe d'une carte à l'autre), `MomentTimeline` (frise). Lit la partie sans la changer. |
 | `game/scripts/Net` | Multijoueur côté client : `HostLobbyRunner` et `JoinRunner` (lobby hors partie), `NetMatchController` (pause, reconnexion, choix de l'hôte, désynchronisation, sauvegarde auto), `NetLaunch` et `NetSaves`. Le menu est `Ui/MultiplayerPanel`. |
+| `game/scripts/Update` | Mise à jour automatique (`docs/distribution.md`) : `UpdateService` (passage à une version installée plus récente, lecture du manifeste signé, téléchargement, installation), `UpdateBanner` (menu et Multijoueur), `UpdateCheck` (`--updatecheck`). La logique vérifiable (signature, sha256, décompression sûre) est dans `src/Net/Update`. |
 | `game/scripts/Match` | `MatchDriver` (pas fixe, interpolation), `ICommandChannel`, `MatchStats` (historique lu côté client pour l'écran de fin). |
 | `game/scripts/Ui` | `Hud` (barre du haut, panneau du bas), `CommandGrid`, `EndScreen`, `ClimateGauge`, `Minimap`, `IdleButton`. Le HUD est le fichier le plus partagé : y ajouter peu, préférer un nouveau fichier. |
 | `game/scripts/Render` | `WorldView` (une `EntityVisual` par entité), `FogOfWar` (rendu seulement), `TerrainBuilder`, `RtsCamera`. Une entité ennemie hors de vue garde son dernier état vu : ne jamais afficher son état réel. |
@@ -127,9 +128,12 @@ $GODOT --path game --server http://127.0.0.1:8080 --online-host                #
 dotnet run --project src/Server -- --urls http://127.0.0.1:8080                # serveur de parties en ligne en local (image Docker : docs/serveur-en-ligne.md)
 dotnet run --project src/Headless -c Release -- --relay-ping http://127.0.0.1:8080   # latence ajoutée par le serveur en ligne
 tools/export-mac.sh                                                   # exporte game/export/macos/Kardashev.zip (signé ad hoc) et vérifie qu'il se lance et joue en réseau
+tools/export-release.sh                                               # les archives d'une release (Mac universel, Mac par processeur, Windows) dans game/export/release, comme la CI
+$GODOT --path game --updatecheck /tmp/maj                             # mise à jour jouée sur un manifeste local signé : bandeau du menu et du Multijoueur, installation, captures
 ```
 
 Jouer en réseau, distribution à un ami et Gatekeeper : `docs/jouer-en-reseau.md` ; conception : `docs/design/conception-reseau-v1.md`.
+Releases, version du jeu (`v2026.12.11-1a3594f`, `<sha>-dev` en local) et mise à jour automatique : `docs/distribution.md`.
 
 La boucle de match passe par `ICommandChannel` (`game/scripts/Match`) : la couche réseau lockstep s'y branche à la place de `LocalCommandChannel`.
 Le seul passage float vers `Fix` du client est `SimBridge.ToFix`.

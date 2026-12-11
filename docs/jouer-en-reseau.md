@@ -72,7 +72,7 @@ Au premier lancement en réseau, macOS peut poser deux questions, à accepter to
 
 Quand Hugo a déployé le serveur de parties en ligne (`docs/serveur-en-ligne.md`), aucune adresse IP ni port n'est à échanger :
 
-- Menu principal > Multijoueur, saisir son nom ; le champ « Serveur » contient déjà `https://kardashev.hugoblanc.fr` (à changer seulement pour jouer sur un autre serveur).
+- Menu principal > Multijoueur, saisir son nom ; le champ « Serveur » contient déjà `https://kardashev.neverblunder.com` (à changer seulement pour jouer sur un autre serveur).
 - Pour héberger : « En ligne : créer une partie », choisir les réglages, attendre les autres joueurs, « Lancer la partie ».
 - Pour rejoindre : « En ligne : rejoindre une partie », puis cliquer sur la partie dans la liste (pseudo de l'hôte, places libres, mode, carte, âge maximal, version).
   Une partie d'une autre version du jeu est grisée, avec la raison.

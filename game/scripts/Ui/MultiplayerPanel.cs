@@ -139,6 +139,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         var col = new VBoxContainer();
         col.AddThemeConstantOverride("separation", 12);
         col.AddChild(UiTheme.Label("Multijoueur", 22, UiTheme.Text, true));
+        col.AddChild(new Update.UpdateBanner { Name = "UpdateBanner", Online = true });
         var intro = UiTheme.Label("Réseau local : deux ordinateurs sur le même réseau (même wifi, partage de connexion d'un téléphone, ou Tailscale). " +
             "L'un héberge, l'autre rejoint. Les deux doivent avoir exactement la même version du jeu.", 15, UiTheme.TextDim);
         intro.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -552,7 +553,8 @@ public sealed partial class MultiplayerPanel : PanelContainer
         if (cfg.Load(ConfigPath) != Error.Ok) return;
         _name.Text = Kardashev.Net.Protocol.MessageLimits.TrimText(cfg.GetValue("reseau", "nom", "").AsString(), Kardashev.Net.Protocol.MessageLimits.MaxNameLength);
         _address.Text = cfg.GetValue("reseau", "adresse", "").AsString();
-        if (cfg.GetValue("reseau", "serveur", "").AsString() is { Length: > 0 } server) _server.Text = server;
+        // The first default address, never deployed, is replaced by the server's real one.
+        if (cfg.GetValue("reseau", "serveur", "").AsString() is { Length: > 0 } server && server != "https://kardashev.hugoblanc.fr") _server.Text = server;
     }
 
     private void SaveConfig()

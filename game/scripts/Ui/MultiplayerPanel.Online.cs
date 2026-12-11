@@ -75,6 +75,7 @@ public sealed partial class MultiplayerPanel
         var col = new VBoxContainer();
         col.AddThemeConstantOverride("separation", 12);
         col.AddChild(UiTheme.Label("Parties en ligne", 22, UiTheme.Text, true));
+        col.AddChild(new Update.UpdateBanner { Name = "UpdateBanner", Online = true });
         _onlineServer = UiTheme.Label("", 14, UiTheme.TextDim);
         col.AddChild(_onlineServer);
         var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(1060, 300), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
@@ -243,11 +244,6 @@ public sealed partial class MultiplayerPanel
     private static string MapName(string key) =>
         Types.FirstOrDefault(t => t.Type.ToString().Equals(key, StringComparison.OrdinalIgnoreCase)).Name?.ToLowerInvariant() ?? key;
 
-    /// <summary>The commit part of a build ("1.0.0+3f2a9c1d..."), short enough for a list line.</summary>
-    private static string ShortBuild(string build)
-    {
-        int plus = build.IndexOf('+');
-        string s = plus >= 0 ? build[(plus + 1)..] : build;
-        return s.Length > 8 ? s[..8] : s;
-    }
+    /// <summary>The version as the list shows it: the release's tag ("v2026.12.11-1a3594f"), bounded for a list line.</summary>
+    private static string ShortBuild(string build) => build.Length > 32 ? build[..32] : build;
 }

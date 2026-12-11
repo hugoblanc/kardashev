@@ -15,7 +15,7 @@ public sealed record SessionIdentity(int ProtocolVersion, string ContentFingerpr
     /// <summary>The refusal for a peer announcing these values, in French for the player, or null when they match.</summary>
     public string? Mismatch(int protocolVersion, string fingerprint, string simBuild) =>
         protocolVersion != ProtocolVersion ? $"Version du protocole différente (hôte {ProtocolVersion}, vous {protocolVersion}). Les deux joueurs doivent avoir la même version du jeu."
-        : simBuild != SimBuild ? $"Version du jeu différente (hôte {SimBuild}, vous {MessageLimits.TrimText(simBuild, 64)}). Les deux joueurs doivent avoir la même version du jeu."
+        : simBuild != SimBuild ? $"Version du jeu différente : version {SimBuild} de l'hôte, vous avez {MessageLimits.TrimText(simBuild, 64)}. Les deux joueurs doivent avoir la même version du jeu (elle se met à jour toute seule au lancement)."
         : fingerprint != ContentFingerprint ? $"Contenu du jeu différent (hôte {Short(ContentFingerprint)}, vous {Short(fingerprint)}). Les deux joueurs doivent avoir la même version du jeu."
         : null;
 
