@@ -110,6 +110,11 @@ public static class CommandGrid
         ["exotic_refinery"] = 2, ["condenser"] = 3, ["galactic_habitat"] = 5,
         // The Cerveau en couches (lot 6c): T, where the system has its Grand Faisceau.
         ["layered_brain"] = 4,
+        // The galaxy's fleet (lot 6b), as the system's: the Chantier on the Replicator's row 2 where the Essaim has its
+        // Chantier (S), the Bastion beside it where the Essaim has its Lance-faisceau (D). The Chantier trains the triangle
+        // on Q W E and the Lanceur on S, like the Remorqueur, clear of the upgrades (R T Y, lot 6e).
+        ["galactic_yard"] = 7, ["bastion"] = 8,
+        ["sentinel"] = 0, ["hull_breaker"] = 1, ["world_ship"] = 2, ["relativistic_launcher"] = 7,
     };
 
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>

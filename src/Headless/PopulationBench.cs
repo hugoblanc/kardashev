@@ -27,9 +27,8 @@ internal static class PopulationBench
         (GameContent.GroundTheatre, ["infantry", "infantry", "tank", "drone", "drone", "artillery"]),
         (GameContent.OrbitTheatre, [GameContent.FighterKey, GameContent.FighterKey, GameContent.FrigateKey, GameContent.TorpedoKey]),
         (GameContent.SolarTheatre, SolarFleet),
-        // The galaxy has no warship before lot 6b of plan-technique-age4.md: the system's fleet stands in for it there, on the
-        // real galaxy map (its size, its black hole, its nebulae), so that the measure of lot 8 exists before the content.
-        (GameContent.GalaxyTheatre, SolarFleet),
+        // The galaxy's own fleet since lot 6b of plan-technique-age4.md (lot 8 measured the system's in its place).
+        (GameContent.GalaxyTheatre, [GameContent.SentinelKey, GameContent.SentinelKey, GameContent.HullBreakerKey, GameContent.WorldShipKey, GameContent.RelativisticLauncherKey]),
     ];
 
     /// <param name="maps">--maps ground,orbit,solar,galaxy: only these maps (all of them, and the flood, by default).</param>
@@ -53,7 +52,7 @@ internal static class PopulationBench
         foreach (var (map, pattern) in armies)
             foreach (int seats in seatCounts)
             {
-                Console.WriteLine($"== {seats} armées de {budget} de population, carte {map}, {Seconds} s" + (map == GameContent.GalaxyTheatre ? " (flotte du système en attendant celle du lot 6b)" : ""));
+                Console.WriteLine($"== {seats} armées de {budget} de population, carte {map}, {Seconds} s");
                 Fight(seed, seats, map, pattern, budget);
             }
         if (maps == null || chosen.Contains(GameContent.GroundTheatre)) Flood(seed, budget);

@@ -42,6 +42,13 @@ public static class ModelFactory
         ["galactic_habitat"] = "solar_habitat",
         // The wonder of the galaxy (lot 6c) until lot 9: the wonder of the system, on the same 4x4 footprint.
         ["layered_brain"] = "great_beam",
+        // The galaxy's fleet (lot 6b) until lot 9: the system's ship or building of the same role.
+        ["galactic_yard"] = "stellar_yard",
+        ["bastion"] = "beam_lance",
+        ["sentinel"] = "corvette",
+        ["hull_breaker"] = "drone_swarm",
+        ["world_ship"] = "stellar_frigate",
+        ["relativistic_launcher"] = "tug",
     };
 
     /// <summary>The key whose model draws this content key: its own, else its stand-in, else itself (the grey placeholder).</summary>

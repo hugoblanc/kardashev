@@ -60,6 +60,8 @@ public sealed partial class SelfTest
             catch (System.Exception e) { Check(false, $"départ galaxie : exception {e.GetType().Name} : {e.Message}"); }
             try { await Age4Economy(); }
             catch (System.Exception e) { Check(false, $"économie de la galaxie : exception {e.GetType().Name} : {e.Message}"); }
+            try { await Age4Fleet(); }
+            catch (System.Exception e) { Check(false, $"flotte de la galaxie : exception {e.GetType().Name} : {e.Message}"); }
             // Last of the age 4 section: it ends the match.
             try { await Age4ClientFollows(); }
             catch (System.Exception e) { Check(false, $"le client suit quatre cartes : exception {e.GetType().Name} : {e.Message}"); }
