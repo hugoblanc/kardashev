@@ -10,7 +10,7 @@ using Kardashev.Sim.Scenarios;
 namespace Kardashev.Headless;
 
 /// <summary>
-/// --perf: cost of one simulation tick in two worst cases, with the final state hash so that an
+/// --perf [--map TYPE]: cost of one simulation tick in two worst cases, with the final state hash so that an
 /// optimisation can be checked to change nothing.
 /// 1. A real match of 4 Hard bots (free for all), from the --scenario start; with --max-age 2, the duel then
 ///    8 Hard bots on the ring orbit (orbite opens the orbit from the first tick): the widest age 2 match; with
@@ -23,13 +23,13 @@ namespace Kardashev.Headless;
 /// </summary>
 internal static class PerfMode
 {
-    public static void Run(ulong seed, int minutes)
+    public static void Run(ulong seed, int minutes, MapType map)
     {
         foreach (var (seats, scenario) in Matches())
         {
             string threeMaps = MatchRunner.MaxAge > 2 && scenario == ScenarioCatalog.SolarSystem.Key ? ", trois cartes" : "";
-            Console.WriteLine($"== Match {seats} x Difficile, graine {seed}, {minutes} min (carte {MapSizes.MinFor(seats)}, âge max {MatchRunner.MaxAge}, départ {scenario}{threeMaps})");
-            Match(seed, minutes, seats, scenario);
+            Console.WriteLine($"== Match {seats} x Difficile, graine {seed}, {minutes} min (carte {map} {MapSizes.MinFor(seats)}, âge max {MatchRunner.MaxAge}, départ {scenario}{threeMaps})");
+            Match(seed, minutes, seats, scenario, map);
             Console.WriteLine();
         }
         Console.WriteLine("== Mêlée : 4 armées de 120 de population (40 fantassins, 20 blindés, 20 drones) au centre d'une carte 96");
@@ -52,11 +52,11 @@ internal static class PerfMode
         return matches;
     }
 
-    private static void Match(ulong seed, int minutes, int seats, string scenario)
+    private static void Match(ulong seed, int minutes, int seats, string scenario, MapType map)
     {
         var players = new List<PlayerSetup>();
         for (int p = 0; p < seats; p++) players.Add(new(p % 2 == 0 ? "usa" : "china", p));
-        var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = MapSizes.MinFor(seats), Players = players, MaxAge = MatchRunner.MaxAge, Scenario = scenario });
+        var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = MapSizes.MinFor(seats), MapType = map, Players = players, MaxAge = MatchRunner.MaxAge, Scenario = scenario });
         var peakByMap = new int[sim.Theatres.Count];
         var bots = new IBot[seats];
         for (int p = 0; p < seats; p++) bots[p] = MatchRunner.CreateBot("hard", p, seed);
