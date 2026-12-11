@@ -20,6 +20,13 @@ public sealed partial class SelfTest
 {
     private async Task Age4Victory()
     {
+        try { await Age4VictoryStaged(); }
+        // The sections after this one restart from these options: none of them may keep the Sandbox helpers.
+        finally { if (_match.Options.Bench) await Restart(_match.Options with { Bench = false }); }
+    }
+
+    private async Task Age4VictoryStaged()
+    {
         // A real galaxy (scenario « galaxie »), staged with the Sandbox helpers: the bots do not play it before lot 7b.
         await Restart(_match.Options with { Theatre = MatchScene.GalaxySandbox, MaxAge = 4, Scenario = ScenarioCatalog.Galaxy.Key, Bench = true });
         int galaxy = Sim.TheatreIndex(GameContent.GalaxyTheatre), me = MatchScene.LocalPlayer;
