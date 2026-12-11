@@ -23,7 +23,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | --- | --- | --- |
 | Âges 1 à 3 jouables, cartes précédentes toujours jouables | fait | |
 | Serveur en ligne, liste des parties, reconnexion (M17) | fait | `kardashev.neverblunder.com`, décisions 89 et 94 |
-| Site vitrine et téléchargement | fait, 2e passe en cours | décisions 96, 97, 99 |
+| Site vitrine et téléchargement | fait (2e passe en ligne le 11/12) | décisions 96, 97, 99 ; reste : image du dock, recadrages, « Comment ça marche » |
 | Mises à jour automatiques signées, numéro de version | fait | clé privée hors dépôt, secret `RELEASE_SIGNING_KEY` |
 | Fabrication des versions par GitHub | à fiabiliser | les machines Mac de GitHub ont manqué deux fois ; publication à la main en attendant |
 | Partie Mac contre Windows | à éprouver | jamais jouée ; le rapport de désynchronisation dira tout |
@@ -44,6 +44,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Voir pourquoi la recherche ou la production ralentit | en cours | énergie, grève |
 | Menu principal moderne | en cours | |
 | Catastrophes climatiques par biome | en cours | biomes v2 |
+| Cartes variées : nouvelle graine par partie, coin de départ et kit tirés au sort | en cours | retour d'Hugo du 11/12 : « comme si les graines ne servaient à rien » |
 | Améliorations d'armée par paliers (M8) | à faire | |
 | Marché, échange et don (M9) | à faire | Hugo a fini une partie avec 13 709 Crédits inutilisés |
 | Voir son économie : répartition des ouvriers, file globale (M12) | à faire | |

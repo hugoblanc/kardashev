@@ -38,26 +38,18 @@ public sealed partial class MultiplayerPanel
     /// <summary>The server field of the choice page, under the local network buttons.</summary>
     private Control OnlineChoice()
     {
-        var col = new VBoxContainer();
-        col.AddThemeConstantOverride("separation", 10);
-        col.AddChild(new HSeparator());
-        var intro = UiTheme.Label("En ligne : depuis n'importe où, sans adresse à échanger ni port à ouvrir. Il suffit de l'adresse du serveur, une fois.", 15, UiTheme.TextDim);
-        intro.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        intro.CustomMinimumSize = new Vector2(1060, 0);
-        col.AddChild(intro);
-        _server = new LineEdit { Text = RelayServerAddress.Default, PlaceholderText = RelayServerAddress.Default, CustomMinimumSize = new Vector2(420, 36), MaxLength = 255,
+        var (card, col) = Card("En ligne", "Depuis n'importe où, sans adresse à échanger ni port à ouvrir. Il suffit de l'adresse du serveur, une fois.");
+        _server = new LineEdit { Text = RelayServerAddress.Default, PlaceholderText = RelayServerAddress.Default, CustomMinimumSize = new Vector2(0, 44), MaxLength = 255,
             TooltipText = "L'adresse du serveur de parties en ligne : celui du jeu par défaut, ou un autre donné par celui qui l'héberge." };
-        col.AddChild(Row("Serveur", _server, 420));
-        var buttons = new HBoxContainer();
-        buttons.AddThemeConstantOverride("separation", 14);
-        col.AddChild(buttons);
-        var create = BigButton("En ligne : créer une partie");
+        col.AddChild(Row("Serveur", _server));
+        // The card says "En ligne": its buttons say only what they do.
+        var create = BigButton("Créer une partie");
+        create.TooltipText = "Créer une partie en ligne, listée sur ce serveur";
         create.Pressed += () => { if (OnlineServer() is { } s) OpenHost(null, 0, s); };
-        buttons.AddChild(create);
-        var browse = BigButton("En ligne : rejoindre une partie");
+        var browse = new Button { Text = "Rejoindre une partie", CustomMinimumSize = new Vector2(0, 52), TooltipText = "Les parties en ligne qui attendent des joueurs" };
         browse.Pressed += () => { if (OnlineServer() != null) { SaveConfig(); Show(Page.Online); } };
-        buttons.AddChild(browse);
-        return col;
+        col.AddChild(Actions(create, browse));
+        return card;
     }
 
     /// <summary>The server typed on the choice page; null (and the reason shown) when it is not a valid address.</summary>
@@ -72,36 +64,29 @@ public sealed partial class MultiplayerPanel
 
     private Control OnlinePage()
     {
-        var col = new VBoxContainer();
-        col.AddThemeConstantOverride("separation", 12);
-        col.AddChild(UiTheme.Label("Parties en ligne", 22, UiTheme.Text, true));
+        var col = MenuStyle.Column(18);
+        var head = MenuStyle.Column(6);
+        col.AddChild(head);
+        head.AddChild(MenuStyle.Title("Parties en ligne"));
+        _onlineServer = MenuStyle.Text("", 16, MenuStyle.Soft);
+        head.AddChild(_onlineServer);
         col.AddChild(new Update.UpdateBanner { Name = "UpdateBanner", Online = true });
-        _onlineServer = UiTheme.Label("", 14, UiTheme.TextDim);
-        col.AddChild(_onlineServer);
-        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(1060, 300), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        _rooms = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _rooms.AddThemeConstantOverride("separation", 6);
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(1100, 320), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        _rooms = MenuStyle.Column(8);
+        _rooms.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         scroll.AddChild(_rooms);
         col.AddChild(scroll);
-        _onlineStatus = UiTheme.Label("", 15, UiTheme.Text);
-        _onlineStatus.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _onlineStatus.CustomMinimumSize = new Vector2(1060, 0);
+        _onlineStatus = MenuStyle.Paragraph("", 16, MenuStyle.Chalk, 1100);
         col.AddChild(_onlineStatus);
-        _onlineHostInfo = UiTheme.Label("", 14, UiTheme.TextDim);
-        _onlineHostInfo.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _onlineHostInfo.CustomMinimumSize = new Vector2(1060, 0);
+        _onlineHostInfo = MenuStyle.Paragraph("", 15, MenuStyle.Soft, 1100);
         col.AddChild(_onlineHostInfo);
-        var buttons = new HBoxContainer();
-        buttons.AddThemeConstantOverride("separation", 12);
-        col.AddChild(buttons);
-        var back = new Button { Text = "Retour", CustomMinimumSize = new Vector2(160, 46) };
+        var back = MenuStyle.Back();
+        back.Name = "Back";
         back.Pressed += () => { Close(); _onlineStatus.Text = ""; _onlineHostInfo.Text = ""; Show(Page.Choice); };
-        buttons.AddChild(back);
-        buttons.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         var create = BigButton("Créer une partie");
-        create.CustomMinimumSize = new Vector2(280, 46);
+        create.CustomMinimumSize = new Vector2(300, 56);
         create.Pressed += () => { if (OnlineServer() is { } s) OpenHost(null, 0, s); };
-        buttons.AddChild(create);
+        col.AddChild(MenuStyle.Footer(back, create));
         return col;
     }
 
@@ -120,7 +105,7 @@ public sealed partial class MultiplayerPanel
         if (_joining == null) return;
         _joining.Poll();
         _onlineStatus.Text = _joining.Status;
-        _onlineStatus.AddThemeColorOverride("font_color", _joining.Error != null ? UiTheme.Warning : UiTheme.Text);
+        _onlineStatus.AddThemeColorOverride("font_color", _joining.Error != null ? MenuStyle.Warning : MenuStyle.Chalk);
         _onlineHostInfo.Text = _joining.HostInfo ?? "";
         if (_joining.Launch is { } launch)
         {
@@ -172,11 +157,11 @@ public sealed partial class MultiplayerPanel
         if (key == _roomsKey && _rooms.GetChildCount() > 0) return;
         _roomsKey = key;
         foreach (var c in _rooms.GetChildren()) { _rooms.RemoveChild(c); c.QueueFree(); }
-        if (_listError != null) _rooms.AddChild(Wrapped(_listError, UiTheme.Warning));
+        if (_listError != null) _rooms.AddChild(Wrapped(_listError, MenuStyle.Warning));
         // The games this version can join first; the others stay visible, greyed, with the reason.
         foreach (var room in rooms.OrderBy(r => r.Identity.Mismatch(Identity) != null)) _rooms.AddChild(RoomButton(room));
         if (rooms.Length == 0 && _listError == null)
-            _rooms.AddChild(Wrapped("Aucune partie en attente pour l'instant. Créez-en une : elle apparaîtra ici chez les autres joueurs.", UiTheme.TextDim));
+            _rooms.AddChild(Wrapped("Aucune partie en attente pour l'instant. Créez-en une : elle apparaîtra ici chez les autres joueurs.", MenuStyle.Soft));
     }
 
     /// <summary>One open game: a button to join it, greyed with the reason under it when it is another version of the game.</summary>
@@ -188,7 +173,7 @@ public sealed partial class MultiplayerPanel
         var b = new Button
         {
             Text = $"{room.HostName}  -  {room.Taken} joueur(s), {free} place(s) libre(s)  -  {ModeName(room.Mode)}  -  {MapName(room.Map)}  -  âge {room.MaxAge} au plus  -  version {ShortBuild(room.SimBuild)}",
-            CustomMinimumSize = new Vector2(0, 44), Alignment = HorizontalAlignment.Left, Disabled = mismatch != null,
+            CustomMinimumSize = new Vector2(0, 50), Alignment = HorizontalAlignment.Left, Disabled = mismatch != null,
             TooltipText = mismatch ?? "Rejoindre cette partie", ClipText = true,
         };
         b.Pressed += () => JoinRoom(room);
@@ -196,7 +181,7 @@ public sealed partial class MultiplayerPanel
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 2);
         box.AddChild(b);
-        box.AddChild(Wrapped("Impossible de la rejoindre : " + mismatch, UiTheme.Warning));
+        box.AddChild(Wrapped("Impossible de la rejoindre : " + mismatch, MenuStyle.Warning));
         return box;
     }
 
