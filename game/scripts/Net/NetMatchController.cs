@@ -247,7 +247,7 @@ public sealed partial class NetMatchController : Node
         _match.Driver.Paused = true;
         Overlay.ShowBanner(null);
         Overlay.ShowDialog("Désynchronisation",
-            $"Les deux machines ne voient plus la même partie (tick {_session.Desync!.Tick}) : elle est arrêtée pour ne pas continuer faussée.\n" +
+            $"Les deux machines ne voient plus la même partie (tick {_session.Desync!.Tick}, version {Kardashev.Net.SimBuild.Current}) : elle est arrêtée pour ne pas continuer faussée.\n" +
             (_desyncWriteError != null ? $"Le diagnostic n'a pas pu être écrit : {_desyncWriteError}"
              : $"Diagnostic écrit dans {_desyncDir}" + (_dumpsWritten.Count > 0 ? " (état des deux machines et différences)." : " (état de cette machine ; celui de l'autre arrive).")),
             ("Retour au menu", Quit));
@@ -261,7 +261,7 @@ public sealed partial class NetMatchController : Node
             _desyncDir = ProjectSettings.GlobalizePath($"user://reseau/desync-{DateTime.Now:yyyyMMdd-HHmmss}-siege{_session.LocalSeat}");
             Directory.CreateDirectory(_desyncDir);
             File.WriteAllText(Path.Combine(_desyncDir, "rapport.txt"),
-                $"{report}\nversion {Kardashev.Net.SimBuild.Current}, protocole {Kardashev.Net.Protocol.MessageCodec.ProtocolVersion}\n");
+                $"{report}\nversion {Kardashev.Net.SimBuild.Current}, protocole {Kardashev.Net.Protocol.MessageCodec.ProtocolVersion}, {OS.GetName()} {Engine.GetArchitectureName()}\n");
             string local = _session.DumpAt(report.Tick) ?? StateDump.Write(_match.Sim);
             File.WriteAllText(Path.Combine(_desyncDir, $"etat-siege{_session.LocalSeat}-tick{report.Tick}.txt"), local);
             GD.PrintErr($"{report} : diagnostic dans {_desyncDir}");

@@ -60,6 +60,7 @@ public sealed partial class Main : Node
         "--guideshots DOSSIER     vues de l'orbite sans HUD pour le guide (avec --theatre orbit --autoplay --fast 12 --reveal)\n" +
         NetUsage +
         WatchUsage +
+        UpdateUsage +
         Prototypes.Space.SpaceProto.Usage;
 
     private readonly Dictionary<string, string> _args = new();
@@ -74,7 +75,8 @@ public sealed partial class Main : Node
     public override void _Ready()
     {
         ParseArgs();
-        GetWindow().Title = "Kardashev";
+        if (StartUpdates()) return;
+        GetWindow().Title = WindowTitle;
         GetWindow().MinSize = new Vector2I(1280, 720);
         if (_args.ContainsKey("help")) GD.Print(Usage);
         // Test and automated runs keep the defaults: a player's settings must not change captures or the self-test,
@@ -115,7 +117,7 @@ public sealed partial class Main : Node
     /// <summary>Automated runs keep the window size they were given instead of the player's display settings.</summary>
     private bool IsTestRun => _args.ContainsKey("screenshot") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck")
         || _args.ContainsKey("teamcheck") || _args.ContainsKey("gallery") || _args.ContainsKey("guideshots") || _args.ContainsKey("guidecheck")
-        || _args.ContainsKey("nettest") || _args.ContainsKey("galaxyshots") || _args.ContainsKey("watchcheck")
+        || _args.ContainsKey("nettest") || _args.ContainsKey("galaxyshots") || _args.ContainsKey("watchcheck") || _args.ContainsKey("updatecheck")
         // Godot consumes --resolution itself: it is not in OS.GetCmdlineArgs.
         || System.Environment.GetCommandLineArgs().Contains("--resolution");
 

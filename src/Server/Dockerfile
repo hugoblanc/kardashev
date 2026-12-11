@@ -6,7 +6,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 # Restore first, from the project files only: the layer is reused while no dependency changes.
-COPY src/Sim/Sim.csproj src/Sim/
+COPY src/Sim/Sim.csproj src/Sim/Version.props src/Sim/
 COPY src/Bots/Bots.csproj src/Bots/
 COPY src/Net/Net.csproj src/Net/
 COPY src/Server/Server.csproj src/Server/

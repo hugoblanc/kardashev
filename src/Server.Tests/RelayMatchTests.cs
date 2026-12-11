@@ -50,15 +50,17 @@ public class RelayMatchTests
             .ToList();
         Run(peers, 300);
 
-        // Guest 2 loses its link and comes back through the server, with its seat token, like the game does.
-        ulong token = peers[2].Session.TokenOf(2)!.Value;
+        // Guest 2 loses its link and comes back through the server, with its seat token, like the game does. Its seat is
+        // the order in which the host heard the two hellos, which the relay does not fix: read it, never assume it.
+        int seat = guests[1].Lobby.Result!.LocalSeat;
+        ulong token = peers[2].Session.TokenOf(seat)!.Value;
         guests[1].Transport.Dispose();
-        Wait(() => { peers[0].Session.TryAdvance(peers[0].Sim); return peers[0].Session.AbsentSeats.ContainsKey(2); });
+        Wait(() => { peers[0].Session.TryAdvance(peers[0].Sim); return peers[0].Session.AbsentSeats.ContainsKey(seat); });
         using var again = await RelayClientTransport.JoinAsync(server.WebSocket, identity, hostTransport.RoomId, TimeSpan.FromSeconds(5));
-        var rejoin = ClientLobby.Rejoin(again, content, 2, token);
+        var rejoin = ClientLobby.Rejoin(again, content, seat, token);
         Wait(() => { peers[0].Session.Poll(); peers[1].Session.Poll(); rejoin.Poll(); return rejoin.State == ClientLobbyState.Started; });
         var sim = Simulation.Create(hostResult.Match.Setup, content);
-        var bots = new List<IBot> { new BasicBot(2) };
+        var bots = new List<IBot> { new BasicBot(seat) };
         rejoin.Result!.Resume!.Rebuild(sim, bots);
         peers[2] = (sim, LockstepSession.FromLobby(rejoin.Result, bots, config));
         Run(peers, 700);

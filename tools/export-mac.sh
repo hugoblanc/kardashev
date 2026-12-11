@@ -46,7 +46,7 @@ plutil -replace NSAppSleepDisabled -bool YES "$SIGN/Kardashev.app/Contents/Info.
 codesign --force --deep --sign - "$SIGN/Kardashev.app"
 codesign --verify --deep --strict "$SIGN/Kardashev.app"
 rm -f "$ZIP"
-ditto -c -k --keepParent "$SIGN/Kardashev.app" "$ZIP"
+ditto -c -k --norsrc --noextattr --keepParent "$SIGN/Kardashev.app" "$ZIP"
 rm -rf "$SIGN"
 echo "Exporté et signé ad hoc : $(pwd)/$ZIP ($(du -h "$ZIP" | cut -f1))"
 [ "${1:-}" = "--no-check" ] && exit 0

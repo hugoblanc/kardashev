@@ -75,14 +75,24 @@ public sealed partial class MainMenu : Control
         _watch.Back += () => Show(Page.Home);
         center.AddChild(_watch);
 
-        var footer = UiTheme.Label("Prototype - âges 1 à 3 : de la Terre au système solaire", 13, UiTheme.TextDim);
+        var footer = UiTheme.Label("Prototype - âges 1 à 3 : de la Terre au système solaire" + Update.UpdateService.FooterVersion, 13, UiTheme.TextDim);
         footer.SetAnchorsPreset(LayoutPreset.BottomRight);
-        footer.OffsetLeft = -520; footer.OffsetTop = -36; footer.OffsetRight = -20; footer.OffsetBottom = -14;
+        footer.OffsetLeft = -760; footer.OffsetTop = -36; footer.OffsetRight = -20; footer.OffsetBottom = -14;
         footer.HorizontalAlignment = HorizontalAlignment.Right;
         AddChild(footer);
+        _footer = footer;
+
+        AddChild(_updateRow = Update.UpdateService.BannerRow(new Update.UpdateBanner { Name = "UpdateBanner" }));
 
         Show(FirstPage);
     }
+
+    /// <summary>The update offer, at the top of the title screen only (the Multijoueur page has its own).</summary>
+    private Control _updateRow = null!;
+    private Label _footer = null!;
+    /// <summary>The footer, which ends with the version of the game.</summary>
+    public string FooterText => _footer.Text;
+    public Update.UpdateBanner UpdateBanner => _updateRow.GetNode<Update.UpdateBanner>("UpdateBanner");
 
     public MatchSetupPanel Setup => _setup;
     public MultiplayerPanel MultiplayerPage => _multi;
@@ -95,6 +105,7 @@ public sealed partial class MainMenu : Control
         _settings.Visible = page == Page.Settings;
         _multi.Visible = page == Page.Multiplayer;
         _watch.Visible = page == Page.Watch;
+        if (_updateRow != null) _updateRow.Visible = page == Page.Home;
         // Behind the translucent panels, the moving planets read as specks of dust: only the rings stay.
         _orbits.Planets = page == Page.Home;
     }

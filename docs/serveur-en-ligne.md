@@ -28,7 +28,7 @@ Le conteneur écoute en HTTP sur le port 8080, sans port ouvert sur la machine :
 
 1. Créer le dépôt GitHub privé `hugoblanc/kardashev` et y pousser `main`.
 2. Dans GitHub, réglages de la GitHub App de Coolify (« Configure »), donner accès à ce dépôt, comme pour `hugoblanc/neverblunder` et `hugoblanc/hugoblanc.fr`.
-3. Chez OVH, zone `hugoblanc.fr` : ajouter un enregistrement `A` `kardashev` vers l'adresse IP publique du VPS.
+3. DNS : rien à faire, l'enregistrement générique `*.neverblunder.com` pointe déjà vers le VPS.
    En attendant que le DNS réponde, Coolify sait donner une adresse `sslip.io` de la forme `http://<uuid>.<ip du VPS>.sslip.io`, utile pour un premier essai.
 
 ### Une fois : créer l'application
