@@ -72,9 +72,10 @@ public sealed partial class SelfTest
         bool chinaOff = audio.Play("select_soldier", "china") && audio.LastVoice is { } fr
             && AudioCatalog.Streams(AudioCatalog.Get("select_soldier")!).Contains(fr.Stream);
         AudioSettings.NationVoices = true;
-        bool chinaOn = audio.Play("select_soldier", "china") && audio.LastVoice is { } zh
-            && AudioCatalog.NationStreams(AudioCatalog.Get("select_soldier")!, "china").Contains(zh.Stream)
-            && !AudioCatalog.Streams(AudioCatalog.Get("select_soldier")!).Contains(zh.Stream);
+        // Another cue: select_soldier, just played, waits out its minimum interval.
+        bool chinaOn = audio.Play("move_soldier", "china") && audio.LastVoice is { } zh
+            && AudioCatalog.NationStreams(AudioCatalog.Get("move_soldier")!, "china").Contains(zh.Stream)
+            && !AudioCatalog.Streams(AudioCatalog.Get("move_soldier")!).Contains(zh.Stream);
         AudioSettings.NationVoices = false;
         Check(off && french && chinaOff && chinaOn,
               $"audio : par défaut aucune voix étrangère, toutes les nations parlent français ({nation ?? "aucune"}, dernière réplique {audio.LastVoice?.Cue} : {french}, Chine {chinaOff}) ; le réglage « voix dans la langue de la nation » fait parler la Chine en mandarin ({chinaOn})");
