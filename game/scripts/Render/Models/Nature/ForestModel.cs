@@ -4,13 +4,19 @@ using Godot;
 namespace Kardashev.Client.Render.Models;
 
 /// <summary>
-/// Forêt: one tree per node, built by art/models/forest.py. The seed picks one of six species, its size, heading
-/// and leaf shade; the tree sways in the wind, shudders when an axe takes wood (the amount drops), and gives way
+/// Forêt: one tree per node, built by art/models/forest.py, or by forest_&lt;biome&gt;.py on a map of that climate
+/// (<see cref="BiomeModels"/>). The seed picks one of the file's species, its size, heading and leaf shade; the tree sways in the wind, shudders when an axe takes wood (the amount drops), and gives way
 /// to a stump with a felled log when the node is nearly exhausted.
 /// </summary>
 public sealed class ForestModel : GlbModel
 {
-    public static readonly ModelSpec Spec = new("forest", ModelKind.Node, 1.4f, 1, (owner, seed) => new ForestModel(owner, seed),
+    public static readonly ModelSpec Spec = SpecOf("forest");
+    public static readonly ModelSpec Desert = SpecOf("forest_desert");
+    public static readonly ModelSpec Tundra = SpecOf("forest_tundra");
+    public static readonly ModelSpec Jungle = SpecOf("forest_jungle");
+    public static readonly ModelSpec Savanna = SpecOf("forest_savanna");
+
+    private static ModelSpec SpecOf(string key) => new(key, ModelKind.Node, 1.4f, 1, (owner, seed) => new ForestModel(key, owner, seed),
     [
         new("Plein", ModelState.Default, 4f),
         new("À moitié", ModelState.Default with { Progress = 0.5f }, 4f),
@@ -18,7 +24,6 @@ public sealed class ForestModel : GlbModel
         new("Ouvrier derrière", ModelState.Default with { Screening = true }, 4f),
     ]);
 
-    private const int Species = 6;
     private const float StumpBelow = 0.2f;
     /// <summary>Leaf shades applied on top of the palette, so neighbouring trees of one species differ.</summary>
     private static readonly float[] Shades = [0.88f, 0.96f, 1.04f, 1.12f];
@@ -32,12 +37,16 @@ public sealed class ForestModel : GlbModel
     /// <summary>How see-through the tree gets while a worker cuts it from behind (north, hidden from the camera).</summary>
     private const float ScreenFade = 0.55f;
 
-    private ForestModel(int owner, int seed) : base("forest", owner, seed)
+    private ForestModel(string key, int owner, int seed) : base(key, owner, seed)
     {
         uint h = Hash((uint)seed);
-        int species = (int)(h % Species);
-        for (int i = 0; i < Species; i++)
-            if (i != species) Scene.FindChild($"tree_{i}", true, false)?.Free();
+        // Each file has its own number of species (four to six).
+        int species = 0;
+        while (Scene.FindChild($"tree_{species}", true, false) != null) species++;
+        int kept = species == 0 ? 0 : (int)(h % (uint)species);
+        for (int i = 0; i < species; i++)
+            if (i != kept) Scene.FindChild($"tree_{i}", true, false)?.Free();
+        species = kept;
         _tree = Part($"tree_{species}");
         _stump = Part("stump");
         if (_stump != null) _stump.Visible = false;

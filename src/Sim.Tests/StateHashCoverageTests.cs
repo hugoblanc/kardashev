@@ -22,7 +22,7 @@ public class StateHashCoverageTests
         ["Setup"] = "constant, sent with the match",
         ["Scenario"] = "constant, comes from the setup",
         ["IsSandbox"] = "constant, benches and tests only",
-        ["_theatres"] = "maps: terrain comes from the setup, occupancy and homes from the entities; path search and spatial index are scratch",
+        ["_theatres"] = "maps: terrain comes from the setup and the season (tick and climate, hashed), occupancy and homes from the entities; path search and spatial index are scratch",
         ["_players"] = "covered field by field below",
         ["_entities"] = "covered field by field below",
         ["_byId"] = "lookup index of _entities",
@@ -37,6 +37,8 @@ public class StateHashCoverageTests
         ["_events"] = "output of the last step, never read back",
         ["_scenarioEvents"] = "output announced on the first step, never read back",
         ["_groundStarts"] = "constant, start tiles from the setup",
+        ["_stormsTick"] = "cache key of _storms, a tick",
+        ["_storms"] = "sandstorm centres, a function of the tick cached once per tick",
         ["_ruins"] = "covered field by field below (the galaxy's ruins)",
         ["_shellGuns"] = "the gun object of each shell, whose id is hashed with the shell",
     };
