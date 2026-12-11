@@ -116,8 +116,12 @@ public sealed partial class AudioManager : Node
         var p = Free(_flat) ?? Steal(cue);
         if (p == null) return false;
         Start(p, cue, stream);
+        if (cue.Bus == AudioBus.Voices) LastVoice = (cue.Name, nation, stream);
         return true;
     }
+
+    /// <summary>The last line spoken: its cue, the nation it was asked for and the variant played (for the selftest).</summary>
+    public (string Cue, string? Nation, AudioStream Stream)? LastVoice { get; private set; }
 
     /// <summary>A sound at a point of the map, fading with distance from the listener. The caller decides it may be heard (fog of war, screen).</summary>
     public bool PlayAt(string cueName, Vector3 position)

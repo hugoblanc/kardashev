@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Generates the game's sound effects, unit voices and ambiences with ElevenLabs, then prepares them for the game.
+"""Generates the game's sound effects, unit voices, ambiences and music with ElevenLabs, then prepares them for the game.
 
-Relaunchable and idempotent: a file whose result (game/assets/audio/<dir>/<cue>_<n>.ogg) or raw download
-(art/audio/elevenlabs/raw/, not committed) already exists is never asked again. To redo one variant, delete
-both files and run again.
+Relaunchable and idempotent: a file whose result (game/assets/audio/<dir>/<cue>_<n>.ogg, music/<piece>.ogg) or raw
+download (art/audio/elevenlabs/raw/, not committed) already exists is never asked again. To redo one, delete
+both files and run again (a music piece conditioned on the theme needs the theme's stored song: redo the theme first).
 
 Steps for each file:
 1. generation (only if missing): POST /v1/sound-generation for effects and ambiences, POST /v1/text-to-speech
-   for voices; the raw answer is kept in art/audio/elevenlabs/raw/;
-2. preparation: mono (ambiences stay stereo), rumble filter, leading and trailing silence cut, short fades,
+   for voices (the French cast in voice/, each nation's in voice/<nation>/), POST /v1/music for music (one piece at
+   a time, theme first); the raw answer is kept in art/audio/elevenlabs/raw/;
+2. preparation: mono (ambiences and music stay stereo), rumble filter, leading and trailing silence cut, short fades,
    seamless loop for ambiences, loudness normalized to one target per kind (EBU R128, see art/audio/measure.py),
    true peak under -1 dBFS, Ogg Vorbis 44.1 kHz with an importer="keep" .import (read raw by the game);
 3. provenance: art/audio/elevenlabs/manifest.json (committed) records model, prompt or text, voice, date and
@@ -37,7 +38,7 @@ import urllib.error
 import urllib.request
 import wave
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -55,7 +56,7 @@ API = "https://api.elevenlabs.io"
 SR = 44100
 SFX_MODEL, TTS_MODEL = "eleven_text_to_sound_v3", "eleven_multilingual_v2"
 # Loudness targets (LUFS). One-shots: loudest 400 ms window. Loops: integrated. The mix itself is in AudioCatalog.cs.
-ONE_SHOT_TARGET, LOOP_TARGET, TRUE_PEAK_MAX = -16.0, -20.0, -1.0
+ONE_SHOT_TARGET, LOOP_TARGET, MUSIC_TARGET, TRUE_PEAK_MAX = -16.0, -20.0, -18.0, -1.0
 
 
 @dataclass
@@ -63,17 +64,20 @@ class Item:
     cue: str
     folder: str
     index: int
-    kind: str  # "sfx", "loop" or "voice"
-    text: str  # prompt (sfx, loop) or line (voice)
+    kind: str  # "sfx", "loop", "voice" or "music"
+    text: str  # prompt (sfx, loop), line (voice) or summary of the composition plan (music)
     duration: float = 0.0
     influence: float = 0.45
     voice: str = ""
     lowpass: float = 0.0  # Hz, 0 for none: softens a sound whose prompt still came out too bright
     radio: int = 0  # voices: 0 none, 1 field radio (soldiers, crews), 2 ship's radio (more crackle)
+    plan: list = field(default_factory=list)  # music: (section, seconds, styles) chunks
+    condition: str = ""  # music: the piece whose theme this one is conditioned on (see THEME_RANGE_MS)
+    strength: str = ""  # music: how closely it follows that theme (low, medium, high, xhigh)
 
     @property
     def name(self) -> str:
-        return f"{self.cue}_{self.index}"
+        return self.cue if self.kind == "music" else f"{self.cue}_{self.index}"
 
     @property
     def out(self) -> Path:
@@ -81,7 +85,7 @@ class Item:
 
     @property
     def raw(self) -> Path:
-        return RAW / self.folder / f"{self.name}.wav"
+        return RAW / self.folder / f"{self.name}.{'mp3' if self.kind == 'music' else 'wav'}"
 
 
 # Catalogue -------------------------------------------------------------------------------------------------
@@ -151,6 +155,76 @@ SOUNDS: list[Item] = [
     *loop("amb_orbit", "inside a calm space station, soft warm air circulation hum, faint distant machinery, peaceful, no music"),
     *loop("amb_solar", "deep space ambience, soft warm low drone slowly evolving, peaceful and vast, no melody"),
     *loop("amb_galaxy", "vast ethereal cosmic ambience, soft shimmering airy pad, very calm and slow, no melody"),
+    # One ambience per Earth biome: the one that covers most of the ground under the camera plays (MatchAudio).
+    *loop("amb_temperate", "temperate woodland edge ambience, songbirds, leaves rustling in a light breeze, a distant woodpecker, no music"),
+    *loop("amb_desert", "hot desert ambience, dry wind over sand dunes, fine sand hissing, very sparse, a distant hawk cry, no music"),
+    *loop("amb_oasis", "desert oasis ambience, a small spring trickling, palm fronds rustling in a warm breeze, a few small birds, soft insects, no music"),
+    *loop("amb_tundra", "arctic tundra ambience, cold wind gusting over snow, faint creaking ice, very sparse, a distant raven, no music"),
+    *loop("amb_jungle", "dense tropical rainforest ambience, humid, many exotic birds, insects and tree frogs, water dripping from leaves, no music"),
+    *loop("amb_savanna", "savanna grassland ambience on a hot afternoon, dry grass rustling in a warm wind, cicadas, distant birds calling, no music"),
+    *loop("amb_alpine", "high mountain ambience above the tree line, cold thin wind, a distant mountain stream, an alpine chough calling, no music"),
+    *loop("amb_beach", "tropical beach ambience, gentle waves breaking on sand and drawing back, distant seagulls, light sea breeze, no music"),
+]
+
+# Music -----------------------------------------------------------------------------------------------------------
+# Composed with the music API (POST /v1/music, model music_v2_5) from a composition plan: a list of chunks, each with
+# its section name, length and styles. One theme for the whole game: age1_calm is composed first and stored by
+# ElevenLabs (store_for_inpainting), then every other piece conditions its first chunk on the theme's statement
+# (conditioning_ref, at most 30 s), so the same melody comes back while the instruments change from age to age.
+# Instrumental: no lyrics in any chunk, vocals in the negative styles.
+MUSIC_MODEL = "music_v2_5"
+THEME = "age1_calm"
+THEME_RANGE_MS = (22000, 52000)  # the "Main Theme" chunk of age1_calm (after a 20 s intro)
+MUSIC_NEGATIVE = ["vocals", "singing", "lyrics", "spoken words", "choir singing words", "rap", "EDM drop", "dubstep", "comedic", "chiptune"]
+MUSIC_COMMON = ["instrumental video game score", "real-time strategy game soundtrack", "recurring main theme melody", "D minor",
+                "high quality production"]
+AGE_STYLES = {
+    1: ["contemporary organic orchestra", "acoustic guitar", "felt piano", "warm strings", "solo cello", "light hand percussion", "earthy and human"],
+    2: ["hybrid orchestral score", "strings and french horns", "soft analog synth arpeggio", "warm synth bass pulse", "wider and brighter", "hopeful"],
+    3: ["mostly electronic score", "analog synthesizer pads", "arpeggiated synthesizers", "airy wordless synth choir pad", "spacious reverb", "cosmic and expansive"],
+    4: ["vast ambient electronic score", "shimmering evolving synth textures", "huge reverb", "deep sub bass", "ethereal wordless pad", "majestic and transcendent"],
+}
+TENSE_STYLES = {
+    1: ["taiko and frame drums", "staccato strings ostinato", "low brass stabs"],
+    2: ["hybrid trailer percussion", "staccato strings", "driving synth bass ostinato"],
+    3: ["electronic drums", "pulsing synth bass", "aggressive synth arpeggios"],
+    4: ["massive cinematic electronic percussion", "distorted sub bass pulses", "soaring synth lead"],
+}
+CALM_CHUNKS = [
+    ("Intro", 20, ["soft opening", "theme hinted", "sparse"]),
+    ("Main Theme", 40, ["main theme stated clearly by the lead instrument", "calm, contemplative", "80 BPM"]),
+    ("Development", 40, ["variation of the main theme", "fuller arrangement", "gentle forward motion"]),
+    ("Main Theme Reprise", 35, ["main theme returns, warm and full"]),
+    ("Outro", 15, ["gentle ending", "last fragment of the theme", "decrescendo to silence"]),
+]
+TENSE_CHUNKS = [
+    ("Intro", 10, ["tension rising", "pulsing rhythm starts"]),
+    ("Main Theme", 40, ["main theme in a darker minor form on low instruments", "driving rhythm", "tense and urgent combat music", "120 BPM"]),
+    ("Build", 35, ["intensity building", "rhythm gets denser"]),
+    ("Climax", 35, ["full intensity", "main theme on high instruments", "battle"]),
+    ("Outro", 15, ["final hits", "ending", "decrescendo"]),
+]
+
+
+def piece(cue: str, chunks: list, styles: list[str], strength: str = "high", condition: str = THEME) -> Item:
+    """A piece of music: the first chunk carries the common and the age's styles, the later ones only their own direction."""
+    plan = [(name, sec, (MUSIC_COMMON + styles + local) if i == 0 else local) for i, (name, sec, local) in enumerate(chunks)]
+    summary = ", ".join(styles)
+    return Item(cue, "music", 0, "music", summary, plan=plan, condition="" if cue == condition else condition, strength=strength)
+
+
+MUSIC: list[Item] = [
+    # The theme first: everything else is conditioned on it.
+    piece("age1_calm", CALM_CHUNKS, AGE_STYLES[1] + ["calm, building and exploring"]),
+    *[piece(f"age{a}_calm", CALM_CHUNKS, AGE_STYLES[a] + ["calm, building and exploring"]) for a in (2, 3, 4)],
+    *[piece(f"age{a}_tense", TENSE_CHUNKS, AGE_STYLES[a] + TENSE_STYLES[a] + ["tense, urgent, dark"]) for a in (1, 2, 3, 4)],
+    piece("menu", [("Intro", 15, ["soft opening", "theme hinted"]), ("Main Theme", 45, ["main theme stated clearly", "calm, inviting"]),
+                   ("Outro", 20, ["gentle ending", "decrescendo to silence"])],
+          ["orchestral strings and piano with a subtle synth pad", "from the present toward the stars", "inviting, hopeful", "80 BPM"]),
+    piece("victory", [("Fanfare", 10, ["short triumphant statement of the main theme", "major key resolution", "brass and strings", "final chord ringing out"])],
+          ["orchestral with a synth shimmer", "triumphant, proud"]),
+    piece("defeat", [("Lament", 10, ["short sombre statement of the main theme", "slow, falling", "solo cello and low strings", "final chord fading out"])],
+          ["orchestral", "sorrowful, resigned"]),
 ]
 
 # Voices ----------------------------------------------------------------------------------------------------------
@@ -194,6 +268,49 @@ CAST = {
                        "Ici escadrille, je vous reçois cinq sur cinq. Cap verrouillé, propulsion à fond ! Cible verrouillée, je m'en occupe. Trop facile. On rentre à la maison ?", 2),
 }
 
+# Voices of a nation, in its language: the same roles and spirit as the French cast (workers with character, soldiers,
+# crews and ships on the radio), plus an announcer of their own. Native speakers of a standard accent: no caricature.
+US = "native American English speaker, General American accent"
+ZH = "native speaker of standard Mandarin Chinese (Putonghua), speaks only Mandarin"
+CAST |= {
+    "usa_contremaitre": (f"A 50-year-old American construction foreman, easygoing and deadpan, dry wit, warm gravelly baritone, never in a hurry, {US}.",
+                         "Yeah, yeah, I hear you. More lumber, huh? Sure thing, boss. We'll get it done, we always do. Just don't ask me to hurry, my back's got opinions.", 0),
+    "usa_fermiere": (f"A 35-year-old American farmer, a woman, upbeat and quick-witted, cheerful, slightly raspy energetic voice, laughs easily, {US}.",
+                     "Oh, you need me again? Ha! Alright, alright, I'm coming. Those fields won't plow themselves, and neither will I, but hey, let's go!", 0),
+    "usa_sergent": (f"A 45-year-old American army sergeant, a man with a gruff commanding voice, short clipped orders shouted over noise, seasoned and tough, {US}.",
+                    "Copy that! Squad, on me! Move, move, move! Keep your spacing and stay sharp. Contact front! Open fire, weapons free!", 1),
+    "usa_soldate": (f"A 26-year-old American soldier, a woman, alert and focused, firm clear voice, quick and professional, {US}.",
+                    "Ready, sir! Moving to position now. Eyes up, I've got movement on the left. Engaging! Target down, area clear.", 1),
+    "usa_chef_de_char": (f"A 40-year-old American tank commander, a man with a calm low steady voice, laconic, cool under pressure, {US}.",
+                         "Tank crew ready. Engine's warm. Copy, rolling out, nice and easy. Target acquired. Fire. Good hit. Moving on.", 1),
+    "usa_pilote_blinde": (f"A 30-year-old American armored vehicle driver, a man, cocky and energetic, fast talking, grins through the action, {US}.",
+                          "Hold on tight, we're going in! Full speed! Ha, target in sight, let's roll right over them! Woo, that's what I'm talking about!", 1),
+    "usa_capitaine": (f"A 50-year-old American starship captain, a man with a calm authoritative baritone, measured and unflappable, {US}.",
+                      "Bridge here. Course plotted, all systems green. Shields up. Target locked. Open fire. Steady, everyone, we've done this before.", 2),
+    "usa_pilote_spatial": (f"A 29-year-old American space fighter pilot, a woman, confident and breezy, quick and playful, {US}.",
+                           "Squadron leader, reading you loud and clear. Course locked, engines at full! Target locked, I've got this. Too easy. Heading home?", 2),
+    "usa_annonce": (f"A 40-year-old American announcer, a woman with a clear, composed, authoritative voice, calm urgency, broadcast quality, {US}.",
+                    "Attention. We are under attack. Our civilization has entered a new age. Warning: the enemy has launched a great project.", 0),
+    "china_gongtou": (f"A 50-year-old Chinese construction foreman, a man, easygoing and dryly funny, warm husky voice, never in a hurry, {ZH}.",
+                      "好嘞好嘞，听见了。又要木头啊？行，老板，交给我们吧。活儿我们肯定干完，就是别催我，我这老腰可有意见了。慢慢来，比较快嘛，对不对？走吧走吧，干活儿去咯！先把这堆木头搬过去，再把墙砌起来，天黑之前肯定能完工，你就放心吧。", 0),
+    "china_nongfu": (f"A 38-year-old Chinese farmer, a woman, upbeat and quick-witted, cheerful bright energetic voice, laughs easily, {ZH}.",
+                     "哎，又叫我呀？哈哈，好好好，我这就来！地里的庄稼可不会自己长，咱们得抓紧时间。今天天气这么好，大家一起加油干，干完了回家吃饭，多好啊！走吧走吧！今年的收成一定不错，等丰收了，我请大家喝茶，再给孩子们做点好吃的。", 0),
+    "china_banzhang": (f"A 42-year-old Chinese army squad leader, a man with a firm loud commanding voice, short clipped orders, seasoned and steady, {ZH}.",
+                       "收到！全班跟我来！快，快，快！保持距离，注意隐蔽，不要出声。前方发现敌人！准备战斗，听我命令，开火！好，继续前进，大家都给我打起精神来！检查弹药，注意掩护，谁也不许掉队，完成任务以后我们一起回营地休息。", 1),
+    "china_xinbing": (f"A 22-year-old Chinese soldier, a young man, eager and a little nervous, clear quick voice, keen to do well, {ZH}.",
+                      "到！是，班长！我们马上出发，马上就位！报告，左边好像有动静，我看见了，我看见了！准备攻击！目标已经被消灭了，这一片安全了，请指示下一步行动！班长，我第一次上前线，有点紧张，不过我一定会努力的，绝对不给大家拖后腿！", 1),
+    "china_chezhang": (f"A 45-year-old Chinese tank commander, a man with a calm low steady voice, laconic, unshakeable, {ZH}.",
+                       "车组准备完毕，引擎已经热好了。收到，前进，慢一点，稳一点。发现目标，目标锁定，开炮！命中目标。好，不要停，继续前进，保持队形，注意两侧的情况。装填手，准备下一发炮弹。驾驶员，不用着急，稳住方向，我们一步一步来。", 1),
+    "china_jiashiyuan": (f"A 30-year-old Chinese armored vehicle driver, a woman, energetic and bold, fast talking, loves speed, {ZH}.",
+                         "大家坐稳了，我们冲进去！全速前进！哈哈，看见目标了，直接压上去！太痛快了，这才叫开车嘛！再来一次，我还能更快，你们可别晕车啊！这辆车我开了好多年了，什么路都走过，山路、河滩、沙漠，没有我开不过去的地方。", 1),
+    "china_jianzhang": (f"A 45-year-old Chinese starship captain, a woman with a calm, low, commanding voice, cool and precise, {ZH}.",
+                        "舰桥收到。航线已经设定，所有系统正常。护盾开启。目标锁定，开火。大家保持冷静，按计划行动，我们以前也遇到过这种情况，没有问题的。导航员，报告距离。通讯员，通知舰队其他飞船跟上我们。全体人员，各就各位，准备出发。", 2),
+    "china_feixingyuan": (f"A 28-year-old Chinese space fighter pilot, a man, confident and relaxed, a bit of a show-off, smiling voice, {ZH}.",
+                          "这里是飞行中队，信号清楚。航向锁定，引擎全开！目标锁定，交给我吧。太简单了，一点难度都没有。任务完成，我们回家吧？今天晚上我请大家吃饭！说真的，这艘战机是整个舰队里最快的，再给我一次机会，我还能飞得更漂亮。", 2),
+    "china_bobao": (f"A 40-year-old Chinese announcer, a man with a clear, composed, authoritative voice, calm urgency, broadcast quality, {ZH}.",
+                    "请注意，请注意。我们遭到攻击，请立即做好防御准备。我们的文明已经进入了一个新的时代。警告：敌人启动了伟大工程，请密切关注敌方的动向。重复一遍，请所有单位提高警惕，随时听候指挥中心的命令。播报完毕，谢谢。", 0),
+}
+
 # family -> (cast, {kind: lines}). Audio tags in brackets ([sighs], [laughs], [shouts]...) are read by eleven_v3.
 # Every voice of a family says every line. Files: voice/<kind>_<family>_<n>.ogg, announce_<kind>_<n>.ogg for the announcer.
 LINES = {
@@ -226,6 +343,73 @@ LINES = {
 }
 
 
+# nation -> family -> (cast, {kind: lines}): a few simple words in the nation's language, 3 to 5 per kind. Unlike the
+# French cast, each line is said once, by the family's voices in turn. Files: voice/<nation>/<cue>_<n>.ogg; the game
+# plays them for a player of that nation and the French ones for every other nation (AudioCatalog.Streams).
+NATION_LINES = {
+    "usa": {
+        "civil": (["usa_contremaitre", "usa_fermiere"], {
+            "select": ["Yeah, boss?", "[sighs] What now?", "Yep, I'm here.", "[laughs] Ready when you are!"],
+            "move": ["On my way.", "Alright, alright, I'm going!", "[sighs] Sure thing.", "Heading out!"],
+            "work": ["Back to work.", "More lumber? [sighs] Okay.", "Let's get it done!", "On it, boss!"],
+            "attack": ["With a shovel?!", "Uh... charge?", "[nervous laugh] If you say so.", "Okay, here goes nothing!"],
+        }),
+        "soldier": (["usa_sergent", "usa_soldate"], {
+            "select": ["[shouts] Sir!", "Ready!", "Orders?", "Standing by!"],
+            "move": ["[shouts] Copy that!", "Moving out!", "On the move!", "Roger, moving!"],
+            "attack": ["[shouts] Open fire!", "[shouts] Engaging!", "[shouts] Weapons free!", "Contact!"],
+        }),
+        "crew": (["usa_chef_de_char", "usa_pilote_blinde"], {
+            "select": ["Tank ready.", "Engine's hot!", "Crew standing by.", "Go ahead!"],
+            "move": ["Rolling out.", "[shouts] Full speed!", "Copy, moving.", "On our way!"],
+            "attack": ["Target acquired.", "[shouts] Let's roll!", "Fire.", "[laughs] Engaging!"],
+        }),
+        "space": (["usa_capitaine", "usa_pilote_spatial"], {
+            "select": ["Bridge here.", "I read you.", "Ship ready.", "Loud and clear!"],
+            "move": ["Course plotted.", "Engines at full!", "Adjusting course.", "On my way!"],
+            "attack": ["Target locked.", "Opening fire!", "Weapons hot.", "Engaging now!"],
+        }),
+        "announce": (["usa_annonce"], {
+            "attack": ["We are under attack!", "Our territory is under attack!", "Enemy forces are attacking!"],
+            "age": ["A new age has begun.", "Our civilization enters a new age.", "We have reached a new age."],
+            "planetary": ["The enemy has launched a great project!", "The enemy is building a wonder!", "Warning: an enemy great project has begun!"],
+        }),
+    },
+    "china": {
+        "civil": (["china_gongtou", "china_nongfu"], {
+            "select": ["嗯？老板？", "[sighs] 又怎么了？", "在呢，您说。", "[laughs] 来了来了！"],
+            "move": ["好嘞，这就去。", "行行行，我走！", "[sighs] 知道啦。", "出发！"],
+            "work": ["干活儿咯。", "又砍树啊？[sighs] 好吧。", "加油干！", "交给我吧！"],
+            "attack": ["拿锄头上？！", "啊？冲……冲啊！", "[nervous laugh] 您说了算。", "好，拼了！"],
+        }),
+        "soldier": (["china_banzhang", "china_xinbing"], {
+            "select": ["[shouts] 到！", "准备好了！", "请指示！", "随时待命！"],
+            "move": ["[shouts] 收到！", "出发！", "前进！", "明白，行动！"],
+            "attack": ["[shouts] 开火！", "[shouts] 冲啊！", "[shouts] 自由射击！", "发现敌人！"],
+        }),
+        "crew": (["china_chezhang", "china_jiashiyuan"], {
+            "select": ["坦克就位。", "引擎已启动！", "车组待命。", "请讲！"],
+            "move": ["收到，前进。", "[shouts] 全速前进！", "明白，出发。", "正在前往！"],
+            "attack": ["目标锁定。", "[shouts] 压上去！", "开炮。", "[laughs] 攻击！"],
+        }),
+        "space": (["china_jianzhang", "china_feixingyuan"], {
+            "select": ["舰桥收到。", "信号清楚。", "飞船就绪。", "我听到了！"],
+            "move": ["航线已设定。", "引擎全开！", "调整航向。", "正在前往！"],
+            "attack": ["目标锁定。", "开火！", "武器就绪。", "开始攻击！"],
+        }),
+        "announce": (["china_bobao"], {
+            "attack": ["我们遭到攻击！", "我们的领土遭到攻击！", "敌军正在进攻！"],
+            "age": ["我们进入了新时代。", "我们的文明迈入新时代。", "新时代到来了！"],
+            "planetary": ["敌人启动了伟大工程！", "敌人正在建造奇观！", "警告：敌方伟大工程已经开始！"],
+        }),
+    },
+}
+
+
+def cue_of(family: str, kind: str) -> str:
+    return f"announce_{kind}" if family == "announce" else f"{kind}_{family}"
+
+
 def voice_items() -> list[Item]:
     items = []
     for family, (voices, kinds) in LINES.items():
@@ -234,13 +418,18 @@ def voice_items() -> list[Item]:
             for voice in voices:
                 for line in lines:
                     n += 1
-                    cue = f"announce_{kind}" if family == "announce" else f"{kind}_{family}"
                     radio = CAST[voice][2] if voice in CAST else 0
-                    items.append(Item(cue, "voice", n, "voice", line, voice=voice, radio=radio))
+                    items.append(Item(cue_of(family, kind), "voice", n, "voice", line, voice=voice, radio=radio))
+    for nation, families in NATION_LINES.items():
+        for family, (voices, kinds) in families.items():
+            for kind, lines in kinds.items():
+                for n, line in enumerate(lines):
+                    voice = voices[n % len(voices)]
+                    items.append(Item(cue_of(family, kind), f"voice/{nation}", n + 1, "voice", line, voice=voice, radio=CAST[voice][2]))
     return items
 
 
-ALL = SOUNDS + voice_items()
+ALL = SOUNDS + MUSIC + voice_items()
 
 # Generation ---------------------------------------------------------------------------------------------------
 
@@ -259,10 +448,15 @@ def save_manifest(m: dict) -> None:
 
 
 def post(path: str, body: dict, key: str) -> bytes:
+    return post_full(path, body, key)[0]
+
+
+def post_full(path: str, body: dict, key: str) -> tuple[bytes, dict]:
+    """The answer and its headers (the music API names the song it stored in "song-id")."""
     req = urllib.request.Request(API + path, data=json.dumps(body).encode(), method="POST",
                                  headers={"xi-api-key": key, "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=180) as r:
-        return r.read()
+    with urllib.request.urlopen(req, timeout=600) as r:
+        return r.read(), {k.lower(): v for k, v in r.headers.items()}
 
 
 def pcm_to_wav(pcm: bytes) -> bytes:
@@ -300,9 +494,29 @@ def voice_id(name: str, manifest: dict) -> str:
     return LIBRARY_VOICES.get(name) or manifest["cast"][name]["voice_id"]
 
 
+def music_plan(item: Item, manifest: dict) -> list[dict]:
+    """The composition plan sent for a piece: its first chunk is conditioned on the theme already composed."""
+    chunks = []
+    for i, (section, seconds, styles) in enumerate(item.plan):
+        chunk = {"text": f"[{section}]", "duration_ms": seconds * 1000, "positive_styles": styles,
+                 "negative_styles": MUSIC_NEGATIVE, "context_adherence": "high"}
+        if i == 0 and item.condition:
+            start, end = THEME_RANGE_MS
+            song = manifest["files"][f"music/{item.condition}.ogg"]["song_id"]
+            chunk |= {"conditioning_ref": {"song_id": song, "range": {"start_ms": start, "end_ms": end}}, "condition_strength": item.strength}
+        chunks.append(chunk)
+    return chunks
+
+
 def generate(item: Item, key: str, manifest: dict) -> dict:
     """Asks ElevenLabs for one file and returns what the manifest records about it."""
-    if item.kind == "voice":
+    if item.kind == "music":
+        plan = music_plan(item, manifest)
+        body = {"composition_plan": {"chunks": plan}, "model_id": MUSIC_MODEL, "store_for_inpainting": True}
+        data, headers = post_full("/v1/music?output_format=mp3_44100_192", body, key)
+        info = {"api": "music", "model": MUSIC_MODEL, "prompt": item.text, "plan": plan, "song_id": headers.get("song-id", ""),
+                "condition": item.condition, "condition_strength": item.strength}
+    elif item.kind == "voice":
         model = TTS_MODEL if item.voice in LIBRARY_VOICES else CAST_TTS_MODEL
         vid = voice_id(item.voice, manifest)
         data = pcm_to_wav(post(f"/v1/text-to-speech/{vid}?output_format=pcm_44100", {"text": item.text, "model_id": model}, key))
@@ -321,8 +535,9 @@ def generate(item: Item, key: str, manifest: dict) -> dict:
 
 # Preparation ------------------------------------------------------------------------------------------------------
 
-def decode(path: Path, stereo: bool, lowpass: float) -> np.ndarray:
-    filters = ["-af", f"lowpass=f={lowpass}:poles=2"] if lowpass else []
+def decode(path: Path, stereo: bool, lowpass: float, highpass_hz: float = 0) -> np.ndarray:
+    chain = ([f"lowpass=f={lowpass}:poles=2"] if lowpass else []) + ([f"highpass=f={highpass_hz}:poles=2"] if highpass_hz else [])
+    filters = ["-af", ",".join(chain)] if chain else []
     out = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), *filters, "-ac", "2" if stereo else "1", "-ar", str(SR), "-f", "f32le", "-"],
                          capture_output=True, check=True).stdout
     x = np.frombuffer(out, dtype=np.float32).astype(np.float64)
@@ -374,11 +589,14 @@ def normalize(x: np.ndarray, target: float, is_loop: bool) -> tuple[np.ndarray, 
     return x * 10 ** (gain / 20), gain
 
 
-def write_ogg(path: Path, x: np.ndarray) -> None:
+def write_ogg(path: Path, x: np.ndarray, compression: float = 0.45) -> None:
     """Vorbis can overshoot on sharp transients: a file whose decoded true peak passes the ceiling is scaled and encoded again."""
     path.parent.mkdir(parents=True, exist_ok=True)
     for _ in range(4):
-        sf.write(path, x.astype(np.float32), SR, format="OGG", subtype="VORBIS", compression_level=0.45)
+        # In blocks: libsndfile writes an empty Vorbis file when handed minutes of stereo in one call.
+        with sf.SoundFile(path, "w", SR, 1 if x.ndim == 1 else x.shape[1], subtype="VORBIS", format="OGG", compression_level=compression) as f:
+            for at in range(0, len(x), 1 << 16):
+                f.write(x[at:at + (1 << 16)].astype(np.float32))
         decoded, _ = sf.read(path, always_2d=True)
         tp = true_peak(decoded)
         if tp <= 10 ** (TRUE_PEAK_MAX / 20):
@@ -429,11 +647,13 @@ def soft_edges(x: np.ndarray, fade_in: float, fade_out: float) -> np.ndarray:
         if n <= 0:
             continue
         curve = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, n))
+        if y.ndim == 2:
+            curve = curve[:, None]
         if ramp == 1:
             y[:n] *= curve
         else:
             y[len(y) - n:] *= curve[::-1]
-    margin = np.zeros(int(0.01 * SR))
+    margin = np.zeros((int(0.01 * SR), *y.shape[1:]))
     return np.concatenate([margin, y, margin])
 
 
@@ -462,7 +682,20 @@ def clean_voice(x: np.ndarray) -> np.ndarray:
     return x[start:end]
 
 
+def prepare_music(item: Item) -> float:
+    """Stereo, rumble and DC out, leading silence cut, a short fade in and a long fade out (the game plays a piece once,
+    then leaves a silence), integrated loudness at MUSIC_TARGET: calm and tense pieces cross-fade at the same level."""
+    x = decode(item.raw, True, 0, highpass_hz=25)
+    x = trim(x - x.mean(axis=0), -40, 0.02)
+    x = soft_edges(x, 0.05, 1.5 if len(item.plan) == 1 else 3.0)
+    x, gain = normalize(x, MUSIC_TARGET, True)
+    write_ogg(item.out, x, 0.6)
+    return gain
+
+
 def prepare(item: Item) -> float:
+    if item.kind == "music":
+        return prepare_music(item)
     is_loop = item.kind == "loop"
     x = decode(item.raw, is_loop, item.lowpass)
     if is_loop:
@@ -502,14 +735,15 @@ def write_provenance(m: dict) -> None:
         "# Provenance des sons générés",
         "",
         "Fichier réécrit par `tools/gen-sfx.py` à partir de `art/audio/elevenlabs/manifest.json` : ne pas le modifier à la main.",
-        "Les effets, ambiances et voix des dossiers `fx/`, `ambience/` et `voice/` sont générés avec ElevenLabs (compte d'Hugo, conditions d'utilisation commerciale de son abonnement).",
+        "Tous les sons des dossiers `fx/`, `ambience/`, `voice/` et `music/` sont générés avec ElevenLabs (compte d'Hugo, conditions d'utilisation commerciale de son abonnement).",
         "Effets et ambiances : API sound-generation.",
         "Voix des unités : personnages créés pour le jeu à partir d'une description (Voice Design, modèle eleven_ttv_v3), puis lus par text-to-speech (eleven_v3, qui interprète les indications entre crochets comme [sighs] ou [shouts]).",
-        "Aucune voix n'imite une personne réelle ; les accents régionaux sont joués avec affection, jamais en caricature, et aucune nation étrangère n'est caricaturée.",
-        "L'annonceur (alertes) est la voix « Anna » de la bibliothèque ElevenLabs.",
-        "Chaque fichier est ensuite préparé par le même script : mono (ambiances en stéréo), coupe des silences, fondus, boucle sans raccord, loudness normalisée, crête vraie sous -1 dBFS.",
+        "Voix françaises dans `voice/`, voix d'une nation dans sa langue dans `voice/<nation>/` (anglais américain pour `usa`, mandarin pour `china`).",
+        "Aucune voix n'imite une personne réelle ; les accents régionaux sont joués avec affection, jamais en caricature, et aucune nation n'est caricaturée.",
+        "L'annonceur français (alertes) est la voix « Anna » de la bibliothèque ElevenLabs ; chaque nation a son annonceur créé par Voice Design.",
+        "Musique : API music (modèle music_v2_5), plan de composition par sections ; `age1_calm` porte le thème, chaque autre morceau conditionne sa première section sur 30 s de ce thème (voir la section Musique).",
+        "Chaque fichier est ensuite préparé par le même script : mono (ambiances et musique en stéréo), coupe des silences, fondus, boucle sans raccord pour les ambiances, loudness normalisée, crête vraie sous -1 dBFS.",
         "Effet radio des soldats, équipages et vaisseaux (`radio` 1 ou 2 ci-dessous) : clic et grésillement d'ouverture et de fermeture d'émission, souffle de fond (plus fort, avec des craquements, pour les vaisseaux), puis ffmpeg : passe-bande 300 à 3 000 Hz et légère saturation (tanh).",
-        "Les musiques de `music/` restent synthétisées par `art/audio/build.sh`.",
         "",
         f"Générations ElevenLabs utilisées au total, essais refaits compris : {m['generations']}.",
         "",
@@ -518,6 +752,21 @@ def write_provenance(m: dict) -> None:
         "| Voix | Radio | Description donnée à Voice Design | Date |",
         "| --- | --- | --- | --- |",
         *[f"| {name} | {c['radio']} | {c['description']} | {c['date']} |" for name, c in sorted(m.get("cast", {}).items())],
+        "",
+        "## Musique",
+        "",
+        f"Thème : `music/{THEME}.ogg`, de {THEME_RANGE_MS[0] // 1000} à {THEME_RANGE_MS[1] // 1000} s.",
+        f"Styles exclus de chaque section : {', '.join(MUSIC_NEGATIVE)}.",
+        "",
+        "| Fichier | Conditionné sur le thème | Sections : durée, styles |",
+        "| --- | --- | --- |",
+    ]
+    for name, f in sorted(m["files"].items()):
+        if f.get("api") == "music":
+            sections = " ; ".join(f"{c['text']} {c['duration_ms'] // 1000} s : {', '.join(c['positive_styles'])}" for c in f["plan"])
+            cond = f"{f['condition']} ({f['condition_strength']})" if f.get("condition") else "non, c'est le thème"
+            lines.append(f"| `{name}` | {cond} | {sections} |")
+    lines += [
         "",
         "## Fichiers",
         "",
@@ -575,8 +824,14 @@ def main() -> int:
         except (urllib.error.URLError, TimeoutError) as e:
             print(f"ÉCHEC création des voix : {getattr(e, 'code', type(e).__name__)}")
             return 1
+    # Music one piece at a time and the theme first: the others are conditioned on the song it stored.
+    for item in [i for i in missing if i.kind == "music"]:
+        if item.condition and not manifest["files"].get(f"music/{item.condition}.ogg", {}).get("song_id"):
+            print(f"ÉCHEC {item.name}: le thème {item.condition} n'a pas de song_id (le composer d'abord)")
+            continue
+        one(item)
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        list(pool.map(one, missing))
+        list(pool.map(one, [i for i in missing if i.kind != "music"]))
 
     for item in items:
         if item.raw.exists() and (args.reprepare or not item.out.exists() or item.raw.stat().st_mtime > item.out.stat().st_mtime):
