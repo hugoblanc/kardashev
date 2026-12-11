@@ -7,7 +7,7 @@ namespace Kardashev.Client.Ui;
 /// <summary>Title screen: new match (seats, map, rules), resume the quick save, the guide, settings, quit.</summary>
 public sealed partial class MainMenu : Control
 {
-    public enum Page { Home, Setup, Settings, Multiplayer }
+    public enum Page { Home, Setup, Settings, Multiplayer, Watch }
 
     public event Action<MatchOptions>? StartMatch;
     /// <summary>"Reprendre": load the quick save (F5 in a match).</summary>
@@ -15,8 +15,8 @@ public sealed partial class MainMenu : Control
     /// <summary>A network match starts (hosted or joined), with each player's AI level.</summary>
     public event Action<Network.NetLaunch, System.Collections.Generic.IReadOnlyList<Kardashev.Bots.BotLevel?>>? StartNet;
     /// <summary>--host and --join: the multiplayer page acts by itself.</summary>
-    public (Network.NetHostSettings Settings, int Guests, int Port)? AutoHost { get; init; }
-    public string? AutoJoin { get; init; }
+    public (Network.NetHostSettings Settings, int Guests, int Port, Kardashev.Net.Replays.SaveGame? Resume)? AutoHost { get; init; }
+    public Network.NetJoinTarget? AutoJoin { get; init; }
     public string? PlayerName { get; init; }
     public MultiplayerPanel.Page MultiplayerFirst { get; init; } = MultiplayerPanel.Page.Choice;
 
@@ -39,6 +39,7 @@ public sealed partial class MainMenu : Control
     private MatchSetupPanel _setup = null!;
     private SettingsPanel _settings = null!;
     private MultiplayerPanel _multi = null!;
+    private WatchSetupPanel _watch = null!;
 
     public override void _Ready()
     {
@@ -66,6 +67,10 @@ public sealed partial class MainMenu : Control
         _multi.StartNet += (launch, levels) => StartNet?.Invoke(launch, levels);
         _multi.Back += () => Show(Page.Home);
         center.AddChild(_multi);
+        _watch = new WatchSetupPanel { Name = "Watch" };
+        _watch.Start += o => StartMatch?.Invoke(o);
+        _watch.Back += () => Show(Page.Home);
+        center.AddChild(_watch);
 
         var footer = UiTheme.Label("Prototype - âges 1 à 3 : de la Terre au système solaire", 13, UiTheme.TextDim);
         footer.SetAnchorsPreset(LayoutPreset.BottomRight);
@@ -78,6 +83,7 @@ public sealed partial class MainMenu : Control
 
     public MatchSetupPanel Setup => _setup;
     public MultiplayerPanel MultiplayerPage => _multi;
+    public WatchSetupPanel WatchPage => _watch;
 
     public void Show(Page page)
     {
@@ -85,6 +91,7 @@ public sealed partial class MainMenu : Control
         _setup.Visible = page == Page.Setup;
         _settings.Visible = page == Page.Settings;
         _multi.Visible = page == Page.Multiplayer;
+        _watch.Visible = page == Page.Watch;
         // Behind the translucent panels, the moving planets read as specks of dust: only the rings stay.
         _orbits.Planets = page == Page.Home;
     }
@@ -116,6 +123,9 @@ public sealed partial class MainMenu : Control
         var multi = new Button { Text = "Multijoueur", CustomMinimumSize = new Vector2(0, 44), TooltipText = "Jouer à plusieurs ordinateurs : héberger ou rejoindre une partie" };
         multi.Pressed += () => Show(Page.Multiplayer);
         col.AddChild(multi);
+        var watch = new Button { Text = "Regarder une partie", CustomMinimumSize = new Vector2(0, 44), TooltipText = "Des IA jouent entre elles : voir le déroulé d'une partie, ou la vérifier moment par moment" };
+        watch.Pressed += () => Show(Page.Watch);
+        col.AddChild(watch);
         var guide = new Button { Text = "Comment jouer", CustomMinimumSize = new Vector2(0, 44) };
         guide.Pressed += () => OpenGuide();
         col.AddChild(guide);

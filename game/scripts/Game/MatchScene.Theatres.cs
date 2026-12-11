@@ -279,7 +279,8 @@ public sealed partial class MatchScene
     {
         if (theatre < 0 || theatre >= _views.Views.Count) return false;
         var me = _sim.Players[LocalPlayer];
-        return TheatreSandbox || theatre == Simulation.Ground || me.InTheatre(theatre) || me.Age >= _sim.Theatres[theatre].Def.Age || _sim.IsOver || me.Defeated;
+        return TheatreSandbox || theatre == Simulation.Ground || me.InTheatre(theatre) || me.Age >= _sim.Theatres[theatre].Def.Age || _sim.IsOver || me.Defeated
+            || WatchCanShow(theatre);
     }
 
     public override void _UnhandledInput(InputEvent e)

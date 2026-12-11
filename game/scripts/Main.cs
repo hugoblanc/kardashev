@@ -21,7 +21,7 @@ public sealed partial class Main : Node
         "--players N              chacun pour soi à N joueurs (2 à 8)\n" +
         "--map continent|lakes|highlands  type de carte\n" +
         "--size small|medium|large|huge   taille de carte (défaut : la plus petite qui convient)\n" +
-        "--menu home|setup|settings|guide|multijoueur|heberger|rejoindre  page du menu affichée au lancement (captures)\n" +
+        "--menu home|setup|settings|guide|multijoueur|heberger|rejoindre|regarder  page du menu affichée au lancement (captures)\n" +
         "--teamcheck DOSSIER      partie à 4 (2 contre 2, --teams pour changer) : vérifie alliés, minicarte, HUD, fin, et capture\n" +
         "--autoplay               un bot joue aussi le joueur humain\n" +
         "--fast [X]               accélère la simulation (x8 par défaut)\n" +
@@ -56,6 +56,7 @@ public sealed partial class Main : Node
         "--galaxyshots DOSSIER    captures du plateau de la galaxie (bac à sable, --players, --seed) : arrivée, à demi explorée, révélée\n" +
         "--guideshots DOSSIER     vues de l'orbite sans HUD pour le guide (avec --theatre orbit --autoplay --fast 12 --reveal)\n" +
         NetUsage +
+        WatchUsage +
         Prototypes.Space.SpaceProto.Usage;
 
     private readonly Dictionary<string, string> _args = new();
@@ -94,6 +95,7 @@ public sealed partial class Main : Node
         if (_args.TryGetValue("proto", out var proto)) ShowProto(proto);
         else if (_args.TryGetValue("gallery", out var gallery)) ShowGallery(gallery);
         else if (WantsNetLobby) ShowMenu();
+        else if (WantsWatch) StartMatch(WatchOptionsFromArgs());
         else if (_args.TryGetValue("load", out var load)) LoadSave(load == "rapide" || load == "true" ? QuickSave.QuickPath : load);
         else if (_args.ContainsKey("autostart") || _args.ContainsKey("autoplay") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck") || _args.ContainsKey("teamcheck") || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("guideshots") || _args.ContainsKey("galaxyshots") || _args.ContainsKey("theatre"))
             StartMatch(OptionsFromArgs());
@@ -110,13 +112,15 @@ public sealed partial class Main : Node
     /// <summary>Automated runs keep the window size they were given instead of the player's display settings.</summary>
     private bool IsTestRun => _args.ContainsKey("screenshot") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck")
         || _args.ContainsKey("teamcheck") || _args.ContainsKey("gallery") || _args.ContainsKey("guideshots") || _args.ContainsKey("guidecheck")
-        || _args.ContainsKey("nettest") || _args.ContainsKey("galaxyshots")
+        || _args.ContainsKey("nettest") || _args.ContainsKey("galaxyshots") || _args.ContainsKey("watchcheck")
         // Godot consumes --resolution itself: it is not in OS.GetCmdlineArgs.
         || System.Environment.GetCommandLineArgs().Contains("--resolution");
 
     /// <summary>Runs launched by a script or an agent, not by a player: they stay silent and off the main screen.</summary>
     private bool IsAutomated => IsTestRun || _args.ContainsKey("workercheck") || _args.ContainsKey("unitcheck") || _args.ContainsKey("autoplay")
-        || _args.ContainsKey("fight") || _args.ContainsKey("sim-seconds") || _args.ContainsKey("frames");
+        || _args.ContainsKey("fight") || _args.ContainsKey("sim-seconds") || _args.ContainsKey("frames")
+        // A watched match launched by an agent (tools/godot.sh sets this): silent, off the main screen, without the player's display settings.
+        || _args.ContainsKey("watch") && OS.GetEnvironment("KARDASHEV_NO_REPLAY") == "1";
 
     private void ParseArgs()
     {
@@ -138,7 +142,7 @@ public sealed partial class Main : Node
         var page = _args.GetValueOrDefault("menu", "home") switch
         {
             "setup" => MainMenu.Page.Setup, "settings" => MainMenu.Page.Settings,
-            "multijoueur" or "heberger" or "rejoindre" => MainMenu.Page.Multiplayer, _ => MainMenu.Page.Home,
+            "multijoueur" or "heberger" or "rejoindre" => MainMenu.Page.Multiplayer, "regarder" => MainMenu.Page.Watch, _ => MainMenu.Page.Home,
         };
         if (WantsNetLobby) page = MainMenu.Page.Multiplayer;
         var menu = new MainMenu { Name = "Menu", FirstPage = page, ApplyDisplay = !IsTestRun, RememberLast = !IsTestRun,
@@ -245,7 +249,8 @@ public sealed partial class Main : Node
     public async void StartFromMenu(MatchOptions chosen)
     {
         if (Briefing != null) return;
-        if (!Settings.GameSettings.ShowBriefing) { StartMatch(chosen); return; }
+        // A watched match has nobody to brief.
+        if (!Settings.GameSettings.ShowBriefing || chosen.Watch != null) { StartMatch(chosen); return; }
         var layer = new CanvasLayer { Name = "BriefingLayer", Layer = 20 };
         var briefing = Briefing = new Ui.Guide.BriefingScreen(chosen);
         layer.AddChild(briefing);
@@ -272,7 +277,7 @@ public sealed partial class Main : Node
         bool teamcheck = _args.TryGetValue("teamcheck", out var teamDir);
         double speed = endcheck ? 12 : chosen.Speed;
         if (_args.TryGetValue("fast", out var fast)) speed = fast == "true" ? 8 : double.Parse(fast, System.Globalization.CultureInfo.InvariantCulture);
-        bool autoplay = _args.ContainsKey("autoplay") || endcheck || teamcheck;
+        bool autoplay = _args.ContainsKey("autoplay") || endcheck || teamcheck || chosen.Watch != null;
         var profiles = _args.GetValueOrDefault("profiles", endcheck ? "predator,virtuous" : "balanced,balanced").Split(',')
             .Select(p => System.Enum.TryParse<Kardashev.Bots.BotProfile>(p, true, out var v) ? v : Kardashev.Bots.BotProfile.Balanced).ToArray();
         if (profiles.Length < 2) profiles = [profiles[0], Kardashev.Bots.BotProfile.Balanced];
@@ -289,8 +294,9 @@ public sealed partial class Main : Node
         {
             Speed = speed,
             Autoplay = autoplay,
-            RevealMap = chosen.RevealMap || _args.ContainsKey("reveal"),
-            Director = autoplay && !teamcheck,
+            RevealMap = chosen.RevealMap || _args.ContainsKey("reveal") || chosen.Watch != null,
+            // A watched match has its own camera, which goes from map to map (WatchDirector).
+            Director = autoplay && !teamcheck && chosen.Watch == null,
             HumanBotProfile = profiles[0],
             FoeProfile = profiles[1],
             FoeResignsAt = _args.TryGetValue("foe-resigns-at", out var r) ? double.Parse(r, System.Globalization.CultureInfo.InvariantCulture) : endcheck ? 18 * 60 : -1,
@@ -327,6 +333,7 @@ public sealed partial class Main : Node
         if (_args.TryGetValue("unitcheck", out var unitDir)) match.AddChild(new UnitCheck(match, unitDir == "true" ? "unitcheck" : unitDir));
         if (_args.TryGetValue("galaxyshots", out var galaxyDir)) match.AddChild(new GalaxyShots(match, galaxyDir == "true" ? "galaxyshots" : galaxyDir));
         if (_args.TryGetValue("guideshots", out var guideDir)) match.AddChild(new GuideShots(match, guideDir == "true" ? "guideshots" : guideDir));
+        if (_args.TryGetValue("watchcheck", out var watchDir)) match.AddChild(new WatchCheck(match, watchDir == "true" ? "watchcheck" : watchDir));
         if (_args.TryGetValue("selftest", out var shot)) match.AddChild(new SelfTest(match, shot == "true" ? "selftest.png" : shot));
         return match;
     }

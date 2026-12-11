@@ -56,13 +56,22 @@ public sealed record NetLaunch
 
 /// <summary>
 /// The automatic save of a network match, one file per role so that a machine that both hosted and joined keeps
-/// both. Written in the game's user folder only. The host resumes its file in a new lobby; a guest uses its file
+/// both. Written in the game's user folder, or in <see cref="NetSaves.Folder"/> for test runs. The host resumes its file in a new lobby; a guest uses its file
 /// to take its seat back (host address, seat and token) after its game closed.
 /// </summary>
 public static class NetSaves
 {
-    public static string HostPath => ProjectSettings.GlobalizePath("user://saves/reseau-hote.kdsave");
-    public static string GuestPath => ProjectSettings.GlobalizePath("user://saves/reseau-invite.kdsave");
+    /// <summary>
+    /// Test runs (--nettest, --net-saves): the folder of this process's automatic saves, so that a test never overwrites
+    /// the player's own network saves. Null: the game's user folder.
+    /// </summary>
+    public static string? Folder { get; set; }
+
+    public static string HostPath => Path("reseau-hote.kdsave");
+    public static string GuestPath => Path("reseau-invite.kdsave");
+
+    private static string Path(string file) =>
+        Folder != null ? System.IO.Path.Combine(System.IO.Path.GetFullPath(Folder), file) : ProjectSettings.GlobalizePath($"user://saves/{file}");
 
     public static SortedDictionary<string, string> Options(MatchOptions o, LockstepSession session, NetLaunch launch)
     {
@@ -128,6 +137,9 @@ public static class NetSaves
         return (host, port, seat, token);
     }
 }
+
+/// <summary>--join: the host to reach, and the seat and token to take back when joining from a guest's save.</summary>
+public sealed record NetJoinTarget(string Address, (int Seat, ulong Token)? Rejoin = null);
 
 public static class Endpoints
 {

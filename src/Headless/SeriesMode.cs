@@ -103,6 +103,13 @@ internal static class SeriesMode
             Console.WriteLine();
             SystemReport.PrintCurtain(results);
         }
+        if (GalaxyReport.HasGalaxy(results))
+        {
+            Console.WriteLine();
+            GalaxyReport.PrintLevels(levels, results);
+            Console.WriteLine();
+            GalaxyReport.PrintCap(results, minutes);
+        }
 
         Console.WriteLine();
         Console.WriteLine($"== Perf : {results.Average(r => r.AvgTickMs):0.000} ms/tick en moyenne, pire tick {results.Max(r => r.WorstTickMs):0.00} ms (matchs en parallèle, donc pessimiste)");
@@ -216,7 +223,11 @@ internal static class SeriesMode
     public static void PrintAges(IEnumerable<string> levels, List<MatchResult> results)
     {
         Console.WriteLine("== Jalons des âges par niveau (joueurs qui l'atteignent / heure moyenne ; stocks inutilisés : moyenne à partir de 10 min ; récolté : par joueur et par partie)");
-        Console.WriteLine("niveau            projet planétaire   orbite ouverte      chantier du Pétale  système ouvert      Grand Faisceau      Crédits inutilisés  Nourriture inutilisée  Flux inutilisé  récolté orbite / système");
+        // The galaxy's column only in matches with four maps: the age 3 tables keep their shape.
+        int galaxy = results.SelectMany(r => r.Players).Select(p => p.Galaxy).OfType<GalaxyStats>().FirstOrDefault()?.Theatre ?? -1;
+        Console.WriteLine("niveau            projet planétaire   orbite ouverte      chantier du Pétale  système ouvert      Grand Faisceau      " +
+                          (galaxy >= 0 ? "galaxie ouverte     " : "") +
+                          "Crédits inutilisés  Nourriture inutilisée  Flux inutilisé  récolté orbite / système" + (galaxy >= 0 ? " / galaxie" : ""));
         foreach (var level in levels)
         {
             var ps = results.SelectMany(r => r.Players).Where(p => p.Bot == level).ToList();
@@ -228,8 +239,10 @@ internal static class SeriesMode
             }
             long from10 = Math.Max(1, ps.Sum(p => (long)p.SecondsFrom10));
             Console.WriteLine($"{level,-17} {When(p => p.PlanetarySecond),-19} {When(p => p.ArrivedOn(1)),-19} {When(p => p.PetalSecond),-19} " +
-                              $"{When(p => p.ArrivedOn(2)),-19} {When(p => p.BeamSecond),-19} {ps.Sum(p => p.IdleCreditsSum) / from10,8}            " +
-                              $"{ps.Sum(p => p.IdleFoodSum) / from10,8}              {ps.Sum(p => p.IdleFluxSum) / from10,8}     {ps.Average(p => p.GatheredOn.ElementAtOrDefault(1)),6:0} / {ps.Average(p => p.GatheredOn.ElementAtOrDefault(2)),6:0}");
+                              $"{When(p => p.ArrivedOn(2)),-19} {When(p => p.BeamSecond),-19} " + (galaxy >= 0 ? $"{When(p => p.ArrivedOn(galaxy)),-19} " : "") +
+                              $"{ps.Sum(p => p.IdleCreditsSum) / from10,8}            " +
+                              $"{ps.Sum(p => p.IdleFoodSum) / from10,8}              {ps.Sum(p => p.IdleFluxSum) / from10,8}     {ps.Average(p => p.GatheredOn.ElementAtOrDefault(1)),6:0} / {ps.Average(p => p.GatheredOn.ElementAtOrDefault(2)),6:0}" +
+                              (galaxy >= 0 ? $" / {ps.Average(p => p.GatheredOn.ElementAtOrDefault(galaxy)),6:0}" : ""));
         }
     }
 
@@ -292,6 +305,7 @@ internal static class SeriesMode
             Console.WriteLine($"      technos {s.Techs}, décrets {s.DecreeChanges}, génie {MatchRunner.Clock(s.GeniusSecond)}, lancements {s.Launches}, " +
                               $"projet {MatchRunner.Clock(s.PlanetarySecond)}{(s.PlanetaryCancelled > 0 ? $" (annulé {s.PlanetaryCancelled})" : "")}, produit : {army}");
             SystemReport.PrintPlayer(s, r.MapNames);
+            GalaxyReport.PrintPlayer(s);
         }
     }
 }
