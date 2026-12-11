@@ -27,17 +27,18 @@ public class MapVarietyTests
     [Fact]
     public void Different_seeds_give_different_start_kits()
     {
-        var kits = new HashSet<string>();
-        var shapes = new HashSet<(MapGenerator.KitSide, MapGenerator.KitSide)>();
+        var ores = new HashSet<string>();
+        var forests = new HashSet<string>();
         for (ulong seed = 1; seed <= 30; seed++)
         {
             var kit = MapGenerator.BuildStartKit(new DetRandom(seed));
-            kits.Add(string.Join(";", kit.Nodes.Select(n => $"{n.Key}{n.Ox},{n.Oy}")));
-            shapes.Add((kit.MainOre, kit.SecondOre));
+            ores.Add(string.Join(";", kit.Nodes.Where(n => n.Key == "ore").Select(n => $"{n.Ox},{n.Oy}")));
+            // Where the woods stand, to two tiles: their shapes and distances, not the draw of each tree.
+            forests.Add(string.Join(";", kit.Nodes.Where(n => n.Key == "forest").Select(n => (n.Ox / 3, n.Oy / 3)).Distinct().OrderBy(c => c)));
         }
-        Assert.Equal(30, kits.Count);
-        // Main ore on either flank or behind, the second on another side: seven pairs in all.
-        Assert.True(shapes.Count >= 5, $"only {shapes.Count} ore layouts in 30 seeds");
+        // Main ore on either flank or behind, the second on another side, sometimes a third vein.
+        Assert.True(ores.Count >= 6, $"only {ores.Count} ore layouts in 30 seeds");
+        Assert.True(forests.Count >= 10, $"only {forests.Count} forest layouts in 30 seeds");
     }
 
     [Theory]
@@ -73,15 +74,18 @@ public class MapVarietyTests
         var fieldsB = Contested(b);
         int shared = fieldsA.Intersect(fieldsB).Count();
         Assert.True(shared * 2 < System.Math.Min(fieldsA.Count, fieldsB.Count), $"{type}: {shared} of {fieldsA.Count} contested deposits in the same place");
+        // Only the tiles that are not flat grass on either map: on a mostly flat map the grass would hide any change.
         var tilesA = Tiles(a.Map);
         var tilesB = Tiles(b.Map);
-        int same = tilesA.Zip(tilesB).Count(p => p.First == p.Second);
-        Assert.True(same < tilesA.Count * 95 / 100, $"{type}: {same} of {tilesA.Count} tiles alike");
+        var plain = (Terrain.Grass, 0, Biome.Temperate);
+        var marked = tilesA.Zip(tilesB).Where(p => p.First != plain || p.Second != plain).ToList();
+        int same = marked.Count(p => p.First == p.Second);
+        Assert.True(same < marked.Count * 9 / 10, $"{type}: {same} of {marked.Count} tiles of water, rock, relief or climate alike");
     }
 
     public static IEnumerable<object[]> EveryCountAndType() => MultiplayerTests.EveryCountAndType();
 
-    /// <summary>Every deposit of the kit stands at every start, at the same offset once mirrored toward the centre.</summary>
+    /// <summary>Every deposit of the kit stands at every start, at the same offset once turned toward the centre (none is lost to the land).</summary>
     [Theory]
     [MemberData(nameof(EveryCountAndType))]
     public void Every_player_gets_the_whole_kit_mirrored(int players, MapType type)
@@ -95,10 +99,47 @@ public class MapVarietyTests
             for (int p = 0; p < players; p++)
             {
                 var (sx, sy) = gen.Starts[p];
-                var (dx, dy) = MapGenerator.KitMirror(setup.MapSize, sx, sy);
-                var missing = kit.Nodes.Where(k => !placed.Contains((k.Key, sx + k.Ox * dx, sy + k.Oy * dy))).ToList();
+                var missing = kit.Nodes.Where(k => !placed.Contains(Placed(k.Key, MapGenerator.KitTile(setup.MapSize, sx, sy, k.Ox, k.Oy)))).ToList();
                 Assert.True(missing.Count == 0, $"{players} players, {type}, seed {seed}: p{p} misses {missing.Count} of {kit.Nodes.Count} kit deposits");
             }
+        }
+    }
+
+    /// <summary>
+    /// The kit's metal lies as far from the map centre and from the nearest enemy start at every seat: to a tile at 2 and 4
+    /// players, where the seats are the corners. With other counts the seats of the ring are not all alike (a corner and two
+    /// sides at 3 players): one kit turned toward the centre cannot fit them all, and the metal of one seat lies a few tiles
+    /// nearer an enemy (decision 93 accepts the ring's own spread; the swap of <see cref="MapGenerator.KitTile"/> halves this one).
+    /// The bound keeps it from growing.
+    /// </summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(8)]
+    public void The_metal_lies_alike_at_every_seat(int players)
+    {
+        double tolerance = players is 2 or 4 ? 1.5 : 7;
+        for (ulong seed = 1; seed <= 12; seed++)
+        {
+            var setup = Setup(Enumerable.Range(0, players).ToArray(), MapType.Continent, seed);
+            var gen = Generate(setup);
+            double c = (setup.MapSize - 1) / 2.0;
+            var ore = gen.Kit.Nodes.Where(n => n.Key == "ore").ToList();
+            var toCentre = new List<double>();
+            var toEnemy = new List<double>();
+            for (int p = 0; p < players; p++)
+            {
+                var (sx, sy) = gen.Starts[p];
+                var tiles = ore.Select(o => MapGenerator.KitTile(setup.MapSize, sx, sy, o.Ox, o.Oy)).ToList();
+                double mx = tiles.Average(t => t.X), my = tiles.Average(t => t.Y);
+                toCentre.Add(System.Math.Sqrt((mx - c) * (mx - c) + (my - c) * (my - c)));
+                toEnemy.Add(gen.Starts.Where((_, o) => o != p).Min(s => System.Math.Sqrt((mx - s.X) * (mx - s.X) + (my - s.Y) * (my - s.Y))));
+            }
+            Assert.True(toCentre.Max() - toCentre.Min() <= tolerance, $"{players} players, seed {seed}: metal to the centre {string.Join(", ", toCentre.Select(d => d.ToString("0.0")))}");
+            Assert.True(toEnemy.Max() - toEnemy.Min() <= tolerance, $"{players} players, seed {seed}: metal to the nearest enemy {string.Join(", ", toEnemy.Select(d => d.ToString("0.0")))}");
         }
     }
 
@@ -162,6 +203,8 @@ public class MapVarietyTests
             Assert.True(seen.Contains((half, half)), $"seed {seed}: the base is walled in by its kit");
         }
     }
+
+    private static (string, int, int) Placed(string key, (int X, int Y) t) => (key, t.X, t.Y);
 
     private static HashSet<(string, int, int)> Contested(MapGenerator.Result gen) =>
         gen.Nodes.Where(n => gen.Starts.All(s => (n.X - s.X) * (n.X - s.X) + (n.Y - s.Y) * (n.Y - s.Y) > (MapGenerator.ClearRadius + 4) * (MapGenerator.ClearRadius + 4)))

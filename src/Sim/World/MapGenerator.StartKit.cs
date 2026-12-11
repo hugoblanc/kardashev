@@ -7,7 +7,7 @@ namespace Kardashev.Sim.World;
 /// The start kit: the metal and wood every player finds around its headquarters. The seed draws one kit per match (where
 /// the metal lies, the shape and distance of the woods, sometimes a third vein of metal), and every seat gets that same kit,
 /// mirrored toward the map centre: starts differ from one match to the next, never between the players of one match.
-/// Offsets are in the frame of a start whose map centre lies toward (+1, +1), see <see cref="KitMirror"/>.
+/// Offsets are in the frame of a start whose map centre lies toward (+1, +1), see <see cref="KitTile"/>.
 /// </summary>
 internal static partial class MapGenerator
 {
@@ -16,9 +16,7 @@ internal static partial class MapGenerator
 
     internal enum ForestShape { Grove, Wood, Edge }
 
-    internal sealed record KitForest(KitSide Side, ForestShape Shape, int Distance);
-
-    internal sealed record StartKit(KitSide MainOre, KitSide SecondOre, KitForest[] Forests, bool Vein, List<(string Key, int Ox, int Oy)> Nodes);
+    internal sealed record StartKit(KitSide MainOre, KitSide SecondOre, List<(string Key, int Ox, int Oy)> Nodes);
 
     /// <summary>No kit tile lies within this many tiles of the start on both axes: room for the first buildings around the HQ.</summary>
     internal const int KitInner = 6;
@@ -28,7 +26,7 @@ internal static partial class MapGenerator
     internal static StartKit BuildStartKit(DetRandom rng)
     {
         var mainOre = MainOreSides[rng.Next(MainOreSides.Length)];
-        // The second ore never lies behind: there is no room for it between the base and the map edge.
+        // At most one ore behind the base: the back stays the quiet side, away from the fights.
         var secondChoices = new List<KitSide>();
         foreach (var side in new[] { KitSide.FlankX, KitSide.FlankY, KitSide.Front })
             if (side != mainOre) secondChoices.Add(side);
@@ -40,14 +38,13 @@ internal static partial class MapGenerator
         Ore(ore, secondOre, secondOre == KitSide.Front ? 17 : 15, 5);
         if (vein) Ore(ore, KitSide.Front, 19, 3);
 
-        var forests = new List<KitForest>();
+        var forests = new List<(KitSide Side, ForestShape Shape, int Distance)>();
         foreach (var side in new[] { KitSide.FlankX, KitSide.FlankY, KitSide.Front, KitSide.Back })
         {
             if (side == mainOre || side == secondOre) continue;
             var shape = (ForestShape)rng.Next(3);
             bool far = side != KitSide.Back && rng.Chance(50);
-            int distance = side switch { KitSide.Back => 12, KitSide.Front => far ? 14 : 10, _ => far ? 12 : 9 };
-            forests.Add(new KitForest(side, shape, distance));
+            forests.Add((side, shape, side switch { KitSide.Back => 12, KitSide.Front => far ? 14 : 10, _ => far ? 12 : 9 }));
         }
 
         var nodes = new List<(string, int, int)>();
@@ -64,9 +61,9 @@ internal static partial class MapGenerator
         foreach (var t in ore)
             if (Take(t)) nodes.Add(("ore", t.X, t.Y));
         foreach (var f in forests)
-            foreach (var t in Forest(rng, f))
+            foreach (var t in Forest(rng, f.Side, f.Shape, f.Distance))
                 if (!NextToOre(ore, t) && Take(t)) nodes.Add(("forest", t.X, t.Y));
-        return new StartKit(mainOre, secondOre, forests.ToArray(), vein, nodes);
+        return new StartKit(mainOre, secondOre, nodes);
     }
 
     private static bool Allowed((int X, int Y) t) =>
@@ -97,7 +94,7 @@ internal static partial class MapGenerator
         _ => (-1, -1),
     };
 
-    /// <summary>A block of deposits three wide, laid across the side's direction.</summary>
+    /// <summary>A block of deposits three wide and two deep: across the flank's direction, along the x axis in front and behind.</summary>
     private static void Ore(List<(int X, int Y)> ore, KitSide side, int distance, int count)
     {
         var (ax, ay) = Anchor(side, distance);
@@ -109,17 +106,17 @@ internal static partial class MapGenerator
     /// A grove (dense, round), a wood (wider and sparse, the workers walk in) or an edge (a strip two tiles deep and eleven
     /// long, across the side's direction), around the side's anchor point. Some 20 trees each.
     /// </summary>
-    private static List<(int X, int Y)> Forest(DetRandom rng, KitForest f)
+    private static List<(int X, int Y)> Forest(DetRandom rng, KitSide side, ForestShape shape, int distance)
     {
-        var (ax, ay) = Anchor(f.Side, f.Distance);
-        var (dx, dy) = Direction(f.Side);
+        var (ax, ay) = Anchor(side, distance);
+        var (dx, dy) = Direction(side);
         int norm2 = dx * dx + dy * dy;
         var trees = new List<(int, int)>();
         for (int vy = -7; vy <= 7; vy++)
             for (int vx = -7; vx <= 7; vx++)
             {
                 int along = vx * dx + vy * dy, across = vx * dy - vy * dx;
-                (bool inside, int percent) = f.Shape switch
+                (bool inside, int percent) = shape switch
                 {
                     ForestShape.Grove => (vx * vx + vy * vy <= 7, 85),
                     ForestShape.Wood => (vx * vx + vy * vy <= 14, 45),

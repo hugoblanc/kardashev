@@ -130,15 +130,21 @@ internal static class TeamsMode
                 .Select(e => NearestTo(sim, Simulation.Ground, dist, e.Position.TileX, e.Position.TileY)).DefaultIfEmpty(-1).Min();
             int ally = Nearest(false);
             int toOre = NextTo(sim, dist, "ore"), toForest = NextTo(sim, dist, "forest");
-            rows.Add([ore, forest, toOre, toForest, centre, Nearest(true)]);
+            // From the metal nearest the base to the nearest enemy HQ: how exposed the start kit's metal is.
+            var metal = NearestDeposit(sim, dist, "ore");
+            var fromMetal = Walk(sim, Simulation.Ground, metal.TileX, metal.TileY, 1);
+            int metalToEnemy = sim.Players.Where(o => sim.AreEnemies(p.Index, o.Index))
+                .Select(o => sim.Entities.First(e => e.Owner == o.Index && e.Kind == EntityKind.Building))
+                .Select(e => NearestTo(sim, Simulation.Ground, fromMetal, e.Position.TileX, e.Position.TileY)).DefaultIfEmpty(-1).Min();
+            rows.Add([ore, forest, toOre, toForest, centre, Nearest(true), metalToEnemy]);
             Console.WriteLine($"   p{p.Index} équipe {p.Team} QG ({hq.TileX},{hq.TileY})  minerai {ore,3}  forêt {forest,3}  -> minerai {Text(toOre),3}  -> forêt {Text(toForest),3}" +
-                              $"  centre {Text(centre),4}  ennemi {Text(Nearest(true)),4}" + (ally < 0 ? "" : $"  allié {Text(ally),4}"));
+                              $"  centre {Text(centre),4}  ennemi {Text(Nearest(true)),4}  minerai->ennemi {Text(metalToEnemy),4}" + (ally < 0 ? "" : $"  allié {Text(ally),4}"));
         }
-        // In teams, a seat between two allies is farther from the enemy by design: the last column does not count there.
+        // In teams, a seat between two allies is farther from the enemy by design: the columns measured to the enemy do not count there.
         bool teams = sim.Players.GroupBy(p => p.Team).Any(g => g.Count() > 1);
-        var spread = Enumerable.Range(0, teams ? 5 : 6).Select(i => rows.Max(r => r[i]) == rows.Min(r => r[i]) ? 0 : rows.Max(r => r[i]) - rows.Min(r => r[i])).ToArray();
+        var spread = Enumerable.Range(0, teams ? 5 : 7).Select(i => rows.Max(r => r[i]) == rows.Min(r => r[i]) ? 0 : rows.Max(r => r[i]) - rows.Min(r => r[i])).ToArray();
         Console.WriteLine($"   écart  minerai {spread[0]}  forêt {spread[1]}  -> minerai {Text(spread[2])}  -> forêt {Text(spread[3])}  centre {Text(spread[4])}" +
-                          (teams ? "" : $"  ennemi {Text(spread[5])}"));
+                          (teams ? "" : $"  ennemi {Text(spread[5])}  minerai->ennemi {Text(spread[6])}"));
         FairnessSpreads.Add(($"terre ({sim.Setup.MapType})", spread.Max()));
         if (sim.TheatreIndex(GameContent.OrbitTheatre) >= 0) PrintOrbitFairness(sim);
         if (sim.TheatreIndex(GameContent.SolarTheatre) >= 0) PrintSystemFairness(sim);
@@ -257,17 +263,20 @@ internal static class TeamsMode
             .Select(e => NearestTo(sim, theatre, dist, e.TileX, e.TileY)).DefaultIfEmpty(int.MaxValue).Min();
 
     /// <summary>Walk to the nearest tile beside an Earth deposit of this kind: where a worker stands to gather it.</summary>
-    private static int NextTo(Simulation sim, int[] dist, string key)
+    private static int NextTo(Simulation sim, int[] dist, string key) => Beside(sim, dist, NearestDeposit(sim, dist, key));
+
+    /// <summary>The Earth deposit of this kind nearest on foot.</summary>
+    private static Entity NearestDeposit(Simulation sim, int[] dist, string key) =>
+        sim.Entities.Where(e => e.Kind == EntityKind.ResourceNode && e.Theatre == Simulation.Ground && sim.NodeDef(e).Key == key)
+            .MinBy(e => Beside(sim, dist, e))!;
+
+    private static int Beside(Simulation sim, int[] dist, Entity e)
     {
         var map = sim.Theatres[Simulation.Ground].Map;
         int best = int.MaxValue;
-        foreach (var e in sim.Entities)
-        {
-            if (e.Kind != EntityKind.ResourceNode || e.Theatre != Simulation.Ground || sim.NodeDef(e).Key != key) continue;
-            for (int dy = -1; dy <= 1; dy++)
-                for (int dx = -1; dx <= 1; dx++)
-                    if (map.InBounds(e.TileX + dx, e.TileY + dy)) best = Math.Min(best, dist[(e.TileY + dy) * map.Width + e.TileX + dx]);
-        }
+        for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+                if (map.InBounds(e.TileX + dx, e.TileY + dy)) best = Math.Min(best, dist[(e.TileY + dy) * map.Width + e.TileX + dx]);
         return best;
     }
 

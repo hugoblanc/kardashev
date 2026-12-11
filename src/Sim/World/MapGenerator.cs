@@ -9,7 +9,8 @@ namespace Kardashev.Sim.World;
 /// every player gets the same start kit (resources at the same relative offsets, mirrored toward
 /// the map centre), so starts are fair by construction. The map type only shapes the land between bases.
 /// The seed turns the ring, seats the players at a different place on it and draws the kit (MapGenerator.StartKit.cs):
-/// no two matches start alike, and within a match every seat is still worth the same.
+/// no two matches start alike, and within a match every seat gets the same kit, turned toward the centre. Beyond four
+/// players the ring itself is not quite even (corners against edges, decision 93 of the session).
 /// </summary>
 internal static partial class MapGenerator
 {
@@ -57,9 +58,11 @@ internal static partial class MapGenerator
         var kit = BuildStartKit(rng);
         foreach (var (sx, sy) in ring)
         {
-            var (dirX, dirY) = KitMirror(size, sx, sy);
             foreach (var (key, ox, oy) in kit.Nodes)
-                TryPlace(map, nodes, taken, key, sx + ox * dirX, sy + oy * dirY);
+            {
+                var (x, y) = KitTile(size, sx, sy, ox, oy);
+                TryPlace(map, nodes, taken, key, x, y);
+            }
         }
 
         // 3. Contested resources in the open field.
@@ -79,15 +82,26 @@ internal static partial class MapGenerator
         return new Result(map, starts, nodes, kit);
     }
 
-    /// <summary>How the kit is turned for the start at (x, y): mirrored on each axis toward the map centre.</summary>
-    internal static (int X, int Y) KitMirror(int size, int x, int y) => (x < size / 2 ? 1 : -1, y < size / 2 ? 1 : -1);
+    /// <summary>
+    /// Where the kit's offset (ox, oy) falls for the start at (sx, sy): mirrored on each axis toward the map centre, and for a
+    /// start farther from the centre in y than in x, x and y swapped first. The kit's x flank is then always the one that
+    /// turns toward the centre: at three players and beyond, a start on the side of the map and one at its top see their
+    /// flanks alike (a mirror alone sent one's metal toward the centre and the other's along the edge).
+    /// </summary>
+    internal static (int X, int Y) KitTile(int size, int sx, int sy, int ox, int oy)
+    {
+        int fromX = System.Math.Abs(2 * sx - (size - 1)), fromY = System.Math.Abs(2 * sy - (size - 1));
+        if (fromY > fromX) (ox, oy) = (oy, ox);
+        return (sx + (sx < size / 2 ? ox : -ox), sy + (sy < size / 2 ? oy : -oy));
+    }
 
     // Starts -----------------------------------------------------------------------------------
 
     /// <summary>
     /// Where the seed puts the ring and the players on it. The square map looks the same turned a quarter around its
     /// centre, so the ring may start in any corner; the players then take the ring's slots from any of them, in either
-    /// direction. Allies stay neighbours: the order around the ring is only turned or read backward.
+    /// direction. Allies stay neighbours: the order around the ring is only turned or read backward. At 2, 4 and 8 players
+    /// the quarter turn lands on the same slots as a shift; it matters for the other rings (3, 5, 6, 7).
     /// </summary>
     internal readonly record struct StartLayout(int Quarter, int Shift, bool Backward)
     {
