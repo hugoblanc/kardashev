@@ -271,6 +271,13 @@ public class WormholeTests(ITestOutputHelper output)
         var spot = t.Exits[free];
         Assert.False(sim.CanBuildAt(0, t.Index, citadel.Index, spot.AnchorX, spot.AnchorY), "a free exit's Citadel spot stays clear");
         Assert.False(sim.CanBuildAt(0, t.Index, collector.Index, spot.AnchorX, spot.AnchorY));
+
+        // Its ruin too is open to all, and the home ruin of an exit someone came out of is that player's alone.
+        Ruin RuinOf(int exit) => sim.Ruins.Single(r => t.SitesByExit.Any(s => s.Kind == SiteKind.Ruin && s.Seat == exit && (s.TileX, s.TileY) == (r.Site.TileX, r.Site.TileY)));
+        Assert.Null(sim.RuinBlocker(0, RuinOf(free).Index, pillage: false));
+        Assert.Null(sim.RuinBlocker(1, RuinOf(free).Index, pillage: true));
+        Assert.Equal(1, RuinOf(t.ExitOf(1)).Site.Seat);
+        Assert.NotNull(sim.RuinBlocker(0, RuinOf(t.ExitOf(1)).Index, pillage: false));
     }
 
     /// <summary>
