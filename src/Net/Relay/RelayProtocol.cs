@@ -95,10 +95,18 @@ public static class RelayProtocol
     private const string IdAlphabet = "abcdefghijkmnpqrstuvwxyz23456789";
     private const int MaxText = 255;
 
-    public static string NewRoomId()
+    public static string NewRoomId() => RoomIdFor(NewHostKey());
+
+    /// <summary>
+    /// A room's id is derived from its host's key: the id is public while the game is listed, the key never leaves the
+    /// host, so nobody can open a room under an id that is not theirs, and a resumed save still gets its id back.
+    /// </summary>
+    public static string RoomIdFor(ReadOnlySpan<byte> hostKey)
     {
+        Span<byte> hash = stackalloc byte[32];
+        SHA256.HashData(hostKey, hash);
         Span<char> id = stackalloc char[RoomIdLength];
-        for (int i = 0; i < id.Length; i++) id[i] = IdAlphabet[RandomNumberGenerator.GetInt32(IdAlphabet.Length)];
+        for (int i = 0; i < id.Length; i++) id[i] = IdAlphabet[hash[i] % IdAlphabet.Length];
         return new string(id);
     }
 

@@ -94,6 +94,8 @@ public sealed class RelayHostTransport : ITransport
 {
     private static readonly TimeSpan DrainTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
+    /// <summary>After a refusal (server full, server of another version) retrying soon is pointless, giving up is wrong: the server may come back to normal.</summary>
+    private static readonly TimeSpan RefusedRetryDelay = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(10);
     // Guests are rate limited by the server; this only bounds a stalled game loop.
     private const long MaxQueuedBytes = 32L * 1024 * 1024;
@@ -106,6 +108,7 @@ public sealed class RelayHostTransport : ITransport
     private readonly CancellationTokenSource _disposed = new();
     private volatile WebSocketLink? _link;
     private volatile byte[]? _announcement;
+    private bool _refused;
     private long _queuedBytes;
 
     private RelayHostTransport(Uri server, RelayIdentity identity, string roomId, byte[] key, WebSocketLink link)
@@ -127,9 +130,9 @@ public sealed class RelayHostTransport : ITransport
     /// <summary>Why the last attempt to reopen the room failed, in French; null when online.</summary>
     public string? LastError { get; private set; }
 
-    /// <param name="roomId">A room to take back (resumed save) or create under this id, or null for a new one.</param>
+    /// <param name="roomId">The room to take back (resumed save), or null for a new one. The server derives it from the key and refuses any other.</param>
     /// <param name="key">The room's key; a new one when null.</param>
-    /// <exception cref="RelayRefusedException">The server refused (full, other relay version, id taken by another host).</exception>
+    /// <exception cref="RelayRefusedException">The server refused (full, other relay version, too many rooms from this address).</exception>
     public static async Task<RelayHostTransport> OpenAsync(Uri server, RelayIdentity identity, string? roomId = null, byte[]? key = null)
     {
         key ??= RelayProtocol.NewHostKey();
@@ -200,19 +203,21 @@ public sealed class RelayHostTransport : ITransport
             _link = null;
             foreach (int peer in _peers.Keys.ToList()) Left(peer);
             if (_disposed.IsCancellationRequested) return;
-            try { await Task.Delay(RetryDelay, _disposed.Token).ConfigureAwait(false); }
+            try { await Task.Delay(_refused ? RefusedRetryDelay : RetryDelay, _disposed.Token).ConfigureAwait(false); }
             catch (OperationCanceledException) { return; }
             try
             {
                 var (again, _) = await HandshakeAsync(_server, _identity, RoomId, _key).ConfigureAwait(false);
                 if (_announcement is { } a) again.Send(a);
                 LastError = null;
+                _refused = false;
                 _link = again;
                 if (_disposed.IsCancellationRequested) again.Close(DrainTimeout);
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
                 LastError = e.Message;
+                _refused = e is RelayRefusedException;
             }
         }
     }

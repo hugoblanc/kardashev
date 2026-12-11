@@ -162,7 +162,7 @@ public class RelayTests
     [Fact]
     public async Task The_list_shows_only_open_games_with_room_and_bounded()
     {
-        await using var server = await StartAsync(o => o.MaxListedRooms = 2);
+        await using var server = await StartAsync(o => { o.MaxListedRooms = 2; o.MaxRoomsPerAddress = 10; });
         using var started = await server.HostAsync();
         started.Announce(Open with { Open = false });
         using var full = await server.HostAsync();
@@ -245,7 +245,8 @@ public class RelayTests
         host.Dispose();
         Next(guest, TransportEventKind.Disconnected);
         Assert.Contains("déconnecté", (await Assert.ThrowsAsync<RelayRefusedException>(() => server.JoinAsync(room))).Message);
-        Assert.Contains("autre hôte", (await Assert.ThrowsAsync<RelayRefusedException>(() => server.HostAsync(room: room))).Message);
+        // Its id is public (it was listed) but derived from its key: nobody else can take it.
+        Assert.Contains("invalide", (await Assert.ThrowsAsync<RelayRefusedException>(() => server.HostAsync(room: room))).Message);
 
         using var back = await server.HostAsync(room: room, key: key);
         Assert.Equal(room, back.RoomId);
@@ -260,10 +261,95 @@ public class RelayTests
     {
         await using var server = await StartAsync();
         var key = RelayProtocol.NewHostKey();
-        string room = RelayProtocol.NewRoomId();
+        var first = await server.HostAsync(key: key);
+        string room = first.RoomId;
+        Assert.Equal(RelayProtocol.RoomIdFor(key), room);
+        first.Dispose();
+        Wait(() => server.Hub.Counts.Rooms == 0);
         using var host = await server.HostAsync(room: room, key: key);
         Assert.Equal(room, host.RoomId);
         Assert.Contains("invalide", (await Assert.ThrowsAsync<RelayRefusedException>(() => server.HostAsync(room: "ABC"))).Message);
+    }
+
+    [Fact]
+    public async Task Nobody_can_open_a_room_under_an_id_that_is_not_derived_from_their_key()
+    {
+        await using var server = await StartAsync();
+        var key = RelayProtocol.NewHostKey();
+        string room = RelayProtocol.RoomIdFor(key);
+        // The room was listed then closed: a stranger knows its id but not its key.
+        Assert.Contains("invalide", (await Assert.ThrowsAsync<RelayRefusedException>(() => server.HostAsync(room: room))).Message);
+        Assert.Contains("invalide", (await Assert.ThrowsAsync<RelayRefusedException>(() => server.HostAsync(room: RelayProtocol.NewRoomId()))).Message);
+        Assert.Equal(0, server.Hub.Counts.Rooms);
+        using var owner = await server.HostAsync(room: room, key: key);
+        Assert.Equal(room, owner.RoomId);
+    }
+
+    [Fact]
+    public async Task One_address_opens_a_few_rooms_and_cannot_fill_the_server_by_hosting_and_leaving()
+    {
+        await using var server = await StartAsync(o => { o.MaxRoomsPerAddress = 2; o.MaxRooms = 10; });
+        // Hosts that leave before any guest came leave nothing behind.
+        for (int i = 0; i < 20; i++)
+        {
+            var h = await server.HostAsync();
+            h.Dispose();
+            Wait(() => server.Hub.Counts.Rooms == 0);
+        }
+        using var a = await server.HostAsync();
+        using var b = await server.HostAsync();
+        Assert.Contains("Trop de parties", (await Assert.ThrowsAsync<RelayRefusedException>(() => server.HostAsync())).Message);
+        // A room whose host dropped after a guest came is kept for it, and still counts.
+        using var guest = await server.JoinAsync(a.RoomId);
+        Next(a, TransportEventKind.Connected);
+        server.Hub.Abort(a.RoomId);
+        Wait(() => !server.Hub.HasHost(a.RoomId));
+        Assert.Equal(2, server.Hub.Counts.Rooms);
+    }
+
+    [Fact]
+    public async Task Limits_count_the_forwarded_address_only_behind_a_trusted_proxy()
+    {
+        var open = new List<ClientWebSocket>(); // Kept referenced: a collected socket would close and free its slot.
+        async Task<bool> Connects(RelayFixture server, string forwardedFor)
+        {
+            var ws = new ClientWebSocket();
+            open.Add(ws);
+            ws.Options.SetRequestHeader("X-Forwarded-For", forwardedFor);
+            try { await ws.ConnectAsync(server.WebSocket, CancellationToken.None); return true; }
+            catch (WebSocketException) { return false; }
+        }
+
+        await using (var trusted = await StartAsync(o => { o.MaxConnectionsPerAddress = 1; o.TrustedProxies = "127.0.0.1/32,::1/128"; }))
+        {
+            Assert.True(await Connects(trusted, "203.0.113.1"));
+            Assert.True(await Connects(trusted, "203.0.113.2"));
+            Assert.False(await Connects(trusted, "203.0.113.1"));
+            // Only the last entry, the one the proxy added, is believed.
+            Assert.False(await Connects(trusted, "198.51.100.7, 203.0.113.2"));
+            // One IPv6 home is one /64.
+            Assert.True(await Connects(trusted, "2001:db8:1:2::1"));
+            Assert.False(await Connects(trusted, "2001:db8:1:2:ffff::9"));
+            foreach (var ws in open) ws.Abort();
+        }
+        await using var untrusted = await StartAsync(o => o.MaxConnectionsPerAddress = 1);
+        Assert.True(await Connects(untrusted, "203.0.113.1"));
+        Assert.False(await Connects(untrusted, "203.0.113.2"));
+        foreach (var ws in open) ws.Abort();
+    }
+
+    [Fact]
+    public async Task The_list_cleans_what_a_stranger_put_in_its_version()
+    {
+        await using var server = await StartAsync();
+        var odd = new RelayIdentity(7, new string('f', 200) + "\u202e", "b\u200fuild\n\u2066" + new string('x', 100));
+        using var host = await server.HostAsync(odd);
+        host.Announce(Open with { HostName = "\u202aHugo\u061c" });
+        Wait(() => server.Hub.List().Length == 1);
+        var room = (await server.Address.ListRoomsAsync()).Single();
+        Assert.Equal("Hugo", room.HostName);
+        Assert.Equal(new string('f', 64), room.ContentFingerprint);
+        Assert.Equal("build" + new string('x', 59), room.SimBuild);
     }
 
     [Fact]
@@ -283,20 +369,26 @@ public class RelayTests
     }
 
     [Fact]
-    public async Task Rooms_whose_host_does_not_come_back_or_that_stay_idle_are_closed()
+    public async Task Rooms_whose_host_does_not_come_back_are_closed_and_quiet_ones_stay()
     {
         var time = new ManualTime();
-        await using var server = await StartAsync(o => { o.HostGraceSeconds = 60; o.IdleRoomMinutes = 30; }, time);
+        await using var server = await StartAsync(o => o.HostGraceSeconds = 60, time);
         var gone = await server.HostAsync();
-        using var idle = await server.HostAsync();
+        using var guest = await server.JoinAsync(gone.RoomId);
+        Next(gone, TransportEventKind.Connected);
+        using var quiet = await server.HostAsync();
         gone.Dispose();
         Wait(() => !server.Hub.HasHost(gone.RoomId));
-        time.Advance(TimeSpan.FromSeconds(61));
+        time.Advance(TimeSpan.FromSeconds(59));
+        server.Hub.Sweep();
+        Assert.Equal(2, server.Hub.Counts.Rooms);
+        time.Advance(TimeSpan.FromSeconds(2));
         server.Hub.Sweep();
         Assert.Equal(1, server.Hub.Counts.Rooms);
-        time.Advance(TimeSpan.FromMinutes(31));
+        // A lobby that waits for hours, its host connected, is not closed.
+        time.Advance(TimeSpan.FromHours(3));
         server.Hub.Sweep();
-        Assert.Equal(0, server.Hub.Counts.Rooms);
+        Assert.True(server.Hub.HasHost(quiet.RoomId));
     }
 
     [Fact]
@@ -320,6 +412,6 @@ public class RelayTests
         await using var server = await StartAsync();
         using var http = new HttpClient();
         string text = await http.GetStringAsync(new Uri(server.Address.Http, "/health"));
-        Assert.StartsWith("ok", text);
+        Assert.Equal("ok\n", text);
     }
 }

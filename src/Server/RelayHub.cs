@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Security.Cryptography;
@@ -24,14 +25,18 @@ internal sealed class RelayHub
         public Dictionary<int, RelayPeer> Guests { get; } = new();
         public int NextPeer { get; set; } = 1;
         public RoomAnnouncement? Announcement { get; set; }
+        /// <summary>The address that opened it: rooms are counted per address.</summary>
+        public required IPAddress Owner { get; init; }
         public DateTimeOffset Created { get; init; }
-        public DateTimeOffset LastActivity { get; set; }
         public DateTimeOffset HostAwaySince { get; set; }
+        /// <summary>A guest came: when the host drops, the room is kept for it to come back with them.</summary>
+        public bool HadGuest { get; set; }
     }
 
     private readonly object _lock = new();
     private readonly Dictionary<string, Room> _rooms = new(StringComparer.Ordinal);
     private readonly Dictionary<IPAddress, int> _connections = new();
+    private readonly Dictionary<IPAddress, QueueBudget> _addressBudgets = new();
     private readonly Dictionary<IPAddress, TokenBucket> _listBuckets = new();
     private readonly Dictionary<IPAddress, TokenBucket> _joinFailures = new();
     private readonly RelayOptions _options;
@@ -63,9 +68,16 @@ internal sealed class RelayHub
             int mine = _connections.GetValueOrDefault(address);
             if (_total >= _options.MaxConnections || mine >= _options.MaxConnectionsPerAddress) return false;
             _connections[address] = mine + 1;
+            if (mine == 0) _addressBudgets[address] = new QueueBudget(_options.MaxQueuedBytesPerAddress);
             _total++;
             return true;
         }
+    }
+
+    /// <summary>What the connections of an admitted address may have waiting to be sent, together.</summary>
+    public QueueBudget AddressBudget(IPAddress address)
+    {
+        lock (_lock) return _addressBudgets[address];
     }
 
     /// <summary>The connection is over: out of its room, and no longer counted.</summary>
@@ -74,9 +86,7 @@ internal sealed class RelayHub
         lock (_lock)
         {
             LeaveRoom(peer);
-            int left = _connections.GetValueOrDefault(peer.Address) - 1;
-            if (left <= 0) _connections.Remove(peer.Address); else _connections[peer.Address] = left;
-            _total--;
+            Uncount(peer.Address);
         }
         peer.ReleaseQueue();
     }
@@ -84,12 +94,15 @@ internal sealed class RelayHub
     /// <summary>A connection counted by <see cref="TryAdmit"/> that never became a WebSocket.</summary>
     public void ReleaseUnaccepted(IPAddress address)
     {
-        lock (_lock)
-        {
-            int left = _connections.GetValueOrDefault(address) - 1;
-            if (left <= 0) _connections.Remove(address); else _connections[address] = left;
-            _total--;
-        }
+        lock (_lock) Uncount(address);
+    }
+
+    private void Uncount(IPAddress address)
+    {
+        int left = _connections.GetValueOrDefault(address) - 1;
+        if (left <= 0) { _connections.Remove(address); _addressBudgets.Remove(address); }
+        else _connections[address] = left;
+        _total--;
     }
 
     public bool AllowList(IPAddress address)
@@ -104,27 +117,27 @@ internal sealed class RelayHub
 
     // Rooms ---------------------------------------------------------------------------------------
 
-    /// <summary>A host opens a room, or takes its own back with its key. Answers Hosted or Refused.</summary>
+    /// <summary>
+    /// A host opens a room, or takes its own back with its key (a drop, a resumed save). The room's id is derived from
+    /// the key, so a hello naming another id is refused. Answers Hosted or Refused.
+    /// </summary>
     public void Host(RelayPeer peer, RelayHello hello)
     {
         lock (_lock)
         {
             var now = _time.GetUtcNow();
-            Room? room = null;
-            if (hello.RoomId.Length > 0)
+            string id = RelayProtocol.RoomIdFor(hello.HostKey);
+            if (hello.RoomId.Length > 0 && hello.RoomId != id) { peer.Refuse("Identifiant de partie invalide."); return; }
+            if (_rooms.TryGetValue(id, out var room))
             {
-                if (!RelayProtocol.IsValidRoomId(hello.RoomId)) { peer.Refuse("Identifiant de partie invalide."); return; }
-                if (_rooms.TryGetValue(hello.RoomId, out room))
-                {
-                    if (!CryptographicOperations.FixedTimeEquals(room.Key, hello.HostKey)) { peer.Refuse("Cette partie appartient à un autre hôte."); return; }
-                    // The same host again, its previous connection perhaps still believed alive: the new one wins,
-                    // and the guests reconnect to it as after any drop of the host.
-                    if (room.Host != null) { var old = room.Host; DropHost(room, now); old.Abort(); }
-                    room.Identity = hello.Identity;
-                    _log.LogInformation("partie reprise par son hôte ({Rooms} parties)", _rooms.Count);
-                }
+                if (!CryptographicOperations.FixedTimeEquals(room.Key, hello.HostKey)) { peer.Refuse("Cette partie appartient à un autre hôte."); return; }
+                // The same host again, its previous connection perhaps still believed alive: the new one wins,
+                // and the guests reconnect to it as after any drop of the host.
+                if (room.Host != null) { var old = room.Host; DropHost(room, now); old.Abort(); }
+                room.Identity = hello.Identity;
+                _log.LogInformation("partie reprise par son hôte ({Rooms} parties)", _rooms.Count);
             }
-            if (room == null)
+            else
             {
                 if (_rooms.Count >= _options.MaxRooms)
                 {
@@ -132,13 +145,16 @@ internal sealed class RelayHub
                     peer.Refuse("Le serveur est plein : réessayez dans quelques minutes.");
                     return;
                 }
-                string id = hello.RoomId.Length > 0 ? hello.RoomId : NewId();
-                room = new Room(id) { Identity = hello.Identity, Key = hello.HostKey, Created = now };
+                if (_rooms.Values.Count(r => r.Owner.Equals(peer.Address)) >= _options.MaxRoomsPerAddress)
+                {
+                    peer.Refuse("Trop de parties ouvertes depuis votre connexion : fermez-en une, ou patientez deux minutes.");
+                    return;
+                }
+                room = new Room(id) { Identity = hello.Identity, Key = hello.HostKey, Owner = peer.Address, Created = now };
                 _rooms[id] = room;
                 _log.LogInformation("partie ouverte ({Rooms} parties, {Connections} connexions)", _rooms.Count, _total);
             }
             room.Host = peer;
-            room.LastActivity = now;
             peer.Room = room;
             peer.PeerId = 0;
             peer.SetMaxQueued(_options.MaxQueuedBytesToHost);
@@ -164,7 +180,7 @@ internal sealed class RelayHub
             if (reason != null) { peer.Refuse(reason); return; }
             int id = room.NextPeer++;
             room.Guests[id] = peer;
-            room.LastActivity = _time.GetUtcNow();
+            room.HadGuest = true;
             peer.Room = room;
             peer.PeerId = id;
             peer.SetMaxQueued(_options.MaxQueuedBytesToGuest);
@@ -183,7 +199,6 @@ internal sealed class RelayHub
             var room = from.Room;
             if (room == null) return;
             if (from.PeerId == 0 ? room.Host != from : !room.Guests.TryGetValue(from.PeerId, out var self) || self != from) return;
-            room.LastActivity = _time.GetUtcNow();
             if (from.PeerId != 0)
             {
                 if (message[0] == (byte)RelayOp.Data) room.Host?.Enqueue(RelayProtocol.Frame(RelayOp.FromPeer, from.PeerId, message.AsSpan(1)));
@@ -214,12 +229,15 @@ internal sealed class RelayHub
                 .OrderByDescending(r => r.Created)
                 .Take(_options.MaxListedRooms)
                 .Select(r => new RoomInfo(r.Id, r.Announcement!.HostName, r.Announcement.Taken, r.Announcement.Capacity, r.Announcement.Mode,
-                    r.Announcement.Map, r.Announcement.MaxAge, r.Identity.ProtocolVersion, r.Identity.SimBuild, r.Identity.ContentFingerprint))
+                    r.Announcement.Map, r.Announcement.MaxAge, r.Identity.ProtocolVersion, Printable(r.Identity.SimBuild, 64), Printable(r.Identity.ContentFingerprint, 64)))
                 .ToArray();
         }
     }
 
-    /// <summary>Closes the rooms whose host did not come back, and those where nothing happens. Called every few seconds.</summary>
+    /// <summary>
+    /// Closes the rooms whose host did not come back. A room whose host is connected stays, however quiet: a lobby can
+    /// wait and a match can be paused, and the rooms of one address are bounded anyway. Called every few seconds.
+    /// </summary>
     public void Sweep()
     {
         lock (_lock)
@@ -227,15 +245,9 @@ internal sealed class RelayHub
             var now = _time.GetUtcNow();
             foreach (var room in _rooms.Values.ToList())
             {
-                bool away = room.Host == null && now - room.HostAwaySince > TimeSpan.FromSeconds(_options.HostGraceSeconds);
-                bool idle = now - room.LastActivity > TimeSpan.FromMinutes(_options.IdleRoomMinutes);
-                if (!away && !idle) continue;
-                foreach (var g in room.Guests.Values) g.CloseAfterFlush();
-                room.Guests.Clear();
-                room.Host?.CloseAfterFlush();
-                room.Host = null;
+                if (room.Host != null || now - room.HostAwaySince <= TimeSpan.FromSeconds(_options.HostGraceSeconds)) continue;
                 _rooms.Remove(room.Id);
-                _log.LogInformation("partie fermée : {Reason} ({Rooms} parties)", away ? "hôte parti" : "inactive", _rooms.Count);
+                _log.LogInformation("partie fermée : hôte parti ({Rooms} parties)", _rooms.Count);
             }
             foreach (var (address, bucket) in _listBuckets.ToList()) if (bucket.IsFull) _listBuckets.Remove(address);
             foreach (var (address, bucket) in _joinFailures.ToList()) if (bucket.IsFull) _joinFailures.Remove(address);
@@ -265,7 +277,13 @@ internal sealed class RelayHub
         var now = _time.GetUtcNow();
         if (peer.PeerId == 0)
         {
-            if (room.Host == peer) DropHost(room, now);
+            if (room.Host != peer) return;
+            DropHost(room, now);
+            if (!room.HadGuest)
+            {
+                _rooms.Remove(room.Id);
+                _log.LogInformation("partie fermée : hôte parti avant tout invité ({Rooms} parties)", _rooms.Count);
+            }
             return;
         }
         if (room.Guests.TryGetValue(peer.PeerId, out var g) && g == peer)
@@ -288,22 +306,20 @@ internal sealed class RelayHub
         room.Guests.Clear();
     }
 
-    private string NewId()
-    {
-        string id;
-        do id = RelayProtocol.NewRoomId(); while (_rooms.ContainsKey(id));
-        return id;
-    }
-
     /// <summary>What the list shows comes from a stranger: printable text only, sane numbers.</summary>
     private RoomAnnouncement Clean(RoomAnnouncement a) => a with
     {
-        HostName = Printable(a.HostName) is { Length: > 0 } n ? n : "Joueur",
-        Map = Printable(a.Map),
+        HostName = Printable(a.HostName, 32) is { Length: > 0 } n ? n : "Joueur",
+        Map = Printable(a.Map, 24),
         Capacity = Math.Clamp(a.Capacity, 1, 16),
         Taken = Math.Clamp(a.Taken, 0, 16),
         MaxAge = Math.Clamp(a.MaxAge, 1, 9),
     };
 
-    private static string Printable(string s) => new string(s.Where(c => !char.IsControl(c) && !char.IsSurrogate(c) && c is not ('​' or '‮' or '‭' or '⁦' or '⁧' or '⁨' or '⁩')).ToArray()).Trim();
+    /// <summary>Without control characters, surrogates or invisible format marks (bidi overrides, zero widths), and bounded.</summary>
+    private static string Printable(string s, int max)
+    {
+        var kept = new string(s.Where(c => !char.IsControl(c) && !char.IsSurrogate(c) && char.GetUnicodeCategory(c) != UnicodeCategory.Format).ToArray()).Trim();
+        return kept.Length > max ? kept[..max] : kept;
+    }
 }

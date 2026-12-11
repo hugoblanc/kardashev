@@ -1,5 +1,5 @@
 # Serveur de parties en ligne de Kardashev (docs/serveur-en-ligne.md).
-# Contexte de build : la racine du dépôt (ou l'archive de deploy/caprover/pack.sh, qui a la même forme).
+# Contexte de build : la racine du dépôt (Coolify : build pack Dockerfile, base directory /, Dockerfile /src/Server/Dockerfile).
 #   docker build -f src/Server/Dockerfile -t kardashev-server .
 #   docker run --rm -p 8080:8080 kardashev-server
 

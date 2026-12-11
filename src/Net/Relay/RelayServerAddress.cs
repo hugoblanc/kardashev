@@ -19,6 +19,9 @@ public sealed record RelayServerAddress(Uri Http, Uri WebSocket)
         Timeout = TimeSpan.FromSeconds(8),
     };
 
+    /// <summary>The game's own server, filled in until the player types another one (or --server gives one).</summary>
+    public const string Default = "https://kardashev.hugoblanc.fr";
+
     /// <summary>The address as saved and shown: what the player typed, made canonical.</summary>
     public override string ToString() => Http.GetLeftPart(UriPartial.Authority);
 

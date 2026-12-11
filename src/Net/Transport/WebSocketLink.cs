@@ -8,7 +8,8 @@ namespace Kardashev.Net.Transport;
 
 /// <summary>
 /// One WebSocket to the online server, client side. Sends from a queue on a background task, so the game thread never
-/// waits on the network; receives whole messages on another task. Every message is binary and bounded.
+/// waits on the network while playing (only a closing transport waits, at most 2 s, for its last messages to leave, as
+/// the TCP transport does); receives whole messages on another task. Every message is binary and bounded.
 /// </summary>
 internal sealed class WebSocketLink
 {

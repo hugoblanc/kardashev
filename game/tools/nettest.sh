@@ -56,15 +56,17 @@ LIMIT=$((GAME_SECONDS + RESUME + 300))
 cd "$(dirname "$0")/../.." || exit 2
 SERVER_PID=""
 if [ "$ONLINE" = 1 ] && [ -z "${SERVER_URL:-}" ]; then
-    SERVER_PORT=$((18100 + $$ % 100))
     dotnet build src/Server/Server.csproj -c Release -nologo -v q > /dev/null || { echo "[nettest] serveur : build impossible"; exit 2; }
     mkdir -p "$DIR"
-    dotnet src/Server/bin/Release/net10.0/Kardashev.Server.dll --urls "http://127.0.0.1:$SERVER_PORT" > "$DIR/serveur-en-ligne.log" 2>&1 &
+    # Port 0: the system picks a free one, read back from the server's log, so two runs never share a server.
+    dotnet src/Server/bin/Release/net10.0/Kardashev.Server.dll --urls "http://127.0.0.1:0" > "$DIR/serveur-en-ligne.log" 2>&1 &
     SERVER_PID=$!
-    SERVER_URL="http://127.0.0.1:$SERVER_PORT"
+    trap 'kill "$SERVER_PID" 2>/dev/null' EXIT
     tries=0
-    until curl -fs "$SERVER_URL/health" > /dev/null 2>&1; do
-        tries=$((tries + 1)); [ "$tries" -gt 100 ] && { echo "[nettest] serveur local muet"; kill "$SERVER_PID"; exit 2; }
+    until SERVER_URL=$(grep -o 'http://127\.0\.0\.1:[0-9]*' "$DIR/serveur-en-ligne.log" 2>/dev/null | head -1) && [ -n "$SERVER_URL" ] \
+        && curl -fs "$SERVER_URL/health" > /dev/null 2>&1; do
+        tries=$((tries + 1))
+        if [ "$tries" -gt 100 ] || ! kill -0 "$SERVER_PID" 2>/dev/null; then echo "[nettest] serveur local muet"; exit 2; fi
         sleep 0.2
     done
     echo "[nettest] serveur local $SERVER_URL (pid $SERVER_PID)"

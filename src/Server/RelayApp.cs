@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging;
 namespace Kardashev.Server;
 
 /// <summary>
-/// The online server: GET /health for CapRover, GET /v1/rooms for the list of open games, and the WebSocket
+/// The online server: GET /health for the host platform, GET /v1/rooms for the list of open games, and the WebSocket
 /// /v1/relay through which games host and join. No account, no database, no file: everything lives in memory.
 /// </summary>
 public static class RelayApp
@@ -49,14 +49,12 @@ public static class RelayApp
         });
 
         var app = builder.Build();
-        app.UseForwardedHeaders(ForwardedHeaders(options));
+        // Only with proxies to trust: with both of its lists empty, the middleware believes every client's X-Forwarded-For.
+        if (options.TrustedProxies.Trim().Length > 0) app.UseForwardedHeaders(ForwardedHeaders(options));
         app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(15), KeepAliveTimeout = TimeSpan.FromSeconds(20) });
         app.MapGet("/", () => "Kardashev - serveur de parties en ligne\n");
-        app.MapGet("/health", (RelayHub hub) =>
-        {
-            var (rooms, connections) = hub.Counts;
-            return Results.Text($"ok {rooms} parties {connections} connexions\n");
-        });
+        // Only "ok": the counts would tell an attacker how close the server is to its limits. They are in the logs.
+        app.MapGet("/health", () => "ok\n");
         app.MapGet(RelayProtocol.RoomsPath, (HttpContext ctx, RelayHub hub) =>
             hub.AllowList(ClientAddress(ctx))
                 ? Results.Text(JsonSerializer.Serialize(hub.List(), RelayJson.Default.RoomInfoArray), "application/json")
@@ -75,10 +73,15 @@ public static class RelayApp
         return forwarded;
     }
 
-    private static IPAddress ClientAddress(HttpContext ctx)
+    /// <summary>The address the limits count: IPv4 as is, IPv6 by its /64, the block one home or one server gets.</summary>
+    internal static IPAddress ClientAddress(HttpContext ctx)
     {
         var a = ctx.Connection.RemoteIpAddress ?? IPAddress.None;
-        return a.IsIPv4MappedToIPv6 ? a.MapToIPv4() : a;
+        if (a.IsIPv4MappedToIPv6) return a.MapToIPv4();
+        if (a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6) return a;
+        var bytes = a.GetAddressBytes();
+        Array.Clear(bytes, 8, 8);
+        return new IPAddress(bytes);
     }
 
     private static async Task Accept(HttpContext ctx, RelayHub hub)
@@ -90,11 +93,12 @@ public static class RelayApp
         try
         {
             using var socket = await ctx.WebSockets.AcceptWebSocketAsync();
-            peer = new RelayPeer(socket, address, hub.Budget);
+            peer = new RelayPeer(socket, address, hub.Budget, hub.AddressBudget(address));
             var sender = peer.RunSender(64 * 1024);
             await Serve(peer, socket, hub);
             peer.CloseAfterFlush();
             await Task.WhenAny(sender, Task.Delay(TimeSpan.FromSeconds(5)));
+            await AwaitPeerClose(socket);
             peer.Abort();
         }
         catch (Exception e) when (e is WebSocketException or OperationCanceledException or ObjectDisposedException or InvalidOperationException) { peer?.Abort(); }
@@ -103,6 +107,22 @@ public static class RelayApp
             if (peer != null) hub.Release(peer);
             else hub.ReleaseUnaccepted(address);
         }
+    }
+
+    /// <summary>
+    /// Waits briefly for the game to answer our close. Aborting right away would reset the TCP connection, and a reset
+    /// can destroy what the game has received but not read yet: a refusal would arrive as a mere "connection closed".
+    /// </summary>
+    private static async Task AwaitPeerClose(WebSocket socket)
+    {
+        if (socket.State != WebSocketState.CloseSent) return;
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        var scratch = new byte[1024];
+        try
+        {
+            while ((await socket.ReceiveAsync(scratch.AsMemory(), cts.Token)).MessageType != WebSocketMessageType.Close) { }
+        }
+        catch (Exception e) when (e is WebSocketException or OperationCanceledException or ObjectDisposedException or InvalidOperationException) { }
     }
 
     private static async Task Serve(RelayPeer peer, WebSocket socket, RelayHub hub)
@@ -132,15 +152,21 @@ public static class RelayApp
         }
     }
 
-    /// <summary>One whole message, or null when the connection ends, is too slow to say hello, or sends too big a message.</summary>
+    /// <summary>
+    /// One whole message, or null when the connection ends, is too slow to say hello, sends too big a message, or sends
+    /// empty fragments that never end a message (they would spin here without ever being rated).
+    /// </summary>
     private sealed class Box { public byte[] Buffer = new byte[16 * 1024]; }
+
+    private const int MaxEmptyFragments = 16;
 
     private static async Task<byte[]?> Receive(WebSocket socket, Box box, TimeSpan? timeout, CancellationToken aborted)
     {
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(aborted);
         if (timeout is { } t) cts.CancelAfter(t);
         int length = 0;
-        while (true)
+        int empty = 0;
+        while (empty < MaxEmptyFragments)
         {
             if (length == box.Buffer.Length)
             {
@@ -154,7 +180,9 @@ public static class RelayApp
             if (result.MessageType != WebSocketMessageType.Binary) return null;
             length += result.Count;
             if (result.EndOfMessage) return box.Buffer.AsSpan(0, length).ToArray();
+            if (result.Count == 0) empty++;
         }
+        return null;
     }
 
     private sealed class Sweeper(RelayHub hub) : BackgroundService

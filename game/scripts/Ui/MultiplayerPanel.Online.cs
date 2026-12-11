@@ -45,8 +45,8 @@ public sealed partial class MultiplayerPanel
         intro.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         intro.CustomMinimumSize = new Vector2(1060, 0);
         col.AddChild(intro);
-        _server = new LineEdit { PlaceholderText = "kardashev.exemple.fr", CustomMinimumSize = new Vector2(420, 36), MaxLength = 255,
-            TooltipText = "L'adresse du serveur de parties en ligne, donnée par celui qui l'héberge." };
+        _server = new LineEdit { Text = RelayServerAddress.Default, PlaceholderText = RelayServerAddress.Default, CustomMinimumSize = new Vector2(420, 36), MaxLength = 255,
+            TooltipText = "L'adresse du serveur de parties en ligne : celui du jeu par défaut, ou un autre donné par celui qui l'héberge." };
         col.AddChild(Row("Serveur", _server, 420));
         var buttons = new HBoxContainer();
         buttons.AddThemeConstantOverride("separation", 14);
@@ -143,7 +143,7 @@ public sealed partial class MultiplayerPanel
             {
                 _listError = null;
                 RebuildRooms(done.Result);
-                if (_autoJoinFirst && _joining == null && done.Result.FirstOrDefault(r => Identity.Mismatch(r.Identity) == null) is { } first)
+                if (_autoJoinFirst && _joining == null && done.Result.FirstOrDefault(r => r.Identity.Mismatch(Identity) == null) is { } first)
                 {
                     _autoJoinFirst = false;
                     JoinRoom(first);
@@ -173,7 +173,7 @@ public sealed partial class MultiplayerPanel
         foreach (var c in _rooms.GetChildren()) { _rooms.RemoveChild(c); c.QueueFree(); }
         if (_listError != null) _rooms.AddChild(Wrapped(_listError, UiTheme.Warning));
         // The games this version can join first; the others stay visible, greyed, with the reason.
-        foreach (var room in rooms.OrderBy(r => Identity.Mismatch(r.Identity) != null)) _rooms.AddChild(RoomButton(room));
+        foreach (var room in rooms.OrderBy(r => r.Identity.Mismatch(Identity) != null)) _rooms.AddChild(RoomButton(room));
         if (rooms.Length == 0 && _listError == null)
             _rooms.AddChild(Wrapped("Aucune partie en attente pour l'instant. Créez-en une : elle apparaîtra ici chez les autres joueurs.", UiTheme.TextDim));
     }
@@ -181,7 +181,8 @@ public sealed partial class MultiplayerPanel
     /// <summary>One open game: a button to join it, greyed with the reason under it when it is another version of the game.</summary>
     private Control RoomButton(RoomInfo room)
     {
-        string? mismatch = Identity.Mismatch(room.Identity);
+        // Worded from the listed game's host: "hôte <its version>, vous <ours>".
+        string? mismatch = room.Identity.Mismatch(Identity);
         int free = Math.Max(0, room.Capacity - room.Taken);
         var b = new Button
         {

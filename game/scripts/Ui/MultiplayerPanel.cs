@@ -550,7 +550,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         if (cfg.Load(ConfigPath) != Error.Ok) return;
         _name.Text = Kardashev.Net.Protocol.MessageLimits.TrimText(cfg.GetValue("reseau", "nom", "").AsString(), Kardashev.Net.Protocol.MessageLimits.MaxNameLength);
         _address.Text = cfg.GetValue("reseau", "adresse", "").AsString();
-        _server.Text = cfg.GetValue("reseau", "serveur", "").AsString();
+        if (cfg.GetValue("reseau", "serveur", "").AsString() is { Length: > 0 } server) _server.Text = server;
     }
 
     private void SaveConfig()

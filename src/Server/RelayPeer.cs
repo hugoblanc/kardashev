@@ -17,18 +17,24 @@ internal sealed class RelayPeer
     private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(5);
 
     private readonly WebSocket _socket;
-    private readonly Channel<byte[]?> _outbox = Channel.CreateUnbounded<byte[]?>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly Channel<byte[]?> _outbox = Channel.CreateUnbounded<byte[]?>(
+        // Two readers: the writer task, and ReleaseQueue once the connection is over, which may run before the writer has stopped.
+        new UnboundedChannelOptions { SingleReader = false });
     private readonly CancellationTokenSource _abort = new();
     private readonly QueueBudget _budget;
+    private readonly QueueBudget _addressBudget;
     private long _queued;
     private long _maxQueued;
     private int _closing;
 
-    public RelayPeer(WebSocket socket, IPAddress address, QueueBudget budget)
+    /// <param name="budget">The server's memory guard, all connections together.</param>
+    /// <param name="addressBudget">The same for the connections of one address, so that one address cannot take it all.</param>
+    public RelayPeer(WebSocket socket, IPAddress address, QueueBudget budget, QueueBudget addressBudget)
     {
         _socket = socket;
         Address = address;
         _budget = budget;
+        _addressBudget = addressBudget;
     }
 
     public IPAddress Address { get; }
@@ -52,9 +58,12 @@ internal sealed class RelayPeer
     public void Enqueue(byte[] data)
     {
         if (Volatile.Read(ref _closing) != 0) return;
-        if (Interlocked.Add(ref _queued, data.Length) > Volatile.Read(ref _maxQueued) || !_budget.TryTake(data.Length))
+        bool fits = Interlocked.Add(ref _queued, data.Length) <= Volatile.Read(ref _maxQueued);
+        bool address = fits && _addressBudget.TryTake(data.Length);
+        if (!address || !_budget.TryTake(data.Length))
         {
             Interlocked.Add(ref _queued, -data.Length);
+            if (address) _addressBudget.Give(data.Length);
             Abort();
             return;
         }
@@ -97,6 +106,7 @@ internal sealed class RelayPeer
     {
         Interlocked.Add(ref _queued, -bytes);
         _budget.Give(bytes);
+        _addressBudget.Give(bytes);
     }
 
     private async Task SendLoop()
