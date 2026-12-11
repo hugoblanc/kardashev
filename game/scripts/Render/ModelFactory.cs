@@ -32,6 +32,10 @@ public static class ModelFactory
         ["galactic_probe"] = "fighter",
         ["dead_star_matter"] = "asteroid",
         ["accretion_matter"] = "regolith",
+        // The ways to and from the galaxy (lot 4), seen only as icons: the Graine d'essaim and the Navette of the same role.
+        ["galactic_seed"] = "swarm_seed",
+        ["galactic_supply"] = "swarm_seed",
+        ["galactic_return"] = "return_shuttle",
     };
 
     /// <summary>The key whose model draws this content key: its own, else its stand-in, else itself (the grey placeholder).</summary>

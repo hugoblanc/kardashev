@@ -354,14 +354,17 @@ public sealed partial class PlayerInput : Node
         _driver.Paused = !_driver.Paused;
     }
 
+    /// <summary>Takes + and - instead of the step list below (a watched match paces itself); true when it did.</summary>
+    public Func<int, bool>? SpeedOverride { get; set; }
+
     public void ChangeSpeed(int direction)
     {
         if (!_driver.IsSolo) { Message?.Invoke("Vitesse fixe en multijoueur"); return; }
-        int i = Array.FindIndex(Speeds, s => s >= _driver.Speed - 1e-6);
-        if (i < 0) i = Speeds.Length - 1;
-        i = Math.Clamp(i + direction, 0, Speeds.Length - 1);
-        _driver.Speed = Speeds[i];
-        Message?.Invoke($"Vitesse x{Speeds[i].ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',')}");
+        if (SpeedOverride?.Invoke(direction) == true) return;
+        // From any speed, --fast 8 included: the next step up or down, never stuck above the list.
+        double speed = direction > 0 ? Speeds.FirstOrDefault(s => s > _driver.Speed + 1e-6, Speeds[^1]) : Speeds.LastOrDefault(s => s < _driver.Speed - 1e-6, Speeds[0]);
+        _driver.Speed = speed;
+        Message?.Invoke($"Vitesse x{speed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',')}");
     }
 
     // Input --------------------------------------------------------------------------------------

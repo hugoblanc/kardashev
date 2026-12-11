@@ -57,6 +57,8 @@ public sealed partial class Simulation
         int solar = TheatreIndex(GameContent.SolarTheatre);
         if (solar < 0) return "Pas de système solaire dans cette partie";
         if (p.Age < 3) return "Premier Pétale achevé requis";
+        // Done once: a felled one raised anew would never count down again (UpdateGreatBeams).
+        if (p.GreatBeamDone) return "Le Grand Faisceau a déjà ouvert la galaxie";
         if (!p.InTheatre(solar)) return "Il faut tenir le système solaire";
         if (FindGreatBeam(player) is { } beam) return beam.IsComplete ? "Grand Faisceau déjà achevé" : "Grand Faisceau déjà en chantier";
         return GreatBeamRequirement(player);
@@ -71,6 +73,9 @@ public sealed partial class Simulation
             if (e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.DefIndex == def) return e;
         return null;
     }
+
+    /// <summary>Whether the Grand Faisceau opens the galaxy in this match (<see cref="MatchSetup.MaxAge"/> 4) rather than winning it.</summary>
+    public bool GreatBeamOpensGalaxy => TheatreIndex(GameContent.GalaxyTheatre) >= 0;
 
     public bool IsGreatBeam(Entity e) => e.Kind == EntityKind.Building && BuildingDef(e).Key == GameContent.GreatBeamKey;
 
@@ -189,13 +194,14 @@ public sealed partial class Simulation
     /// <summary>
     /// The probe leaves for another star. In a match that has the galaxy (<see cref="MatchSetup.MaxAge"/> 4, once its map
     /// exists: lot 3 of plan-technique-age4.md), it opens that map to the player and stays done, like the First Petal
-    /// opens the system; lot 4 adds what comes with it. Otherwise it wins the match, as it always has.
+    /// opens the system: its Citadel, two Replicators, the arrival stock and the late arrival's catch-up (lot 4). Otherwise
+    /// it wins the match, as it always has.
     /// </summary>
     private void CompleteGreatBeam(PlayerState p, Entity beam)
     {
         Emit(SimEventType.GreatBeamCompleted, beam, p.Index);
         int galaxy = TheatreIndex(GameContent.GalaxyTheatre);
-        if (galaxy >= 0)
+        if (GreatBeamOpensGalaxy)
         {
             p.GreatBeamDone = true;
             p.GreatBeamId = 0;

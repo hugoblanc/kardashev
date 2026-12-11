@@ -179,7 +179,7 @@ public class TheatreGeneralizationTests
     {
         var content = GameContent.CreateDefault();
         var supplies = content.Units.All.Where(Simulation.IsSupply).Select(u => u.Delivers).ToHashSet();
-        Assert.Equal([Delivery.OrbitSupply, Delivery.SolarSupply], supplies.Order());
+        Assert.Equal([Delivery.OrbitSupply, Delivery.SolarSupply, Delivery.GalacticSupply], supplies.Order());
         foreach (var unit in content.Units.All.Where(u => u.Delivers != Delivery.None))
             Assert.StartsWith(unit.Delivers == Delivery.ReturnCapsule ? "Atterrit" : "Arrive", Simulation.ArrivalText(unit));
         Assert.Equal("", Simulation.ArrivalText(content.Units[GameContent.WorkerKey]));

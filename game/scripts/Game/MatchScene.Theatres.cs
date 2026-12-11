@@ -63,9 +63,11 @@ public sealed partial class MatchScene
 
     private Simulation CreateSimulation(MatchOptions o, GameContent content)
     {
-        // A start that opens the system (--scenario systeme) shows the real one: --theatre solar is its sandbox otherwise.
-        bool realSystem = o.Theatre == SolarSandbox && Kardashev.Sim.Scenarios.ScenarioCatalog.Find(o.Scenario) is { SystemOpen: true };
-        if (o.Theatre is TestTheatre or OrbitSandbox or SolarSandbox or GalaxySandbox && !realSystem) return CreateTheatreSandbox(o, content);
+        // A start that opens the map (--scenario systeme, --scenario galaxie) shows the real one: --theatre solar and
+        // --theatre galaxy are their sandboxes otherwise.
+        var start = Kardashev.Sim.Scenarios.ScenarioCatalog.Find(o.Scenario);
+        bool realMap = o.Theatre == SolarSandbox && start is { SystemOpen: true } || o.Theatre == GalaxySandbox && start is { GalaxyOpen: true };
+        if (o.Theatre is TestTheatre or OrbitSandbox or SolarSandbox or GalaxySandbox && !realMap) return CreateTheatreSandbox(o, content);
         if (o.Theatre != null && !content.Theatres.Contains(o.Theatre))
             GD.PushWarning($"--theatre {o.Theatre} inconnu ({string.Join(", ", content.Theatres.All.Select(d => d.Key))}, {OrbitSandbox}, {TestTheatre}) : la Terre");
         return Simulation.Create(o.ToSetup(), content);
@@ -277,7 +279,8 @@ public sealed partial class MatchScene
     {
         if (theatre < 0 || theatre >= _views.Views.Count) return false;
         var me = _sim.Players[LocalPlayer];
-        return TheatreSandbox || theatre == Simulation.Ground || me.InTheatre(theatre) || me.Age >= _sim.Theatres[theatre].Def.Age || _sim.IsOver || me.Defeated;
+        return TheatreSandbox || theatre == Simulation.Ground || me.InTheatre(theatre) || me.Age >= _sim.Theatres[theatre].Def.Age || _sim.IsOver || me.Defeated
+            || WatchCanShow(theatre);
     }
 
     public override void _UnhandledInput(InputEvent e)

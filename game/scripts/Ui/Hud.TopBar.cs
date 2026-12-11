@@ -29,7 +29,7 @@ public sealed partial class Hud
     private ClimateGauge _climate = null!;
 
     /// <summary>Overlays drawn over the objective card's corner: the card steps aside rather than peek out from under them.</summary>
-    private bool GuideCovered => _government.Visible || HelpVisible || _climate.DetailsVisible;
+    private bool GuideCovered => _government.Visible || HelpVisible || _climate.DetailsVisible || Watching;
 
     /// <summary>The HUD blocks on screen, by name: none may overlap another or leave the screen (checked by the self-test).</summary>
     public IEnumerable<(string Name, Control Box)> LayoutBoxes()

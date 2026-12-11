@@ -10,8 +10,8 @@ namespace Kardashev.Headless;
 ///   --bench [--budget B]                              combat bench at equal cost, counters, siege times
 ///   --bench-solar                                     the solar system's fleet at equal price: fights and break-even ratios (decision 64)
 ///   --fight "tank 3-10 infantry 21"                   one fight per count of the first unit (add "noswap" or "swap" for one side only)
-///   --perf [--seed N --minutes M]                     tick cost: 4 Hard bots free for all (2 then 8 beyond age 1, and 8 on three maps at age 3), a 4 x 120 population brawl, two full maps
-///   --perf-pop [2,4,8] [--pop N]                    tick cost of N population per player (the cap by default) on the Earth, the orbit and the system
+///   --perf [--seed N --minutes M]                     tick cost: 4 Hard bots free for all (2 then 8 beyond age 1, and 8 on three maps at age 3, on four at age 4), a 4 x 120 population brawl, two full maps
+///   --perf-pop [2,4,8] [--pop N] [--maps galaxy]     tick cost of N population per player (the cap by default) on the Earth, the orbit, the system and the galaxy (or only the --maps given)
 ///   --nations usa,usa                                 nation per seat (default usa,china repeated; nations have different bonuses)
 ///   --peaceful                                        skirmish bots never attack: long matches that show the economy once the map runs dry
 /// Every mode follows --max-age and --scenario (see Program).
@@ -33,7 +33,7 @@ internal static class SkirmishTools
         if (opts.TryGetValue("fight", out var fightSpec)) { BenchMode.Sweep(fightSpec); return; }
         if (opts.ContainsKey("bench-solar")) { SolarBench.Run(); return; }
         if (opts.ContainsKey("bench")) { BenchMode.Run(int.Parse(opts.GetValueOrDefault("budget", "1500"))); return; }
-        if (opts.TryGetValue("perf-pop", out var seats)) { PopulationBench.Run(seed, seats, opts.TryGetValue("pop", out var pop) ? int.Parse(pop) : null); return; }
+        if (opts.TryGetValue("perf-pop", out var seats)) { PopulationBench.Run(seed, seats, opts.TryGetValue("pop", out var pop) ? int.Parse(pop) : null, opts.GetValueOrDefault("maps")); return; }
         if (opts.ContainsKey("perf")) { PerfMode.Run(seed, minutes); return; }
         if (opts.TryGetValue("series", out var levels)) { SeriesMode.Run(levels.Split(','), seed, games, minutes, size); return; }
 
@@ -41,6 +41,7 @@ internal static class SkirmishTools
         {
             var r = MatchRunner.Run(seed, minutes, size, bots, MatchRunner.PrintStatus);
             SeriesMode.PrintMatch(r);
+            if (r.MapNames.Length > 3 && r.WinningTeam < 0) Console.WriteLine(GalaxyReport.CapNotice(minutes));
             Console.WriteLine($"perf: {r.AvgTickMs:0.000} ms/tick avg, worst {r.WorstTickMs:0.00} ms, ticks > 5 ms: {r.SlowTicks}, peak entities {r.PeakEntities}");
             return;
         }
@@ -64,5 +65,10 @@ internal static class SkirmishTools
         WonderReport.Print(results);
         Console.WriteLine();
         SystemReport.PrintCurtain(results);
+        if (!GalaxyReport.HasGalaxy(results)) return;
+        Console.WriteLine();
+        GalaxyReport.PrintLevels(bots.Distinct(), results);
+        Console.WriteLine();
+        GalaxyReport.PrintCap(results, minutes);
     }
 }

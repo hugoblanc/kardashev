@@ -33,6 +33,8 @@ public sealed record ScenarioDef
     public bool OrbitOpen { get; init; }
     /// <summary>The First Petal is done too and the solar system open to every player, each with its Forge and Essaims.</summary>
     public bool SystemOpen { get; init; }
+    /// <summary>The Grand Faisceau is done too and the galaxy open to every player, each with its Citadel and Replicators.</summary>
+    public bool GalaxyOpen { get; init; }
     /// <summary>Lowest <see cref="MatchSetup.MaxAge"/> this starting point can be played with.</summary>
     public int MinAge { get; init; } = MatchSetup.FirstAge;
 }
@@ -103,7 +105,18 @@ public static class ScenarioCatalog
         SystemOpen = true, MinAge = 3,
     };
 
-    public static IReadOnlyList<ScenarioDef> All { get; } = [Debut, Eco, Military, Space, EndOfAge1, Orbit, SolarSystem];
+    /// <summary>
+    /// The start of every age 4 test, capture and measure (plan-technique-age4.md, section 4): the Grand Faisceau stands
+    /// done in each capture disk and the galaxy is open to all, at tick 0 for everyone (no late arrival, no catch-up).
+    /// </summary>
+    public static readonly ScenarioDef Galaxy = SolarSystem with
+    {
+        Key = "galaxie", Name = "Galaxie",
+        Description = "Grand Faisceau achevé chez chacun : bras galactique ouvert, Citadelle et deux Réplicateurs. Âge maximal 4.",
+        GalaxyOpen = true, MinAge = 4,
+    };
+
+    public static IReadOnlyList<ScenarioDef> All { get; } = [Debut, Eco, Military, Space, EndOfAge1, Orbit, SolarSystem, Galaxy];
 
     public static ScenarioDef? Find(string key)
     {

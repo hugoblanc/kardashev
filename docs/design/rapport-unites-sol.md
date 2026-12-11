@@ -31,7 +31,7 @@ Branche `worktree-agent-a68a0f3f85e1308a0`, commits locaux, rien de poussé.
     - l'Infirmier, sans arme, n'est pas sur le graphe : le texte de la page dit qu'il soigne l'infanterie ;
     - la page « L'armée » nomme les quatre nouvelles unités ;
     - images `unit-sniper`, `unit-recon` et `unit-antiair` générées par `game/tools/guide_captures.sh`, qui les produit désormais ;
-  - sons synthétisés (`art/audio/sfx.py` : trois tirs, le soin, quatre accusés de réception) ;
+  - sons synthétisés à l'époque (`art/audio/sfx.py`, remplacé depuis par `tools/gen-sfx.py`) ;
   - tracés de tir propres à chaque unité ;
   - lueur verte de soin au-dessus du soldat soigné.
 - Modèles 3D (deux sous-agents) :
