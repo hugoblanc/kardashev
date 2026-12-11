@@ -26,6 +26,8 @@ internal sealed class PlayerStats
     public int Gathered;
     /// <summary>Workers and army population at minute 10 (-1 = match over before).</summary>
     public int WorkersAt10 = -1, ArmyPopAt10 = -1;
+    /// <summary>Army population at the start of each minute while the player is in the match (index = minute).</summary>
+    public List<int> ArmyPopByMinute = new();
     /// <summary>Launch second and population of each attack wave (SkirmishBot only).</summary>
     public List<(int Second, int Pop)> Waves = new();
     /// <summary>Army units trained, and their value (food + materials + credits), by unit key.</summary>
@@ -271,6 +273,8 @@ internal static class MatchRunner
             if (s.Workers20 < 0 && workers[p] >= 20) s.Workers20 = second;
             if (s.FirstArmy < 0 && armyPop[p] >= 10) s.FirstArmy = second;
             if (second == 600) { s.WorkersAt10 = workers[p]; s.ArmyPopAt10 = armyPop[p]; }
+            if (second % 60 == 0)
+                while (s.ArmyPopByMinute.Count <= second / 60) s.ArmyPopByMinute.Add(armyPop[p]);
             if (sim.Players[p].Credits.ToIntFloor() < 30) s.LowCreditsSeconds++;
             ObserveStocks(sim.Players[p], s, second);
             s.PeakRecyclers = Math.Max(s.PeakRecyclers, recyclers[p]);

@@ -161,6 +161,7 @@ public sealed partial class Hud : Control
         _idleArmy = new IdleButton(_icons.Get("infantry", _player), "militaires inactifs", "Unités militaires inactives (touche , virgule)\nClic : la suivante   Double-clic ou Maj + clic : toutes", new Vector2(IdleButtonWidth, 36), all => _input.SelectIdle(true, all));
         row.AddChild(_idleWorkers);
         row.AddChild(_idleArmy);
+        BuildStoppedProduction();
     }
 
     private void UpdateIdleButtons()
@@ -304,6 +305,7 @@ public sealed partial class Hud : Control
         {
             _tooltipTimer = 0.5;
             AlertResearchDeficit();
+            UpdateSurplus();
             // The hovered box keeps its text: Godot closes a tooltip whose text changes under the mouse.
             var hovered = GetViewport().GuiGetHoveredControl();
             var tips = new ResourceTips(_sim, _player, _rates);

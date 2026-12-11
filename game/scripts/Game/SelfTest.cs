@@ -134,6 +134,7 @@ public sealed partial class SelfTest : Node
         await AudioChecks();
         await UpdateOffer();
         await Slowdowns();
+        await SurplusChecks();
     }
 
     private void Finish()

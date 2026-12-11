@@ -77,6 +77,8 @@ internal static class SeriesMode
         }
 
         Console.WriteLine();
+        PrintArmyCurve(levels, results);
+        Console.WriteLine();
         PrintFirstAttacks(levels, results);
         Console.WriteLine();
         PrintSystems(levels, results);
@@ -282,6 +284,25 @@ internal static class SeriesMode
                               $"{ps.Sum(p => p.IdleCreditsSum) / from10,8}            " +
                               $"{ps.Sum(p => p.IdleFoodSum) / from10,8}              {ps.Sum(p => p.IdleFluxSum) / from10,8}     {ps.Average(p => p.GatheredOn.ElementAtOrDefault(1)),6:0} / {ps.Average(p => p.GatheredOn.ElementAtOrDefault(2)),6:0}" +
                               (galaxy >= 0 ? $" / {ps.Average(p => p.GatheredOn.ElementAtOrDefault(galaxy)),6:0}" : ""));
+        }
+    }
+
+    private static readonly int[] CurveMinutes = [5, 8, 10, 12, 15, 20, 25, 30];
+
+    /// <summary>Army population by minute, averaged over the players of a level still in their match at that minute.</summary>
+    private static void PrintArmyCurve(string[] levels, List<MatchResult> results)
+    {
+        Console.WriteLine("== Armée par minute (population moyenne des joueurs encore en jeu)");
+        Console.WriteLine("niveau   " + string.Join("", CurveMinutes.Select(m => $"{m + " min",8}")));
+        foreach (var level in levels)
+        {
+            var ps = results.SelectMany(r => r.Players).Where(p => p.Bot == level).ToList();
+            var cells = CurveMinutes.Select(m =>
+            {
+                var v = ps.Where(p => p.ArmyPopByMinute.Count > m).Select(p => p.ArmyPopByMinute[m]).ToList();
+                return v.Count == 0 ? "-" : $"{v.Average():0}";
+            });
+            Console.WriteLine($"{level,-8} " + string.Join("", cells.Select(c => $"{c,8}")));
         }
     }
 

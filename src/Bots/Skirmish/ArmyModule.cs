@@ -26,6 +26,7 @@ internal sealed class ArmyModule
     private double[] _target = (double[])BaseMix.Clone();
     private int _lastRefreshSecond = -1000;
     private const int EarthGuardPop = 30;
+    private const int SeenArmyFactor = 2;
 
     /// <summary>Share of infantry in the army, which sets the bot's food gathering (marksmen and medics cost little food on top).</summary>
     public double InfantryShare => _target[0];
@@ -85,6 +86,11 @@ internal sealed class ArmyModule
             else if (d.Armor == ArmorClass.Infantry) soldiers++;
         }
         if (armyPop >= c.Profile.MaxArmyPop) return;
+        // The ramp (Easy) only slows a bot left in peace: facing enemies on the Earth that may outnumber it, it trains up to
+        // its ceiling. A scout sees about half an army (headless table "Ce que l'IA croyait"), hence the doubling. Units in
+        // the queues count, so the ramp is not overshot by a full queue.
+        if (c.Profile.ArmyRampPerMinute > 0 && armyPop >= SeenArmyFactor * KnownPop(c, c.KnownEnemyArmy)
+            && armyPop + QueuedPop(c) >= c.Profile.ArmyCeiling(c.Minute)) return;
         if (armyPop >= c.Profile.SteadyArmyPop && armyPop >= KnownPop(c, c.TargetArmy)) return;
         // No enemy left on the Earth while one holds the orbit: a guard against a Return capsule is enough,
         // and the credits go to the fleet that must end the match up there.

@@ -113,7 +113,7 @@ internal sealed class StrategyPlan
     private (int From, int To) Interval => _level switch
     {
         BotDifficulty.VeryEasy => (240, 330),
-        BotDifficulty.Easy => (200, 280),
+        BotDifficulty.Easy => (240, 330),
         BotDifficulty.Normal => (150, 240),
         BotDifficulty.Hard => (105, 180),
         _ => (90, 150),
