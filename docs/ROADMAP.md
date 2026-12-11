@@ -46,7 +46,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Catastrophes climatiques par biome | fait | 4 questions d'Hugo |
 | Cartes variées : nouvelle graine par partie, coin de départ et kit tirés au sort | fait | retour d'Hugo du 11/12 : « comme si les graines ne servaient à rien » |
 | Niveau Facile calmé, alerte de surplus | fait | Facile ne bat presque plus Normal : adoucir Normal ? | partie d'Hugo du 11/12 : armée 3 à 4 fois plus petite, 6 000 de nourriture inutilisée |
-| Améliorations d'armée par paliers (M8) | à faire | |
+| Améliorations d'armée par paliers (M8) | en cours | |
 | Voix des unités : une voix fixe par unité, beaucoup moins de répliques | fait | réglage Toutes, Réduites, Aucune ; 4 questions d'Hugo | retour d'Hugo du 11/12 : la même réplique revient avec une autre voix, et c'est saoulant à la longue |
 | Biais du joueur 0 entre IA de même niveau | fait : pas de biais de siège | c'était le pays : les États-Unis gagnent 74 % des miroirs contre la Chine |
 | Équilibrage des nations (États-Unis contre Chine) | à faire | attend Hugo |
@@ -55,7 +55,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Annuler un chantier, production en boucle (M14) | à faire | |
 | Réparer les véhicules (M13) | à faire | |
 | Raisons de sortir de sa base : objectifs neutres (M18) | à faire | |
-| Nations qui se jouent différemment (M11) | à faire | gros lot, à concevoir avec Hugo |
+| Nations qui se jouent différemment (M11) | en cours : tronc commun | 8 à 10 civilisations, unités uniques par bâtiment et par âge, IA par civilisation ; puis un agent Opus par civilisation |
 | Multijoueur : discussion, vitesse (M4) | à vérifier | pause et signaux aux alliés faits |
 
 ## J3. L'âge 4 jouable
