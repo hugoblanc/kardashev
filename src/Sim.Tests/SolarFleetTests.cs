@@ -67,6 +67,7 @@ public class SolarFleetTests
     [InlineData(GameContent.DroneSwarmKey, GameContent.SolarSailKey)]
     [InlineData(GameContent.StellarFrigateKey, GameContent.SolarSailKey)]
     [InlineData(GameContent.CorvetteKey, GameContent.TugKey)]
+    [InlineData(GameContent.CorvetteKey, GameContent.IcebreakerTugKey)] // Russia's version of the Remorqueur (russia.md)
     public void Each_ship_beats_the_one_it_counters_at_equal_cost(string winner, string loser)
     {
         var (left, leftLoser) = EqualCostFight(winner, loser);

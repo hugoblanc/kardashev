@@ -143,6 +143,9 @@ public class GalaxyFleetTests
         [InlineData(GameContent.SentinelKey, GameContent.HullBreakerKey)]
         [InlineData(GameContent.HullBreakerKey, GameContent.WorldShipKey)]
         [InlineData(GameContent.WorldShipKey, GameContent.SentinelKey)]
+        // Russia's Lanceur à fragmentation keeps the Brise-coque's place in the triangle (russia.md).
+        [InlineData(GameContent.SentinelKey, GameContent.FragmentationLauncherKey)]
+        [InlineData(GameContent.FragmentationLauncherKey, GameContent.WorldShipKey)]
         public void Each_counter_of_the_triangle_beats_one_and_a_half_to_twice_its_price(string counter, string victim)
         {
             var (low, high) = BreakEven(counter, victim);
