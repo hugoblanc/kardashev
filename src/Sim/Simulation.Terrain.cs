@@ -121,7 +121,7 @@ public sealed partial class Simulation
             else if ((f & TileFeature.Ice) != 0) percent = Content.IceSpeedPercent;
         }
         if (StormsOn(u.Theatre) && InStorm(u.Theatre, u.Position)) percent = percent * Content.StormSpeedPercent / 100;
-        return percent;
+        return percent * DisasterSpeedPercent(u) / 100;
     }
 
     /// <summary>Percent of its speed a ground unit keeps on the way to the next tile: the climb (TerrainCosts).</summary>

@@ -34,23 +34,6 @@ public class ClimateTests
     }
 
     [Fact]
-    public void Floods_destroy_a_building_of_each_player_but_never_the_headquarters()
-    {
-        var sim = TestUtil.NewMatch();
-        sim.ClimateNanoDeg = 2_000_000_000;
-        sim.Place(0, "farm");
-        sim.Place(1, "farm");
-        var events = sim.RunCollect(Minutes(3) + 2);
-
-        var floods = events.Where(e => e.Type == SimEventType.Flood).ToList();
-        Assert.Equal(2, floods.Count);
-        Assert.Contains(floods, e => e.B == 0);
-        Assert.Contains(floods, e => e.B == 1);
-        Assert.NotNull(sim.Get(sim.Hq(0).Id));
-        Assert.Equal(-5, sim.Players[0].Modifier(Stat.CohesionTarget));
-    }
-
-    [Fact]
     public void Thermal_plants_burn_fuel_paid_in_credits()
     {
         var sim = TestUtil.NewMatch();

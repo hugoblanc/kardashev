@@ -15,6 +15,7 @@ public sealed partial class Simulation
         if (building.Owner != player || building.Kind != EntityKind.Building || !building.IsComplete) return "Bâtiment indisponible";
         if (BuildingDef(building).Key != tech.Building) return "Pas dans ce bâtiment";
         if (tech.Age > p.Age) return AgeRequirement(tech.Age);
+        if (DisasterCounterUseless(tech.Key)) return "Aucune catastrophe de ce type sur cette carte";
         if (!tech.Repeatable && (p.HasTech(tech.Index) || IsQueuedAnywhere(player, tech.Index))) return "Déjà recherchée";
         if (tech.Requires != null && !p.HasTech(Content.Techs.IndexOf(tech.Requires))) return $"Nécessite {Content.Techs[tech.Requires].Name}";
         if (ExcludedBy(player, tech) is { } rival) return $"Incompatible avec {rival.Name}";

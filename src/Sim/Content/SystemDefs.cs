@@ -202,8 +202,6 @@ public sealed class ClimateTierDef
     public Modifier[] Modifiers { get; init; } = [];
     /// <summary>Farm yield penalty in percent (positive), reduced by ClimateFarmResilience.</summary>
     public int FarmPenalty { get; init; }
-    /// <summary>Every this many ticks, one random building per player is destroyed (0 = never).</summary>
-    public int FloodIntervalTicks { get; init; }
 }
 
 /// <summary>Numbers of the cohesion, genius and planetary project rules.</summary>

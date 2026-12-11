@@ -154,6 +154,7 @@ public sealed partial class Simulation
         if (def.Key == GameContent.LayeredBrainKey && LayeredBrainRequirement(player) != null) return false;
         foreach (var req in def.RequiresBuildings)
             if (!HasCompletedBuilding(player, req)) return false;
+        if (DisasterCounterUseless(def.Key)) return false;
         return def.RequiresTech == null || HasTech(player, def.RequiresTech);
     }
 
@@ -189,6 +190,7 @@ public sealed partial class Simulation
         UpdateRuins();
         UpdateDebris();
         UpdateClimate();
+        UpdateDisasters();
         UpdateSystems();
         CleanupDead();
         if (!IsOver) CheckVictory();
@@ -424,8 +426,6 @@ public enum SimEventType : byte
     RiotsEnded,
     /// <summary>C = tier index (0 = +1.5 °C). Shared by every player.</summary>
     ClimateTierCrossed,
-    /// <summary>A = destroyed building, B = player.</summary>
-    Flood,
     /// <summary>B = player. The emergence gauge is full: the genius can be hosted.</summary>
     GeniusReady,
     /// <summary>B = player, C = genius index.</summary>
@@ -489,6 +489,14 @@ public enum SimEventType : byte
     LayeredBrainCancelled,
     /// <summary>A = the Cerveau en couches, B = player. Wins the match (MatchOver follows).</summary>
     LayeredBrainCompleted,
+    /// <summary>B = disaster def index, C = ticks before it strikes. The zones are in <see cref="Simulation.DisasterZones"/>; shared by every player.</summary>
+    DisasterWarning,
+    /// <summary>B = disaster def index. It strikes now.</summary>
+    DisasterStarted,
+    /// <summary>B = disaster def index. It is over.</summary>
+    DisasterEnded,
+    /// <summary>A = the building, unit or forest it destroyed, B = its owner (-1 for a forest), C = disaster def index. EntityDied follows for a building or a unit.</summary>
+    DisasterKilled,
 }
 
 /// <summary>

@@ -17,6 +17,7 @@ public sealed partial class Simulation
         h.Add(IsOver); h.Add(WinningTeam); h.Add((int)Victory);
         h.Add(ClimateNanoDeg); h.Add(ClimateTier);
         foreach (int tick in _tierReachedTick) h.Add(tick);
+        HashDisasters(ref h);
         // An age 1 match (one theatre) keeps the exact hash it had before theatres existed, an age 2 match the one it had
         // before age 3, and an age 3 match the one it had before age 4: the reference matches (ReferenceReplayTests) prove
         // that later work changed nothing there.
