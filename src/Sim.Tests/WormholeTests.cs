@@ -89,9 +89,8 @@ public class WormholeTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Every player comes out within the angles of those already out, whenever a free exit allows it: at 2 and 3 players
-    /// always; past that the exits are tight enough that a last arrival may have to come out beside someone, which is
-    /// counted and stays rare.
+    /// Every player with no ally out yet comes out within the angles of those already out, at every count of players; with
+    /// teams, the first of each team (its mates come out beside it: <see cref="A_team_comes_out_grouped_and_never_mixed_with_another"/>).
     /// </summary>
     [Theory]
     [InlineData(2, 0)]
@@ -113,6 +112,7 @@ public class WormholeTests(ITestOutputHelper output)
             int m = Galaxy(sim).Exits.Count;
             for (int k = 1; k < players; k++)
             {
+                if (Enumerable.Range(0, k).Any(j => !sim.AreEnemies(j, k))) continue;
                 draws++;
                 var before = exits.Take(k).ToList();
                 bool Within(int e) => before.All(h => Simulation.ExitAngle(e, h, m) >= min) && before.Min(h => Simulation.ExitAngle(e, h, m)) <= Simulation.ExitMaxAngle;
@@ -271,6 +271,13 @@ public class WormholeTests(ITestOutputHelper output)
         var spot = t.Exits[free];
         Assert.False(sim.CanBuildAt(0, t.Index, citadel.Index, spot.AnchorX, spot.AnchorY), "a free exit's Citadel spot stays clear");
         Assert.False(sim.CanBuildAt(0, t.Index, collector.Index, spot.AnchorX, spot.AnchorY));
+
+        // Its ruin too is open to all, and the home ruin of an exit someone came out of is that player's alone.
+        Ruin RuinOf(int exit) => sim.Ruins.Single(r => t.SitesByExit.Any(s => s.Kind == SiteKind.Ruin && s.Seat == exit && (s.TileX, s.TileY) == (r.Site.TileX, r.Site.TileY)));
+        Assert.Null(sim.RuinBlocker(0, RuinOf(free).Index, pillage: false));
+        Assert.Null(sim.RuinBlocker(1, RuinOf(free).Index, pillage: true));
+        Assert.Equal(1, RuinOf(t.ExitOf(1)).Site.Seat);
+        Assert.NotNull(sim.RuinBlocker(0, RuinOf(t.ExitOf(1)).Index, pillage: false));
     }
 
     /// <summary>
@@ -295,6 +302,73 @@ public class WormholeTests(ITestOutputHelper output)
                 var home = t.Exits[e].Disks![0];
                 sim.SpawnBuilding(collector, 0, home.Centre.X.ToIntFloor() + home.Radius - 3, home.Centre.Y.ToIntFloor(), complete: true, t.Index);
             }
+            sim.SpawnStartAnchor(1, t);
+            Assert.Equal(clean, t.ExitOf(1));
+        }
+    }
+
+    /// <summary>
+    /// Hugo, 11/12: a player whose ally is already out comes out beside it, at the next exit, and teams never mix: around
+    /// the black hole, each team's exits follow one another. In 2v2, 3v3 and 4v4, and with three or four teams, players
+    /// arriving in a different order for every seed.
+    /// </summary>
+    [Theory]
+    [InlineData("2,2")]
+    [InlineData("3,3")]
+    [InlineData("4,4")]
+    [InlineData("2,1,1")]
+    [InlineData("2,2,2")]
+    [InlineData("3,3,2")]
+    [InlineData("2,2,2,2")]
+    public void A_team_comes_out_grouped_and_never_mixed_with_another(string sizes)
+    {
+        var teamOf = sizes.Split(',').SelectMany((n, team) => Enumerable.Repeat(team, int.Parse(n))).ToList();
+        int players = teamOf.Count, teamCount = teamOf.Distinct().Count(), later = 0;
+        for (ulong seed = 1; seed <= 40; seed++)
+        {
+            var sim = Simulation.Create(new MatchSetup
+            {
+                Seed = seed, MaxAge = 4, MapSize = MapSizes.MinFor(players),
+                Players = teamOf.Select(team => new PlayerSetup("usa", team)).ToList(),
+            });
+            var t = Galaxy(sim);
+            int m = t.Exits.Count;
+            long step = SeatRotation.FullTurn / m;
+            var order = Enumerable.Range(0, players).OrderBy(i => (i * 7919 + (int)seed * 104729) % 1009).ToList();
+            var arrived = new List<int>();
+            foreach (int p in order)
+            {
+                sim.SpawnStartAnchor(p, t);
+                Assert.All(arrived.Where(a => sim.AreEnemies(a, p)), a =>
+                    Assert.True(Simulation.ExitAngle(t.ExitOf(p), t.ExitOf(a), m) >= Simulation.ExitMinAngle(players), $"seed {seed}: player {p} beside an enemy"));
+                var allies = arrived.Where(a => !sim.AreEnemies(a, p)).ToList();
+                if (allies.Count > 0)
+                {
+                    later++;
+                    long nearest = allies.Min(a => Simulation.ExitAngle(t.ExitOf(p), t.ExitOf(a), m));
+                    Assert.True(nearest == step, $"seed {seed}: player {p} comes out {nearest / 1000} degrees from its nearest ally");
+                }
+                arrived.Add(p);
+            }
+            var ring = Enumerable.Range(0, m).Where(e => t.HolderOfExit(e) >= 0).Select(e => sim.Players[t.HolderOfExit(e)].Team).ToList();
+            Assert.Equal(teamCount, ring.Where((team, i) => team != ring[(i + 1) % ring.Count]).Count());
+        }
+        output.WriteLine($"{sizes}: {later} later arrivals, all at the next exit to an ally");
+    }
+
+    /// <summary>A later teammate whose two next exits are free takes the one where no enemy has built.</summary>
+    [Fact]
+    public void A_later_teammate_avoids_the_next_exit_an_enemy_built_in()
+    {
+        for (ulong seed = 1; seed <= 10; seed++)
+        {
+            var sim = Simulation.Create(new MatchSetup { Seed = seed, MaxAge = 4, MapSize = MapSizes.MinFor(4), Players = [new("usa", 0), new("usa", 0), new("china", 1), new("china", 1)] });
+            var t = Galaxy(sim);
+            int m = t.Exits.Count;
+            sim.SpawnStartAnchor(0, t);
+            int first = t.ExitOf(0), built = (first + 1) % m, clean = (first + m - 1) % m;
+            var home = t.Exits[built].Disks![0];
+            sim.SpawnBuilding(sim.Content.Buildings.IndexOf(GameContent.StellarCollectorKey), 2, home.Centre.X.ToIntFloor() + home.Radius - 3, home.Centre.Y.ToIntFloor(), complete: true, t.Index);
             sim.SpawnStartAnchor(1, t);
             Assert.Equal(clean, t.ExitOf(1));
         }

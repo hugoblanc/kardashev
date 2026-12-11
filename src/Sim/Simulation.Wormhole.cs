@@ -10,8 +10,10 @@ namespace Kardashev.Sim;
 /// there, with the match's random generator. Nobody can tell from its seat where it came out, and the others only learn
 /// it by finding it under the fog. The exits are on a ring around the black hole, so a distance between two of them is
 /// an angle: never closer than <see cref="ExitMinAngle"/> to a player already out, nor farther than
-/// <see cref="ExitMaxAngle"/> from the nearest one. Teams play no part: a wormhole does not know who is allied, and an
-/// ally's exit tells nothing of the next one's. The stars of the exits nobody came out of are free to conquer; only their
+/// <see cref="ExitMaxAngle"/> from the nearest one. A player whose ally is already out comes out beside it instead
+/// (Hugo, 11/12): at the free exit nearest to an ally, the next exit at the closest (45 degrees in a 2v2, 30 in a 3v3,
+/// 22.5 in a 4v4), whose zone never overlaps the ally's, and still no closer than <see cref="ExitMinAngle"/> to an enemy,
+/// so that a team comes out grouped and two teams never mix. The stars of the exits nobody came out of are free to conquer; only their
 /// Citadel's spot stays clear (<see cref="Theatre.InOtherStartZone"/>), so that a later arrival always has room.
 /// </summary>
 public sealed partial class Simulation
@@ -33,15 +35,17 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// The exit the wormhole opens for this player, among those nobody came out of. First choice: within the angles of
-    /// every player already out, with room for the Citadel, and no one else's building in its zone. Then the same with
-    /// buildings in the zone. Last, the exit with room that stands farthest from the nearest player out. Within the angles,
-    /// it keeps to the exits that leave the players still to come a way out within them too, when there are such exits:
-    /// otherwise the last ones would often have to come out beside someone. Drawn at random among the exits of the first
-    /// choice that has any.
+    /// The exit the wormhole opens for this player, among those nobody came out of: beside an ally already out
+    /// (<see cref="BesideAlly"/>), else within the angles of every player already out, with room for the Citadel and no one
+    /// else's building in its zone; then the same with buildings in the zone; last, the exit with room that stands farthest
+    /// from the nearest player out. Within the angles, it keeps to the exits that leave room for the players still to come:
+    /// a place beside its team for each player whose team is out, and a place within the angles for each team not out yet;
+    /// otherwise a last player would often have to come out beside an enemy or away from its team. Drawn at random among the
+    /// exits of the first choice that has any.
     /// </summary>
     private int DrawExit(int player, Theatre theatre)
     {
+        if (BesideAlly(player, theatre) is { } beside) return beside;
         int exits = theatre.Exits.Count;
         var held = new List<int>();
         for (int e = 0; e < exits; e++)
@@ -50,35 +54,123 @@ public sealed partial class Simulation
         var near = new List<int>();
         var farthest = new List<int>();
         long farthestAngle = -1;
-        for (int e = 0; e < exits; e++)
+        foreach (int e in FreeWithRoom(player, theatre))
         {
-            if (theatre.HolderOfExit(e) >= 0) continue;
-            var zone = theatre.Exits[e];
-            if (FindSite(player, theatre.Index, theatre.AnchorDef, zone.AnchorX, zone.AnchorY) == null) continue;
             long nearest = held.Count == 0 ? SeatRotation.FullTurn : long.MaxValue;
             foreach (int h in held) nearest = System.Math.Min(nearest, ExitAngle(e, h, exits));
             if (nearest > farthestAngle) { farthestAngle = nearest; farthest.Clear(); }
             if (nearest == farthestAngle) farthest.Add(e);
             if (held.Count > 0 && (nearest < ExitMinAngle(_players.Count) || nearest > ExitMaxAngle)) continue;
-            (OthersBuildIn(player, theatre.Index, zone) ? near : clean).Add(e);
+            (OthersBuildIn(player, theatre.Index, theatre.Exits[e]) ? near : clean).Add(e);
         }
-        int still = -1, taken = 0;
-        foreach (var p in _players)
-            if (!p.Defeated && theatre.ExitOf(p.Index) < 0) still++;
+        var teams = ExitTeams(theatre);
+        int taken = 0, still = TeamsStillOut(player, theatre, teams);
         foreach (int h in held) taken |= 1 << h;
         var dead = new bool[1 << exits];
-        clean = KeepRoom(clean, taken, still, exits, dead);
-        near = KeepRoom(near, taken, still, exits, dead);
+        bool Keeps(int e) => KeepsTeamsTogether(player, theatre, teams, e) && Room(taken | 1 << e, still, exits, dead);
+        clean = Prefer(clean, Keeps);
+        near = Prefer(near, Keeps);
         var pick = clean.Count > 0 ? clean : near.Count > 0 ? near : farthest;
         if (pick.Count == 0) throw new System.InvalidOperationException($"No wormhole exit has room for player {player}.");
         return pick[_rng.Next(pick.Count)];
     }
 
-    /// <summary>The exits after which the players still to come can each come out within the angles; all of them when none can.</summary>
-    private List<int> KeepRoom(List<int> exits, int taken, int still, int count, bool[] dead)
+    /// <summary>
+    /// When an ally is already out (Hugo, 11/12): the free exit with room nearest to an ally, the next exit at the closest,
+    /// no closer than <see cref="ExitMinAngle"/> to an enemy; among the nearest, one that leaves room for the players still
+    /// to come and where no one else has built, if any. Drawn at random; null when no ally is out or no exit fits.
+    /// </summary>
+    private int? BesideAlly(int player, Theatre theatre)
     {
-        var room = exits.FindAll(e => Room(taken | 1 << e, still, count, dead));
-        return room.Count > 0 ? room : exits;
+        int exits = theatre.Exits.Count;
+        var teams = ExitTeams(theatre);
+        int team = _players[player].Team;
+        if (System.Array.IndexOf(teams, team) < 0) return null;
+        var fits = new List<int>();
+        foreach (int e in FreeWithRoom(player, theatre))
+            if (FarFromOtherTeams(e, team, teams)) fits.Add(e);
+        fits = Prefer(fits, e => KeepsTeamsTogether(player, theatre, teams, e));
+        var nearest = new List<int>();
+        long best = long.MaxValue;
+        foreach (int e in fits)
+        {
+            long angle = long.MaxValue;
+            for (int h = 0; h < exits; h++)
+                if (teams[h] == team) angle = System.Math.Min(angle, ExitAngle(e, h, exits));
+            if (angle < best) { best = angle; nearest.Clear(); }
+            if (angle == best) nearest.Add(e);
+        }
+        nearest = Prefer(nearest, e => !OthersBuildIn(player, theatre.Index, theatre.Exits[e]));
+        return nearest.Count == 0 ? null : nearest[_rng.Next(nearest.Count)];
+    }
+
+    /// <summary>The exits nobody came out of where the player's Citadel finds room.</summary>
+    private List<int> FreeWithRoom(int player, Theatre theatre)
+    {
+        var free = new List<int>();
+        for (int e = 0; e < theatre.Exits.Count; e++)
+        {
+            var zone = theatre.Exits[e];
+            if (theatre.HolderOfExit(e) < 0 && FindSite(player, theatre.Index, theatre.AnchorDef, zone.AnchorX, zone.AnchorY) != null) free.Add(e);
+        }
+        return free;
+    }
+
+    /// <summary>The team of the player out at each exit, -1 where nobody is.</summary>
+    private int[] ExitTeams(Theatre theatre)
+    {
+        var teams = new int[theatre.Exits.Count];
+        for (int e = 0; e < teams.Length; e++)
+            teams[e] = theatre.HolderOfExit(e) is var holder and >= 0 ? _players[holder].Team : -1;
+        return teams;
+    }
+
+    /// <summary>The teams, other than the player's, with nobody out yet and someone still to come.</summary>
+    private int TeamsStillOut(int player, Theatre theatre, int[] teams)
+    {
+        var counted = new List<int> { _players[player].Team };
+        foreach (var p in _players)
+            if (!p.Defeated && theatre.ExitOf(p.Index) < 0 && !counted.Contains(p.Team) && System.Array.IndexOf(teams, p.Team) < 0)
+                counted.Add(p.Team);
+        return counted.Count - 1;
+    }
+
+    /// <summary>
+    /// Whether, once the player comes out at this exit, every player still to come whose team is out can come out at the
+    /// next exit to its team, no closer than <see cref="ExitMinAngle"/> to another team: one after the other, in the order
+    /// of the players, each at the first such exit. Greedy, so it may say no where an other order would fit.
+    /// </summary>
+    private bool KeepsTeamsTogether(int player, Theatre theatre, int[] exitTeams, int exit)
+    {
+        var teams = (int[])exitTeams.Clone();
+        teams[exit] = _players[player].Team;
+        long step = SeatRotation.FullTurn / teams.Length;
+        foreach (var p in _players)
+        {
+            if (p.Defeated || p.Index == player || theatre.ExitOf(p.Index) >= 0 || System.Array.IndexOf(teams, p.Team) < 0) continue;
+            int next = -1;
+            for (int e = 0; e < teams.Length && next < 0; e++)
+                if (teams[e] < 0 && FarFromOtherTeams(e, p.Team, teams))
+                    for (int h = 0; h < teams.Length; h++)
+                        if (teams[h] == p.Team && ExitAngle(e, h, teams.Length) == step) { next = e; break; }
+            if (next < 0) return false;
+            teams[next] = p.Team;
+        }
+        return true;
+    }
+
+    private bool FarFromOtherTeams(int exit, int team, int[] teams)
+    {
+        for (int h = 0; h < teams.Length; h++)
+            if (teams[h] >= 0 && teams[h] != team && ExitAngle(exit, h, teams.Length) < ExitMinAngle(_players.Count)) return false;
+        return true;
+    }
+
+    /// <summary>The exits that pass, or all of them when none does: a preference, never a dead end.</summary>
+    private static List<int> Prefer(List<int> exits, System.Predicate<int> wanted)
+    {
+        var kept = exits.FindAll(wanted);
+        return kept.Count > 0 ? kept : exits;
     }
 
     /// <summary>Whether <paramref name="still"/> more players can come out one after the other within the angles, once these exits are taken.</summary>
