@@ -129,6 +129,10 @@ public sealed class Theatre
     {
         for (int seat = 0; seat < StartZones.Count; seat++)
             if (seat != player && StartZones[seat].Overlaps(x, y, size)) return true;
+        // The Citadel's spot of an exit nobody came out of stays clear, so that the wormhole always has room for the next.
+        if (DrawsExits)
+            for (int e = 0; e < Exits.Count; e++)
+                if (HolderOfExit(e) < 0 && Exits[e].Area.Overlaps(x, y, size)) return true;
         return false;
     }
 

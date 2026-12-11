@@ -11,7 +11,8 @@ namespace Kardashev.Sim;
 /// it by finding it under the fog. The exits are on a ring around the black hole, so a distance between two of them is
 /// an angle: never closer than <see cref="ExitMinAngle"/> to a player already out, nor farther than
 /// <see cref="ExitMaxAngle"/> from the nearest one. Teams play no part: a wormhole does not know who is allied, and an
-/// ally's exit tells nothing of the next one's. The exits nobody came out of are free stars to conquer.
+/// ally's exit tells nothing of the next one's. The stars of the exits nobody came out of are free to conquer; only their
+/// Citadel's spot stays clear (<see cref="Theatre.InOtherStartZone"/>), so that a later arrival always has room.
 /// </summary>
 public sealed partial class Simulation
 {

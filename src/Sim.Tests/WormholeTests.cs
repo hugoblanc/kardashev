@@ -123,8 +123,7 @@ public class WormholeTests(ITestOutputHelper output)
             }
         }
         output.WriteLine($"{players} players, {draws} draws, {forced} forced beside someone");
-        if (players <= 3) Assert.Equal(0, forced);
-        else Assert.True(forced * 5 <= draws, $"{forced} forced of {draws}");
+        Assert.Equal(0, forced);
     }
 
     /// <summary>
@@ -268,6 +267,10 @@ public class WormholeTests(ITestOutputHelper output)
         Assert.True(CanCollectAt(1, free));
         Assert.False(CanCollectAt(0, t.ExitOf(1)), "an exit someone came out of is its start zone");
         Assert.True(CanCollectAt(0, t.ExitOf(0)));
+        var citadel = sim.Content.Buildings[GameContent.CitadelKey];
+        var spot = t.Exits[free];
+        Assert.False(sim.CanBuildAt(0, t.Index, citadel.Index, spot.AnchorX, spot.AnchorY), "a free exit's Citadel spot stays clear");
+        Assert.False(sim.CanBuildAt(0, t.Index, collector.Index, spot.AnchorX, spot.AnchorY));
     }
 
     /// <summary>

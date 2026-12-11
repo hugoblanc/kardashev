@@ -125,7 +125,9 @@ public sealed partial class WormholeView : Node3D
             _mouths[beam.Id] = mouth;
         }
         foreach (var id in new List<int>(_mouths.Keys))
-            if (!seen.Contains(id) && _sim.Get(id) == null)
+            // An enemy's Faisceau destroyed under the fog keeps its mouth until its spot is seen again: its last state seen.
+            if (!seen.Contains(id) && _sim.Get(id) == null
+                && _fog.IsVisible(Mathf.FloorToInt(_mouths[id].Position.X), Mathf.FloorToInt(_mouths[id].Position.Z)))
             {
                 _mouths[id].QueueFree();
                 _mouths.Remove(id);

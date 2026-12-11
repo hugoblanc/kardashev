@@ -46,7 +46,7 @@ Le côté suit la taille de la Terre choisie au menu, avec la formule de l'orbit
 
 - Trois types d'étoiles qui se reconnaissent à la couleur et à la taille : naine rouge (disque de rayon 5, Flux x0,7), naine jaune (rayon 7, Flux x1), géante bleue (rayon 9, Flux x1,5).
 - Le disque d'une étoile est la seule zone où l'on pose des Collecteurs ; comme le disque de captage de l'âge 3 (lot E1), un Collecteur rend 150 % au bord intérieur et 60 % au bord extérieur, à 2 cases au moins de tout autre.
-- Une naine rouge tient 3 à 4 Collecteurs, une naine jaune 6 à 8, une géante bleue 10 à 12 : il faut plusieurs étoiles pour une grande économie, comme il faut plusieurs Centres-villes dans Age of Empires.
+- Une naine rouge tient 3 à 4 Collecteurs, une naine jaune 6 à 8, une géante bleue 10 à 12 (9 quand sa copie tournée de 60° perd une case à l'arrondi) : il faut plusieurs étoiles pour une grande économie, comme il faut plusieurs Centres-villes dans Age of Empires.
 
 ### 1.2 Génération, équité, nombre de joueurs
 
@@ -274,7 +274,7 @@ Forme RTS des « couloirs rapides » du rapport d'origine, décidée par Hugo (G
 | **Type III** | Tenir au moins une part des étoiles de la carte, puis la garder sans interruption pendant un décompte de 5 minutes vu de tous | Expansion, armée | Raser ou disputer des étoiles du joueur jusqu'à le faire passer sous le seuil : le décompte repart alors de zéro |
 | **Transcendance** | Bâtir le Cerveau en couches autour d'une étoile tenue, puis tenir un décompte de 5 minutes vu de tous | Économie, défense | Détruire le Cerveau en couches |
 
-- Le seuil du Type III est de `max(40 %, 100 % / nombre d'équipes au départ + 10 points)` des étoiles de la carte, arrondi au supérieur : 60 % en duel (5 étoiles sur 8, c'est-à-dire ses 3 étoiles et les deux géantes des écarts), 43 % à trois équipes, 40 % à quatre et au-delà ; à recaler en headless.
+- Le seuil du Type III est de `max(40 %, 100 % / nombre d'équipes au départ + 10 points)` des étoiles de la carte, arrondi au supérieur : 60 % en duel (15 étoiles sur 24 depuis le trou de ver de la décision 84, qui donne quatre étoiles à chacune des six sorties ; 5 sur 8 avant), 43 % à trois équipes, 40 % à quatre et au-delà ; à recaler en headless.
   Le nombre d'équipes est celui du départ, pour que le seuil ne saute pas pendant un décompte quand une équipe est éliminée.
 - Une étoile se dispute avec un seul Collecteur ; c'est voulu (le Type III se défend), mais les PV du Collecteur sont à régler au lot 10b pour qu'un raid d'une Sonde ne suffise pas.
 - Le Type III est la victoire du territoire et de l'armée, la Transcendance celle de l'économie et de la défense : deux styles de jeu, comme le Pétale et la conquête à l'âge 2.
