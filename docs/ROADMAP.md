@@ -55,7 +55,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Annuler un chantier, production en boucle (M14) | à faire | |
 | Réparer les véhicules (M13) | à faire | |
 | Raisons de sortir de sa base : objectifs neutres (M18) | à faire | |
-| Nations qui se jouent différemment (M11) | à faire | gros lot, à concevoir avec Hugo |
+| Nations qui se jouent différemment (M11) | en cours : tronc commun | 8 à 10 civilisations, unités uniques par bâtiment et par âge, IA par civilisation ; puis un agent Opus par civilisation |
 | Multijoueur : discussion, vitesse (M4) | à vérifier | pause et signaux aux alliés faits |
 
 ## J3. L'âge 4 jouable
