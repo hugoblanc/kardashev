@@ -11,7 +11,7 @@ namespace Kardashev.Client.Ui;
 /// Resources that sleep and production that stopped (Hugo's 2026-12-11 match: 6 000 Food and 7 000 Credits unused, a
 /// quarter of the Easy bot's army). A counter of the production buildings stopped on the map shown, under the idle
 /// units; and, every few minutes at most, a quiet message when a stock sleeps above <see cref="SurplusWatch.Threshold"/>,
-/// whose click goes to the stopped buildings (or to the market, once it exists: <see cref="OpenMarket"/>).
+/// whose click goes to the stopped buildings, or else to the market (<see cref="OpenMarket"/>).
 /// </summary>
 public sealed partial class Hud
 {
@@ -19,12 +19,6 @@ public sealed partial class Hud
 
     /// <summary>When a stock sleeps and which producers stopped; the self-test feeds it to skip the waits.</summary>
     public SurplusWatch Surplus { get; } = new();
-
-    /// <summary>
-    /// The market, for the alert's click when no production building is stopped. Left for the market lot to set (no market in
-    /// the game on 2026-12-11): the resource that sleeps is the one to sell.
-    /// </summary>
-    public System.Action<ResourceKind>? OpenMarket { get; set; }
 
     /// <summary>The surplus alert while on screen, for the self-test to click.</summary>
     public Control? SurplusAlert => Keyed(SurplusKey) as Control;
@@ -68,13 +62,13 @@ public sealed partial class Hud
             text += $"\n{_stopped.Count} {(_stopped.Count > 1 ? "bâtiments de production" : "bâtiment de production")} à l'arrêt.  Clic : y aller";
             click = () => SelectStopped(true);
         }
-        else if (OpenMarket is { } market)
+        else if (MarketButton is { Visible: true })
         {
             text += "\nClic : le marché";
-            click = () => market(kind);
+            click = OpenMarket;
         }
         LastSurplusText = text;
-        // Without a stopped building nor a market, the message is not clickable: a click would do nothing.
+        // Without a stopped building nor a market (spectator), the message is not clickable: a click would do nothing.
         ShowMessage(text, 0, click, null, SurplusKey);
         // A rare alert stays longer than the usual 3.5 s.
         if (Keyed(SurplusKey) is Control shown) shown.SetMeta("born", (double)shown.GetMeta("born") + 8);
