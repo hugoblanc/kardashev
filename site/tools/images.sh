@@ -53,7 +53,7 @@ make galaxie galaxie-trou-noir-pres 16:9 center 2400 1600 800
 make galaxie-disque galaxie-trou-noir 8:5 center 800 500
 make galaxie-arrivee galaxie-arrivee 8:5 center 800 500
 make flotte-orbite flotte-orbite-3 8:5 center 800 500
-make flotte-systeme flotte-systeme-3 8:5 center 800 500
+make flotte-systeme flotte-systeme-2 8:5 south 800 500
 make flotte-galaxie flotte-galaxie-2 8:5 center 800 500
 
 # L'image des partages (Open Graph), en jpeg : certains services ne lisent pas le webp.

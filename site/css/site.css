@@ -96,7 +96,7 @@ section, .liftoff, .passage-band, .foot { background: var(--bg); color: var(--fg
 .top-nav { display: flex; align-items: center; gap: clamp(0.9rem, 2.2vw, 2rem); font-weight: 600; font-size: 0.95rem; }
 .top-nav a { text-decoration: none; padding: 0.35rem 0; }
 .top-nav a:hover { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 2px; }
-.top-nav .top-cta { padding: 0.45rem 0.95rem; border-radius: 0.6rem; background: var(--fg); color: var(--bg); transition: background-color 0.5s, color 0.5s; }
+.top-nav .top-cta { white-space: nowrap; padding: 0.45rem 0.95rem; border-radius: 0.6rem; background: var(--fg); color: var(--bg); transition: background-color 0.5s, color 0.5s; }
 .top-nav .top-cta:hover { text-decoration: none; background: var(--accent); color: var(--encre); }
 :root[data-zone="terre"] .top-nav .top-cta:hover { color: #fff; }
 
@@ -124,7 +124,13 @@ section, .liftoff, .passage-band, .foot { background: var(--bg); color: var(--fg
 
 @media (min-width: 1240px) {
   :root { --rail: 9.5rem; }
-  .scale { left: 1.75rem; right: auto; top: 50%; bottom: auto; width: 8.5rem; height: min(62vh, 34rem); transform: translateY(-46%); }
+  .scale {
+    left: 0.85rem; right: auto; top: 50%; bottom: auto; width: 9.6rem; height: min(66vh, 37rem); transform: translateY(-46%);
+    padding: 1.1rem 0.6rem 1.6rem 0.9rem; border-radius: 0.9rem;
+    background: color-mix(in srgb, var(--bg) 84%, transparent);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    transition: color 0.5s, background-color 0.5s;
+  }
   .scale-read { position: static; flex-direction: column; align-items: flex-start; gap: 0.1rem; padding: 0; margin-bottom: 1.4rem; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .scale-k { font-size: 2.6rem; }
   .scale-rail { height: calc(100% - 5.2rem); width: 2px; }
@@ -142,6 +148,7 @@ section, .liftoff, .passage-band, .foot { background: var(--bg); color: var(--fg
   .rung a b { display: block; font-weight: 800; font-stretch: 76%; font-size: 1.05rem; color: var(--fg); }
   .rung a:hover, .rung a[aria-current="true"] { color: var(--fg); }
   .rung a[aria-current="true"] b { color: var(--accent); }
+  :root[data-zone="terre"] .rung a[aria-current="true"] b { color: #1857b8; }
 }
 
 /* ---- Mise en page commune ---- */
@@ -215,7 +222,7 @@ main > section, main > div { padding-left: calc(var(--gutter) + var(--rail)); pa
 
 .age-rank { font-weight: 600; color: var(--accent); margin-bottom: 0.6rem; }
 .age-orbite .age-rank, .age-systeme .age-rank, .age-galaxie .age-rank { text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.82rem; margin-bottom: 1rem; }
-.zone-terre .age-rank { color: var(--herbe); }
+.zone-terre .age-rank { color: #2e7029; }
 .age .display { font-size: clamp(3.2rem, 9.5vw, 9.5rem); line-height: 0.86; margin-bottom: 1.6rem; }
 .age-text > p + p { margin-top: 1rem; }
 .age-text .lead + p { color: var(--soft); }
@@ -223,7 +230,7 @@ main > section, main > div { padding-left: calc(var(--gutter) + var(--rail)); pa
 .age-terre { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(2rem, 5vw, 5rem); align-items: start; padding-top: clamp(3rem, 7vw, 6rem); padding-bottom: clamp(4rem, 9vw, 8rem); }
 .age-terre .age-text { position: sticky; top: 6rem; }
 .age-media { display: grid; }
-.shot-over { width: 78%; margin: -14% 0 0 -16%; }
+.shot-over { width: 78%; margin: -14% 0 0 -9%; }
 .shot-over img { border: 0.5rem solid var(--bg); border-radius: 0.9rem; }
 .shot-over figcaption { padding-left: 0.5rem; }
 
@@ -237,7 +244,7 @@ main > section, main > div { padding-left: calc(var(--gutter) + var(--rail)); pa
   background:
     linear-gradient(to bottom, var(--bg) 0%, transparent 16%, transparent 80%, var(--bg) 100%),
     radial-gradient(ellipse at 62% 50%, transparent 45%, rgb(5 7 15 / 0.5) 100%),
-    linear-gradient(to right, color-mix(in srgb, var(--bg) 94%, transparent) 0%, color-mix(in srgb, var(--bg) 86%, transparent) 36%, transparent 62%);
+    linear-gradient(to right, color-mix(in srgb, var(--bg) 95%, transparent) 0, color-mix(in srgb, var(--bg) 88%, transparent) max(36%, 30rem), transparent max(62%, 46rem));
 }
 .age-insets { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
 .shot-inset { width: min(100%, 22rem); }
@@ -301,10 +308,12 @@ main > section, main > div { padding-left: calc(var(--gutter) + var(--rail)); pa
 /* Chaque passage est une scène épinglée à la fenêtre : on défile, le texte reste, le décor change.
    --p (0 à 1, posé par site.js) dit où en est le visiteur. Sans script, --p vaut 1 : la scène finie, immobile. */
 .liftoff, .passage-band { --p: 1; padding: 0; }
-.liftoff { --bg: var(--plateau); --fg: #fff; --accent: var(--cyan); --wdth: 80%; height: 280vh; position: relative; }
-.passage-band { height: 200vh; }
+.liftoff { --bg: var(--plateau); --fg: #fff; --accent: var(--cyan); --wdth: 80%; position: relative; }
+.staged .liftoff { height: 280vh; }
+.staged .passage-band { height: 200vh; }
+.staged .stage { position: sticky; }
 .stage {
-  position: sticky; top: 0; height: 100vh; overflow: hidden; isolation: isolate;
+  position: relative; top: 0; height: 100vh; overflow: hidden; isolation: isolate;
   display: flex; flex-direction: column; justify-content: flex-end;
   padding: 0 var(--gutter) 14vh calc(var(--gutter) + var(--rail));
 }
@@ -326,8 +335,9 @@ main > section, main > div { padding-left: calc(var(--gutter) + var(--rail)); pa
   background: radial-gradient(circle at 50% 0%, color-mix(in srgb, #4c9a45 calc(100% - var(--p) * 130%), #2a7be0) 0, color-mix(in srgb, #2f7335 calc(100% - var(--p) * 130%), #134a9e) 22%, #0d2f6b 60%);
   box-shadow: 0 0 calc(var(--p) * 5vw) calc(var(--p) * 0.8vw) rgb(98 214 247 / 0.5), inset 0 calc(var(--p) * 2.2vw) 3vw rgb(190 232 255 / 0.55);
 }
-.altitude {
-  position: absolute; z-index: 2; right: var(--gutter); top: 5.5rem;
+.altitude { display: none; }
+.staged .altitude {
+  display: block; position: absolute; z-index: 2; right: var(--gutter); top: 5.5rem;
   padding: 0.4rem 0.8rem; border-radius: 0.5rem; background: rgb(13 21 36 / 0.78); color: #fff;
   font-size: 0.9rem; font-weight: 500; font-variant-numeric: tabular-nums;
 }
@@ -344,7 +354,7 @@ main > section, main > div { padding-left: calc(var(--gutter) + var(--rail)); pa
 }
 /* Vers la galaxie : un disque d'accrétion grossit dans le noir. */
 .hole {
-  position: absolute; z-index: -1; right: -6vmax; top: 50%;
+  position: absolute; z-index: -1; right: -12vmax; top: 50%;
   width: 62vmax; aspect-ratio: 1; border-radius: 50%;
   transform: translateY(-50%) rotate(-14deg) scaleY(0.4) scale(calc(0.25 + var(--p) * 0.85));
   background: radial-gradient(circle, #000 0 33%, #fff3d6 34% 35.5%, #f4b98f 39%, rgb(216 110 90 / 0.5) 50%, rgb(154 140 240 / 0.16) 62%, transparent 70%);
@@ -413,11 +423,22 @@ main > section, main > div { padding-left: calc(var(--gutter) + var(--rail)); pa
 
 /* ---- Écrans étroits ---- */
 
+@media (max-width: 700px) {
+  .hero-plate img { height: auto; aspect-ratio: 4 / 5; min-height: 0; }
+  /* La pastille de l'échelle est en bas à gauche : la légende monte. */
+  .hero-plate figcaption { bottom: auto; top: 0.8rem; left: var(--gutter); }
+}
+/* Fenêtres basses : rien de collant plus haut que l'écran, et le décor s'écarte du texte. */
+@media (max-height: 700px) {
+  .age-terre .age-text { position: static; }
+  .chapter { display: none; }
+  .hole { right: -22vmax; }
+}
+
 @media (max-width: 900px) {
   .top-nav a:not(.top-cta) { display: none; }
   .hero-head, .ethics-head, .maps-head, .age-terre, .online, .ledger, .first-run-grid { grid-template-columns: minmax(0, 1fr); }
   .hero-actions { justify-self: start; }
-  .hero-plate img { height: auto; aspect-ratio: 4 / 5; min-height: 0; }
   .pitch-grid, .steps { grid-template-columns: minmax(0, 1fr); }
   .age-terre .age-text { position: static; }
   .shot-over { width: 100%; margin: 1.5rem 0 0; }
@@ -431,13 +452,12 @@ main > section, main > div { padding-left: calc(var(--gutter) + var(--rail)); pa
   .thermo-scale li { border-top: 0; border-left: 0.6rem solid var(--heat); padding: 0.2rem 0 1.2rem 1rem; }
   .age-pair { grid-template-columns: minmax(0, 1fr); }
   .ledger-col li { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
-  .liftoff { height: 240vh; }
-  .passage-band { height: 180vh; }
+  .staged .liftoff { height: 240vh; }
+  .staged .passage-band { height: 180vh; }
   .chapter { font-size: 24vh; }
   .sun { width: 110vw; right: -45vw; top: calc(8vh - var(--p) * 20vh); }
   .hole { width: 120vw; right: -30vw; top: 36%; }
   .altitude { top: 4.5rem; }
-  .film-toggle { display: none; }
   .foot { padding-bottom: 6rem; }
 }
 @media (min-width: 901px) and (max-width: 1100px) {
@@ -454,8 +474,5 @@ main > section, main > div { padding-left: calc(var(--gutter) + var(--rail)); pa
 }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
-  .liftoff, .passage-band { height: auto; }
-  .stage { position: relative; }
-  .altitude { display: none; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }

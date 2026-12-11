@@ -21,6 +21,8 @@
   var altitudeEl = document.querySelector("[data-altitude]");
   var still = window.matchMedia("(prefers-reduced-motion: reduce)");
   var spans = [];
+  // Without this class the scenes are one still screen each: no script, or a visitor who asked for less motion.
+  if (stages.length && !still.matches) root.classList.add("staged");
 
   function measure() {
     tops = marks.map(function (el) {
@@ -36,7 +38,7 @@
     spans.forEach(function (span) {
       // 0 when the scene enters by the bottom of the window, 1 when its last screen is in place.
       var travelled = (window.scrollY + window.innerHeight - span.top) / Math.max(1, span.height);
-      var p = still.matches ? 1 : Math.min(1, Math.max(0, travelled));
+      var p = root.classList.contains("staged") ? Math.min(1, Math.max(0, travelled)) : 1;
       span.el.style.setProperty("--p", p.toFixed(3));
       if (altitudeEl && span.el.contains(altitudeEl)) altitudeEl.textContent = String(Math.round(p * p * 400));
     });
@@ -103,20 +105,22 @@
   var saving = navigator.connection && navigator.connection.saveData;
   // On a phone the picture is a portrait crop that the film does not match: the picture stays.
   if (film && !still.matches && !saving && window.matchMedia("(min-width: 701px)").matches) {
-    film.addEventListener("playing", function () { film.classList.add("is-playing"); }, { once: true });
+    var toggle = document.querySelector("[data-film-toggle]");
+    // The button only shows once the film really plays: a browser may refuse to start it.
+    film.addEventListener("playing", function () {
+      film.classList.add("is-playing");
+      if (toggle) toggle.hidden = false;
+    }, { once: true });
     var source = document.createElement("source");
     source.src = film.dataset.film;
     source.type = "video/mp4";
     film.appendChild(source);
     var started = film.play();
     if (started && started.catch) started.catch(function () {});
-    var toggle = document.querySelector("[data-film-toggle]");
     if (toggle) {
-      toggle.hidden = false;
       toggle.addEventListener("click", function () {
         var paused = film.paused;
         if (paused) film.play(); else film.pause();
-        toggle.setAttribute("aria-pressed", paused ? "false" : "true");
         toggle.textContent = paused ? "Mettre le film en pause" : "Relancer le film";
       });
     }
