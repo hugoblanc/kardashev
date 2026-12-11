@@ -38,13 +38,13 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Tourelle de défense (M2) | en cours | retour d'Hugo du 11/12 : « ils rentrent comme dans du beurre » |
 | Garnison et alerte générale (M3) | en cours | même lot |
 | Murs et portes (M2) | en cours | même lot, peut glisser au lot suivant |
-| IA sans triche d'information (M10) | en cours | décision 100 |
-| IA à stratégies tirées au sort, attaques d'essai (M15) | en cours | décision 100 |
-| Cinq niveaux : Très facile à Extrême (M15) | en cours | décision 102 |
+| IA sans triche d'information (M10) | fait sur Terre | orbite, système et galaxie encore vus en entier |
+| IA à stratégies tirées au sort, attaques d'essai (M15) | fait | 4 questions d'Hugo |
+| Cinq niveaux : Très facile à Extrême (M15) | fait | Extrême : +30 % de récolte |
 | Voir pourquoi la recherche ou la production ralentit | fait | 3 questions d'Hugo |
 | Menu principal moderne | fait | 3 questions d'Hugo |
 | Catastrophes climatiques par biome | en cours | biomes v2 |
-| Cartes variées : nouvelle graine par partie, coin de départ et kit tirés au sort | en cours | retour d'Hugo du 11/12 : « comme si les graines ne servaient à rien » |
+| Cartes variées : nouvelle graine par partie, coin de départ et kit tirés au sort | fait | retour d'Hugo du 11/12 : « comme si les graines ne servaient à rien » |
 | Améliorations d'armée par paliers (M8) | à faire | |
 | Marché, échange et don (M9) | à faire | Hugo a fini une partie avec 13 709 Crédits inutilisés |
 | Voir son économie : répartition des ouvriers, file globale (M12) | à faire | |

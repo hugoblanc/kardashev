@@ -30,7 +30,8 @@ internal static class SaveBench
         string level = opts.GetValueOrDefault("level", "easy");
         var content = GameContent.CreateDefault();
         var seats = Enumerable.Range(0, players).Select(p => new PlayerSetup(MatchRunner.Nations[p % MatchRunner.Nations.Length], p)).ToList();
-        var setup = new MatchSetup { Seed = seed, MapSize = MapSizes.MinFor(players), Players = seats, Scenario = MatchRunner.Scenario, MaxAge = MatchRunner.MaxAge };
+        var setup = MatchRunner.WithBonuses(new MatchSetup { Seed = seed, MapSize = MapSizes.MinFor(players), Players = seats, Scenario = MatchRunner.Scenario, MaxAge = MatchRunner.MaxAge },
+            Enumerable.Repeat(level, players).ToList());
         IBot[] NewBots() => Enumerable.Range(0, players).Select(p => MatchRunner.CreateBot(level, p, seed)).ToArray();
 
         var sim = Simulation.Create(setup, content);

@@ -77,6 +77,8 @@ internal static class SeriesMode
         }
 
         Console.WriteLine();
+        PrintFirstAttacks(levels, results);
+        Console.WriteLine();
         PrintSystems(levels, results);
         Console.WriteLine();
         PrintArmies(levels, results);
@@ -200,6 +202,40 @@ internal static class SeriesMode
         return held.Count == 0 ? "aucune" : string.Join("+", held);
     }
 
+    /// <summary>
+    /// When the first attack comes, by level and by the strategy the bot drew (Hugo's 2026-12-11 match: the Normal bot
+    /// always came around minute 18): median, earliest and latest minute, and the players that never attacked.
+    /// </summary>
+    public static void PrintFirstAttacks(IEnumerable<string> levels, List<MatchResult> results)
+    {
+        Console.WriteLine("== Première attaque par niveau et stratégie (minute : médiane [min, max] ; joueurs qui attaquent / joueurs ; victoires)");
+        Console.WriteLine("niveau   stratégie        1re attaque               attaquent   victoires");
+        foreach (var level in levels)
+        {
+            var ps = results.SelectMany(r => r.Players.Select((p, i) => (r, p, i))).Where(x => x.p.Bot == level).ToList();
+            if (ps.Count == 0) continue;
+            var groups = new List<(string Name, List<(MatchResult r, PlayerStats p, int i)> Batch)> { ("(toutes)", ps) };
+            groups.AddRange(ps.GroupBy(x => x.p.Strategy).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.ToList())));
+            foreach (var (name, batch) in groups)
+            {
+                var minutes = batch.Where(x => x.p.Waves.Count > 0).Select(x => x.p.Waves[0].Second / 60.0).OrderBy(m => m).ToList();
+                int wins = batch.Count(x => x.r.WinningTeam >= 0 && x.r.Teams[x.i] == x.r.WinningTeam);
+                string when = minutes.Count == 0 ? "-" : $"{minutes[minutes.Count / 2],4:0.0} [{minutes[0]:0.0}, {minutes[^1]:0.0}]";
+                Console.WriteLine($"{level,-8} {name,-16} {when,-25} {minutes.Count,3}/{batch.Count,-3}     {wins,3}/{batch.Count}");
+            }
+        }
+        Console.WriteLine();
+        Console.WriteLine("== Ce que l'IA croyait de l'armée ennemie au départ de chaque vague (population crue / réelle sur la Terre ; part des vagues)");
+        Console.WriteLine("niveau   vagues  crue / réelle (médiane)  sous-estimée de moitié ou plus  surestimée");
+        foreach (var level in levels)
+        {
+            var est = results.SelectMany(r => r.Players).Where(p => p.Bot == level).SelectMany(p => p.Estimates).ToList();
+            if (est.Count == 0) continue;
+            var ratios = est.Select(e => (e.Believed + 1.0) / (e.Real + 1.0)).OrderBy(x => x).ToList();
+            Console.WriteLine($"{level,-8} {est.Count,6}  {ratios[ratios.Count / 2],10:0.00}               {est.Count(e => e.Believed * 2 <= e.Real) * 100 / est.Count,8}%                       {est.Count(e => e.Believed > e.Real) * 100 / est.Count,4}%");
+        }
+    }
+
     /// <summary>Age 1 systems by level: research, decrees, genius, launches, Planetary project.</summary>
     public static void PrintSystems(IEnumerable<string> levels, List<MatchResult> results)
     {
@@ -305,6 +341,8 @@ internal static class SeriesMode
                               $"tués {s.UnitsKilled} perdus {s.UnitsLost}, collecté {s.Gathered}, crédits bas {s.LowCreditsSeconds * 100 / Math.Max(1, s.Seconds)}%, " +
                               $"mur des matériaux {MatchRunner.Clock(s.MaterialsWall)}, départ épuisé {MatchRunner.Clock(s.KitEmpty)}, recyclage {MatchRunner.Clock(s.FirstRecycler)} (pic {s.PeakRecyclers})");
             string army = string.Join(" ", s.Trained.OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => $"{k.Key}={k.Value}"));
+            if (s.Strategy != "-")
+                Console.WriteLine($"      stratégie {s.Strategy} ; vagues {string.Join(" ", s.Waves.Select(w => $"{MatchRunner.Clock(w.Second).Trim()}:{w.Pop}"))} ; {s.StrategyLog}");
             Console.WriteLine($"      technos {s.Techs}, décrets {s.DecreeChanges}, génie {MatchRunner.Clock(s.GeniusSecond)}, lancements {s.Launches}, " +
                               $"projet {MatchRunner.Clock(s.PlanetarySecond)}{(s.PlanetaryCancelled > 0 ? $" (annulé {s.PlanetaryCancelled})" : "")}, produit : {army}");
             SystemReport.PrintPlayer(s, r.MapNames);

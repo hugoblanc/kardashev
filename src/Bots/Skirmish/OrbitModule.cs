@@ -129,12 +129,7 @@ internal sealed partial class OrbitModule
     private bool EnemyOnlyInOrbit(BotContext c)
     {
         foreach (var d in _enemyDocks)
-        {
-            bool earth = false;
-            foreach (var b in c.EnemyBuildings)
-                if (b.Owner == d.Owner && b.IsComplete && c.Sim.BuildingDef(b).IsHeadquarters) { earth = true; break; }
-            if (!earth) return true;
-        }
+            if (!c.Sim.Players[d.Owner].InTheatre(Simulation.Ground)) return true;
         return false;
     }
 

@@ -51,12 +51,19 @@ internal sealed class SystemsModule
         return null;
     }
 
-    /// <summary>The enemy spaceport running a Planetary project, if any: it must fall before the project ends.</summary>
+    /// <summary>
+    /// The enemy spaceport running a Planetary project, if any: it must fall before the project ends. The project is
+    /// announced to all, its spaceport's place is not: one never seen sends the scout first.
+    /// </summary>
     public static Entity? EnemyPlanetarySpaceport(BotContext c)
     {
-        if (c.Profile.Level == BotDifficulty.Easy) return null;
+        if (c.Profile.Level == BotDifficulty.VeryEasy) return null;
         foreach (var p in c.Sim.Players)
-            if (p.PlanetaryActive && c.Sim.AreEnemies(c.Player, p.Index) && c.OnEarth(p.PlanetarySpaceportId) is { } port) return port;
+        {
+            if (!p.PlanetaryActive || !c.Sim.AreEnemies(c.Player, p.Index)) continue;
+            if (!c.Intel.Knows(p.PlanetarySpaceportId)) { c.Strategy.ScoutRequested = true; continue; }
+            if (c.OnEarth(p.PlanetarySpaceportId) is { } port) return port;
+        }
         return null;
     }
 

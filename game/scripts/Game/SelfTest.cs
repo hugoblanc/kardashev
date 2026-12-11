@@ -75,10 +75,14 @@ public sealed partial class SelfTest : Node
         await Selection(workers);
         await Groups(workers);
 
-        // A resource in plain view (not under the HUD): the ore field east of the HQ.
+        // A resource in plain view (not under the HUD), that a click on its centre picks (not its neighbour in a block of
+        // metal), metal rather than a tree: four workers would fell a tree before the later checks click it again. Where the
+        // metal lies depends on the seed's start kit.
         float hudTop = GetViewport().GetVisibleRect().Size.Y - Hud.BottomHeight - 30;
-        var node = Sim.Entities.Where(e => e.Kind == EntityKind.ResourceNode && Screen(e).Y < hudTop && Screen(e).Y > 60)
-            .OrderBy(e => (e.Position - hq.Position).LengthSquared().Raw).First();
+        float width = GetViewport().GetVisibleRect().Size.X;
+        var node = Sim.Entities.Where(e => e.Kind == EntityKind.ResourceNode && Screen(e).Y < hudTop && Screen(e).Y > 60 && Screen(e).X > 40 && Screen(e).X < width - 40
+                && In.EntityAt(Screen(e), skipUnits: true)?.Id == e.Id)
+            .OrderBy(e => Sim.NodeDef(e).Key == "ore" ? 0 : 1).ThenBy(e => (e.Position - hq.Position).LengthSquared().Raw).First();
         Key(Godot.Key.Key1);
         await Frames(2);
         RightClick(await ScreenNow(node));

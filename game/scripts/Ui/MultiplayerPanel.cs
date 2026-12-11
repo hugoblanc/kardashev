@@ -40,7 +40,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
 
     private const string ConfigPath = "user://reseau.cfg";
     private static readonly (string Key, string Name)[] Nations = [("usa", "États-Unis"), ("china", "Chine")];
-    private static readonly (BotLevel Level, string Name)[] Levels = [(BotLevel.Easy, "Facile"), (BotLevel.Normal, "Normale"), (BotLevel.Hard, "Difficile")];
+    private static readonly (BotLevel Level, string Name)[] Levels = BotLevels.Skirmish.Select(l => (l, BotLevels.Name(l))).ToArray();
     private static readonly (int Size, string Name)[] Sizes = [(MapSizes.Small, "Petite"), (MapSizes.Medium, "Moyenne"), (MapSizes.Large, "Grande"), (MapSizes.Huge, "Très grande")];
     private static readonly (ResourceLevel Level, string Name)[] Stocks = [(ResourceLevel.Low, "Réduites"), (ResourceLevel.Standard, "Standard"), (ResourceLevel.High, "Abondantes")];
 
@@ -285,7 +285,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         col.AddChild(Row("Mode", _mode));
         _bots = Choice(["Aucune", "1", "2", "3"], 0);
         col.AddChild(Row("IA", _bots));
-        _level = Choice(Levels.Select(l => l.Name), 0);
+        _level = LevelTooltips.Describe(Choice(Levels.Select(l => l.Name), Array.FindIndex(Levels, l => l.Level == BotLevel.Easy)), BotLevels.Skirmish);
         col.AddChild(Row("Niveau des IA", _level));
         _nation = Choice(Nations.Select(n => n.Name), 0);
         _nation.TooltipText = "Votre pays ; votre ami joue l'autre.";

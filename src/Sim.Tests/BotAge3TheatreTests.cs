@@ -80,7 +80,7 @@ public class BotAge3TheatreTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData(BotLevel.Easy)]
+    [InlineData(BotLevel.VeryEasy)]
     [InlineData(BotLevel.Normal)]
     [InlineData(BotLevel.Hard)]
     [InlineData(BotLevel.Basic)]
@@ -145,7 +145,7 @@ public class BotAge3TheatreTests(ITestOutputHelper output)
         /// with and without it, at age 1 and with the orbit open.
         /// </summary>
         [Theory]
-        [InlineData(BotLevel.Easy, BotProfile.Balanced, false)]
+        [InlineData(BotLevel.VeryEasy, BotProfile.Balanced, false)]
         [InlineData(BotLevel.Hard, BotProfile.Virtuous, false)]
         [InlineData(BotLevel.Hard, BotProfile.Predator, false)]
         [InlineData(BotLevel.Basic, BotProfile.Virtuous, false)]

@@ -74,7 +74,7 @@ tools/lock.sh godot|tests COMMANDE                                           # v
 dotnet run --project src/Headless -c Release -- --seed 1 --minutes 30        # un match commenté minute par minute
 dotnet run --project src/Headless -c Release -- --games 20 --minutes 40       # 20 matchs, taux de victoire
 dotnet run --project src/Headless -c Release -- --games 40 --profiles virtuous,predator  # profils de bot, camps alternés
-dotnet run --project src/Headless -c Release -- --series easy,normal,hard --games 10 --minutes 45  # équilibrage des niveaux, équité des coins
+dotnet run --project src/Headless -c Release -- --series veryeasy,easy,normal,hard,extreme --games 20 --minutes 45  # équilibrage des cinq niveaux, équité des coins, première attaque par stratégie, ce que l'IA croyait de l'ennemi
 dotnet run --project src/Headless -c Release -- --scenario spatial --minutes 5   # même chose depuis un point de départ (debut, eco, militaire, spatial, fin-age1 ; orbite avec --max-age 2)
 dotnet run --project src/Headless -c Release -- --max-age 3 --scenario systeme --series normal,hard --games 6 --minutes 20  # âge 3 depuis le système ouvert : tableaux Segments, Flux, stocks et ancres par carte
 dotnet run --project src/Headless -c Release -- --max-age 4 --scenario galaxie --series normal,hard --games 4   # âge 4 depuis la galaxie ouverte : tableaux par carte à quatre cartes et tableau Galaxie ; parties plafonnées à 30 min par défaut (aucune ne finit avant les lots 6c et 7b)
@@ -103,7 +103,7 @@ Client (`game/`), à lancer depuis la racine du dépôt après `dotnet build gam
 GODOT=tools/godot.sh                                                  # Godot sans jamais prendre le focus (voir plus bas) ; ajouter --headless si rien ne doit être vu
 $GODOT --path game                                                    # menu principal
 $GODOT --path game --autostart --seed 3 --nation china                # partie directe
-$GODOT --path game --level easy|normal|hard|basic --autostart       # niveau de l'IA adverse (easy par défaut, comme le menu)
+$GODOT --path game --level veryeasy|easy|normal|hard|extreme|basic --autostart   # niveau de l'IA adverse (easy par défaut, comme le menu ; noms français acceptés : tres-facile, facile, normale, difficile, extreme)
 $GODOT --path game --autostart --scenario spatial                     # démarre dans un état avancé : debut, eco, militaire, spatial, fin-age1
 $GODOT --path game --load rapide                                      # reprend la sauvegarde rapide (F5 en partie, F9 pour la recharger), ou --load FICHIER.kdsave
 $GODOT --path game --selftest /tmp/autotest.png                       # joue les contrôles, vérifie, capture

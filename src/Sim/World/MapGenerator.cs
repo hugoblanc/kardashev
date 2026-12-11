@@ -8,6 +8,9 @@ namespace Kardashev.Sim.World;
 /// Deterministic map generation. Starts sit on a ring around the centre, the same walk apart, allies side by side;
 /// every player gets the same start kit (resources at the same relative offsets, mirrored toward
 /// the map centre), so starts are fair by construction. The map type only shapes the land between bases.
+/// The seed turns the ring, seats the players at a different place on it and draws the kit (MapGenerator.StartKit.cs):
+/// no two matches start alike, and within a match every seat gets the same kit, turned toward the centre. Beyond four
+/// players the ring itself is not quite even (corners against edges, decision 93 of the session).
 /// </summary>
 internal static partial class MapGenerator
 {
@@ -15,12 +18,13 @@ internal static partial class MapGenerator
     // Covers the whole start kit, so terrain never eats a resource of one player only.
     internal const int ClearRadius = 22;
     private const long FullTurn = 360_000;
-    // The first start sits toward the top-left corner (tile 0, 0), the next ones follow around the ring.
+    // Without a turn, the first slot sits toward the top-left corner (tile 0, 0), the next ones follow around the ring.
     private const long FirstStartAngle = 225_000;
 
     public sealed record NodePlacement(string NodeKey, int X, int Y);
 
-    public sealed record Result(Map Map, List<(int X, int Y)> Starts, List<NodePlacement> Nodes);
+    /// <param name="Starts">In player order.</param>
+    public sealed record Result(Map Map, List<(int X, int Y)> Starts, List<NodePlacement> Nodes, StartKit Kit);
 
     public static Result Generate(MatchSetup setup, DetRandom rng)
     {
@@ -28,7 +32,10 @@ internal static partial class MapGenerator
         var map = new Map(size, size);
         var teams = new List<int>();
         foreach (var p in setup.Players) teams.Add(p.Team);
-        var starts = StartPositions(size, teams);
+        var layout = StartLayout.Draw(rng, teams.Count);
+        // The land is drawn around the ring's slots, in ring order; the match reads the starts in player order.
+        var ring = RingPositions(size, teams.Count, layout.FirstAngle);
+        var starts = SeatPlayers(ring, teams, layout);
         var nodes = new List<NodePlacement>();
         var taken = new bool[size * size];
 
@@ -36,9 +43,9 @@ internal static partial class MapGenerator
         var fields = FieldStyle.Default;
         switch (setup.MapType)
         {
-            case MapType.Continent: PaintContinent(map, rng, starts); break;
-            case MapType.Lakes: PaintLakes(map, rng, starts); break;
-            default: fields = PaintBiomeMap(setup.MapType, map, rng, starts, taken, nodes); break;
+            case MapType.Continent: PaintContinent(map, rng, ring); break;
+            case MapType.Lakes: PaintLakes(map, rng, ring); break;
+            default: fields = PaintBiomeMap(setup.MapType, map, rng, ring, layout.FirstAngle, taken, nodes); break;
         }
         // Map border is rock, so units never walk off the edge.
         for (int i = 0; i < size; i++)
@@ -49,12 +56,13 @@ internal static partial class MapGenerator
 
         // 2. Identical start kit for each player, mirrored toward the centre.
         var kit = BuildStartKit(rng);
-        foreach (var (sx, sy) in starts)
+        foreach (var (sx, sy) in ring)
         {
-            int dirX = sx < size / 2 ? 1 : -1;
-            int dirY = sy < size / 2 ? 1 : -1;
-            foreach (var (key, ox, oy) in kit)
-                TryPlace(map, nodes, taken, key, sx + ox * dirX, sy + oy * dirY);
+            foreach (var (key, ox, oy) in kit.Nodes)
+            {
+                var (x, y) = KitTile(size, sx, sy, ox, oy);
+                TryPlace(map, nodes, taken, key, x, y);
+            }
         }
 
         // 3. Contested resources in the open field.
@@ -62,7 +70,7 @@ internal static partial class MapGenerator
         for (int i = 0; i < count; i++)
         {
             int cx = rng.Range(8, size - 8), cy = rng.Range(8, size - 8);
-            if (NearAnyStart(starts, cx, cy, ClearRadius + 4 + 2 * (fields.Spread - FieldStyle.Default.Spread))) continue;
+            if (NearAnyStart(ring, cx, cy, ClearRadius + 4 + 2 * (fields.Spread - FieldStyle.Default.Spread))) continue;
             bool forest = rng.Chance(fields.ForestPercent);
             int trees = forest ? rng.Range(fields.ForestMin, fields.ForestMax) : rng.Range(4, 8);
             for (int k = 0; k < trees; k++)
@@ -70,39 +78,74 @@ internal static partial class MapGenerator
         }
 
         // 4. Every base must reach every other on foot.
-        ConnectStarts(map, nodes, starts);
-        return new Result(map, starts, nodes);
+        ConnectStarts(map, nodes, ring);
+        return new Result(map, starts, nodes, kit);
+    }
+
+    /// <summary>
+    /// Where the kit's offset (ox, oy) falls for the start at (sx, sy): mirrored on each axis toward the map centre, and for a
+    /// start farther from the centre in y than in x, x and y swapped first. The kit's x flank is then always the one that
+    /// turns toward the centre: at three players and beyond, a start on the side of the map and one at its top see their
+    /// flanks alike (a mirror alone sent one's metal toward the centre and the other's along the edge).
+    /// </summary>
+    internal static (int X, int Y) KitTile(int size, int sx, int sy, int ox, int oy)
+    {
+        int fromX = System.Math.Abs(2 * sx - (size - 1)), fromY = System.Math.Abs(2 * sy - (size - 1));
+        if (fromY > fromX) (ox, oy) = (oy, ox);
+        return (sx + (sx < size / 2 ? ox : -ox), sy + (sy < size / 2 ? oy : -oy));
     }
 
     // Starts -----------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Where the seed puts the ring and the players on it. The square map looks the same turned a quarter around its
+    /// centre, so the ring may start in any corner; the players then take the ring's slots from any of them, in either
+    /// direction. Allies stay neighbours: the order around the ring is only turned or read backward. At 2, 4 and 8 players
+    /// the quarter turn lands on the same slots as a shift; it matters for the other rings (3, 5, 6, 7).
+    /// </summary>
+    internal readonly record struct StartLayout(int Quarter, int Shift, bool Backward)
+    {
+        public long FirstAngle => FirstStartAngle + Quarter * (FullTurn / 4);
+
+        public static StartLayout Draw(DetRandom rng, int players) => new(rng.Next(4), rng.Next(players), rng.Chance(50));
+    }
 
     /// <summary>
     /// On a ring around the centre, as far out as the inset square allows, so every player has the
     /// same distance to the centre and to both neighbours (on foot for three players, see
     /// <see cref="SlotAngles"/>). Players are seated by
     /// team, so allies are neighbours: 2v2 and 3v3 become side against side. Two or four players
-    /// land exactly in the corners.
+    /// land exactly in the corners. In player order.
     /// </summary>
-    internal static List<(int X, int Y)> StartPositions(int size, IReadOnlyList<int> teams)
+    internal static List<(int X, int Y)> StartPositions(int size, IReadOnlyList<int> teams, StartLayout layout = default) =>
+        SeatPlayers(RingPositions(size, teams.Count, layout.FirstAngle), teams, layout);
+
+    /// <summary>The ring's slots, in ring order, the first one at <paramref name="first"/> (thousandths of a degree).</summary>
+    private static List<(int X, int Y)> RingPositions(int size, int n, long first)
     {
-        int n = teams.Count;
         var half = Fix.Ratio(size - 1 - 2 * StartInset, 2);
         var centre = Fix.Ratio(size - 1, 2);
-        var angles = SlotAngles(n);
+        var angles = SlotAngles(n, first);
         // The ring radius is set by the slot that hits the inset square first.
         var widest = Fix.Zero;
         foreach (long a in angles)
             widest = Fix.Max(widest, Fix.Max(Fix.Abs(FixTrig.Cos(a)), Fix.Abs(FixTrig.Sin(a))));
         var radius = half / widest;
 
+        var ring = new List<(int X, int Y)>(n);
+        foreach (long a in angles)
+            ring.Add(((centre + radius * FixTrig.Cos(a)).ToIntRound(), (centre + radius * FixTrig.Sin(a)).ToIntRound()));
+        return ring;
+    }
+
+    /// <summary>The start of each player, in player order: the team order of <see cref="SeatsByTeam"/>, turned and maybe read backward.</summary>
+    private static List<(int X, int Y)> SeatPlayers(List<(int X, int Y)> ring, IReadOnlyList<int> teams, StartLayout layout)
+    {
+        int n = teams.Count;
         var seats = SeatsByTeam(teams);
         var starts = new (int X, int Y)[n];
         for (int k = 0; k < n; k++)
-        {
-            int x = (centre + radius * FixTrig.Cos(angles[k])).ToIntRound();
-            int y = (centre + radius * FixTrig.Sin(angles[k])).ToIntRound();
-            starts[seats[k]] = (x, y);
-        }
+            starts[seats[k]] = ring[((layout.Backward ? -k : k) + layout.Shift + n) % n];
         return new List<(int X, int Y)>(starts);
     }
 
@@ -115,21 +158,21 @@ internal static partial class MapGenerator
     /// 288. Seats 1 and 2 slide toward seat 0, symmetrically, until the three walks match.
     /// The same rule at 5, 6 and 7 players made bot results less even (measured), so it stays at three.
     /// </summary>
-    private static long[] SlotAngles(int n)
+    private static long[] SlotAngles(int n, long first)
     {
         var angles = new long[n];
-        for (int k = 0; k < n; k++) angles[k] = FirstStartAngle + k * FullTurn / n;
+        for (int k = 0; k < n; k++) angles[k] = first + k * FullTurn / n;
         if (n != 3) return angles;
         // The walk from seat 0 to seat 1 grows with the gap, the walk from seat 1 to seat 2 shrinks.
         long lo = FullTurn / 4, hi = FullTurn / 3;
         while (hi - lo > 1)
         {
             long gap = (lo + hi) / 2;
-            if (GridWalk(FirstStartAngle, FirstStartAngle + gap) < GridWalk(FirstStartAngle + gap, FirstStartAngle + FullTurn - gap)) lo = gap;
+            if (GridWalk(first, first + gap) < GridWalk(first + gap, first + FullTurn - gap)) lo = gap;
             else hi = gap;
         }
-        angles[1] = FirstStartAngle + lo;
-        angles[2] = FirstStartAngle + FullTurn - lo;
+        angles[1] = first + lo;
+        angles[2] = first + FullTurn - lo;
         return angles;
     }
 
@@ -153,20 +196,6 @@ internal static partial class MapGenerator
                 if (!seated[j] && teams[j] == teams[i]) { seated[j] = true; order.Add(j); }
         }
         return order;
-    }
-
-    /// <summary>Offsets relative to the HQ corner, expressed for a player whose centre direction is (+1, +1).</summary>
-    private static List<(string Key, int Ox, int Oy)> BuildStartKit(DetRandom rng)
-    {
-        var kit = new List<(string, int, int)>();
-        // Ore cluster beside the base.
-        for (int i = 0; i < 6; i++) kit.Add(("ore", 9 + i % 3, -2 + i / 3));
-        // Two forest groves.
-        for (int i = 0; i < 26; i++) kit.Add(("forest", -3 + rng.Range(0, 6), 8 + rng.Range(0, 5)));
-        for (int i = 0; i < 20; i++) kit.Add(("forest", 10 + rng.Range(0, 5), 9 + rng.Range(0, 5)));
-        // Second ore patch, further out.
-        for (int i = 0; i < 5; i++) kit.Add(("ore", -4 + i % 3, 14 + i / 3));
-        return kit;
     }
 
     // Map types --------------------------------------------------------------------------------

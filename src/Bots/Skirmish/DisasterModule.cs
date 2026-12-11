@@ -7,12 +7,12 @@ using Kardashev.Sim.Math;
 namespace Kardashev.Bots.Skirmish;
 
 /// <summary>
-/// Climate disasters (biomes v2): the countermeasures the level knows to raise. Easy ignores the disasters. Normal answers
+/// Climate disasters (biomes v2): the countermeasures the level knows to raise. Very easy and Easy ignore the disasters. Normal answers
 /// a warning: it researches the technology or builds the shelter where its zone is drawn, ready for the next one. Hard also
-/// prepares ahead once the climate crosses its first tier, when disasters become twice as frequent and severe (it reads which
+/// prepares ahead (Hard and Extreme) once the climate crosses its first tier, when disasters become twice as frequent and severe (it reads which
 /// disasters strike this map, as a player reads the map's description), and keeps a second shelter for the zones away from its
 /// headquarters. Preparing from the start cost it more than the mild early disasters took (A/B of 11/12, rapport-biomes-v2.md).
-/// Only what a player sees: the kinds of the map, the warning and its own zone.
+/// Only what a player sees: the kinds of the map, the warning and its own zone; never an enemy's zone (no Intel needed).
 /// </summary>
 internal sealed class DisasterModule
 {
@@ -21,8 +21,8 @@ internal sealed class DisasterModule
 
     public void Think(BotContext c)
     {
-        if (c.Hq == null || c.Profile.Level == BotDifficulty.Easy) return;
-        bool hard = c.Profile.Level == BotDifficulty.Hard;
+        if (c.Hq == null || c.Profile.Level <= BotDifficulty.Easy) return;
+        bool hard = c.Profile.Level >= BotDifficulty.Hard;
         var sim = c.Sim;
         if (sim.Disaster is { } now && sim.DisasterWarnTick != _answeredWarning && sim.DisasterZoneOf(c.Player) is { } zone)
         {
