@@ -89,7 +89,7 @@ public sealed class HostLobbyRunner : IDisposable
         : Error != null ? $"Impossible d'ouvrir la partie sur {Server.Http.Host} : {Error}"
         : _transport is RelayHostTransport { Online: false } r ? $"Connexion au serveur perdue, reconnexion… {r.LastError}"
         : _transport == null ? $"Connexion au serveur {Server.Http.Host}…"
-        : $"Partie ouverte sur {Server.Http.Host} : elle apparaît dans la liste « En ligne » des autres joueurs.";
+        : "Partie ouverte : elle apparaît dans la liste « En ligne » des autres joueurs, qui la rejoignent d'un clic.";
 
     public void Poll(NetHostSettings settings)
     {

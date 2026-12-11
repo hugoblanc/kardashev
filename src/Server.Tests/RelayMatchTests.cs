@@ -66,6 +66,53 @@ public class RelayMatchTests
         guests[0].Transport.Dispose();
     }
 
+    [Fact]
+    public async Task When_the_host_loses_the_server_its_guest_comes_back_and_the_match_goes_on_in_sync()
+    {
+        var content = GameContent.CreateDefault();
+        var identity = RelayIdentity.Of(content);
+        await using var server = await StartAsync();
+        using var hostTransport = await RelayHostTransport.OpenAsync(server.WebSocket, identity);
+        var lobby = new HostLobby(hostTransport, content);
+        var guestTransport = await RelayClientTransport.JoinAsync(server.WebSocket, identity, hostTransport.RoomId, TimeSpan.FromSeconds(5));
+        var guestLobby = new ClientLobby(guestTransport, content, "invité");
+        Wait(() => { lobby.Poll(); guestLobby.Poll(); return lobby.Guests.Count == 1; });
+        var hostResult = lobby.Start(Match(2));
+        Wait(() => { guestLobby.Poll(); return guestLobby.State == ClientLobbyState.Started; });
+        var config = new LockstepConfig { AdaptiveDelay = false, InputDelay = 2, HoldAbsentSeats = true };
+        var peers = new[] { hostResult, guestLobby.Result! }
+            .Select(r => (Sim: Simulation.Create(r.Match.Setup, content), Session: LockstepSession.FromLobby(r, [new BasicBot(r.LocalSeat)], config)))
+            .ToList();
+        Run(peers, 300);
+
+        // The server drops the host's link (proxy restart, host's wifi): the host transport takes its room back by
+        // itself, and the guest, which lost its host, retries until the room accepts it again, as the game does.
+        ulong token = peers[1].Session.TokenOf(1)!.Value;
+        server.Hub.Abort(hostTransport.RoomId);
+        Wait(() => { peers[1].Session.Poll(); return peers[1].Session.HostLost; });
+        Wait(() => { peers[0].Session.TryAdvance(peers[0].Sim); return peers[0].Session.AbsentSeats.ContainsKey(1); });
+        RelayClientTransport? again = null;
+        Wait(() =>
+        {
+            peers[0].Session.Poll();
+            try { again = RelayClientTransport.JoinAsync(server.WebSocket, identity, hostTransport.RoomId, TimeSpan.FromSeconds(2)).Result; }
+            catch (AggregateException e) when (e.InnerException is RelayRefusedException) { Thread.Sleep(100); }
+            return again != null;
+        }, 20);
+        var rejoin = ClientLobby.Rejoin(again!, content, 1, token);
+        Wait(() => { peers[0].Session.Poll(); rejoin.Poll(); return rejoin.State == ClientLobbyState.Started; });
+        var sim = Simulation.Create(hostResult.Match.Setup, content);
+        var bots = new List<IBot> { new BasicBot(1) };
+        rejoin.Result!.Resume!.Rebuild(sim, bots);
+        peers[1] = (sim, LockstepSession.FromLobby(rejoin.Result, bots, config));
+        Run(peers, 600);
+
+        Assert.Equal(peers[0].Sim.ComputeHash(), peers[1].Sim.ComputeHash());
+        Assert.All(peers, p => Assert.Null(p.Session.Desync));
+        again!.Dispose();
+        guestTransport.Dispose();
+    }
+
     private static void Run(List<(Simulation Sim, LockstepSession Session)> peers, int end) => Wait(() =>
     {
         foreach (var p in peers)
