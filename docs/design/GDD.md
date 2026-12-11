@@ -78,11 +78,24 @@ Les malus de Cohésion des améliorations prédatrices s'additionnent : toutes e
 
 | Palier | Effet pour tous | Atténuation |
 | --- | --- | --- |
-| +1.5 °C, Canicules | Fermes -10% | Agroécologie divise par deux |
-| +2.0 °C, Inondations | Toutes les 3 min, un bâtiment de chaque pays est détruit (jamais le Centre de gouvernement ni le Centre spatial), Cohésion -5 | - |
-| +2.5 °C, Sécheresses | Fermes -25%, Cohésion -5 de plus | Agroécologie divise par deux |
+| +1.5 °C, Canicules | Fermes -10%, catastrophes toutes les 6 min, gravité x1 | Agroécologie divise par deux |
+| +2.0 °C, Dérèglement | Catastrophes toutes les 4 min, gravité x1,5, Cohésion -5 | - |
+| +2.5 °C, Sécheresses | Fermes -25%, catastrophes toutes les 3 min, gravité x2, Cohésion -5 de plus | Agroécologie divise par deux |
 
 Chaque joueur voit sa part de responsabilité (sa part des émissions depuis le début).
+
+Catastrophes climatiques de la Terre (biomes v2, 11 décembre 2026, rapport de session `rapport-biomes-v2.md`).
+Au climat de départ (+1,3 °C), une toutes les 9 min, gravité x0,5.
+Chacune est annoncée 30 s avant, avec une zone (8 à 10 cases) près des bâtiments de chaque joueur, visible sur la carte et la mini-carte.
+Le Centre de gouvernement et le Centre spatial ne sont jamais touchés : une catastrophe n'élimine personne.
+
+| Catastrophe | Cartes | Effet | Parade |
+| --- | --- | --- | --- |
+| Inondation | Lacs, Jungle, Archipel, Pangée | Bâtiments jusqu'à -60% de PV x gravité, unités ralenties de moitié | Digue (bâtiment) : rien n'est touché à 10 cases |
+| Canicule | Désert, Savane, Pangée | Ouvriers et fantassins exposés : 3% x gravité de mourir toutes les 4 s, collecte -40% | Réseau de froid (bâtiment) : abri à 10 cases |
+| Dégel du sol | Toundra, Hautes terres, Pangée | Bâtiments jusqu'à -50% x gravité, unités ralenties | Fondations renforcées (technologie) : -75% de dégâts |
+| Incendie de forêt | Continent, Jungle, Savane, Pangée | Bâtiments jusqu'à -40% x gravité, 60% du bois de la zone brûle | Pare-feu et débroussaillage (technologie) : -75% |
+| Tempête | Continent, Lacs, Hautes terres, Archipel | Bâtiments jusqu'à -35% x gravité, unités ralenties | Fondations renforcées : -75% |
 
 ### Nations et génies
 
@@ -154,7 +167,7 @@ Décision d'Hugo du 7 décembre 2026, après la première maquette de l'espace.
 6. **Décrets** : trois états avec un statu quo de départ, plutôt qu'une bascule binaire sans état neutre.
 7. **Cohésion** : une cible vers laquelle la jauge converge, plutôt que des gains ponctuels, pour qu'un aller-retour de décret ne soit pas exploitable. Le malus sous 40 et le bonus de défense au-dessus de 70 viennent du tableau du rapport nations (« Production -10% », « Moral »).
 8. **Combustible** : le rapport âge 1 fait consommer un gisement de charbon aux centrales ; le MVP n'a pas de gisement fossile, donc le combustible se paie en Crédits. La Fracturation devient « +25% de MW » faute de gisement à agrandir.
-9. **Inondations** : pas de côtes dans le MVP, donc un bâtiment au hasard ; Centre de gouvernement et Centre spatial épargnés pour qu'un dé ne décide pas de la partie.
+9. **Inondations** : remplacées le 11 décembre 2026 par les catastrophes par biome (tableau du climat partagé) : une zone annoncée et une parade, plutôt qu'un bâtiment détruit au hasard ; Centre de gouvernement et Centre spatial toujours épargnés pour qu'un dé ne décide pas de la partie.
 10. **Agroécologie** : divise par deux toutes les pertes agricoles climatiques, plutôt qu'annuler le premier palier et diviser le troisième.
 11. **Constellation** : les lancements existent pour toutes les nations (prérequis commun) ; le génie américain les transforme en constellation qui paie et réduit le coût du Projet (l'exemple donné par Hugo).
 12. **Chiffres ajustés après les matchs headless** (voir le rapport de session) : Paradis fiscal +2.5 Cr/s au lieu de +5, Impôt progressif +1.5 au lieu de +2, semaine de 4 jours -5% au lieu de -10%, Dérégulation +15% au lieu de +20%, Engrais +30% puis -3%/min, pas d'Ouvrier de départ en plus pour la Chine, émissions thermiques à 0.01 °C/min au lieu de 0.04 pour que les paliers tombent vers les minutes 15, 20 et 25.

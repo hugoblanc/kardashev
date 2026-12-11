@@ -295,7 +295,7 @@ public sealed partial class Hud
     private void SyncBuildPage()
     {
         int age = _sim.Players[_player].Age;
-        if (age < 2) _age2Page = false;
+        if (age < 2) { if (!HasClimatePage) _age2Page = false; }
         else if (_pageAge == 1) _age2Page = true;
         _pageAge = age;
     }
@@ -320,8 +320,22 @@ public sealed partial class Hud
     private bool OnBuildPage(BuildingDef d)
     {
         bool earth = _sim.Theatres[_input.Theatre].Def.Key == GameContent.GroundTheatre;
-        return !earth || d.Age > 1 == _age2Page;
+        if (!earth) return true;
+        if (IsClimateShelter(d.Key)) return _age2Page && !_sim.DisasterCounterUseless(d.Key);
+        return d.Age > 1 == _age2Page && (d.Age < 2 || _sim.Players[_player].Age >= 2);
     }
+
+    /// <summary>A building that shelters from a climate disaster (biomes v2): on the second page, which it opens from age 1.</summary>
+    private bool IsClimateShelter(string key) => _sim.Content.Disasters.All.Any(x => x.CounterBuilding == key);
+
+    /// <summary>This map has a climate shelter worth building: the second page exists from age 1, named "Climat" until age 2.</summary>
+    private bool HasClimatePage =>
+        _sim.Content.Buildings.All.Any(b => b.Theatre == GameContent.GroundTheatre && IsClimateShelter(b.Key) && !_sim.DisasterCounterUseless(b.Key));
+
+    /// <summary>A warning names a disaster of ours whose shelter is on the second page, not open: its button calls.</summary>
+    private bool ShelterCalls =>
+        !_age2Page && _sim.Disaster is { CounterBuilding: { } shelter } def && _sim.DisasterZoneOf(_player) is { } zone
+        && !_sim.ShieldedFrom(def, _player, zone.Centre) && !_sim.DisasterCounterUseless(shelter);
 
     /// <summary>
     /// The page button, named after the page it opens, with a "!" until the age 2 page has been seen: a bare "II" was
@@ -330,17 +344,21 @@ public sealed partial class Hud
     private void AddBuildPageButton(CommandButton?[] grid)
     {
         bool earth = _sim.Theatres[_input.Theatre].Def.Key == GameContent.GroundTheatre;
-        if (_sim.Players[_player].Age < 2 || !earth || grid[BuildPageSlot] != null) return;
-        if (_age2Page) _age2PageSeen = true;
+        bool age2 = _sim.Players[_player].Age >= 2;
+        if ((!age2 && !HasClimatePage) || !earth || grid[BuildPageSlot] != null) return;
+        if (_age2Page && age2) _age2PageSeen = true;
         string key = CommandGrid.Label(BuildPageSlot);
-        var names = _sim.Content.Buildings.All.Where(b => IsEarthAge2(b.Key)).Select(b => b.Name);
+        var names = _sim.Content.Buildings.All.Where(b => IsEarthAge2(b.Key) && !IsClimateShelter(b.Key)).Select(b => b.Name);
+        var shelters = _sim.Content.Buildings.All.Where(b => IsClimateShelter(b.Key) && !_sim.DisasterCounterUseless(b.Key)).Select(b => b.Name).ToList();
+        string climate = shelters.Count == 0 ? "" : $"\nParades climatiques : {string.Join(", ", shelters)}.";
         string tip = _age2Page
             ? $"Retour aux bâtiments de l'âge 1   (touche {key})"
-            : $"Bâtiments de l'âge 2   (touche {key})\n{string.Join(", ", names)}.\nIls se bâtissent sur Terre : la Nanofabrique donne les matériaux avancés, la Datacité le Calcul, le Pas de tir la masse orbitale.";
-        string caption = $"[color=#{UiTheme.Accent.ToHtml(false)}]{(_age2Page ? "Âge 1" : "Âge 2")}[/color]";
+            : age2 ? $"Bâtiments de l'âge 2   (touche {key})\n{string.Join(", ", names)}.\nIls se bâtissent sur Terre : la Nanofabrique donne les matériaux avancés, la Datacité le Calcul, le Pas de tir la masse orbitale.{climate}"
+            : $"Parades climatiques   (touche {key})\n{string.Join(", ", shelters)} : protègent vos bâtiments et vos ouvriers des catastrophes de cette carte.";
+        string caption = $"[color=#{UiTheme.Accent.ToHtml(false)}]{(_age2Page ? "Âge 1" : age2 ? "Âge 2" : "Climat")}[/color]";
         grid[BuildPageSlot] = new CommandButton(null, _age2Page ? "◂" : "▸", BuildPageSlot, caption, tip, _ => _age2Page = !_age2Page)
         {
-            Badge = () => _age2Page || _age2PageSeen ? "" : "!",
+            Badge = () => ShelterCalls || (age2 && !_age2Page && !_age2PageSeen) ? "!" : "",
         };
     }
 

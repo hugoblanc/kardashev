@@ -495,7 +495,9 @@ public enum SimEventType : byte
     DisasterStarted,
     /// <summary>B = disaster def index. It is over.</summary>
     DisasterEnded,
-    /// <summary>A = the building, unit or forest it destroyed, B = its owner (-1 for a forest), C = disaster def index. EntityDied follows for a building or a unit.</summary>
+    /// <summary>A = a building it damaged, B = its owner, C = hit points lost, at each pulse.</summary>
+    DisasterDamaged,
+    /// <summary>A = the building, unit or forest the current disaster destroyed, B = its owner (-1 for a forest), C = its EntityKind. EntityDied follows for a building or a unit.</summary>
     DisasterKilled,
 }
 

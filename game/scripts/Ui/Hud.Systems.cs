@@ -295,6 +295,7 @@ public sealed partial class Hud
         UpdatePetalCountdowns();
         UpdateGreatBeamCountdowns();
         UpdateGalaxyCountdowns();
+        UpdateDisasterBanner();
         _guide.Visible = _guideStep != null && !GuideCovered && !_sim.IsOver;
         if (_guideAfterSwitch is { } pending && pending.Map == _input.Theatre)
         {
@@ -330,6 +331,7 @@ public sealed partial class Hud
             var tech = t;
             if (!CommandGrid.TechSlotOf.TryGetValue(tech.Key, out int slot) || grid[slot] != null) continue;
             if (!tech.Repeatable && me.HasTech(tech.Index)) continue; // done: off the grid, like in the classics
+            if (_sim.DisasterCounterUseless(tech.Key)) continue;
             var art = tech.IsLaunch ? new VectorIcon(VectorGlyph.Rocket) : null;
             var icon = tech.IsLaunch ? null : _icons.Get(SystemsInfo.IconKey(tech), _player);
             grid[slot] = new CommandButton(icon, "", slot, ShortCost(_sim.TechCost(_player, tech)), tech.Name, _ => ResearchFrom(buildings, tech), art: art,
@@ -483,8 +485,8 @@ public sealed partial class Hud
             case SimEventType.RiotsEnded when mine:
                 ShowMessage("Fin des émeutes", 0);
                 break;
-            case SimEventType.Flood when mine:
-                ShowMessage("Inondation : un bâtiment a été détruit", 0, null, UiTheme.Warning);
+            case SimEventType.DisasterKilled or SimEventType.DisasterEnded:
+                OnDisasterEvent(ev);
                 break;
             case SimEventType.ClimateTierCrossed:
                 var tier = _sim.Content.ClimateTiers[ev.C];

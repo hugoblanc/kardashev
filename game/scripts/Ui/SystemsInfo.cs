@@ -38,6 +38,8 @@ public static class SystemsInfo
         "fracking" => "thermal",
         "agroecology" or "fertilizers" => "farm",
         "fusion" => "fusion",
+        "firebreaks" => "forest",
+        "foundations" => "housing",
         _ => "spaceport",
     };
 

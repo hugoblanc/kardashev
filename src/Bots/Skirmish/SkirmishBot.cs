@@ -33,6 +33,7 @@ public sealed class SkirmishBot : IBot
     private readonly OrbitModule _orbit = new();
     private readonly PetalModule _petal = new();
     private readonly SolarModule _solar = new();
+    private readonly DisasterModule _disasters = new();
     private readonly DetRandom _rng;
     /// <summary>First tick the army may be looked at again (see <see cref="DifficultyProfile.TacticsInterval"/>).</summary>
     private int _nextTactics;
@@ -82,6 +83,7 @@ public sealed class SkirmishBot : IBot
         }
         _systems.Plan.Update(_ctx);
         _construction.Think(_ctx, _economy);
+        _disasters.Think(_ctx);
         SolarModule.SaveForSolar(_ctx);
         _systems.Think(_ctx);
         _economy.Think(_ctx, _army.InfantryShare);

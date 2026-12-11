@@ -127,11 +127,30 @@ public sealed partial class Simulation
         if (kinds.Count == 0) foreach (var d in DisastersOfMap) kinds.Add(d);
         if (kinds.Count == 0) return;
         var def = kinds[rng.Next(kinds.Count)];
+        Announce(def, DrawZones(def, rng));
+    }
+
+    private List<DisasterZone> DrawZones(DisasterDef def, DetRandom rng)
+    {
         var zones = new List<DisasterZone>();
         foreach (var p in _players)
             if (!p.Defeated && ZoneCentre(p.Index, def, rng) is { } centre)
                 zones.Add(new DisasterZone(p.Index, centre, def.RadiusTiles));
-        Announce(def, zones);
+        return zones;
+    }
+
+    /// <summary>
+    /// Sandbox only: this disaster announced now, its zones drawn as for a real warning; with <paramref name="strikeNow"/>
+    /// it strikes from the next tick (the client's captures and self-test).
+    /// </summary>
+    public void SandboxAnnounceDisaster(string key, bool strikeNow = false)
+    {
+        RequireSandbox();
+        var def = Content.Disasters[key];
+        Announce(def, DrawZones(def, DisasterRandom(1)));
+        if (!strikeNow) return;
+        _disasterStartTick = Tick + 1;
+        _disasterEndTick = _disasterStartTick + def.DurationTicks;
     }
 
     /// <summary>Announces a disaster in these zones now (tests: a chosen disaster in chosen zones).</summary>
@@ -282,11 +301,12 @@ public sealed partial class Simulation
         if (bdef.IsHeadquarters || bdef.Key == Content.Rules.SpaceportKey || bdef.Key == def.CounterBuilding) return;
         if (ShieldedFrom(def, b.Owner, b.Position)) return;
         long total = (long)bdef.Hp * def.BuildingDamagePercent * _disasterSeverity / 100 / 100 * DamageShare(def, b.Owner) / 100;
-        int damage = (int)System.Math.Max(1, total / pulses);
+        int damage = (int)System.Math.Min(b.Hp, System.Math.Max(1, total / pulses));
         b.Hp -= damage;
+        Emit(SimEventType.DisasterDamaged, b, b.Owner, damage);
         if (b.Hp > 0) return;
         b.Hp = 0;
-        Emit(SimEventType.DisasterKilled, b, b.Owner, def.Index);
+        Emit(SimEventType.DisasterKilled, b, b.Owner, (int)EntityKind.Building);
         Emit(SimEventType.EntityDied, b, b.Owner);
     }
 
@@ -306,7 +326,7 @@ public sealed partial class Simulation
         forest.Amount = 0;
         forest.Hp = 0;
         MapOf(forest).Free(forest.TileX, forest.TileY, 1, forest.Id);
-        Emit(SimEventType.DisasterKilled, forest, -1, def.Index);
+        Emit(SimEventType.DisasterKilled, forest, -1, (int)EntityKind.ResourceNode);
     }
 
     /// <summary>Heatwave: every exposed worker or foot soldier may die, a chance per draw scaled by the severity.</summary>
@@ -322,7 +342,7 @@ public sealed partial class Simulation
             if (rng.Next(1000) >= perMille) continue;
             u.Hp = 0;
             _players[u.Owner].UnitsLost++;
-            Emit(SimEventType.DisasterKilled, u, u.Owner, def.Index);
+            Emit(SimEventType.DisasterKilled, u, u.Owner, (int)EntityKind.Unit);
             Emit(SimEventType.EntityDied, u, u.Owner);
         }
     }

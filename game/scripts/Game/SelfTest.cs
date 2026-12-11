@@ -57,6 +57,7 @@ public sealed partial class SelfTest : Node
         // The real pointer must not drift the camera under the checks; EdgeScrolling() turns it back on for its own.
         _match.Camera.EdgeScroll = false;
         if (Wants(Age1)) await Age1Checks();
+        if (Wants(Age1)) await DisasterChecks();
         await Theatres();
         Section(null);
         if (!_saved) Save(_screenshot);

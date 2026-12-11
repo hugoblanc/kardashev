@@ -230,4 +230,16 @@ public class DisasterTests
         Assert.DoesNotContain(sim.RunCollect(Minutes(10)), e => e.Type == SimEventType.DisasterWarning);
         Assert.False(sim.MeetsRequirements(0, sim.Content.Buildings[GameContent.DikeKey]));
     }
+
+    [Fact]
+    public void The_sandbox_announces_a_disaster_where_a_real_one_would_strike_and_can_skip_the_warning()
+    {
+        Assert.Throws<System.InvalidOperationException>(() => Match(MapType.Desert).SandboxAnnounceDisaster("heatwave"));
+        var sim = Simulation.CreateBench(new MatchSetup { Seed = 7, MapSize = 96, MapType = MapType.Desert });
+        sim.SandboxAnnounceDisaster("heatwave", strikeNow: true);
+        Assert.Equal(sim.Players.Count, sim.DisasterZones.Count);
+        Assert.False(sim.DisasterStriking);
+        Assert.Contains(sim.RunCollect(1), e => e.Type == SimEventType.DisasterStarted);
+        Assert.True(sim.DisasterStriking);
+    }
 }

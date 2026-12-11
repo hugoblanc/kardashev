@@ -149,7 +149,7 @@ public static class GuideBook
                 new("climat", "Climat et Cohésion",
                 [
                     "Le Climat est partagé : chaque centrale thermique réchauffe la planète de tous, et chacun voit sa part.",
-                    "À +1,5, +2 et +2,5 °C : récoltes en baisse, puis inondations qui détruisent des bâtiments, puis sécheresses.",
+                    "Il amène des catastrophes propres à chaque carte (inondation, canicule, incendie...), plus fréquentes et plus graves à +1,5, +2 et +2,5 °C ; chacune a sa parade.",
                     "La Cohésion est celle de votre pays : au-dessus de 70, bonus et défense renforcée ; sous 30, grèves.",
                 ], a => GuideVisuals.Scales(Content)),
                 new("projet", "Le Projet planétaire",

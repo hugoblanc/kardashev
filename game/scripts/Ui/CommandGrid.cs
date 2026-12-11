@@ -110,6 +110,8 @@ public static class CommandGrid
         ["exotic_refinery"] = 2, ["condenser"] = 3, ["galactic_habitat"] = 5,
         // The Cerveau en couches (lot 6c): T, where the system has its Grand Faisceau.
         ["layered_brain"] = 4,
+        // Climate shelters (biomes v2): the Earth's second page, after the age 2 buildings (Hud.Stocks.cs); only the useful one shows.
+        ["dike"] = 4, ["cooling"] = 5,
     };
 
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>
@@ -117,6 +119,8 @@ public static class CommandGrid
     {
         ["solar_learning"] = 1, ["fracking"] = 2, ["agroecology"] = 3, ["fertilizers"] = 4, ["fusion"] = 5,
         ["reusable_launchers"] = 0, ["launch"] = 1,
+        // Climate countermeasures (biomes v2): the headquarters' row 2, free before the cancel buttons (F G); hidden where useless.
+        ["firebreaks"] = 6, ["foundations"] = 7,
     };
 
     /// <summary>The key printed on the slot, in the player's keyboard layout.</summary>
