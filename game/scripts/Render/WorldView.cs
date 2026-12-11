@@ -76,6 +76,7 @@ public sealed partial class WorldView : Node3D
     public void Init(Simulation sim, MatchDriver driver, int player, bool revealAll, int theatre = Simulation.Ground, bool space = false)
     {
         _sim = sim;
+        ModelFactory.OwnerNation = owner => ModelFactory.NationOf(sim, owner);
         _driver = driver;
         _player = player;
         Theatre = theatre;

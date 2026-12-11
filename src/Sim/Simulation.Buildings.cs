@@ -39,7 +39,7 @@ public sealed partial class Simulation
         var unit = Content.Units[b.ProductionQueue[0]];
         var total = Fix.FromInt(unit.TrainTicks);
         var grid = player.Economies[b.Theatre];
-        if (b.ProductionProgress < total) b.ProductionProgress += player.Scale(Stat.UnitProductionSpeed, grid.EnergyRatio) * ProductionPercent(player, BuildingDef(b), unit) / 100;
+        if (b.ProductionProgress < total) b.ProductionProgress += ProductionPace(b, unit);
         if (b.ProductionProgress < total) return;
 
         if (unit.Delivers != Delivery.None)

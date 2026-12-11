@@ -42,6 +42,19 @@ public sealed partial class WorldView
             return;
         }
         bool person = IsPerson(v);
+        if (person && v.PlayDeath(0f))
+        {
+            // A skinned character falls with its own death clip, then sinks like the others.
+            float span = LieSeconds + SinkSeconds, last = 0f;
+            AddEffect(root, span, (fx, t) =>
+            {
+                v.PlayDeath((t - last) * span);
+                last = t;
+                float sink = Mathf.Max(0f, t * span - LieSeconds) / SinkSeconds;
+                root.Position = start.Origin + Vector3.Down * SinkDepth * sink;
+            });
+            return;
+        }
         // People topple sideways around their forward axis (+X), to a random side; wrecks only settle and tilt.
         float side = v.Id % 2 == 0 ? 1f : -1f;
         float life = LieSeconds + SinkSeconds;

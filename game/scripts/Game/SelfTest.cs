@@ -101,6 +101,7 @@ public sealed partial class SelfTest : Node
         OrderLinesClipped();
         await GroundUnits();
         await Stances();
+        await Characters();
         await Readability(hq);
         await Recycling(hq);
         await EdgeScrolling();
@@ -111,6 +112,7 @@ public sealed partial class SelfTest : Node
         await Defenses(hq);
         await GuideButton();
         await MapPickerChecks();
+        await MenuChecks();
 
         // Leave the HQ selected with its queues: that is the main screenshot.
         Key(Godot.Key.H);
@@ -126,6 +128,7 @@ public sealed partial class SelfTest : Node
         await PlanetaryRace();
         await AudioChecks();
         await UpdateOffer();
+        await Slowdowns();
     }
 
     private void Finish()
