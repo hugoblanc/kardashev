@@ -100,6 +100,12 @@
       primary.textContent = "Télécharger pour " + names[os];
       primary.href = mine.href;
     }
+    // The top bar's button downloads too: the visitor should not have to scroll to get the game.
+    var top = document.querySelector('[data-download="top"]');
+    if (top && mine) {
+      top.textContent = "Télécharger pour " + names[os];
+      top.href = mine.href;
+    }
     if (hint) {
       hint.textContent = "Vous êtes sur " + names[os] + " : c'est le premier bouton.";
       hint.hidden = false;
