@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Kardashev.Sim;
+using Kardashev.Sim.Commands;
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 
@@ -52,6 +53,7 @@ internal sealed class MatchWatcher
     private readonly List<GameEvent> _events = new();
     private readonly List<(int Tick, int Owner, string Name)> _buildingsLost = new();
     private readonly HashSet<int> _disasterVictims = new();
+    private readonly HashSet<int> _deleted = new();
     private readonly HashSet<(int Owner, int Tick)> _wiped = new();
     private readonly HashSet<(int Attacker, int Target)> _firstContacts = new();
     private readonly HashSet<(int Attacker, int Target)> _firstOnBuildings = new();
@@ -75,20 +77,35 @@ internal sealed class MatchWatcher
         var units = sim.Content.Units;
         _workerUnit = units.All.Select(u => u.CanGather).ToArray();
         _armyUnit = units.All.Select(u => !u.CanGather && (u.Damage > 0 || u.Heal > 0)).ToArray();
-        // A building that trains workers (the headquarters) counts as the economy's; one that trains soldiers, the army's.
-        var buildings = sim.Content.Buildings.All;
-        _workerProducer = buildings.Select(b => b.Trains.Any(k => units.Contains(k) && units[k].CanGather)).ToArray();
-        _armyProducer = buildings.Select((b, i) => !_workerProducer[i] && b.Trains.Any(k => units.Contains(k) && _armyUnit[units.IndexOf(k)])).ToArray();
-        // The headquarters shoots too, but every player has one: a defence is a building raised to shoot.
-        _defence = buildings.Select(b => b.Damage > 0 && !b.IsHeadquarters).ToArray();
+        (_workerProducer, _armyProducer, _defence) = Roles(sim.Content);
         LearnNewEntities();
         Sweep(minute: true);
     }
 
-    public void AfterStep()
+    /// <summary>
+    /// What each building is for. One that trains soldiers is the army's, even when it trains a gatherer too (the orbital
+    /// dock and its cargo ship); one that trains gatherers only, the economy's. A defence shoots and trains nothing: the
+    /// headquarters and the anchors of the space maps shoot too, but every player has them.
+    /// </summary>
+    internal static (bool[] WorkerProducer, bool[] ArmyProducer, bool[] Defence) Roles(GameContent content)
     {
+        var units = content.Units;
+        bool Army(string key) => units.Contains(key) && units[key] is { CanGather: false } u && (u.Damage > 0 || u.Heal > 0);
+        var buildings = content.Buildings.All;
+        var army = buildings.Select(b => b.Trains.Any(Army)).ToArray();
+        var workers = buildings.Select((b, i) => !army[i] && b.Trains.Any(k => units.Contains(k) && units[k].CanGather)).ToArray();
+        var defence = buildings.Select(b => b.Damage > 0 && !b.IsHeadquarters && !b.Trains.Any()).ToArray();
+        return (workers, army, defence);
+    }
+
+    public void AfterStep(IReadOnlyList<Command> commands)
+    {
+        // What a player destroys itself (Delete) was not lost in a fight.
+        foreach (var cmd in commands)
+            if (cmd.Type == CommandType.Delete) foreach (int id in cmd.Units) _deleted.Add(id);
         LearnNewEntities();
         foreach (var ev in _sim.Events) Read(ev);
+        _deleted.Clear();
         if (_sim.Tick % TicksPerSecond == 0) Sweep(minute: _sim.Tick % TicksPerMinute == 0);
     }
 
@@ -124,7 +141,6 @@ internal sealed class MatchWatcher
             case SimEventType.BuildingCompleted: OnBuilt(ev.A, ev.B, ev.Tick); break;
             case SimEventType.ResearchCompleted: OnResearch(ev.B, ev.C, ev.Tick); break;
             case SimEventType.PopulationCapped: if (Seat(ev.B)) _capped[ev.B] = true; break;
-            case SimEventType.NotEnoughResources: if (Seat(ev.B)) Totals[ev.B].NotEnoughResources++; break;
             case SimEventType.RiotsStarted:
                 if (!Seat(ev.B)) break;
                 _riots[ev.B] = true;
@@ -201,7 +217,7 @@ internal sealed class MatchWatcher
 
     private void OnDeath(int id, int owner, int tick)
     {
-        if (!_known.TryGetValue(id, out var k) || !Seat(owner)) return;
+        if (!_known.TryGetValue(id, out var k) || !Seat(owner) || _deleted.Contains(id)) return;
         bool disaster = _disasterVictims.Remove(id);
         // A player wiped out at once (defeat, last base of a map lost) did not lose a fight.
         bool wiped = _wiped.Contains((owner, tick));
@@ -233,12 +249,10 @@ internal sealed class MatchWatcher
         if (!Seat(player) || _sim.Get(id) is not { Kind: EntityKind.Unit } unit) return;
         var t = Totals[player];
         int cost = Value(_sim.UnitDef(unit).Cost);
-        t.UnitsTrained++;
         if (_workerUnit[unit.DefIndex]) t.SpentWorkers += cost;
         else if (_armyUnit[unit.DefIndex])
         {
             t.SpentArmy += cost;
-            t.ArmyTrained++;
             if (t.FirstArmyTick < 0) t.FirstArmyTick = tick;
         }
         else t.SpentOtherUnits += cost;
@@ -272,7 +286,7 @@ internal sealed class MatchWatcher
             if (e.Kind == EntityKind.Unit)
             {
                 CountUnit(ref n, e.DefIndex, e.Hp);
-                if (_workerUnit[e.DefIndex] && e.Order == OrderKind.Idle) n.Idle++;
+                if (_workerUnit[e.DefIndex] && e.Order == OrderKind.Idle && e.OrderQueue.Count == 0) n.Idle++;
                 continue;
             }
             _buildings.Add((e.Theatre, e.Position.X.ToIntFloor(), e.Position.Y.ToIntFloor(), e.Owner));

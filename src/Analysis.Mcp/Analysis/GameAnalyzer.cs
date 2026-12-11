@@ -7,6 +7,7 @@ using Kardashev.Bots;
 using Kardashev.Net;
 using Kardashev.Net.Replays;
 using Kardashev.Sim;
+using Kardashev.Sim.Commands;
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 
@@ -21,30 +22,17 @@ public static class GameAnalyzer
     public static GameAnalysis Analyze(GameFile file, GameContent content, CancellationToken cancel = default)
     {
         var save = Load(file);
-        string version = save.Options.TryGetValue("version", out var v) ? v : "";
+        string version = Version(save);
         if (ContentFingerprint.Compute(content) != save.Replay.ContentFingerprint)
             throw new AnalysisException(OtherVersion(file.Id, version, "son contenu (unités, bâtiments, coûts) a changé depuis"));
+        if (save.Replay.FinalTick > MaxTicks)
+            throw new AnalysisException($"La partie « {file.Id} » dure plus de 6 heures : ce serveur d'analyse ne la rejoue pas.");
 
-        Simulation sim;
-        var watcher = default(MatchWatcher);
-        try
-        {
-            sim = Simulation.Create(save.Replay.Setup, content);
-            watcher = new MatchWatcher(sim);
-            ReplayPlayer.CatchUp(sim, save.Replay, afterStep: (s, _) =>
-            {
-                cancel.ThrowIfCancellationRequested();
-                watcher.AfterStep();
-            });
-        }
-        catch (OperationCanceledException) { throw; }
-        catch (Exception ex) when (ex is not AnalysisException)
-        {
-            throw new AnalysisException($"La partie « {file.Id} » n'a pas pu être rejouée : sauvegarde abîmée ou d'une autre version du jeu.", ex);
-        }
-        // The same rules give the same state, tick for tick: a different final hash means other rules, so wrong figures.
-        if (sim.ComputeHash() != save.Replay.FinalHash)
-            throw new AnalysisException(OtherVersion(file.Id, version, "ses règles ont changé depuis : la rejouer donnerait une autre partie"));
+        var (sim, watcher) = Replay(file, save, content, version, cancel);
+        // An archive is also written when the player leaves for the menu: a quick save may still resume that match, and
+        // showing the opponents' armies and stocks then would tell what the fog of war hides.
+        if (!sim.IsOver && Seats(save, content).Any(s => s.IsPlayer))
+            throw new AnalysisException($"La partie « {file.Id} » a été quittée avant la fin : elle peut encore être reprise, donc ce serveur n'en montre rien. Seules les parties finies (victoire, défaite ou abandon) s'analysent.");
 
         watcher.Finish();
         return new GameAnalysis
@@ -65,9 +53,61 @@ public static class GameAnalyzer
         };
     }
 
+    /// <summary>Six hours of play: a real match ends long before, a forged archive would hold the server for minutes.</summary>
+    private const int MaxTicks = 6 * 3600 * Simulation.TicksPerSecond;
+
+    private static (Simulation, MatchWatcher) Replay(GameFile file, SaveGame save, GameContent content, string version, CancellationToken cancel)
+    {
+        var expected = new Dictionary<int, ulong>();
+        foreach (var (tick, hash) in save.Replay.Checkpoints) expected[tick] = hash;
+        Simulation sim;
+        MatchWatcher watcher;
+        try
+        {
+            sim = Simulation.Create(save.Replay.Setup, content);
+            watcher = new MatchWatcher(sim);
+            var w = watcher;
+            ReplayPlayer.CatchUp(sim, save.Replay, afterStep: (s, commands) =>
+            {
+                cancel.ThrowIfCancellationRequested();
+                // A checkpoint that differs stops the replay at once, not after hours of another match.
+                if (expected.TryGetValue(s.Tick, out var hash) && s.ComputeHash() != hash) throw new AnalysisException(Diverged(file.Id, version));
+                Watch(file, w, commands);
+            });
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) when (ex is not AnalysisException)
+        {
+            throw new AnalysisException($"La partie « {file.Id} » n'a pas pu être rejouée : sauvegarde abîmée ou d'une autre version du jeu.", ex);
+        }
+        // The same rules give the same state, tick for tick: a different final hash means other rules, so wrong figures.
+        if (sim.ComputeHash() != save.Replay.FinalHash) throw new AnalysisException(Diverged(file.Id, version));
+        return (sim, watcher);
+    }
+
+    /// <summary>A fault of the analysis itself, not of the file: told as such, and written to the server log.</summary>
+    private static void Watch(GameFile file, MatchWatcher watcher, IReadOnlyList<Command> commands)
+    {
+        try { watcher.AfterStep(commands); }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"kardashev-analyse : erreur d'analyse sur {file.Id} : {ex}");
+            throw new AnalysisException($"L'analyse de la partie « {file.Id} » a échoué sur une erreur du serveur d'analyse, pas de la sauvegarde.", ex);
+        }
+    }
+
+    private static string Diverged(string id, string version) =>
+        version == SimBuild.Current
+            ? $"La partie « {id} » vient de cette version du jeu mais ne se rejoue pas comme elle a été jouée : la sauvegarde est abîmée."
+            : OtherVersion(id, version, "ses règles ont changé depuis : la rejouer donnerait une autre partie");
+
     private static string OtherVersion(string id, string version, string why) =>
         $"La partie « {id} » vient d'une autre version du jeu{(version.Length > 0 ? $" ({version})" : "")} que ce serveur d'analyse ({SimBuild.Current}) : {why}. " +
-        "Installez le serveur d'analyse de la même version que le jeu (il est publié avec chaque version), puis rejouez une partie.";
+        "Installez le serveur d'analyse de la même version que le jeu, puis rejouez une partie.";
+
+    // The file may come from anyone (a friend's match): only a well-formed version string is ever repeated.
+    private static string Version(SaveGame save) =>
+        save.Options.TryGetValue("version", out var v) && v.Length is > 0 and <= 40 && v.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '+') ? v : "";
 
     /// <summary>Reads the whole file (it is small, see <see cref="GameLibrary.MaxFileBytes"/>) without locking it: the game may write it meanwhile.</summary>
     internal static SaveGame Load(GameFile file)
@@ -80,7 +120,7 @@ public static class GameAnalyzer
             bytes = new byte[stream.Length];
             stream.ReadExactly(bytes);
         }
-        catch (IOException ex) { throw new AnalysisException($"La partie « {file.Id} » n'a pas pu être lue : {ex.Message}", ex); }
+        catch (IOException ex) { throw new AnalysisException($"La partie « {file.Id} » n'a pas pu être lue (fichier ouvert ailleurs ou disque inaccessible).", ex); }
         catch (UnauthorizedAccessException ex) { throw new AnalysisException($"La partie « {file.Id} » n'a pas pu être lue : accès refusé.", ex); }
         try
         {
@@ -96,7 +136,9 @@ public static class GameAnalyzer
     {
         // "levels" holds one entry per seat, "human" for the player (game/scripts/Game/MatchScene.Save.cs, SaveOptions).
         var levels = save.Options.TryGetValue("levels", out var l) ? l.Split(',') : [];
-        bool watched = save.Options.TryGetValue("watch", out var w) && w == bool.TrueString;
+        // Watched, or played by an AI on the player's seat (autoplay): nobody there is "you".
+        bool watched = save.Options.TryGetValue("watch", out var w) && w == bool.TrueString
+                       || save.Options.TryGetValue("autoplay", out var a) && a == bool.TrueString;
         var seats = new List<SeatInfo>();
         for (int i = 0; i < save.Replay.Setup.Players.Count; i++)
         {
@@ -104,7 +146,8 @@ public static class GameAnalyzer
             string level = i < levels.Length ? levels[i] : i == 0 ? "human" : "";
             bool player = level == "human" && !watched;
             string control = player ? "vous" : Enum.TryParse<BotLevel>(level, out var b) && Enum.IsDefined(b) ? $"IA {BotLevels.Name(b)}" : "IA";
-            string nation = content.Nations.Contains(p.Nation) ? content.Nations[p.Nation].Name : p.Nation;
+            // Never the raw text of the file: it may come from anyone.
+            string nation = content.Nations.Contains(p.Nation) ? content.Nations[p.Nation].Name : "nation inconnue";
             seats.Add(new SeatInfo(i, nation, p.Team, player, control));
         }
         return seats;

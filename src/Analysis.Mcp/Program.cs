@@ -41,6 +41,8 @@ Console.Error.WriteLine($"kardashev-analyse {SimBuild.Current} : parties lues da
 var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
 builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
+// The SDK logs every refused call (an McpException) as an unhandled exception with its stack: a refusal is not a fault.
+builder.Logging.AddFilter("ModelContextProtocol", LogLevel.Critical);
 builder.Services.AddSingleton(new AnalysisCache(library));
 builder.Services
     .AddMcpServer(o =>

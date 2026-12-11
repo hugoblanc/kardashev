@@ -20,7 +20,7 @@ public sealed record PlayerSample
     public int ArmyHp { get; init; }
     /// <summary>What the living army cost, every resource added up.</summary>
     public int ArmyValue { get; init; }
-    /// <summary>Units that neither gather nor fight (cargo ships, probes).</summary>
+    /// <summary>Units that neither gather, fight nor heal.</summary>
     public int OtherUnits { get; init; }
     public int Buildings { get; init; }
     public int Sites { get; init; }
@@ -61,15 +61,12 @@ public sealed class PlayerTotals
     public int PopCappedSeconds { get; set; }
     /// <summary>Sum over the seconds of food + materials + credits in stock, for the average.</summary>
     public long BankSeconds { get; set; }
-    public int NotEnoughResources { get; set; }
     /// <summary>What was produced, valued at its cost: workers, army, other units, buildings, research.</summary>
     public long SpentWorkers { get; set; }
     public long SpentArmy { get; set; }
     public long SpentOtherUnits { get; set; }
     public long SpentBuildings { get; set; }
     public long SpentResearch { get; set; }
-    public int UnitsTrained { get; set; }
-    public int ArmyTrained { get; set; }
     public int PeakArmy { get; set; }
     public int PeakArmyValue { get; set; }
     public int PeakArmyTick { get; set; }

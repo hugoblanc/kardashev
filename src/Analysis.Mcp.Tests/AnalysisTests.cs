@@ -87,5 +87,33 @@ public sealed class AnalysisTests(RecordedMatch match)
         Assert.Contains("Type de moment inconnu", Assert.Throws<McpException>(() => tools.GameEvents(RecordedMatch.Id, ["inconnu"])).Message);
         Assert.Contains("Pas de joueur 5", Assert.Throws<McpException>(() => tools.ComparePlayers(RecordedMatch.Id, 0, 5)).Message);
         Assert.Contains("Aucun de ces joueurs", Assert.Throws<McpException>(() => tools.GameTimeline(RecordedMatch.Id, players: [7])).Message);
+        Assert.Contains("Aucune minute dans cette fenêtre", tools.GameTimeline(RecordedMatch.Id, from_minute: 500));
+    }
+
+    [Fact]
+    public void Each_side_of_a_comparison_defaults_on_its_own()
+    {
+        var tools = Tools();
+        Assert.StartsWith("# J1 ", tools.ComparePlayers(RecordedMatch.Id, 1, -1));
+        Assert.Contains(" contre J1 ", tools.ComparePlayers(RecordedMatch.Id, -1, 1).Split('\n')[0] + " ");
+    }
+
+    [Fact]
+    public void Space_anchors_are_army_producers_and_not_defences()
+    {
+        var content = Kardashev.Sim.Content.GameContent.CreateDefault();
+        var (workers, army, defence) = MatchWatcher.Roles(content);
+        int dock = content.Buildings.IndexOf(Kardashev.Sim.Content.GameContent.OrbitalDockKey);
+        int hq = content.Buildings.IndexOf("hq");
+        int tower = content.Buildings.IndexOf(Kardashev.Sim.Content.GameContent.TowerKey);
+        Assert.True(army[dock]);
+        Assert.False(workers[dock]);
+        Assert.False(defence[dock]);
+        Assert.True(workers[hq]);
+        Assert.False(defence[hq]);
+        Assert.True(defence[tower]);
+        // Every anchor of the space maps trains units and shoots: none is a defence.
+        foreach (var b in content.Buildings.All.Where(b => b.Damage > 0 && b.Trains.Any()))
+            Assert.False(defence[content.Buildings.IndexOf(b.Key)], b.Key);
     }
 }

@@ -54,18 +54,25 @@ public sealed class ReadOnlyTests(RecordedMatch match)
                 yield return (Path.GetFileName(file), File.ReadAllText(file));
     }
 
+    /// <summary>
+    /// A guard on the server's own code (src/Analysis.Mcp), not a proof: it catches a write, a process or a connection
+    /// added there by mistake. The libraries it links (src/Net holds a WebSocket client and the update download) are
+    /// safe because no tool reaches them, which the state test above and the stdio test below check from outside.
+    /// </summary>
     [Fact]
     public void The_code_has_no_call_that_writes_runs_or_connects()
     {
         var forbidden = new Regex(
-            @"File\.(Write|Append|Create|Delete|Move|Copy|Replace|Open\b|SetAttributes|SetLastWriteTime)|Directory\.(Create|Delete|Move)|FileMode\.(Create|CreateNew|Append|Truncate|OpenOrCreate)" +
+            @"File\.(Write|Append|Create|Delete|Move|Copy|Replace|Open\b|OpenWrite|OpenHandle|SetAttributes|SetLastWriteTime)|Directory\.(Create|Delete|Move)|FileMode\.(Create|CreateNew|Append|Truncate|OpenOrCreate)" +
+            @"|\.(Delete|Create)\(\)|\.(MoveTo|CopyTo)\(|Path\.GetTemp|RandomAccess\.Write" +
             @"|FileAccess\.(Write|ReadWrite)|StreamWriter|\.Save\(|\.Write\(\s*(stream|file)|Process\.Start|ProcessStartInfo|HttpClient|WebClient|Socket|TcpClient|UdpClient|Dns\.|WebSocket|Assembly\.Load",
             RegexOptions.CultureInvariant);
         var found = Sources().SelectMany(s => s.Text.Split('\n').Select((line, i) => (s.File, Line: i + 1, Text: line.Trim())))
             .Where(l => !l.Text.StartsWith("//") && !l.Text.StartsWith("///") && forbidden.IsMatch(l.Text))
             .Select(l => $"{l.File}:{l.Line} {l.Text}").ToList();
         Assert.True(found.Count == 0, "Écriture, exécution ou réseau dans src/Analysis.Mcp :\n" + string.Join("\n", found));
-        Assert.Contains(Sources(), s => s.Text.Contains("FileAccess.Read, FileShare.ReadWrite | FileShare.Delete"));
+        // The file is opened for reading and shared, so the game can still write or delete it meanwhile.
+        Assert.Contains(Sources(), s => Regex.IsMatch(s.Text, @"FileAccess\.Read,\s*FileShare\.ReadWrite\s*\|\s*FileShare\.Delete"));
     }
 
     [Fact]

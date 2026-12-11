@@ -62,15 +62,18 @@ public sealed class RecordedMatch : IDisposable
         save.Save(System.IO.Path.Combine(folder, id + GameLibrary.Extension));
     }
 
-    public static Replay Copy(Replay r, string? fingerprint = null, ulong? hash = null) => new()
+    public static Replay Copy(Replay r, string? fingerprint = null, ulong? hash = null, string? nation = null) => new()
     {
         ContentFingerprint = fingerprint ?? r.ContentFingerprint,
-        Setup = r.Setup,
+        Setup = nation == null ? r.Setup : WithNation(r.Setup, nation),
         Frames = r.Frames,
         Checkpoints = r.Checkpoints,
         FinalTick = r.FinalTick,
         FinalHash = hash ?? r.FinalHash,
     };
+
+    private static MatchSetup WithNation(MatchSetup setup, string nation) =>
+        setup with { Players = [setup.Players[0] with { Nation = nation }, .. setup.Players.Skip(1)] };
 
     public void Dispose() => Directory.Delete(Folder, recursive: true);
 }

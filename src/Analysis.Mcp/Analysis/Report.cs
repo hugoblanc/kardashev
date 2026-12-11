@@ -62,7 +62,7 @@ public static class Report
         sb.AppendLine();
         var last = a.Minutes[^1];
         Table(sb, a, [
-            ("Issue", (s, t, l) => s.Team == a.WinningTeam ? "vainqueur" : t.DefeatedTick >= 0 ? $"vaincu à {Clock(t.DefeatedTick)}" : a.Finished ? "vaincu" : "en jeu"),
+            ("Issue", (s, t, l) => t.DefeatedTick >= 0 ? $"vaincu à {Clock(t.DefeatedTick)}" : s.Team == a.WinningTeam ? "vainqueur" : a.Finished ? "vaincu" : "en jeu"),
             ("Âge atteint", (s, t, l) => $"{l.Age}{AgeTimes(t)}"),
             ("Récolté (total)", (s, t, l) => Number(l.Gathered)),
             ("Unités tuées / perdues", (s, t, l) => $"{l.Kills} / {l.Losses}"),
@@ -72,14 +72,14 @@ public static class Report
             ("Première tourelle", (s, t, l) => When(t.FirstTowerTick)),
             ("Premier coup porté / reçu", (s, t, l) => $"{When(t.FirstAttackTick)} / {When(t.FirstAttackedTick)}"),
             ("Stock moyen (N+M+C)", (s, t, l) => t.Seconds == 0 ? "-" : Number(t.BankSeconds / t.Seconds)),
-            ("Stock final N / M / C", (s, t, l) => $"{Number(l.Food)} / {Number(l.Materials)} / {Number(l.Credits)}"),
+            ($"Stock final N / M / C (à {Clock(last.Tick)})", (s, t, l) => $"{Number(l.Food)} / {Number(l.Materials)} / {Number(l.Credits)}"),
             ("Casernes et usines à l'arrêt", (s, t, l) => Percent(t.ArmyProducerIdleSeconds, t.ArmyProducerSeconds)),
             ("Centre sans ouvrier en production", (s, t, l) => Percent(t.WorkerProducerIdleSeconds, t.WorkerProducerSeconds)),
             ("Ouvriers inactifs (moyenne)", (s, t, l) => t.Seconds == 0 ? "-" : $"{Decimal((double)t.IdleWorkerSeconds / t.Seconds)} ({Percent(t.IdleWorkerSeconds, t.WorkerSeconds)})"),
             ("Population pleine (production bloquée)", (s, t, l) => Duration(t.PopCappedSeconds * Simulation.TicksPerSecond)),
             ("Émeutes", (s, t, l) => t.RiotSeconds == 0 ? "aucune" : Duration(t.RiotSeconds * Simulation.TicksPerSecond)),
             ("Produit (valeur)", (s, t, l) => Number(t.Spent)),
-            ("dont ouvriers / armée / bâtiments / recherche", (s, t, l) => $"{Percent(t.SpentWorkers, t.Spent)} / {Percent(t.SpentArmy, t.Spent)} / {Percent(t.SpentBuildings, t.Spent)} / {Percent(t.SpentResearch, t.Spent)}"),
+            ("dont ouvriers / armée / autres unités / bâtiments / recherche", (s, t, l) => $"{Percent(t.SpentWorkers, t.Spent)} / {Percent(t.SpentArmy, t.Spent)} / {Percent(t.SpentOtherUnits, t.Spent)} / {Percent(t.SpentBuildings, t.Spent)} / {Percent(t.SpentResearch, t.Spent)}"),
         ], last);
         var pair = DefaultPair(a);
         if (pair is { } p)
@@ -137,6 +137,7 @@ public static class Report
         var sb = new StringBuilder();
         sb.AppendLine($"# Minute par minute : {a.File.Id} ({Outcome(a)})");
         sb.AppendLine();
+        if (picked.Count == 0) return sb.AppendLine($"Aucune minute dans cette fenêtre : la partie va de 0:00 à {Clock(a.FinalTick)}.").ToString();
         sb.AppendLine($"Joueurs : {string.Join(" ; ", who.Select(s => s.Label))}. Un relevé toutes les {(step == 1 ? "minutes" : $"{step} minutes")}, plus le dernier instant.");
         sb.AppendLine("Ouvriers (dont inactifs) ; armée = unités qui combattent ou soignent, avec leurs PV et leur valeur (coût total) ; bât. = bâtiments finis (+ chantiers) ;");
         sb.AppendLine("N, M, C = nourriture, matériaux, crédits en stock ; espace = stocks des âges 2 et plus ; récolte/min depuis le relevé précédent ; tués, perdus = unités, cumulés.");
@@ -190,19 +191,26 @@ public static class Report
     {
         if (a.Seats.Count < 2) return null;
         int me = a.PlayerSeat >= 0 ? a.PlayerSeat : 0;
-        var enemies = a.Seats.Where(s => s.Team != a.Seats[me].Team).ToList();
-        if (enemies.Count == 0) enemies = a.Seats.Where(s => s.Seat != me).ToList();
-        var best = enemies.OrderByDescending(s => s.Team == a.WinningTeam).ThenByDescending(s => a.Totals[s.Seat].PeakArmyValue).First();
-        return (me, best.Seat);
+        return (me, Opponent(a, me));
+    }
+
+    /// <summary>The enemy of <paramref name="seat"/> that won, or else the one with the strongest army.</summary>
+    private static int Opponent(GameAnalysis a, int seat)
+    {
+        var enemies = a.Seats.Where(s => s.Team != a.Seats[seat].Team).ToList();
+        if (enemies.Count == 0) enemies = a.Seats.Where(s => s.Seat != seat).ToList();
+        return enemies.OrderByDescending(s => s.Team == a.WinningTeam).ThenByDescending(s => a.Totals[s.Seat].PeakArmyValue).First().Seat;
     }
 
     public sealed record Finding(double Weight, string Text);
 
     public static string Compare(GameAnalysis a, int seatA, int seatB)
     {
-        if (seatA < 0 || seatB < 0) (seatA, seatB) = DefaultPair(a) ?? throw new AnalysisException("Il faut au moins deux joueurs pour comparer.");
+        if (a.Seats.Count < 2) throw new AnalysisException("Il faut au moins deux joueurs pour comparer.");
         foreach (int s in new[] { seatA, seatB })
             if (s >= a.Seats.Count) throw new AnalysisException($"Pas de joueur {s} : les sièges vont de 0 à {a.Seats.Count - 1}.");
+        if (seatA < 0) seatA = a.PlayerSeat >= 0 ? a.PlayerSeat : 0;
+        if (seatB < 0) seatB = Opponent(a, seatA);
         if (seatA == seatB) throw new AnalysisException("Il faut deux joueurs différents.");
         var sa = a.Seats[seatA];
         var sb2 = a.Seats[seatB];
@@ -280,15 +288,15 @@ public static class Report
         if (gatherA > 0 && gatherB > 0)
         {
             double ratio = System.Math.Max(Ratio(gatherA, gatherB), Ratio(workersA, workersB));
-            string detail = $"{Decimal(workersA)} ouvriers en moyenne chez {A} contre {Decimal(workersB)} chez {B} ; récolte totale {Number((long)gatherA)} contre {Number((long)gatherB)}";
+            string detail = $"{Decimal(workersA)} ouvriers en moyenne chez {A} contre {Decimal(workersB)} chez {B} ; récolte totale à {Clock(end.Tick)} : {Number((long)gatherA)} contre {Number((long)gatherB)}";
             list.Add(ratio >= 1.1
                 ? new(ratio * 1.5, $"Économie : avantage à {((workersA - workersB) / System.Math.Max(1, System.Math.Max(workersA, workersB)) + (gatherA - gatherB) / System.Math.Max(gatherA, gatherB) > 0 ? A : B)} ({detail}).")
                 : new(0.4, $"Économie : comparable ({detail})."));
         }
         long bankA = ta.Seconds == 0 ? 0 : ta.BankSeconds / ta.Seconds, bankB = tb.Seconds == 0 ? 0 : tb.BankSeconds / tb.Seconds;
         if (System.Math.Max(bankA, bankB) >= 800)
-            list.Add(new(Ratio(bankA, bankB) * System.Math.Min(4, System.Math.Max(bankA, bankB) / 1500.0),
-                $"Ressources qui dorment : en moyenne {Number(bankA)} en stock chez {A} contre {Number(bankB)} chez {B} (nourriture, matériaux et crédits) ; au dernier relevé {Stock(ea)} chez {A}, {Stock(eb)} chez {B}."));
+            list.Add(new((Ratio(bankA, bankB) - 1) * 3 * System.Math.Min(4, System.Math.Max(bankA, bankB) / 1500.0),
+                $"Ressources qui dorment, surtout chez {(bankA >= bankB ? A : B)} : en moyenne {Number(bankA)} en stock chez {A} contre {Number(bankB)} chez {B} (nourriture, matériaux et crédits) ; à {Clock(end.Tick)}, {Stock(ea)} chez {A}, {Stock(eb)} chez {B}."));
         if (ta.ArmyProducerSeconds > 0 && tb.ArmyProducerSeconds > 0)
         {
             int idleA = (int)(ta.ArmyProducerIdleSeconds * 100 / ta.ArmyProducerSeconds), idleB = (int)(tb.ArmyProducerIdleSeconds * 100 / tb.ArmyProducerSeconds);
@@ -330,7 +338,7 @@ public static class Report
     }
 
     private static string Split(PlayerTotals t, string who) =>
-        $"{who} : ouvriers {Percent(t.SpentWorkers, t.Spent)}, armée {Percent(t.SpentArmy, t.Spent)}, bâtiments {Percent(t.SpentBuildings, t.Spent)}, recherche {Percent(t.SpentResearch, t.Spent)}";
+        $"{who} : ouvriers {Percent(t.SpentWorkers, t.Spent)}, armée {Percent(t.SpentArmy, t.Spent)}, autres unités {Percent(t.SpentOtherUnits, t.Spent)}, bâtiments {Percent(t.SpentBuildings, t.Spent)}, recherche {Percent(t.SpentResearch, t.Spent)}";
     private static string Stock(PlayerSample p) => $"N {Number(p.Food)}, M {Number(p.Materials)}, C {Number(p.Credits)}";
     private static double Ratio(double x, double y) => System.Math.Max(x, y) / System.Math.Max(1, System.Math.Min(x, y));
     private static string Times(double ratio) => ratio >= 10 ? "plus de 10 fois" : $"{Decimal(ratio)} fois";

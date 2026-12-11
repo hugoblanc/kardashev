@@ -1,7 +1,7 @@
 # Analyser ses parties avec Claude
 
 Après une partie contre l'IA, Claude peut vous dire pourquoi vous avez gagné ou perdu : un tableau minute par minute, deux ou trois causes chiffrées et des conseils pour la suivante.
-Il s'appuie sur deux pièces, publiées avec chaque version du jeu :
+Il s'appuie sur deux pièces, faites pour être publiées avec chaque version du jeu :
 
 - `kardashev-analyse`, un petit programme (serveur MCP local) qui rejoue exactement vos parties archivées et en tire les chiffres ;
 - le skill `kardashev-bilan`, qui apprend à Claude à faire un bon bilan à partir de ces chiffres.
@@ -11,10 +11,11 @@ Il faut Claude Code ou Claude Desktop ; claude.ai dans un navigateur ne peut pas
 ## Ce que fait le serveur, et ce qu'il ne fait pas
 
 - Il lit les parties solo que le jeu archive dans son dossier `replays`, quand une partie se termine ou quand vous la quittez.
-  Il ne voit jamais une partie en cours : il montre tout l'état de l'adversaire, ce qui n'a de sens qu'une fois la partie finie.
+  Il n'analyse que les parties finies (victoire, défaite ou abandon) : il montre tout l'état de l'adversaire, et une partie quittée avant la fin peut encore être reprise depuis une sauvegarde rapide.
 - Il ne lit que les fichiers de ce dossier, par leur nom de partie (`partie-2026-12-11_20-32-23`) : aucun chemin donné par Claude ne mène ailleurs.
-  Il refuse les liens et les fichiers de plus de 64 Mo.
-- Il ne modifie aucun fichier, n'écrit rien sur le disque et ne contacte aucun réseau.
+  Il refuse les liens et les fichiers de plus de 16 Mo.
+- Il ne modifie aucun fichier et ne contacte aucun réseau ; il garde ses résultats en mémoire, jamais sur le disque.
+  (Comme tout programme .NET, il ouvre seulement un canal de diagnostic local dans le dossier temporaire du système.)
 - Il ne rejoue que les parties de sa propre version du jeu : les règles changent d'une version à l'autre, et rejouer une partie avec d'autres règles donnerait de faux chiffres.
   Une partie d'une autre version est refusée avec un message qui le dit.
 
@@ -28,11 +29,12 @@ Ses cinq outils, tous en lecture seule :
 | `game_events` | Les moments clés : premiers combats, batailles, bâtiments perdus, catastrophes, âges. |
 | `compare_players` | Deux joueurs face à face, période par période, et les écarts classés. |
 
-Le premier outil appelé sur une partie la rejoue en entier, en quelques secondes (une trentaine pour une très longue partie) ; les suivants répondent tout de suite.
+Le premier outil appelé sur une partie la rejoue en entier : de 5 à 20 secondes de calcul pour une partie de 30 minutes à deux selon l'ordinateur et sa charge, davantage pour une longue partie à huit ; les suivants répondent tout de suite.
 
 ## Installer
 
 Prenez le serveur de la même version que votre jeu.
+Les archives du serveur ne sont publiées sur la page des versions qu'à partir de la version qui les ajoute à la publication ; d'ici là, un développeur les construit depuis le dépôt avec `tools/export-analysis.sh`.
 Le jeu se met à jour tout seul, pas le serveur : après une mise à jour du jeu, refaites l'étape 1 (le serveur le dit quand une partie est trop récente pour lui).
 
 ### Avec Claude Code
@@ -45,6 +47,8 @@ Mac avec puce Apple (remplacer `arm64` par `x86_64` pour un Mac Intel) :
 ```sh
 mkdir -p ~/Kardashev && cd ~/Kardashev
 curl -fsSLO https://github.com/hugoblanc/kardashev/releases/latest/download/Kardashev-analyse-macos-arm64.zip
+curl -fsSLO https://github.com/hugoblanc/kardashev/releases/latest/download/SHA256SUMS-analyse.txt
+shasum -a 256 -c --ignore-missing SHA256SUMS-analyse.txt
 unzip -o Kardashev-analyse-macos-arm64.zip
 claude mcp add --scope user kardashev -- ~/Kardashev/kardashev-analyse
 mkdir -p ~/.claude/skills && cp -R ~/Kardashev/kardashev-bilan ~/.claude/skills/
@@ -105,7 +109,8 @@ Le jeu garde les 10 dernières parties solo dans son dossier `replays`, plus une
 | Linux | `~/.local/share/godot/app_userdata/Kardashev/replays` |
 
 Le serveur le trouve tout seul.
-Pour en lire un autre (des parties envoyées par un ami, par exemple), ajoutez `--replays DOSSIER` après le programme dans la commande ou la configuration (`"args": ["--replays", "DOSSIER"]` pour Claude Desktop).
+Les parties regardées en spectateur sont dans son sous-dossier `spectateur`, que le serveur ne lit pas tout seul.
+Pour en lire un autre (ce sous-dossier, ou des parties envoyées par un ami), ajoutez `--replays DOSSIER` après le programme dans la commande ou la configuration (`"args": ["--replays", "DOSSIER"]` pour Claude Desktop).
 
 Les parties en réseau ne sont pas archivées par le jeu : seules les parties solo s'analysent.
 
@@ -114,5 +119,5 @@ Les parties en réseau ne sont pas archivées par le jeu : seules les parties so
 - Le code : `src/Analysis.Mcp` (le serveur, en C#, avec le SDK MCP officiel `ModelContextProtocol`), ses tests dans `src/Analysis.Mcp.Tests`.
   `GameAnalyzer` rejoue la partie avec `src/Sim` et `src/Net` ; `MatchWatcher` relève l'état chaque seconde et chaque minute ; `Report` écrit les réponses.
 - Lancer depuis le dépôt : `dotnet run --project src/Analysis.Mcp -c Release -- --replays DOSSIER` (il attend alors un client MCP sur l'entrée standard).
-- Les archives publiées : `tools/export-analysis.sh` (binaires autonomes d'un seul fichier pour Mac Apple Silicon, Mac Intel et Windows, et le skill).
+- Les archives publiées : `tools/export-analysis.sh` (binaires autonomes d'un seul fichier pour Mac Apple Silicon, Mac Intel et Windows, le skill, et leurs sommes SHA-256 dans `SHA256SUMS-analyse.txt`).
 - Le skill : `docs/skills/kardashev-bilan/SKILL.md`.

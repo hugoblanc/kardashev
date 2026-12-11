@@ -18,8 +18,8 @@ public sealed partial class GameLibrary
 {
     public const string LatestId = "derniere-partie";
     public const string Extension = ".kdsave";
-    /// <summary>The biggest archive accepted: a 90-minute match of 8 players weighs a few megabytes.</summary>
-    public const long MaxFileBytes = 64L * 1024 * 1024;
+    /// <summary>The biggest archive accepted: real ones weigh 150 to 300 KB, and replaying 16 MB of empty frames already takes 200 MB of memory.</summary>
+    public const long MaxFileBytes = 16L * 1024 * 1024;
 
     public string Folder { get; }
 
@@ -41,7 +41,7 @@ public sealed partial class GameLibrary
     }
 
     // The two names the game writes: "derniere-partie" and "partie-2026-12-11_20-32-23" (MatchArchive.DatedName).
-    [GeneratedRegex(@"^(derniere-partie|partie-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2})$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(derniere-partie|partie-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2})\z", RegexOptions.CultureInvariant)]
     private static partial Regex IdPattern();
 
     /// <summary>The dated matches, newest first. The latest match is also a dated file: "derniere-partie" is only an alias.</summary>

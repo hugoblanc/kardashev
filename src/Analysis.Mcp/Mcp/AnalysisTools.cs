@@ -19,7 +19,7 @@ public sealed class AnalysisTools(AnalysisCache cache)
         "Identifiant de la partie, tel que list_games le donne (par exemple « partie-2026-12-11_20-32-23 »). Vide ou « derniere-partie » : la dernière partie jouée.";
 
     [McpServerTool(Name = "list_games", Title = "Parties récentes", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
-    [Description("Liste les parties solo archivées par le jeu Kardashev (terminées, ou quittées par le joueur), les plus récentes d'abord : identifiant, date, durée, joueurs avec leur nation et leur niveau d'IA, carte, et issue si la partie a déjà été analysée. Ne rejoue rien : rapide.")]
+    [Description("Liste les parties solo archivées par le jeu Kardashev (terminées, ou quittées par le joueur : celles-ci ne s'analysent pas), les plus récentes d'abord : identifiant, date, durée, joueurs avec leur nation et leur niveau d'IA, carte, et issue si la partie a déjà été analysée. Ne rejoue rien : rapide.")]
     public string ListGames([Description("Nombre de parties à lister, 10 par défaut (le jeu en garde 10).")] int limit = 10)
     {
         var games = cache.Library.List();
@@ -27,7 +27,7 @@ public sealed class AnalysisTools(AnalysisCache cache)
         sb.AppendLine($"# Parties archivées ({games.Count})");
         sb.AppendLine();
         sb.AppendLine($"Dossier : {cache.Library.Folder}");
-        sb.AppendLine("Le jeu archive chaque partie solo quand elle se termine ou quand on la quitte, jamais pendant qu'on la joue ; il garde les 10 dernières.");
+        sb.AppendLine("Le jeu archive chaque partie solo quand elle se termine ou quand on la quitte ; il garde les 10 dernières. Seules les parties finies (victoire, défaite ou abandon) s'analysent.");
         sb.AppendLine();
         if (games.Count == 0)
         {
@@ -58,7 +58,7 @@ public sealed class AnalysisTools(AnalysisCache cache)
     }
 
     [McpServerTool(Name = "game_summary", Title = "Bilan d'une partie", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
-    [Description("Bilan d'une partie terminée de Kardashev, rejouée exactement depuis son archive : issue, durée, carte, et pour chaque joueur l'âge atteint, la récolte, les pertes, l'armée au plus fort, les premiers combats, les ressources restées en stock, la production à l'arrêt, les ouvriers inactifs, la répartition des dépenses ; puis les écarts qui expliquent l'issue. Le premier appel sur une partie la rejoue (quelques secondes), les suivants sont immédiats. N'analyse que les parties archivées (terminées ou quittées) : jamais une partie en cours.")]
+    [Description("Bilan d'une partie terminée de Kardashev, rejouée exactement depuis son archive : issue, durée, carte, et pour chaque joueur l'âge atteint, la récolte, les pertes, l'armée au plus fort, les premiers combats, les ressources restées en stock, la production à l'arrêt, les ouvriers inactifs, la répartition des dépenses ; puis les écarts qui expliquent l'issue. Le premier appel sur une partie la rejoue (quelques secondes), les suivants sont immédiats. N'analyse que les parties finies (victoire, défaite ou abandon) : une partie quittée avant la fin pourrait encore être reprise, elle est refusée.")]
     public string GameSummary([Description(GameParameter)] string game = "", CancellationToken cancel = default) =>
         Run(() => Report.Summary(cache.Get(game, cancel)));
 
@@ -87,9 +87,9 @@ public sealed class AnalysisTools(AnalysisCache cache)
     public string ComparePlayers(
         [Description(GameParameter)] string game = "",
         [Description("Siège du premier joueur ; -1 (par défaut) : le joueur humain.")] int player_a = -1,
-        [Description("Siège du second joueur ; -1 (par défaut) : l'adversaire qui a gagné, ou le plus fort.")] int player_b = -1,
+        [Description("Siège du second joueur ; -1 (par défaut) : l'adversaire du premier qui a gagné, ou le plus fort.")] int player_b = -1,
         CancellationToken cancel = default) =>
-        Run(() => Report.Compare(cache.Get(game, cancel), player_a < 0 || player_b < 0 ? -1 : player_a, player_a < 0 || player_b < 0 ? -1 : player_b));
+        Run(() => Report.Compare(cache.Get(game, cancel), player_a, player_b));
 
     /// <summary>A refusal for the player keeps its sentence: the SDK passes the message of an <see cref="McpException"/> on.</summary>
     private static string Run(Func<string> tool)
@@ -101,7 +101,8 @@ public sealed class AnalysisTools(AnalysisCache cache)
     /// <summary>What the server tells the model when it connects (the tools say the rest).</summary>
     public const string Instructions =
         "Serveur d'analyse des parties du jeu Kardashev (RTS). Il rejoue exactement les parties solo que le jeu a archivées, " +
-        "terminées ou quittées, et en tire des chiffres : il ne voit jamais une partie en cours, ne modifie aucun fichier et ne contacte aucun réseau. " +
+        "et en tire des chiffres. Il refuse une partie quittée avant la fin, qui pourrait encore être reprise : il ne montre jamais ce que l'adversaire cache dans une partie qui continue. " +
+        "Il ne modifie aucun fichier et ne contacte aucun réseau. " +
         "Il montre l'état de tous les joueurs, adversaires compris, ce qui n'est possible qu'une fois la partie finie. " +
         "Pour un bilan : list_games, puis game_summary, game_timeline et compare_players sur la même partie ; game_events pour les moments clés. " +
         "Les joueurs sont nommés J0, J1... par siège ; « vous » est le joueur humain.";

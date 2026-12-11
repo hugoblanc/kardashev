@@ -4,8 +4,9 @@
 #   $DIST/Kardashev-analyse-macos-x86_64.zip   la même chose pour les Mac Intel
 #   $DIST/Kardashev-analyse-windows.zip        kardashev-analyse.exe et le dossier du skill
 #   $DIST/kardashev-bilan.zip                  le skill seul, à téléverser dans Claude Desktop
+#   $DIST/SHA256SUMS-analyse.txt               les sommes SHA-256 des quatre archives, pour les vérifier après téléchargement
 #
-#   tools/export-analysis.sh        DIST=game/export/release par défaut ; n'efface rien d'autre que ses quatre archives
+#   tools/export-analysis.sh        DIST=game/export/release par défaut ; n'efface rien d'autre que ses quatre archives et leurs sommes
 #
 # Chaque binaire est autonome (aucun .NET à installer) et en un seul fichier ; sur un Mac, dotnet publish le signe ad hoc.
 # La version (KardashevVersion...) est celle de l'environnement, comme pour le jeu (tools/export-release.sh) : le serveur
@@ -53,4 +54,5 @@ if [ -n "$HERE" ]; then
     [ -z "${KardashevVersion:-}" ] || [ "$GOT" = "$KardashevVersion" ] || { echo "Le serveur dit la version $GOT au lieu de $KardashevVersion" >&2; exit 1; }
     echo "kardashev-analyse $GOT : démarre"
 fi
-ls -l "$DIST"/Kardashev-analyse-*.zip "$DIST/kardashev-bilan.zip"
+(cd "$DIST" && shasum -a 256 Kardashev-analyse-macos-arm64.zip Kardashev-analyse-macos-x86_64.zip Kardashev-analyse-windows.zip kardashev-bilan.zip > SHA256SUMS-analyse.txt)
+ls -l "$DIST"/Kardashev-analyse-*.zip "$DIST/kardashev-bilan.zip" "$DIST/SHA256SUMS-analyse.txt"

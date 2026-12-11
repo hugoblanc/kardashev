@@ -90,9 +90,9 @@ Ne promets pas de fonction que le jeu n'a pas : si tu n'es pas sûr qu'une touch
 
 ## 5. Les pièges
 
-- Le serveur ne voit que les parties finies ou quittées, jamais une partie en cours : c'est voulu, l'analyse montre tout l'état de l'adversaire.
+- Le serveur n'analyse que les parties finies (victoire, défaite ou abandon) : c'est voulu, l'analyse montre tout l'état de l'adversaire, et une partie quittée avant la fin peut encore être reprise depuis une sauvegarde rapide.
 - « Valeur armée » est le coût des unités vivantes, toutes ressources additionnées : elle compare mieux deux armées que leur nombre.
 - Les stocks moyens comptent les ressources du départ : quelques centaines dans les premières minutes, c'est normal.
 - Quelques ouvriers inactifs à 0:00 ne comptent pas : la partie commence.
 - L'IA Extrême récolte 30 % de plus : une économie plus faible face à elle n'est pas forcément une erreur.
-- Une partie « quittée avant la fin » n'a pas d'issue : dis ce qui se passait au moment où le joueur est parti.
+- Une partie « quittée avant la fin » est refusée : propose au joueur de la reprendre et de la finir, ou de cliquer sur « Abandonner » pour l'analyser.
