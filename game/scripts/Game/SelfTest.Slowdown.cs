@@ -52,15 +52,15 @@ public sealed partial class SelfTest
 
         string slowed = $"Ralentie : énergie à {ratio} %";
         var label = FindControl(Hud, c => c is Label l && l.Text.Contains(tech.Name) && l.Text.Contains(slowed)) as Label;
-        var bar = FindControl(Hud, c => c is ProgressBar p && p.TooltipText.Contains("tourne à")) as ProgressBar;
-        Check(label != null && label.TooltipText.Contains($"tout ce qui consomme tourne à {ratio} %"), $"sous la barre : « {slowed} », la cause en infobulle ({label?.Text})");
+        var bar = FindControl(Hud, c => c is ProgressBar p && p.TooltipText.Contains("tournent à")) as ProgressBar;
+        Check(label != null && label.TooltipText.Contains($"recherche, production, revenus et conversions tournent à {ratio} %"), $"sous la barre : « {slowed} », la cause en infobulle ({label?.Text})");
         Check(bar != null && bar.GetThemeStylebox("fill") is StyleBoxFlat f && f.BgColor == QueuePace.SlowColor, "la barre de recherche ralentie passe à l'orange");
         int nominal = tech.ResearchTicks / Kardashev.Sim.Simulation.TicksPerSecond;
         // The nation's research bonus adds to the grid ratio: the countdown follows the product, the slow cause stays the energy.
         Check(Hud.LastPaceShown is { } pace && pace.Percent < 100 && System.Math.Abs(pace.SecondsLeft - nominal * 100.0 / pace.Percent) < 3,
               $"le décompte suit la vraie vitesse ({Hud.LastPaceShown?.LeftText} au lieu de {nominal} s, {Hud.LastPaceShown?.Percent} %)");
         string tip = Hud.EnergyDeficitTip();
-        Check(tip.StartsWith($"Déficit : tout ce qui consomme tourne à {ratio} % ; construisez une centrale"), $"case Énergie : le déficit en tête de l'infobulle ({tip.Split('\n')[0]})");
+        Check(tip.StartsWith($"Déficit : recherche, production, revenus et conversions tournent à {ratio} % ; construisez une centrale"), $"case Énergie : le déficit en tête de l'infobulle ({tip.Split('\n')[0]})");
 
         await Until(() => Hud.ResearchDeficitAlert != null, 120, "alerte de déficit sur la recherche");
         var alert = Hud.ResearchDeficitAlert;

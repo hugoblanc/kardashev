@@ -29,17 +29,19 @@ public sealed partial class Hud
         if (pace.Line != null) label.Text += "\n" + pace.Line;
         label.AddThemeColorOverride("font_color", pace.Slowed ? pace.BarColor : UiTheme.TextDim);
         string tip = pace.Slowed || pace.Percent > 100 ? pace.Tooltip : "";
-        if (label.TooltipText != tip) { label.TooltipText = tip; label.MouseFilter = tip.Length > 0 ? MouseFilterEnum.Pass : MouseFilterEnum.Ignore; }
+        // A hovered control keeps its text: Godot closes a tooltip whose text changes under the mouse (the strike countdown would every second).
+        var hovered = GetViewport().GuiGetHoveredControl();
+        if (label.TooltipText != tip && hovered != label) { label.TooltipText = tip; label.MouseFilter = tip.Length > 0 ? MouseFilterEnum.Pass : MouseFilterEnum.Ignore; }
         if (bar != null)
         {
-            if (bar.TooltipText != tip) bar.TooltipText = tip;
+            if (bar.TooltipText != tip && hovered != bar) bar.TooltipText = tip;
             if (bar.GetThemeStylebox("fill") is StyleBoxFlat fill && fill.BgColor != pace.BarColor) fill.BgColor = pace.BarColor;
         }
         if (firstFill != null) firstFill.Color = new Color(pace.BarColor, 0.30f);
         if (firstSlot == null) return;
         if (!firstSlot.HasMeta("base_tip")) firstSlot.SetMeta("base_tip", firstSlot.TooltipText);
         string slotTip = (string)firstSlot.GetMeta("base_tip") + (tip.Length > 0 ? "\n\n" + tip : "");
-        if (firstSlot.TooltipText != slotTip) firstSlot.TooltipText = slotTip;
+        if (firstSlot.TooltipText != slotTip && hovered != firstSlot) firstSlot.TooltipText = slotTip;
     }
 
     /// <summary>The energy box while the grid shown is short: the name, the value and a slow pulse in the warning colour.</summary>
@@ -49,7 +51,8 @@ public sealed partial class Hud
         bool deficit = grid.EnergyConsumed > grid.EnergyProduced;
         if (_energyBox.GetChildCount() > 1 && _energyBox.GetChild(1) is Label name)
             name.AddThemeColorOverride("font_color", deficit ? UiTheme.Warning : UiTheme.TextDim);
-        float pulse = deficit ? 0.75f + 0.25f * Mathf.Sin(Time.GetTicksMsec() / 300f) : 1f;
+        // The slow blink of the stocks in shortage (UpdateLaterStocks).
+        float pulse = deficit ? 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.GetTicksMsec() / 1000f * 2.5f)) : 1f;
         _energyBox.Modulate = new Color(1, 1, 1, pulse);
     }
 
@@ -59,7 +62,7 @@ public sealed partial class Hud
         var grid = EnergyShown;
         if (grid.EnergyConsumed <= grid.EnergyProduced) return "";
         int ratio = (int)System.Math.Round(SimBridge.ToFloat(grid.EnergyRatio) * 100);
-        return $"Déficit : tout ce qui consomme tourne à {ratio} % ; construisez une centrale.\nRecherche, production d'unités, revenus et conversions avancent à {ratio} % de leur vitesse.\n\n";
+        return $"Déficit : recherche, production, revenus et conversions tournent à {ratio} % ; construisez une centrale.\nLes bâtiments qui consomment sans rien fabriquer (logements, fermes, mines) ne ralentissent pas.\n\n";
     }
 
     /// <summary>Once a match: the first research a deficit slows raises an alert whose click starts a power plant.</summary>
@@ -119,13 +122,17 @@ public sealed partial class Hud
     {
         if (e.IsOnStrike(_sim.Tick)) return $"En grève : à l'arrêt encore {SystemsInfo.Seconds(e.StrikeUntilTick - _sim.Tick)} (cohésion basse)";
         var me = _sim.Players[_player];
+        bool converter = b.EnergyDelta <= 0 && b.ConsumesPerMinute != Cost.None && !b.DrawsLargestStock;
+        if (converter && !_sim.ConverterFed(_player, b))
+        {
+            // The Flux line of Details already says it for the Flux converters.
+            if (b.ConsumesPerMinute.Flux > 0) return null;
+            var missing = Cost.Kinds.Where(k => b.ConsumesPerMinute[k] != 0 && SimBridge.ToFloat(me.Get(k)) < b.ConsumesPerMinute[k] / 60.0).Select(Texts.Resource).ToList();
+            return missing.Count > 0 ? $"À l'arrêt : stock manquant ({string.Join(", ", missing)})" : "À l'arrêt : stock manquant";
+        }
         var grid = me.EconomyIn(e.Theatre);
         bool paced = b.CreditsPerSecond > 0 || b.EnergyDelta <= 0 && (b.ConsumesPerMinute != Cost.None || b.ProducesPerMinute != Cost.None);
-        if (paced && grid.EnergyConsumed > grid.EnergyProduced)
-            return $"Ralenti : énergie à {(int)System.Math.Round(SimBridge.ToFloat(grid.EnergyRatio) * 100)} % ({(b.CreditsPerSecond > 0 ? "revenus" : "conversion")} au prorata)";
-        bool converter = b.EnergyDelta <= 0 && b.ConsumesPerMinute != Cost.None && b.ConsumesPerMinute.Flux == 0 && !b.DrawsLargestStock;
-        if (!converter || _sim.ConverterFed(_player, b)) return null;
-        var missing = Cost.Kinds.Where(k => b.ConsumesPerMinute[k] != 0 && me.Get(k).ToIntFloor() < 1).Select(Texts.Resource).ToList();
-        return missing.Count > 0 ? $"À l'arrêt : stock manquant ({string.Join(", ", missing)})" : "À l'arrêt : stock manquant";
+        if (!paced || grid.EnergyConsumed <= grid.EnergyProduced) return null;
+        return $"Ralenti : énergie à {(int)System.Math.Round(SimBridge.ToFloat(grid.EnergyRatio) * 100)} % ({(b.CreditsPerSecond > 0 ? "revenus" : "conversion")} au prorata)";
     }
 }

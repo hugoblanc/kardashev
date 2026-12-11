@@ -75,7 +75,7 @@ public readonly record struct QueuePace(int Percent, bool Stopped, string? Line,
         var grid = me.EconomyIn(b.Theatre);
         if (grid.EnergyConsumed <= grid.EnergyProduced) return;
         int ratio = ToPercent(grid.EnergyRatio);
-        causes.Add($"{EnergyHead}{ratio} % ({grid.EnergyProduced} MW produits pour {grid.EnergyConsumed} consommés) : tout ce qui consomme tourne à {ratio} %. Construisez une centrale.");
+        causes.Add($"{EnergyHead}{ratio} % (déficit d'énergie) : recherche, production, revenus et conversions tournent à {ratio} %. Construisez une centrale.");
     }
 
     /// <summary>The cohesion band and the other modifiers of a speed stat (techs, decrees, genius, nation, climate).</summary>
@@ -88,7 +88,7 @@ public readonly record struct QueuePace(int Percent, bool Stopped, string? Line,
         if (band < 0) causes.Add($"Cohésion basse ({cohesion}, sous {r.CohesionMalusBelow}) : {what.ToLowerInvariant()} {band} %");
         if (band > 0) causes.Add($"Cohésion haute ({cohesion}, au-dessus de {r.CohesionBonusAbove}) : {what.ToLowerInvariant()} +{band} %");
         int others = me.Modifier(stat) - band;
-        if (others != 0) causes.Add($"{what} {Texts.Signed(others)} % (technologies, décrets, génie, nation, climat)");
+        if (others != 0) causes.Add($"{what} {Texts.Signed(others)} % (technologies, décrets, génie, nation, climat et autres effets)");
     }
 
     private static string? StrikeLine(Simulation sim, Entity b) =>
@@ -100,7 +100,7 @@ public readonly record struct QueuePace(int Percent, bool Stopped, string? Line,
         if (b.ProductionProgress < Kardashev.Sim.Math.Fix.FromInt(unit.TrainTicks)) return null;
         if (unit.Delivers != Delivery.None) return "En attente : population pleine à l'arrivée";
         var grid = me.EconomyIn(b.Theatre);
-        return grid.PopUsed + unit.Pop > grid.PopCap ? "En attente : population maximale, construisez des logements" : null;
+        return grid.PopUsed + unit.Pop > grid.PopCap ? "En attente : population maximale" : null;
     }
 
     private static int ToPercent(Kardashev.Sim.Math.Fix perTick) => (int)System.Math.Round(SimBridge.ToFloat(perTick) * 100);
