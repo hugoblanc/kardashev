@@ -179,7 +179,10 @@ public sealed partial class Simulation
     /// <summary>How a return lands on its map.</summary>
     private enum Arrival : byte
     {
-        /// <summary>The map's anchor, complete, in the player's start zone (the Dock of the Station module and of the Return shuttle).</summary>
+        /// <summary>
+        /// The map's anchor, complete, in the player's start zone (the Dock of the Station module and of the Return shuttle),
+        /// with <see cref="DeliveryRoute.Units"/> of the map's arrival unit (the Essaim of the Vaisseau de retour).
+        /// </summary>
         Anchor,
         /// <summary>The anchor, with the map's arrival units and its return stock (the Forge of the Swarm seed).</summary>
         Settlement,
@@ -191,10 +194,11 @@ public sealed partial class Simulation
 
     /// <summary>
     /// Each production for another map: the map it lands on, how, what the blocker says when that map's state forbids
-    /// it (a return to a map the player already holds; a supply to a map it does not hold), and where it arrives, for its
-    /// tooltip (French). A new return or supply is one more row here, nothing else in the rules.
+    /// it (a return to a map the player already holds; a supply to a map it does not hold), where it arrives, for its
+    /// tooltip (French), and how many arrival units come with an <see cref="Arrival.Anchor"/>. A new return or supply is
+    /// one more row here, nothing else in the rules.
     /// </summary>
-    private readonly record struct DeliveryRoute(Delivery Kind, string Theatre, Arrival Form, string Refusal, string Arrives);
+    private readonly record struct DeliveryRoute(Delivery Kind, string Theatre, Arrival Form, string Refusal, string Arrives, int Units = 0);
 
     private static readonly DeliveryRoute[] Deliveries =
     [
@@ -205,6 +209,12 @@ public sealed partial class Simulation
         new(Delivery.ReturnShuttle, GameContent.OrbitTheatre, Arrival.Anchor, "Vous tenez déjà l'orbite", "Arrive dans votre zone de départ de l'orbite."),
         new(Delivery.OrbitSupply, GameContent.OrbitTheatre, Arrival.Supply, "Aucun Dock orbital à ravitailler", "Arrive à votre premier Dock orbital."),
         new(Delivery.SolarSupply, GameContent.SolarTheatre, Arrival.Supply, "Aucune Forge stellaire à ravitailler", "Arrive à votre première Forge stellaire."),
+        // Age 4 (lot 4 of plan-technique-age4.md; design-age4-galactique.md, section 2.3).
+        new(Delivery.GalacticSeed, GameContent.GalaxyTheatre, Arrival.Settlement, "Vous tenez déjà la galaxie",
+            "Arrive à votre foyer du bras galactique : une Citadelle, deux Réplicateurs et un stock."),
+        new(Delivery.GalacticReturn, GameContent.SolarTheatre, Arrival.Anchor, "Vous tenez déjà le système solaire",
+            "Arrive dans votre secteur du système solaire : une Forge stellaire et un Essaim de construction.", Units: 1),
+        new(Delivery.GalacticSupply, GameContent.GalaxyTheatre, Arrival.Supply, "Aucune Citadelle à ravitailler", "Arrive à votre première Citadelle."),
     ];
 
     private static DeliveryRoute DeliveryOf(UnitDef unit)
@@ -263,8 +273,11 @@ public sealed partial class Simulation
         int target = DeliveryTheatre(unit);
         if (target < 0 || !p.InTheatre(target) || FirstAnchor(p.Index, target) is not { } anchor) return null;
         var grid = p.EconomyIn(target);
-        return grid.PopUsed + Content.Units[unit.SupplyUnit].Pop > grid.PopCap ? anchor : null;
+        return grid.PopUsed + SupplyPop(unit) > grid.PopCap ? anchor : null;
     }
+
+    /// <summary>Population the units of a supply take on the map they land on.</summary>
+    public int SupplyPop(UnitDef unit) => unit.SupplyUnit == null ? 0 : Content.Units[unit.SupplyUnit].Pop * unit.SupplyUnitCount;
 
     /// <summary>Whether the match has the map this return lands on: the menus hide a return that could never be produced.</summary>
     public bool HasDeliveryMap(UnitDef unit) => unit.Delivers == Delivery.None || DeliveryTheatre(unit) >= 0;
@@ -281,14 +294,16 @@ public sealed partial class Simulation
     /// <summary>
     /// A Station module or a Return shuttle becomes a Dock in the player's orbital start zone; a Return capsule becomes a
     /// Centre de gouvernement site with workers on the player's Earth start; a Swarm seed becomes a Forge with its
-    /// Construction swarms and a stock in the system (<see cref="Deliveries"/>). No room to land (or the player already back
+    /// Construction swarms and a stock in the system, a Galactic seed a Citadel with its Replicators and a stock in the
+    /// galaxy, a Vaisseau de retour a Forge with one Essaim (<see cref="Deliveries"/>). No room to land (or the player already back
     /// there, which the blocker forbids): the price paid is given back.
     /// </summary>
     private void Deliver(Entity from, PlayerState p, UnitDef unit, Cost paid)
     {
         int target = DeliveryTheatre(unit);
         Entity? anchor = null;
-        var form = DeliveryOf(unit).Form;
+        var route = DeliveryOf(unit);
+        var form = route.Form;
         if (form == Arrival.Supply)
         {
             LandSupply(from, p, unit, paid, target);
@@ -308,6 +323,7 @@ public sealed partial class Simulation
             SpawnArrivalUnits(p, anchor, _theatres[target].Def, _theatres[target].Def.ArrivalUnitCount);
             p.Refund(_theatres[target].Def.ReturnStock);
         }
+        else SpawnArrivalUnits(p, anchor, _theatres[target].Def, route.Units);
         EnterTheatre(p, anchor, _events);
     }
 
@@ -323,7 +339,7 @@ public sealed partial class Simulation
             Emit(SimEventType.DeliveryFailed, from, p.Index, unit.Index);
             return;
         }
-        if (unit.SupplyUnit != null)
+        for (int i = 0; unit.SupplyUnit != null && i < unit.SupplyUnitCount; i++)
         {
             var landed = SpawnUnitNear(Content.Units.IndexOf(unit.SupplyUnit), p.Index, anchor);
             p.EconomyIn(target).PopUsed += UnitDef(landed).Pop;

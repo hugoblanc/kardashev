@@ -115,9 +115,10 @@ public sealed class UnitDef
     public Delivery Delivers { get; init; }
     /// <summary>
     /// A supply launch only (<see cref="Delivery.OrbitSupply"/>, <see cref="Delivery.SolarSupply"/>, lot E2): the unit it
-    /// lands beside the player's first anchor of the other map, null for none, and the stock it brings.
+    /// lands beside the player's first anchor of the other map, null for none, how many of it, and the stock it brings.
     /// </summary>
     public string? SupplyUnit { get; init; }
+    public int SupplyUnitCount { get; init; } = 1;
     public Cost SupplyStock { get; init; }
     /// <summary>
     /// Within this many tiles of its map's centre (<see cref="World.Theatre.Hub"/>, the Sun), the unit moves
@@ -145,6 +146,12 @@ public enum Delivery : byte
     OrbitSupply,
     /// <summary>Built at a Dock: an Essaim and Advanced materials at the player's Forge (lot E2, the bridge from the orbit).</summary>
     SolarSupply,
+    /// <summary>Built at a Stellar Forge: a Citadel with the galaxy's arrival units and its return stock (age 4, lot 4 of plan-technique-age4.md).</summary>
+    GalacticSeed,
+    /// <summary>Built at a Citadel: a Stellar Forge and one Essaim in the player's start zone of the system (age 4).</summary>
+    GalacticReturn,
+    /// <summary>Built at a Stellar Forge: Replicators and Exotic matter at the player's Citadel (age 4, the bridge from the system).</summary>
+    GalacticSupply,
 }
 
 public sealed class BuildingDef
