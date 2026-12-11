@@ -9,6 +9,12 @@
 #   NETTEST_WINDOWS=1 game/tools/nettest.sh                     # avec fenêtres (derrière les autres) et captures
 #   GODOT_BIN=CHEMIN game/tools/nettest.sh                      # un autre binaire Godot, toujours lancé par tools/godot.sh
 #
+# En ligne (docs/serveur-en-ligne.md) : --online en premier argument. Les jeux passent par le serveur de parties en ligne
+# (WebSocket) au lieu d'une connexion TCP directe : l'hôte crée sa partie (--online-host), les invités la rejoignent par
+# son identifiant interne (--online-join), la coupure et la reprise passent par le serveur.
+#   game/tools/nettest.sh --online /tmp/nettest-en-ligne 120 40      # lance un serveur local (src/Server) le temps du test
+#   SERVER_URL=http://127.0.0.1:8080 game/tools/nettest.sh --online   # contre un serveur déjà lancé (le conteneur Docker)
+#
 # Quatre clients (lot 8 de plan-technique-age4.md) :
 #   GUESTS=3                 nombre d'invités (1 à 3, 1 par défaut)
 #   QUIT_AT=S                le dernier invité sauvegarde et ferme son jeu à S secondes de jeu, puis un nouveau jeu
@@ -21,6 +27,8 @@
 # étape), sauvegardes réseau dans DOSSIER/hote et DOSSIER/inviteN : jamais dans celles du joueur.
 # Ne tue que ses propres processus, jamais les autres Godot de la machine.
 set -u
+ONLINE=0
+[ "${1:-}" = --online ] && { ONLINE=1; shift; }
 DIR=${1:-/tmp/nettest}
 GAME_SECONDS=${2:-120}
 DROP_AT=${3:-40}
@@ -46,6 +54,23 @@ if [ "$QUIT_AT" != 0 ] && [ "$GUESTS" -lt 2 ]; then echo "QUIT_AT demande GUESTS
 
 LIMIT=$((GAME_SECONDS + RESUME + 300))
 cd "$(dirname "$0")/../.." || exit 2
+SERVER_PID=""
+if [ "$ONLINE" = 1 ] && [ -z "${SERVER_URL:-}" ]; then
+    SERVER_PORT=$((18100 + $$ % 100))
+    dotnet build src/Server/Server.csproj -c Release -nologo -v q > /dev/null || { echo "[nettest] serveur : build impossible"; exit 2; }
+    mkdir -p "$DIR"
+    dotnet src/Server/bin/Release/net10.0/Kardashev.Server.dll --urls "http://127.0.0.1:$SERVER_PORT" > "$DIR/serveur-en-ligne.log" 2>&1 &
+    SERVER_PID=$!
+    SERVER_URL="http://127.0.0.1:$SERVER_PORT"
+    tries=0
+    until curl -fs "$SERVER_URL/health" > /dev/null 2>&1; do
+        tries=$((tries + 1)); [ "$tries" -gt 100 ] && { echo "[nettest] serveur local muet"; kill "$SERVER_PID"; exit 2; }
+        sleep 0.2
+    done
+    echo "[nettest] serveur local $SERVER_URL (pid $SERVER_PID)"
+fi
+[ "$ONLINE" = 1 ] && echo "[nettest] en ligne par $SERVER_URL"
+
 mkdir -p "$DIR"
 # Chemin absolu : le jeu lancé avec --path game résout les chemins relatifs depuis game/.
 DIR=$(cd "$DIR" && pwd)
@@ -53,14 +78,15 @@ DIR=$(cd "$DIR" && pwd)
 rm -f "$DIR"/nettest-*.txt "$DIR"/nettest-*.png "$DIR"/nettest-*.log
 [ -d "$DIR/reprise" ] && rm -f "$DIR"/reprise/nettest-*.txt "$DIR"/reprise/nettest-*.png "$DIR"/reprise/nettest-*.log
 # Les sauvegardes d'un passage précédent ne doivent jamais servir à celui-ci.
-rm -f "$DIR"/hote/reseau-hote.kdsave "$DIR"/invite*/reseau-invite.kdsave
+rm -f "$DIR"/hote/reseau-hote.kdsave "$DIR"/invite*/reseau-invite.kdsave "$DIR"/partie-en-ligne.txt "$DIR"/reprise/partie-en-ligne.txt
 PIDS=""
 
 host() { # PORT DOSSIER SECONDES SAUVEGARDES JOURNAL [ARGS...]
     port=$1 dir=$2 seconds=$3 saves=$4 log=$5
     shift 5
     # shellcheck disable=SC2086
-    "$GODOT" $DISPLAY_ARGS --path game --resolution 1280x720 --host "$port" --guests "$GUESTS" --name Hote --nettest "$dir" \
+    if [ "$ONLINE" = 1 ]; then set -- --online-host --server "$SERVER_URL" "$@"; else set -- --host "$port" "$@"; fi
+    "$GODOT" $DISPLAY_ARGS --path game --resolution 1280x720 --guests "$GUESTS" --name Hote --nettest "$dir" \
         --nettest-seconds "$seconds" --net-saves "$saves" --fast 4 "$@" > "$log" 2>&1 &
     LAST=$!
     PIDS="$PIDS $LAST"
@@ -70,10 +96,25 @@ guest() { # CIBLE DOSSIER SAUVEGARDES JOURNAL [ARGS...]
     target=$1 dir=$2 saves=$3 log=$4
     shift 4
     # shellcheck disable=SC2086
-    "$GODOT" $DISPLAY_ARGS --path game --resolution 1280x720 --join "$target" --name "Invite" --nettest "$dir" \
+    case "$target" in
+        *.kdsave) set -- --join "$target" "$@" ;;
+        *) if [ "$ONLINE" = 1 ]; then set -- --online-join "$target" --server "$SERVER_URL" "$@"; else set -- --join "$target" "$@"; fi ;;
+    esac
+    "$GODOT" $DISPLAY_ARGS --path game --resolution 1280x720 --name "Invite" --nettest "$dir" \
         --net-saves "$saves" --fast 4 "$@" > "$log" 2>&1 &
     LAST=$!
     PIDS="$PIDS $LAST"
+}
+
+# En ligne : les invités rejoignent la partie par l'identifiant interne que l'hôte écrit une fois sa partie ouverte.
+target_of() { # PORT DOSSIER
+    if [ "$ONLINE" = 0 ]; then echo "127.0.0.1:$1"; return; fi
+    tries=0
+    while [ ! -s "$2/partie-en-ligne.txt" ]; do
+        tries=$((tries + 1)); [ "$tries" -gt 150 ] && { echo "AUCUNE-PARTIE"; return; }
+        sleep 0.2
+    done
+    tr -d '\n' < "$2/partie-en-ligne.txt"
 }
 
 # Garde-fou : au-delà du temps prévu, on arrête nos processus (et eux seuls).
@@ -88,13 +129,14 @@ CODES=""
 WAIT=""
 WAIT="$WAIT $LAST"
 sleep 4
+TARGET=$(target_of "$PORT" "$DIR")
 i=1
 QUITTER=""
 while [ "$i" -le "$GUESTS" ]; do
     set --
     [ "$i" = 1 ] && [ "$DROP_AT" != 0 ] && set -- --nettest-drop-at "$DROP_AT"
     [ "$i" = "$GUESTS" ] && [ "$QUIT_AT" != 0 ] && set -- --nettest-quit-at "$QUIT_AT"
-    guest "127.0.0.1:$PORT" "$DIR" "$DIR/invite$i" "$DIR/nettest-invite$i.log" "$@"
+    guest "$TARGET" "$DIR" "$DIR/invite$i" "$DIR/nettest-invite$i.log" "$@"
     if [ "$i" = "$GUESTS" ] && [ "$QUIT_AT" != 0 ]; then QUITTER=$LAST; else WAIT="$WAIT $LAST"; fi
     i=$((i + 1))
     sleep 2
@@ -134,9 +176,10 @@ if [ "$FAILED" = 0 ] && [ "$RESUME" != 0 ]; then
         host "$RESUME_PORT" "$DIR/reprise" "$RESUME" "$DIR/reprise/hote" "$DIR/reprise/nettest-hote.log" --net-resume "$SAVE"
         WAIT="$LAST"
         sleep 4
+        TARGET=$(target_of "$RESUME_PORT" "$DIR/reprise")
         i=1
         while [ "$i" -le "$GUESTS" ]; do
-            guest "127.0.0.1:$RESUME_PORT" "$DIR/reprise" "$DIR/reprise/invite$i" "$DIR/reprise/nettest-invite$i.log"
+            guest "$TARGET" "$DIR/reprise" "$DIR/reprise/invite$i" "$DIR/reprise/nettest-invite$i.log"
             WAIT="$WAIT $LAST"
             i=$((i + 1))
             sleep 2
@@ -149,12 +192,13 @@ if [ "$FAILED" = 0 ] && [ "$RESUME" != 0 ]; then
     fi
 fi
 
+[ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null
 pkill -P "$WATCHDOG" 2>/dev/null
 wait "$WATCHDOG" 2>/dev/null
 rm -f "$DIR/.pids"
 CLIENTS=$((GUESTS + 1))
 if [ "$FAILED" = 0 ]; then
-    echo "NETTEST : les $CLIENTS machines sont d'accord$([ "$RESUME" != 0 ] && echo ", avant et après la reprise de la sauvegarde")"
+    echo "NETTEST : les $CLIENTS machines sont d'accord$([ "$ONLINE" = 1 ] && echo " en passant par le serveur en ligne")$([ "$RESUME" != 0 ] && echo ", avant et après la reprise de la sauvegarde")"
     exit 0
 fi
 echo "NETTEST : échec, voir les journaux dans $DIR"
