@@ -33,6 +33,7 @@ public sealed partial class SettingsPanel : PanelContainer
         col.AddChild(Volume("Musique", AudioBus.Music));
         col.AddChild(Volume("Combats et travaux", AudioBus.Effects));
         col.AddChild(Volume("Voix", AudioBus.Voices));
+        col.AddChild(UnitVoices());
         col.AddChild(Volume("Interface et alertes", AudioBus.Interface));
         col.AddChild(Volume("Ambiance", AudioBus.Ambience));
 
@@ -110,6 +111,21 @@ public sealed partial class SettingsPanel : PanelContainer
     /// <summary>The sound code owns the volumes (applied and saved at once in user://audio.cfg).</summary>
     private static Control Volume(string label, AudioBus bus) =>
         Slider(label, Mathf.RoundToInt(AudioSettings.GetVolume(bus) * 100), 0, 100, "%", v => AudioSettings.SetVolume(bus, v / 100f));
+
+    /// <summary>How often units answer (Hugo 11/12); the announcements (attack, disaster, age) always speak.</summary>
+    private static Control UnitVoices()
+    {
+        var modes = new OptionButton
+        {
+            Name = "UnitVoices", CustomMinimumSize = new Vector2(0, 40), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            TooltipText = "Réponses des unités à la sélection et aux ordres. Les annonces (attaque, catastrophe, nouvel âge) restent.",
+        };
+        (UnitVoiceMode Mode, string Label)[] items = [(UnitVoiceMode.All, "Toutes"), (UnitVoiceMode.Reduced, "Réduites"), (UnitVoiceMode.None, "Aucune")];
+        foreach (var (mode, label) in items) modes.AddItem(label, (int)mode);
+        modes.Selected = modes.GetItemIndex((int)AudioSettings.UnitVoices);
+        modes.ItemSelected += i => AudioSettings.UnitVoices = (UnitVoiceMode)modes.GetItemId((int)i);
+        return Row("Voix des unités", modes);
+    }
 
     private static Control Slider(string label, int value, int min, int max, string unit, Action<int> set)
     {
