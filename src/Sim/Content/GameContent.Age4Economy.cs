@@ -42,7 +42,8 @@ public sealed partial class GameContent
         });
         c.Add(new BuildingDef
         {
-            // Ten Flux for one Exotic matter (design, section 3.1): two give 60 a minute, less than four Replicators on a deposit.
+            // Ten Flux for one Exotic matter (design, section 3.1): two give 60 a minute, less than one Replicator at a deposit
+            // beside a Raffinerie (lot 1's gather rate, about 120 a minute at the door; the design counted 25 with the trips).
             Key = CondenserKey, Name = "Condenseur", Theatre = GalaxyTheatre, Age = 4,
             Cost = new(0, 0, 0, Flux: 400), Hp = 1000, Size = 3, BuildTicks = Seconds(45), SightTiles = 6, MaxPerPlayer = 2,
             ConsumesPerMinute = new(0, 0, 0, Flux: 300), ProducesPerMinute = new(0, 0, 0, ExoticMatter: 30),

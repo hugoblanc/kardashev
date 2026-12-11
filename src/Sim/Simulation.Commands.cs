@@ -294,7 +294,7 @@ public sealed partial class Simulation
         int n = 0;
         foreach (var e in _entities)
             if (e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.DefIndex == def.Index) n++;
-        return n < def.MaxPerPlayer ? null : $"{def.MaxPerPlayer} au plus : vous les avez déjà";
+        return n < def.MaxPerPlayer ? null : $"{def.MaxPerPlayer} au plus, chantiers compris : vous les avez déjà";
     }
 
     private void ApplyTrain(Command cmd)

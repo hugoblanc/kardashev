@@ -68,22 +68,35 @@ public sealed partial class SelfTest
         Check(ruin.StudyEndsTick(me) > Sim.Tick && Slot(CommandGrid.RuinStudySlot)?.Blocker?.Invoke() == "Ruine déjà étudiée",
               "ruine étudiée : elle paie, l'alerte le dit, Étudier n'est plus permis");
 
-        // Plundered under our eyes: the haul, the alert, and the ruin gone from the board.
-        var exotic = Me.ExoticMatter;
+        // Study or plunder: the studied ruin no longer plunders. An open ruin does, under our eyes: the haul, the alert,
+        // and the ruin gone from the board.
         var plunderButton = Slot(CommandGrid.RuinPillageSlot);
-        Check(plunderButton != null && plunderButton.Blocker?.Invoke() == null, $"ruine étudiée : Piller reste permis ({plunderButton?.Blocker?.Invoke()})");
-        plunderButton?.OnUse(false);
+        string? refused = plunderButton?.Blocker?.Invoke();
+        Check(refused != null && refused.StartsWith("Vous avez étudié"), $"ruine étudiée : Piller refusé ({refused})");
+        var open = Sim.Ruins.Where(r => r.Theatre == galaxy && Sim.RuinBlocker(me, r.Index, pillage: true) == null)
+            .OrderBy(r => Kardashev.Sim.Math.FixVec2.DistanceSquared(r.Centre, replicator.Position).Raw).FirstOrDefault();
+        if (open == null) { Check(false, "économie de la galaxie : une ruine ouverte à piller"); return; }
+        var exotic = Me.ExoticMatter;
+        In.RuinWork(replicator.Id, open.Index, pillage: true);
         await Ticks(2);
         string line = Hud.RuinWorkText(replicator);
-        Check(replicator.Order == OrderKind.Ruin && line.StartsWith("Pille la ruine"), $"panneau du Réplicateur qui pille : « {line} »");
+        Check(replicator.Order == OrderKind.Ruin && line == "Va piller une ruine", $"panneau du Réplicateur en route : « {line} »");
+        _match.Driver.Speed = 30;
+        await Until(() => Sim.InRuinReach(replicator, open), 6000, "Réplicateur à la ruine ouverte");
+        _match.Driver.Speed = 1;
+        await Ticks(2);
+        line = Hud.RuinWorkText(replicator);
+        Check(line.StartsWith("Pille la ruine"), $"panneau du Réplicateur qui pille : « {line} »");
+        In.CenterOnSelection();
         _match.Driver.Speed = 8;
         await Until(() => Message("Ruine pillée") != null, 3000, "pillage de la ruine");
         _match.Driver.Speed = 1;
         await Frames(6);
-        var piece = _match.Views.Views[galaxy].Ruins?.SeenGone(ruin.Index);
-        Check(ruin.Pillaged && Me.ExoticMatter >= exotic + Kardashev.Sim.Math.Fix.FromInt(Sim.Content.RuinPillageAmount) && piece == true
+        var view = _match.Views.Views[galaxy].Ruins;
+        Check(open.Pillaged && Me.ExoticMatter >= exotic + Kardashev.Sim.Math.Fix.FromInt(Sim.Content.RuinPillageAmount)
+              && view?.SeenGone(open.Index) == true && view.PieceShown(open.Index) != true && view.PieceShown(ruin.Index) == true
               && replicator.Order == OrderKind.Idle && Slot(CommandGrid.RuinStudySlot)?.Blocker?.Invoke() == "Amenez un Réplicateur à une ruine",
-              "ruine pillée sous nos yeux : 400 Matière exotique, l'alerte, la ruine disparaît du plateau, le Réplicateur est libre");
+              "ruine pillée sous nos yeux : 400 Matière exotique, l'alerte, sa pièce cachée (la nôtre reste), le Réplicateur est libre");
         Save(Shot("age4-ruine-pillee"));
         In.Select([]);
         await Frames(2);

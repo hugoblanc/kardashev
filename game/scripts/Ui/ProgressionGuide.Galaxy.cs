@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Kardashev.Sim;
 using Kardashev.Sim.Content;
@@ -16,10 +17,13 @@ public static partial class ProgressionGuide
     /// <summary>Flux in stock beyond which the guide offers a Condenseur, and Exotic matter under which it does.</summary>
     private const int CondenserSpareFlux = 1500, CondenserLowExotic = 300;
 
+    /// <summary>Whether the player has seen this ruin plundered (RuinView): one plundered out of sight is still offered.</summary>
+    public static Func<int, bool> RuinSeenGone { get; set; } = _ => true;
+
     private static GuideStep? GalaxyEconomyStep(Simulation sim, int player, int galaxy, MapStep step)
     {
         var me = sim.Players[player];
-        if (!me.InTheatre(galaxy) || !sim.Content.Buildings.Contains(GameContent.ExoticRefineryKey)) return null;
+        if (!me.InTheatre(galaxy)) return null;
         if (HousingStep(sim, player, galaxy, GameContent.GalacticHabitatKey, step) is { } housing) return housing;
         if (RuinStep(sim, player, galaxy, step) is { } ruin) return ruin;
         if (SystemsInfo.OwnBuilding(sim, player, GameContent.StellarCollectorKey, complete: true) != null
@@ -47,8 +51,10 @@ public static partial class ProgressionGuide
     private static GuideStep? RuinStep(Simulation sim, int player, int galaxy, MapStep step)
     {
         if (sim.Ruins.Any(r => r.WorkerOf(player) != 0)) return null;
-        var ruin = sim.Ruins.FirstOrDefault(r => r.Theatre == galaxy && sim.RuinBlocker(player, r.Index, pillage: false) == null
-            && _explored(galaxy, r.Centre.X.ToIntFloor(), r.Centre.Y.ToIntFloor()));
+        var ruin = sim.Ruins.FirstOrDefault(r => r.Theatre == galaxy && _explored(galaxy, r.Centre.X.ToIntFloor(), r.Centre.Y.ToIntFloor())
+            && (r.Pillaged ? !RuinSeenGone(r.Index) && r.StudyEndsTick(player) < 0
+                    && !sim.Theatres[galaxy].InOtherStartZone(player, r.Site.TileX, r.Site.TileY, r.Site.Size)
+                : sim.RuinBlocker(player, r.Index, pillage: false) == null));
         if (ruin == null || !sim.Entities.Any(e => e.Alive && e.Owner == player && e.Theatre == galaxy && e.Kind == EntityKind.Unit && sim.UnitDef(e).CanBuild)) return null;
         var c = sim.Content;
         return step("Étudiez une ruine",

@@ -27,6 +27,9 @@ public sealed partial class RuinView : Node
     /// <summary>Whether the player has seen this ruin plundered (its piece is hidden for good).</summary>
     public bool SeenGone(int ruin) => _gone.Contains(ruin);
 
+    /// <summary>Whether this ruin's piece is drawn on the board, null when the board has none (self-test).</summary>
+    public bool? PieceShown(int ruin) => _ruins.Find(x => x.Ruin.Index == ruin).Piece?.Visible;
+
     public override void _Process(double delta)
     {
         foreach (var (ruin, piece) in _ruins)

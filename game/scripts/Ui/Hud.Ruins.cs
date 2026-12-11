@@ -23,7 +23,7 @@ public partial class Hud
         grid[CommandGrid.RuinStudySlot] = RuinButton(workers, pillage: false, "◎", CommandGrid.RuinStudySlot,
             $"Étudier la ruine ({study}) : {c.RuinStudySeconds} s sur place, puis +{c.RuinStudyPerMinute} Matière exotique par minute pendant {c.RuinStudyMinutes} minutes, tant qu'elle reste debout, et Cohésion +{c.RuinStudyCohesion}.\nPlusieurs joueurs peuvent étudier la même ruine. Celle d'une zone de départ est réservée à son joueur.");
         grid[CommandGrid.RuinPillageSlot] = RuinButton(workers, pillage: true, "✕", CommandGrid.RuinPillageSlot,
-            $"Piller la ruine ({plunder}) : {c.RuinPillageSeconds} s sur place, {c.RuinPillageAmount} Matière exotique tout de suite, Cohésion {c.RuinPillageCohesion}.\nLa ruine disparaît pour tous : l'étude des autres s'arrête.");
+            $"Piller la ruine ({plunder}) : {c.RuinPillageSeconds} s sur place, {c.RuinPillageAmount} Matière exotique tout de suite, Cohésion {c.RuinPillageCohesion} pendant {c.RuinStudyMinutes} minutes.\nLa ruine disparaît pour tous : l'étude des autres s'arrête. Une ruine que vous avez étudiée ne se pille plus.");
     }
 
     private CommandButton RuinButton(List<Entity> workers, bool pillage, string glyph, int slot, string tooltip)

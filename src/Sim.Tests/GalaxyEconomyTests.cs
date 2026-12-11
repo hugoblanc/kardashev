@@ -80,13 +80,12 @@ public class GalaxyEconomyTests
         Assert.InRange((without.Players[0].Flux - with.Players[0].Flux).ToIntRound(), 295, 305);
 
         // Without Flux in stock (the Citadel's trickle spent at once), it stands still.
-        var dry = Match(true, 0, out int galaxy);
+        var dry = Match(true, 0, out _);
         var p = dry.Players[0];
         for (int t = 0; t < Minutes(1); t++) { p.Pay(new Cost(0, 0, 0, Flux: p.Flux.ToIntFloor())); dry.Step([]); }
         // Only what the Citadel's trickle brings in the tick itself: a tenth of its pace at most.
         Assert.True(p.ExoticMatter <= Fix.FromInt(3), $"{p.ExoticMatter}");
         Assert.False(dry.ConverterFed(0, dry.Content.Buildings[GameContent.CondenserKey]));
-        Assert.Equal(0, galaxy - dry.TheatreIndex(GameContent.GalaxyTheatre));
     }
 
     [Fact]
@@ -207,11 +206,55 @@ public class GalaxyEconomyTests
         var ruin = OpenRuin(sim);
         var studier = Replicator(sim, 1);
         sim.Run(1, Command.RuinWork(1, [studier.Id], ruin.Index, pillage: false));
-        Work(sim, 0, ruin, pillage: true);
+        var events = Work(sim, 0, ruin, pillage: true);
+        // Told even though its study did not pay yet.
+        Assert.Contains(events, e => e.Type == SimEventType.RuinPillaged && e.A == 0 && e.B == 1);
         Assert.Equal(0, ruin.WorkerOf(1));
         Assert.Equal(-1, ruin.StudyEndsTick(1));
         sim.Run(1, Command.RuinWork(1, [studier.Id], ruin.Index, pillage: false));
         Assert.Equal(0, ruin.WorkerOf(1));
+    }
+
+    [Fact]
+    public void A_ruin_studied_is_no_longer_plundered_by_its_studier_but_still_by_another()
+    {
+        var (sim, _) = Galaxy();
+        var ruin = OpenRuin(sim);
+        Work(sim, 0, ruin, pillage: false);
+        Assert.Equal("Vous avez étudié cette ruine : vous ne pouvez plus la piller", sim.RuinBlocker(0, ruin.Index, pillage: true));
+        sim.Run(Seconds(1), Command.RuinWork(0, [Replicator(sim, 0).Id], ruin.Index, pillage: true));
+        Assert.Equal(0, ruin.WorkerOf(0));
+        Assert.Null(sim.RuinBlocker(1, ruin.Index, pillage: true));
+    }
+
+    [Fact]
+    public void A_second_replicator_sent_to_the_same_ruin_frees_the_first()
+    {
+        var (sim, _) = Galaxy();
+        var ruin = OpenRuin(sim);
+        Entity first = Replicator(sim, 0), second = Replicator(sim, 0, 1);
+        sim.Run(Seconds(1), Command.RuinWork(0, [first.Id], ruin.Index, pillage: false));
+        sim.Run(Seconds(1), Command.RuinWork(0, [second.Id], ruin.Index, pillage: true));
+        Assert.Equal(second.Id, ruin.WorkerOf(0));
+        Assert.True(ruin.IsPlundering(0));
+        Assert.Equal(OrderKind.Idle, first.Order);
+    }
+
+    [Fact]
+    public void A_malformed_ruin_order_changes_nothing()
+    {
+        var (sim, _) = Galaxy();
+        var ruin = OpenRuin(sim);
+        var mine = Replicator(sim, 0);
+        var bad = new Command { Type = CommandType.RuinWork, Player = 0, Units = [mine.Id], TargetId = ruin.Index, DefIndex = 2 };
+        sim.Run(1, bad,
+            Command.RuinWork(0, [mine.Id], sim.Ruins.Count, pillage: false),
+            Command.RuinWork(0, [mine.Id], -1, pillage: true),
+            Command.RuinWork(0, [Replicator(sim, 1).Id], ruin.Index, pillage: false),
+            Command.RuinWork(0, [Citadel(sim, 0).Id], ruin.Index, pillage: false));
+        Assert.All(sim.Ruins, r => Assert.Equal(0, r.WorkerOf(0)));
+        Assert.Equal(OrderKind.Idle, mine.Order);
+        Assert.Equal(OrderKind.Idle, Replicator(sim, 1).Order);
     }
 
     [Fact]

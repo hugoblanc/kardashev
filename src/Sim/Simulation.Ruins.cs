@@ -71,7 +71,8 @@ public sealed partial class Simulation
         if (!_players[player].InTheatre(r.Theatre)) return "Vous n'êtes pas dans le bras galactique";
         // The ruin of a seat's start zone is that seat's (design, section 2.2), by the rule that keeps its buildings out.
         if (_theatres[r.Theatre].InOtherStartZone(player, r.Site.TileX, r.Site.TileY, r.Site.Size)) return "Ruine réservée au joueur de cette zone de départ";
-        if (!pillage && r.StudyEnds[player] >= 0) return "Ruine déjà étudiée";
+        // Study or plunder, not both (design, sections 4.3 and 8): plundering stays a weapon against the others' studies.
+        if (r.StudyEnds[player] >= 0) return pillage ? "Vous avez étudié cette ruine : vous ne pouvez plus la piller" : "Ruine déjà étudiée";
         return null;
     }
 
@@ -110,6 +111,8 @@ public sealed partial class Simulation
             for (int p = 0; p < _players.Count; p++)
                 if (r.Workers[p] == worker.Id) Release(r, p);
         int player = cmd.Player;
+        // Another Replicator of the player already on this ruin goes idle: one worker per player and ruin.
+        Release(ruin, player);
         ruin.Workers[player] = worker.Id;
         ruin.Plunders[player] = pillage;
         ruin.WorkTicks[player] = 0;
@@ -177,8 +180,9 @@ public sealed partial class Simulation
         Emit(SimEventType.RuinPillaged, worker, player, ruin.Index);
         for (int p = 0; p < _players.Count; p++)
         {
+            bool working = ruin.Workers[p] != 0;
             Release(ruin, p);
-            if (p != player && Tick < ruin.StudyEnds[p]) _events.Add(new SimEvent(SimEventType.RuinPillaged, 0, p, Tick, ruin.Index, ruin.Theatre));
+            if (p != player && (working || Tick < ruin.StudyEnds[p])) _events.Add(new SimEvent(SimEventType.RuinPillaged, 0, p, Tick, ruin.Index, ruin.Theatre));
         }
     }
 
