@@ -94,6 +94,7 @@ public sealed partial class Main
         _match.SwitchTheatre(Sim.Simulation.Ground, centre);
         _match.Camera.SetZoom(40);
         _match.Camera.LookAtPoint(centre);
-        GD.Print($"PERF armées : {armies[0].Count} + {armies[1].Count} unités sur la Terre");
+        string drawn = string.Join(", ", mix.Distinct().SelectMany(k => new[] { 0, 1 }.Select(side => Render.ModelFactory.ModelKey(k, Render.ModelFactory.NationOf(sim, side)))).Distinct());
+        GD.Print($"PERF armées : {armies[0].Count} + {armies[1].Count} unités sur la Terre ({drawn}{(Render.Models.RigLod.Enabled ? "" : ", tout animé à chaque image")})");
     }
 }

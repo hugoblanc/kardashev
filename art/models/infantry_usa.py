@@ -47,14 +47,13 @@ k.outfit(paint)
 k.face(helmet=True)
 k.collar("collar", USA["uniform"], thick=0.016)
 
-# Casque de combat : coque qui descend bas sur la nuque et les tempes, support de jumelles sur le front.
+# Casque de combat : coque qui descend bas sur la nuque et les tempes, couvre-casque aux couleurs de l'équipe,
+# support de jumelles sur le front.
 c, w, h, d = k.head_box()
 r = w / 2
 base = c.z + h * 0.1
-k.dome("helmet", r * 1.32, (c.x - r * 0.06, c.y, base), USA["helmet"], segments=14, rings=4, height=r * 1.3, bone="Head")
+k.helmet("helmet", r * 1.32, (c.x - r * 0.06, c.y, base), USA["helmet"], height=r * 1.3)
 k.cyl("helmet_edge", r * 1.34, 0.03, (c.x - r * 0.06, c.y, base + 0.008), USA["helmet"], segments=14, bevel=0.006, bone="Head")
-k.cyl("helmet_band", r * 1.33, 0.026, (c.x - r * 0.06, c.y, base + r * 0.42), "team", top=r * 1.22, segments=14, bevel=0.0,
-      bone="Head")
 k.box("nvg_mount", (0.022, 0.05, 0.04), (c.x + r * 1.22, c.y, base + r * 0.7), "rubber", bevel=0.006, bone="Head")
 
 # Trois porte-chargeurs sur le devant du gilet, une radio dans le dos.

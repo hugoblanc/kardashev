@@ -48,15 +48,13 @@ k.outfit(paint)
 k.face(helmet=True)
 k.collar("collar", CHINA["uniform"], thick=0.016)
 
-# Casque à rebord : coque ronde, et un bord qui déborde tout autour, plus large sur la nuque.
+# Casque à rebord : coque ronde, couvre-casque aux couleurs de l'équipe, et un bord qui déborde tout autour.
 c, w, h, d = k.head_box()
 r = w / 2
 base = c.z + h * 0.12
-k.dome("helmet", r * 1.28, (c.x - r * 0.04, c.y, base), CHINA["helmet"], segments=14, rings=4, height=r * 1.2, bone="Head")
+k.helmet("helmet", r * 1.28, (c.x - r * 0.04, c.y, base), CHINA["helmet"], height=r * 1.2)
 k.cyl("helmet_brim", r * 1.6, 0.02, (c.x - r * 0.08, c.y, base - 0.002), CHINA["helmet"], top=r * 1.3, segments=16,
       bevel=0.005, bone="Head")
-k.cyl("helmet_band", r * 1.27, 0.026, (c.x - r * 0.04, c.y, base + r * 0.4), "team", top=r * 1.16, segments=14, bevel=0.0,
-      bone="Head")
 
 # Quatre poches sur le devant du gilet, un sac à dos.
 with k.attach("chest") as s:

@@ -475,6 +475,20 @@ class Humanoid(Kit):
         centre, reach = self.neck_ring(dz)
         return self.torus(name, reach + thick * 0.4, thick, centre, mat, segments=10, sides=5, bone=bone)
 
+    def helmet(self, name, radius, at, mat, height, cover="team", cover_from=0.35, segments=14):
+        """Casque en coque (dôme) et son couvre-casque aux couleurs de l'équipe sur le haut : vu de dessus, à la
+        distance de jeu, c'est la couleur d'équipe qu'on voit (direction artistique : au moins un quart de la surface
+        vue d'en haut) ; de côté, la coque et son bord restent ceux de la nation. cover=None : coque nue.
+
+        Le couvre-casque est un second dôme posé plus haut, juste assez étroit pour que son bord rentre dans la coque."""
+        at = Vector(at)
+        self.dome(name, radius, at, mat, segments=segments, rings=4, height=height, bone="Head")
+        if cover:
+            d = height * cover_from
+            narrow = radius * math.sqrt(1 - cover_from ** 2) * 0.99
+            self.dome(name + "_cover", narrow, at + Vector((0, 0, d)), cover, segments=segments, rings=4,
+                      height=height * 0.72, bone="Head")
+
     def head_box(self):
         """Centre, largeur, hauteur et profondeur de la tête au repos (monde) : pour poser un couvre-chef."""
         lo, hi = self.extent("head")
