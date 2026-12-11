@@ -184,7 +184,7 @@ Les entités de la galaxie se mettent à jour avec les autres, en ordre d'identi
 | Joueur coincé dans la galaxie | Citadelle à 30 Flux/min, économie et retour en Flux seul, Condenseur ; tests du lot 4 |
 | Quatre cartes à suivre | Gouverneur (lot G), alertes et ouvriers inactifs par onglet |
 | Parties de quatre âges trop longues pour une soirée | Mesure de la durée totale au lot 10b, bulle du menu, départ « Galaxie », vitesse Rapide, sauvegarde et reprise vérifiées à quatre humains |
-| Reprise d'une partie longue : tous les ticks rejoués depuis le début (`src/Net/Lockstep/ResumeData.cs`) | Cible de moins de 60 s au lot 8 ; sinon instantanés d'état périodiques, décidés alors |
+| Reprise d'une partie longue : tous les ticks rejoués depuis le début (`src/Net/Lockstep/ResumeData.cs`) | Cible manquée à 8 joueurs au lot 8 : instantanés de l'état dans chaque sauvegarde et chaque reprise réseau (`src/Sim/Simulation.Snapshot.cs`, `src/Net/Replays/StateSnapshot.cs`), les ordres restant à côté |
 | Un âge 4 inachevé ouvert à Hugo ou à ses amis | `ClientMaxAge` à 3 jusqu'au lot 10 ; l'export Mac se fait depuis `main` |
 | Équilibre des nations rompu par un effet d'âge 4 | Séries dans les deux ordres de nations au lot 6e |
 

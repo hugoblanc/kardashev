@@ -27,7 +27,9 @@ public sealed partial class MatchScene
     {
         var lobby = launch.Lobby;
         var match = lobby.Match;
-        _sim = Simulation.Create(match.Setup, content);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        string? refused = null;
+        _sim = lobby.Resume?.Begin(match.Setup, content, out refused) ?? Simulation.Create(match.Setup, content);
         var session = LockstepSession.FromLobby(lobby, bots: null, new LockstepConfig { HoldAbsentSeats = launch.IsHost, KeepDumps = true });
         Driver = new MatchDriver(_sim, new NetCommandChannel(session, _sim)) { Speed = options.Speed };
         foreach (int p in match.PlayersOf(lobby.LocalSeat))
@@ -38,13 +40,19 @@ public sealed partial class MatchScene
 
         if (lobby.Resume is { } history)
         {
-            var clock = System.Diagnostics.Stopwatch.StartNew();
+            int from = _sim.Tick;
+            NoteResignsBefore(history.Frames, from);
+            // The host resuming its own save keeps the end screen's history; a guest's starts at its return.
+            if (launch.Save is { } own && from == history.Tick && from == own.Replay.FinalTick && own.ClientState is { } past) _stats.Load(past);
             history.Rebuild(_sim, Driver.Bots, (sim, commands) =>
             {
                 Driver.NoteResigns(commands);
                 _stats.Observe(sim.Events);
             });
             RestoreTime = clock.Elapsed;
+            Godot.GD.Print($"partie réseau reprise en {RestoreTime.TotalMilliseconds:0} ms : " + (from > 0
+                ? $"instantané du tick {from}, {history.Tick - from} ticks rejoués"
+                : $"{history.Tick} ticks rejoués depuis le début") + (refused is { } why ? $" ({why})" : ""));
             _recorder = new ReplayRecorder(new Replay
             {
                 ContentFingerprint = ContentFingerprint.Compute(content), Setup = match.Setup,

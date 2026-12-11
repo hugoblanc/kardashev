@@ -65,10 +65,15 @@ public static class NetHarness
         return Resume(net, result, content, config, bot);
     }
 
-    /// <summary>A session for a lobby result that carries a resume: the state is rebuilt from the history first.</summary>
+    /// <summary>
+    /// A session for a lobby result that carries a resume: the state is loaded from its snapshot, which must be usable when
+    /// there is one, and the history after it replayed first.
+    /// </summary>
     public static Peer Resume(InMemoryNetwork net, LobbyResult result, GameContent content, LockstepConfig? config = null, Func<int, IBot>? bot = null)
     {
-        var sim = Simulation.Create(result.Match.Setup, content);
+        var sim = result.Resume!.Begin(result.Match.Setup, content, out string? refused);
+        if (result.Resume.State != null && (refused != null || sim.Tick != result.Resume.State.Tick))
+            throw new InvalidOperationException($"Snapshot of the resume not used: {refused}");
         var bots = result.Match.PlayersOf(result.LocalSeat).Select(p => bot?.Invoke(p) ?? new BasicBot(p)).ToList();
         result.Resume!.Rebuild(sim, bots);
         var cfg = (config ?? new LockstepConfig()) with { ClockMs = () => net.NowMs };

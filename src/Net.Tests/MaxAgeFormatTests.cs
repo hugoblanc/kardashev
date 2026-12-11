@@ -124,7 +124,7 @@ public class MaxAgeFormatTests
         Assert.Equal(MatchSetup.FirstAge, resumed.Setup.MaxAge);
 
         var old = Assert.Throws<InvalidDataException>(() => SaveGame.Read(new MemoryStream(WithVersion(file, 1))));
-        Assert.Equal("Format de sauvegarde 1 non pris en charge (attendu : 2).", old.Message);
+        Assert.Equal("Format de sauvegarde 1 non pris en charge (attendu : 3).", old.Message);
 
         var future = new SaveGame { Replay = new Replay { ContentFingerprint = replay.ContentFingerprint, Setup = replay.Setup with { MaxAge = UnplayableAge } } };
         var unplayable = Assert.Throws<InvalidDataException>(() => SaveGame.Read(new MemoryStream(Bytes(future.Write))));
