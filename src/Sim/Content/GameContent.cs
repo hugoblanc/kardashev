@@ -157,6 +157,8 @@ public sealed partial class GameContent
         AddAge4Economy(c);
         // Lot 6c of plan-technique-age4.md: the Cerveau en couches, last again.
         AddAge4Victory(c);
+        // Lot 6b of plan-technique-age4.md: the galaxy's fleet and its Bastion, last again.
+        AddAge4Fleet(c);
         return c;
     }
 
