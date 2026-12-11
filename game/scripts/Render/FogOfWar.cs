@@ -110,6 +110,7 @@ public sealed partial class FogOfWar : Node3D
         _lastTick = _sim.Tick;
         int w = Map.Width, h = Map.Height;
         for (int i = 0; i < _state.Length; i++) if (_state[i] == VisibleState) _state[i] = Explored;
+        bool blockable = _sim.SightIsBlocked(_theatre);
         foreach (var e in _sim.Entities)
         {
             if (!e.Alive || e.Theatre != _theatre || e.Owner < 0) continue;
@@ -117,8 +118,9 @@ public sealed partial class FogOfWar : Node3D
             // not what guards it, so that the alert's "Clic ou Origine : y aller" leads somewhere.
             bool enemy = _sim.AreEnemies(_player, e.Owner);
             if (enemy && !_sim.IsPetal(e) && !(_sim.IsGreatBeam(e) && e.IsComplete)) continue;
-            int sight = enemy ? _sim.BuildingDef(e).Size / 2 + 1
-                : e.Kind == EntityKind.Unit ? _sim.UnitDef(e).SightTiles : _sim.BuildingDef(e).SightTiles + _sim.BuildingDef(e).Size / 2;
+            int sight = enemy ? _sim.BuildingDef(e).Size / 2 + 1 : _sim.SightTilesOf(e);
+            // Ridges and sandstorms hide what a unit could not pick out (rapport-biomes.md).
+            bool blocked = !enemy && blockable;
             int cx = e.Position.TileX, cy = e.Position.TileY;
             int r2 = sight * sight + sight;
             for (int dy = -sight; dy <= sight; dy++)
@@ -127,6 +129,7 @@ public sealed partial class FogOfWar : Node3D
                     if (dx * dx + dy * dy > r2) continue;
                     int x = cx + dx, y = cy + dy;
                     if (x < 0 || y < 0 || x >= w || y >= h) continue;
+                    if (blocked && _state[y * w + x] != VisibleState && !_sim.SeesTile(e, x, y)) continue;
                     _state[y * w + x] = VisibleState;
                 }
         }

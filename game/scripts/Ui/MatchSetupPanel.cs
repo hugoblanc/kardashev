@@ -28,12 +28,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
     private static readonly (BotLevel Level, string Name)[] Levels = [(BotLevel.Easy, "Facile"), (BotLevel.Normal, "Normale"), (BotLevel.Hard, "Difficile")];
     private static readonly (int Size, string Name)[] Sizes =
         [(MapSizes.Small, "Petite"), (MapSizes.Medium, "Moyenne"), (MapSizes.Large, "Grande"), (MapSizes.Huge, "Très grande")];
-    private static readonly (MapType Type, string Name, string Tip)[] Types =
-    [
-        (MapType.Continent, "Continent", "Terre ouverte, quelques lacs et affleurements rocheux."),
-        (MapType.Lakes, "Lacs", "Un grand lac central et beaucoup de petits : il faut les contourner."),
-        (MapType.Highlands, "Montagnes et cols", "Une crête entre chaque base voisine, franchie par un col étroit : les combats s'y jouent."),
-    ];
+    private static readonly (MapType Type, string Name, string Tip)[] Types = MapTypeNames.All;
     private static readonly (ResourceLevel Level, string Name)[] Stocks = [(ResourceLevel.Low, "Réduites"), (ResourceLevel.Standard, "Standard"), (ResourceLevel.High, "Abondantes")];
     /// <summary>
     /// Last age the menu offers (the solar system since lot 10 of plan-technique-age3.md). Not MatchSetup.MaxSupportedAge:

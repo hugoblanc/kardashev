@@ -94,19 +94,28 @@ internal static partial class MapGenerator
                 for (int x = 0; x < _size; x++) _map.SetBiome(x, y, b);
         }
 
-        /// <summary>The tile at this turn (thousandths of a degree) and this distance from the map centre.</summary>
-        private (int X, int Y) At(long angle, Fix radius) =>
-            ((_centre + radius * FixTrig.Cos(angle)).ToIntRound(), (_centre + radius * FixTrig.Sin(angle)).ToIntRound());
+        /// <summary>
+        /// The point at this turn (thousandths of a degree) and this distance from the map centre, unrounded: a feature drawn
+        /// around it is the same, turned, around every seat. The map centre itself is a tile corner, (size - 1) / 2.
+        /// </summary>
+        private (Fix X, Fix Y) At(long angle, Fix radius) => (_centre + radius * FixTrig.Cos(angle), _centre + radius * FixTrig.Sin(angle));
+
+        private (Fix X, Fix Y) Centre => (_centre, _centre);
+
+        private static (int X, int Y) Tile((Fix X, Fix Y) p) => (p.X.ToIntRound(), p.Y.ToIntRound());
 
         private Fix Ring(int percent) => _ring * percent / 100;
 
-        /// <summary>Calls <paramref name="paint"/> for each tile of the disk, with its squared distance to the centre tile.</summary>
-        private void Disk(int cx, int cy, int radius, System.Action<int, int, int> paint)
+        /// <summary>Calls <paramref name="paint"/> for each tile of the disk, with its squared distance to the centre (rounded down).</summary>
+        private void Disk((Fix X, Fix Y) c, int radius, System.Action<int, int, int> paint)
         {
-            for (int y = cy - radius; y <= cy + radius; y++)
-                for (int x = cx - radius; x <= cx + radius; x++)
+            int x0 = c.X.ToIntFloor() - radius - 1, y0 = c.Y.ToIntFloor() - radius - 1;
+            for (int y = y0; y <= y0 + 2 * radius + 3; y++)
+                for (int x = x0; x <= x0 + 2 * radius + 3; x++)
                 {
-                    int d2 = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+                    var dx = Fix.FromInt(x) - c.X;
+                    var dy = Fix.FromInt(y) - c.Y;
+                    int d2 = (dx * dx + dy * dy).ToIntFloor();
                     if (d2 <= radius * radius + radius && x > 0 && y > 0 && x < _size - 1 && y < _size - 1) paint(x, y, d2);
                 }
         }
@@ -133,10 +142,10 @@ internal static partial class MapGenerator
         private int[]? _shore;
 
         /// <summary>A lake whose shore wanders up to two tiles in and out, the same way around every seat.</summary>
-        private void Lake(int cx, int cy, int radius, TileFeature feature = TileFeature.None)
+        private void Lake((Fix X, Fix Y) c, int radius, TileFeature feature = TileFeature.None)
         {
             _shore ??= Relief.Noise(_rng, _size, 5, 4, _n);
-            Disk(cx, cy, radius + 2, (x, y, d2) =>
+            Disk(c, radius + 2, (x, y, d2) =>
             {
                 int r = radius - 2 + _shore[y * _size + x];
                 if (d2 <= r * r + r) Water(x, y, feature);
@@ -144,7 +153,7 @@ internal static partial class MapGenerator
         }
 
         /// <summary>A flat top at <paramref name="top"/>, its rim left to the cliffs of <see cref="Settle"/>.</summary>
-        private void Plateau(int cx, int cy, int radius, int top) => Disk(cx, cy, radius, (x, y, _) => _h[y * _size + x] = top);
+        private void Plateau((Fix X, Fix Y) c, int radius, int top) => Disk(c, radius, (x, y, _) => _h[y * _size + x] = top);
 
         /// <summary>
         /// A ramp from (x0, y0), on a plateau of height <paramref name="top"/>, down to the ground at (x1, y1): heights eased
@@ -256,31 +265,33 @@ internal static partial class MapGenerator
             const int top = 44;
             for (int k = 0; k < _n; k++)
             {
-                var (mx, my) = At(_mids[k], Ring(55));
-                Plateau(mx, my, mesa, top);
-                var (ex, ey) = At(_mids[k], Ring(55) - Fix.FromInt(mesa - 1));
-                var (rx, ry) = At(_mids[k], Ring(55) - Fix.FromInt(mesa + 9));
+                var m = At(_mids[k], Ring(55));
+                Plateau(m, mesa, top);
+                var (ex, ey) = Tile(At(_mids[k], Ring(55) - Fix.FromInt(mesa - 1)));
+                var (rx, ry) = Tile(At(_mids[k], Ring(55) - Fix.FromInt(mesa + 9)));
                 Ramp(ex, ey, rx, ry, top, 1);
+                var (mx, my) = Tile(m);
                 for (int i = 0; i < 5; i++) Placements.Add(("ore", mx - 1 + i % 3, my - 1 + i / 3 * 2));
-                var (ox, oy) = At(_mids[k], Ring(95));
-                Oasis(ox, oy, 2, 10);
+                Oasis(At(_mids[k], Ring(95)), 2, 10);
             }
-            int c = (int)_centre.ToIntRound();
-            Oasis(c, c, 3, 16);
-            for (int i = 0; i < 6; i++) Placements.Add(("ore", c + 5 + i % 2, c - 1 + i / 2));
+            Oasis(Centre, 3, 16);
+            // The middle's metal faces each seat alike, outside the ring of palms.
+            for (int k = 0; k < _n; k++)
+                for (int j = -1; j <= 1; j++)
+                    if (_n <= 4 || j != 0) Placements.Add(("ore", Tile(At(_slots[k] + j * 14_000, Fix.FromInt(8))).X, Tile(At(_slots[k] + j * 14_000, Fix.FromInt(8))).Y));
             return new FieldStyle(18, 0, 0, 0, 3);
         }
 
         /// <summary>A pond ringed with palms on green ground.</summary>
-        private void Oasis(int cx, int cy, int pond, int palms)
+        private void Oasis((Fix X, Fix Y) c, int pond, int palms)
         {
-            Disk(cx, cy, pond + 5, (x, y, _) => { if (!InStartZone(x, y)) _map.SetBiome(x, y, Biome.Oasis); });
-            Lake(cx, cy, pond);
+            Disk(c, pond + 5, (x, y, _) => { if (!InStartZone(x, y)) _map.SetBiome(x, y, Biome.Oasis); });
+            Lake(c, pond);
             for (int i = 0; i < palms; i++)
             {
                 long angle = FullTurn * i / palms;
                 var r = Fix.FromInt(pond + 2 + i % 2);
-                Placements.Add(("forest", (Fix.FromInt(cx) + r * FixTrig.Cos(angle)).ToIntRound(), (Fix.FromInt(cy) + r * FixTrig.Sin(angle)).ToIntRound()));
+                Placements.Add(("forest", (c.X + r * FixTrig.Cos(angle)).ToIntRound(), (c.Y + r * FixTrig.Sin(angle)).ToIntRound()));
             }
         }
 
@@ -290,13 +301,8 @@ internal static partial class MapGenerator
             Hills(20, 26);
             Climate(Biome.Tundra);
             int lake = System.Math.Min(6, System.Math.Max(4, _size / 18));
-            for (int k = 0; k < _n; k++)
-            {
-                var (lx, ly) = At(_mids[k], Ring(62));
-                Lake(lx, ly, lake, TileFeature.Freezes);
-            }
-            int c = (int)_centre.ToIntRound();
-            Lake(c, c, System.Math.Min(7, System.Math.Max(5, _size / 14)), TileFeature.Freezes);
+            for (int k = 0; k < _n; k++) Lake(At(_mids[k], Ring(62)), lake, TileFeature.Freezes);
+            Lake(Centre, System.Math.Min(7, System.Math.Max(5, _size / 14)), TileFeature.Freezes);
             return new FieldStyle(12, 75, 10, 20, 3);
         }
 
@@ -305,9 +311,8 @@ internal static partial class MapGenerator
         {
             Hills(14, 30);
             Climate(Biome.Jungle);
-            int c = (int)_centre.ToIntRound();
             int lake = System.Math.Max(5, _size / 12);
-            Lake(c, c, lake);
+            Lake(Centre, lake);
             for (int k = 0; k < _n; k++) River(_mids[k], lake - 1, [Ring(50), Ring(105)]);
             return new FieldStyle(6, 85, 14, 28, 4);
         }
@@ -345,19 +350,20 @@ internal static partial class MapGenerator
         {
             Hills(26, 22);
             Climate(Biome.Savanna);
-            int c = (int)_centre.ToIntRound();
             int radius = System.Math.Max(6, _size / 12);
             const int top = 40;
-            Plateau(c, c, radius, top);
+            Plateau(Centre, radius, top);
             for (int k = 0; k < _n; k++)
             {
-                var (x0, y0) = At(_slots[k], Fix.FromInt(radius - 2));
-                var (x1, y1) = At(_slots[k], Fix.FromInt(radius + 9));
+                var (x0, y0) = Tile(At(_slots[k], Fix.FromInt(radius - 2)));
+                var (x1, y1) = Tile(At(_slots[k], Fix.FromInt(radius + 9)));
                 Ramp(x0, y0, x1, y1, top, 1);
-                var (wx, wy) = At(_mids[k], Ring(75));
-                Lake(wx, wy, 2);
+                Lake(At(_mids[k], Ring(75)), 3);
             }
-            for (int i = 0; i < 9; i++) Placements.Add(("ore", c - 1 + i % 3, c - 1 + i / 3));
+            // Twelve deposits on the top, a square of four tiles without its corners: the same turned a quarter around.
+            int c0 = _size / 2 - 2;
+            for (int i = 0; i < 16; i++)
+                if (i is not (0 or 3 or 12 or 15)) Placements.Add(("ore", c0 + i % 4, c0 + i / 4));
             return new FieldStyle(12, 70, 5, 11, 4);
         }
 
@@ -372,16 +378,16 @@ internal static partial class MapGenerator
             Climate(Biome.Jungle);
             _beaches = true;
             var land = new bool[_h.Length];
-            void Island(int cx, int cy, int radius) =>
-                Disk(cx, cy, radius + 3, (x, y, d2) => { if (d2 <= (radius + coast[y * _size + x] - 3) * (radius + coast[y * _size + x] - 3)) land[y * _size + x] = true; });
-            int c = (int)_centre.ToIntRound();
-            foreach (var (sx, sy) in _starts) Island(sx, sy, ClearRadius + 6);
-            Island(c, c, System.Math.Max(8, _size / 8));
+            void Island((Fix X, Fix Y) c, int radius) =>
+                Disk(c, radius + 3, (x, y, d2) => { if (d2 <= (radius + coast[y * _size + x] - 3) * (radius + coast[y * _size + x] - 3)) land[y * _size + x] = true; });
+            foreach (var (sx, sy) in _starts) Island((Fix.FromInt(sx), Fix.FromInt(sy)), ClearRadius + 6);
+            Island(Centre, System.Math.Max(8, _size / 8));
             var mids = new (int X, int Y)[_n];
             for (int k = 0; k < _n; k++)
             {
-                mids[k] = At(_mids[k], Ring(85));
-                Island(mids[k].X, mids[k].Y, System.Math.Max(6, _size / 14));
+                var m = At(_mids[k], Ring(85));
+                mids[k] = Tile(m);
+                Island(m, System.Math.Max(6, _size / 14));
             }
             for (int y = 1; y < _size - 1; y++)
                 for (int x = 1; x < _size - 1; x++)
@@ -390,10 +396,11 @@ internal static partial class MapGenerator
                 Band(a.X, a.Y, b.X, b.Y, 1, (x, y, _) => { if (_map.GetTerrain(x, y) == Terrain.Water) Ford(x, y); });
             for (int k = 0; k < _n; k++)
             {
-                Bar(_starts[k], (c, c));
+                // Toward the middle island's near shore on each seat's side, so the bars are the same turned around.
+                Bar(_starts[k], Tile(At(_slots[k], Fix.FromInt(4))));
                 Bar(_starts[k], mids[k]);
                 Bar(_starts[(k + 1) % _n], mids[k]);
-                Bar(mids[k], (c, c));
+                Bar(mids[k], Tile(At(_mids[k], Fix.FromInt(4))));
             }
             return new FieldStyle(12, 60, 8, 16, 3);
         }
@@ -423,9 +430,9 @@ internal static partial class MapGenerator
             for (int k = 0; k < _n; k++)
             {
                 River(_mids[k], _size / 5, [Ring(75)]);
-                var (lx, ly) = At(_slots[k], Ring(52));
-                Disk(lx, ly, 8, (x, y, _) => { if (!InStartZone(x, y)) _map.SetBiome(x, y, Biome.Tundra); });
-                Lake(lx, ly, 4, TileFeature.Freezes);
+                var l = At(_slots[k], Ring(52));
+                Disk(l, 8, (x, y, _) => { if (!InStartZone(x, y)) _map.SetBiome(x, y, Biome.Tundra); });
+                Lake(l, 4, TileFeature.Freezes);
             }
             return FieldStyle.Default;
         }

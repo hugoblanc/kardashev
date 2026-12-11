@@ -79,6 +79,7 @@ public sealed partial class WorldView : Node3D
         var board = Board();
         AddChild(board);
         AddChild(Fog);
+        if (!space && StormView.For(sim, theatre) is { } storms) AddChild(storms);
         // A site's name is drawn above the fog veil: it shows only once its tile has been seen (decision 78), else it
         // would tell where each opponent arrived.
         foreach (var label in System.Linq.Enumerable.OfType<Label3D>(board.FindChildren("SiteLabel", nameof(Label3D), true, false)))
@@ -428,7 +429,7 @@ public sealed partial class WorldView : Node3D
         {
             Mesh = ModelFactory.CachedTorus(0.42f, 0.5f),
             MaterialOverride = Palette.Unshaded(new Color(color, 0.95f), noDepth: true),
-            Position = new Vector3(at.X, 0.08f, at.Z),
+            Position = new Vector3(at.X, GroundHeight.At(Map, at.X, at.Z) + 0.08f, at.Z),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
         AddChild(ring);
@@ -483,6 +484,7 @@ public sealed partial class WorldView : Node3D
             _ghostFootprint!.MaterialOverride = Palette.Unshaded(new Color(color, 0.35f));
         }
         var center = new Vector3(tileX + size / 2f, 0, tileY + size / 2f);
+        center.Y = Space ? 0f : GroundHeight.At(Map, center.X, center.Z);
         _ghost!.Position = center;
         _ghostFootprint.Position = center + new Vector3(0, 0.05f, 0);
     }
@@ -506,6 +508,6 @@ public sealed partial class WorldView : Node3D
     public void ShowRally(Vector3? at)
     {
         _rallyFlag.Visible = at.HasValue;
-        if (at is { } p) _rallyFlag.Position = new Vector3(p.X, 0.55f, p.Z);
+        if (at is { } p) _rallyFlag.Position = new Vector3(p.X, GroundHeight.At(Map, p.X, p.Z) + 0.55f, p.Z);
     }
 }

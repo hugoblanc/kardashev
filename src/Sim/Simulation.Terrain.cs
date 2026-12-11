@@ -84,6 +84,23 @@ public sealed partial class Simulation
         return true;
     }
 
+    /// <summary>
+    /// Whether <paramref name="viewer"/>, within its sight, sees tile (x, y) of its map: the rules of <see cref="CanSpot"/>
+    /// for a tile, so that the fog of war hides what a unit could not pick out. Always true on a flat map without storms.
+    /// </summary>
+    public bool SeesTile(Entity viewer, int x, int y)
+    {
+        var map = MapOf(viewer);
+        var (vx, vy) = TileOf(viewer);
+        if (map.HasRelief && !Flies(viewer) && !map.LineOfSight(vx, vy, x, y)) return false;
+        if (!StormsOn(viewer.Theatre)) return true;
+        int dx = x - vx, dy = y - vy, sight = Content.StormSightTiles;
+        return dx * dx + dy * dy <= sight * sight || !InStorm(viewer.Theatre, FixVec2.TileCenter(x, y));
+    }
+
+    /// <summary>Whether a sight can be hidden on this map, so that the fog must ask <see cref="SeesTile"/>.</summary>
+    public bool SightIsBlocked(int theatre) => _theatres[theatre].Map.HasRelief || StormsOn(theatre);
+
     /// <summary>Sight of an entity where it stands, in tiles: the storm's when inside one.</summary>
     public int SightTilesOf(Entity e)
     {

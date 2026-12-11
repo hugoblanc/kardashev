@@ -3,18 +3,23 @@ using Godot;
 namespace Kardashev.Client.Render.Models;
 
 /// <summary>
-/// Gisement de métaux, built by art/models/ore.py: veined rocks with glowing crystals, one of three layouts picked by
+/// Gisement de métaux, built by art/models/ore.py, or ore_&lt;climate&gt;.py on a map of that climate (<see cref="BiomeModels"/>): veined rocks with glowing crystals, one of three layouts picked by
 /// the seed. As the deposit runs out the crystals sink into the rock first, then the rocks settle; chips remain.
 /// </summary>
 public sealed class OreModel : GlbModel
 {
-    public static readonly ModelSpec Spec = new("ore", ModelKind.Node, 0.8f, 1, (owner, seed) => new OreModel(owner, seed),
+    public static readonly ModelSpec Spec = SpecOf("ore");
+    public static readonly ModelSpec Desert = SpecOf("ore_desert");
+    public static readonly ModelSpec Snow = SpecOf("ore_snow");
+    public static readonly ModelSpec Jungle = SpecOf("ore_jungle");
+
+    private static ModelSpec SpecOf(string key) => new(key, ModelKind.Node, 0.8f, 1, (owner, seed) => new OreModel(key, owner, seed),
         [new("Plein", ModelState.Default), new("À moitié", ModelState.Default with { Progress = 0.5f }), new("Presque vide", ModelState.Default with { Progress = 0.1f })]);
 
     private const int Layouts = 3;
     private readonly Node3D? _rocks, _crystals;
 
-    private OreModel(int owner, int seed) : base("ore", owner, seed)
+    private OreModel(string key, int owner, int seed) : base(key, owner, seed)
     {
         uint h = ForestModel.Hash((uint)seed);
         int layout = (int)((h >> 16) % Layouts);

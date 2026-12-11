@@ -48,7 +48,12 @@ public sealed partial class TheatreViews : Node3D
             _views.Add(view);
         }
         Current = shown;
+        ShowGround();
+        if (Game.BiomeShots.Requested is { } shots) AddChild(new Game.BiomeShots(shots));
     }
+
+    /// <summary>Clicks land on the relief of the map shown.</summary>
+    private void ShowGround() => GroundHeight.Shown = View.Space ? null : View.Map;
 
     /// <summary>Shows another theatre; the one left stops updating its models and keeps its fog at 2 Hz.</summary>
     public void Show(int theatre)
@@ -57,6 +62,7 @@ public sealed partial class TheatreViews : Node3D
         View.Visible = false;
         Current = theatre;
         View.Visible = true;
+        ShowGround();
         View.Resync();
     }
 
