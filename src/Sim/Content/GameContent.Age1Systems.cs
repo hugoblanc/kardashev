@@ -15,7 +15,7 @@ public sealed partial class GameContent
 
     public void Add(TechDef def) => def.Index = Techs.Add(def.Key, def);
     public void Add(DecreeDef def) => def.Index = Decrees.Add(def.Key, def);
-    public void Add(NationDef def) => def.Index = Nations.Add(def.Key, def);
+    public void Add(NationDef def) { def.Index = Nations.Add(def.Key, def); ForgetNationTables(); }
     public void Add(GeniusDef def) => def.Index = Geniuses.Add(def.Key, def);
 
     private static void AddAge1Systems(GameContent c)

@@ -62,7 +62,7 @@ public class ScenarioTests
         {
             Assert.Equal(1, Count(sim, p, "barracks"));
             Assert.Equal(1, Count(sim, p, "factory"));
-            Assert.Equal(8, Count(sim, p, "infantry"));
+            Assert.Equal(8, Count(sim, p, sim.UnitFor(p, "infantry"))); // the nation's version: Marines for the United States
             Assert.Equal(2, Count(sim, p, "tank"));
             Assert.Equal(2, Count(sim, p, "drone"));
             Assert.True(sim.Players[p].PopUsed <= sim.Players[p].PopCap, $"pop {sim.Players[p].PopUsed}/{sim.Players[p].PopCap}");

@@ -218,6 +218,12 @@ public sealed partial class Main : Node
     private MatchOptions OptionsFromArgs()
     {
         string nation = _args.GetValueOrDefault("nation", Ui.NationCatalog.Default);
+        // An unknown key would play without bonus, genius nor unit of its own, silently.
+        if (!Ui.NationCatalog.Contains(nation))
+        {
+            GD.PushWarning($"--nation {nation} inconnue ({string.Join(", ", Ui.NationCatalog.All.Select(n => n.Key))}) : {Ui.NationCatalog.Default}");
+            nation = Ui.NationCatalog.Default;
+        }
         var level = ParseLevel(_args.GetValueOrDefault("level", "easy"));
         string teamSpec = _args.GetValueOrDefault("teams", _args.ContainsKey("teamcheck") ? "2v2" : "1v1");
         var teams = _args.TryGetValue("players", out var n) && !_args.ContainsKey("teams")

@@ -25,8 +25,8 @@ public sealed partial class GameContent
     public const int DefaultPopulationHardCap = 500;
     public int PopulationHardCap { get; init; } = DefaultPopulationHardCap;
 
-    public void Add(UnitDef def) => def.Index = Units.Add(def.Key, def);
-    public void Add(BuildingDef def) => def.Index = Buildings.Add(def.Key, def);
+    public void Add(UnitDef def) { def.Index = Units.Add(def.Key, def); ForgetNationTables(); }
+    public void Add(BuildingDef def) { def.Index = Buildings.Add(def.Key, def); ForgetNationTables(); }
     public void Add(ResourceNodeDef def) => def.Index = Nodes.Add(def.Key, def);
 
     private static Fix TilesPerSecond(int hundredths) => Fix.Ratio(hundredths, 100 * TicksPerSecond);

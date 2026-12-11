@@ -31,7 +31,7 @@ internal sealed partial class SolarModule
             foreach (var key in c.Sim.Trains(b))
             {
                 var def = c.Sim.Content.Units[key];
-                if (FleetMath.IsWarship(def) && !_ships.Contains(def) && Array.IndexOf(Roles, key) < 0) _ships.Add(def);
+                if (FleetMath.IsWarship(def) && !_ships.Contains(def) && Array.IndexOf(Roles, def.BaseUnit ?? key) < 0) _ships.Add(def);
             }
         }
         _ships.Sort((a, b) => a.Index.CompareTo(b.Index));
@@ -88,7 +88,7 @@ internal sealed partial class SolarModule
         {
             if (!b.IsComplete || b.ProductionQueue.Count > 0) continue;
             var role = RolePick(c, p, b);
-            if (role != null && (!full || role.Key == GameContent.SolarSailKey) && Affordable(c, c.Price(role)) && PopFree(c) >= role.Pop)
+            if (role != null && (!full || (role.BaseUnit ?? role.Key) == GameContent.SolarSailKey) && Affordable(c, c.Price(role)) && PopFree(c) >= role.Pop)
             {
                 c.Issue(Command.Train(c.Player, b.Id, role.Index));
                 c.Reserve(c.Price(role));

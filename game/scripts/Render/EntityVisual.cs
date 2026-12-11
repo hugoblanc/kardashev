@@ -53,7 +53,7 @@ public sealed class EntityVisual
                 Flying = ud.Flying;
                 Radius = Mathf.Max(0.32f, SimBridge.ToFloat(ud.Radius) * 1.15f);
                 _model = ModelRegistry.Create(ModelFactory.ModelKey(Key, ModelFactory.NationOf(sim, Owner)), ModelKind.Unit, Owner, e.Id);
-                _model.Root.Scale = Vector3.One * UnitScale;
+                _model.Root.Scale = Vector3.One * UnitScale * ModelFactory.StandInScale(Key);
                 break;
             case EntityKind.Building:
                 var bd = sim.BuildingDef(e);
@@ -70,7 +70,7 @@ public sealed class EntityVisual
                 _model = ModelRegistry.Create(BiomeModels.For(ModelFactory.ModelKey(Key), map.BiomeAt(e.TileX, e.TileY)), ModelKind.Node, Owner, e.Id);
                 break;
         }
-        Height = ModelFactory.HeightOf(Key) * (Kind == EntityKind.Unit ? UnitScale : 1f);
+        Height = ModelFactory.HeightOf(Key) * (Kind == EntityKind.Unit ? UnitScale * ModelFactory.StandInScale(Key) : 1f);
         Root.AddChild(_model.Root);
 
         _ring = new MeshInstance3D

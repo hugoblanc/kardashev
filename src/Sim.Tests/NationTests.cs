@@ -127,6 +127,37 @@ public class NationTests
         Assert.Equal(content.Units["sniper"].Cost, sim.UnitCost(0, content.Units["sniper"]));
     }
 
+    [Theory]
+    [InlineData("worker", "hq", false, "seule une unité de combat")]
+    [InlineData("fighter", "orbital_dock", false, "remplace une unité commune")]
+    [InlineData("infantry", "barracks", true, null)]
+    public void The_framework_refuses_at_start_what_the_bots_could_not_play(string family, string building, bool replaces, string? refusal)
+    {
+        var c = GameContent.CreateDefault();
+        var common = c.Units[family];
+        c.Add(new UnitDef
+        {
+            Key = "probe_unit", Name = "Essai", Nation = "test", BaseUnit = family, Description = "Essai.", Theatre = common.Theatre,
+            Cost = common.Cost, Hp = common.Hp, Armor = common.Armor, Speed = common.Speed, Damage = common.Damage, TrainTicks = common.TrainTicks,
+            CanGather = common.CanGather, CanBuild = common.CanBuild,
+        });
+        c.Add(new NationDef { Key = "test", Name = "Test", Description = "", Genius = "usa_genius", UniqueUnits = [new("probe_unit", building, replaces)] });
+        if (refusal == null) GameContent.CheckNations(c);
+        else Assert.Contains(refusal, Assert.Throws<System.InvalidOperationException>(() => GameContent.CheckNations(c)).Message);
+    }
+
+    [Fact]
+    public void Every_unique_unit_passes_its_bench_at_equal_cost()
+    {
+        // GABARIT.md, section 4: against its family, its targets and its counters (Kardashev.Bots.Balance.NationUnitBench).
+        var c = GameContent.CreateDefault();
+        foreach (var nation in c.Nations.All)
+            foreach (var nu in nation.UniqueUnits)
+                if (Kardashev.Bots.Balance.NationUnitBench.Lines(c, c.Units[nu.Unit]) is { } lines)
+                    foreach (var l in lines)
+                        Assert.True(l.Pass, $"{nu.Unit} contre {l.Opponent} ({l.Role}) : {l.Ratio:0.00} / {l.Reverse:0.00}, attendu {l.Rule}");
+    }
+
     [Fact]
     public void Army_tiers_of_the_family_reach_its_nation_versions()
     {

@@ -126,7 +126,7 @@ internal static class MatchRunner
     /// all seats to measure the bots alone. Only nations of the content: an unknown key silently
     /// plays without nation bonus nor genius, which skewed the free-for-all measures (seats 2 and 3).
     /// </summary>
-    public static string[] Nations = ["usa", "china"];
+    public static string[] Nations = [.. Kardashev.Sim.Content.GameContent.CreateDefault().Nations.All.Select(n => n.Key)];
 
     /// <summary>"usa,china" from the command line; an unknown nation stops the run instead of playing without bonus nor genius.</summary>
     public static string[] ParseNations(string csv)
@@ -363,8 +363,10 @@ internal static class MatchRunner
             var def = sim.UnitDef(unit);
             if (def.CanGather) return;
             var s = stats[unit.Owner];
-            s.Trained[def.Key] = s.Trained.GetValueOrDefault(def.Key) + 1;
-            s.TrainedValue[def.Key] = s.TrainedValue.GetValueOrDefault(def.Key) + def.Cost.Food + def.Cost.Materials + def.Cost.Credits;
+            // A nation's version counts in its family (the Marine in "fantassins").
+            string family = def.BaseUnit ?? def.Key;
+            s.Trained[family] = s.Trained.GetValueOrDefault(family) + 1;
+            s.TrainedValue[family] = s.TrainedValue.GetValueOrDefault(family) + def.Cost.Food + def.Cost.Materials + def.Cost.Credits;
             return;
         }
         if (ev.Type == SimEventType.BuildingCompleted && sim.Get(ev.A) is { Owner: >= 0 } built && built.Owner < stats.Length

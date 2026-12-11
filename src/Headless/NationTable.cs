@@ -8,17 +8,28 @@ namespace Kardashev.Headless;
 /// --nation-table veryeasy,easy,normal,hard: the civilisations' balance. Every pair of nations at each level, both sides
 /// played by the same level, seats swapped each game; a table per level, then each nation's record over all of them.
 /// --nations picks the nations (all of the content by default), --games the games per pair and level (20).
+/// --nation-check KEY: what a civilisation's agent runs before handing it in (tools/check-nation.sh): the bench of each of
+/// its unique units, then its games against every other nation at the four levels; exit code 1 if a rule fails.
+/// --nation-bench KEY: the bench alone, in a few seconds, to tune a unit.
 /// </summary>
 internal static class NationTable
 {
-    /// <summary>The guard's threshold (NationBalanceTests): a nation above it wins too often.</summary>
-    public const double Threshold = 0.60;
+    private const double Threshold = NationBalance.Threshold;
 
-    public static bool Handles(Dictionary<string, string> opts) => opts.ContainsKey("nation-table");
+    public static bool Handles(Dictionary<string, string> opts) =>
+        opts.ContainsKey("nation-table") || opts.ContainsKey("nation-check") || opts.ContainsKey("nation-bench");
 
     public static void Run(Dictionary<string, string> opts)
     {
-        var levelNames = opts["nation-table"] == "true" ? ["veryeasy", "easy", "normal", "hard"] : opts["nation-table"].Split(',');
+        if (opts.TryGetValue("nation-bench", out var benched))
+        {
+            if (!Bench(benched)) Environment.ExitCode = 1;
+            return;
+        }
+        string? focus = opts.GetValueOrDefault("nation-check");
+        if (focus != null && !Bench(focus)) Environment.ExitCode = 1;
+        string spec = opts.GetValueOrDefault("nation-table", "true");
+        var levelNames = spec == "true" ? ["veryeasy", "easy", "normal", "hard"] : spec.Split(',');
         var levels = levelNames.Select(n => BotLevels.TryParse(n, out var l) ? l : throw new ArgumentException($"niveau inconnu : {n}")).ToArray();
         var nations = opts.TryGetValue("nations", out var csv) ? MatchRunner.ParseNations(csv).Distinct().ToArray()
             : Kardashev.Sim.Content.GameContent.CreateDefault().Nations.All.Select(n => n.Key).ToArray();
@@ -32,7 +43,7 @@ internal static class NationTable
         var all = new List<NationDuel>();
         foreach (var level in levels)
         {
-            var duels = NationBalance.RoundRobin(nations, level, seed, games, minutes, size);
+            var duels = NationBalance.RoundRobin(nations, level, seed, games, minutes, size, focus);
             all.AddRange(duels);
             Console.WriteLine();
             Console.WriteLine($"-- {BotLevels.Name(level)} : victoires de la ligne contre la colonne (sur les parties décidées)");
@@ -45,9 +56,40 @@ internal static class NationTable
             Console.WriteLine("-- Tous niveaux");
             PrintRecords(nations, all);
         }
+        if (focus != null && NationBalance.Records(nations, all).First(r => r.Nation == focus) is { } mine)
+        {
+            bool ok = mine.Rate <= Threshold && mine.Rate >= 1 - Threshold;
+            Console.WriteLine($"NATION-CHECK {focus} parties : {(ok ? "OK" : "ÉCHEC")} ({mine.Wins} / {mine.Decided}, {mine.Rate:P0}, attendu entre {1 - Threshold:P0} et {Threshold:P0})");
+            if (!ok) Environment.ExitCode = 1;
+        }
         var durations = all.Select(d => d.Ticks / (double)Simulation.TicksPerSecond / 60).ToList();
         Console.WriteLine();
         Console.WriteLine($"{all.Count} parties, {all.Count(d => d.Winner == 0)} nulles, durée moyenne {durations.Average():0.0} min");
+    }
+
+    /// <summary>The bench of each unique unit of the nation (NationUnitBench), printed; false if one rule fails.</summary>
+    private static bool Bench(string nation)
+    {
+        var content = Kardashev.Sim.Content.GameContent.CreateDefault();
+        if (!content.Nations.Contains(nation)) throw new ArgumentException($"nation inconnue : {nation}");
+        bool ok = true;
+        Console.WriteLine($"== Banc des unités propres de {nation} : à coût égal ({NationUnitBench.Budget}), valeur adverse battue par unité de valeur");
+        foreach (var nu in content.Nations[nation].UniqueUnits)
+        {
+            var unit = content.Units[nu.Unit];
+            Console.WriteLine();
+            Console.WriteLine($"-- {unit.Name} ({unit.Key}), famille {unit.BaseUnit}, {(nu.Replaces ? "remplace" : "s'ajoute")} à {nu.Building}");
+            var lines = NationUnitBench.Lines(content, unit);
+            if (lines == null) { Console.WriteLine("   banc pas encore disponible hors de la Terre : à mesurer à la main (--bench-solar, --bench-galaxy)"); continue; }
+            Console.WriteLine("   adversaire       rôle      elle bat   il bat   verdict");
+            foreach (var l in lines)
+            {
+                Console.WriteLine($"   {l.Opponent,-16} {l.Role,-8} {l.Ratio,8:0.00} {l.Reverse,8:0.00}   {(l.Pass ? "ok" : "ÉCHEC")} {l.Rule}");
+                ok &= l.Pass;
+            }
+        }
+        Console.WriteLine($"NATION-CHECK {nation} banc : {(ok ? "OK" : "ÉCHEC")}");
+        return ok;
     }
 
     private static void PrintMatrix(string[] nations, List<NationDuel> duels)

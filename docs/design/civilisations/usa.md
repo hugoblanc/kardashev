@@ -24,7 +24,7 @@ Elle se joue différemment parce qu'elle n'a pas l'unité de base la plus couran
 | --- | --- | --- | --- | --- | --- |
 | 1 | Base militaire | Marine (`marine`) | Remplace le Fantassin | 65 Nourriture, 35 Crédits ; 80 PV ; dégâts 7, portée 4, 1 tir/s ; +100 % contre les drones, -40 % contre les véhicules, -50 % contre les bâtiments ; 18 s | Blindé, Tireur d'élite, Artillerie (comme le Fantassin) |
 
-Banc de combat (`--fight`) : 12 Marines (1 200) battent 15 Fantassins (1 050), 11 perdent ; à coût égal, un peu moins efficaces que le Fantassin contre l'infanterie, autant contre les drones.
+Banc à coût égal (`--nation-bench usa`) : contre le Fantassin 0,86 (famille), contre le drone 1,93 (sa cible) ; le Blindé (2,08) et le Tireur d'élite (1,97) le battent.
 Les âges 2 à 4 restent à concevoir (Dock orbital, Chantier stellaire, Chantier galactique).
 
 ## Profil d'IA
@@ -41,7 +41,7 @@ Les âges 2 à 4 restent à concevoir (Dock orbital, Chantier stellaire, Chantie
 Avant le cadre, les États-Unis gagnaient 111 miroirs sur 160 (69 %), 85 % en Très facile et 75 % en Facile.
 La cause n'était pas leur bonus mais le planificateur d'énergie des bots : il valait une minute de chantier 60 ressources même pendant la course au Projet, et le génie chinois, qui rend les Parcs solaires moins chers, poussait le bot chinois vers beaucoup de chantiers lents.
 Après correction (`EnergyPlanner.RaceSiteMinute`), les États-Unis gagnent 76 miroirs sur 159 (48 %).
-Mesures complètes : rapport `rapport-civilisations-tronc.md` du dossier de session.
+Mesures complètes : rapport `rapport-civilisations-tronc.md` du dossier de session `_sessions/2026-12-07-rts-futuriste-mvp/` (non versionné).
 
 ## Risques
 

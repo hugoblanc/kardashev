@@ -158,8 +158,9 @@ public sealed partial class Simulation
         while (workers.Count < s.Workers) workers.Add(SpawnUnitNear(workerDef, hq.Owner, hq));
         PutWorkersToWork(frame, s, hq, workers);
 
-        foreach (var (unit, count) in s.Army)
+        foreach (var (common, count) in s.Army)
         {
+            string unit = UnitFor(hq.Owner, common);
             var def = Content.Units[unit];
             var home = FirstProducer(hq, unit) ?? hq;
             for (int i = 0; i < count; i++) SpawnUnitNear(def.Index, hq.Owner, home);
@@ -188,7 +189,7 @@ public sealed partial class Simulation
     private Entity? FirstProducer(Entity hq, string unit)
     {
         foreach (var e in _entities)
-            if (e.Kind == EntityKind.Building && e.Owner == hq.Owner && e.Theatre == hq.Theatre && System.Array.IndexOf(BuildingDef(e).Trains, unit) >= 0) return e;
+            if (e.Kind == EntityKind.Building && e.Owner == hq.Owner && e.Theatre == hq.Theatre && System.Array.IndexOf(Trains(e), unit) >= 0) return e;
         return null;
     }
 

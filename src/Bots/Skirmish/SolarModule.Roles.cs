@@ -31,15 +31,15 @@ internal sealed partial class SolarModule
     private UnitDef? RolePick(BotContext c, SolarProfile p, Entity yard)
     {
         var trains = c.Sim.Trains(yard);
-        int raiders = Queued(c, GameContent.SolarSailKey);
+        int raiders = Queued(c, c.Sim.UnitFor(c.Player, GameContent.SolarSailKey));
         foreach (var u in _raiders) if (u.Hp * 2 >= c.Sim.MaxHp(u)) raiders++;
-        if (raiders < p.Raiders && _threats.Count == 0 && System.Array.IndexOf(trains, GameContent.SolarSailKey) >= 0)
-            return c.Sim.Content.Units[GameContent.SolarSailKey];
-        int tugs = Queued(c, GameContent.TugKey), line = 0;
-        foreach (var u in _fleet) if (c.Sim.UnitDef(u).Key == GameContent.TugKey) tugs++; else line++;
+        var sail = c.Sim.Content.Units[c.Sim.UnitFor(c.Player, GameContent.SolarSailKey)];
+        var tug = c.Sim.Content.Units[c.Sim.UnitFor(c.Player, GameContent.TugKey)];
+        if (raiders < p.Raiders && _threats.Count == 0 && System.Array.IndexOf(trains, sail.Key) >= 0) return sail;
+        int tugs = Queued(c, tug.Key), line = 0;
+        foreach (var u in _fleet) if ((c.Sim.UnitDef(u).BaseUnit ?? c.Sim.UnitDef(u).Key) == GameContent.TugKey) tugs++; else line++;
         bool siege = _enemyForges.Count > 0 && FleetMath.Value(c, _fleet) >= p.AttackValue / 2;
-        if (siege && tugs < System.Math.Min(MaxTugs, 1 + line / 5) && System.Array.IndexOf(trains, GameContent.TugKey) >= 0)
-            return c.Sim.Content.Units[GameContent.TugKey];
+        if (siege && tugs < System.Math.Min(MaxTugs, 1 + line / 5) && System.Array.IndexOf(trains, tug.Key) >= 0) return tug;
         return null;
     }
 

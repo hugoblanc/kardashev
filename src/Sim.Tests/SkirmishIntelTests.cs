@@ -128,9 +128,10 @@ public class SkirmishIntelTests(ITestOutputHelper output)
     public void A_rushing_bot_attacks_before_minute_10()
     {
         ulong seed = 1;
-        while (new StrategyPlan(seed, 0, BotDifficulty.Normal).Drawn != StrategyKind.Rush) seed++;
+        // The plan is drawn with the seat's nation weights (NationAi), known with the match.
+        var ai = NewMatch().Content.Nations[NewMatch().Players[0].Nation].Ai;
+        while (new StrategyPlan(seed, 0, BotDifficulty.Normal, ai).Drawn != StrategyKind.Rush) seed++;
         var rusher = new SkirmishBot(0, BotDifficulty.Normal, seed);
-        Assert.Equal(StrategyKind.Rush, rusher.DrawnStrategy);
         var sim = NewMatch(seed);
         var bots = new IBot[] { rusher, new SkirmishBot(1, BotDifficulty.Normal, seed) };
         var commands = new List<Command>();
@@ -141,6 +142,7 @@ public class SkirmishIntelTests(ITestOutputHelper output)
             sim.Step(commands);
         }
         output.WriteLine($"seed {seed}: waves {string.Join(", ", rusher.Waves)}");
+        Assert.Equal(StrategyKind.Rush, rusher.DrawnStrategy);
         Assert.NotEmpty(rusher.Waves);
         Assert.True(rusher.Waves[0].Second < 10 * 60);
     }

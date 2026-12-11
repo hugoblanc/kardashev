@@ -1,0 +1,17 @@
+#!/bin/sh
+# Validates one civilisation before it is handed in (docs/design/civilisations/GABARIT.md, section 10):
+#   1. the build, then the nations' tests: framework, bench of every unique unit, guard of 60 %, real names, reference replays;
+#   2. the bench of the nation's unique units at equal cost (--nation-bench), against their family, targets and counters;
+#   3. its games against every other nation, four levels, 20 games a pair, seats swapped (--nation-check).
+# One line "NATION-CHECK <clé> ... OK|ÉCHEC" per part; exit code 0 only if everything passes.
+# Usage: tools/check-nation.sh <clé> [--games N]   (~1 min of tests, then ~1 min per other nation for the games)
+set -e
+cd "$(dirname "$0")/.."
+key=${1:?usage: tools/check-nation.sh <clé> [--games N]}
+shift
+dotnet build Kardashev.slnx -nologo -v q
+dotnet build src/Headless -c Release -nologo -v q
+tools/lock.sh tests dotnet test src/Sim.Tests --no-build \
+  --filter "FullyQualifiedName~NationTests|FullyQualifiedName~NationBalanceTests|FullyQualifiedName~RealWorldNamesTests|FullyQualifiedName~ReferenceReplayTests"
+tools/lock.sh tests dotnet src/Headless/bin/Release/net10.0/Headless.dll --nation-check "$key" "$@"
+echo "NATION-CHECK $key : OK"

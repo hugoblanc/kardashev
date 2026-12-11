@@ -110,7 +110,7 @@ internal sealed partial class SolarModule
                 if (e.Order is OrderKind.Gather or OrderKind.ReturnCargo) _gatherers[e.GatherTargetId] = _gatherers.GetValueOrDefault(e.GatherTargetId) + 1;
             }
             else if (!mine && def.CanGather) _enemySwarms.Add(e);
-            else if (FleetMath.IsWarship(def)) (mine ? def.Key == GameContent.SolarSailKey ? _raiders : _fleet : _enemyFleet).Add(e);
+            else if (FleetMath.IsWarship(def)) (mine ? (def.BaseUnit ?? def.Key) == GameContent.SolarSailKey ? _raiders : _fleet : _enemyFleet).Add(e);
         }
     }
 

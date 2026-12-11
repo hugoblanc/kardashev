@@ -126,7 +126,8 @@ internal sealed class ArmyModule
                     gap = share - (t < 0 ? 0 : have[t] / total);
                 }
                 // A unique unit offered beside its common one (same type, same gap) takes its nation's share of that type.
-                if (gap > bestGap || gap == bestGap && pick != null && u.Nation != null && UniqueWanted(c, u)) { bestGap = gap; pick = u; }
+                if (gap > bestGap || gap == bestGap && pick != null && u.Nation != null && CombatModel.TypeOf(u) == CombatModel.TypeOf(pick)
+                    && c.CanAfford(c.Price(u)) && UniqueWanted(c, u)) { bestGap = gap; pick = u; }
             }
             if (pick == null) continue;
             if (!c.CanAfford(c.Price(pick)) || !c.PopRoom(pick.Pop + QueuedPop(c))) continue;

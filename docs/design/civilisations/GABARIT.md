@@ -2,7 +2,7 @@
 
 Ce document est le contrat d'une civilisation de Kardashev : ce qu'elle doit définir, dans quelles bornes, et comment on la vérifie.
 Une civilisation se conçoit d'abord dans un document `docs/design/civilisations/<clé>.md` qui suit ce gabarit section par section, puis se réalise dans un seul fichier de contenu, `src/Sim/Content/GameContent.Nation.<Clé>.cs`.
-Les sections 2 à 9 suivent l'ordre du brief de conception des civilisations (`_sessions/2026-12-07-rts-futuriste-mvp/civilisations/BRIEF.md`) : un document écrit selon ce brief se réalise directement, avec les conversions de cette page.
+Les sections 2 à 9 suivent l'ordre du brief de conception des civilisations (`_sessions/2026-12-07-rts-futuriste-mvp/civilisations/BRIEF.md`) : un document écrit selon ce brief se réalise avec les conversions de cette page, sauf ce que la section 11 liste comme absent du cadre.
 Les deux premières réalisées dans ce cadre sont les États-Unis (`usa.md`) et la Chine (`chine.md`) : elles servent d'exemples.
 
 ## 1. Le cadre dans le code
@@ -57,7 +57,7 @@ Un bâtiment ou une technologie propre porte seulement `Nation` : il n'apparaît
 
 | Élément | Borne |
 | --- | --- |
-| Bonus permanent de nation (`NationDef.Modifiers`) | Deux ou trois modificateurs, chacun entre 5 et 20 %, avec une faiblesse compensatoire si le total paraît fort ; jamais sur le combat direct (dégâts, points de vie) : celui-là passe par les unités. Un bonus doit exister comme `Stat` (liste dans `SystemDefs.cs`) ; sinon c'est une règle générique nouvelle, avec son test. |
+| Bonus permanent de nation (`NationDef.Modifiers`) | Un à trois modificateurs (deux ou trois selon le brief ; les États-Unis et la Chine n'en ont qu'un, leur génie portant le reste), chacun entre 5 et 20 %, avec une faiblesse compensatoire si le total paraît fort ; jamais sur le combat direct (dégâts, points de vie) : celui-là passe par les unités. Un bonus doit exister comme `Stat` (liste dans `SystemDefs.cs`) ; sinon c'est une règle générique nouvelle, avec son test. |
 | Génie (`GeniusDef.Modifiers`) | Trois modificateurs au plus, dont de préférence un défaut (l'« ego » américain) ; somme des avantages comparable aux deux génies existants (environ +25 % sur deux postes). |
 | Signature du génie | Un seuil atteignable vers 20 minutes, un effet de l'ordre de +2 à +3 Crédits/s ou -20 % sur un coût de projet. |
 | Effets d'âge 3 du génie | Un poste, -15 à -25 %. |
@@ -70,15 +70,17 @@ Toute valeur hors de ces bornes se justifie dans le document de la nation, avec 
 - **Au moins une par âge**, dont **une à la Base militaire dès l'âge 1** ; les suivantes dans le Complexe industriel, le Dock orbital, le Chantier stellaire, le Chantier galactique.
 - Pour chacune : son rôle en une phrase, ce qu'elle remplace ou complète, ses chiffres relatifs à son unité commune (« Fantassin, PV +20 %, coût +25 % », que la réalisation convertit en valeurs), ses contres.
 - **Famille de paliers d'armée** : elle n'est pas déclarée, elle se déduit de `BaseUnit`. Une version d'une unité de la Base militaire reçoit les paliers d'infanterie, une version d'une unité du Complexe industriel ceux des véhicules (test `Army_tiers_of_the_family_reach_its_nation_versions`). Les paliers n'existent qu'à l'âge 1 : une unité propre des âges 2 à 4 (Dock, Chantiers) n'en reçoit pas, comme les vaisseaux communs.
-- **À coût égal, à 15 % près de sa famille** sur le banc de combat (`--fight "<clé> 8-16 <famille> 12"`) ; elle peut être nettement meilleure contre une cible, à condition d'être moins bonne ailleurs.
-- **Toujours contrable** : au moins une unité commune la bat à coût égal (`Faible contre` de son infobulle non vide).
+- **Le banc à coût égal** (`--nation-bench <clé>`, test `Every_unique_unit_passes_its_bench_at_equal_cost`), sur la Terre : contre sa famille, elle bat entre 0,67 et 1,5 fois sa valeur ; contre chaque **cible** (une unité commune sur l'armure de laquelle elle a un bonus de dégâts), elle gagne (au moins 1,0) ; chaque **contre** (une unité commune qui a un bonus sur son armure, sans bonus en retour) la bat d'au moins 1,2 ; au moins un contre existe.
+  Les unités des autres cartes n'ont pas encore de banc par nation : les régler avec `--bench-solar` et `--bench-galaxy`.
 - Un remplacement change le jeu de toute la partie (la nation n'a plus l'unité commune) ; un ajout est plus prudent : préférer l'ajout quand l'unité commune joue un rôle de contre indispensable.
 - Ne jamais introduire de nouvelle mécanique de simulation pour une seule nation : une capacité nouvelle passe par une règle générique avec son test, utilisable par toutes.
 - Un bâtiment ou une technologie unique, un au plus, optionnel : `Nation` sur la `BuildingDef` ou la `TechDef`, ajouté dans `Add<Clé>Unique`. Il lui faut aussi sa touche dans `CommandGrid.SlotOf` ou `TechSlotOf` (pas encore de repli automatique, contrairement aux unités).
 
-## 5. Génie parodique
+## 5. Génie
 
-- Un nom parodique d'une figure réelle, un titre, une inspiration en une phrase : tout dans `src/Sim/Content/RealWorldNames.cs`, jamais ailleurs.
+- Décision d'Hugo du 12/12/2026 : les vrais noms partout. Le génie porte le vrai nom de la personne publique, la nation son vrai nom ; un titre et une inspiration en une phrase.
+- Tout dans `src/Sim/Content/RealWorldNames.cs`, jamais ailleurs, avec le nom parodique à côté dans `RealWorldNames.Parody` : l'interrupteur `UseParodyNames` rend les noms parodiques à tout le jeu.
+- La satire vise le rôle public (le patron, le ministre, l'institution), jamais un crime ni un fait inventé ; les marques restent parodiques (`ConstellationName`).
 - Il parodie un puissant ou une institution (un magnat, un ministère, une grande entreprise), jamais un peuple.
 - Ses effets suivent la section 3.
 
@@ -104,14 +106,14 @@ Toute valeur hors de ces bornes se justifie dans le document de la nation, avec 
 ## 8. Risques d'équilibre
 
 - Ce qui pourrait rendre la nation trop forte (un bonus qui se cumule avec un génie, une unité sans contre à un âge donné), et la mesure qui le surveille.
-- La garde : aucune nation au-dessus de 60 % de victoires sur la série fixe du test `NationBalanceTests` (Très facile et Facile, chaque paire, sièges alternés).
-- La mesure large : `dotnet run --project src/Headless -c Release -- --nation-table` (toutes les paires, quatre niveaux, 20 parties par paire et par niveau), à recopier dans le document de la nation avant et après.
+- La garde : `NationBalanceTests` échoue si une nation dépasse 60 % de victoires et s'écarte du hasard de plus de 2 écarts types (série fixe Très facile et Facile, nations tournées sur les sièges, 14 parties par nation et par siège).
+- La mesure de la nation : `tools/check-nation.sh <clé>` (ses parties contre chaque autre nation, quatre niveaux, 20 parties par paire), à recopier dans le document de la nation.
 
 ## 9. Règles de ton
 
 - Aucune caricature d'un peuple : on distingue une nation par ses institutions, son industrie, ses uniformes réglementaires, jamais par des traits physiques ou des clichés folkloriques.
 - L'humour vise les puissants et les institutions (magnats, ministères, lobbies, bureaucraties), jamais les gens.
-- Les noms de personnes et de pays réels vivent seulement dans `RealWorldNames.cs`.
+- Les noms de personnes et de pays réels vivent seulement dans `RealWorldNames.cs` (test `RealWorldNamesTests`).
 - Pas de symbole politique ou religieux réel sensible : ni drapeau de parti, ni emblème religieux, ni référence à un conflit en cours, ni carte de frontières disputées.
 - Les textes au joueur sont en français, sans tiret long.
 
@@ -122,6 +124,17 @@ Toute valeur hors de ces bornes se justifie dans le document de la nation, avec 
 3. Ajouter les noms réels dans `RealWorldNames.cs`, puis créer `GameContent.Nation.<Clé>.cs` avec `Define<Clé>` et `Add<Clé>Unique` sur le modèle des deux existants.
 4. Ajouter la ligne de la nation à la fin du tableau `Civilisations` (jamais au milieu : l'ordre des index fait partie du protocole réseau).
 5. Ajouter un test de scénario dans `src/Sim.Tests/NationTests.cs` ou un fichier `Nation<Clé>Tests.cs` : ce que ses bâtiments forment (`TrainsFor`), et chaque capacité qui n'existait pas.
-6. Régler chaque unité propre sur le banc (`--fight`), puis mesurer avec `--nation-table` ; corriger jusqu'à passer `NationBalanceTests`.
+6. Régler chaque unité propre avec `dotnet run --project src/Headless -c Release -- --nation-bench <clé>` (quelques secondes), puis lancer `tools/check-nation.sh <clé>` : il doit finir par `NATION-CHECK <clé> : OK` ; recopier son tableau dans le document de la nation.
 7. Si les parties de référence changent (`ReferenceReplayTests`), les réenregistrer (`KARDASHEV_RECORD_REFERENCE=1`) et le dire : l'empreinte du contenu change à chaque nation ajoutée.
 8. Vérifier l'image : `tools/verify.sh quick age1`, la capture du menu (`--menu setup --screenshot`) et une partie avec la nation (`--autostart --nation <clé>`).
+
+## 11. Ce que le cadre ne fait pas encore
+
+Un document de conception peut demander ce qui suit ; c'est alors une règle générique à écrire avec son test, ou un repli à prendre.
+
+- Une unité propre qui n'est pas une unité de combat (ouvrier, cargo, essaim de construction) : refusée au démarrage (`CheckNations`), les bots ne forment pas les autres.
+- Une unité propre qui s'ajoute en orbite ou dans la galaxie : refusée, les bots y forment une flotte fixe ; un remplacement y marche (`UnitFor`).
+- Un bâtiment propre : la simulation l'accepte, mais aucun bot ne le construit et il n'a pas de modèle de repli.
+- Un comportement d'IA propre (retraite pour se réparer, garnisons, engagement sous condition) : le profil ne règle que les poids de stratégie et la part d'unités propres.
+- Les âges 2 à 4 n'ont pas de banc par nation ni de mesure de parties propre ; `--nation-check` joue des parties qui commencent à l'âge 1.
+- Règles demandées par les documents et absentes : régénération et réparation (`RegenPerSecond`, réparation de vaisseaux), `Stat.TradeFee` (déclarée, lue par rien), camouflage près des arbres, `Stat.DisasterDamage`, soin d'autres armures que l'infanterie, nouvelles conditions de génie (ouvriers, centrale à fusion, deux Complexes).

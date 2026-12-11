@@ -16,7 +16,7 @@ internal static class EnergyPlanner
     /// <summary>
     /// The same once the Planetary project is the goal: the grid is the race, a minute late on it is a minute late on the
     /// project. Valued at 60, a cheaper renewable plant (China's genius) drew its bot into many slow sites and lost the
-    /// mirror 7 times out of 10 (rapport-civilisations-tronc.md).
+    /// mirror 7 times out of 10 (docs/design/civilisations/usa.md, section Équilibre).
     /// </summary>
     private const double RaceSiteMinute = 1000;
 
@@ -67,7 +67,9 @@ internal static class EnergyPlanner
         double mw = EffectiveMw(c, def);
         if (mw <= 0) return double.MaxValue;
         double fuel = def.FuelCentiPerSecond * 0.6 * SystemValuation.Horizon;
-        double time = def.BuildTicks / (60.0 * Kardashev.Sim.Simulation.TicksPerSecond) * (c.PlanetaryCommitted ? RaceSiteMinute : SiteMinute);
+        // A nation that builds faster (BuildSpeed) spends less of its minutes on each site.
+        double minutes = def.BuildTicks / (60.0 * Kardashev.Sim.Simulation.TicksPerSecond) * 100 / (100 + c.Me.Modifier(Stat.BuildSpeed));
+        double time = minutes * (c.PlanetaryCommitted ? RaceSiteMinute : SiteMinute);
         return (SystemValuation.Value(c.Sim.BuildingCost(c.Player, def)) + fuel + time) / mw;
     }
 

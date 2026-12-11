@@ -34,6 +34,9 @@ public sealed partial class GameContent
     private string[]?[]? _trains;
     private int[]?[]? _versions;
 
+    /// <summary>A unit, building or nation added after a first look (tests that extend the default content): computed again.</summary>
+    private void ForgetNationTables() { _trains = null; _versions = null; }
+
     /// <summary>
     /// What a building of this nation (index, -1 for none) trains at this age: its common units, each replaced by the
     /// nation's version from the version's age on, then the nation's added units (greyed by the screens until their age).
@@ -89,15 +92,20 @@ public sealed partial class GameContent
 
     /// <summary>
     /// Refuses at start-up a civilisation that the generic rules could not play: a unique unit missing, of another
-    /// nation, on another map than its building, or replacing a unit its building does not train.
+    /// nation, on another map than its building, listed twice, replacing a unit its building does not train or another
+    /// version already replaces, or of a kind the bots do not train yet (GABARIT.md, "Ce que le cadre ne fait pas").
     /// </summary>
-    private static void CheckNations(GameContent c)
+    internal static void CheckNations(GameContent c)
     {
         foreach (var nation in c.Nations.All)
         {
             if (!c.Geniuses.Contains(nation.Genius)) throw Bad(nation, $"génie inconnu {nation.Genius}");
+            var listed = new List<string>();
+            var replaced = new List<string>();
             foreach (var nu in nation.UniqueUnits)
             {
+                if (listed.Contains(nu.Unit)) throw Bad(nation, $"{nu.Unit} listée deux fois");
+                listed.Add(nu.Unit);
                 if (!c.Units.Contains(nu.Unit)) throw Bad(nation, $"unité inconnue {nu.Unit}");
                 if (!c.Buildings.Contains(nu.Building)) throw Bad(nation, $"bâtiment inconnu {nu.Building}");
                 var unit = c.Units[nu.Unit];
@@ -110,11 +118,24 @@ public sealed partial class GameContent
                 if (nu.Replaces && Array.IndexOf(building.Trains, unit.BaseUnit) < 0)
                     throw Bad(nation, $"{nu.Unit} remplace {unit.BaseUnit ?? "rien"}, que {nu.Building} ne forme pas");
                 if (Array.IndexOf(building.Trains, nu.Unit) >= 0) throw Bad(nation, $"{nu.Unit} ne doit pas être dans les Trains communs de {nu.Building}");
+                if (nu.Replaces && replaced.Contains(nu.Building + "/" + baseKey)) throw Bad(nation, $"{baseKey} remplacée deux fois dans {nu.Building}");
+                if (nu.Replaces) replaced.Add(nu.Building + "/" + baseKey);
+                var family = c.Units[baseKey];
+                // The bots train fighters only, chosen from what the building offers on the Earth and in the system;
+                // in orbit they keep their three ships, so a version must take one's place there.
+                if (family.CanGather || family.CanBuild || family.Delivers != Delivery.None || family.Damage <= 0 && family.Heal <= 0)
+                    throw Bad(nation, $"{nu.Unit} : seule une unité de combat a des versions (les bots ne forment pas encore les autres)");
+                if (!nu.Replaces && unit.Theatre is not (GroundTheatre or SolarTheatre))
+                    throw Bad(nation, $"{nu.Unit} : sur cette carte, une unité propre remplace une unité commune (les bots n'y forment que leur flotte)");
             }
         }
         foreach (var u in c.Units.All)
             if (u.Nation != null && (!c.Nations.Contains(u.Nation) || Array.FindIndex(c.Nations[u.Nation].UniqueUnits, nu => nu.Unit == u.Key) < 0))
                 throw new InvalidOperationException($"Unité {u.Key} réservée à {u.Nation}, mais absente de ses UniqueUnits.");
+        foreach (var b in c.Buildings.All)
+            if (b.Nation != null && !c.Nations.Contains(b.Nation)) throw new InvalidOperationException($"Bâtiment {b.Key} réservé à une nation inconnue {b.Nation}.");
+        foreach (var t in c.Techs.All)
+            if (t.Nation != null && !c.Nations.Contains(t.Nation)) throw new InvalidOperationException($"Technologie {t.Key} réservée à une nation inconnue {t.Nation}.");
     }
 
     private static InvalidOperationException Bad(NationDef nation, string why) => new($"Civilisation {nation.Key} : {why}.");

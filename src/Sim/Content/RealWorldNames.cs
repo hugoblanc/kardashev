@@ -1,24 +1,35 @@
 namespace Kardashev.Sim.Content;
 
 /// <summary>
-/// Every name that points at a real person or a real country, in one place so it can be renamed
-/// in a single edit. Hugo's rule (2026-12-07): a genius inspired by a real person carries that
-/// person's name with two or three letters changed, recognizable but masked ("Etton Musk").
-/// Companies from real scandals follow the same rule; the full table lives in
-/// docs/design/rapport-noms-parodiques.md. Never use real brands (SpaceX, Starlink, BYD) here.
+/// Every name that points at a real person or a real country, in one place. Hugo's rule (2026-12-12): a "realistic" game
+/// between friends, so geniuses carry the real name of the public figure who inspires them and nations their real name.
+/// The parody names of 2026-12-07 (two or three letters changed, docs/design/rapport-noms-parodiques.md) stay beside
+/// them in <see cref="Parody"/>: <see cref="UseParodyNames"/> brings them all back at once. The tone does not change:
+/// satire of public figures on their public role, never a crime nor an invented fact, nothing about a people or a faith.
+/// Real brands (SpaceX, Starlink, BYD) stay out: the constellation keeps its own name either way.
 /// </summary>
 public static class RealWorldNames
 {
-    public const string UsaName = "États-Unis";
-    public const string ChinaName = "Chine";
+    /// <summary>The single switch back to the parody names. Part of the content: both clients of a match run the same build.</summary>
+    public static readonly bool UseParodyNames = false;
 
-    public const string UsaGeniusName = "Etton Musk";
-    public const string UsaGeniusTitle = "le Magnat des fusées";
-    public const string UsaGeniusInspiration = "Inspiré des pionniers privés de l'espace du XXIe siècle.";
+    public static string UsaName => "États-Unis";
+    public static string ChinaName => "Chine";
 
-    public const string ChinaGeniusName = "Wang Chouanfou";
-    public const string ChinaGeniusTitle = "le Roi des batteries";
-    public const string ChinaGeniusInspiration = "Inspiré des bâtisseurs de l'industrie des batteries et des véhicules électriques.";
+    public static string UsaGeniusName => UseParodyNames ? Parody.UsaGeniusName : "Elon Musk";
+    public static string UsaGeniusTitle => "le Magnat des fusées";
+    public static string UsaGeniusInspiration => "Fondateur d'entreprises privées de fusées et de voitures électriques.";
 
-    public const string ConstellationName = "Constellation Halo";
+    public static string ChinaGeniusName => UseParodyNames ? Parody.ChinaGeniusName : "Wang Chuanfu";
+    public static string ChinaGeniusTitle => "le Roi des batteries";
+    public static string ChinaGeniusInspiration => "Fondateur d'un géant chinois des batteries et des véhicules électriques.";
+
+    public static string ConstellationName => "Constellation Halo";
+
+    /// <summary>The parody names (two or three letters changed), used when <see cref="UseParodyNames"/> is on.</summary>
+    public static class Parody
+    {
+        public const string UsaGeniusName = "Etton Musk";
+        public const string ChinaGeniusName = "Wang Chouanfou";
+    }
 }

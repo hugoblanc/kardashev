@@ -6,7 +6,7 @@ Réalisée le 11/12/2026 dans le cadre de `GABARIT.md` ; contenu dans `src/Sim/C
 
 Bâtisseur électrique : chantiers rapides, énergie abondante, et une infanterie lourde qui tient tête aux blindés.
 Forces : construction +15 %, Parcs solaires plus puissants et moins chers ; l'Exosoldat, qui perce les blindés.
-Faiblesses : l'Exosoldat est lent, cher, consomme 1 MW et craint les tireurs d'élite ; le génie ne paie qu'à partir de l'orbite.
+Faiblesses : l'Exosoldat est lent, consomme 1 MW et craint les tireurs d'élite ; le génie ne paie qu'à partir de l'orbite.
 Elle se joue différemment parce que son réseau électrique nourrit aussi son armée, et que son infanterie oblige l'adversaire à repenser ses blindés.
 
 ## Bonus
@@ -22,9 +22,10 @@ Elle se joue différemment parce que son réseau électrique nourrit aussi son a
 
 | Âge | Bâtiment | Unité | Remplace ou ajoute | Chiffres | Contres |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Base militaire | Exosoldat (`exosoldier`) | En plus du Fantassin | 60 Nourriture, 40 Matériaux, 40 Crédits ; 120 PV ; dégâts 9, portée 3,5, un tir toutes les 1,2 s ; +200 % contre les véhicules, +50 % contre les drones, -25 % contre les bâtiments ; 22 s ; 1 MW | Tireur d'élite, Fantassin en nombre, Artillerie |
+| 1 | Base militaire | Exosoldat (`exosoldier`) | En plus du Fantassin | 50 Nourriture, 30 Matériaux, 30 Crédits ; 120 PV ; dégâts 9, portée 3,5, un tir toutes les 1,2 s ; +250 % contre les véhicules, +50 % contre les drones, -25 % contre les bâtiments ; 22 s ; 1 MW | Tireur d'élite, Fantassin en nombre, Artillerie |
 
-Banc de combat (`--fight`) : 10 Exosoldats (1 400) battent 6 Blindés (environ 2 100) ; 14 Exosoldats perdent contre 10 Tireurs d'élite ; contre le Fantassin, à coût égal, moins efficaces (10 battent 15).
+Banc à coût égal (`--nation-bench china`, valeur adverse battue par unité de valeur) : contre le Fantassin 0,95 (famille), contre le Blindé 1,09, le drone 1,75, l'éclaireur 2,73, l'antiaérien 3,41 (ses cibles) ; le Tireur d'élite le bat (1,80).
+Une première version à 140 de coût et +200 % perdait contre le Blindé à coût égal (0,79) : le banc l'a refusée.
 Les âges 2 à 4 restent à concevoir.
 
 ## Profil d'IA

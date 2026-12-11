@@ -43,7 +43,13 @@ public sealed partial class IconFactory : Node
         cam.Position = focus + new Vector3(1f, 0.85f, 1.25f).Normalized() * 20f;
         cam.LookAtFromPosition(cam.Position, focus, Vector3.Up);
 
-        var sun = new DirectionalLight3D { LightEnergy = 1.25f, RotationDegrees = new Vector3(-50, 35, 0) };
+        // A nation's unit drawn with its family's model gets a golden light, so that its button differs from the family's.
+        bool standIn = unit && ModelFactory.StandInScale(key) > 1f;
+        var sun = new DirectionalLight3D
+        {
+            LightEnergy = standIn ? 1.5f : 1.25f, RotationDegrees = new Vector3(-50, 35, 0),
+            LightColor = standIn ? new Color(1f, 0.78f, 0.42f) : Colors.White,
+        };
         vp.AddChild(sun);
         var env = new Godot.Environment
         {

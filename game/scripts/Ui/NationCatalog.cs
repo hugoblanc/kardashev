@@ -66,10 +66,11 @@ public static class NationCatalog
     }
 
     /// <summary>A nation menu: one entry per nation, each with its description as a tooltip, and the chosen one's on the closed list.</summary>
-    public static OptionButton Describe(OptionButton choice)
+    public static OptionButton Describe(OptionButton choice, string? lead = null)
     {
+        string prefix = lead == null ? "" : lead + "\n";
         for (int i = 0; i < All.Count && i < choice.ItemCount; i++) choice.SetItemTooltip(i, Describe(All[i].Key));
-        void Show(long i) => choice.TooltipText = i >= 0 && i < All.Count ? Describe(All[(int)i].Key) : "";
+        void Show(long i) => choice.TooltipText = prefix + (i >= 0 && i < All.Count ? Describe(All[(int)i].Key) : "");
         Show(choice.Selected);
         choice.ItemSelected += Show;
         return choice;

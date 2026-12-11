@@ -61,12 +61,18 @@ public static class ModelFactory
         : key;
 
     /// <summary>
-    /// The common unit a nation's unit is a version of (UnitDef.BaseUnit): until its own model is made, the Marine is drawn as
-    /// the Fantassin, with the nation's look of it when there is one (<see cref="ModelKey(string, string?)"/>).
+    /// A nation's unit drawn with its family's model, until it has its own, stands a little taller than it: the Exosoldat
+    /// beside the Fantassin must not read as one more Fantassin. 1 for every other unit.
     /// </summary>
+    public static float StandInScale(string key) => CommonUnit(key) != null && ModelRegistry.Find(key) == null ? 1.18f : 1f;
+
     /// <summary>The common unit a key is a version of, else the key: shots, death sounds and portraits by family.</summary>
     public static string Family(string key) => CommonUnit(key) ?? key;
 
+    /// <summary>
+    /// The common unit a nation's unit is a version of (UnitDef.BaseUnit): until its own model is made, the Marine is drawn as
+    /// the Fantassin, with the nation's look of it when there is one (<see cref="ModelKey(string, string?)"/>).
+    /// </summary>
     private static string? CommonUnit(string key) =>
         DefaultContent.Units.Contains(key) ? DefaultContent.Units[key].BaseUnit : null;
 

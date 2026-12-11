@@ -5,16 +5,16 @@ using Xunit;
 namespace Kardashev.Sim.Tests;
 
 /// <summary>
-/// Hugo's rule (2026-12-07): real people and companies appear only under a parody of their name,
-/// two or three letters changed. The real names below live in tests only, never in player text.
-/// Table and reasons: docs/design/rapport-noms-parodiques.md.
+/// Hugo's rules: real names of people and countries live only in RealWorldNames.cs (2026-12-12: the real names, with
+/// the parody table of 2026-12-07 kept beside them behind one switch); everywhere else in player text, none appears.
+/// Parodies change two or three letters. Table and reasons: docs/design/rapport-noms-parodiques.md.
 /// </summary>
 public class RealWorldNamesTests
 {
     private static readonly (string Real, string Parody)[] InGameParodies =
     [
-        ("Elon Musk", RealWorldNames.UsaGeniusName),
-        ("Wang Chuanfu", RealWorldNames.ChinaGeniusName),
+        ("Elon Musk", RealWorldNames.Parody.UsaGeniusName),
+        ("Wang Chuanfu", RealWorldNames.Parody.ChinaGeniusName),
     ];
 
     /// <summary>Real people and companies the design documents draw on (genies and the 30 scandal cases).</summary>
@@ -30,6 +30,15 @@ public class RealWorldNamesTests
         "Braskem", "Vale", "Satyam", "Shell", "TEPCO", "Deutsche Bank", "DWS", "NSO Group", "Pegasus",
         "WhatsApp", "SpaceX", "Starlink", "Tesla", "BYD",
     ];
+
+    [Fact]
+    public void Geniuses_carry_the_real_name_unless_the_parody_switch_is_on()
+    {
+        Assert.False(RealWorldNames.UseParodyNames);
+        var c = GameContent.CreateDefault();
+        Assert.Equal("Elon Musk", c.Geniuses["usa_genius"].Name);
+        Assert.Equal("Wang Chuanfu", c.Geniuses["china_genius"].Name);
+    }
 
     [Fact]
     public void Parodies_change_two_or_three_letters_of_the_real_name()
@@ -74,7 +83,8 @@ public class RealWorldNamesTests
             .SelectMany(d => Directory.EnumerateFiles(d, "*.cs", SearchOption.AllDirectories));
         var godot = new[] { "*.tscn", "*.tres", "*.godot", "*.cfg" }
             .SelectMany(p => Directory.EnumerateFiles(Path.Combine(root, "game"), p, SearchOption.AllDirectories));
-        return code.Concat(godot).Where(f => !Generated(f));
+        // RealWorldNames.cs is where the real names live, by design.
+        return code.Concat(godot).Where(f => !Generated(f) && Path.GetFileName(f) != "RealWorldNames.cs");
     }
 
     private static int EditDistance(string a, string b)
