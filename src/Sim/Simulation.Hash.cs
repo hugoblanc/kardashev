@@ -42,6 +42,7 @@ public sealed partial class Simulation
                 h.Add(p.TypeIIIActive); h.Add(p.TypeIIITicksDone); h.Add(p.TypeIIIWaitTicks);
                 h.Add(p.LayeredBrainId); h.Add(p.LayeredBrainTicksDone); h.Add(p.LayeredBrainWaitTicks);
             }
+            if (age4) HashWormholeExits(ref h, p.Index);
         }
         h.Add(_entities.Count);
         foreach (var e in _entities)

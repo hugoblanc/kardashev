@@ -94,6 +94,12 @@ public sealed partial class WorldView : Node3D
             Ruins.Init(sim, Fog, board);
             AddChild(Ruins);
         }
+        if (WormholeView.Wanted(sim, theatre))
+        {
+            var wormholes = new WormholeView();
+            AddChild(wormholes);
+            wormholes.Init(sim, Fog, player, theatre);
+        }
         if (sim.Theatres[theatre].Def.LeavesDebris)
         {
             Debris = new DebrisView();

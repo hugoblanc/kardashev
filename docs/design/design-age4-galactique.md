@@ -46,15 +46,20 @@ Le côté suit la taille de la Terre choisie au menu, avec la formule de l'orbit
 
 - Trois types d'étoiles qui se reconnaissent à la couleur et à la taille : naine rouge (disque de rayon 5, Flux x0,7), naine jaune (rayon 7, Flux x1), géante bleue (rayon 9, Flux x1,5).
 - Le disque d'une étoile est la seule zone où l'on pose des Collecteurs ; comme le disque de captage de l'âge 3 (lot E1), un Collecteur rend 150 % au bord intérieur et 60 % au bord extérieur, à 2 cases au moins de tout autre.
-- Une naine rouge tient 3 à 4 Collecteurs, une naine jaune 6 à 8, une géante bleue 10 à 12 : il faut plusieurs étoiles pour une grande économie, comme il faut plusieurs Centres-villes dans Age of Empires.
+- Une naine rouge tient 3 à 4 Collecteurs, une naine jaune 6 à 8, une géante bleue 10 à 12 (9 quand sa copie tournée de 60° perd une case à l'arrondi) : il faut plusieurs étoiles pour une grande économie, comme il faut plusieurs Centres-villes dans Age of Empires.
 
 ### 1.2 Génération, équité, nombre de joueurs
 
 - Tout vient de la graine de la partie, sur son propre flux de `DetRandom`, comme `OrbitMapGenerator` et `SolarMapGenerator` depuis le lot E1.
-- L'équité vient de la rotation des sièges (`SeatRotation`) : on tire le « kit » d'un siège (foyer, deux étoiles proches, nébuleuses, ruine, et ce qui est dans l'écart suivant), puis on le recopie tourné pour chaque siège ; le duel est un demi-tour exact.
-- De 2 à 8 joueurs, équipes comprises, alliés voisins comme sur les autres cartes ; l'écart entre deux alliés n'est pas disputé.
-- `--fairness` mesure aussi la galaxie : distance de chaque foyer au centre, à la géante bleue et à l'étoile morte les plus proches, et à l'ennemi.
-- Le nombre d'étoiles est de quatre par joueur (le foyer, deux proches, la géante de l'écart qui suit) : 8 en duel, 16 à quatre, 32 à huit.
+- L'équité vient de la rotation (`SeatRotation`) : on tire le « kit » d'une sortie (foyer, deux étoiles proches, nébuleuses, ruine, et ce qui est dans l'écart suivant), puis on le recopie tourné pour chaque sortie.
+- Arrivée par trou de ver (décision 84, 11/12) : la galaxie a deux fois plus de sorties que de joueurs, six au moins (6 en duel et à trois, 8 à quatre, 16 à huit), toutes avec le même kit.
+  Le trou de ver tire la sortie de chaque joueur à son arrivée, avec le générateur aléatoire de la partie : jamais à moins de 60° d'un joueur déjà sorti (de l'écart régulier entre joueurs au-delà de six), jamais à plus de 135° du plus proche.
+  Il préfère une sortie où personne d'autre n'a bâti ; s'il n'en trouve aucune dans les bornes, il prend la plus éloignée du plus proche.
+  Les équipes n'y jouent aucun rôle : un trou de ver ne sait pas qui est allié, et la sortie d'un allié ne dit rien de la suivante.
+  Un joueur qui revient par une Graine galactique retrouve sa sortie ; les sorties que personne n'a prises sont des étoiles libres, ouvertes à tous.
+- La galaxie grandit avec ses sorties : au moins 320 cases de côté pour 6 sorties, 352 pour 8, 400 pour 10, 448 pour 12, 480 pour 14, 512 pour 16.
+- `--fairness` mesure aussi la galaxie : distance de chaque sortie au centre, à la géante bleue et à l'étoile morte les plus proches (`WormholeTests` le fait à pied pour chaque sortie).
+- Le nombre d'étoiles est de quatre par sortie (le foyer, deux proches, la géante de l'écart qui suit) : 24 en duel et à trois, 32 à quatre, 64 à huit.
 
 ### 1.3 Brouillard et exploration
 
@@ -269,7 +274,7 @@ Forme RTS des « couloirs rapides » du rapport d'origine, décidée par Hugo (G
 | **Type III** | Tenir au moins 4 étoiles par joueur de la partie, puis la garder sans interruption pendant un décompte de 5 minutes vu de tous | Expansion, armée | Raser ou disputer des étoiles du joueur jusqu'à le faire passer sous le seuil : le décompte repart alors de zéro |
 | **Transcendance** | Bâtir le Cerveau en couches autour d'une étoile tenue, puis tenir un décompte de 5 minutes vu de tous | Économie, défense | Détruire le Cerveau en couches |
 
-- Le seuil du Type III est de 4 étoiles par joueur de la partie, tenues par l'équipe : 8 en duel, 12 à trois, 16 en 2v2 ; jamais plus que les étoiles de la carte (décision d'Hugo du 11/12, qui remplace `max(40 %, 100 % / équipes + 10 points)` des étoiles de la carte, devenu trop haut quand le trou de ver a multiplié les étoiles).
+- Le seuil du Type III est de 4 étoiles par joueur de la partie, tenues par l'équipe : 8 en duel, 12 à trois, 16 en 2v2 ; jamais plus que les étoiles de la carte (décision d'Hugo du 11/12, qui remplace `max(40 %, 100 % / équipes + 10 points)` des étoiles de la carte, devenu trop haut quand le trou de ver a multiplié les étoiles : 24 en duel, quatre pour chacune des six sorties de la décision 84).
   Le chiffre est `TypeIIIStarsPerPlayer` dans le contenu ; le nombre de joueurs est celui du départ, vaincus compris, pour que le seuil ne saute pas pendant un décompte quand un joueur est éliminé.
 - Une étoile se dispute avec un seul Collecteur ; c'est voulu (le Type III se défend), mais les PV du Collecteur sont à régler au lot 10b pour qu'un raid d'une Sonde ne suffise pas.
 - Le Type III est la victoire du territoire et de l'armée, la Transcendance celle de l'économie et de la défense : deux styles de jeu, comme le Pétale et la conquête à l'âge 2.

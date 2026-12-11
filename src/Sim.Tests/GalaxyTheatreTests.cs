@@ -40,7 +40,8 @@ public class GalaxyTheatreTests
             for (int x = cx - star.Outer - 2; x <= cx + star.Outer + 2; x++)
                 if (sim.CanBuildAt(player, galaxy, def.Index, x, y))
                     spots.Add((x, y, FixVec2.Distance(new FixVec2(Fix.FromInt(x + 1), Fix.FromInt(y + 1)), star.Centre)));
-        return spots;
+        // The corners of the square may reach a neighbouring star's disk (a giant of the next gap lies 20 tiles from a near star).
+        return spots.FindAll(s => s.Item3 <= Fix.FromInt(star.Outer + 1));
     }
 
     [Fact]
