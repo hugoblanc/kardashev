@@ -64,7 +64,7 @@ public sealed partial class Simulation
         // PlayerState.EnteredTheatres holds one bit per theatre.
         if (_theatres.Count >= MaxTheatres) throw new System.InvalidOperationException($"A match holds at most {MaxTheatres} theatres.");
         int anchor = Content.Buildings.Contains(def.AnchorBuilding) ? Content.Buildings.IndexOf(def.AnchorBuilding) : -1;
-        var theatre = new Theatre(_theatres.Count, def, map, anchor, layout);
+        var theatre = new Theatre(_theatres.Count, def, map, anchor, layout, _players.Count);
         _theatres.Add(theatre);
         return theatre;
     }

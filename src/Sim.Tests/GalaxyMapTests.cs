@@ -7,16 +7,17 @@ using Kardashev.Sim.World;
 namespace Kardashev.Sim.Tests;
 
 /// <summary>
-/// The galactic arm, drawn from the match's seed (lot 3 of plan-technique-age4.md): the same kit for every seat turned around
-/// the black hole, from two to eight players and in teams, four stars per seat, nothing off the board, every start reachable,
-/// a board that changes with the seed and grows with the Earth, and ship paths around the black hole within the budget.
+/// The galactic arm, drawn from the match's seed (lot 3 of plan-technique-age4.md): the same kit for every wormhole exit
+/// (decision 84, twice as many as players) turned around the black hole, from two to eight players and in teams, four stars
+/// per exit, nothing off the board, every exit reachable, a board that changes with the seed and grows with the Earth, and
+/// ship paths around the black hole within the budget.
 /// </summary>
 public class GalaxyMapTests
 {
     public static TheoryData<int[]> Seatings => SolarMapTests.Seatings;
 
     public static TheatreLayout Generate(int[] teams, ulong seed = 1, int? size = null) =>
-        GalaxyMapGenerator.Generate(teams, seed, size ?? MapSizes.MinFor(teams.Length));
+        GalaxyMapGenerator.Generate(teams.Length, seed, size ?? MapSizes.MinFor(teams.Length));
 
     /// <summary>
     /// Simulation.Create generates the galaxy for every match of age 4: every player count fits at every map size it may
@@ -28,7 +29,7 @@ public class GalaxyMapTests
         foreach (int n in Enumerable.Range(MatchSetup.MinPlayers, MatchSetup.MaxPlayers - MatchSetup.MinPlayers + 1))
             foreach (int size in new[] { MapSizes.Small, MapSizes.Medium, MapSizes.Large, MapSizes.Huge }.Where(s => s >= MapSizes.MinFor(n)))
                 for (ulong seed = 1; seed <= 8; seed++)
-                    Assert.Equal(n, Generate(Enumerable.Range(0, n).ToArray(), seed, size).StartZones.Count);
+                    Assert.Equal(GalaxyMapGenerator.ExitCount(n), Generate(Enumerable.Range(0, n).ToArray(), seed, size).StartZones.Count);
     }
 
     private static FixVec2 Centre(TheatreLayout layout) => FixVec2.FromInts(layout.Hub.X, layout.Hub.Y);
@@ -38,18 +39,18 @@ public class GalaxyMapTests
 
     [Theory]
     [MemberData(nameof(Seatings))]
-    public void Every_seat_gets_its_citadel_its_three_stars_and_its_ruin_and_nothing_overlaps(int[] teams)
+    public void Every_exit_gets_its_citadel_its_three_stars_and_its_ruin_and_nothing_overlaps(int[] teams)
     {
         foreach (ulong seed in new ulong[] { 1, 2, 3 })
         {
             var layout = Generate(teams, seed);
             var map = layout.Map;
             var galaxy = layout.Galaxy!;
-            int n = teams.Length;
+            int n = GalaxyMapGenerator.ExitCount(teams.Length);
             Assert.Equal(n, layout.StartZones.Count);
             Assert.Equal((map.Width / 2, map.Height / 2), layout.Hub);
             Assert.Equal(Terrain.Rock, map.GetTerrain(layout.Hub.X, layout.Hub.Y));
-            // Four stars per seat (design, section 1.2): its home, two near ones, and the blue giant of the gap that follows it.
+            // Four stars per exit (design, section 1.2): its home, two near ones, and the blue giant of the gap that follows it.
             Assert.Equal(4 * n, layout.Stars!.Count);
             Assert.Equal(n, layout.Stars.Count(s => s.Kind == StarKind.BlueGiant && s.Seat < 0));
             Assert.Equal(n, galaxy.DeadStars.Count);
@@ -110,17 +111,17 @@ public class GalaxyMapTests
     }
 
     /// <summary>
-    /// Each seat sees the same board from its Citadel: as far from the black hole, from its own stars and ruin, from the
-    /// nearest giants and dead stars, deposits and ruins. Exact at two and four players (whole turns of the grid); otherwise
-    /// both ends of a distance round to a tile, and a few tiles of difference remain.
+    /// Each exit sees the same board from its Citadel: as far from the black hole, from its own stars and ruin, from the
+    /// nearest giants and dead stars, deposits and ruins. Six exits and more are turned in fixed point: both ends of a
+    /// distance round to a tile, and a few tiles of difference remain (on foot: WormholeTests).
     /// </summary>
     [Theory]
     [MemberData(nameof(Seatings))]
-    public void Every_seat_stands_as_far_from_the_centre_the_stars_and_the_deposits(int[] teams)
+    public void Every_exit_stands_as_far_from_the_centre_the_stars_and_the_deposits(int[] teams)
     {
         var layout = Generate(teams, seed: 2);
-        var tolerance = Fix.FromInt(teams.Length is 2 or 4 ? 0 : 3);
-        var views = Enumerable.Range(0, teams.Length).Select(p => View(layout, p)).ToList();
+        var tolerance = Fix.FromInt(3);
+        var views = Enumerable.Range(0, layout.StartZones.Count).Select(p => View(layout, p)).ToList();
         foreach (var name in views[0].Keys)
             for (int i = 0; i < views[0][name].Count; i++)
             {
@@ -146,25 +147,6 @@ public class GalaxyMapTests
         };
     }
 
-    /// <summary>The duel is its own image by a half turn around the black hole, tile for tile, nebulae included.</summary>
-    [Fact]
-    public void The_duel_is_symmetric_by_a_half_turn()
-    {
-        var layout = Generate([0, 1], seed: 6);
-        var map = layout.Map;
-        int s = map.Width;
-        for (int y = 0; y < s; y++)
-            for (int x = 0; x < s; x++)
-            {
-                Assert.Equal(map.GetTerrain(x, y), map.GetTerrain(s - 1 - x, s - 1 - y));
-                Assert.Equal(map.IsSlow(x, y), map.IsSlow(s - 1 - x, s - 1 - y));
-            }
-        var nodes = layout.Nodes.Select(n => (n.NodeKey, n.X, n.Y)).ToHashSet();
-        Assert.All(layout.Nodes, n => Assert.Contains((n.NodeKey, s - 1 - n.X, s - 1 - n.Y), nodes));
-        var (a, b) = (layout.StartZones[0], layout.StartZones[1]);
-        Assert.Equal((s - a.AnchorX - GalaxyMapGenerator.CitadelSize, s - a.AnchorY - GalaxyMapGenerator.CitadelSize), (b.AnchorX, b.AnchorY));
-    }
-
     /// <summary>The same seed lays the same galaxy; other seeds other ones; and the galaxy follows the Earth's size from the menu.</summary>
     [Fact]
     public void The_galaxy_changes_with_the_seed_and_grows_with_the_earth()
@@ -188,7 +170,8 @@ public class GalaxyMapTests
 
     /// <summary>
     /// How many Collectors a star holds, at the minimum spacing (design, section 1.1): a red dwarf 3 to 4, a yellow one 6 to 8,
-    /// a blue giant 10 to 12. Raised greedily, ring by ring from the star, as a player fills a disk.
+    /// a blue giant 9 to 12 (10 to 12 in the design: a copy turned by 60 degrees rounds its centre off the tile and loses one).
+    /// Raised greedily, ring by ring from the star, as a player fills a disk.
     /// </summary>
     [Fact]
     public void A_red_dwarf_holds_a_few_collectors_a_yellow_one_more_and_a_blue_giant_the_most()
@@ -213,7 +196,7 @@ public class GalaxyMapTests
         }
         Assert.All(counts[StarKind.RedDwarf], c => Assert.InRange(c, 3, 4));
         Assert.All(counts[StarKind.YellowDwarf], c => Assert.InRange(c, 6, 8));
-        Assert.All(counts[StarKind.BlueGiant], c => Assert.InRange(c, 10, 12));
+        Assert.All(counts[StarKind.BlueGiant], c => Assert.InRange(c, 9, 12));
     }
 
     /// <summary>The worst path search of the bare map stays well under the theatre's budget (a sweep across the black hole).</summary>

@@ -121,6 +121,13 @@ public sealed partial class SelfTest
         int hidden = board.GetChildren().OfType<Node3D>().Count(n => n.HasMeta(GalaxyBoard.SeenWithin) && !n.Visible);
         Check(hidden > board.GetChildren().Count(n => n.HasMeta(GalaxyBoard.SeenWithin)) / 2,
               $"brouillard de la galaxie : la plus grande part du décor reste à découvrir ({hidden} pièces cachées)");
+        // Decision 84: our wormhole stands open beside our Citadel, the opponent's is not drawn, and there are more exits than players.
+        var wormholes = _match.World.GetNodeOrNull<Node3D>("Wormholes");
+        Node3D? Hole(int player) => wormholes?.GetNodeOrNull<Node3D>($"Wormhole{t.ExitOf(player)}");
+        float Strength(Node3D? hole) => (hole?.GetNodeOrNull<MeshInstance3D>("Spiral")?.MaterialOverride as ShaderMaterial)?.GetShaderParameter("strength").AsSingle() ?? 0f;
+        Check(wormholes != null && t.Exits.Count > Sim.Players.Count && Hole(MatchScene.LocalPlayer) is { Visible: true } own && Strength(own) >= 1f
+              && Hole(1) is { Visible: false } && Strength(Hole(1)) < 1f,
+              $"trou de ver : le nôtre ouvert près de la Citadelle, celui de l'adversaire non dessiné ({t.Exits.Count} sorties pour {Sim.Players.Count} joueurs)");
     }
 
     /// <summary>

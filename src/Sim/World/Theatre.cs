@@ -7,7 +7,9 @@ namespace Kardashev.Sim.World;
 /// <summary>
 /// One playable map inside a <see cref="Simulation"/>: its grid, its path search and its spatial index.
 /// Entities stay in the simulation's single list, in global Id order, and carry the index of their theatre.
-/// Nothing here is in the state hash: the terrain comes from the setup, occupancy and homes from the entities.
+/// Nothing here is in the state hash: the terrain comes from the setup, occupancy and homes from the entities. The one
+/// exception is the wormhole exit each player came out of in the galaxy (<see cref="ExitOf"/>), drawn during the match and
+/// hashed by the simulation (Simulation.Wormhole.cs).
 /// </summary>
 public sealed class Theatre
 {
@@ -21,32 +23,94 @@ public sealed class Theatre
     internal FixVec2?[] Homes = [];
     /// <summary>Building def index of <see cref="TheatreDef.AnchorBuilding"/>, -1 when the content has none.</summary>
     internal int AnchorDef { get; }
-    /// <summary>Start area of each seat (index = player), reserved against the other players; empty on the Earth.</summary>
-    public IReadOnlyList<StartZone> StartZones { get; }
-    /// <summary>Marked building slots (geostationary ring, L1); empty on the Earth.</summary>
-    public IReadOnlyList<TheatreSite> Sites { get; }
+    /// <summary>
+    /// Start area of each player (index = player), reserved against the other players; empty on the Earth. In the galaxy, the
+    /// zone of the wormhole exit the player came out of, and <see cref="StartZone.None"/> until it has (<see cref="Exits"/>).
+    /// </summary>
+    public IReadOnlyList<StartZone> StartZones => _startZones;
+    /// <summary>
+    /// Every start zone the generator laid out: one per seat on the orbit and in the system, where seat k is player k's from
+    /// the start; one per wormhole exit in the galaxy, more than players, each drawn by the first player to come out of it.
+    /// </summary>
+    public IReadOnlyList<StartZone> Exits { get; }
+    /// <summary>Whether a player's exit is drawn when it arrives (the galaxy's wormholes, decision 84) rather than given by its seat.</summary>
+    public bool DrawsExits { get; }
+    /// <summary>Marked building slots (geostationary ring, L1, ruins); empty on the Earth. A ruin of an exit's kit belongs to the player who came out of it.</summary>
+    public IReadOnlyList<TheatreSite> Sites => _sites;
     /// <summary>Centre tile of the map's main body (the orbit's globe, the Sun), where debris are densest; (0, 0) on the Earth.</summary>
     public (int X, int Y) Hub { get; }
     /// <summary>The solar system's bodies and capture disk; null on every other map.</summary>
     public SolarGeometry? Solar { get; }
-    /// <summary>The disks where Flux is captured, in layout order: the Sun's in the system, every star's in the galaxy; empty elsewhere.</summary>
-    public IReadOnlyList<StarDisk> Stars { get; }
+    /// <summary>
+    /// The disks where Flux is captured, in layout order: the Sun's in the system, every star's in the galaxy; empty elsewhere.
+    /// A star of an exit's kit belongs (<see cref="StarDisk.Seat"/>) to the player who came out of it, to no one until then.
+    /// </summary>
+    public IReadOnlyList<StarDisk> Stars => _stars;
     /// <summary>The galaxy's black hole, dead stars and nebulae; null on every other map.</summary>
     public GalaxyGeometry? Galaxy { get; }
 
-    internal Theatre(int index, TheatreDef def, Map map, int anchorDef, TheatreLayout? layout = null)
+    private readonly TheatreLayout? _layout;
+    /// <summary>The exit of each player, -1 until it has one; the only state of a theatre that changes during a match.</summary>
+    private readonly int[] _exitOf;
+    private StartZone[] _startZones = [];
+    private StarDisk[] _stars = [];
+    private TheatreSite[] _sites = [];
+
+    internal Theatre(int index, TheatreDef def, Map map, int anchorDef, TheatreLayout? layout = null, int players = 0)
     {
         Index = index;
         Def = def;
         Map = map;
         AnchorDef = anchorDef;
-        StartZones = layout?.StartZones ?? [];
-        Sites = layout?.Sites ?? [];
+        _layout = layout;
+        Exits = layout?.StartZones ?? [];
+        DrawsExits = layout?.DrawsExits ?? false;
         Hub = layout?.Hub ?? (0, 0);
         Solar = layout?.Solar;
-        Stars = layout?.Stars ?? [];
         Galaxy = layout?.Galaxy;
+        _exitOf = new int[layout == null ? 0 : players];
+        for (int p = 0; p < _exitOf.Length; p++) _exitOf[p] = DrawsExits ? -1 : p;
+        Rebuild();
         Pathfinder = new Pathfinder(map, SearchBudget(def, map), def.BlockedGoalRings);
+    }
+
+    /// <summary>The stars as the generator laid them, whose <see cref="StarDisk.Seat"/> is the exit whose kit holds them (fairness of the exits).</summary>
+    public IReadOnlyList<StarDisk> StarsByExit => _layout?.Stars ?? [];
+
+    /// <summary>The sites as the generator laid them, whose <see cref="TheatreSite.Seat"/> is the exit whose kit holds them.</summary>
+    public IReadOnlyList<TheatreSite> SitesByExit => _layout?.Sites ?? [];
+
+    /// <summary>The exit (index in <see cref="Exits"/>) the player came out of, -1 when none yet.</summary>
+    public int ExitOf(int player) => player < _exitOf.Length ? _exitOf[player] : -1;
+
+    /// <summary>The player who came out of this exit, -1 when no one has.</summary>
+    public int HolderOfExit(int exit)
+    {
+        for (int p = 0; p < _exitOf.Length; p++)
+            if (_exitOf[p] == exit) return p;
+        return -1;
+    }
+
+    /// <summary>The player now owns this exit's zone, stars and ruin (Simulation.Wormhole.cs draws it).</summary>
+    internal void AssignExit(int player, int exit)
+    {
+        _exitOf[player] = exit;
+        Rebuild();
+    }
+
+    /// <summary>The views by player of what the layout lists by exit: start zones, the stars and the ruins of each kit.</summary>
+    private void Rebuild()
+    {
+        if (_layout == null) return;
+        _startZones = new StartZone[_exitOf.Length];
+        for (int p = 0; p < _exitOf.Length; p++)
+            _startZones[p] = _exitOf[p] >= 0 && _exitOf[p] < Exits.Count ? Exits[_exitOf[p]] : StartZone.None;
+        int Holder(int exit) => !DrawsExits || exit < 0 ? exit : HolderOfExit(exit);
+        var stars = _layout.Stars ?? [];
+        _stars = new StarDisk[stars.Count];
+        for (int i = 0; i < stars.Count; i++) _stars[i] = stars[i] with { Seat = Holder(stars[i].Seat) };
+        _sites = new TheatreSite[_layout.Sites.Count];
+        for (int i = 0; i < _sites.Length; i++) _sites[i] = _layout.Sites[i] with { Seat = Holder(_layout.Sites[i].Seat) };
     }
 
     /// <summary>

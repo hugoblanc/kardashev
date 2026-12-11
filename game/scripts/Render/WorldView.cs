@@ -85,6 +85,12 @@ public sealed partial class WorldView : Node3D
             if (label.GetParent() is Node3D square) _siteLabels.Add((label, (int)square.Position.X, (int)square.Position.Z));
         foreach (var piece in System.Linq.Enumerable.OfType<Node3D>(board.GetChildren()))
             if (piece.HasMeta(GalaxyBoard.SeenWithin)) _hiddenScenery.Add((piece, piece.GetMeta(GalaxyBoard.SeenWithin).AsVector3()));
+        if (WormholeView.Wanted(sim, theatre))
+        {
+            var wormholes = new WormholeView();
+            AddChild(wormholes);
+            wormholes.Init(sim, Fog, player, theatre);
+        }
         if (sim.Theatres[theatre].Def.LeavesDebris)
         {
             Debris = new DebrisView();

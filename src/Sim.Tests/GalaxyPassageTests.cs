@@ -385,12 +385,12 @@ public class GalaxyPassageTests
     }
 
     /// <summary>
-    /// Design, section 2.2: the first arrival, alone in the galaxy for 10 minutes with plenty of Flux, builds nothing in the
-    /// start zone of the other seat (its home star, its two near stars, its ruin, the Citadel's area), though its own home
-    /// star takes a Collector at once.
+    /// Design, section 2.2, with the wormhole (decision 84): the first arrival, alone in the galaxy for ten minutes, may raise
+    /// Collectors at the home stars of the exits nobody came out of, open to all; the second player comes out at an exit where
+    /// the first built nothing, and from then on that start zone is closed to the first, ten minutes of orders included.
     /// </summary>
     [Fact]
-    public void The_first_arrival_alone_for_ten_minutes_builds_nothing_in_the_other_start_zone()
+    public void The_first_arrival_builds_on_free_exits_and_the_second_comes_out_at_a_clean_one_closed_to_the_first()
     {
         var sim = SystemStart(4);
         sim.Run(sim.Content.GreatBeamGraceTicks);
@@ -400,13 +400,32 @@ public class GalaxyPassageTests
         var t = sim.Theatres[galaxy];
         Assert.True(sim.Players[0].InTheatre(galaxy));
         Assert.False(sim.Players[1].InTheatre(galaxy));
-        sim.Give(0, new Cost(0, 0, 0, Flux: 100_000, ExoticMatter: 100_000));
+        Assert.Equal(-1, t.ExitOf(1));
         var collector = sim.Content.Buildings[GameContent.StellarCollectorKey];
         var citadel = sim.Content.Buildings[GameContent.CitadelKey];
+        int mine = t.ExitOf(0), m = t.Exits.Count;
+        int clean = Enumerable.Range(0, m).First(e => e != mine && Simulation.ExitAngle(e, mine, m) >= Simulation.ExitMinAngle(2)
+            && Simulation.ExitAngle(e, mine, m) <= Simulation.ExitMaxAngle);
+        foreach (int e in Enumerable.Range(0, m).Where(e => e != mine && e != clean))
+        {
+            var home = t.Exits[e].Disks![0];
+            int cx = home.Centre.X.ToIntFloor(), cy = home.Centre.Y.ToIntFloor();
+            var spot = Enumerable.Range(-home.Radius, 2 * home.Radius + 1).Select(d => (X: cx + d, Y: cy))
+                .First(p => sim.CanBuildAt(0, galaxy, collector.Index, p.X, p.Y));
+            sim.SpawnBuilding(collector.Index, 0, spot.X, spot.Y, complete: true, galaxy);
+        }
+
+        sim.Run(Minutes(10));
+        RaiseBeam(sim, 1);
+        sim.Run(Minutes(5) + Seconds(3));
+        Assert.True(sim.Players[1].InTheatre(galaxy));
+        Assert.Equal(clean, t.ExitOf(1));
+        var zone = t.StartZones[1];
+        Assert.Equal(t.Exits[clean], zone);
         var otherStars = t.Stars.Where(s => s.Seat == 1).ToList();
         Assert.Equal(3, otherStars.Count);
-        var zone = t.StartZones[1];
-        // Every tile of the other seat's disks and around its anchor, for a Collector and a Citadel.
+        sim.Give(0, new Cost(0, 0, 0, Flux: 100_000, ExoticMatter: 100_000));
+        // Every tile of the other player's disks and around its anchor, for a Collector and a Citadel.
         var tiles = new List<(int X, int Y)>();
         foreach (var s in otherStars)
             for (int y = s.Centre.Y.ToIntFloor() - s.Outer - 2; y <= s.Centre.Y.ToIntFloor() + s.Outer + 2; y++)
@@ -419,11 +438,8 @@ public class GalaxyPassageTests
             Assert.True(inside.Count > 100, $"{def.Key}: {inside.Count} tiles of the other zone");
             Assert.DoesNotContain(inside, p => sim.CanBuildAt(0, galaxy, def.Index, p.X, p.Y));
         }
-        var home = t.Stars.First(s => s.Seat == 0);
-        Assert.Contains(Enumerable.Range(-home.Outer, 2 * home.Outer + 1), d =>
-            sim.CanBuildAt(0, galaxy, collector.Index, home.Centre.X.ToIntFloor() + d, home.Centre.Y.ToIntFloor()));
 
-        // Ten minutes of orders to build there anyway, every 10 seconds, on the other seat's stars and anchor in turn.
+        // Ten minutes of orders to build there anyway, every 10 seconds, on the other player's stars and anchor in turn.
         var builders = sim.UnitsOf(0, GameContent.ReplicatorKey).Select(u => u.Id).ToArray();
         for (int k = 0; k < 60; k++)
         {
@@ -435,7 +451,6 @@ public class GalaxyPassageTests
         }
         Assert.DoesNotContain(sim.Entities, e => e.Alive && e.Owner == 0 && e.Theatre == galaxy && e.Kind == EntityKind.Building
             && zone.Overlaps(e.TileX, e.TileY, sim.BuildingDef(e).Size));
-        Assert.Single(sim.Entities, e => e.Alive && e.Owner == 0 && e.Theatre == galaxy && e.Kind == EntityKind.Building);
     }
 
     // Stars held and the index ------------------------------------------------------------------------------
@@ -449,10 +464,10 @@ public class GalaxyPassageTests
     }
 
     [Theory]
-    [InlineData(2, 2, 8, 5)]   // duel: 60 %
-    [InlineData(3, 3, 12, 6)]  // three teams: 43.3 %
-    [InlineData(4, 4, 16, 7)]  // four teams and more: 40 %
-    [InlineData(4, 2, 16, 10)] // 2v2: 60 % of 16
+    [InlineData(2, 2, 24, 15)] // duel: 60 % of the 24 stars of six exits
+    [InlineData(3, 3, 24, 11)] // three teams: 43.3 %
+    [InlineData(4, 4, 32, 13)] // four teams and more: 40 % of the 32 stars of eight exits
+    [InlineData(4, 2, 32, 20)] // 2v2: 60 % of 32
     public void The_type_iii_threshold_follows_the_teams_of_the_start(int players, int teams, int stars, int threshold)
     {
         var setups = Enumerable.Range(0, players).Select(i => new PlayerSetup(i % 2 == 0 ? "usa" : "china", i % teams)).ToList();
@@ -478,7 +493,7 @@ public class GalaxyPassageTests
         var (x, y) = NearestSpot(sim, galaxy, collector, home, Anchor(sim, 0, galaxy)!);
         sim.SpawnBuilding(collector.Index, 0, x, y, complete: true, galaxy);
         Assert.Equal(1, sim.StarsHeld(0));
-        Assert.Equal(Kardashev.Sim.Math.KardashevScale.IndexOfStars(1, 5), sim.KardashevIndex(0));
+        Assert.Equal(Kardashev.Sim.Math.KardashevScale.IndexOfStars(1, sim.TypeIIIThreshold), sim.KardashevIndex(0));
         Assert.Equal(0, sim.StarsHeld(1));
         Assert.Equal(0, SystemStart(3).StarsHeld(0));
     }

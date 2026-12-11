@@ -154,6 +154,13 @@ public sealed partial class FogOfWar : Node3D
         Texture.Update(_image);
     }
 
+    /// <summary>
+    /// The colour of the unseen: pure black in space (the orbit, the system and the galaxy, adopted after lot 5a of
+    /// plan-technique-age4.md), where the slate of the Earth read as a grey veil over the dark board; a very dark slate on the Earth.
+    /// </summary>
+    public static Color FogColour(Kardashev.Sim.Content.TheatreGenerator generator) =>
+        generator == Kardashev.Sim.Content.TheatreGenerator.Ground ? new Color(0.012f, 0.018f, 0.028f) : new Color(0, 0, 0);
+
     private MeshInstance3D BuildOverlay(int w, int h)
     {
         var shader = new Shader
@@ -164,6 +171,7 @@ render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 uniform sampler2D fog_tex : filter_linear, repeat_disable;
 uniform vec2 map_size;
+uniform vec3 fog_colour;
 void vertex() {
     POSITION = vec4(VERTEX.xy, 1.0, 1.0);
 }
@@ -192,13 +200,14 @@ void fragment() {
     }
     // 0 = never seen, 0.5 = explored, 1 = visible.
     float a = v < 0.5 ? mix(1.0, 0.5, v * 2.0) : mix(0.5, 0.0, (v - 0.5) * 2.0);
-    ALBEDO = vec3(0.012, 0.018, 0.028);
+    ALBEDO = fog_colour;
     ALPHA = a;
 }",
         };
         var mat = new ShaderMaterial { Shader = shader, RenderPriority = 100 };
         mat.SetShaderParameter("fog_tex", Texture);
         mat.SetShaderParameter("map_size", new Vector2(w, h));
+        mat.SetShaderParameter("fog_colour", FogColour(_sim.Theatres[_theatre].Def.Generator));
         var quad = new MeshInstance3D
         {
             Name = "FogOverlay",

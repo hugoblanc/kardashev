@@ -22,7 +22,7 @@ public class StateHashCoverageTests
         ["Setup"] = "constant, sent with the match",
         ["Scenario"] = "constant, comes from the setup",
         ["IsSandbox"] = "constant, benches and tests only",
-        ["_theatres"] = "maps: terrain comes from the setup, occupancy and homes from the entities; path search and spatial index are scratch",
+        ["_theatres"] = "maps: terrain comes from the setup, occupancy and homes from the entities; path search and spatial index are scratch; the wormhole exits drawn in the galaxy are hashed with the players (WormholeTests)",
         ["_players"] = "covered field by field below",
         ["_entities"] = "covered field by field below",
         ["_byId"] = "lookup index of _entities",
