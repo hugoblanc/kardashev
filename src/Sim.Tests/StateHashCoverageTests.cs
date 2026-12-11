@@ -56,6 +56,11 @@ public class StateHashCoverageTests
         ["BuildingDamageTotals"] = "recomputed every step",
     };
 
+    private static readonly Dictionary<string, string> NotHashedEntity = new()
+    {
+        ["<ShelteredIn>k__BackingField"] = "only set on a unit that went into a building this tick, removed with the dead before any hash",
+    };
+
     [Fact]
     public void Every_simulation_field_changes_the_hash()
     {
@@ -105,7 +110,7 @@ public class StateHashCoverageTests
     public void Every_entity_field_changes_the_hash(int maxAge)
     {
         var failures = new List<string>();
-        foreach (var f in StateFields(typeof(Entity)))
+        foreach (var f in StateFields(typeof(Entity)).Where(f => !NotHashedEntity.ContainsKey(f.Name)))
             foreach (var kind in CostKindsOf(f, maxAge))
             {
                 _costKind = kind ?? ResourceKind.Credits;
@@ -157,6 +162,7 @@ public class StateHashCoverageTests
         var player = StateFields(typeof(PlayerState)).Select(Name).ToHashSet();
         Assert.All(NotHashedSimulation.Keys, k => Assert.Contains(k, sim));
         Assert.All(NotHashedPlayer.Keys, k => Assert.Contains(k, player));
+        Assert.All(NotHashedEntity.Keys, k => Assert.Contains(k, StateFields(typeof(Entity)).Select(f => f.Name)));
     }
 
     /// <summary>
@@ -268,6 +274,7 @@ public class StateHashCoverageTests
         QueuedOrder q => q with { TargetPos = new FixVec2(q.TargetPos.X, Fix.FromRaw(q.TargetPos.Y.Raw + 1)) },
         DebrisField d => d with { Mass = d.Mass + 1 },
         ShellFlight s => s with { ImpactTick = s.ImpactTick + 1 },
+        Occupant o => o with { Hp = o.Hp + 1 },
         Enum e => Enum.ToObject(e.GetType(), Convert.ToInt64(e) + 1),
         _ => throw new NotSupportedException($"no change for type {v.GetType().Name}: extend Different"),
     };

@@ -38,6 +38,7 @@ public sealed partial class Simulation
             case OrderKind.Repair: UpdateRepair(u, def); break;
             // Arrived, it stays: the work is counted by UpdateRuins.
             case OrderKind.Ruin: FollowPath(u, def, u.TargetPos); break;
+            case OrderKind.Garrison: UpdateGarrison(u, def); break;
         }
     }
 

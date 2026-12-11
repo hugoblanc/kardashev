@@ -40,7 +40,8 @@ public static class StateDump
                      $"carry={e.CarryKind}:{e.CarryAmount.Raw} gather={e.GatherTargetId} amount={e.Amount} " +
                      $"complete={e.IsComplete} build={e.BuildProgress.Raw} prod={e.ProductionProgress.Raw} queue=[{string.Join(",", e.ProductionQueue)}] " +
                      $"research=[{string.Join(",", e.ResearchQueue)}]:{e.ResearchProgress.Raw} paid=[{string.Join(",", e.ResearchPaid)}]{ProductionPaid(sim, e)} rally=({e.RallyPoint?.X.Raw},{e.RallyPoint?.Y.Raw}) strike={e.StrikeUntilTick} shield={e.ShieldUntilTick}" +
-                     $" stance={e.Stance} post=({e.Post.X.Raw},{e.Post.Y.Raw}) auto={e.AutoEngaged} march={e.MarchSpeed.Raw}");
+                     $" stance={e.Stance} post=({e.Post.X.Raw},{e.Post.Y.Raw}) auto={e.AutoEngaged} march={e.MarchSpeed.Raw}" +
+                     (e.Occupants.Count > 0 ? $" occupants=[{string.Join(",", e.Occupants.Select(o => $"{o.UnitDef}:{o.Hp}:{(int)o.Stance}:{(int)o.CarryKind}:{o.CarryAmount.Raw}:{o.GatherTargetId}:{o.GatherSourceDef}:{o.GatherSourceIsFarm}:{o.GatherSourcePos.X.Raw},{o.GatherSourcePos.Y.Raw}"))}]" : ""));
         foreach (var r in sim.Ruins)
         {
             var work = new System.Text.StringBuilder();

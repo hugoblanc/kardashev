@@ -33,6 +33,7 @@ public sealed class SkirmishBot : IBot
     private readonly OrbitModule _orbit = new();
     private readonly PetalModule _petal = new();
     private readonly SolarModule _solar = new();
+    private readonly DefenseModule _defense = new();
     private readonly DetRandom _rng;
     /// <summary>First tick the army may be looked at again (see <see cref="DifficultyProfile.TacticsInterval"/>).</summary>
     private int _nextTactics;
@@ -81,6 +82,8 @@ public sealed class SkirmishBot : IBot
             return _out;
         }
         _systems.Plan.Update(_ctx);
+        // First: workers running for shelter are kept out of the builders and gatherers below.
+        _defense.Think(_ctx);
         _construction.Think(_ctx, _economy);
         SolarModule.SaveForSolar(_ctx);
         _systems.Think(_ctx);

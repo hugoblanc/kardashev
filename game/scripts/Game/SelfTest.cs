@@ -107,6 +107,8 @@ public sealed partial class SelfTest : Node
         await MinimapDrag(workers[0], hq);
         await MinimapTools();
         await DeleteKey(workers[0]);
+        // After every check that holds on to a worker: a sheltered worker comes out as a new unit.
+        await Defenses(hq);
         await GuideButton();
         await MapPickerChecks();
 

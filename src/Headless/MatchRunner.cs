@@ -25,6 +25,8 @@ internal sealed class PlayerStats
     /// <summary>Army units trained, and their value (food + materials + credits), by unit key.</summary>
     public Dictionary<string, int> Trained = new(), TrainedValue = new();
     public int Techs, DecreeChanges, Launches;
+    /// <summary>Tourelles completed, and workers or soldiers who went into a shelter (Simulation.Garrison.cs).</summary>
+    public int Towers, Sheltered;
     /// <summary>Second the genius arrived and the Planetary project first started (-1 = never).</summary>
     public int GeniusSecond = -1, PlanetarySecond = -1;
     /// <summary>Second the Petal site and a Grand Faisceau site were laid (-1 = never).</summary>
@@ -310,6 +312,9 @@ internal static class MatchRunner
             s.TrainedValue[def.Key] = s.TrainedValue.GetValueOrDefault(def.Key) + def.Cost.Food + def.Cost.Materials + def.Cost.Credits;
             return;
         }
+        if (ev.Type == SimEventType.BuildingCompleted && sim.Get(ev.A) is { Owner: >= 0 } built && built.Owner < stats.Length
+            && sim.BuildingDef(built).Key == GameContent.TowerKey) { stats[built.Owner].Towers++; return; }
+        if (ev.Type == SimEventType.Sheltered && sim.Get(ev.B) is { Owner: >= 0 } shelter && shelter.Owner < stats.Length) { stats[shelter.Owner].Sheltered++; return; }
         if (ev.B < 0 || ev.B >= stats.Length) return;
         var p = stats[ev.B];
         switch (ev.Type)

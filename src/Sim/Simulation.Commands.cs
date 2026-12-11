@@ -92,6 +92,12 @@ public sealed partial class Simulation
             case CommandType.SetStance:
                 ApplySetStance(cmd);
                 break;
+            case CommandType.Garrison:
+                ApplyGarrison(cmd);
+                break;
+            case CommandType.Ungarrison:
+                ApplyUngarrison(cmd);
+                break;
             default:
                 ApplySystemsCommand(cmd);
                 break;
@@ -214,6 +220,12 @@ public sealed partial class Simulation
             if (damaged)
             {
                 StartWork(u, OrderKind.Repair, target);
+                return;
+            }
+            // Nothing to drop off or repair: in, as the genre does on a right click on a shelter.
+            if (CanShelter(def) && IsShelter(target) && HasRoomFor(target, u))
+            {
+                StartGarrison(u, target);
                 return;
             }
         }

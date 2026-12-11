@@ -58,6 +58,14 @@ internal sealed class ArmyModule
         double sum = 0;
         for (int i = 0; i < mix.Length; i++) { mix[i] = System.Math.Max(i < CoreTypes ? 0.05 : 0, mix[i]); sum += mix[i]; }
         for (int i = 0; i < mix.Length; i++) mix[i] /= sum;
+        // Enemy Tourelles outrange everything but the guns: a floor of artillery, after the counters (which rate it low
+        // against an army), as soon as there is an army to escort it.
+        double siege = c.Army.Count >= 6 ? DefenseModule.SiegeShare(c) : 0;
+        if (siege > mix[Artillery])
+        {
+            double rest = (1 - siege) / (1 - mix[Artillery]);
+            for (int i = 0; i < mix.Length; i++) mix[i] = i == Artillery ? siege : mix[i] * rest;
+        }
         return mix;
     }
 

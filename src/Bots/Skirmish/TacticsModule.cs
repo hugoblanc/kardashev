@@ -368,6 +368,8 @@ internal sealed class TacticsModule
     /// <summary>Artillery shoots buildings: the headquarters when in reach, otherwise the nearest building.</summary>
     private static Entity? SiegeTarget(BotContext c, Entity art)
     {
+        // A Tourelle first: it shoots the wave, the other buildings do not.
+        if (DefenseModule.NearestTower(c, art.Position, 14) is { } tower) return tower;
         if (c.EnemyHq != null && BotContext.Within(art.Position, c.EnemyHq.Position, 16)) return c.EnemyHq;
         Entity? best = null;
         long bestD = BotContext.Tiles2(14);

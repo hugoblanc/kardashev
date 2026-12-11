@@ -49,6 +49,8 @@ public sealed partial class Simulation
         {
             HashEntity(ref h, e);
             HashProductionPaid(ref h, e, age4);
+            // Only a building with units sheltered inside (Simulation.Garrison.cs): every other entity keeps its hash.
+            if (e.Occupants.Count > 0) HashOccupants(ref h, e);
             if (!theatres) continue;
             h.Add(e.Theatre); h.Add(e.ShieldUntilTick);
             foreach (var c in e.ResearchPaid) { h.Add(c.Compute); h.Add(c.AdvancedMaterials); h.Add(c.OrbitalMass); h.Add(c.Helium3); }
@@ -120,6 +122,16 @@ public sealed partial class Simulation
             if (techs[t].Age <= ageCap) h.Add(p.TechTicks[techs[t].Index]);
         foreach (int o in p.DecreeOptions) h.Add(o);
         foreach (int t in p.DecreeTicks) h.Add(t);
+    }
+
+    private static void HashOccupants(ref StateHasher h, Entity e)
+    {
+        h.Add(e.Occupants.Count);
+        foreach (var o in e.Occupants)
+        {
+            h.Add(o.UnitDef); h.Add(o.Hp); h.Add((int)o.Stance); h.Add((int)o.CarryKind); h.Add(o.CarryAmount);
+            h.Add(o.GatherTargetId); h.Add(o.GatherSourceDef); h.Add(o.GatherSourceIsFarm); h.Add(o.GatherSourcePos);
+        }
     }
 
     private static void HashEntity(ref StateHasher h, Entity e)

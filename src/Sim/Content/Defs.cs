@@ -233,6 +233,13 @@ public sealed class BuildingDef
     public int UnfueledEnergyPercent { get; init; } = 100;
     /// <summary>Most of it a player may have, sites included (the Condenseur, two at most); 0 for no limit.</summary>
     [FingerprintSkipsDefault] public int MaxPerPlayer { get; init; }
+    /// <summary>
+    /// Workers and foot soldiers it shelters (Simulation.Garrison.cs): the Centre de gouvernement and the Tourelle. 0: none.
+    /// Set after the definition by the defences (GameContent.Defenses.cs), so that the headquarters keeps its place.
+    /// </summary>
+    [FingerprintSkipsDefault] public int GarrisonSlots { get; internal set; }
+    /// <summary>Damage each sheltered unit adds to every shot of its defence, before <see cref="Stat.GarrisonDamage"/>.</summary>
+    [FingerprintSkipsDefault] public int GarrisonShotDamage { get; internal set; }
 
     public int Index { get; internal set; }
 }

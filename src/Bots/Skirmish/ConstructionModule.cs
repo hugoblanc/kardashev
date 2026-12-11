@@ -55,6 +55,7 @@ internal sealed class ConstructionModule
         if (business < 2 && business < p.MaxBusiness && workers >= System.Math.Min(16, p.MaxWorkers)) return "business";
         if (barracks < 2 && barracks < p.MaxBarracks && workers >= 20) return "barracks";
         if (factories < 2 && factories < p.MaxFactories && workers >= 24) return "factory";
+        if (DefenseModule.Wish(c) is { } tower && !Building(c, tower)) return tower;
         if (business < p.MaxBusiness && workers >= 26 && minute >= 9) return "business";
         if (SystemsModule.NextBuilding(c) is { } goal) return goal;
         // Floating resources mean production is the bottleneck: add a production building.
@@ -105,6 +106,7 @@ internal sealed class ConstructionModule
             var center = c.Hq!.Position;
             bool military = def.Trains.Length > 0 && !def.IsHeadquarters && !Supplies.OnlySupplies(c.Sim, def);
             if (military && c.EnemyHq != null) center = BotContext.Toward(center, c.EnemyHq.Position, 7);
+            if (def.Key == GameContent.TowerKey) { center = DefenseModule.TowerSpot(c); military = true; }
             spot = _placement.Find(c, def.Size, center, military ? 2 : 4, 22, 1, avoidResources: true)
                 ?? _placement.Find(c, def.Size, c.Hq.Position, 4, 26, 1, avoidResources: false);
         }

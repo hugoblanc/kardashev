@@ -43,6 +43,8 @@ public sealed partial class BasicBot : IBot
         var buildings = mine.Where(e => e.Kind == EntityKind.Building).ToList();
         var hq = buildings.FirstOrDefault(b => sim.BuildingDef(b).IsHeadquarters);
         if (hq == null) return ThinkOrbit(sim);
+        // No alert at this level: a worker that walked into a building (a finished site on a right click) comes back out.
+        if (buildings.Any(b => b.Occupants.Count > 0)) _out.Add(Command.AllClearAlert(Player));
 
         int Count(string key) => buildings.Count(b => sim.BuildingDef(b).Key == key);
         bool popRoom(int extra) => me.PopUsed + extra <= me.PopCap;

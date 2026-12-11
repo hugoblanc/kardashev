@@ -49,6 +49,10 @@ public static class Texts
             $"Merveille de l'âge 4, dans le disque d'une étoile tenue hors des zones de départ. Achevé, il attend les adversaires puis gagne en {SystemsInfo.Duration(content.LayeredBrainCountdownTicks)} : la transcendance.",
         GameContent.BeamLanceKey when content.Buildings.Contains(key) =>
             $"Tourelle à très longue portée, plus que tous les vaisseaux. Chaque tir coûte {content.Buildings[key].FluxPerShot} Flux : sans Flux, elle se tait.",
+        GameContent.TowerKey when content.Buildings.Contains(key) =>
+            $"Portée {GameContent.TowerRangeTiles} : contre l'infanterie, les éclaireurs et les drones.\n"
+            + "Craint l'artillerie, qui la brise de plus loin, et les blindés en nombre.\n"
+            + $"Abrite {content.Buildings[key].GarrisonSlots} ouvriers ou fantassins (+{content.Buildings[key].GarrisonShotDamage} à ses tirs chacun). {GameContent.MaxTowers} au plus.",
         GameContent.SolarSailKey when content.Units.Contains(key) =>
             $"Pillard poussé par la lumière : {content.Units[key].FastNearHubPercent} % plus rapide près du Soleil, chasse les Essaims et rase les Segments fragiles. Perd contre tout vaisseau de guerre.",
         _ => Blurb.GetValueOrDefault(key),
@@ -155,6 +159,7 @@ public static class Texts
         OrderKind.Patrol => "En patrouille",
         OrderKind.Repair => "Réparation",
         OrderKind.Ruin => "Vers une ruine",
+        OrderKind.Garrison => "Court se mettre à l'abri",
         _ => "",
     };
 

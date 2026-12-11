@@ -50,12 +50,18 @@ public enum CommandType : byte
     Signal = 18,
     /// <summary>Units take stance DefIndex (<see cref="Entities.UnitStance"/>) and make where they stand their post.</summary>
     SetStance = 19,
+    /// <summary>
+    /// Workers and foot soldiers of Units walk into own building TargetId and take shelter (Simulation.Garrison.cs); with
+    /// TargetId 0, each into the nearest own building with room: the general alert.
+    /// </summary>
+    Garrison = 20,
+    /// <summary>
+    /// The own buildings of Units let their occupants out, the workers back to their work. DefIndex
+    /// <see cref="Command.AllClear"/>: every own building does, and the units still on their way to a shelter turn back.
+    /// </summary>
+    Ungarrison = 21,
     // Reserved for the next lots of manques-genre.md (section 4): the simulation ignores them until their lot gives them a
     // meaning. Numbers only, so that lots developed in parallel never pick the same one.
-    /// <summary>Reserved, lot B (garrison): Units enter building TargetId.</summary>
-    Garrison = 20,
-    /// <summary>Reserved, lot B (garrison): building Units[0] lets its occupants out.</summary>
-    Ungarrison = 21,
     /// <summary>Reserved, lot C (market): sells a stock for another.</summary>
     Trade = 22,
     /// <summary>Reserved, lot C (market): gives a stock to ally TargetId.</summary>
@@ -93,6 +99,14 @@ public sealed class Command
         new() { Type = CommandType.Move, Player = player, Units = units, TargetPos = pos, DefIndex = loose ? LooseMarch : 0 };
     public static Command AttackMove(int player, int[] units, FixVec2 pos, bool loose = false) =>
         new() { Type = CommandType.AttackMove, Player = player, Units = units, TargetPos = pos, DefIndex = loose ? LooseMarch : 0 };
+    /// <summary>DefIndex of an Ungarrison: the end of the general alert, everyone back to work.</summary>
+    public const int AllClear = 1;
+
+    /// <param name="building">The shelter, or 0 for the nearest own one with room (the general alert).</param>
+    public static Command Garrison(int player, int[] units, int building = 0) =>
+        new() { Type = CommandType.Garrison, Player = player, Units = units, TargetId = building };
+    public static Command Ungarrison(int player, int[] buildings) => new() { Type = CommandType.Ungarrison, Player = player, Units = buildings };
+    public static Command AllClearAlert(int player) => new() { Type = CommandType.Ungarrison, Player = player, DefIndex = AllClear };
     public static Command SetStance(int player, int[] units, Entities.UnitStance stance) =>
         new() { Type = CommandType.SetStance, Player = player, Units = units, DefIndex = (int)stance };
     public static Command Interact(int player, int[] units, int target) => new() { Type = CommandType.Interact, Player = player, Units = units, TargetId = target };

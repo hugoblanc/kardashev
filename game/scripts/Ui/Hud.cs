@@ -265,6 +265,7 @@ public sealed partial class Hud : Control
         ("Alt + 1 à 4", "Minicarte : tout, militaire, économie, terrain"),
         ("Alt + C", "Minicarte : couleurs des joueurs ou moi, alliés, ennemis"),
         ("Alt + clic (ou Alt + F)", "Signal aux alliés sur la carte ou la minicarte"),
+        ("F7 / F8", "Alerte générale : ouvriers aux abris / retour au travail"),
         ("F3", "Pause (solo)"),
         ("F4", "Gouvernement : décrets, génie"),
         ("+ / - (AZERTY : = / ))", "Vitesse du jeu (solo)"),
@@ -573,6 +574,7 @@ public sealed partial class Hud : Control
                 if (b.FluxPerMinute > 0) stats.Add(FluxLine(e, b));
                 if (b.EmissionsMilliDegPerMinute > 0) stats.Add("Émet du CO2");
                 if (stats.Count > 0) lines.Add(string.Join("   ", stats));
+                if (ShelterLine(e) is { } shelter) lines.Add(shelter);
                 if (Texts.BlurbOf(_sim.Content, b.Key) is { } blurb) lines.Add(blurb);
                 if (e.Owner == _player && e.IsComplete && b.DrawsLargestStock) lines.Add(DrawingNow(b));
                 else if (e.Owner == _player && e.IsComplete && b.ConsumesPerMinute.Flux > 0 && !_sim.ConverterFed(_player, b)) lines.Add("À l'arrêt : plus de Flux");
@@ -719,6 +721,7 @@ public sealed partial class Hud : Control
                 var b = buildings[0];
                 grid[CommandGrid.CancelTrainSlot] = new CommandButton(null, "✕", CommandGrid.CancelTrainSlot, UiTheme.Caption("unité"), $"Annuler le dernier de la file, remboursé ({CommandGrid.Label(CommandGrid.CancelTrainSlot)})", _ => _input.CancelTrain(b.Id));
             }
+            AddShelterButton(grid, buildings);
         }
 
         if (units.Count > 0)
@@ -810,6 +813,7 @@ public sealed partial class Hud : Control
 
     private bool TryHotkey(InputEventKey key)
     {
+        if (TryAlertKey(key)) return true;
         int slot = CommandGrid.SlotOfEvent(key);
         if (slot < 0) return false;
         // A held key repeats: holding it must not queue five paid orders.

@@ -52,6 +52,8 @@ public sealed partial class WorldView : Node3D
     private readonly HashSet<int> _alive = new();
     private readonly HashSet<int> _screens = new();
     private readonly List<int> _toRemove = new();
+    /// <summary>Units that went into a building since the last sync: they leave without a death.</summary>
+    private readonly HashSet<int> _sheltered = new();
     private readonly HashSet<int> _selected = new();
     private readonly List<Effect> _effects = new();
     private Node3D? _ghost;
@@ -248,6 +250,7 @@ public sealed partial class WorldView : Node3D
         {
             var v = _visuals[id];
             _visuals.Remove(id);
+            if (_sheltered.Remove(id)) { v.Root.QueueFree(); continue; }
             if (v.Root.Visible && v.Kind != EntityKind.Unit && !SeenNow(v))
             {
                 v.SetSelected(false, OwnColor);
@@ -314,6 +317,8 @@ public sealed partial class WorldView : Node3D
         if (!IsVisibleInTree()) return;
         foreach (var ev in events)
         {
+            // Gone into a building, not dead: its visual leaves without a death (Simulation.Garrison.cs).
+            if (ev.Type == SimEventType.Sheltered) { _sheltered.Add(ev.A); continue; }
             if (ev.Type is not (SimEventType.Attack or SimEventType.Healed)) continue;
             if (!_visuals.TryGetValue(ev.A, out var from) || !_visuals.TryGetValue(ev.B, out var to)) continue;
             // A shell is drawn in flight and where it lands (ShellView), not as a beam to each unit of its blast.

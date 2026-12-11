@@ -118,7 +118,7 @@ public sealed partial class Simulation
             if (player.Flux < price) return;
             player.Flux -= price;
         }
-        DealDamage(b, def.Damage, [], target);
+        DealDamage(b, def.Damage + GarrisonFire(b), [], target);
         b.AttackCooldown = def.AttackCooldownTicks;
     }
 }

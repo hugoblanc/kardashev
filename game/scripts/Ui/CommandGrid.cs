@@ -110,6 +110,9 @@ public static class CommandGrid
         ["exotic_refinery"] = 2, ["condenser"] = 3, ["galactic_habitat"] = 5,
         // The Cerveau en couches (lot 6c): T, where the system has its Grand Faisceau.
         ["layered_brain"] = 4,
+        // The Tourelle de défense: the first page of a worker is full from age 1, so it opens the second one (N) at age 1
+        // already, beside the age 2 buildings (Q W E R) once they come: T, for Tourelle, on both layouts.
+        ["tower"] = 4,
     };
 
     /// <summary>Technology key -> slot: on the top row after the trained unit (headquarters), from the first slot at the spaceport.</summary>

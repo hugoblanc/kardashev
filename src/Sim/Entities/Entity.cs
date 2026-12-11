@@ -22,7 +22,16 @@ public enum OrderKind : byte
     Repair,
     /// <summary>Walk to a ruin of the galaxy (TargetPos, its centre) and stay there to study or plunder it (Simulation.Ruins.cs).</summary>
     Ruin,
+    /// <summary>Walk to an own building (TargetId) and take shelter inside (Simulation.Garrison.cs).</summary>
+    Garrison,
 }
+
+/// <summary>
+/// A unit sheltered in a building: out of the world (no entity) until it comes out, with what it needs to go on as before:
+/// its health, its stance, its cargo and the source it worked.
+/// </summary>
+public readonly record struct Occupant(int UnitDef, int Hp, UnitStance Stance, ResourceKind CarryKind, Fix CarryAmount,
+    int GatherTargetId, int GatherSourceDef, bool GatherSourceIsFarm, FixVec2 GatherSourcePos);
 
 /// <summary>
 /// How a unit reacts to enemies on its own, never to an order: an order given by its player is always carried out.
@@ -118,6 +127,14 @@ public sealed class Entity
     public bool IsOnStrike(int tick) => tick < StrikeUntilTick;
     /// <summary>Takes no damage until this tick: the arrival shield of a way back to a lost map (Simulation.ArrivalShield.cs).</summary>
     public int ShieldUntilTick { get; internal set; } = -1;
+    /// <summary>Units sheltered inside, in the order they came in (Simulation.Garrison.cs).</summary>
+    public IReadOnlyList<Occupant> Occupants => Sheltered;
+    internal readonly List<Occupant> Sheltered = new();
+    /// <summary>
+    /// A unit that went into this building this tick: gone from the world without dying (no death to show). Only ever set on
+    /// an entity removed at the end of the same tick.
+    /// </summary>
+    public int ShelteredIn { get; internal set; }
 
     // Resource node state ---------------------------------------------------------------
     public int Amount { get; internal set; }

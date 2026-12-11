@@ -190,6 +190,7 @@ public sealed partial class Simulation
         UpdateDebris();
         UpdateClimate();
         UpdateSystems();
+        ReleaseFallenShelters();
         CleanupDead();
         if (!IsOver) CheckVictory();
         Tick++;
@@ -328,6 +329,13 @@ public sealed partial class Simulation
                 AddBuildingEnergy(p, e, d);
                 var theatre = _theatres[e.Theatre];
                 if (e.DefIndex == theatre.AnchorDef) theatre.Homes[e.Owner] ??= e.Position;
+                // Sheltered units are out of the world, not out of the population.
+                foreach (var o in e.Sheltered)
+                {
+                    var d2 = Content.Units[o.UnitDef];
+                    grid.PopUsed += d2.Pop;
+                    upkeepCenti[e.Owner * maps + e.Theatre] += UnitUpkeep(p, d2);
+                }
             }
         }
         foreach (var p in _players)
@@ -489,6 +497,8 @@ public enum SimEventType : byte
     LayeredBrainCancelled,
     /// <summary>A = the Cerveau en couches, B = player. Wins the match (MatchOver follows).</summary>
     LayeredBrainCompleted,
+    /// <summary>A = the unit that went into a building (gone from the world, not dead), B = the building.</summary>
+    Sheltered,
 }
 
 /// <summary>

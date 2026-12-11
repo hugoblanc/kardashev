@@ -291,14 +291,16 @@ public sealed partial class Hud
     /// <summary>The age 2 page is shown, for the self-test.</summary>
     public bool Age2PageShown => _age2Page;
 
-    /// <summary>Each frame: back to the first page below age 2, the age 2 page opened when the age is reached.</summary>
+    /// <summary>Each frame: the age 2 page opened when the age is reached (below, the second page holds the defences).</summary>
     private void SyncBuildPage()
     {
         int age = _sim.Players[_player].Age;
-        if (age < 2) _age2Page = false;
-        else if (_pageAge == 1) _age2Page = true;
+        if (age >= 2 && _pageAge == 1) _age2Page = true;
         _pageAge = age;
     }
+
+    /// <summary>The defences of the Earth (the Tourelle) live on the second page from age 1: the first one is full.</summary>
+    private static bool IsDefense(BuildingDef d) => d.Key == GameContent.TowerKey;
 
     private bool IsEarthAge2(string key) =>
         _sim.Content.Buildings.Contains(key) && _sim.Content.Buildings[key] is { Age: > 1, Theatre: GameContent.GroundTheatre };
@@ -314,13 +316,16 @@ public sealed partial class Hud
     }
 
     /// <summary>
-    /// The age 1 buildings fill the first page; the age 2 ones have their own, only once the player reached age 2,
-    /// so that an age 1 grid (and its free slot, whose key selects the Centre de gouvernement) does not change.
+    /// The age 1 buildings fill the first page; the defences and the age 2 ones share the second, the age 2 ones only once
+    /// the player reached age 2, so that an age 1 grid (and its free slot, whose key selects the Centre de gouvernement)
+    /// does not change.
     /// </summary>
     private bool OnBuildPage(BuildingDef d)
     {
         bool earth = _sim.Theatres[_input.Theatre].Def.Key == GameContent.GroundTheatre;
-        return !earth || d.Age > 1 == _age2Page;
+        if (!earth) return true;
+        if (IsDefense(d)) return _age2Page;
+        return d.Age > 1 ? _age2Page && _sim.Players[_player].Age >= 2 : !_age2Page;
     }
 
     /// <summary>
@@ -330,17 +335,21 @@ public sealed partial class Hud
     private void AddBuildPageButton(CommandButton?[] grid)
     {
         bool earth = _sim.Theatres[_input.Theatre].Def.Key == GameContent.GroundTheatre;
-        if (_sim.Players[_player].Age < 2 || !earth || grid[BuildPageSlot] != null) return;
-        if (_age2Page) _age2PageSeen = true;
+        if (!earth || grid[BuildPageSlot] != null) return;
+        bool age2 = _sim.Players[_player].Age >= 2;
+        if (_age2Page && age2) _age2PageSeen = true;
         string key = CommandGrid.Label(BuildPageSlot);
         var names = _sim.Content.Buildings.All.Where(b => IsEarthAge2(b.Key)).Select(b => b.Name);
+        string tower = _sim.Content.Buildings[GameContent.TowerKey].Name;
         string tip = _age2Page
             ? $"Retour aux bâtiments de l'âge 1   (touche {key})"
-            : $"Bâtiments de l'âge 2   (touche {key})\n{string.Join(", ", names)}.\nIls se bâtissent sur Terre : la Nanofabrique donne les matériaux avancés, la Datacité le Calcul, le Pas de tir la masse orbitale.";
-        string caption = $"[color=#{UiTheme.Accent.ToHtml(false)}]{(_age2Page ? "Âge 1" : "Âge 2")}[/color]";
+            : age2
+                ? $"Bâtiments de l'âge 2   (touche {key})\n{string.Join(", ", names)}.\nIls se bâtissent sur Terre : la Nanofabrique donne les matériaux avancés, la Datacité le Calcul, le Pas de tir la masse orbitale.\nEt la défense : {tower}."
+                : $"Défense de la base   (touche {key})\n{tower} : tire sur les unités qui approchent et abrite vos ouvriers.";
+        string caption = $"[color=#{UiTheme.Accent.ToHtml(false)}]{(_age2Page ? (age2 ? "Âge 1" : "Retour") : age2 ? "Âge 2" : "Défense")}[/color]";
         grid[BuildPageSlot] = new CommandButton(null, _age2Page ? "◂" : "▸", BuildPageSlot, caption, tip, _ => _age2Page = !_age2Page)
         {
-            Badge = () => _age2Page || _age2PageSeen ? "" : "!",
+            Badge = () => _age2Page || _age2PageSeen || !age2 ? "" : "!",
         };
     }
 

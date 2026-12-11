@@ -22,7 +22,7 @@ public static class ModelRegistry
         FarmModel.Spec, MineModel.Spec, ThermalModel.Spec, SolarModel.Spec, FusionModel.Spec,
         RecyclingModel.Spec, // forme provisoire
         // Militaire et spatial
-        BarracksModel.Spec, FactoryModel.Spec, SpaceportModel.Spec,
+        BarracksModel.Spec, FactoryModel.Spec, SpaceportModel.Spec, TowerModel.Spec,
         // Nature
         ForestModel.Spec, OreModel.Spec,
         ForestModel.Desert, ForestModel.Tundra, ForestModel.Jungle, ForestModel.Savanna, // Earth biomes

@@ -281,7 +281,7 @@ public class CombatTests
     [Fact]
     public void Reserved_commands_change_nothing_yet()
     {
-        CommandType[] reserved = [CommandType.Garrison, CommandType.Ungarrison, CommandType.Trade, CommandType.Donate, CommandType.Guard, CommandType.SetFormation];
+        CommandType[] reserved = [CommandType.Trade, CommandType.Donate, CommandType.Guard, CommandType.SetFormation];
         var plain = Simulation.CreateSandbox();
         var sent = Simulation.CreateSandbox();
         var unit = sent.SandboxSpawnUnit("infantry", 0, At(20.5, 32.5));
