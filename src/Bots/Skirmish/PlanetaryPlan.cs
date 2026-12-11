@@ -14,6 +14,8 @@ internal sealed class PlanetaryPlan
 {
     private const int ReviewSeconds = 30;
     private const double ProjectShareOfIncome = 0.7;
+    /// <summary>Minutes the developing strategy moves the preparation and the commitment forward.</summary>
+    private const int EagerMinutes = 3;
 
     private bool _committed;
     private int _lastReview = -1000;
@@ -41,8 +43,9 @@ internal sealed class PlanetaryPlan
             Review(c, hasGenius);
         }
         c.PlanetaryCommitted = _committed;
-        // The spaceport is a big expense: a racing level only starts it when its army holds its own.
-        int prep = p.PlanetaryPrepMinute + VictoryDelay(c);
+        // The spaceport is a big expense: a racing level only starts it when its army holds its own. The developing
+        // strategy starts it sooner (<see cref="StrategyPlan.Eager"/>).
+        int prep = p.PlanetaryPrepMinute + VictoryDelay(c) - (c.Strategy.Eager ? EagerMinutes : 0);
         c.PlanetaryPrep = _committed || hasGenius && c.Minute >= prep && c.Workers.Count * 10 >= p.MaxWorkers * 7
                           && (!p.PlanetaryRace || ArmyRatio(c) >= 0.9 || c.Minute >= prep + 6);
     }
@@ -50,7 +53,8 @@ internal sealed class PlanetaryPlan
     private void Review(BotContext c, bool hasGenius)
     {
         var p = c.Profile;
-        if (!hasGenius || p.PlanetaryCommitMinute < 0 || c.Minute < p.PlanetaryCommitMinute + VictoryDelay(c)) { _committed = false; return; }
+        int eager = c.Strategy.Eager ? EagerMinutes : 0;
+        if (!hasGenius || p.PlanetaryCommitMinute < 0 || c.Minute < p.PlanetaryCommitMinute + VictoryDelay(c) - eager) { _committed = false; return; }
         bool was = c.PlanetaryCommitted;
         c.PlanetaryCommitted = true; // estimate the road as if committed: power planned up to the requirement
         EtaPlanetary = PlanetaryMinutes(c);
@@ -58,7 +62,7 @@ internal sealed class PlanetaryPlan
         EtaConquest = ConquestMinutes(c);
         if (!p.PlanetaryRace) _committed = true;
         // Saving for the project slows the army down: only when the enemy army is not the stronger one.
-        else if (!_committed) _committed = EtaPlanetary < EtaConquest && ArmyRatio(c) >= 1;
+        else if (!_committed) _committed = EtaPlanetary < EtaConquest && ArmyRatio(c) >= (eager > 0 ? 0.8 : 1);
         else if (EtaPlanetary > 2 * EtaConquest + 5 || ArmyRatio(c) < 0.6) _committed = false;
     }
 
@@ -134,9 +138,7 @@ internal sealed class PlanetaryPlan
         var mine = CombatModel.Composition(c.Sim, c.Army);
         var theirs = CombatModel.Composition(c.Sim, c.TargetArmy);
         double ratio = CombatModel.Strength(mine, theirs) / System.Math.Max(1, CombatModel.Strength(theirs, mine) + HqDefenseValue);
-        int targetTeam = c.Sim.Players[c.EnemyHq.Owner].Team, targetWorkers = 0;
-        foreach (var w in c.EnemyWorkers) if (c.Sim.Players[w.Owner].Team == targetTeam) targetWorkers++;
-        double economy = (c.Workers.Count + 1.0) / (targetWorkers + 1.0);
+        double economy = (c.Workers.Count + 1.0) / (c.TargetWorkers + 1.0);
         return OneConquestMinutes(ratio, economy) * EnemyTeamsAlive(c);
     }
 

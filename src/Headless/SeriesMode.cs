@@ -221,6 +221,16 @@ internal static class SeriesMode
                 Console.WriteLine($"{level,-8} {name,-16} {when,-25} {minutes.Count,3}/{batch.Count,-3}     {wins,3}/{batch.Count}");
             }
         }
+        Console.WriteLine();
+        Console.WriteLine("== Ce que l'IA croyait de l'armée ennemie au départ de chaque vague (population crue / réelle sur la Terre ; part des vagues)");
+        Console.WriteLine("niveau   vagues  crue / réelle (médiane)  sous-estimée de moitié ou plus  surestimée");
+        foreach (var level in levels)
+        {
+            var est = results.SelectMany(r => r.Players).Where(p => p.Bot == level).SelectMany(p => p.Estimates).ToList();
+            if (est.Count == 0) continue;
+            var ratios = est.Select(e => (e.Believed + 1.0) / (e.Real + 1.0)).OrderBy(x => x).ToList();
+            Console.WriteLine($"{level,-8} {est.Count,6}  {ratios[ratios.Count / 2],10:0.00}               {est.Count(e => e.Believed * 2 <= e.Real) * 100 / est.Count,8}%                       {est.Count(e => e.Believed > e.Real) * 100 / est.Count,4}%");
+        }
     }
 
     /// <summary>Age 1 systems by level: research, decrees, genius, launches, Planetary project.</summary>
@@ -328,6 +338,8 @@ internal static class SeriesMode
                               $"tués {s.UnitsKilled} perdus {s.UnitsLost}, collecté {s.Gathered}, crédits bas {s.LowCreditsSeconds * 100 / Math.Max(1, s.Seconds)}%, " +
                               $"mur des matériaux {MatchRunner.Clock(s.MaterialsWall)}, départ épuisé {MatchRunner.Clock(s.KitEmpty)}, recyclage {MatchRunner.Clock(s.FirstRecycler)} (pic {s.PeakRecyclers})");
             string army = string.Join(" ", s.Trained.OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => $"{k.Key}={k.Value}"));
+            if (s.Strategy != "-")
+                Console.WriteLine($"      stratégie {s.Strategy} ; vagues {string.Join(" ", s.Waves.Select(w => $"{MatchRunner.Clock(w.Second).Trim()}:{w.Pop}"))} ; {s.StrategyLog}");
             Console.WriteLine($"      technos {s.Techs}, décrets {s.DecreeChanges}, génie {MatchRunner.Clock(s.GeniusSecond)}, lancements {s.Launches}, " +
                               $"projet {MatchRunner.Clock(s.PlanetarySecond)}{(s.PlanetaryCancelled > 0 ? $" (annulé {s.PlanetaryCancelled})" : "")}, produit : {army}");
             SystemReport.PrintPlayer(s, r.MapNames);

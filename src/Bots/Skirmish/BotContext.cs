@@ -10,8 +10,9 @@ namespace Kardashev.Bots.Skirmish;
 
 /// <summary>
 /// What the bot knows during one decision, rebuilt at each think from the simulation.
-/// Information cheat (MVP): the bot reads the whole simulation, enemy army and base included,
-/// as if there were no fog of war. It never reads internal state (paths, cooldowns).
+/// On the Earth, the enemy comes only through <see cref="Intel"/>: what is in sight now, the buildings seen once and the
+/// units seen lately, as a human in the seat would know them (Hugo's 2026-12-11 match). Its own side is read whole.
+/// The orbit, the system and the galaxy are still read whole by their modules (rapport-ia-strategies.md).
 /// All lists follow the simulation's entity order (ascending Id), so decisions are reproducible.
 /// </summary>
 internal sealed class BotContext
@@ -30,18 +31,32 @@ internal sealed class BotContext
     public readonly List<Entity> Workers = new();
     public readonly List<Entity> Army = new();
     public readonly List<Entity> Buildings = new();
+    /// <summary>Enemy fighters of the Earth in sight now.</summary>
     public readonly List<Entity> EnemyArmy = new();
+    /// <summary>Enemy gatherers of the Earth in sight now.</summary>
     public readonly List<Entity> EnemyWorkers = new();
-    public readonly List<Entity> EnemyBuildings = new();
+    /// <summary>Enemy buildings of the Earth seen once and not seen gone since (<see cref="Intel"/>).</summary>
+    public readonly List<KnownBuilding> EnemyBuildings = new();
+    /// <summary>Enemy fighters of the Earth seen lately, as last seen: the bot's estimate of every enemy army.</summary>
+    public readonly List<KnownUnit> KnownEnemyArmy = new();
     public readonly List<Entity> Nodes = new();
     public Entity? Hq;
-    /// <summary>Headquarters of the enemy the bot attacks: the nearest one (see <see cref="Refresh"/>).</summary>
-    public Entity? EnemyHq;
     /// <summary>
-    /// Army of the team owning <see cref="EnemyHq"/>: what an attack on it meets. In a free-for-all,
-    /// <see cref="EnemyArmy"/> sums every enemy and would make every attack look hopeless.
+    /// What the bot attacks: the headquarters of the nearest enemy among those it has seen (see <see cref="PickTarget"/>), else
+    /// the nearest enemy building it knows. Null while it has seen none: a base never seen is never attacked.
     /// </summary>
-    public readonly List<Entity> TargetArmy = new();
+    public KnownBuilding? EnemyHq;
+    /// <summary>
+    /// Estimated army of the team owning <see cref="EnemyHq"/>: what an attack on it meets. In a free-for-all,
+    /// <see cref="KnownEnemyArmy"/> sums every enemy and would make every attack look hopeless.
+    /// </summary>
+    public readonly List<KnownUnit> TargetArmy = new();
+    /// <summary>Gatherers of that team seen lately.</summary>
+    public int TargetWorkers;
+    /// <summary>What the bot saw: kept from one think to the next, as the context is.</summary>
+    public readonly Intel Intel = new();
+    /// <summary>The strategy drawn at the start, and its calendar of attacks (see <see cref="StrategyPlan"/>).</summary>
+    public StrategyPlan Strategy = null!;
     /// <summary>Resources promised to the next building, so unit production does not starve it.</summary>
     public Cost Reserved;
     /// <summary>The Planetary project is on the way: spaceport, required research, launches (see <see cref="PlanetaryPlan"/>).</summary>
@@ -54,7 +69,8 @@ internal sealed class BotContext
     public int Minute => Sim.Tick / (60 * Simulation.TicksPerSecond);
     public int Second => Sim.Tick / Simulation.TicksPerSecond;
 
-    public void Refresh(Simulation sim, int player, List<Command> output)
+    /// <param name="scouts">Own units out scouting (<see cref="ScoutModule"/>): left out of the workers and the army.</param>
+    public void Refresh(Simulation sim, int player, List<Command> output, IReadOnlyCollection<int>? scouts = null)
     {
         Sim = sim;
         Player = player;
@@ -63,54 +79,85 @@ internal sealed class BotContext
         Reserved = Cost.None;
         Busy.Clear();
         Workers.Clear(); Army.Clear(); Buildings.Clear();
-        EnemyArmy.Clear(); EnemyWorkers.Clear(); EnemyBuildings.Clear(); Nodes.Clear(); TargetArmy.Clear();
-        Hq = null; EnemyHq = null;
+        EnemyArmy.Clear(); EnemyWorkers.Clear(); EnemyBuildings.Clear(); KnownEnemyArmy.Clear(); Nodes.Clear(); TargetArmy.Clear();
+        Hq = null; EnemyHq = null; TargetWorkers = 0;
         foreach (var e in sim.Entities)
         {
             // The bot plays the Earth only: every list, and so every nearest-enemy search, stays on that map.
             if (!e.Alive || e.Theatre != Simulation.Ground) continue;
             if (e.Kind == EntityKind.ResourceNode) { Nodes.Add(e); continue; }
-            bool mine = e.Owner == player;
-            if (!mine && !sim.AreEnemies(player, e.Owner)) continue;
+            if (e.Owner != player) continue;
             if (e.Kind == EntityKind.Building)
             {
-                (mine ? Buildings : EnemyBuildings).Add(e);
-                if (mine && Hq == null && sim.BuildingDef(e).IsHeadquarters) Hq = e;
+                Buildings.Add(e);
+                if (Hq == null && sim.BuildingDef(e).IsHeadquarters) Hq = e;
                 continue;
             }
-            var def = sim.UnitDef(e);
-            if (def.CanGather) (mine ? Workers : EnemyWorkers).Add(e);
-            else (mine ? Army : EnemyArmy).Add(e);
+            if (scouts != null && Contains(scouts, e.Id)) continue;
+            (sim.UnitDef(e).CanGather ? Workers : Army).Add(e);
         }
-        EnemyHq = PickTarget(sim, player, Hq?.Position ?? FixVec2.Zero);
-        if (EnemyHq != null)
-            foreach (var e in EnemyArmy) if (sim.Players[e.Owner].Team == sim.Players[EnemyHq.Owner].Team) TargetArmy.Add(e);
+        Intel.Update(sim, player);
+        foreach (var e in Intel.VisibleEnemies)
+            if (e.Kind == EntityKind.Unit) (sim.UnitDef(e).CanGather ? EnemyWorkers : EnemyArmy).Add(e);
+        EnemyBuildings.AddRange(Intel.Buildings);
+        foreach (var u in Intel.Units) if (!u.Gatherer) KnownEnemyArmy.Add(u);
+        EnemyHq = PickTarget(sim, player, Hq?.Position ?? MapCenter);
+        if (EnemyHq == null) return;
+        int team = sim.Players[EnemyHq.Owner].Team;
+        foreach (var u in Intel.Units)
+        {
+            if (sim.Players[u.Owner].Team != team) continue;
+            if (u.Gatherer) TargetWorkers++;
+            else TargetArmy.Add(u);
+        }
+    }
+
+    private static bool Contains(IReadOnlyCollection<int> ids, int id)
+    {
+        foreach (int x in ids) if (x == id) return true;
+        return false;
+    }
+
+    /// <summary>Middle of the Earth map: where the enemy is guessed to come from while the bot has seen none.</summary>
+    public FixVec2 MapCenter
+    {
+        get
+        {
+            var map = Sim.Theatres[Simulation.Ground].Map;
+            return FixVec2.TileCenter(map.Width / 2, map.Height / 2);
+        }
     }
 
     /// <summary>
-    /// The enemy headquarters to attack: the nearest one, allies excluded (see AreEnemies). Starts sit
+    /// The enemy headquarters to attack, among those seen: the nearest one, allies excluded (see AreEnemies). Starts sit
     /// on a ring, so several enemies are often about as near: among those within 15 % of the nearest,
     /// the next player after us in index order wins. With a plain nearest-first rule, ties went to
     /// the lowest index, and in a four-player free-for-all two bots ganged up on player 0 and 1 while
     /// players 2 and 3 won every match; the cyclic rule makes everyone face one neighbour. The
     /// direction of the cycle flips with the seed's parity: in a fixed direction, one seat of a three-player
     /// match never won (12 games, same nation everywhere); flipped, wins spread over the three seats.
-    /// The balance holds over seeds, not within one seed.
+    /// The balance holds over seeds, not within one seed. With no headquarters seen, the nearest building seen.
     /// </summary>
-    private Entity? PickTarget(Simulation sim, int player, FixVec2 home)
+    private KnownBuilding? PickTarget(Simulation sim, int player, FixVec2 home)
     {
         long nearest = long.MaxValue;
+        KnownBuilding? nearestBuilding = null;
+        long nearestAny = long.MaxValue;
         foreach (var b in EnemyBuildings)
-            if (sim.BuildingDef(b).IsHeadquarters) nearest = System.Math.Min(nearest, Dist2(b.Position, home));
-        if (nearest == long.MaxValue) return null;
+        {
+            long d = Dist2(b.Position, home);
+            if (b.IsHeadquarters) nearest = System.Math.Min(nearest, d);
+            if (d < nearestAny) { nearestAny = d; nearestBuilding = b; }
+        }
+        if (nearest == long.MaxValue) return nearestBuilding;
         // 1.15 squared is about 1.32.
         long limit = nearest + nearest / 100 * 32;
         int n = sim.Players.Count;
-        Entity? best = null;
+        KnownBuilding? best = null;
         int bestRank = int.MaxValue;
         foreach (var b in EnemyBuildings)
         {
-            if (!sim.BuildingDef(b).IsHeadquarters || Dist2(b.Position, home) > limit) continue;
+            if (!b.IsHeadquarters || Dist2(b.Position, home) > limit) continue;
             int rank = (sim.Setup.Seed & 1) == 0 ? (b.Owner - player + n) % n : (player - b.Owner + n) % n;
             if (rank < bestRank) { bestRank = rank; best = b; }
         }

@@ -15,6 +15,10 @@ internal sealed class PlayerStats
     public string Bot = "";
     /// <summary>Strategy the bot drew at the start (SkirmishBot only).</summary>
     public string Strategy = "-";
+    /// <summary>Its changes of plan and its scouting trips on the Earth, for the match lines.</summary>
+    public string StrategyLog = "";
+    /// <summary>At each wave's launch: the enemy army population on the Earth the bot believed in, and the real one.</summary>
+    public List<(int Believed, int Real)> Estimates = new();
     public int Workers20 = -1, FirstArmy = -1, FirstBuildingHit = -1;
     public int LowCreditsSeconds, Seconds;
     public int PeakArmyPop, PeakWorkers, Attacks;
@@ -176,6 +180,7 @@ internal static class MatchRunner
             if (el > slowThreshold) slow++;
             peakEntities = Math.Max(peakEntities, sim.Entities.Count);
             Observe(sim, stats);
+            ObserveEstimates(sim, bots, stats);
             RaceReport.CountBeamLosses(sim, waiting, stats);
             if (sim.Theatres.Count > 1) ObserveGathering(sim, stats, carried);
             foreach (var ev in sim.Events)
@@ -190,13 +195,31 @@ internal static class MatchRunner
             stats[p].UnitsLost = ps.UnitsLost;
             stats[p].Gathered = ps.TotalGathered.ToIntFloor();
             stats[p].BeamWaitSeconds = ps.GreatBeamWaitTicks / Simulation.TicksPerSecond;
-            if (bots[p] is SkirmishBot sb) { stats[p].Attacks = sb.Attacks; stats[p].Waves = sb.Waves.ToList(); stats[p].Strategy = sb.StrategyName; stats[p].OrbitAttacks = sb.OrbitAttacks; stats[p].SolarAttacks = sb.SolarAttacks; }
+            if (bots[p] is SkirmishBot sb) { stats[p].Attacks = sb.Attacks; stats[p].Waves = sb.Waves.ToList(); stats[p].Strategy = sb.StrategyName;
+                stats[p].StrategyLog = $"{sb.ScoutTrips} sorties d'éclaireur" + string.Concat(sb.StrategyChanges.Select(ch => $" ; {Clock(ch.Second).Trim()} {ch.What}")); stats[p].OrbitAttacks = sb.OrbitAttacks; stats[p].SolarAttacks = sb.SolarAttacks; }
             if (!ps.Defeated) stats[p].Maps = ps.EnteredTheatres;
         }
         double toMs = 1000.0 / Stopwatch.Frequency;
         return new MatchResult(seed, sim.WinningTeam, sim.Tick, sim.ComputeHash(), stats,
             total * toMs / Math.Max(1, sim.Tick), worst * toMs, slow, peakEntities, sim.Victory,
             sim.Theatres.Select(t => t.Def.Name).ToArray(), wonders, sim.Players.Select(p => p.Team).ToArray());
+    }
+
+    /// <summary>
+    /// A wave left during this tick: what its bot believed the enemy army was (it sees through the fog only what its units
+    /// saw) next to the real army of every enemy on the Earth, read here by the runner, never by the bot.
+    /// </summary>
+    private static void ObserveEstimates(Simulation sim, IBot[] bots, PlayerStats[] stats)
+    {
+        for (int p = 0; p < bots.Length; p++)
+        {
+            if (bots[p] is not SkirmishBot sb || sb.EstimatedAtLaunch.Count <= stats[p].Estimates.Count) continue;
+            int real = 0;
+            foreach (var e in sim.Entities)
+                if (e.Alive && e.Kind == EntityKind.Unit && e.Theatre == Simulation.Ground && e.Owner >= 0 && sim.AreEnemies(p, e.Owner) && !sim.UnitDef(e).CanGather)
+                    real += sim.UnitDef(e).Pop;
+            while (stats[p].Estimates.Count < sb.EstimatedAtLaunch.Count) stats[p].Estimates.Add((sb.EstimatedAtLaunch[stats[p].Estimates.Count], real));
+        }
     }
 
     private static void Observe(Simulation sim, PlayerStats[] stats)

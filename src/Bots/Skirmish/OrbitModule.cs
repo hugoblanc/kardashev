@@ -132,7 +132,7 @@ internal sealed partial class OrbitModule
         {
             bool earth = false;
             foreach (var b in c.EnemyBuildings)
-                if (b.Owner == d.Owner && b.IsComplete && c.Sim.BuildingDef(b).IsHeadquarters) { earth = true; break; }
+                if (b.Owner == d.Owner && b.Complete && b.IsHeadquarters) { earth = true; break; }
             if (!earth) return true;
         }
         return false;

@@ -61,16 +61,16 @@ public class SkirmishBotTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Easy_waits_for_its_first_attack_minute_and_sends_small_spaced_waves()
+    public void Easy_waits_for_its_earliest_minute_and_sends_small_spaced_waves()
     {
         var easy = new SkirmishBot(0, BotDifficulty.Easy, 3);
         Play(3, easy, new SkirmishBot(1, BotDifficulty.Easy, 3), 30);
-        output.WriteLine(string.Join(", ", easy.Waves));
+        output.WriteLine($"{easy.StrategyName}: {string.Join(", ", easy.Waves)}");
         Assert.NotEmpty(easy.Waves);
-        Assert.True(easy.Waves[0].Second >= easy.Profile.FirstAttackMinute * 60);
-        Assert.True(easy.Profile.FirstAttackMinute > DifficultyProfile.For(BotDifficulty.Normal).FirstAttackMinute, "Easy attacks later than Normal");
+        Assert.True(easy.Waves[0].Second >= easy.Profile.EarliestAttackMinute * 60);
+        Assert.True(easy.Profile.EarliestAttackMinute > DifficultyProfile.For(BotDifficulty.Normal).EarliestAttackMinute, "Easy attacks later than Normal");
         foreach (var w in easy.Waves)
-            Assert.True(w.Pop <= easy.Profile.MaxWavePop + (w.Second / 60 - easy.Profile.FirstAttackMinute) + 2, $"wave of {w.Pop} pop at {w.Second}s");
+            Assert.True(w.Pop <= easy.Profile.MaxWavePop + (w.Second - easy.Waves[0].Second) / 60 + 2, $"wave of {w.Pop} pop at {w.Second}s");
         for (int i = 1; i < easy.Waves.Count; i++) Assert.True(easy.Waves[i].Second - easy.Waves[i - 1].Second >= easy.Profile.WaveIntervalSeconds);
     }
 

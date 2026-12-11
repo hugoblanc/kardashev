@@ -21,6 +21,7 @@ internal sealed class ArmyModule
     private const double CounterScale = 0.8;
     private const int SoldiersPerMedic = 6;
     private const int FirstMedicMinute = 6;
+    private const double HarassReconShare = 0.2;
 
     private double[] _target = (double[])BaseMix.Clone();
     private int _lastRefreshSecond = -1000;
@@ -45,7 +46,10 @@ internal sealed class ArmyModule
         // Artillery only once there is an army to escort it; raiders once there are workers worth raiding.
         if (c.Minute < 8 || c.Army.Count < 8) mix[Artillery] = 0;
         if (c.Minute < 5) mix[Recon] = 0;
-        var enemy = CombatModel.Composition(c.Sim, c.EnemyArmy);
+        // The harasser wants its raiders early: three scout cars by minute 5 or 6.
+        if (c.Strategy.Current == StrategyKind.Harass && c.Minute >= 3) mix[Recon] = HarassReconShare;
+        // The enemy as last seen: what the scouts and the fights showed of it.
+        var enemy = CombatModel.Composition(c.Sim, c.KnownEnemyArmy);
         double total = CombatModel.Total(enemy);
         double k = c.Profile.CounterStrength;
         if (total > 200 && k > 0)
@@ -73,7 +77,7 @@ internal sealed class ArmyModule
             else if (d.Armor == ArmorClass.Infantry) soldiers++;
         }
         if (armyPop >= c.Profile.MaxArmyPop) return;
-        if (armyPop >= c.Profile.SteadyArmyPop && armyPop >= ArmyPop(c, c.TargetArmy)) return;
+        if (armyPop >= c.Profile.SteadyArmyPop && armyPop >= KnownPop(c, c.TargetArmy)) return;
         // No enemy left on the Earth while one holds the orbit: a guard against a Return capsule is enough,
         // and the credits go to the fleet that must end the match up there.
         if (c.EnemyHq == null && OrbitModule.InPlay(c.Sim) && armyPop >= EarthGuardPop) return;
@@ -128,6 +132,13 @@ internal sealed class ArmyModule
     {
         int pop = 0;
         foreach (var u in army) pop += c.Sim.UnitDef(u).Pop;
+        return pop;
+    }
+
+    internal static int KnownPop(BotContext c, System.Collections.Generic.List<KnownUnit> army)
+    {
+        int pop = 0;
+        foreach (var u in army) pop += c.Sim.Content.Units[u.DefIndex].Pop;
         return pop;
     }
 
