@@ -19,9 +19,9 @@ public sealed partial class Main : Node
         "--level easy|normal|hard|basic  niveau de l'IA adverse (easy par défaut, comme le menu)\n" +
         "--teams 2v2|1v1v1v1|...  équipes (le joueur est le premier siège ; défaut 1v1)\n" +
         "--players N              chacun pour soi à N joueurs (2 à 8)\n" +
-        "--map continent|lakes|highlands|desert|tundra|jungle|savanna|archipelago|pangaea  type de carte\n" +
+        "--map continent|lakes|highlands|desert|tundra|jungle|savanna|archipelago|pangaea|random  type de carte (random : tiré de la graine)\n" +
         "--size small|medium|large|huge   taille de carte (défaut : la plus petite qui convient)\n" +
-        "--menu home|setup|settings|guide|multijoueur|heberger|rejoindre|regarder  page du menu affichée au lancement (captures)\n" +
+        "--menu home|setup|cartes|settings|guide|multijoueur|heberger|rejoindre|regarder  page du menu affichée au lancement (captures ; cartes : grille des types, --map pour un choix)\n" +
         "--teamcheck DOSSIER      partie à 4 (2 contre 2, --teams pour changer) : vérifie alliés, minicarte, HUD, fin, et capture\n" +
         "--autoplay               un bot joue aussi le joueur humain\n" +
         "--fast [X]               accélère la simulation (x8 par défaut)\n" +
@@ -141,7 +141,7 @@ public sealed partial class Main : Node
         Swap(null);
         var page = _args.GetValueOrDefault("menu", "home") switch
         {
-            "setup" => MainMenu.Page.Setup, "settings" => MainMenu.Page.Settings,
+            "setup" or "cartes" => MainMenu.Page.Setup, "settings" => MainMenu.Page.Settings,
             "multijoueur" or "heberger" or "rejoindre" => MainMenu.Page.Multiplayer, "regarder" => MainMenu.Page.Watch, _ => MainMenu.Page.Home,
         };
         if (WantsNetLobby) page = MainMenu.Page.Multiplayer;
@@ -156,6 +156,7 @@ public sealed partial class Main : Node
         AddChild(menu);
         _current = menu;
         if (_args.GetValueOrDefault("menu") == "guide" && _args.Remove("menu")) menu.OpenGuide();
+        ShowMapPickerArgs(menu);
         Audio.AudioManager.Instance?.Music.PlayMenu();
     }
 
@@ -218,15 +219,19 @@ public sealed partial class Main : Node
             ? Enumerable.Range(0, ParsePlayerCount(n)).ToList()
             : ParseTeams(teamSpec);
         var seats = teams.Select((t, p) => new SeatOptions(p == 0 ? nation : (p % 2 == 1) == (nation == "usa") ? "china" : "usa", t, p == 0 ? null : level)).ToList();
-        var type = System.Enum.TryParse<Kardashev.Sim.MapType>(_args.GetValueOrDefault("map", "continent"), true, out var m) ? m : Kardashev.Sim.MapType.Continent;
+        ulong seed = ulong.Parse(_args.GetValueOrDefault("seed", "1"));
+        bool drawn = _args.GetValueOrDefault("map") == "random";
+        var type = drawn ? Ui.MapTypeNames.Draw(seed)
+            : System.Enum.TryParse<Kardashev.Sim.MapType>(_args.GetValueOrDefault("map", "continent"), true, out var m) ? m : Kardashev.Sim.MapType.Continent;
         // --theatre orbit is a real age 2 match: at least age 2, and the "orbite" start unless --scenario says otherwise.
         bool orbit = _args.GetValueOrDefault("theatre") == MatchScene.OrbitTheatre;
         return new MatchOptions
         {
             Scenario = orbit ? OrbitScenario : Kardashev.Sim.Scenarios.ScenarioCatalog.Default,
-            Seed = ulong.Parse(_args.GetValueOrDefault("seed", "1")),
+            Seed = seed,
             Seats = seats,
             MapType = type,
+            MapTypeDrawn = drawn,
             MaxAge = orbit && !_args.ContainsKey("max-age") ? OrbitAge : MaxAgeArg(),
             MapSize = _args.GetValueOrDefault("size", "") switch
             {

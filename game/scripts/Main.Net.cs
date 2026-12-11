@@ -96,6 +96,7 @@ public sealed partial class Main
             Seed = options.Seed,
             MapSize = _args.ContainsKey("size") ? options.MapSize : Kardashev.Sim.MapSizes.Small,
             MapType = options.MapType,
+            RandomMap = options.MapTypeDrawn,
             MaxAge = WithScenarioArg(options).MaxAge,
             Scenario = WithScenarioArg(options).Scenario,
             TickLimit = _args.ContainsKey("nettest") ? NetTestSeconds * Kardashev.Sim.Simulation.TicksPerSecond : 0,

@@ -28,7 +28,6 @@ public sealed partial class MatchSetupPanel : PanelContainer
     private static readonly (BotLevel Level, string Name)[] Levels = [(BotLevel.Easy, "Facile"), (BotLevel.Normal, "Normale"), (BotLevel.Hard, "Difficile")];
     private static readonly (int Size, string Name)[] Sizes =
         [(MapSizes.Small, "Petite"), (MapSizes.Medium, "Moyenne"), (MapSizes.Large, "Grande"), (MapSizes.Huge, "Très grande")];
-    private static readonly (MapType Type, string Name, string Tip)[] Types = MapTypeNames.All;
     private static readonly (ResourceLevel Level, string Name)[] Stocks = [(ResourceLevel.Low, "Réduites"), (ResourceLevel.Standard, "Standard"), (ResourceLevel.High, "Abondantes")];
     /// <summary>
     /// Last age the menu offers (the solar system since lot 10 of plan-technique-age3.md). Not MatchSetup.MaxSupportedAge:
@@ -44,8 +43,9 @@ public sealed partial class MatchSetupPanel : PanelContainer
     private readonly List<ColorRect> _swatches = new();
     private VBoxContainer _seatRows = null!;
     private Button _addAi = null!;
-    private OptionButton _size = null!, _type = null!, _stock = null!, _speed = null!, _start = null!, _maxAge = null!;
+    private OptionButton _size = null!, _stock = null!, _speed = null!, _start = null!, _maxAge = null!;
     private LineEdit _seed = null!;
+    private MapPicker _map = null!;
     private CheckBox _planetary = null!, _fog = null!, _conquest = null!;
     private Label _problem = null!;
     private Button _play = null!;
@@ -95,10 +95,11 @@ public sealed partial class MatchSetupPanel : PanelContainer
     /// <summary>The options as chosen on screen, seat 0 being the local player.</summary>
     public MatchOptions Options => new()
     {
-        Seed = ulong.TryParse(_seed.Text.Trim(), out var s) ? s : 1,
+        Seed = Seed,
         Seats = _seats.ToList(),
         MapSize = Sizes[_size.Selected].Size,
-        MapType = Types[_type.Selected].Type,
+        MapType = _map.Resolve(Seed),
+        MapTypeDrawn = _map.Choice == null,
         StartingResources = Stocks[_stock.Selected].Level,
         PlanetaryVictory = _planetary.ButtonPressed,
         MaxAge = _maxAge.Selected + 1,
@@ -106,6 +107,11 @@ public sealed partial class MatchSetupPanel : PanelContainer
         Speed = Speeds[_speed.Selected].Speed,
         Scenario = ScenarioCatalog.All[_start.Selected].Key,
     };
+
+    private ulong Seed => ulong.TryParse(_seed.Text.Trim(), out var s) ? s : 1;
+
+    /// <summary>The map type picker (client checks).</summary>
+    public MapPicker Map => _map;
 
     // Players -----------------------------------------------------------------------------------
 
@@ -131,6 +137,10 @@ public sealed partial class MatchSetupPanel : PanelContainer
             RebuildSeats();
         };
         col.AddChild(_addAi);
+        // The map type under the seats, where the column has room for its picture whatever the number of players.
+        col.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 8) });
+        col.AddChild(UiTheme.Label("Type de carte", 15, UiTheme.TextDim, true));
+        col.AddChild(_map = new MapPicker());
         return col;
     }
 
@@ -210,9 +220,6 @@ public sealed partial class MatchSetupPanel : PanelContainer
         col.AddChild(UiTheme.Label("Carte", 15, UiTheme.TextDim, true));
         _size = Choice(Sizes.Select(s => $"{s.Name} ({s.Size} x {s.Size})"), 0, 0, _ => Refresh());
         col.AddChild(Row("Taille", _size));
-        _type = Choice(Types.Select(t => t.Name), 0, 0, i => _type.TooltipText = Types[i].Tip);
-        _type.TooltipText = Types[0].Tip;
-        col.AddChild(Row("Type", _type));
         var seedRow = new HBoxContainer();
         seedRow.AddThemeConstantOverride("separation", 8);
         _seed = new LineEdit { Text = "1", SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 34), TooltipText = "La même graine donne la même carte." };
@@ -377,7 +384,8 @@ public sealed partial class MatchSetupPanel : PanelContainer
         cfg.SetValue("match", "seats", string.Join(";", o.Seats.Select(s => $"{s.Nation}:{s.Team}:{(s.Bot?.ToString() ?? "human")}")));
         cfg.SetValue("match", "seed", o.Seed.ToString());
         cfg.SetValue("match", "size", o.MapSize);
-        cfg.SetValue("match", "type", (int)o.MapType);
+        // The choice, not the type it gave: "Aléatoire" stays "Aléatoire" for the next match.
+        cfg.SetValue("match", "type", _map.ChoiceIndex);
         cfg.SetValue("match", "stock", (int)o.StartingResources);
         cfg.SetValue("match", "speed", o.Speed);
         cfg.SetValue("match", "planetary", o.PlanetaryVictory);
@@ -405,8 +413,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         if (!found) return;
         _seed.Text = cfg.GetValue("match", "seed", "1").AsString();
         _size.Selected = Math.Max(0, Array.FindIndex(Sizes, s => s.Size == cfg.GetValue("match", "size", MapSizes.Small).AsInt32()));
-        _type.Selected = Math.Clamp(cfg.GetValue("match", "type", 0).AsInt32(), 0, Types.Length - 1);
-        _type.TooltipText = Types[_type.Selected].Tip;
+        _map.SelectIndex(cfg.GetValue("match", "type", 0).AsInt32());
         _stock.Selected = Math.Clamp(cfg.GetValue("match", "stock", 1).AsInt32(), 0, Stocks.Length - 1);
         _speed.Selected = Math.Max(0, Array.FindIndex(Speeds, s => Math.Abs(s.Speed - cfg.GetValue("match", "speed", 1.0).AsDouble()) < 0.01));
         _planetary.ButtonPressed = cfg.GetValue("match", "planetary", true).AsBool();

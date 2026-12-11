@@ -102,7 +102,7 @@ public sealed class HostLobbyRunner : IDisposable
         _started = true;
         _announcer?.Dispose();
         _announcer = null;
-        return new NetLaunch { Lobby = result, Names = names };
+        return new NetLaunch { Lobby = result, Names = names, MapTypeDrawn = ResumeMatch == null && settings.RandomMap };
     }
 
     public void Dispose()

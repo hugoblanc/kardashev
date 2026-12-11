@@ -21,6 +21,8 @@ public sealed record NetLaunch
     public int HostPort { get; init; }
     /// <summary>Names by seat, as typed by each player (seat 0 is the host).</summary>
     public IReadOnlyDictionary<int, string> Names { get; init; } = new Dictionary<int, string>();
+    /// <summary>The host chose "Aléatoire": its setup holds the type drawn, which the start of the match announces.</summary>
+    public bool MapTypeDrawn { get; init; }
 
     public bool IsHost => Lobby.LocalSeat == 0;
 
@@ -43,6 +45,7 @@ public sealed record NetLaunch
                 match.Slots[i].IsBot ? (levels != null && i < levels.Count ? levels[i] : null) ?? BotLevel.Easy : null)).ToList(),
             MapSize = setup.MapSize,
             MapType = setup.MapType,
+            MapTypeDrawn = MapTypeDrawn,
             StartingResources = setup.StartingResources,
             PlanetaryVictory = setup.PlanetaryVictory,
             MaxAge = setup.MaxAge,

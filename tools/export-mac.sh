@@ -64,6 +64,8 @@ run() { GODOT_BIN="$BIN" tools/godot.sh "$@"; }
 
 run --resolution 1280x720 --menu heberger --name Verif --screenshot "$(pwd)/$CHECK/menu.png" --frames 240 > "$CHECK/menu.log" 2>&1
 [ -s "$CHECK/menu.png" ] || { echo "L'application exportée ne s'affiche pas, voir $CHECK/menu.log"; exit 1; }
+# The host page shows a map type picture, read as a raw file like the guide's.
+if grep -q "illisible" "$CHECK/menu.log"; then grep "illisible" "$CHECK/menu.log" | head -5; echo "Vignettes de carte manquantes dans l'export." >&2; exit 1; fi
 echo "Menu affiché : $(pwd)/$CHECK/menu.png"
 
 # Assets read as raw files (models, sounds, guide images) must be in the package: their .import says importer="keep".

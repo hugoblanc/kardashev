@@ -106,6 +106,7 @@ public sealed partial class SelfTest : Node
         await MinimapTools();
         await DeleteKey(workers[0]);
         await GuideButton();
+        await MapPickerChecks();
 
         // Leave the HQ selected with its queues: that is the main screenshot.
         Key(Godot.Key.H);
