@@ -11,7 +11,7 @@ using Kardashev.Sim.Math;
 namespace Kardashev.Client.Game;
 
 /// <summary>
-/// --combatcheck DOSSIER (with --theatre test): the combat lot of manques-genre.md in the real client. Our line holds a
+/// --combatcheck DOSSIER (in the sandbox of --theatre test): the combat lot of manques-genre.md in the real client. Our line holds a
 /// point: soldiers on Defensive, tanks on StandGround, artillery behind; a packed column of enemy soldiers halts in
 /// sight of the guns, then charges. Captures the stance buttons, the shells in flight, a blast, and the line after the fight; checks that a shell hit
 /// several soldiers at once, that the tanks never moved and that the soldiers came back to their post, then quits.
