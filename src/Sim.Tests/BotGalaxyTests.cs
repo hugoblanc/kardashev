@@ -87,7 +87,7 @@ public class BotGalaxyTests(ITestOutputHelper output)
     /// four minutes with units of their own idle in the galaxy, and never give them an order.
     /// </summary>
     [Theory]
-    [InlineData(BotLevel.Easy)]
+    [InlineData(BotLevel.VeryEasy)]
     [InlineData(BotLevel.Hard)]
     public void No_bot_orders_an_entity_of_the_galaxy(BotLevel level)
     {

@@ -18,7 +18,7 @@ public sealed partial class WatchSetupPanel : PanelContainer
     public event Action<MatchOptions>? Start;
     public event Action? Back;
 
-    private static readonly (BotLevel Level, string Name)[] Levels = [(BotLevel.Easy, "Facile"), (BotLevel.Normal, "Normale"), (BotLevel.Hard, "Difficile")];
+    private static readonly (BotLevel Level, string Name)[] Levels = BotLevels.Skirmish.Select(l => (l, BotLevels.Name(l))).ToArray();
     private static readonly (string Name, int[] Teams)[] Tables =
     [
         ("1 contre 1", [0, 1]), ("2 contre 2", [0, 0, 1, 1]), ("Chacun pour soi à 3", [0, 1, 2]), ("Chacun pour soi à 4", [0, 1, 2, 3]),
@@ -64,7 +64,7 @@ public sealed partial class WatchSetupPanel : PanelContainer
         col.AddChild(Row("Âge maximal", _maxAge));
         _players = Choice(Tables.Select(t => t.Name), 0, null);
         col.AddChild(Row("Joueurs", _players));
-        _level = Choice(Levels.Select(l => l.Name), 1, null);
+        _level = LevelTooltips.Describe(Choice(Levels.Select(l => l.Name), Array.FindIndex(Levels, l => l.Level == BotLevel.Normal), null), BotLevels.Skirmish);
         col.AddChild(Row("Niveau des IA", _level));
         var seedRow = MenuStyle.Bar(8);
         _seed = new LineEdit { Text = (GD.Randi() % 100000).ToString(), SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 40),

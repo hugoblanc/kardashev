@@ -19,7 +19,7 @@ public class BotOrbitTests(ITestOutputHelper output)
 {
     /// <summary>Easy plays past minute 24, when it would commit to a project that can no longer run.</summary>
     [Theory]
-    [InlineData(BotLevel.Easy, 26)]
+    [InlineData(BotLevel.VeryEasy, 26)]
     [InlineData(BotLevel.Normal, 6)]
     [InlineData(BotLevel.Hard, 6)]
     [InlineData(BotLevel.Basic, 6)]

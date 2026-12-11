@@ -31,14 +31,17 @@ public class BotSolarOpeningTests(ITestOutputHelper output)
 
         var c = new BotContext();
         c.Refresh(sim, 0, new List<Command>());
-        var lists = new[] { c.Workers, c.Army, c.Buildings, c.EnemyWorkers, c.EnemyArmy, c.EnemyBuildings, c.Nodes, c.TargetArmy };
+        var lists = new[] { c.Workers, c.Army, c.Buildings, c.EnemyWorkers, c.EnemyArmy, c.Nodes };
         Assert.All(lists.SelectMany(l => l), e => Assert.Equal(Simulation.Ground, e.Theatre));
+        Assert.All(c.EnemyBuildings, b => Assert.Equal(Simulation.Ground, sim.Get(b.Id)!.Theatre));
+        Assert.All(c.TargetArmy, u => Assert.Equal(Simulation.Ground, sim.Get(u.Id)!.Theatre));
         bool Earth(Entity e, int owner, bool gathers) =>
             e.Alive && e.Owner == owner && e.Theatre == Simulation.Ground && e.Kind == EntityKind.Unit && sim.UnitDef(e).CanGather == gathers;
         Assert.Equal(sim.Entities.Count(e => Earth(e, 0, true)), c.Workers.Count);
         Assert.Equal(sim.Entities.Count(e => Earth(e, 0, false)), c.Army.Count);
-        Assert.Equal(sim.Entities.Count(e => Earth(e, 1, true)), c.EnemyWorkers.Count);
-        Assert.Equal(sim.Entities.Count(e => Earth(e, 1, false)), c.EnemyArmy.Count);
+        // The enemy only as far as the bot sees it (Intel): never more than stands on the Earth.
+        Assert.True(c.EnemyWorkers.Count <= sim.Entities.Count(e => Earth(e, 1, true)));
+        Assert.True(c.EnemyArmy.Count <= sim.Entities.Count(e => Earth(e, 1, false)));
         Assert.NotEmpty(c.Workers);
     }
 

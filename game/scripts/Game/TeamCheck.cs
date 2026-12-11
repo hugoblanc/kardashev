@@ -147,7 +147,7 @@ public sealed partial class TeamCheck : Node
               && options.MaxAge == o.MaxAge && options.Scenario == o.Scenario && options.Speed == o.Speed && options.RevealMap == o.RevealMap,
               $"sauvegarde : {options.Seats.Count} sièges, équipes, niveaux, carte et règles conservés, même empreinte");
         // Every bot has the same level here: a mixed table checks that each level returns to its own seat.
-        BotLevel[] levels = [BotLevel.Easy, BotLevel.Normal, BotLevel.Hard];
+        BotLevel[] levels = [BotLevel.VeryEasy, BotLevel.Easy, BotLevel.Normal, BotLevel.Hard, BotLevel.Extreme];
         var mixed = o with { Seats = o.Seats.Select((s, i) => s.Bot == null ? s : s with { Bot = levels[i % levels.Length] }).ToList() };
         var back = SaveOptions.ToOptions(new Kardashev.Net.Replays.SaveGame { Replay = save.Replay, Options = SaveOptions.From(mixed) });
         Check(back.Seats.SequenceEqual(mixed.Seats), "sauvegarde : niveau de chaque IA rendu à son siège");

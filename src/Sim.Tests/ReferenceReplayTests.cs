@@ -31,7 +31,7 @@ public class ReferenceReplayTests
         new("1v1-normal-seed1", new MatchSetup { Seed = 1 },
             [(BotLevel.Normal, BotProfile.Balanced), (BotLevel.Normal, BotProfile.Balanced)], 20),
         new("1v1-hard-easy-highlands-seed7", new MatchSetup { Seed = 7, MapType = MapType.Highlands, Players = [new("china", 0), new("usa", 1)] },
-            [(BotLevel.Hard, BotProfile.Predator), (BotLevel.Easy, BotProfile.Virtuous)], 18),
+            [(BotLevel.Hard, BotProfile.Predator), (BotLevel.VeryEasy, BotProfile.Virtuous)], 18),
         new("2v2-lakes-seed3", new MatchSetup
             {
                 Seed = 3, MapType = MapType.Lakes,

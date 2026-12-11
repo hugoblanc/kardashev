@@ -10,8 +10,8 @@ namespace Kardashev.Net.Protocol;
 public static class MessageCodec
 {
     /// <summary>Bump on any change of the encoding or of the lockstep rules.</summary>
-    /// <remarks>7: seat tokens in Start, reconnection (Rejoin, Resume, Chunk), lobby text, state dumps after a desync. 8: a state snapshot in the resume data.</remarks>
-    public const int ProtocolVersion = 8;
+    /// <remarks>7: seat tokens in Start, reconnection (Rejoin, Resume, Chunk), lobby text, state dumps after a desync. 8: a state snapshot in the resume data. 9: a per-seat gathering bonus in the match setup (Extreme level).</remarks>
+    public const int ProtocolVersion = 9;
 
     /// <summary>Largest piece of a chunked payload: well under <see cref="MessageLimits.MaxMessageBytes"/>.</summary>
     public const int ChunkBytes = 64 * 1024;
@@ -101,11 +101,12 @@ public static class MessageCodec
         w.Write(setup.PlanetaryVictory);
         w.Write(checked((byte)setup.MaxAge));
         w.Write((byte)setup.Players.Count);
-        foreach (var p in setup.Players) { w.Write(p.Nation); w.Write(p.Team); }
+        foreach (var p in setup.Players) { w.Write(p.Nation); w.Write(p.Team); w.Write(checked((byte)p.GatherBonusPercent)); }
         w.Write(setup.Scenario);
     }
 
-    public static MatchSetup ReadSetup(BinaryReader r)
+    /// <param name="gatherBonus">False for replays written before the seats had a gathering bonus (format 6).</param>
+    public static MatchSetup ReadSetup(BinaryReader r, bool gatherBonus = true)
     {
         ulong seed = r.ReadUInt64();
         int size = r.ReadInt32();
@@ -116,7 +117,12 @@ public static class MessageCodec
         if (!System.Enum.IsDefined((MapType)type) || resources > (byte)ResourceLevel.High) throw new InvalidDataException($"Bad map type {type} or resource level {resources}.");
         int count = r.ReadByte();
         var players = new List<PlayerSetup>(count);
-        for (int i = 0; i < count; i++) players.Add(new PlayerSetup(ReadText(r), r.ReadInt32()));
+        for (int i = 0; i < count; i++)
+        {
+            var player = new PlayerSetup(ReadText(r), r.ReadInt32(), gatherBonus ? r.ReadByte() : 0);
+            if (player.GatherBonusPercent > PlayerSetup.MaxGatherBonusPercent) throw new InvalidDataException($"Bad gathering bonus {player.GatherBonusPercent}.");
+            players.Add(player);
+        }
         string scenario = ReadText(r);
         if (Kardashev.Sim.Scenarios.ScenarioCatalog.Find(scenario) == null) throw new InvalidDataException($"Unknown scenario \"{scenario}\".");
         var setup = new MatchSetup

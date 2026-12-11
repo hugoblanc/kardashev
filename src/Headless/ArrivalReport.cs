@@ -30,7 +30,7 @@ internal static class ArrivalReport
         for (int g = 0; g < games; g++)
         {
             ulong seed = (ulong)(g + firstSeed);
-            var sim = Simulation.Create(new MatchSetup { Seed = seed, Scenario = MatchRunner.Scenario, MaxAge = MatchRunner.MaxAge });
+            var sim = Simulation.Create(MatchRunner.WithBonuses(new MatchSetup { Seed = seed, Scenario = MatchRunner.Scenario, MaxAge = MatchRunner.MaxAge }, specs));
             var bots = specs.Select((s, p) => MatchRunner.CreateBot(s, p, seed)).ToArray();
             var commands = new List<Command>();
             while (!sim.IsOver && sim.Tick < minutes * 60 * Simulation.TicksPerSecond)

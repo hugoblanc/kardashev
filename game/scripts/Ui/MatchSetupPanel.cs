@@ -25,7 +25,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
 
     private const string SavePath = "user://last_match.cfg";
     private static readonly (string Key, string Name)[] Nations = [("usa", "États-Unis"), ("china", "Chine")];
-    private static readonly (BotLevel Level, string Name)[] Levels = [(BotLevel.Easy, "Facile"), (BotLevel.Normal, "Normale"), (BotLevel.Hard, "Difficile")];
+    private static readonly (BotLevel Level, string Name)[] Levels = BotLevels.Skirmish.Select(l => (l, BotLevels.Name(l))).ToArray();
     private static readonly (int Size, string Name)[] Sizes =
         [(MapSizes.Small, "Petite"), (MapSizes.Medium, "Moyenne"), (MapSizes.Large, "Grande"), (MapSizes.Huge, "Très grande")];
     private static readonly (ResourceLevel Level, string Name)[] Stocks = [(ResourceLevel.Low, "Réduites"), (ResourceLevel.Standard, "Standard"), (ResourceLevel.High, "Abondantes")];
@@ -194,8 +194,8 @@ public sealed partial class MatchSetupPanel : PanelContainer
             i => { _seats[p] = _seats[p] with { Team = i }; Refresh(); }));
         if (seat.Bot is { } level)
         {
-            row.AddChild(Choice(Levels.Select(l => l.Name), Array.FindIndex(Levels, l => l.Level == level), 150,
-                i => _seats[p] = _seats[p] with { Bot = Levels[i].Level }));
+            row.AddChild(LevelTooltips.Describe(Choice(Levels.Select(l => l.Name), Array.FindIndex(Levels, l => l.Level == level), 150,
+                i => _seats[p] = _seats[p] with { Bot = Levels[i].Level }), BotLevels.Skirmish));
             if (_seats.Count > MatchSetup.MinPlayers)
             {
                 var remove = MenuStyle.Back("Retirer");

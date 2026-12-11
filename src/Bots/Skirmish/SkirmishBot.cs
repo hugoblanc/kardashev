@@ -7,10 +7,12 @@ namespace Kardashev.Bots.Skirmish;
 
 /// <summary>
 /// Skirmish computer opponent with three difficulty levels. Each think rebuilds a
-/// <see cref="BotContext"/> from the simulation, updates its Planetary plan, then runs five short
+/// <see cref="BotContext"/> from the simulation and from what the bot sees (<see cref="Intel"/>), sends its scout
+/// (<see cref="ScoutModule"/>), updates its Planetary plan, then runs five short
 /// modules in order: construction (reserves resources for its next building), systems (decrees,
 /// research, genius, Planetary project; before the army so that units do not eat its budget),
-/// economy (workers), army (production) and tactics (orders to the army).
+/// economy (workers), army (production) and tactics (orders to the army, on the calendar of the strategy drawn at
+/// the start: <see cref="StrategyPlan"/>).
 /// Reproducible: same seed and same match give the same commands (seeded RNG, entity-order loops).
 /// </summary>
 public sealed class SkirmishBot : IBot
@@ -33,6 +35,8 @@ public sealed class SkirmishBot : IBot
     private readonly OrbitModule _orbit = new();
     private readonly PetalModule _petal = new();
     private readonly SolarModule _solar = new();
+    private readonly ScoutModule _scout = new();
+    private readonly StrategyPlan _strategy;
     private readonly DetRandom _rng;
     /// <summary>First tick the army may be looked at again (see <see cref="DifficultyProfile.TacticsInterval"/>).</summary>
     private int _nextTactics;
@@ -43,6 +47,7 @@ public sealed class SkirmishBot : IBot
         Profile = DifficultyProfile.For(difficulty);
         Stance = stance;
         _rng = new DetRandom(seed * 7919 + (ulong)player);
+        _strategy = new StrategyPlan(seed, player, difficulty);
     }
 
     /// <summary>Number of attacks launched so far, for match summaries.</summary>
@@ -52,10 +57,21 @@ public sealed class SkirmishBot : IBot
     /// <summary>Strikes launched on an enemy Forge in the solar system.</summary>
     public int SolarAttacks => _solar.Attacks;
     public string Phase => _tactics.PhaseName;
+    /// <summary>The strategy drawn at the start, and the one played now (it changes with what the bot sees).</summary>
+    public StrategyKind DrawnStrategy => _strategy.Drawn;
+    public StrategyKind Strategy => _strategy.Current;
+    /// <summary>Each change of plan: second and why.</summary>
+    public IReadOnlyList<(int Second, string What)> StrategyChanges => _strategy.Changes;
+    /// <summary>Scouting trips on the Earth.</summary>
+    public int ScoutTrips => _scout.Trips;
+    /// <summary>Strategy drawn at the start of the match, for match summaries.</summary>
+    public string StrategyName => StrategyPlan.Name(_strategy.Drawn);
     /// <summary>The bot has decided to race for the Planetary project (spectator panel, match summaries).</summary>
     public bool PlanetaryCommitted => _systems.Plan.Committed;
     /// <summary>Launch time (seconds) and population of each attack wave.</summary>
     public IReadOnlyList<(int Second, int Pop)> Waves => _tactics.Waves;
+    /// <summary>Enemy army population the bot believed in when each wave left, in the order of <see cref="Waves"/>.</summary>
+    public IReadOnlyList<int> EstimatedAtLaunch => _tactics.EstimatedAtLaunch;
     /// <summary>Planetary plan, for match summaries: committed, and the last estimates in minutes.</summary>
     public string PlanetaryStatus =>
         $"{(_systems.Plan.Committed ? "engagé" : "-")} ETA projet {_systems.Plan.EtaPlanetary:0.0} conquête {_systems.Plan.EtaConquest:0.0}";
@@ -70,7 +86,8 @@ public sealed class SkirmishBot : IBot
         _ctx.Stance = Stance;
         _ctx.ForbiddenTechs = ForbiddenTechs;
         _ctx.Rng = _rng;
-        _ctx.Refresh(sim, Player, _out);
+        _ctx.Strategy = _strategy;
+        _ctx.Refresh(sim, Player, _out, _scout.Ids);
         // Without the Earth, the bot still plays the orbit and the system, from where the ways back bring it home. Left with
         // only the galaxy, it waits: no module plays that map before lot 7b of plan-technique-age4.md.
         if (_ctx.Hq == null)
@@ -80,6 +97,7 @@ public sealed class SkirmishBot : IBot
             _solar.Think(_ctx, Profile.Solar);
             return _out;
         }
+        if (!Peaceful) _scout.Think(_ctx);
         _systems.Plan.Update(_ctx);
         _construction.Think(_ctx, _economy);
         SolarModule.SaveForSolar(_ctx);

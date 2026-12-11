@@ -13,6 +13,12 @@ namespace Kardashev.Headless;
 internal sealed class PlayerStats
 {
     public string Bot = "";
+    /// <summary>Strategy the bot drew at the start (SkirmishBot only).</summary>
+    public string Strategy = "-";
+    /// <summary>Its changes of plan and its scouting trips on the Earth, for the match lines.</summary>
+    public string StrategyLog = "";
+    /// <summary>At each wave's launch: the enemy army population on the Earth the bot believed in, and the real one.</summary>
+    public List<(int Believed, int Real)> Estimates = new();
     public int Workers20 = -1, FirstArmy = -1, FirstBuildingHit = -1;
     public int LowCreditsSeconds, Seconds;
     public int PeakArmyPop, PeakWorkers, Attacks;
@@ -75,14 +81,24 @@ internal sealed record MatchResult(ulong Seed, int WinningTeam, int Ticks, ulong
 /// <summary>Runs one bot match to the end (or the time limit), collecting balance milestones.</summary>
 internal static class MatchRunner
 {
-    /// <summary>"level" or "level:profile", e.g. "hard" or "normal:virtuous" (basic, easy, normal, hard; balanced, virtuous, predator).</summary>
+    /// <summary>Each bot's seat with its level's gathering bonus, as the game menu gives it (Extreme only).</summary>
+    public static MatchSetup WithBonuses(MatchSetup setup, IReadOnlyList<string> botSpecs) =>
+        setup with { Players = setup.Players.Select((s, p) => p < botSpecs.Count ? s with { GatherBonusPercent = GatherBonus(botSpecs[p]) } : s).ToList() };
+
+    private static int GatherBonus(string spec)
+    {
+        if (!BotLevels.TryParse(spec.Split('-')[0].Split(':')[0], out var level)) return 0;
+        return BotLevels.GatherBonusPercent(level);
+    }
+
+    /// <summary>"level" or "level:profile", e.g. "hard" or "normal:virtuous" (basic, veryeasy, easy, normal, hard, extreme or their French names; balanced, virtuous, predator).</summary>
     public static IBot CreateBot(string spec, int player, ulong seed)
     {
         // "normal-housing_raise-mine_tailings": the bot never researches the technologies after the dashes.
         var banned = spec.Split('-');
         spec = banned[0];
         var parts = spec.Split(':');
-        var level = Enum.Parse<BotLevel>(parts[0], ignoreCase: true);
+        if (!BotLevels.TryParse(parts[0], out var level)) throw new ArgumentException($"niveau inconnu : {parts[0]} (veryeasy, easy, normal, hard, extreme, basic)");
         var profile = parts.Length > 1 ? Enum.Parse<BotProfile>(parts[1], ignoreCase: true) : BotProfile.Balanced;
         var bot = BotFactory.CreateBot(level, player, profile, seed);
         return (banned.Length > 1 || Peaceful) && bot is SkirmishBot sb
@@ -146,6 +162,7 @@ internal static class MatchRunner
     /// <summary>Any setup (teams, map type): one bot per player, in player order.</summary>
     public static MatchResult Run(MatchSetup setup, int minutes, string[] botSpecs, Action<Simulation, IBot[]>? perMinute = null)
     {
+        setup = WithBonuses(setup, botSpecs);
         ulong seed = setup.Seed;
         var sim = Simulation.Create(setup);
         var bots = new IBot[botSpecs.Length];
@@ -174,6 +191,7 @@ internal static class MatchRunner
             if (el > slowThreshold) slow++;
             peakEntities = Math.Max(peakEntities, sim.Entities.Count);
             Observe(sim, stats);
+            ObserveEstimates(sim, bots, stats);
             RaceReport.CountBeamLosses(sim, waiting, stats);
             if (sim.Theatres.Count > 1) ObserveGathering(sim, stats, carried);
             foreach (var ev in sim.Events)
@@ -188,13 +206,31 @@ internal static class MatchRunner
             stats[p].UnitsLost = ps.UnitsLost;
             stats[p].Gathered = ps.TotalGathered.ToIntFloor();
             stats[p].BeamWaitSeconds = ps.GreatBeamWaitTicks / Simulation.TicksPerSecond;
-            if (bots[p] is SkirmishBot sb) { stats[p].Attacks = sb.Attacks; stats[p].Waves = sb.Waves.ToList(); stats[p].OrbitAttacks = sb.OrbitAttacks; stats[p].SolarAttacks = sb.SolarAttacks; }
+            if (bots[p] is SkirmishBot sb) { stats[p].Attacks = sb.Attacks; stats[p].Waves = sb.Waves.ToList(); stats[p].Strategy = sb.StrategyName;
+                stats[p].StrategyLog = $"{sb.ScoutTrips} sorties d'éclaireur" + string.Concat(sb.StrategyChanges.Select(ch => $" ; {Clock(ch.Second).Trim()} {ch.What}")); stats[p].OrbitAttacks = sb.OrbitAttacks; stats[p].SolarAttacks = sb.SolarAttacks; }
             if (!ps.Defeated) stats[p].Maps = ps.EnteredTheatres;
         }
         double toMs = 1000.0 / Stopwatch.Frequency;
         return new MatchResult(seed, sim.WinningTeam, sim.Tick, sim.ComputeHash(), stats,
             total * toMs / Math.Max(1, sim.Tick), worst * toMs, slow, peakEntities, sim.Victory,
             sim.Theatres.Select(t => t.Def.Name).ToArray(), wonders, sim.Players.Select(p => p.Team).ToArray());
+    }
+
+    /// <summary>
+    /// A wave left during this tick: what its bot believed the enemy army was (it sees through the fog only what its units
+    /// saw) next to the real army of every enemy on the Earth, read here by the runner, never by the bot.
+    /// </summary>
+    private static void ObserveEstimates(Simulation sim, IBot[] bots, PlayerStats[] stats)
+    {
+        for (int p = 0; p < bots.Length; p++)
+        {
+            if (bots[p] is not SkirmishBot sb || sb.EstimatedAtLaunch.Count <= stats[p].Estimates.Count) continue;
+            int real = 0;
+            foreach (var e in sim.Entities)
+                if (e.Alive && e.Kind == EntityKind.Unit && e.Theatre == Simulation.Ground && e.Owner >= 0 && sim.AreEnemies(p, e.Owner) && !sim.UnitDef(e).CanGather)
+                    real += sim.UnitDef(e).Pop;
+            while (stats[p].Estimates.Count < sb.EstimatedAtLaunch.Count) stats[p].Estimates.Add((sb.EstimatedAtLaunch[stats[p].Estimates.Count], real));
+        }
     }
 
     private static void Observe(Simulation sim, PlayerStats[] stats)
