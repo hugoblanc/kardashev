@@ -145,12 +145,12 @@ public sealed partial class Main : Node
         var page = _args.GetValueOrDefault("menu", "home") switch
         {
             "setup" => MainMenu.Page.Setup, "settings" => MainMenu.Page.Settings,
-            "multijoueur" or "heberger" or "rejoindre" => MainMenu.Page.Multiplayer, "regarder" => MainMenu.Page.Watch, _ => MainMenu.Page.Home,
+            "multijoueur" or "heberger" or "rejoindre" or "en-ligne" => MainMenu.Page.Multiplayer, "regarder" => MainMenu.Page.Watch, _ => MainMenu.Page.Home,
         };
         if (WantsNetLobby) page = MainMenu.Page.Multiplayer;
         var menu = new MainMenu { Name = "Menu", FirstPage = page, ApplyDisplay = !IsTestRun, RememberLast = !IsTestRun,
-            AutoHost = AutoHostArgs(), AutoJoin = TakeJoinArg(), PlayerName = _args.GetValueOrDefault("name"),
-            MultiplayerFirst = _args.GetValueOrDefault("menu") switch { "heberger" => Ui.MultiplayerPanel.Page.Host, "rejoindre" => Ui.MultiplayerPanel.Page.Join, _ => Ui.MultiplayerPanel.Page.Choice },
+            AutoHost = AutoHostArgs(), AutoJoin = TakeJoinArg(), Online = OnlineArgs(), PlayerName = _args.GetValueOrDefault("name"),
+            MultiplayerFirst = _args.GetValueOrDefault("menu") switch { "heberger" => Ui.MultiplayerPanel.Page.Host, "rejoindre" => Ui.MultiplayerPanel.Page.Join, "en-ligne" => Ui.MultiplayerPanel.Page.Online, _ => Ui.MultiplayerPanel.Page.Choice },
             InitialSeats = _args.ContainsKey("teams") || _args.ContainsKey("players") ? OptionsFromArgs().Seats : null,
             CanResume = !IsTestRun && System.IO.File.Exists(QuickSave.QuickPath) };
         menu.StartMatch += StartFromMenu;

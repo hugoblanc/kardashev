@@ -10,7 +10,8 @@ Le design vit dans `docs/design/` : `GDD.md` fait référence et tranche entre l
 | --- | --- |
 | `src/Sim` | Simulation pure C#, déterministe, sans dépendance à Godot. Toute la règle du jeu est ici. |
 | `src/Bots` | IA adverses. Elles lisent la simulation et produisent des `Command`, comme un joueur humain. `BotFactory.CreateBot(niveau, joueur)` ; le bot des niveaux Facile, Normal, Difficile est `Skirmish/` (un module par rôle : économie, construction, armée, tactique, systèmes). Les bots ne tournent que sur la machine de leur siège : ils ont le droit aux `double`. |
-| `src/Net` | Lockstep, transport TCP et en mémoire, lobby, empreinte du contenu, replays. Tests dans `src/Net.Tests`. |
+| `src/Net` | Lockstep, transport TCP, WebSocket (serveur en ligne) et en mémoire, lobby, empreinte du contenu, replays. Tests dans `src/Net.Tests`. |
+| `src/Server` | Serveur de parties en ligne (ASP.NET Core) : liste des parties ouvertes et relais WebSocket entre l'hôte et ses invités, sans jamais lire le jeu. Protocole dans `src/Net/Relay`, tests dans `src/Server.Tests`, déploiement Coolify : `docs/serveur-en-ligne.md` ; adresse par défaut du jeu `https://kardashev.hugoblanc.fr` (`RelayServerAddress.Default`, `--server URL` pour une autre). |
 | `src/Headless` | Matchs bot contre bot en console : la boucle de test rapide (économie, équilibrage, perfs). Outils d'escarmouche : `SkirmishTools.cs` (`--bots`, `--series`, `--bench`, `--fight`, `--perf`). |
 | `src/Sim.Tests` | Tests xUnit : scénarios, déterminisme, garde-fous. |
 | `game/` | Client Godot 4.7 (.NET) : rendu 3D, interface, entrées. Il ne fait que traduire des clics en `Command` et afficher l'état. |
@@ -122,6 +123,10 @@ $GODOT --path game --join FICHIER.kdsave                              # reprend 
 $GODOT --path game --menu heberger|rejoindre --screenshot /tmp/m.png  # pages Multijoueur pour une capture
 game/tools/nettest.sh /tmp/nettest 120 40                             # deux jeux en réseau sur localhost, IA à chaque siège, coupure et reconnexion de l'invité à 40 s, aucune désynchronisation attendue (HOST_ARGS="--net-bots 1" pour des IA en plus)
 GUESTS=3 QUIT_AT=70 RESUME=60 HOST_ARGS="--max-age 4 --scenario galaxie --net-bots 1" game/tools/nettest.sh /tmp/nettest4 120 40   # quatre jeux : coupure du 1er invité, le dernier ferme son jeu et revient par sa sauvegarde, puis l'hôte reprend la partie sauvegardée avec trois nouveaux invités (~1 min 20 s)
+GUESTS=3 QUIT_AT=70 RESUME=40 game/tools/nettest.sh --online /tmp/nettest-en-ligne 120 40   # la même chose par le serveur en ligne (lancé en local ; SERVER_URL=... pour un serveur déjà lancé)
+$GODOT --path game --server http://127.0.0.1:8080 --online-host                # partie en ligne listée sur ce serveur ; --online-join [ID] pour rejoindre (la première partie ouverte sans ID)
+dotnet run --project src/Server -- --urls http://127.0.0.1:8080                # serveur de parties en ligne en local (image Docker : docs/serveur-en-ligne.md)
+dotnet run --project src/Headless -c Release -- --relay-ping http://127.0.0.1:8080   # latence ajoutée par le serveur en ligne
 tools/export-mac.sh                                                   # exporte game/export/macos/Kardashev.zip (signé ad hoc) et vérifie qu'il se lance et joue en réseau
 ```
 
