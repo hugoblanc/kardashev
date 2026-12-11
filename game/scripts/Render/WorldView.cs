@@ -337,16 +337,17 @@ public sealed partial class WorldView : Node3D
         var start = from.MuzzlePoint;
         (float width, float life, float burst) style = from.Key switch
         {
+            // Wide and lasting enough to be caught in a melee seen from the default zoom (most units fire once a second).
             "worker" => (0f, 0.1f, 0.12f),
-            "infantry" => (0.045f, 0.16f, 0.16f),
-            "tank" => (0.09f, 0.22f, 0.28f),
-            "drone" => (0.05f, 0.16f, 0.16f),
-            "artillery" => (0.12f, 0.3f, 0.5f),
+            "infantry" => (0.07f, 0.24f, 0.18f),
+            "tank" => (0.12f, 0.3f, 0.3f),
+            "drone" => (0.07f, 0.22f, 0.18f),
+            "artillery" => (0.15f, 0.38f, 0.5f),
             // A long, thin streak that lingers: the marksman's shot reads apart from the rifles.
-            "sniper" => (0.03f, 0.32f, 0.14f),
-            "recon" => (0.04f, 0.12f, 0.14f),
-            "antiair" => (0.06f, 0.14f, 0.18f),
-            _ => (0.06f, 0.18f, 0.2f),
+            "sniper" => (0.05f, 0.42f, 0.16f),
+            "recon" => (0.06f, 0.2f, 0.16f),
+            "antiair" => (0.08f, 0.2f, 0.2f),
+            _ => (0.08f, 0.24f, 0.22f),
         };
         var beamMat = ShotMat(from.Owner, false);
         if (style.width > 0)

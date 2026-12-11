@@ -49,7 +49,11 @@ public sealed partial class SelfTest
         int types = mixed.Select(e => e.DefIndex).Distinct().Count();
         In.Select(mixed.Select(e => e.Id));
         await Frames(4);
-        Check(types >= 2 && rings.Drawn.All(d => d.Kind != "attaque"), $"groupe de {types} types : aucun cercle sans survol ni touche");
+        // The pointer may rest on one of the group: then that type's ring only, as a player would see it.
+        var under = In.EntityAt(In.MousePos) is { Kind: EntityKind.Unit } u && In.Selection.Contains(u.Id) ? Sim.UnitDef(u).Key : null;
+        var attack = rings.Drawn.Where(d => d.Kind == "attaque").Select(d => d.Key).ToList();
+        Check(types >= 2 && (under == null ? attack.Count == 0 : attack.SequenceEqual([under])),
+              $"groupe de {types} types : aucun cercle sans survol ni touche" + (under != null ? $" (pointeur sur un {Sim.Content.Units[under].Name} : son seul cercle)" : ""));
         Check(Hud.TypeChips.Count >= 2, $"groupe de {types} types : un résumé par type ({Hud.TypeChips.Count} pastilles)");
         InfoFits("groupe mixte");
         rings.ForceShowAll = true;
