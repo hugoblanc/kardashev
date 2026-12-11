@@ -15,6 +15,7 @@ public static class RealWorldNames
 
     public static string UsaName => "États-Unis";
     public static string ChinaName => "Chine";
+    public static string RussiaName => "Russie";
 
     public static string UsaGeniusName => UseParodyNames ? Parody.UsaGeniusName : "Elon Musk";
     public static string UsaGeniusTitle => "le Magnat des fusées";
@@ -24,6 +25,12 @@ public static class RealWorldNames
     public static string ChinaGeniusTitle => "le Roi des batteries";
     public static string ChinaGeniusInspiration => "Fondateur d'un géant chinois des batteries et des véhicules électriques.";
 
+    // The chief designer of the first rockets, whose name stayed a state secret until his death: the satire aims at the
+    // secrecy of the institution, never at the engineer.
+    public static string RussiaGeniusName => UseParodyNames ? Parody.RussiaGeniusName : "Sergueï Korolev";
+    public static string RussiaGeniusTitle => "le Constructeur en chef";
+    public static string RussiaGeniusInspiration => "Ingénieur en chef du premier programme spatial, dont le nom était un secret d'État.";
+
     public static string ConstellationName => "Constellation Halo";
 
     /// <summary>The parody names (two or three letters changed), used when <see cref="UseParodyNames"/> is on.</summary>
@@ -31,5 +38,6 @@ public static class RealWorldNames
     {
         public const string UsaGeniusName = "Etton Musk";
         public const string ChinaGeniusName = "Wang Chouanfou";
+        public const string RussiaGeniusName = "Sergueï Karolov";
     }
 }

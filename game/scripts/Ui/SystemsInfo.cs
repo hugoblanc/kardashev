@@ -36,6 +36,7 @@ public static class SystemsInfo
     {
         "solar_learning" => "solar",
         "fracking" => "thermal",
+        "northern_sea_route" => "business",
         "agroecology" or "fertilizers" => "farm",
         "fusion" => "fusion",
         "firebreaks" => "forest",
