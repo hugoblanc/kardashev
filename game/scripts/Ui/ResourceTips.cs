@@ -186,5 +186,5 @@ public sealed class ResourceTips
         "Produite par le Centre de gouvernement, les centrales thermiques (polluantes, combustible payé en Crédits), les parcs solaires et la fusion.\n" +
         "Consommée par presque tous les autres bâtiments, les véhicules et les drones.\n" +
         $"Production : {_me.EnergyProduced} MW, dont fossile {_me.EnergyFossil}, renouvelable {_me.EnergyRenewable}, fusion {_me.EnergyFusion}. Consommation : {_me.EnergyConsumed} MW.\n" +
-        "En déficit, production, recherche et revenus ralentissent au prorata." + Deficit;
+        "En déficit, production, recherche et revenus ralentissent au prorata.";
 }
