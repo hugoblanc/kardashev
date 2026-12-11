@@ -157,7 +157,7 @@ public sealed class DecreeDef
     public int Index { get; internal set; }
 }
 
-public enum GeniusCondition : byte { None, HasSpaceport, ThreeRenewableParks }
+public enum GeniusCondition : byte { None, HasSpaceport, ThreeRenewableParks, ThreeMines }
 
 public sealed class GeniusDef
 {
@@ -274,6 +274,8 @@ public sealed class SystemRules
     public int GeniusBlockedBelowCohesion { get; init; } = 30;
 
     public string SpaceportKey { get; init; } = "spaceport";
+    /// <summary>The building counted by <see cref="GeniusCondition.ThreeMines"/>.</summary>
+    public string MineKey { get; init; } = "mine";
     public string RequiredTech { get; init; } = "reusable_launchers";
     public int RequiredLaunches { get; init; } = 3;
     /// <summary>Kardashev index 0.80 (see KardashevScale).</summary>

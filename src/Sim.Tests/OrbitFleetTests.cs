@@ -52,6 +52,9 @@ public class OrbitFleetTests
     [InlineData(GameContent.FighterKey, GameContent.TorpedoKey)]
     [InlineData(GameContent.TorpedoKey, GameContent.FrigateKey)]
     [InlineData(GameContent.FrigateKey, GameContent.FighterKey)]
+    // A nation's version keeps its place in the triangle (Nigeria's Intercepteur Harmattan).
+    [InlineData(GameContent.HarmattanFighterKey, GameContent.TorpedoKey)]
+    [InlineData(GameContent.FrigateKey, GameContent.HarmattanFighterKey)]
     public void Each_ship_beats_the_next_one_of_the_triangle_at_equal_cost(string winner, string loser)
     {
         var (left, leftLoser) = EqualCostFight(winner, loser);
