@@ -53,9 +53,9 @@ public class Age2TechsTests
     public void Age_2_technologies_come_after_every_age_1_one()
     {
         // The climate countermeasures (biomes v2) and the army tiers (M8) are age 1 technologies added after all the others,
-        // so that no index moves.
+        // so that no index moves; so are the civilisations' own technologies (GameContent.Nations.cs), whatever their age.
         var techs = GameContent.CreateDefault().Techs.All
-            .Where(t => t.Key is not (GameContent.FirebreakTechKey or GameContent.FoundationsTechKey) && t.Tier == 0).ToList();
+            .Where(t => t.Key is not (GameContent.FirebreakTechKey or GameContent.FoundationsTechKey) && t.Tier == 0 && t.Nation == null).ToList();
         int first = techs.ToList().FindIndex(t => t.Age == 2);
         Assert.True(first > 0);
         // Each age's technologies after the previous ones: no index of an older age moves (age 3 since lot 6c).
