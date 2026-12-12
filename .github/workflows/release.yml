@@ -1,8 +1,11 @@
 # Publie une version du jeu à chaque push sur main qui touche au jeu (docs/distribution.md) :
 #   test     les tests de la simulation et du réseau ;
-#   export   les archives macOS et Windows, exportées avec Godot 4.7.2 .NET (version et modèles fixés, vérifiés, en cache) ;
-#   publish  latest.json signé, puis la release GitHub (tag vAAAA.MM.JJ-<sha court>), marquée comme la plus récente.
-# Seul secret : RELEASE_SIGNING_KEY (clé privée ECDSA P-256 qui signe latest.json), lu par la seule étape qui signe.
+#   export    les archives macOS et Windows, exportées avec Godot 4.7.2 .NET (version et modèles fixés, vérifiés, en cache) ;
+#   sign-mac  les archives macOS signées Developer ID, notarisées par Apple et agrafées (tools/sign-mac.sh) ;
+#   publish   latest.json signé, puis la release GitHub (tag vAAAA.MM.JJ-<sha court>), marquée comme la plus récente.
+# Secrets, tous dans l'environnement release (limité à main), chacun lu par la seule étape qui s'en sert :
+# RELEASE_SIGNING_KEY (clé ECDSA P-256 qui signe latest.json), MACOS_CERT_P12 et MACOS_CERT_PASSWORD (certificat
+# Developer ID), APPLE_API_KEY, APPLE_API_KEY_ID et APPLE_API_ISSUER (clé API App Store Connect de la notarisation).
 name: Release
 
 on:
@@ -17,6 +20,8 @@ on:
       - "tools/export-release.sh"
       - "tools/export-mac.sh"
       - "tools/release-manifest.py"
+      - "tools/sign-mac.sh"
+      - "tools/sign-mac.entitlements"
       - "tools/godot.sh"
       - ".github/workflows/release.yml"
   workflow_dispatch:
@@ -123,8 +128,108 @@ jobs:
           if-no-files-found: error
           retention-days: 2
 
-  publish:
+  sign-mac:
     needs: [test, export]
+    # Same restriction as publish: the Apple secrets live in the release environment, limited to main.
+    if: github.ref == 'refs/heads/main'
+    environment: release
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+      - name: Trousseau temporaire avec le certificat Developer ID
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          set -eu
+          if [ -z "$MACOS_CERT_P12" ] || [ -z "$MACOS_CERT_PASSWORD" ]; then
+            echo "::error::Secrets MACOS_CERT_P12 ou MACOS_CERT_PASSWORD absents : voir docs/distribution.md, « Signature et notarisation Mac »."
+            exit 1
+          fi
+          umask 077
+          KEYCHAIN="$RUNNER_TEMP/kardashev-signing.keychain-db"
+          p12="$RUNNER_TEMP/developer-id.p12"
+          ca="$RUNNER_TEMP/DeveloperIDG2CA.cer"
+          trap 'rm -f "$p12" "$ca"' EXIT
+          # Random password, used for this step only: the keychain stays unlocked for the job (75 min), then is deleted.
+          pass=$(openssl rand -hex 32)
+          echo "::add-mask::$pass"
+          security create-keychain -p "$pass" "$KEYCHAIN"
+          security set-keychain-settings -lut 4500 "$KEYCHAIN"
+          security unlock-keychain -p "$pass" "$KEYCHAIN"
+          printf '%s' "$MACOS_CERT_P12" | base64 -D > "$p12"
+          security import "$p12" -k "$KEYCHAIN" -f pkcs12 -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign > /dev/null
+          # Apple's Developer ID intermediate (G2), pinned: codesign needs the whole chain to sign.
+          curl -fsSL --retry 3 -o "$ca" https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
+          echo "f16cd3c54c7f83cea4bf1a3e6a0819c8aaa8e4a1528fd144715f350643d2df3a  $ca" | shasum -a 256 -c - > /dev/null
+          security import "$ca" -k "$KEYCHAIN" > /dev/null
+          # Lets codesign use the key without a dialog.
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pass" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+          security find-identity -v -p codesigning "$KEYCHAIN" | grep -q '"Developer ID Application: Hugo Blanc (3V5QFA3LEY)"' || {
+            echo "::error::Identité Developer ID absente du certificat importé."
+            exit 1
+          }
+          # Renewal reminder (docs/distribution.md): the CI certificate's expiry, in every run's log.
+          end=$(security find-certificate -c "Developer ID Application: Hugo Blanc" -p "$KEYCHAIN" | openssl x509 -noout -enddate | cut -d= -f2)
+          echo "Certificat Developer ID de la CI valable jusqu'au $end"
+          if ! security find-certificate -c "Developer ID Application: Hugo Blanc" -p "$KEYCHAIN" | openssl x509 -noout -checkend 5184000 > /dev/null; then
+            echo "::warning::Le certificat Developer ID de la CI expire dans moins de 60 jours : le renouveler (docs/distribution.md)."
+          fi
+      - name: Signer, notariser et agrafer les archives Mac
+        env:
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          set -eu
+          if [ -z "$APPLE_API_KEY" ] || [ -z "$APPLE_API_KEY_ID" ] || [ -z "$APPLE_API_ISSUER" ]; then
+            echo "::error::Secrets APPLE_API_KEY, APPLE_API_KEY_ID ou APPLE_API_ISSUER absents : voir docs/distribution.md."
+            exit 1
+          fi
+          umask 077
+          export APPLE_API_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$APPLE_API_KEY_PATH"' EXIT
+          printf '%s\n' "$APPLE_API_KEY" > "$APPLE_API_KEY_PATH"
+          unset APPLE_API_KEY
+          MACOS_KEYCHAIN="$RUNNER_TEMP/kardashev-signing.keychain-db" tools/sign-mac.sh dist/Kardashev-macos.zip dist/Kardashev-macos-arm64.zip dist/Kardashev-macos-x86_64.zip
+      - name: Effacer le trousseau temporaire
+        if: always()
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/kardashev-signing.keychain-db"
+          security list-keychains -d user -s login.keychain-db || true
+          security delete-keychain "$KEYCHAIN" 2> /dev/null || true
+          rm -f "$KEYCHAIN" "$RUNNER_TEMP/developer-id.p12" "$RUNNER_TEMP/AuthKey.p8"
+      - name: L'application signée démarre et dit sa version
+        env:
+          KARDASHEV_NO_UPDATE: "1"
+          TAG: ${{ needs.export.outputs.tag }}
+        run: |
+          set -eu
+          check="$RUNNER_TEMP/verification"
+          mkdir -p "$check"
+          ditto -x -k "dist/Kardashev-macos-$(uname -m).zip" "$check"
+          GODOT_BIN="$check/Kardashev.app/Contents/MacOS/Kardashev" tools/godot.sh --headless --no-update --print-version > "$check/lancement.log" 2>&1 || { tail -20 "$check/lancement.log"; exit 1; }
+          grep "^KARDASHEV_VERSION $TAG " "$check/lancement.log"
+          rm -rf "$check"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-signed
+          path: |
+            dist/*.zip
+            dist/identity.json
+          if-no-files-found: error
+          retention-days: 2
+
+  publish:
+    needs: [test, export, sign-mac]
     # Only main is published (a run started by hand on another branch tests and exports, nothing more). The
     # environment lets the signing key be restricted to main in the repository settings (docs/distribution.md).
     if: github.ref == 'refs/heads/main'
@@ -140,9 +245,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The archives as sign-mac left them: the manifest's sha256 are those of the signed and notarized Mac archives.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release
+          name: release-signed
           path: dist
       - name: Manifeste latest.json
         run: python3 tools/release-manifest.py dist "$TAG" "$GITHUB_REPOSITORY" "$DATE" "$GITHUB_SHA"

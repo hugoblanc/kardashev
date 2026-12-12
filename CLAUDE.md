@@ -144,6 +144,7 @@ dotnet run --project src/Server -- --urls http://127.0.0.1:8080                #
 dotnet run --project src/Headless -c Release -- --relay-ping http://127.0.0.1:8080   # latence ajoutée par le serveur en ligne
 tools/export-mac.sh                                                   # exporte game/export/macos/Kardashev.zip (signé ad hoc) et vérifie qu'il se lance et joue en réseau
 tools/export-release.sh                                               # les archives d'une release (Mac universel, Mac par processeur, Windows) dans game/export/release, comme la CI
+tools/sign-mac.sh game/export/release/Kardashev-macos*.zip            # signe Developer ID, notarise et agrafe les archives Mac, comme le job sign-mac (clé API : docs/distribution.md ; --sign-only sans notariser)
 $GODOT --path game --updatecheck /tmp/maj                             # mise à jour jouée sur un manifeste local signé : bandeau du menu et du Multijoueur, installation, captures
 ```
 
