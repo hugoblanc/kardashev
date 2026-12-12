@@ -16,7 +16,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib"))
 from kit import Kit  # noqa: E402
-from architecture import BRICK, OCHRE, SIDING, SLATE, STUCCO, STUCCO_DEEP, WHITE_RENDER, tree  # noqa: E402
+from architecture import BRICK, OCHRE, SIDING, SLATE, STUCCO, STUCCO_DEEP, WHITE_RENDER, STYLES, tree  # noqa: E402
 
 BASE = 0.06
 AX, AY, AW, AD = -0.28, 0.48, 1.26, 0.84
@@ -30,7 +30,7 @@ HW = 0.5
 HIP_KICK, HIP_RISE, HIP_RIDGE_INSET = 0.06, 0.24, 0.17  # croupe des maisons d'Asie de l'Est
 
 # Matériaux par style : immeuble, maisons (une par maison), modénature (bandeaux, encadrements, balcons), végétation.
-MATERIALS = {
+STYLE_MATERIALS = {
     None: ("plaster", ("plaster", "concrete"), "concrete", "leaves"),
     "northamerica": (BRICK, (SIDING, SIDING), "paint_white", "leaves"),
     "eastasia": (WHITE_RENDER, (WHITE_RENDER, WHITE_RENDER), SLATE, "leaves_dark"),
@@ -40,8 +40,9 @@ MATERIALS = {
 
 
 def build(style=None):
+    assert style is None or style in STYLES, f"style inconnu : {style}"
     k = Kit("housing" if style is None else f"housing_{style}")
-    wall, house_walls, trim, plant = MATERIALS[style]
+    wall, house_walls, trim, plant = STYLE_MATERIALS[style]
     roof_kind = {"eastasia": "hip", "middleeast": "flat", "tropical": "shed"}.get(style, "gable")
     # Les maisons nord-américaines reculent un peu pour laisser la place au porche.
     hy, hd = (-0.47, 0.66) if style == "northamerica" else (-0.52, 0.76)
@@ -228,7 +229,7 @@ def upgrades(k, style, roof_kind, wall, hy, hd, front, right):
     # Neutre, surélévation : un cinquième niveau sur l'immeuble ; HousingModel.cs remonte le toit-terrasse d'autant.
     UP = TOP + LEVEL / 2
     k.box("raise", (AW, AD, LEVEL), (AX, AY, UP), "cladding" if style is None else wall, bevel=0.012, group="upg_neutral")
-    k.box("raise_band", (AW + 0.02, AD + 0.02, 0.035), (AX, AY, TOP), MATERIALS[style][2], bevel=0.006, group="upg_neutral")
+    k.box("raise_band", (AW + 0.02, AD + 0.02, 0.035), (AX, AY, TOP), STYLE_MATERIALS[style][2], bevel=0.006, group="upg_neutral")
     for c, x in enumerate((AX - 0.4, AX, AX + 0.4)):
         k.box(f"raise_wf_{c}", (0.15, 0.02, 0.19), (x, front - 0.012, TOP + 0.2), "glass", bevel=0.0, group="upg_neutral")
     for c, y in enumerate((AY - 0.2, AY + 0.2)):

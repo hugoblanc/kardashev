@@ -90,7 +90,7 @@ public static class ModelFactory
     public static string ModelKey(string key, string? nation)
     {
         if (NationModels && nation != null && ModelRegistry.Find($"{key}_{nation}") != null) return $"{key}_{nation}";
-        if (NationModels && ArchitectureStyles.VariantKey(key, nation) is { } styled && ModelRegistry.Find(styled) != null) return styled;
+        if (NationModels && ArchitectureStyles.VariantKey(key, nation) is { } styled && ModelRegistry.Find(styled)?.Kind == ModelKind.Building) return styled;
         return ModelRegistry.Find(key) == null && !StandIns.ContainsKey(key) && CommonUnit(key) is { } common ? ModelKey(common, nation) : ModelKey(key);
     }
 

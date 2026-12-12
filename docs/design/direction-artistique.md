@@ -211,6 +211,12 @@ Le contrat (`Render/Models/Core/Model.cs`) :
 - `ModelSpec` donne la clé de contenu, le type, la hauteur (barres de vie, icônes), l'emprise et, en option, les poses montrées par la galerie.
 - `GlbModel` charge le `.glb`, peint `team` et `team_glow`, et offre `Play(clip, dt, speed)`, `Show(pièce, visible)` et `Part(nom)`.
 
+### Styles régionaux des bâtiments (essai du 12/12/2026)
+
+Quelques bâtiments ont une variante par style régional, partagé entre nations comme dans Age of Empires : même emprise, même silhouette, mêmes pièces animées, d'autres toits, façades et détails.
+Le modèle commun est le style Europe ; `art/models/<clé>.py` prend un style (`build(style)`), `art/models/<clé>_<style>.py` produit la variante, couleurs et arbres des styles dans `art/lib/architecture.py`.
+La table nation vers style et le choix de la variante sont côté client (`Models/Core/ArchitectureStyles.cs`, `ModelFactory.ModelKey(clé, nation)`) ; planche : `--gallery styles`.
+
 ### Répartition entre les familles
 
 | Famille | Scripts Blender | Fichiers C# |

@@ -35,7 +35,11 @@ public static class ArchitectureStyles
     public static string? VariantKey(string key, string? nation) =>
         Of(nation) is { Key: not Common } style ? $"{key}_{style.Key}" : null;
 
-    /// <summary>One spec per regional style of a building: <paramref name="make"/> builds the spec of a variant key.</summary>
+    /// <summary>
+    /// One spec per regional style whose .glb exists (art/build.sh &lt;key&gt;_&lt;style&gt;): a missing variant falls back on the
+    /// common model instead of a placeholder box. <paramref name="make"/> builds the spec of a variant key.
+    /// </summary>
     public static ModelSpec[] Variants(string key, Func<string, ModelSpec> make) =>
-        All.Where(s => s.Key != Common).Select(s => make($"{key}_{s.Key}")).ToArray();
+        All.Where(s => s.Key != Common).Select(s => $"{key}_{s.Key}")
+            .Where(k => Godot.FileAccess.FileExists($"{RigCatalog.Folder}/{k}.glb")).Select(make).ToArray();
 }

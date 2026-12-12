@@ -16,7 +16,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib"))
 from kit import Kit  # noqa: E402
-from architecture import LIMESTONE, SLATE, STUCCO, STUCCO_DEEP, OCHRE, WHITE_RENDER, tree  # noqa: E402
+from architecture import LIMESTONE, SLATE, STUCCO, STUCCO_DEEP, OCHRE, WHITE_RENDER, STYLES, tree  # noqa: E402
 
 BODY_Y, BODY_D, BODY_W = 0.5, 2.1, 3.3
 FLOOR, TOP = 0.26, 1.16
@@ -25,6 +25,7 @@ CAN_Y, CAN_Z = -0.86, 0.98
 
 
 def build(style=None):
+    assert style is None or style in STYLES, f"style inconnu : {style}"
     k = Kit("hq" if style is None else f"hq_{style}")
     na, ea, me, tr = (style == s for s in ("northamerica", "eastasia", "middleeast", "tropical"))
     # Pierre de façade et des corniches : le béton du modèle commun, la pierre calcaire, l'enduit sable, le béton blanc.
@@ -54,9 +55,14 @@ def build(style=None):
                       (sx * (BODY_W / 2 + 0.2), BODY_Y + sy * (BODY_D / 2 + 0.2), TOP + 0.08), SLATE, bevel=0.008,
                       rot=(0, -sx * 12, sx * sy * 45))
     else:
-        tall = 0.18 if me else 0.1  # acrotère épais du Moyen-Orient : l'ombre portée sur la façade
-        k.box("cornice", (BODY_W + 0.15, BODY_D + 0.15, tall), (0, BODY_Y, TOP + tall / 2), stone, bevel=0.015)
-    roof_z = TOP + (0.15 if me else 0.11)
+        k.box("cornice", (BODY_W + 0.15, BODY_D + 0.15, 0.1), (0, BODY_Y, TOP + 0.05), stone, bevel=0.015)
+        if me:
+            # Acrotère haut sur le pourtour : son ombre sur la façade, la toiture d'équipe reste visible au centre.
+            w, d = BODY_W + 0.15, BODY_D + 0.15
+            for s in (-1, 1):
+                k.box(f"parapet_x{s}", (0.1, d, 0.1), (s * (w / 2 - 0.05), BODY_Y, TOP + 0.13), stone, bevel=0.01)
+                k.box(f"parapet_y{s}", (w, 0.1, 0.1), (0, BODY_Y + s * (d / 2 - 0.05), TOP + 0.13), stone, bevel=0.01)
+    roof_z = TOP + 0.11
     k.box("roof", (BODY_W - 0.05, BODY_D - 0.05, 0.03), (0, BODY_Y, roof_z), "team", bevel=0.0)
     for sx in (-1, 1):
         k.box(f"skylight_{sx}", (0.26, 1.3, 0.05), (sx * 1.3, BODY_Y - 0.05, roof_z + 0.02), "glass", bevel=0.01)

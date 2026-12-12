@@ -23,7 +23,7 @@ public sealed partial class Main
             if (!sim.IsSandbox) { GD.PushWarning("--styleshots demande --theatre test"); _args.Remove("styleshots"); return; }
             Render.ModelFactory.SeatNations = _args.GetValueOrDefault("style-nations", "usa,china").Split(',');
             Render.ModelFactory.NationModels = _args.GetValueOrDefault("perf-models") != "old";
-            int houses = int.Parse(_args.GetValueOrDefault("style-houses", "4"));
+            int houses = int.Parse(_args.GetValueOrDefault("style-houses", "4"), System.Globalization.CultureInfo.InvariantCulture);
             var centre = StageStyleBases(sim, houses);
             _match.SwitchTheatre(Sim.Simulation.Ground, centre);
             _match.Camera.SetZoom(24f);

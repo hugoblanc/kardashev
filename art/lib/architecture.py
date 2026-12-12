@@ -31,10 +31,12 @@ OCHRE = _add("arch_ochre", (0.88, 0.70, 0.42), rough=0.9)
 SLATE = _add("arch_slate", (0.27, 0.28, 0.30), rough=0.7)
 TIMBER = _add("arch_timber", (0.30, 0.22, 0.17), rough=0.85)
 WHITE_RENDER = _add("arch_white", (0.92, 0.91, 0.88), rough=0.85)
+# Les styles à variante : la clé est le suffixe des modèles (<bâtiment>_<style>), comme dans ArchitectureStyles.cs.
+STYLES = ("northamerica", "eastasia", "middleeast", "tropical")
+
 
 def tree(k, style, name, x, y, z, size=1.0):
-    """Arbre d'agrément d'un parvis ou d'un jardin, à la végétation du style ; size=1 : l'arbre du modèle commun
-    (houppier de 0,24 de rayon dont le centre est à 0,43 au-dessus de z)."""
+    """Arbre d'agrément d'un parvis ou d'un jardin des variantes, à la végétation du style (le modèle commun garde le sien)."""
     s = size
     if style == "eastasia":
         # Pin taillé en plateaux : tronc incliné, trois coussins de feuillage aplatis et décalés.
@@ -55,6 +57,9 @@ def tree(k, style, name, x, y, z, size=1.0):
         # Arbre parasol (manguier, flamboyant sans fleurs) : tronc court, houppier large et plat.
         k.cyl(f"{name}_trunk", 0.045 * s, 0.34 * s, (x, y, z + 0.17 * s), "wood", segments=6, bevel=0.0)
         k.sphere(f"{name}_crown", 0.3 * s, (x, y, z + 0.44 * s), "leaves", segments=9, rings=5, scale=(1, 1, 0.55))
-    else:
+    elif style == "northamerica":
+        # Feuillu rond d'alignement, comme celui du modèle commun.
         k.cyl(f"{name}_trunk", 0.04 * s, 0.3 * s, (x, y, z + 0.17 * s), "wood", segments=6, bevel=0.0)
         k.sphere(f"{name}_crown", 0.24 * s, (x, y, z + 0.43 * s), "leaves", segments=8, rings=5, scale=(1, 1, 1.1))
+    else:
+        raise ValueError(f"style inconnu : {style}")
