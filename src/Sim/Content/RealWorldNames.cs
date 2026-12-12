@@ -19,6 +19,7 @@ public static class RealWorldNames
     public static string RussiaName => "Russie";
     public static string FranceName => "France";
     public static string IndiaName => "Inde";
+    public static string JapanName => "Japon";
     public static string SaudiName => "Arabie saoudite";
 
     public static string UsaGeniusName => UseParodyNames ? Parody.UsaGeniusName : "Elon Musk";
@@ -47,6 +48,11 @@ public static class RealWorldNames
     public static string IndiaGeniusName => UseParodyNames ? Parody.IndiaGeniusName : "Mukesh Ambani";
     public static string IndiaGeniusTitle => "le Baron du forfait illimité";
     public static string IndiaGeniusInspiration => "Patron d'un conglomérat indien qui va de la raffinerie au forfait mobile.";
+    // The roboticist who built an android in his own image: the satire aims at the star scientist's ego and at the
+    // institutional communication of a look-alike that answers for him, never at the research.
+    public static string JapanGeniusName => UseParodyNames ? Parody.JapanGeniusName : "Hiroshi Ishiguro";
+    public static string JapanGeniusTitle => "le Roboticien et son sosie";
+    public static string JapanGeniusInspiration => "Roboticien qui a construit un androïde à sa propre image et l'envoie parfois parler à sa place.";
 
     // The governor of the sovereign wealth fund rather than a head of state (docs/design/civilisations/saudi_arabia.md):
     // the satire aims at the oil rent placed everywhere, never at a people nor a faith.
@@ -67,6 +73,7 @@ public static class RealWorldNames
         public const string RussiaGeniusName = "Sergueï Karolov";
         public const string FranceGeniusName = "Bernhard Bigaut";
         public const string IndiaGeniusName = "Moukesh Ambanni";
+        public const string JapanGeniusName = "Hiroshy Ishigouro";
         public const string SaudiGeniusName = "Yassir Al-Roumayan";
     }
 }
