@@ -193,7 +193,9 @@ internal static class SystemValuation
     private static double FuelPerMinute(BotContext c)
     {
         double fuel = 0;
-        foreach (var b in c.Buildings) fuel += c.Sim.BuildingDef(b).FuelCentiPerSecond * 0.6;
+        // Only the fossil plants' fuel takes the fossil fuel upgrades (Simulation.UpdateBuildings).
+        foreach (var b in c.Buildings)
+            if (c.Sim.BuildingDef(b).Source == EnergySource.Fossil) fuel += c.Sim.BuildingDef(b).FuelCentiPerSecond * 0.6;
         return fuel;
     }
 

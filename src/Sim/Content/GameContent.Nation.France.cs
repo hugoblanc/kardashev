@@ -62,8 +62,8 @@ public sealed partial class GameContent
         c.Add(new UnitDef
         {
             Key = AlpineChasseurKey, Name = "Chasseur alpin", Nation = "france", BaseUnit = "infantry",
-            Description = "Fantassin de position : tire plus loin et voit plus loin, mais rien contre les drones.",
-            Cost = new(55, 0, 30), Hp = 55, Armor = ArmorClass.Infantry,
+            Description = "Fantassin de position : tire plus loin et voit plus loin, sans bonus contre les drones.",
+            Cost = new(60, 0, 45), Hp = 55, Armor = ArmorClass.Infantry,
             Speed = TilesPerSecond(240), Damage = 9, Range = Fix.FromInt(6), AttackCooldownTicks = 30, SightTiles = 10,
             Bonuses = [new(ArmorClass.Siege, 125), new(ArmorClass.Vehicle, -40), new(ArmorClass.Building, -50)], TrainTicks = Seconds(18),
         });

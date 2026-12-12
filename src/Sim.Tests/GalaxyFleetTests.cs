@@ -99,6 +99,7 @@ public class GalaxyFleetTests
     // little, 1.14 at --bench-galaxy).
     [InlineData(GameContent.SentinelKey, GameContent.RelativisticLauncherKey)]
     [InlineData(GameContent.WorldShipKey, GameContent.RelativisticLauncherKey)]
+    [InlineData(GameContent.StarFortressKey, GameContent.RelativisticLauncherKey)]
     public void Each_ship_beats_the_one_it_counters_at_equal_cost(string winner, string loser)
     {
         foreach (bool swap in new[] { false, true })

@@ -23,6 +23,8 @@ public sealed partial class SelfTest
         var page = Slot(pageSlot);
         Check(page != null && page.CostBbcode.Contains("Défense") && page.Badge?.Invoke() == "" && page.CurrentTooltip.Contains("Tourelle de défense"),
               $"âge 1 : bouton « Défense » en {CommandGrid.Label(pageSlot)}, sans pastille ({page?.CostBbcode})");
+        // Read now: the page key rebuilds the grid and frees this button.
+        string pageTip = page?.CurrentTooltip ?? "";
         Key(CommandGrid.PhysicalKeys[pageSlot]);
         await Frames(3);
         var tower = Slot(towerSlot);
@@ -37,7 +39,7 @@ public sealed partial class SelfTest
         foreach (var own in Sim.Content.Buildings.All.Where(b => b.Nation == nation && b.Theatre == GameContent.GroundTheatre && b.Age <= 1))
         {
             var button = CommandGrid.SlotOf.TryGetValue(own.Key, out int s) ? Slot(s) : null;
-            Check(button != null && button.CurrentTooltip.StartsWith(own.Name) && page != null && page.CurrentTooltip.Contains(own.Name),
+            Check(button != null && button.CurrentTooltip.StartsWith(own.Name) && pageTip.Contains(own.Name),
                 $"page Défense : {own.Name}, propre à la nation, en {(button == null ? "?" : CommandGrid.Label(s))} et nommée par le bouton de page");
             Save(Shot("page-defense-nation"));
         }

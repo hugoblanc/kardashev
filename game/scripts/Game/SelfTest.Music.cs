@@ -63,11 +63,11 @@ public sealed partial class SelfTest
         Check(bad.Count == 0 && fallback,
               $"audio : {OwnVoices.Length} nations ont leurs propres voix, 3 à 5 par réplique ({cues.Count} répliques), une autre nation garde les voix françaises{(bad.Count > 0 ? ", manquent : " + string.Join(", ", bad.Take(6)) : "")}{(fallback ? "" : ", repli absent")}");
 
-        // By default (Hugo 11/12) every nation speaks French: the match's last line, said for a nation with its own
-        // voices, is a French file. With the setting on, a line for China plays a Chinese file.
+        // By default (Hugo 11/12) every nation speaks French: the match's last line, said for the player's nation (with
+        // voices of its own or not, like France), is a French file. With the setting on, a line for China plays a Chinese file.
         string? nation = _match.Sound.Nation;
         bool off = !AudioSettings.NationVoices;
-        bool french = OwnVoices.Contains(nation) && audio.LastVoice is { } last && last.Nation == nation
+        bool french = audio.LastVoice is { } last && last.Nation == nation
             && AudioCatalog.Streams(AudioCatalog.Get(last.Cue)!).Contains(last.Stream);
         bool chinaOff = audio.Play("select_soldier", "china") && audio.LastVoice is { } fr
             && AudioCatalog.Streams(AudioCatalog.Get("select_soldier")!).Contains(fr.Stream);

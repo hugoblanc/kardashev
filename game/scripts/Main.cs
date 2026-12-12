@@ -15,7 +15,7 @@ public sealed partial class Main : Node
     public const string Usage =
         "--autostart              lance directement une partie (graine 1)\n" +
         "--seed N                 graine de carte\n" +
-        "--nation usa|china       pays du joueur\n" +
+        "--nation CLÉ             pays du joueur (usa, china, france...)\n" +
         "--level easy|normal|hard|basic  niveau de l'IA adverse (easy par défaut, comme le menu)\n" +
         "--teams 2v2|1v1v1v1|...  équipes (le joueur est le premier siège ; défaut 1v1)\n" +
         "--players N              chacun pour soi à N joueurs (2 à 8)\n" +
