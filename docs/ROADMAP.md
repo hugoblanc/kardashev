@@ -72,7 +72,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Trou de ver, sortie près d'un allié | | fait (décision 92) |
 | 6b | guerre dans la galaxie | fait, 5 questions d'Hugo |
 | 6d | Portails | fait : routage automatique de tous les ordres lointains, transit 5 s, 6 par joueur ; bots au lot 7b ; 3 questions dans rapport-portails |
-| 6e | améliorations, Siphon, génies d'âge 4 | à faire |
+| 6e | améliorations, Siphon, génies d'âge 4 | fait : améliorations des 7 bâtiments galactiques, Siphon stellaire (commande 30, protocole 15), effets d'âge 4 des dix génies ; bots au lot 7b ; 6 questions dans rapport-lot-6e |
 | 7b | les IA jouent la galaxie | à faire, après la refonte des IA |
 | 9 | modèles 3D de la galaxie | attend Hugo (validation du plateau) |
 | 10 | âge 4 ouvert dans le menu, mesures de durée | à faire, dernier |
