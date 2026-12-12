@@ -111,6 +111,14 @@ public sealed class Entity
     /// 0 for every other entity. Derived from the state, recomputed after each step and after a load.
     /// </summary>
     public int HiddenFrom { get; internal set; }
+    /// <summary>
+    /// The Portals an order goes through (Simulation.Portals.cs): the unit walks to <see cref="PortalEntry"/>, then comes
+    /// out at <see cref="PortalExit"/>; 0 for a unit going straight, and for every other entity.
+    /// </summary>
+    public int PortalEntry { get; internal set; }
+    public int PortalExit { get; internal set; }
+    /// <summary>Ticks left inside a Portal: out of the world (<see cref="Simulation.InTransit"/>) while above 0.</summary>
+    public int TransitTicks { get; internal set; }
 
     // Building state --------------------------------------------------------------------
     public int TileX { get; internal set; }

@@ -182,6 +182,7 @@ public sealed partial class Simulation
         RecomputePlayerStats();
         AddFlatIncome();
         UpdateBuildings();
+        UpdateTransits();
         for (int i = 0; i < _entities.Count; i++)
         {
             var e = _entities[i];
@@ -199,6 +200,7 @@ public sealed partial class Simulation
         UpdateDisasters();
         UpdateSystems();
         ReleaseFallenShelters();
+        MoveIntoPortals();
         CleanupDead();
         if (!IsOver) CheckVictory();
         Tick++;
@@ -348,6 +350,7 @@ public sealed partial class Simulation
                 }
             }
         }
+        CountTransits(upkeepCenti, maps);
         foreach (var p in _players)
         {
             p.Home = _theatres[Ground].Homes[p.Index];
@@ -421,6 +424,7 @@ public sealed partial class Simulation
         _events.Add(new SimEvent(SimEventType.PlayerDefeated, 0, player, Tick));
         foreach (var e in _entities)
             if (e.Owner == player && e.Alive) e.Hp = 0;
+        DropTransits(_players[player], -1, countLost: false);
         CleanupDead();
     }
 }
@@ -527,6 +531,10 @@ public enum SimEventType : byte
     ObjectiveLost,
     /// <summary>B = the player who holds it, C = objective index: another team's units started taking it.</summary>
     ObjectiveThreatened,
+    /// <summary>A = the unit that went into a Portal (gone from the world for the transit, not dead), B = the entry, C = the exit planned.</summary>
+    PortalEntered,
+    /// <summary>A = the unit back in the world, B = the Portal it came out of, 0 when both fell during its transit.</summary>
+    PortalExited,
 }
 
 /// <summary>

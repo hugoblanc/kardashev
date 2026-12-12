@@ -82,7 +82,8 @@ public sealed partial class Simulation
             {
                 spawned.Order = OrderKind.Move;
                 spawned.TargetPos = rally;
-                RequestPath(spawned, rally, 0);
+                // A far rally point goes through the Portals too (Simulation.Portals.cs).
+                GoTo(spawned, rally, 0, UnitRoute(spawned, rally));
             }
         }
     }

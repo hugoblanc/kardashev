@@ -19,6 +19,7 @@ public sealed partial class Simulation
         if (u.RepathCooldown > 0) u.RepathCooldown--;
         if (u.Order == OrderKind.Idle && u.OrderQueue.Count > 0) StartNextQueued(u);
         if (TendsLikeAMedic(def) && UpdateMedic(u, def)) return;
+        if (u.PortalEntry != 0 && WalkToPortal(u, def)) return;
 
         switch (u.Order)
         {
@@ -49,6 +50,8 @@ public sealed partial class Simulation
         u.Path.Clear();
         u.PathIndex = 0;
         u.MarchSpeed = Fix.Zero;
+        u.PortalEntry = 0;
+        u.PortalExit = 0;
     }
 
     // Idle and combat ------------------------------------------------------------------------------
@@ -129,7 +132,7 @@ public sealed partial class Simulation
             if (!EngageTarget(u, def, target))
             {
                 u.TargetId = 0;
-                RequestPath(u, u.TargetPos, 0);
+                ResumeWalk(u);
             }
             return;
         }
@@ -159,7 +162,7 @@ public sealed partial class Simulation
             if (!EngageTarget(u, def, target))
             {
                 u.TargetId = 0;
-                RequestPath(u, u.TargetPos, 0);
+                ResumeWalk(u);
             }
             return;
         }
@@ -173,7 +176,8 @@ public sealed partial class Simulation
         var back = u.PatrolFrom;
         u.PatrolFrom = u.TargetPos;
         u.TargetPos = back;
-        RequestPath(u, back, 0);
+        // Each leg of a far patrol goes through the Portals when that is shorter (Simulation.Portals.cs).
+        GoTo(u, back, 0, UnitRoute(u, back));
         u.RepathCooldown = ChaseRepathTicks;
     }
 

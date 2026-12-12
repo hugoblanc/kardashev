@@ -22,13 +22,17 @@ public sealed partial class Simulation
         if (units.Count == 0) return;
         var theatre = TheatreOf(units[0]);
         var goal = theatre.Clamp(cmd.TargetPos);
-        var slots = units.Count > 1 ? FormationSlots(theatre, units, goal, cmd.Queued) : [goal];
-        var paces = MarchPaces(cmd, units, slots);
+        // One choice of Portals for the whole order, from the centre of the group (Simulation.Portals.cs); a queued order
+        // chooses when it starts, unit by unit.
+        RouteChoice? choice = cmd.Queued ? null : GroupRoute(units, goal);
+        var route = choice?.Route;
+        var slots = units.Count > 1 ? FormationSlots(theatre, units, goal, cmd.Queued, route?.Exit.Position) : [goal];
+        var paces = MarchPaces(cmd, units, slots, route);
         for (int i = 0; i < units.Count; i++)
         {
             var u = units[i];
             if (TryQueue(u, cmd.Queued, new QueuedOrder(cmd.Type, 0, slots[i]))) continue;
-            StartPositional(u, cmd.Type, slots[i]);
+            StartPositional(u, cmd.Type, slots[i], choice);
             if (paces != null) u.MarchSpeed = paces[i];
         }
     }
@@ -42,14 +46,17 @@ public sealed partial class Simulation
     /// arrival. Null when the order is not a march: one unit, a short move, a patrol, a queued order, or
     /// <see cref="Command.LooseMarch"/> (a chase or a retreat).
     /// </summary>
-    private Fix[]? MarchPaces(Command cmd, List<Entity> units, FixVec2[] slots)
+    /// <param name="route">The Portals the group goes through: each unit's walk is to the entry, then from the exit.</param>
+    private Fix[]? MarchPaces(Command cmd, List<Entity> units, FixVec2[] slots, PortalRoute? route)
     {
         if (units.Count < 2 || cmd.Queued || cmd.DefIndex == Command.LooseMarch || cmd.Type is not (CommandType.Move or CommandType.AttackMove)) return null;
         var distance = new Fix[units.Count];
         Fix longest = Fix.Zero, ticks = Fix.Zero;
         for (int i = 0; i < units.Count; i++)
         {
-            distance[i] = (slots[i] - units[i].Position).Length();
+            distance[i] = route is { } r
+                ? (r.Entry.Position - units[i].Position).Length() + (slots[i] - r.Exit.Position).Length()
+                : (slots[i] - units[i].Position).Length();
             longest = Fix.Max(longest, distance[i]);
             var speed = SpeedOf(units[i], UnitDef(units[i]));
             if (speed > Fix.Zero) ticks = Fix.Max(ticks, distance[i] / speed);
@@ -71,7 +78,8 @@ public sealed partial class Simulation
     /// A slot on blocked ground moves to the nearest free slot of the same lattice. Returns one slot per
     /// unit of <paramref name="units"/>, in the same order.
     /// </summary>
-    private FixVec2[] FormationSlots(Theatre theatre, List<Entity> units, FixVec2 goal, bool queued)
+    /// <param name="comingFrom">Where the group comes from when not from where it stands (the exit of its Portals): the formation faces away from it.</param>
+    private FixVec2[] FormationSlots(Theatre theatre, List<Entity> units, FixVec2 goal, bool queued, FixVec2? comingFrom = null)
     {
         int n = units.Count;
         var from = new FixVec2[n];
@@ -84,7 +92,7 @@ public sealed partial class Simulation
             maxRadius = Fix.Max(maxRadius, UnitDef(units[i]).Radius);
         }
         centroid = centroid / n;
-        var forward = (goal - centroid).Normalized();
+        var forward = (goal - (comingFrom ?? centroid)).Normalized();
         if (forward == FixVec2.Zero) forward = new FixVec2(Fix.Zero, Fix.One);
         var right = new FixVec2(-forward.Y, forward.X);
         var halfStep = (maxRadius * 2 + FormationGap) / 2;

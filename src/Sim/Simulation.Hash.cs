@@ -59,6 +59,8 @@ public sealed partial class Simulation
             if (age3) foreach (var c in e.ResearchPaid) h.Add(c.Flux);
             if (age4) foreach (var c in e.ResearchPaid) h.Add(c.ExoticMatter);
         }
+        // Lot 6d of plan-technique-age4.md: the units inside a Portal, out of the entity list (none outside the galaxy).
+        HashTransits(ref h);
         // Only the galaxy has ruins (lot 6a of plan-technique-age4.md): a match without it keeps its hash.
         if (_ruins.Count > 0)
         {
@@ -184,5 +186,6 @@ public sealed partial class Simulation
         if (e.LastHurtTick != 0) h.Add(e.LastHurtTick);
         // Only an open gate (Simulation.Fortifications.cs): every other entity keeps its hash.
         if (e.GateOpenTicks != 0) h.Add(e.GateOpenTicks);
+        HashPortalState(ref h, e);
     }
 }

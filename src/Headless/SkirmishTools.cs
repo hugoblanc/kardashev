@@ -14,7 +14,7 @@ namespace Kardashev.Headless;
 ///   --defense                                         a base with Tourelles and sheltered workers under the first wave of a Normal bot, with and without artillery
 ///   --fight "tank 3-10 infantry 21"                   one fight per count of the first unit (add "noswap" or "swap" for one side only)
 ///   --perf [--seed N --minutes M]                     tick cost: 4 Hard bots free for all (2 then 8 beyond age 1, and 8 on three maps at age 3, on four at age 4), a 4 x 120 population brawl, two full maps
-///   --perf-pop [2,4,8] [--pop N] [--maps galaxy]     tick cost of N population per player (the cap by default) on the Earth, the orbit, the system and the galaxy (or only the --maps given)
+///   --perf-pop [2,4,8] [--pop N] [--maps galaxy] [--portals 6]   tick cost of N population per player (the cap by default) on the Earth, the orbit, the system and the galaxy (or only the --maps given), with that many Portals each in the galaxy
 ///   --nations usa,usa                                 nations (default usa,china repeated; nations have different bonuses), turned over the seats: from one seed to the next (--bots), every other game (--series)
 ///   --peaceful                                        skirmish bots never attack: long matches that show the economy once the map runs dry
 /// Every mode follows --max-age and --scenario (see Program).
@@ -39,7 +39,8 @@ internal static class SkirmishTools
         if (opts.ContainsKey("bench-galaxy")) { SolarBench.RunGalaxy(); return; }
         if (opts.ContainsKey("defense")) { DefenseBench.Run(int.Parse(opts.GetValueOrDefault("army", "50"))); return; }
         if (opts.ContainsKey("bench")) { BenchMode.Run(int.Parse(opts.GetValueOrDefault("budget", "1500"))); return; }
-        if (opts.TryGetValue("perf-pop", out var seats)) { PopulationBench.Run(seed, seats, opts.TryGetValue("pop", out var pop) ? int.Parse(pop) : null, opts.GetValueOrDefault("maps")); return; }
+        if (opts.TryGetValue("perf-pop", out var seats)) { PopulationBench.Run(seed, seats, opts.TryGetValue("pop", out var pop) ? int.Parse(pop) : null, opts.GetValueOrDefault("maps"),
+            opts.TryGetValue("portals", out var portals) ? int.Parse(portals) : 6); return; }
         if (opts.ContainsKey("perf")) { PerfMode.Run(seed, minutes, Enum.Parse<MapType>(opts.GetValueOrDefault("map", "continent"), ignoreCase: true)); return; }
         if (opts.TryGetValue("series", out var levels)) { SeriesMode.Run(levels.Split(','), seed, games, minutes, size); return; }
 
