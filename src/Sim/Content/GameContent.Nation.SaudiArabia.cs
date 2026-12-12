@@ -51,12 +51,13 @@ public sealed partial class GameContent
 
     private static void AddSaudiArabiaUnique(GameContent c)
     {
-        // The Fantassin's place: the same gun and bonuses, paid in Credits rather than Food (the nation's scarce stock),
-        // a little tougher for a little dearer, trained faster.
+        // The Fantassin's place: the same gun and bonuses, paid more in Credits and less in Food (the nation's scarce
+        // stock), a little tougher, trained faster. The design's 30 Food and 55 Credits starved the Normal and Hard bots of
+        // Credits: they won 15 % of their games (saudi_arabia.md, Équilibre).
         c.Add(new UnitDef
         {
             Key = FacilityGuardKey, Name = "Garde des installations", Nation = "saudi_arabia", BaseUnit = "infantry",
-            Description = "Fantassin payé en Crédits plutôt qu'en Nourriture, un peu plus solide, recruté plus vite. Garde des chantiers nationaux.",
+            Description = "Fantassin payé un peu plus en Crédits et moins en Nourriture, un peu plus solide, recruté plus vite. Garde des chantiers nationaux.",
             Cost = new(40, 0, 30), Hp = 66, Armor = ArmorClass.Infantry,
             Speed = TilesPerSecond(220), Damage = 6, Range = Fix.FromInt(4), AttackCooldownTicks = 20,
             Bonuses = [new(ArmorClass.Air, 100), new(ArmorClass.Vehicle, -40), new(ArmorClass.Building, -50)], TrainTicks = Seconds(13),

@@ -7,8 +7,8 @@ Ligne de ton : l'humour vise la rente pétrolière, le fonds souverain et les m�
 ## Identité
 
 Une économie de rente qui paie tout en Crédits, puis qui doit se diversifier avant que sa rente ne réchauffe la planète de tout le monde.
-Forces : l'énergie thermique la moins chère du jeu (+15 % de MW, -20 % de combustible) ; une armée payée surtout en Crédits (Garde des installations, Frégate clé en main) ; un Marché à 20 % de commission dès le génie.
-Faiblesses : Fermes -10 % ; lente avant la 6e minute (la Garde coûte 55 Crédits) ; sa voie naturelle chauffe le Climat partagé.
+Forces : l'énergie thermique la moins chère du jeu (+15 % de MW, -20 % de combustible) ; une armée qui dépend moins de la nourriture (Garde des installations) et des Matériaux avancés (Frégate clé en main) ; un Marché à 20 % de commission dès le génie.
+Faiblesses : Fermes -10 % ; une Garde plus chère en Crédits que le Fantassin ; sa voie naturelle chauffe le Climat partagé.
 Elle se joue autrement parce qu'elle achète plutôt qu'elle ne produit, et parce qu'elle pose dans chaque partie la question « quand » : rester sur la rente, ou adopter le Plan de diversification, une bascule sans retour.
 
 ## Bonus
@@ -25,7 +25,7 @@ Elle se joue autrement parce qu'elle achète plutôt qu'elle ne produit, et parc
 
 | Âge | Bâtiment | Unité | Remplace ou ajoute | Chiffres | Contres |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Base militaire | Garde des installations (`facility_guard`) | Remplace le Fantassin | 30 Nourriture, 55 Crédits ; 72 PV ; reste comme le Fantassin (6 dégâts, portée 4, +100 % contre les drones) ; 12 s | Blindé, Tireur d'élite, Artillerie |
+| 1 | Base militaire | Garde des installations (`facility_guard`) | Remplace le Fantassin | 40 Nourriture, 30 Crédits ; 66 PV ; reste comme le Fantassin (6 dégâts, portée 4, +100 % contre les drones) ; 13 s | Blindé, Tireur d'élite, Artillerie |
 | 2 | Dock orbital | Frégate clé en main (`turnkey_frigate`) | Remplace la Frégate laser (repli) | 40 Matériaux avancés, 120 Masse orbitale, 240 Crédits ; 288 PV ; reste comme la Frégate laser ; 24 s | Torpilleur cinétique, Plateforme de défense |
 | 3 | Chantier stellaire | Escorteur d'hélium (`helium_escort`) | En plus de la Frégate à bouclier de glace | 90 Matériaux avancés, 130 Hélium-3, sans Flux ; 300 PV ; 3,6 cases/s ; vision 12 ; reste comme la Frégate à bouclier de glace ; 30 s | Nuée de drones, Lance-faisceau |
 | 4 | Chantier galactique | Vaisseau-ligne (`line_ship`) | Remplace le Vaisseau-monde (repli) | 240 Flux, 96 Matière exotique ; 1 105 PV ; 18 dégâts ; 1,6 case/s ; 61 s | Brise-coque |
@@ -33,6 +33,8 @@ Elle se joue autrement parce qu'elle achète plutôt qu'elle ne produit, et parc
 Au prix de la Nanofabrique (2 Crédits pour 1 Matériau avancé) et du Pas de tir (2 Matériaux avancés pour 1 Masse orbitale), la Frégate clé en main et la Frégate laser valent toutes deux 800 Crédits : même prix, autre monnaie.
 
 Écarts à la conception :
+- La Garde coûte 40 Nourriture et 30 Crédits (13 s, 66 PV) au lieu de 30 et 55 (12 s, 72 PV) : à 55 Crédits, les bots Normale et Difficile ne gagnaient plus que 15 à 17 % de leurs parties (`saudi_arabia-nation-check-2.txt`), et une Garde identique au Fantassin remontait la nation à 40 % contre la Chine et la Russie. Les Crédits sont le goulet de ces niveaux, pas la nourriture.
+- Le Plan de diversification n'ouvre qu'au palier Canicules (+1,5 °C, `RequiresClimateTier = 1`) : ouvert dès le départ, c'était la meilleure ouverture solaire du jeu pour qui ne bâtit aucune Centrale thermique (revue, constat 2).
 - La Frégate clé en main et le Vaisseau-ligne devaient s'ajouter à leur vaisseau commun ; le cadre refuse un ajout en orbite et dans la galaxie (les bots y forment une flotte fixe, `GABARIT.md`, section 11). Ils remplacent donc la Frégate laser et le Vaisseau-monde, comme les vaisseaux de la Russie et de la France.
 - Le comportement d'IA propre (Plan de diversification à un seuil de Climat, achat de nourriture plus tôt, Escorteurs postés aux Stations d'écopage, Tourelle de plus, plafond de 6 Escorteurs) n'existe pas dans le cadre : le Plan est choisi par l'évaluation commune des technologies, le Marché des bots lit déjà la commission propre.
 - Les dons entre alliés restent sans commission : la « banque d'équipe » du document reste une question ouverte.
@@ -52,10 +54,19 @@ Les bots comptent un Crédit pour un tiers de point dans la valeur d'une flotte 
 
 ## Équilibre
 
-Banc à coût égal de la Garde (`--nation-bench saudi_arabia`) : contre le Fantassin 0,86 (famille, borne 0,67 à 1,5), le Fantassin 1,09 contre elle ; contre le drone 2,01 (sa cible) ; le Blindé la bat de 2,13, le Tireur d'élite de 1,79.
+Banc à coût égal de la Garde (`--nation-bench saudi_arabia`) : contre le Fantassin 1,05 (famille, borne 0,67 à 1,5), le Fantassin 0,91 contre elle ; contre le drone 2,44 (sa cible) ; le Blindé la bat de 2,04, le Tireur d'élite de 1,55.
 Triangles : la Frégate clé en main bat les Chasseurs et perd contre les Torpilleurs (`OrbitFleetTests`, un Crédit compté 0,3) ; l'Escorteur bat la Corvette et perd contre la Nuée de drones (`SolarFleetTests`) ; le Brise-coque bat le Vaisseau-ligne et le Vaisseau-ligne bat la Sentinelle dans les bornes de 1,5 à 2 fois le prix (`GalaxyFleetTests`).
 
-NATION-CHECK : voir le rapport de réalisation.
+`tools/check-nation.sh saudi_arabia` (12/12/2026, 20 parties par paire et par niveau) : `NATION-CHECK saudi_arabia : OK`, 192 parties gagnées sur 400 (48 %, 0,8 écart type).
+
+| Niveau | États-Unis | Chine | Nigeria | Russie | France | Total |
+| --- | --- | --- | --- | --- | --- | --- |
+| Très facile | 9 / 20 | 15 / 20 | 12 / 20 | 10 / 20 | 10 / 20 | 56 / 100 |
+| Facile | 10 / 20 | 12 / 20 | 11 / 20 | 7 / 20 | 9 / 20 | 49 / 100 |
+| Normale | 10 / 20 | 10 / 20 | 8 / 20 | 5 / 20 | 2 / 20 | 35 / 100 |
+| Difficile | 10 / 20 | 9 / 20 | 14 / 20 | 10 / 20 | 9 / 20 | 52 / 100 |
+
+À surveiller : la Normale (35 %, surtout contre la France et la Russie) ; si une nouvelle mesure la met sous 40 % au total, la première retouche est la Garde (35 Nourriture, 30 Crédits).
 
 ## Risques
 
