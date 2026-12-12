@@ -144,8 +144,9 @@ public sealed class Map
         _elevation = r.Bool() ? r.Shorts(n) : null;
         _biome = r.Bool() ? System.Array.ConvertAll(r.Bytes(n), b => System.Enum.IsDefined((Biome)b) ? (Biome)b : throw Core.StateReader.Bad($"biome {b}")) : null;
         _feature = r.Bool() ? System.Array.ConvertAll(r.Bytes(n), b => (b & ~AllFeatures) == 0 ? (TileFeature)b : throw Core.StateReader.Bad($"feature {b}")) : null;
-        // Whatever the pathfinder derived from the grid is stale now.
+        // Whatever the pathfinder derived from the grid is stale now; the walls and gates are rebuilt from their entities.
         Version++;
+        ClearFortifications();
     }
 
     internal void Occupy(int x, int y, int size, int entityId)
@@ -160,6 +161,66 @@ public sealed class Map
         for (int dy = 0; dy < size; dy++)
             for (int dx = 0; dx < size; dx++)
                 if (InBounds(x + dx, y + dy) && GetOccupant(x + dx, y + dy) == entityId)
+                {
                     SetOccupant(x + dx, y + dy, 0);
+                    if (_fort != null && _fort[(y + dy) * Width + x + dx] != 0) SetFortification(x + dx, y + dy, 0);
+                }
     }
+
+    // Walls and gates (Simulation.Fortifications.cs) ------------------------------------------------------------------
+    // Derived from the wall and gate entities, rebuilt after a load: one int per tile, 0 where none stands. The low bits
+    // are the players on the building's side (MatchSetup.MaxPlayers at most), who pass its gate even closed.
+
+    internal const int FortSides = (1 << MatchSetup.MaxPlayers) - 1;
+    internal const int FortBit = 1 << 16;
+    internal const int GateBit = 1 << 17;
+    internal const int OpenBit = 1 << 18;
+    private int[]? _fort;
+
+    /// <summary>Counts every change of a wall or gate (built, opened, closed, gone): the pathfinder's gate links are stale once it moves.</summary>
+    public int GateVersion { get; private set; }
+    public bool HasFortifications => _fort != null;
+
+    internal void SetFortification(int x, int y, int value)
+    {
+        if (_fort == null && value == 0) return;
+        var fort = _fort ??= new int[Width * Height];
+        int old = fort[y * Width + x];
+        fort[y * Width + x] = value;
+        GateVersion++;
+        // A wall or gate built or gone changes the regions too (a gate is none): the pathfinder floods them again, as
+        // after a load. Only opening and closing keeps them.
+        if ((old & ~OpenBit) != (value & ~OpenBit)) Version++;
+    }
+
+    internal void ClearFortifications()
+    {
+        _fort = null;
+        GateVersion++;
+    }
+
+    private int Fort(int x, int y) => _fort != null && InBounds(x, y) ? _fort[y * Width + x] : 0;
+
+    /// <summary>A wall or a gate (or its site) stands on this tile.</summary>
+    public bool IsFortification(int x, int y) => (Fort(x, y) & FortBit) != 0;
+    /// <summary>A finished gate stands on this tile.</summary>
+    public bool IsGate(int x, int y) => (Fort(x, y) & GateBit) != 0;
+    public bool IsGateOpen(int x, int y) => (Fort(x, y) & (GateBit | OpenBit)) == (GateBit | OpenBit);
+
+    /// <summary>The player is on the side of the wall or gate on this tile.</summary>
+    public bool FortificationAllows(int x, int y, int player) =>
+        player >= 0 && player < MatchSetup.MaxPlayers && (Fort(x, y) & (1 << player)) != 0;
+
+    /// <summary>A wall or gate of the other side: one the player's units would have to break.</summary>
+    public bool IsHostileFortification(int x, int y, int player) => IsFortification(x, y) && !FortificationAllows(x, y, player);
+
+    /// <summary>A gate the player's units walk through: one of their side's, open or closed, or anyone's while it is open.</summary>
+    public bool GatePasses(int x, int y, int player)
+    {
+        int f = Fort(x, y);
+        return (f & GateBit) != 0 && ((f & OpenBit) != 0 || player >= 0 && player < MatchSetup.MaxPlayers && (f & (1 << player)) != 0);
+    }
+
+    /// <summary>A ground unit of this player can stand on the tile: walkable, or a gate it passes.</summary>
+    public bool CanStand(int x, int y, int player) => IsWalkable(x, y) || _fort != null && GatePasses(x, y, player);
 }

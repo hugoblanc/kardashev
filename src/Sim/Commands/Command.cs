@@ -79,6 +79,11 @@ public enum CommandType : byte
     CancelBuild = 26,
     /// <summary>The own buildings of Units produce in a loop (DefIndex 1) or stop looping (DefIndex 0): M14.</summary>
     SetProductionLoop = 27,
+    /// <summary>
+    /// Workers of Units lay a line of wall DefIndex from tile (TileX, TileY) to the tile of TargetPos
+    /// (Simulation.Fortifications.cs, M2).
+    /// </summary>
+    BuildLine = 28,
 }
 
 /// <summary>
@@ -140,6 +145,8 @@ public sealed class Command
         new() { Type = CommandType.Trade, Player = player, DefIndex = (int)good, TargetId = lots };
     public static Command Donate(int player, int ally, Content.ResourceKind stock, int amount) =>
         new() { Type = CommandType.Donate, Player = player, TargetId = ally, DefIndex = (int)stock, TileX = amount < 0 ? 0 : System.Math.Min(amount, Simulation.MaxDonation) };
+    public static Command BuildLine(int player, int[] workers, int wallDef, int fromX, int fromY, int toX, int toY) =>
+        new() { Type = CommandType.BuildLine, Player = player, Units = workers, DefIndex = wallDef, TileX = fromX, TileY = fromY, TargetPos = FixVec2.TileCenter(toX, toY) };
     public static Command CancelBuild(int player, int[] sites) => new() { Type = CommandType.CancelBuild, Player = player, Units = sites };
     public static Command SetProductionLoop(int player, int[] buildings, bool on) =>
         new() { Type = CommandType.SetProductionLoop, Player = player, Units = buildings, DefIndex = on ? 1 : 0 };

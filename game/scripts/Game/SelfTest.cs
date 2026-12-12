@@ -120,6 +120,7 @@ public sealed partial class SelfTest : Node
         await DeleteKey(workers[0]);
         // After every check that holds on to a worker: a sheltered worker comes out as a new unit.
         await Defenses(hq);
+        await Walls(hq);
         await ArmyTiers(hq);
         await GuideButton();
         await MapPickerChecks();

@@ -300,7 +300,7 @@ public sealed partial class Hud
     }
 
     /// <summary>The defences of the Earth (the Tourelle) live on the second page from age 1: the first one is full.</summary>
-    private static bool IsDefense(BuildingDef d) => d.Key == GameContent.TowerKey;
+    private static bool IsDefense(BuildingDef d) => d.Key == GameContent.TowerKey || d.Fort != FortKind.None;
 
     private bool IsEarthAge2(string key) =>
         _sim.Content.Buildings.Contains(key) && _sim.Content.Buildings[key] is { Age: > 1, Theatre: GameContent.GroundTheatre };
@@ -357,12 +357,13 @@ public sealed partial class Hud
         var shelters = _sim.Content.Buildings.All.Where(b => IsClimateShelter(b.Key) && !_sim.DisasterCounterUseless(b.Key)).Select(b => b.Name).ToList();
         string climate = shelters.Count == 0 ? "" : $"\nParades climatiques : {string.Join(", ", shelters)}.";
         string tower = _sim.Content.Buildings[GameContent.TowerKey].Name;
+        string walls = $"{_sim.Content.Buildings[GameContent.WallKey].Name}, {_sim.Content.Buildings[GameContent.GateKey].Name}";
         var own = _sim.Content.Buildings.All.Where(b => b.Nation != null && Mine(b.Nation) && b.Theatre == GameContent.GroundTheatre).Select(b => b.Name).ToList();
         string nation = own.Count == 0 ? "" : $"\nPropre à votre nation : {string.Join(", ", own)}.";
         string tip = _age2Page
             ? $"Retour aux bâtiments de l'âge 1   (touche {key})"
-            : age2 ? $"Bâtiments de l'âge 2   (touche {key})\n{string.Join(", ", names)}.\nIls se bâtissent sur Terre : la Nanofabrique donne les matériaux avancés, la Datacité le Calcul, le Pas de tir la masse orbitale.{climate}\nDéfense : {tower}.{nation}"
-            : $"Défense de la base   (touche {key})\n{tower} : tire sur les unités qui approchent et abrite vos ouvriers.{climate}{nation}";
+            : age2 ? $"Bâtiments de l'âge 2   (touche {key})\n{string.Join(", ", names)}.\nIls se bâtissent sur Terre : la Nanofabrique donne les matériaux avancés, la Datacité le Calcul, le Pas de tir la masse orbitale.{climate}\nDéfense : {tower}, {walls}.{nation}"
+            : $"Défense de la base   (touche {key})\n{tower} : tire sur les unités qui approchent et abrite vos ouvriers.\n{walls} : fermez la base, la porte s'ouvre pour vous et vos alliés.{climate}{nation}";
         // At age 1 the page holds the defences, and the climate's countermeasures on a map that has disasters.
         string caption = $"[color=#{UiTheme.Accent.ToHtml(false)}]{(_age2Page ? (age2 ? "Âge 1" : "Retour") : age2 ? "Âge 2" : shelters.Count > 0 ? "Défense, climat" : "Défense")}[/color]";
         grid[BuildPageSlot] = new CommandButton(null, _age2Page ? "◂" : "▸", BuildPageSlot, caption, tip, _ => _age2Page = !_age2Page)
