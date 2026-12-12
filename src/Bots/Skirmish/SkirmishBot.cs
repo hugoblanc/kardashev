@@ -11,7 +11,7 @@ namespace Kardashev.Bots.Skirmish;
 /// (<see cref="ScoutModule"/>), updates its Planetary plan, then runs five short
 /// modules in order: construction (reserves resources for its next building), systems (decrees,
 /// research, genius, Planetary project; before the army so that units do not eat its budget),
-/// economy (workers), army (production) and tactics (orders to the army, on the calendar of the strategy drawn at
+/// repairs of the machines back home (<see cref="RepairModule"/>), economy (workers), army (production) and tactics (orders to the army, on the calendar of the strategy drawn at
 /// the start: <see cref="StrategyPlan"/>).
 /// Reproducible: same seed and same match give the same commands (seeded RNG, entity-order loops).
 /// </summary>
@@ -45,6 +45,7 @@ public sealed class SkirmishBot : IBot
     private readonly MarketModule _market = new();
     private readonly ArmyTierModule _tiers = new();
     private readonly ObjectivesModule _objectives = new();
+    private readonly RepairModule _repair = new();
     private readonly DetRandom _rng;
     /// <summary>First tick the army may be looked at again (see <see cref="DifficultyProfile.TacticsInterval"/>).</summary>
     private int _nextTactics;
@@ -70,6 +71,8 @@ public sealed class SkirmishBot : IBot
     public (int Captures, int Sorties) ObjectiveTrips => (_objectives.Captures, _objectives.Sorties);
     /// <summary>Number of attacks launched so far, for match summaries.</summary>
     public int Attacks => _tactics.Attacks;
+    /// <summary>Workers sent to repair a machine back home (<see cref="RepairModule"/>).</summary>
+    public int Repairs => _repair.Sent;
     /// <summary>Strikes launched on an enemy Dock in orbit.</summary>
     public int OrbitAttacks => _orbit.Attacks;
     /// <summary>Strikes launched on an enemy Forge in the solar system.</summary>
@@ -124,6 +127,8 @@ public sealed class SkirmishBot : IBot
         _disasters.Think(_ctx);
         SolarModule.SaveForSolar(_ctx);
         _systems.Think(_ctx);
+        // Before the economy: the workers it sends to repair are not re-tasked to gather.
+        _repair.Think(_ctx);
         _economy.Think(_ctx, _army.InfantryShare);
         // After the modules that reserve, before the ones that spend on units.
         if (!NoMarket) _market.Think(_ctx);

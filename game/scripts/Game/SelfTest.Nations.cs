@@ -23,6 +23,8 @@ public sealed partial class SelfTest
         try
         {
             await NationUnitOnScreen();
+            // On the same bench start: no restart of its own (Hp is set through SandboxWound).
+            await MachineRepairOnScreen();
             await NationTechOnScreen();
         }
         catch (System.Exception e) { Check(false, $"nations : exception {e.GetType().Name} : {e.Message}"); }

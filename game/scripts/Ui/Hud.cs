@@ -274,7 +274,7 @@ public sealed partial class Hud : Control
         ("F3", "Pause (solo)"),
         ("F4", "Gouvernement : décrets, génie"),
         ("+ / - (AZERTY : = / ))", "Vitesse du jeu (solo)"),
-        (CommandGrid.Label(CommandGrid.RepairSlot) + " puis clic", "Réparer (ou clic droit sur un bâtiment endommagé)"),
+        (CommandGrid.Label(CommandGrid.RepairSlot) + " puis clic", "Réparer (ou clic droit sur un bâtiment ou un véhicule endommagé)"),
         ("Bouton en haut à gauche", "Ouvrier inactif (double-clic : tous)"),
         ("Suppr (Mac : Cmd + Retour arr.)", "Supprimer la sélection (deux fois pour un bâtiment ou un groupe)"),
         ("Échap", "Annuler / désélectionner"),
@@ -574,8 +574,9 @@ public sealed partial class Hud : Control
                 var u = _sim.UnitDef(e);
                 if (e.Owner == _player) lines.Add((RuinWorkLine(e) ?? Texts.Order(e)) + (e.OrderQueue.Count > 0 ? $"  (+{e.OrderQueue.Count} en file)" : ""));
                 if (e.CarryAmount > Kardashev.Sim.Math.Fix.Zero) lines.Add($"Transporte {e.CarryAmount.ToIntFloor()} {Texts.Resource(e.CarryKind)}");
-                if (e.Owner == _player && u.CanBuild) lines.Add("Clic droit sur un chantier : aider   sur un bâtiment endommagé : réparer");
+                if (e.Owner == _player && u.CanBuild) lines.Add("Clic droit sur un chantier : aider   sur un bâtiment ou un véhicule endommagé : réparer");
                 // Damage, range and the rest: the unit sheet below (Hud.UnitSheet.cs).
+                if (_sim.NeedsMachineRepair(_player, e)) lines.Add("Endommagé : réparable par un ouvrier (clic droit), " + StockStyle.Flow(_sim.MachineRepairCost(e)));
                 if (u.EnergyUpkeep > 0) lines.Add($"Énergie -{u.EnergyUpkeep} MW");
                 if (Texts.BlurbOf(_sim.Content, u.Key) is { } unitBlurb) lines.Add(unitBlurb);
                 break;
@@ -940,5 +941,5 @@ public sealed partial class Hud : Control
 
     /// <summary>Repair order of the worker grid: the next click on a damaged building sends the workers there.</summary>
     private CommandButton RepairButton() =>
-        new(null, "⚒", CommandGrid.RepairSlot, "", $"Réparer ({CommandGrid.Label(CommandGrid.RepairSlot)}, puis clic sur un bâtiment endommagé)\nCoûte des matériaux. Raccourci : clic droit sur le bâtiment", _ => _input.BeginRepair());
+        new(null, "⚒", CommandGrid.RepairSlot, "", $"Réparer ({CommandGrid.Label(CommandGrid.RepairSlot)}, puis clic sur un bâtiment ou un véhicule endommagé)\nCoûte des matériaux. Raccourci : clic droit dessus", _ => _input.BeginRepair());
 }

@@ -623,10 +623,11 @@ public sealed partial class Simulation
         }
     }
 
-    /// <summary>Restores a damaged building at construction pace; a full repair costs half its materials.</summary>
+    /// <summary>Restores a damaged building at construction pace; a full repair costs half its materials. A machine: Simulation.MachineRepair.cs.</summary>
     private void UpdateRepair(Entity u, UnitDef def)
     {
         var b = Get(u.TargetId);
+        if (b is { Kind: EntityKind.Unit }) { UpdateMachineRepair(u, def, b); return; }
         if (b == null || b.Owner != u.Owner || !b.IsComplete || b.Hp >= BuildingDef(b).Hp) { EndRepair(u, def, b); return; }
         if (!AtWork(u, def, b)) { WalkToWork(u, def, b); return; }
         u.Path.Clear();
