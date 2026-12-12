@@ -58,7 +58,8 @@ Au premier lancement en réseau, macOS peut poser deux questions, à accepter to
 - Menu principal > Multijoueur, saisir son nom, puis « Rejoindre une partie ».
 - La partie de Hugo apparaît dans « Parties trouvées sur ce réseau » : cliquer dessus.
 - Si rien n'apparaît, saisir l'adresse affichée chez Hugo dans « Ou saisir l'adresse de l'hôte », puis « Se connecter ».
-- L'écran montre les réglages choisis par Hugo et attend qu'il lance.
+- « Votre pays » choisit sa nation, avant de se connecter ou pendant l'attente, jusqu'au lancement ; « Au choix de l'hôte » donne le pays qui suit celui de Hugo dans la liste.
+- L'écran montre les réglages choisis par Hugo, chaque joueur avec son pays, et attend qu'il lance.
 
 ## En cours de partie
 
@@ -75,6 +76,7 @@ Quand Hugo a déployé le serveur de parties en ligne (`docs/serveur-en-ligne.md
 - Menu principal > Multijoueur, saisir son nom ; le champ « Serveur » contient déjà `https://kardashev.neverblunder.com` (à changer seulement pour jouer sur un autre serveur).
 - Pour héberger : dans la carte « En ligne », « Créer une partie », choisir les réglages, attendre les autres joueurs, « Lancer la partie ».
 - Pour rejoindre : dans la carte « En ligne », « Rejoindre une partie », puis cliquer sur la partie dans la liste (pseudo de l'hôte, places libres, mode, carte, âge maximal, version).
+  « Votre pays », en haut de la liste, choisit sa nation comme en réseau local.
   Une partie d'une autre version du jeu est grisée, avec la raison.
 - Une coupure, la fermeture du jeu puis « Revenir dans la partie en cours », ou la reprise de la partie sauvegardée chez l'hôte marchent comme en réseau local, sans rien saisir.
 

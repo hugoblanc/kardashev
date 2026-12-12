@@ -21,11 +21,14 @@ public sealed class JoinRunner : IDisposable
     private Task<ITransport>? _connecting;
     private ITransport? _transport;
     private ClientLobby? _lobby;
+    private string? _nation;
     private bool _handedOver;
 
     /// <param name="rejoin">Seat and token to take a seat back in a running match, instead of joining a new one.</param>
-    public JoinRunner(NetRoute route, string name, GameContent content, (int Seat, ulong Token)? rejoin = null, string? hostName = null)
+    /// <param name="nation">The nation the guest wants to play, null to let the host give one (<see cref="SetNation"/> changes it while waiting).</param>
+    public JoinRunner(NetRoute route, string name, GameContent content, (int Seat, ulong Token)? rejoin = null, string? hostName = null, string? nation = null)
     {
+        _nation = nation;
         _route = route;
         HostName = hostName;
         _lobbyFor = t => rejoin is { } r ? ClientLobby.Rejoin(t, content, r.Seat, r.Token) : new ClientLobby(t, content, name);
@@ -50,6 +53,13 @@ public sealed class JoinRunner : IDisposable
     /// <summary>The host's description of the match being prepared.</summary>
     public string? HostInfo => _lobby?.HostInfo;
 
+    /// <summary>Changes the nation asked of the host while waiting for the start. Ignored when taking a seat back.</summary>
+    public void SetNation(string? nation)
+    {
+        _nation = nation;
+        _lobby?.SetNation(nation);
+    }
+
     public void Poll()
     {
         if (Done) return;
@@ -60,6 +70,7 @@ public sealed class JoinRunner : IDisposable
             _transport = _connecting.Result;
             _connecting = null;
             _lobby = _lobbyFor(_transport);
+            _lobby.SetNation(_nation);
         }
         _lobby!.Poll();
         switch (_lobby.State)

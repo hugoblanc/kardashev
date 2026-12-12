@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Godot;
 using Kardashev.Bots;
 using Kardashev.Client.Game;
@@ -157,7 +158,7 @@ public sealed partial class Main
             if (_current is Ui.MainMenu menu) menu.ResumeFailed("Partie réseau impossible : " + e.Message);
             return;
         }
-        GD.Print($"partie réseau : siège {launch.Lobby.LocalSeat}, joueur {options.LocalPlayer}, tick {match.Sim.Tick}" +
+        GD.Print($"partie réseau : siège {launch.Lobby.LocalSeat}, joueur {options.LocalPlayer}, tick {match.Sim.Tick}, pays {string.Join(" ", launch.Lobby.Match.Setup.Players.Select(p => p.Nation))}" +
                  (launch.Lobby.Resume != null ? $" (historique rejoué en {match.RestoreTime.TotalMilliseconds:0} ms)" : ""));
         Swap(match);
         match.Exit += () => CallDeferred(MethodName.ShowMenu);

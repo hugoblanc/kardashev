@@ -35,8 +35,8 @@ public sealed record LobbyResult(NetMatch Match, int LocalSeat, ITransport Trans
     public IReadOnlyDictionary<int, string> Names { get; init; } = new Dictionary<int, string>();
 }
 
-/// <summary>A client accepted by the host, seated in order of arrival.</summary>
-public sealed record LobbyGuest(int Peer, int Seat, string Name);
+/// <summary>A client accepted by the host, seated in order of arrival, with the nation it chose (null: the host gives it one).</summary>
+public sealed record LobbyGuest(int Peer, int Seat, string Name, string? Nation = null);
 
 /// <summary>
 /// Host side of the handshake: checks each client's protocol version and content fingerprint,
@@ -47,6 +47,7 @@ public sealed class HostLobby
     private readonly ITransport _transport;
     private readonly SessionIdentity _identity;
     private readonly int _maxGuests;
+    private readonly GameContent _content;
     private readonly List<LobbyGuest> _guests = new();
     /// <summary>Connected peers and when they connected, in milliseconds of <see cref="_clockMs"/>.</summary>
     private readonly Dictionary<int, long> _connected = new();
@@ -64,6 +65,7 @@ public sealed class HostLobby
         _transport = transport;
         _identity = new SessionIdentity(protocolVersion, ContentFingerprint.Compute(content), simBuild ?? SimBuild.Current);
         _maxGuests = maxGuests;
+        _content = content;
     }
 
     public IReadOnlyList<LobbyGuest> Guests => _guests;
@@ -83,6 +85,7 @@ public sealed class HostLobby
                     switch (MessageCodec.TryDecode(e.Data))
                     {
                         case HelloMessage hello: OnHello(e.Peer, hello); break;
+                        case LobbyChoiceMessage choice: OnChoice(e.Peer, choice); break;
                         case RejoinMessage: Refuse(e.Peer, $"pair {e.Peer}", "Aucune partie en cours à rejoindre : l'hôte est encore dans le salon. Choisissez « Rejoindre une partie »."); break;
                     }
                     break;
@@ -160,6 +163,14 @@ public sealed class HostLobby
         if (reason != null) { Refuse(peer, name, reason); return; }
         _guests.Add(new LobbyGuest(peer, NextFreeSeat(), name));
         if (_info != null) _transport.Send(peer, MessageCodec.Encode(new LobbyInfoMessage(_info)));
+    }
+
+    /// <summary>A seated guest's nation: one of the content, or none (an unknown key is a buggy or newer peer: the host chooses).</summary>
+    private void OnChoice(int peer, LobbyChoiceMessage choice)
+    {
+        int i = _guests.FindIndex(g => g.Peer == peer);
+        if (i < 0) return;
+        _guests[i] = _guests[i] with { Nation = _content.Nations.Contains(choice.Nation) ? choice.Nation : null };
     }
 
     private void Refuse(int peer, string name, string reason)

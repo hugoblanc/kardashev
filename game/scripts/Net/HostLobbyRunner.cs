@@ -78,6 +78,8 @@ public sealed class HostLobbyRunner : IDisposable
     /// <summary>The saved match being resumed: same players on the same seats. Null for a new match.</summary>
     public NetMatch? ResumeMatch { get; }
     public IReadOnlyList<LobbyGuest> Guests => _lobby?.Guests ?? [];
+    /// <summary>The guests in seat order, as the match places them.</summary>
+    public IEnumerable<LobbyGuest> SeatedGuests => Guests.OrderBy(g => g.Seat);
     public string? LastRejection => _lobby?.LastRejection;
     /// <summary>Guests needed before the match can start: exactly the saved seats when resuming.</summary>
     public int? RequiredGuests => ResumeMatch?.SeatCount - 1;
@@ -99,7 +101,7 @@ public sealed class HostLobbyRunner : IDisposable
         _lobby.Poll();
         string info = ResumeMatch != null
             ? $"Hôte : {HostName}\nReprise d'une partie sauvegardée à {Clock(Resume!.Replay.FinalTick)}"
-            : settings.Describe(HostName, _lobby.Guests.Select(g => g.Name));
+            : settings.Describe(HostName, SeatedGuests.Select(g => (g.Name, g.Nation)).ToList());
         if (info != _info) { _info = info; _lobby.SetInfo(info); }
         int players = (ResumeMatch?.Setup.Players.Count ?? 1 + settings.Bots) + (ResumeMatch == null ? _lobby.Guests.Count : 0);
         if (_announcer != null)
@@ -137,7 +139,7 @@ public sealed class HostLobbyRunner : IDisposable
         }
         else
         {
-            var (match, botLevels) = settings.Build(lobby.Guests.Count);
+            var (match, botLevels) = settings.Build(SeatedGuests.Select(g => g.Nation).ToList());
             levels = botLevels;
             result = lobby.Start(match);
         }

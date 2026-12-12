@@ -70,6 +70,7 @@ public sealed partial class MultiplayerPanel
         head.AddChild(MenuStyle.Title("Parties en ligne"));
         _onlineServer = MenuStyle.Text("", 16, MenuStyle.Soft);
         head.AddChild(_onlineServer);
+        head.AddChild(GuestNationRow());
         col.AddChild(new Update.UpdateBanner { Name = "UpdateBanner", Online = true });
         var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(1100, 320), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         _rooms = MenuStyle.Column(8);
@@ -190,7 +191,7 @@ public sealed partial class MultiplayerPanel
         if (!RelayServerAddress.TryParse(_server.Text, out var server)) return;
         _joining?.Dispose();
         _onlineHostInfo.Text = "";
-        _joining = new JoinRunner(new OnlineRoute(server, room.Id), PlayerName, _content, null, room.HostName);
+        _joining = new JoinRunner(new OnlineRoute(server, room.Id), PlayerName, _content, null, room.HostName, _guestNation);
         SaveConfig();
     }
 
@@ -200,7 +201,7 @@ public sealed partial class MultiplayerPanel
         if (room.Length > 0)
         {
             if (RelayServerAddress.TryParse(_server.Text, out var server))
-                _joining = new JoinRunner(new OnlineRoute(server, room), PlayerName, _content);
+                _joining = new JoinRunner(new OnlineRoute(server, room), PlayerName, _content, nation: _guestNation);
             return;
         }
         _autoJoinFirst = true;

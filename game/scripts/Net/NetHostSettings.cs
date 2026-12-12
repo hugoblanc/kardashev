@@ -37,10 +37,19 @@ public sealed record NetHostSettings
 
     public const int MaxGuests = 3;
 
-    /// <summary>The match for these guests, and the level of each player (null for the humans).</summary>
-    public (NetMatch Match, List<BotLevel?> Levels) Build(int guests)
+    /// <summary>The match for this many guests, none of them having chosen a nation.</summary>
+    public (NetMatch Match, List<BotLevel?> Levels) Build(int guests) => Build(new string?[guests]);
+
+    /// <summary>
+    /// The match for these guests, in seat order, each with the nation it chose (null: the next one after the host's around
+    /// the table), and the level of each player (null for the humans). The AIs take the nations no human plays, while any is left.
+    /// </summary>
+    public (NetMatch Match, List<BotLevel?> Levels) Build(IReadOnlyList<string?> guestNations)
     {
-        int humans = guests + 1;
+        int humans = guestNations.Count + 1;
+        var nations = Enumerable.Range(0, humans).Select(i => i == 0 ? NationAt(0) : guestNations[i - 1] ?? NationAt(i)).ToList();
+        for (int i = humans; i < humans + Bots; i++)
+            nations.Add(Enumerable.Range(i, Ui.NationCatalog.All.Count).Select(NationAt).FirstOrDefault(n => !nations.Contains(n)) ?? NationAt(i));
         var players = new List<PlayerSetup>();
         var slots = new List<PlayerSlot>();
         var levels = new List<BotLevel?>();
@@ -48,7 +57,7 @@ public sealed record NetHostSettings
         {
             bool bot = i >= humans;
             int team = Together ? (bot ? 1 : 0) : i;
-            players.Add(new PlayerSetup(NationAt(i), team, bot ? BotLevels.GatherBonusPercent(BotLevel) : 0));
+            players.Add(new PlayerSetup(nations[i], team, bot ? BotLevels.GatherBonusPercent(BotLevel) : 0));
             slots.Add(new PlayerSlot(bot ? 0 : i, bot));
             levels.Add(bot ? BotLevel : null);
         }
@@ -71,14 +80,14 @@ public sealed record NetHostSettings
         return null;
     }
 
-    /// <summary>What the guests read while they wait, one line per item.</summary>
-    public string Describe(string hostName, IEnumerable<string> guestNames)
+    /// <summary>What the guests read while they wait, one line per item, each player with the nation it will play.</summary>
+    public string Describe(string hostName, IReadOnlyList<(string Name, string? Nation)> guests)
     {
-        var guests = guestNames.ToList();
+        var nations = Build(guests.Select(g => g.Nation).ToList()).Match.Setup.Players;
         var lines = new List<string>
         {
-            $"Hôte : {hostName}",
-            guests.Count == 0 ? "Invités : aucun" : $"Invités : {string.Join(", ", guests)}",
+            $"Hôte : {hostName} ({Ui.NationCatalog.Name(nations[0].Nation)})",
+            guests.Count == 0 ? "Invités : aucun" : $"Invités : {string.Join(", ", guests.Select((g, i) => $"{g.Name} ({Ui.NationCatalog.Name(nations[i + 1].Nation)})"))}",
             (Together ? "Ensemble contre l'IA" : "Chacun pour soi") + (Bots > 0 ? $", {Bots} IA {LevelName(BotLevel)}" : ", sans IA"),
             $"Carte : {(RandomMap ? DrawnMap : MapTypeNames.Name(MapType).ToLowerInvariant())}, {Math.Max(MapSize, MapSizes.MinFor(guests.Count + 1 + Bots))} cases, graine {Seed}",
             $"Âge maximal : {MaxAge}, départ : {ScenarioCatalog.Find(Scenario)?.Name ?? Scenario}",

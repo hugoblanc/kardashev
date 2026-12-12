@@ -153,7 +153,7 @@ public sealed partial class Main : Node
         };
         if (WantsNetLobby) page = MainMenu.Page.Multiplayer;
         var menu = new MainMenu { Name = "Menu", FirstPage = page, ApplyDisplay = !IsTestRun, RememberLast = !IsTestRun,
-            AutoHost = AutoHostArgs(), AutoJoin = TakeJoinArg(), Online = OnlineArgs(), PlayerName = _args.GetValueOrDefault("name"),
+            AutoHost = AutoHostArgs(), AutoJoin = TakeJoinArg(), Online = OnlineArgs(), PlayerName = _args.GetValueOrDefault("name"), PlayerNation = _args.GetValueOrDefault("nation"),
             MultiplayerFirst = _args.GetValueOrDefault("menu") switch { "heberger" => Ui.MultiplayerPanel.Page.Host, "rejoindre" => Ui.MultiplayerPanel.Page.Join, "en-ligne" => Ui.MultiplayerPanel.Page.Online, _ => Ui.MultiplayerPanel.Page.Choice },
             InitialSeats = _args.ContainsKey("teams") || _args.ContainsKey("players") ? OptionsFromArgs().Seats : null,
             CanResume = !IsTestRun && System.IO.File.Exists(QuickSave.QuickPath) };

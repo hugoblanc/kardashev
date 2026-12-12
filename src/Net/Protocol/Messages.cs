@@ -15,6 +15,7 @@ public enum MessageType : byte
     Chunk = 11,
     LobbyInfo = 12,
     Dump = 13,
+    LobbyChoice = 14,
 }
 
 public abstract record NetMessage;
@@ -58,6 +59,12 @@ public sealed record ChunkMessage(byte[] Data) : NetMessage;
 
 /// <summary>Host to the guests waiting in the lobby: who is there and what will be played, as text for the screen.</summary>
 public sealed record LobbyInfoMessage(string Text) : NetMessage;
+
+/// <summary>
+/// Guest to host while waiting in the lobby, after its hello and again at each change: the nation it wants to play.
+/// Empty: the host gives it one. The host keeps only a nation of its content.
+/// </summary>
+public sealed record LobbyChoiceMessage(string Nation) : NetMessage;
 
 /// <summary>
 /// After a desync, a seat's text dump of its state at <see cref="Tick"/>, sent in <see cref="TotalBytes"/> bytes of

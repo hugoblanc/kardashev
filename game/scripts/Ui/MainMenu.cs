@@ -24,6 +24,8 @@ public sealed partial class MainMenu : Control
     /// <summary>--server, --online-host, --online-join.</summary>
     public Network.NetOnlineArgs? Online { get; init; }
     public string? PlayerName { get; init; }
+    /// <summary>--nation: also the nation a guest asks of the host (--join, --online-join).</summary>
+    public string? PlayerNation { get; init; }
     public MultiplayerPanel.Page MultiplayerFirst { get; init; } = MultiplayerPanel.Page.Choice;
 
     /// <summary>Page shown first (the command line opens the others directly for screenshots).</summary>
@@ -87,7 +89,7 @@ public sealed partial class MainMenu : Control
         _settings = new SettingsPanel { Name = "Settings", ApplyDisplay = ApplyDisplay };
         _settings.Back += () => Show(Page.Home);
         center.AddChild(_settings);
-        _multi = new MultiplayerPanel { Name = "Multiplayer", AutoHost = AutoHost, AutoJoin = AutoJoin, InitialName = PlayerName, Remember = RememberLast, FirstPage = MultiplayerFirst,
+        _multi = new MultiplayerPanel { Name = "Multiplayer", AutoHost = AutoHost, AutoJoin = AutoJoin, InitialName = PlayerName, InitialNation = PlayerNation, Remember = RememberLast, FirstPage = MultiplayerFirst,
             InitialServer = Online?.Server, AutoOnlineHost = Online?.Host == true, AutoOnlineJoin = Online?.Join, RoomIdFile = Online?.RoomIdFile };
         _multi.StartNet += (launch, levels) => StartNet?.Invoke(launch, levels);
         _multi.Back += () => Show(Page.Home);
@@ -151,6 +153,7 @@ public sealed partial class MainMenu : Control
         }
         // The keyboard keeps a place: the first control of the page, back home the line that opened it.
         if (home) (_opener ?? _play).CallDeferred(Control.MethodName.GrabFocus);
+        else if (page == Page.Setup) _setup.FocusFormation();
         else MenuStyle.FocusFirst(PageControl(page));
     }
 

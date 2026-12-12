@@ -40,6 +40,8 @@ public sealed partial class MatchSetupPanel : PanelContainer
 
     private readonly List<SeatOptions> _seats = new();
     private readonly List<ColorRect> _swatches = new();
+    /// <summary>The formation buttons with their teams by seat: the one matching the seats is shown pressed.</summary>
+    private readonly List<(Button Button, int[] Teams)> _presets = new();
     private VBoxContainer _seatRows = null!;
     private Button _addAi = null!;
     private OptionButton _size = null!, _stock = null!, _speed = null!, _start = null!, _maxAge = null!;
@@ -148,8 +150,10 @@ public sealed partial class MatchSetupPanel : PanelContainer
 
     private Button Preset(string label, int[] teams)
     {
-        var b = new Button { Text = label, CustomMinimumSize = new Vector2(0, 36) };
+        // A toggle so that its pressed look says which formation is set; Refresh keeps it in step with the seats.
+        var b = new Button { Text = label, CustomMinimumSize = new Vector2(0, 36), ToggleMode = true };
         b.AddThemeFontSizeOverride("font_size", 15);
+        _presets.Add((b, teams));
         b.Pressed += () =>
         {
             var level = _seats.FirstOrDefault(s => s.Bot != null)?.Bot ?? BotLevel.Easy;
@@ -161,6 +165,22 @@ public sealed partial class MatchSetupPanel : PanelContainer
         };
         return b;
     }
+
+    /// <summary>The formation the seats form, by its button's text, or null when no button matches (client checks).</summary>
+    public string? Formation => _presets.FirstOrDefault(p => p.Button.ButtonPressed).Button?.Text;
+
+    /// <summary>Presses the button of the formation the seats form, and only it: none when the seats match none.</summary>
+    private void ShowFormation()
+    {
+        var teams = _seats.Select(s => s.Team).ToList();
+        foreach (var (button, preset) in _presets) button.SetPressedNoSignal(teams.SequenceEqual(preset));
+    }
+
+    /// <summary>The keyboard lands on the formation set (the first one when none is), never on another one.</summary>
+    public void FocusFormation() => Callable.From(() =>
+    {
+        if (IsVisibleInTree() && _presets.Count > 0) (_presets.FirstOrDefault(p => p.Button.ButtonPressed).Button ?? _presets[0].Button).GrabFocus();
+    }).CallDeferred();
 
     /// <summary>The next nations of the content around the table, starting from the player's.</summary>
     private string NextNation() => NationCatalog.AtSeat(_seats.Count > 0 ? _seats[0].Nation : NationCatalog.Default, _seats.Count);
@@ -328,6 +348,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         // The colours the match will use, from the player's side: they follow the teams.
         var colors = Render.Palette.SeatColors(_seats.Select(s => s.Team).ToList(), 0);
         for (int i = 0; i < _swatches.Count; i++) _swatches[i].Color = colors[i];
+        ShowFormation();
         if (_size == null) return;
         int min = MapSizes.MinFor(_seats.Count);
         for (int i = 0; i < Sizes.Length; i++) _size.SetItemDisabled(i, Sizes[i].Size < min);

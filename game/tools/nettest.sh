@@ -22,6 +22,8 @@
 #   RESUME=S                 seconde étape : l'hôte reprend la partie sauvegardée à la fin de la première
 #                            (--net-resume), de nouveaux invités la rejoignent et elle se joue encore S secondes
 #   GUESTS=3 QUIT_AT=70 RESUME=60 HOST_ARGS="--max-age 4 --scenario galaxie" game/tools/nettest.sh /tmp/nettest4 120 40
+#   GUEST_NATIONS="france india"  pays choisi par chaque invité dans le salon (--nation), dans l'ordre des invités ; la
+#                            ligne « partie réseau » de chaque journal dit les pays reçus par tous
 #
 # Code de sortie 0 si tous les verdicts sont OK. Journaux et verdicts dans DOSSIER (DOSSIER/reprise pour la seconde
 # étape), sauvegardes réseau dans DOSSIER/hote et DOSSIER/inviteN : jamais dans celles du joueur.
@@ -138,6 +140,8 @@ while [ "$i" -le "$GUESTS" ]; do
     set --
     [ "$i" = 1 ] && [ "$DROP_AT" != 0 ] && set -- --nettest-drop-at "$DROP_AT"
     [ "$i" = "$GUESTS" ] && [ "$QUIT_AT" != 0 ] && set -- --nettest-quit-at "$QUIT_AT"
+    NATION=$(echo "${GUEST_NATIONS:-}" | awk -v i="$i" '{ print $i }')
+    [ -n "$NATION" ] && set -- "$@" --nation "$NATION"
     guest "$TARGET" "$DIR" "$DIR/invite$i" "$DIR/nettest-invite$i.log" "$@"
     if [ "$i" = "$GUESTS" ] && [ "$QUIT_AT" != 0 ]; then QUITTER=$LAST; else WAIT="$WAIT $LAST"; fi
     i=$((i + 1))

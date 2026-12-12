@@ -62,7 +62,25 @@ public sealed partial class SelfTest
         Check(redrawn && menu.Setup.Options.Seed == 48213 && seed.Fixed == 48213,
               "nouvelle partie : sans graine tapée, chaque partie en tire une nouvelle ; une graine tapée est gardée");
         seed.Input.Text = "";
-        var add = menu.Setup.FindChildren("*", "Button", true, false).OfType<Button>().First(b => b.Text.StartsWith("+ Ajouter"));
+        var presets = menu.Setup.FindChildren("*", "Button", true, false).OfType<Button>().Where(b => b.ToggleMode && (b.Text.Contains(" contre ") || b.Text.StartsWith("Chacun pour soi"))).ToList();
+        await Frames(2);
+        string Pressed() => string.Join(", ", presets.Where(b => b.ButtonPressed).Select(b => b.Text));
+        bool firstOn = menu.Setup.Formation == "1 contre 1" && Pressed() == "1 contre 1" && GetViewport().GuiGetFocusOwner() == presets[0];
+        var twoVtwo = presets.First(b => b.Text == "2 contre 2");
+        twoVtwo.GrabFocus();
+        twoVtwo.EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(2);
+        bool secondOn = menu.Setup.Formation == "2 contre 2" && Pressed() == "2 contre 2" && menu.Setup.Options.Seats.Count == 4;
+        presets.First(b => b.Text.StartsWith("Chacun pour soi")).EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(2);
+        bool ffaOn = Pressed() == "Chacun pour soi à 4" && menu.Setup.Options.Seats.Select(s => s.Team).Distinct().Count() == 4;
+        menu.Show(MainMenu.Page.Home);
+        menu.Show(MainMenu.Page.Setup);
+        await Frames(4);
+        bool focusFollows = GetViewport().GuiGetFocusOwner() is Button { Text: "Chacun pour soi à 4" };
+        Check(presets.Count == 3 && firstOn && secondOn && ffaOn && focusFollows,
+              $"nouvelle partie : seul le bouton de la formation choisie est enfoncé et a le clavier, « 1 contre 1 » ne reste pas surligné ({firstOn}, {secondOn}, {ffaOn}, {focusFollows} ; {Pressed()})");
+        var add =menu.Setup.FindChildren("*", "Button", true, false).OfType<Button>().First(b => b.Text.StartsWith("+ Ajouter"));
         for (int i = 0; i < Kardashev.Sim.MatchSetup.MaxPlayers - 2; i++) add.EmitSignal(BaseButton.SignalName.Pressed);
         await Frames(16);
         Check(screen.Encloses(menu.Setup.GetGlobalRect()), $"nouvelle partie à 8 joueurs : la page tient dans l'écran ({menu.Setup.GetGlobalRect()})");

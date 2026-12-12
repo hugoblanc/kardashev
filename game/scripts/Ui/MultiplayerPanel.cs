@@ -59,7 +59,8 @@ public sealed partial class MultiplayerPanel : PanelContainer
     private SeedField _seed = null!;
     private MapPicker _map = null!;
     private Control _hostMap = null!;
-    private int _shownGuests = -1;
+    /// <summary>The players list of the host page as last drawn: guests, seats and nations.</summary>
+    private string? _shownPlayers;
 
     private LanBrowser? _browser;
     private JoinRunner? _joining;
@@ -82,6 +83,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         stack.AddChild(_join = JoinPage());
         stack.AddChild(_online = OnlinePage());
         LoadConfig();
+        if (InitialNation != null) SetGuestNation(InitialNation);
         if (InitialName != null) _name.Text = Kardashev.Net.Protocol.MessageLimits.TrimText(InitialName, Kardashev.Net.Protocol.MessageLimits.MaxNameLength);
         if (InitialServer != null) _server.Text = InitialServer;
         Show(Page.Choice);
@@ -286,7 +288,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         col.AddChild(Row("IA", _bots));
         _level = LevelTooltips.Describe(Choice(Levels.Select(l => l.Name), Array.FindIndex(Levels, l => l.Level == BotLevel.Easy)), BotLevels.Skirmish);
         col.AddChild(Row("Niveau des IA", _level));
-        _nation = NationCatalog.Describe(Choice(NationCatalog.All.Select(n => n.Name), 0), "Votre pays ; vos invités reçoivent les suivants de la liste.");
+        _nation = NationCatalog.Describe(Choice(NationCatalog.All.Select(n => n.Name), 0), "Votre pays. Chaque invité choisit le sien ; ceux qui le laissent à votre choix reçoivent les suivants de la liste.");
         col.AddChild(Row("Votre pays", _nation));
         _size = Choice(Sizes.Select(s => $"{s.Name} ({s.Size} x {s.Size})"), 0);
         col.AddChild(Row("Taille", _size));
@@ -341,7 +343,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         }
         _hostTitle.Text = resume != null ? "Reprendre la partie réseau" : server != null ? "Créer une partie en ligne" : "Héberger une partie";
         _hostSettings.Visible = _hostMap.Visible = resume == null && AutoHost == null;
-        _shownGuests = -1;
+        _shownPlayers = null;
         _hostAddressTitle.Text = server != null ? "Partie en ligne sur le serveur" : "Adresse à donner à votre ami";
         if (server != null)
         {
@@ -356,7 +358,6 @@ public sealed partial class MultiplayerPanel : PanelContainer
             ? "Aucun réseau détecté : connectez cet ordinateur au wifi."
             : (addresses.Count > 1 ? "Autres adresses de cet ordinateur : " + string.Join(", ", addresses.Skip(1).Take(3).Select(a => $"{a.Address}:{_hosting.Port} ({a.Interface})")) + "\n" : "") +
               "Votre ami voit aussi la partie dans « Rejoindre » s'il est sur le même réseau.";
-        _shownGuests = -1;
         Show(Page.Host);
     }
 
@@ -367,7 +368,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         hosting.Poll(settings);
         if (hosting.Status is { } online) _hostOther.Text = online;
         WriteRoomId(hosting);
-        if (hosting.Guests.Count != _shownGuests) RebuildPlayers(hosting);
+        RebuildPlayers(hosting, settings);
         string? problem = hosting.Problem(settings);
         _hostProblem.Text = problem ?? (hosting.LastRejection is { } r ? $"Dernier refus : {r}" : "");
         // Waiting for the friend is the normal state, not an error.
@@ -376,13 +377,27 @@ public sealed partial class MultiplayerPanel : PanelContainer
         if (problem == null && AutoHost is { } auto && hosting.Guests.Count >= auto.Guests) Launch();
     }
 
-    private void RebuildPlayers(HostLobbyRunner hosting)
+    /// <summary>The players connected, each with the nation it will play (a resumed match keeps its saved nations: none shown).</summary>
+    private void RebuildPlayers(HostLobbyRunner hosting, NetHostSettings settings)
     {
-        _shownGuests = hosting.Guests.Count;
+        var guests = hosting.SeatedGuests.ToList();
+        var nations = hosting.ResumeMatch == null
+            ? settings.Build(guests.Select(g => g.Nation).ToList()).Match.Setup.Players.Select(p => $" - {NationCatalog.Name(p.Nation)}").ToList()
+            : Enumerable.Repeat("", guests.Count + 1).ToList();
+        string key = string.Join("|", guests.Select(g => $"{g.Seat}/{g.Name}")) + string.Concat(nations);
+        if (key == _shownPlayers) return;
+        _shownPlayers = key;
         foreach (var c in _hostPlayers.GetChildren()) { _hostPlayers.RemoveChild(c); c.QueueFree(); }
-        _hostPlayers.AddChild(MenuStyle.Text($"Vous ({hosting.HostName}) - hôte", 17, MenuStyle.Cyan, MenuStyle.HeadingFont));
+        _hostPlayers.AddChild(MenuStyle.Text($"Vous ({hosting.HostName}) - hôte{nations[0]}", 17, MenuStyle.Cyan, MenuStyle.HeadingFont));
         if (hosting.Server != null) _hostPlayers.AddChild(MenuStyle.Text($"{hosting.Guests.Count + 1} joueur(s) sur {(hosting.RequiredGuests ?? NetHostSettings.MaxGuests) + 1} au plus", 15, MenuStyle.Soft));
-        foreach (var g in hosting.Guests) _hostPlayers.AddChild(MenuStyle.Text($"{g.Name} - connecté", 17, MenuStyle.Good, MenuStyle.StrongFont));
+        for (int i = 0; i < guests.Count; i++)
+        {
+            var line = MenuStyle.Text($"{guests[i].Name}{nations[i + 1]} - connecté", 17, MenuStyle.Good, MenuStyle.StrongFont);
+            line.TooltipText = guests[i].Nation == null && hosting.ResumeMatch == null ? "Ce joueur n'a pas choisi : il reçoit le pays qui suit le vôtre." : "";
+            line.MouseFilter = MouseFilterEnum.Pass;
+            line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            _hostPlayers.AddChild(line);
+        }
         if (hosting.Guests.Count == 0) _hostPlayers.AddChild(MenuStyle.Text("En attente d'un joueur…", 16, MenuStyle.Soft));
     }
 
@@ -425,6 +440,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         connect.CustomMinimumSize = new Vector2(0, 52);
         connect.Pressed += () => Connect(_address.Text, null, null);
         right.AddChild(connect);
+        right.AddChild(GuestNationRow());
         _joinStatus = MenuStyle.Paragraph("", 16, MenuStyle.Chalk, 420);
         right.AddChild(_joinStatus);
         _hostInfo = MenuStyle.Paragraph("", 15, MenuStyle.Soft, 420);
@@ -451,7 +467,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
     {
         _joining?.Dispose();
         _hostInfo.Text = "";
-        _joining = new JoinRunner(route, PlayerName, _content, rejoin, hostName);
+        _joining = new JoinRunner(route, PlayerName, _content, rejoin, hostName, _guestNation);
         if (route is TcpRoute) _address.Text = _joining.Endpoint;
         SaveConfig();
     }
@@ -559,6 +575,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         if (cfg.Load(ConfigPath) != Error.Ok) return;
         _name.Text = Kardashev.Net.Protocol.MessageLimits.TrimText(cfg.GetValue("reseau", "nom", "").AsString(), Kardashev.Net.Protocol.MessageLimits.MaxNameLength);
         _address.Text = cfg.GetValue("reseau", "adresse", "").AsString();
+        SetGuestNation(cfg.GetValue("reseau", "pays", "").AsString() is { Length: > 0 } nation ? nation : null);
         // The first default address, never deployed, is replaced by the server's real one.
         if (cfg.GetValue("reseau", "serveur", "").AsString() is { Length: > 0 } server && server != "https://kardashev.hugoblanc.fr") _server.Text = server;
     }
@@ -570,6 +587,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         cfg.SetValue("reseau", "nom", _name.Text.Trim());
         cfg.SetValue("reseau", "adresse", _address.Text.Trim());
         cfg.SetValue("reseau", "serveur", _server.Text.Trim());
+        cfg.SetValue("reseau", "pays", _guestNation ?? "");
         cfg.Save(ConfigPath);
     }
 }

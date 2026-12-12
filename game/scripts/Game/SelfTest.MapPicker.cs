@@ -96,9 +96,28 @@ public sealed partial class SelfTest
         await Frames(2);
         Check(multi.Map.Grid == null, "page Héberger quittée : la grille des cartes se ferme avec elle");
 
+        // A guest chooses its nation on "Rejoindre" (the same choice on "En ligne"); the host's match plays it.
+        multi.Show(MultiplayerPanel.Page.Join);
+        await Frames(4);
+        var nationChoices = Descendants<OptionButton>(multi).Where(o => o.Name == "GuestNation").ToList();
+        var onJoin = nationChoices.FirstOrDefault(o => o.IsVisibleInTree());
+        int france = NationCatalog.All.ToList().FindIndex(n => n.Key == "france") + 1;
+        onJoin?.Select(france);
+        onJoin?.EmitSignal(OptionButton.SignalName.ItemSelected, france);
+        await Frames(2);
+        bool joinFits = onJoin != null && screen.Encloses(multi.GetGlobalRect()) && screen.Encloses(onJoin.GetGlobalRect());
+        Check(nationChoices.Count == 2 && joinFits && multi.GuestNation == "france" && nationChoices.All(o => o.Selected == france && o.GetItemText(0) == MultiplayerPanel.HostChooses),
+              $"page Rejoindre : l'invité choisit son pays (« {MultiplayerPanel.HostChooses} » par défaut), le même sur la page En ligne ({nationChoices.Count} menus, {multi.GuestNation})");
+        var lobby = new NetHostSettings { HostNation = "usa", Bots = 1 };
+        var seated = lobby.Build(["france", null]).Match.Setup.Players.Select(p => p.Nation).ToList();
+        string lobbyText = lobby.Describe("Hugo", [("Ada", "france"), ("Bob", null)]);
+        Check(seated.Count == 4 && seated[0] == "usa" && seated[1] == "france" && seated[2] == NationCatalog.AtSeat("usa", 2) && !seated.Take(3).Contains(seated[3])
+              && lobbyText.Contains("Hugo (États-Unis)") && lobbyText.Contains("Ada (France)"),
+              $"réseau : chaque invité joue le pays choisi, celui qui n'a pas choisi reçoit le suivant, l'IA un pays libre ({string.Join(", ", seated)})");
+
         var host = new NetHostSettings { RandomMap = true, Seed = 42 };
-        string info = host.Describe("Hôte", ["Ami"]);
-        var fixedInfo = (host with { RandomMap = false, MapType = MapType.Jungle }).Describe("Hôte", ["Ami"]);
+        string info = host.Describe("Hôte", [("Ami", null)]);
+        var fixedInfo = (host with { RandomMap = false, MapType = MapType.Jungle }).Describe("Hôte", [("Ami", null)]);
         Check(host.Build(1).Match.Setup.MapType == MapTypeNames.Draw(42) && NetHostSettings.SaysDrawn(info) && !NetHostSettings.SaysDrawn(fixedInfo)
               && (host with { RandomMap = false, MapType = MapType.Jungle }).Build(1).Match.Setup.MapType == MapType.Jungle,
               $"réseau, « Aléatoire » : l'hôte tire le type dans la partie qu'il envoie, l'invité lit « {NetHostSettings.DrawnMap} » dans le salon");

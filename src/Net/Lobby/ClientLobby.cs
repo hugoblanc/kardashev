@@ -20,6 +20,7 @@ public sealed class ClientLobby
     private readonly int? _rejoinSeat;
     private ResumeMessage? _resume;
     private ChunkReceiver? _history;
+    private string? _nation;
 
     public ClientLobby(ITransport transport, GameContent content, string name,
                        int protocolVersion = MessageCodec.ProtocolVersion, string? simBuild = null)
@@ -48,6 +49,16 @@ public sealed class ClientLobby
     /// <summary>Bytes of history received so far and expected, while a resumed match downloads; (0, 0) otherwise.</summary>
     public (long Received, int Total) HistoryProgress { get; private set; }
 
+    /// <summary>The nation this guest wants to play, or null to let the host give one: sent once connected, and at each change.</summary>
+    public void SetNation(string? nation)
+    {
+        if (_rejoinSeat != null || nation == _nation) return;
+        _nation = nation;
+        if (State == ClientLobbyState.WaitingForStart) SendNation();
+    }
+
+    private void SendNation() => _transport.Send(Peers.Host, MessageCodec.Encode(new LobbyChoiceMessage(_nation ?? "")));
+
     public void Poll()
     {
         // Stops right after Start: what follows belongs to the lockstep session.
@@ -57,6 +68,7 @@ public sealed class ClientLobby
             {
                 case TransportEventKind.Connected:
                     _transport.Send(Peers.Host, MessageCodec.Encode(_hello));
+                    if (_nation != null) SendNation();
                     State = ClientLobbyState.WaitingForStart;
                     break;
                 case TransportEventKind.Disconnected:

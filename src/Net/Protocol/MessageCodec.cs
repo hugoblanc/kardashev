@@ -10,8 +10,8 @@ namespace Kardashev.Net.Protocol;
 public static class MessageCodec
 {
     /// <summary>Bump on any change of the encoding or of the lockstep rules.</summary>
-    /// <remarks>7: seat tokens in Start, reconnection (Rejoin, Resume, Chunk), lobby text, state dumps after a desync. 8: a state snapshot in the resume data. 9: a per-seat gathering bonus in the match setup (Extreme level).</remarks>
-    public const int ProtocolVersion = 9;
+    /// <remarks>7: seat tokens in Start, reconnection (Rejoin, Resume, Chunk), lobby text, state dumps after a desync. 8: a state snapshot in the resume data. 9: a per-seat gathering bonus in the match setup (Extreme level). 10: a guest's nation chosen in the lobby (LobbyChoice).</remarks>
+    public const int ProtocolVersion = 10;
 
     /// <summary>Largest piece of a chunked payload: well under <see cref="MessageLimits.MaxMessageBytes"/>.</summary>
     public const int ChunkBytes = 64 * 1024;
@@ -37,6 +37,7 @@ public static class MessageCodec
             case ChunkMessage m: w.Write((byte)MessageType.Chunk); w.Write(m.Data.Length); w.Write(m.Data); break;
             case LobbyInfoMessage m: w.Write((byte)MessageType.LobbyInfo); w.Write(m.Text); break;
             case DumpMessage m: w.Write((byte)MessageType.Dump); w.Write((byte)m.Seat); w.Write(m.Tick); w.Write(m.TotalBytes); break;
+            case LobbyChoiceMessage m: w.Write((byte)MessageType.LobbyChoice); w.Write(m.Nation); break;
             default: throw new ArgumentException($"Unknown message {message.GetType().Name}");
         }
         w.Flush();
@@ -69,6 +70,7 @@ public static class MessageCodec
             MessageType.Chunk => new ChunkMessage(ReadBlob(r)),
             MessageType.LobbyInfo => new LobbyInfoMessage(ReadText(r)),
             MessageType.Dump => new DumpMessage(r.ReadByte(), r.ReadInt32(), r.ReadInt32()),
+            MessageType.LobbyChoice => new LobbyChoiceMessage(ReadText(r)),
             _ => null,
         };
     }
