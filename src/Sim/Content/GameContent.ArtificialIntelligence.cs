@@ -1,0 +1,154 @@
+using Kardashev.Sim.Math;
+
+namespace Kardashev.Sim.Content;
+
+/// <summary>
+/// One level of a player's AI programme (<see cref="AiRules.Levels"/>): reached once enough Compute went to its capacity.
+/// </summary>
+/// <param name="Threshold">Compute invested in capacity to reach it, cumulated.</param>
+/// <param name="Modifiers">Effects while the level is reached, on top of the levels below.</param>
+public sealed record AiLevelDef(string Name, int Threshold, string Description, Modifier[] Modifiers);
+
+/// <summary>
+/// The artificial intelligence as an actor of the match (design-age2-planetaire.md, section 7; Hugo's decisions of
+/// 12 December 2026, phase 1). A player's AI programme is fed in Compute, which is spent: each minute the programme takes
+/// up to the pace the player chose (<see cref="PacesPerMinute"/>) out of the stock, and splits it between capacity (the
+/// levels) and alignment (the gauge) by the player's slider (<see cref="CapacitySteps"/>). Four levels, each with its
+/// effects; at the third, the choice between the aligned AI (virtuous) and the unbridled AI (predatory), two
+/// technologies of the Centre de données. The alignment gauge reads the share of the Compute that went to safety: it
+/// costs Cohesion when it falls under <see cref="ConcernBelow"/> (the public fears its AI), and phase 2 (the drift of a
+/// misaligned AI into a hostile faction) will read the same gauge.
+/// </summary>
+public sealed class AiRules
+{
+    /// <summary>Paces of the programme the player picks from, in Compute per minute; the first stops it.</summary>
+    public int[] PacesPerMinute { get; init; } = [0, 30, 60, 120, 240];
+    /// <summary>Shares of the Compute that go to capacity, in percent, the rest to alignment; the slider's steps.</summary>
+    public int[] CapacitySteps { get; init; } = [0, 25, 50, 75, 100];
+    /// <summary>Slider step at the start of a match: three quarters to capacity.</summary>
+    public int DefaultCapacityStep { get; init; } = 3;
+
+    /// <summary>
+    /// The levels, in order (level 1 is the first). Thresholds against one Centre de données (60 Compute a minute, all of
+    /// it to capacity): Outils after about 3 min, Agents 15, IA générale 45, Superintelligence 100; each one more halves that.
+    /// </summary>
+    public AiLevelDef[] Levels { get; init; } =
+    [
+        new("Outils", 200,
+            "Assistants de bureau et de programmation : recherche +10 %, Centres d'affaires +10 %.",
+            [new(Stat.ResearchSpeed, 10), new(Stat.BusinessIncome, 10)]),
+        new("Agents", 900,
+            "Des agents qui agissent seuls : les ouvriers inactifs se remettent au travail d'eux-mêmes, collecte +5 %. Débloque l'Essaim de drones autonomes.",
+            [new(Stat.GatherRate, 5)]),
+        new("IA générale", 2700,
+            "Une intelligence aussi polyvalente qu'un humain : recherche +20 %, construction +15 %. Débloque le Robot de combat et le choix entre IA alignée et IA débridée.",
+            [new(Stat.ResearchSpeed, 20), new(Stat.BuildSpeed, 15)]),
+        new("Superintelligence", 6000,
+            "Une intelligence qui dépasse ses créateurs. Alignée (et Alignement d'au moins 50) : un conseiller bienveillant, prix des unités et des bâtiments -10 %, Cohésion +5. Débridée : production des unités +25 %, recherche +20 %, Cohésion -5.",
+            []),
+    ];
+
+    /// <summary>Level from which the AI's choice can be researched, and without which the last level stays closed.</summary>
+    public int ChoiceLevel { get; init; } = 3;
+    public string AlignedTech { get; init; } = GameContent.AlignedAiKey;
+    public string UnbridledTech { get; init; } = GameContent.UnbridledAiKey;
+
+    /// <summary>The aligned superintelligence's effects, while the gauge holds <see cref="BenevolentAlignment"/>.</summary>
+    public Modifier[] AlignedSuperModifiers { get; init; } =
+        [new(Stat.UnitCost, -10), new(Stat.BuildingCost, -10), new(Stat.CohesionTarget, 5)];
+    public int BenevolentAlignment { get; init; } = 50;
+    /// <summary>The unbridled superintelligence's effects.</summary>
+    public Modifier[] UnbridledSuperModifiers { get; init; } =
+        [new(Stat.UnitProductionSpeed, 25), new(Stat.ResearchSpeed, 20), new(Stat.CohesionTarget, -5)];
+
+    /// <summary>
+    /// Weight of a Compute put into alignment against one into capacity, in the gauge: 2, or 4 with the aligned AI. The
+    /// gauge is 100 x weight x alignment / (capacity + weight x alignment): a quarter of the Compute to safety gives 40,
+    /// a half 67 (57 and 80 aligned).
+    /// </summary>
+    public int AlignmentWeight { get; init; } = 2;
+    public int AlignedAlignmentWeight { get; init; } = 4;
+    /// <summary>The unbridled AI: the gauge never goes above this, and its capacity grows this much faster, in percent.</summary>
+    public int UnbridledAlignmentCap { get; init; } = 40;
+    public int UnbridledCapacityPercent { get; init; } = 150;
+
+    /// <summary>
+    /// From level <see cref="ConcernFromLevel"/>, under this alignment the public fears its AI: one Cohesion point lost
+    /// per <see cref="ConcernPointsPerCohesion"/> points missing (5 at most, at an alignment of 0).
+    /// </summary>
+    public int ConcernBelow { get; init; } = 50;
+    public int ConcernFromLevel { get; init; } = 2;
+    public int ConcernPointsPerCohesion { get; init; } = 10;
+
+    /// <summary>Level from which idle workers go back to work on their own, and how often they are looked at.</summary>
+    public int AutomationLevel { get; init; } = 2;
+    public int AutomationIntervalTicks { get; init; } = 5 * GameContent.TicksPerSecond;
+    /// <summary>How far an idle worker looks for a site to help or a resource to gather, in tiles.</summary>
+    public int AutomationRadiusTiles { get; init; } = 16;
+
+    /// <summary>Jamming (Simulation.Jamming.cs): share of its full health a jammed flying autonomous unit loses each second.</summary>
+    public int JamCrashPercentPerSecond { get; init; } = 25;
+    /// <summary>Damage a jammed autonomous ground unit still deals, in percent: it fights on in a degraded mode.</summary>
+    public int JamDamagePercent { get; init; } = 30;
+}
+
+/// <summary>
+/// The artificial intelligence's content: its rules, the two technologies of the AI's choice and the two units it unlocks,
+/// which change the war (Hugo, 12 December 2026). The Essaim de drones autonomes takes no population but dies under
+/// jamming; the Robot de combat is a heavy machine without morale nor medic, that workers repair. Both are trained at
+/// the Complexe industriel, take its army tiers, and are countered (the bench of 12 December 2026, CombatModel.cs): the
+/// Batterie antiaérienne jams them, the Essaim falls to it, to tanks and to scout cars, the Robot to the attack drones.
+/// Registered before the army tiers (which read what the Complexe industriel trains) and the civilisations.
+/// </summary>
+public sealed partial class GameContent
+{
+    public const string AutonomousSwarmKey = "autonomous_swarm";
+    public const string CombatRobotKey = "combat_robot";
+    public const string AlignedAiKey = "ai_aligned";
+    public const string UnbridledAiKey = "ai_unbridled";
+
+    public AiRules Ai { get; init; } = new();
+
+    private static void AddArtificialIntelligence(GameContent c)
+    {
+        c.Add(new UnitDef
+        {
+            // A cloud of small armed quadcopters flown by one model: no crew, so no population, but paid in Compute.
+            // Shreds workers, soldiers and guns; folds against vehicles, anti-air and any jammer.
+            Key = AutonomousSwarmKey, Name = "Essaim de drones autonomes", Cost = new(0, 30, 20, Compute: 10), Hp = 45, Armor = ArmorClass.Drone,
+            Speed = TilesPerSecond(400), Radius = Fix.Cents(35), Damage = 6, Range = Fix.Cents(250), AttackCooldownTicks = 14,
+            Bonuses = [new(ArmorClass.Civilian, 150), new(ArmorClass.Infantry, 80), new(ArmorClass.Siege, 50), new(ArmorClass.Vehicle, -60),
+                       new(ArmorClass.Air, -30), new(ArmorClass.Building, -70)],
+            Flying = true, Pop = 0, TrainTicks = Seconds(9), EnergyUpkeep = 1, SightTiles = 8,
+            AiLevel = 2, Autonomous = true,
+            Description = "Essaim de petits drones pilotés par une IA : rapide, n'occupe aucune population, redoutable contre l'infanterie, les ouvriers et l'artillerie. Les blindés et les éclaireurs l'abattent ; il tombe sous le brouillage des Batteries antiaériennes.",
+        });
+        c.Add(new UnitDef
+        {
+            // A walking machine with guns and no one inside: heavy, tireless, beats infantry and holds against tanks.
+            Key = CombatRobotKey, Name = "Robot de combat", Cost = new(0, 180, 100, Compute: 50), Hp = 450, Armor = ArmorClass.Vehicle,
+            Speed = TilesPerSecond(160), Radius = Fix.Cents(55), Damage = 18, Range = Fix.Cents(450), AttackCooldownTicks = 24,
+            Bonuses = [new(ArmorClass.Infantry, 100), new(ArmorClass.Civilian, 100), new(ArmorClass.Vehicle, 50), new(ArmorClass.Air, -60),
+                       new(ArmorClass.Building, -20)],
+            Pop = 2, TrainTicks = Seconds(28), EnergyUpkeep = 3, SightTiles = 8,
+            AiLevel = 3, Autonomous = true,
+            Description = "Robot de combat sans équipage, armé et autonome : lourd, sans moral à soutenir ni blessé à soigner, réparé par les ouvriers. Brouillé, il ne tire plus qu'au tiers ; les drones d'attaque le contrent.",
+        });
+
+        var rules = c.Ai;
+        c.Add(new TechDef
+        {
+            Key = AlignedAiKey, Name = "IA alignée", Tag = EthicsTag.Virtuous, Building = DataCenterKey,
+            Description = "Des garde-fous et des contrôles indépendants : le Calcul mis dans l'alignement compte deux fois plus, Cohésion +3. La superintelligence devient un conseiller bienveillant.",
+            Cost = new(0, 0, 300, Compute: 200), ResearchTicks = Seconds(60), RequiresAiLevel = rules.ChoiceLevel, Excludes = UnbridledAiKey,
+            Modifiers = [new(Stat.CohesionTarget, 3)],
+        });
+        c.Add(new TechDef
+        {
+            Key = UnbridledAiKey, Name = "IA débridée", Tag = EthicsTag.Predatory, Building = DataCenterKey,
+            Description = "Pas de frein, pas de validation humaine : capacité +50 %, drones et robots autonomes +15 % de dégâts, Cohésion -4. L'Alignement ne dépasse plus 40.",
+            Cost = new(0, 0, 200), ResearchTicks = Seconds(30), RequiresAiLevel = rules.ChoiceLevel,
+            Modifiers = [new(Stat.CohesionTarget, -4), new(Stat.UnitDamage, 15, Unit: AutonomousSwarmKey), new(Stat.UnitDamage, 15, Unit: CombatRobotKey)],
+        });
+    }
+}

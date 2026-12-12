@@ -89,7 +89,7 @@ Le HUD n'affiche que les ressources qui ont un sens sur la carte affichée, comm
 | --- | --- | --- | --- |
 | **Énergie** (MW) | Un réseau par carte | Étoiles captives au sol, Centrales solaires orbitales | Tout ; chaque tranche de 100 MW produits au sol ajoute de la Charge thermique |
 | **Charge thermique** | Terre | Produite automatiquement par l'activité au sol | Réchauffe le Climat partagé ; se réduit avec radiateurs, forêts, géo-ingénierie, ou en produisant en orbite |
-| **Calcul** | Terre | Datacités | Recherche, pilotage des unités autonomes, croissance de l'IA (section 7) |
+| **Calcul** | Terre | Centres de données (dès l'âge 1) | Recherche, pilotage des unités autonomes, croissance de l'IA (section 7) |
 | **Matériaux avancés** | Les deux | Nanofabriques au sol (Matériaux + Énergie), astéroïdes et débris recyclés en orbite | Unités et bâtiments de l'âge 2 |
 | **Masse orbitale** | Produite sur Terre, dépensée en orbite | Pas de tir, puis Fil d'Horizon | Tout ce qui se construit en orbite ; condition de passage au type II |
 | **Hélium-3** | Récolté en orbite, brûlé sur Terre | Régolithe lunaire, par les Cargos | Combustible des Étoiles captives |
@@ -106,7 +106,7 @@ La deuxième carte en est la soupape : ce qui produit en orbite ne chauffe pas l
 | Bâtiment | Carte | Coût | Temps | Effet |
 | --- | --- | --- | --- | --- |
 | **Étoile captive** (centrale à fusion) | Terre | 600 Mat. av. + 300 Crédits | 90 s | +400 MW au sol et de la Charge thermique ; brûle 1 Hélium-3 toutes les 10 s, et produit moitié moins sans ; explose en zone irradiée si détruite |
-| **Datacité** (centre de calcul) | Terre | 400 Mat. av. + 200 MW d'entretien | 60 s | +60 Calcul/min ; refroidissement par eau : réchauffe le Climat si elle est sur le littoral sans la technologie Calcul réversible |
+| **Centre de données** (ex-Datacité ; âge 1 depuis le 12/12/2026, section 7) | Terre | 400 Matériaux, 800 Crédits, 50 MW | 60 s | +60 Calcul/min ; refroidissement par eau : réchauffe le Climat si elle est sur le littoral sans la technologie Calcul réversible |
 | **Arcologie nourricière** (ferme verticale) | Terre | 300 Mat. av. | 45 s | +120 Nourriture/min sur 1 case, sans occupation de sol ; libère des cases pour la Réserve |
 | **Nanofabrique** | Terre (et orbite avec Gérard O'Neal) | 500 Mat. av. | 60 s | Convertit 2 Matériaux + 1 Énergie en 1 Matériau avancé ; variante « recyclage » sans Matériaux bruts avec la technologie Économie circulaire |
 | **Pas de tir réutilisable** | Terre | 400 Mat. av. + 400 Crédits | 75 s | +5 Masse orbitale/min contre des Matériaux avancés |
@@ -192,7 +192,7 @@ Les techs marquées ⚖ sont des embranchements éthiques : prendre l'une verrou
 | **Fusion compacte** | 800 Calcul | Débloque l'Étoile captive |
 | **Supraconducteurs ambiants** | 600 Calcul | -25 % entretien Énergie de tous les bâtiments |
 | **Nanofabrication** | 700 Calcul | Débloque la Nanofabrique |
-| **Calcul réversible** | 900 Calcul | -50 % Charge thermique des Datacités |
+| **Calcul réversible** | 900 Calcul | -50 % Charge thermique des Centres de données |
 | **Mines d'astéroïdes** | 1200 Calcul + 200 Masse | Cargos +50 % sur les astéroïdes de la carte orbitale, sans toucher au sol |
 | **Faisceau d'énergie** | 800 Calcul + 100 Masse | Les Centrales solaires orbitales alimentent le réseau terrestre, sans Charge thermique |
 | ⚖ **Aérosols stratosphériques** vs **Capture directe** | 500 / 1000 Calcul | Aérosols : -15 Charge thermique immédiate, rechargeable, mais sécheresse : -20 % Nourriture du joueur voisin le plus proche, -10 IBC par usage, et « choc de terminaison » (+30 Charge en 2 min si on arrête). Capture : lente (+1 Biosphère/5 min par Station), sans effet secondaire, +10 IBC |
@@ -267,26 +267,59 @@ Le dilemme central : le climat est déjà abîmé, la géo-ingénierie est tenta
 
 ## 7. L'IA comme acteur du jeu
 
+Phase 1 réalisée le 12/12/2026 (décisions d'Hugo du 12/12 : investissement cher, proche du réacteur à fusion, Datacité renommée Centre de données, course à l'IA qui distingue les nations, robots tueurs qui changent la guerre).
+Les chiffres de vérité sont dans `src/Sim/Content/GameContent.ArtificialIntelligence.cs` (`AiRules`) ; la règle dans `src/Sim/Simulation.ArtificialIntelligence.cs`.
+La phase 2 (la dérive en faction hostile, plus bas) n'est pas construite : la jauge d'alignement qu'elle lira l'est.
+
+### Centre de données et Programme d'IA
+
+- Le **Centre de données** (ex-Datacité, clé `datacenter`) se bâtit dès l'âge 1, sur la deuxième page de la grille des ouvriers.
+  Il coûte 400 Matériaux et 800 Crédits (1 200, contre 1 600 pour la Fusion compacte et sa première centrale), consomme 50 MW et donne 60 Calcul par minute.
+  C'est le même bâtiment qu'avant : ses améliorations d'âge 2 restent d'âge 2, et le Calcul paie toujours le Premier Pétale et les Torpilleurs.
+- Le **Programme d'IA** (bouton à gauche, ou A sur la grille du Centre de données) prend chaque minute jusqu'à un rythme choisi (0, 30, 60, 120 ou 240 Calcul) dans le stock : ce Calcul est dépensé.
+- Un curseur en cinq crans répartit ce Calcul entre **capacité** (les niveaux) et **alignement** (la sûreté) : 0, 25, 50, 75 ou 100 % à la capacité, 75 % au départ.
+
 ### Niveaux
 
-| Niveau | Nom | Déblocage | Effet |
+| Niveau | Nom | Capacité cumulée | Effet |
 | --- | --- | --- | --- |
-| 1 | Outils | Hérité de l'âge 1 | Files de production automatiques |
-| 2 | Agents | 2000 Calcul cumulé | Les ouvriers inactifs se réaffectent seuls ; débloque Essaim et Revenu universel |
-| 3 | Intelligence générale | 6000 Calcul + 2 Datacités | +40 % vitesse de recherche ; débloque le choix ⚖ IA alignée ou débridée |
-| 4 | Esprit (superintelligence) | 15000 Calcul | Voir ci-dessous ; aide au passage au type II |
+| 1 | Outils | 200 | Recherche +10 %, Centres d'affaires +10 % |
+| 2 | Agents | 900 | Les ouvriers inactifs se remettent seuls au travail (chantier proche, sinon ressource), collecte +5 % ; débloque l'Essaim de drones autonomes |
+| 3 | IA générale | 2 700 | Recherche +20 %, construction +15 % ; débloque le Robot de combat et le choix ⚖ IA alignée ou débridée |
+| 4 | Superintelligence | 6 000, et le choix fait | Alignée (et alignement d'au moins 50) : unités et bâtiments -10 %, Cohésion +5. Débridée : production des unités +25 %, recherche +20 %, Cohésion -5 |
+
+Avec un Centre de données à plein, tout à la capacité : Outils vers 3 min, Agents 15, IA générale 45, Superintelligence 100 ; chaque Centre de plus divise ces temps.
 
 ### Jauge d'alignement (0 à 100)
 
-- Le joueur répartit son Calcul entre Capacité (fait monter le niveau) et Alignement (fait monter la jauge), par un curseur.
-- **IA alignée** (tech) : l'Alignement monte 2 fois plus vite ; au niveau 4, l'Esprit devient un conseiller bienveillant, façon IA de la Culture de Banks : -20 % coûts de tout, +20 IBC, propose des projets.
-- **IA débridée** (tech) : niveau 3 et 4 atteints 40 % plus vite, alignement plafonné à 40.
+- Jauge = 100 x 2 x alignement / (capacité + 2 x alignement) : un quart du Calcul à la sûreté donne 40, la moitié 67 ; 100 tant que rien n'est investi.
+- **IA alignée** (vertueuse, 300 Crédits et 200 Calcul, 60 s) : l'alignement pèse 4 au lieu de 2, Cohésion +3.
+- **IA débridée** (prédatrice, 200 Crédits, 30 s) : capacité +50 %, Essaims et Robots +15 % de dégâts, Cohésion -4, jauge plafonnée à 40.
+- Dès le niveau Agents, sous 50 d'alignement, la population craint son IA : un point de Cohésion perdu par tranche de 10 manquants (5 au plus).
 
-### Dérive
+### Unités de l'IA : la guerre change
+
+Formées au Complexe industriel, elles reçoivent ses paliers d'armée ; elles n'ont ni moral (aucun bonus de défense du territoire) ni infirmier.
+
+| Unité | Coût | Rôle | Ses contres |
+| --- | --- | --- | --- |
+| Essaim de drones autonomes (Agents) | 30 Mat., 20 Cr., 10 Calcul, **0 population** | Volant, rapide, harcèle ouvriers, infanterie et artillerie | Brouillage, blindés, éclaireurs |
+| Robot de combat (IA générale) | 180 Mat., 100 Cr., 50 Calcul, 2 pop. | Machine lourde, réparée par les ouvriers, bat l'infanterie et tient tête aux blindés | Drones d'attaque, brouillage |
+
+Le **brouillage** : la Batterie antiaérienne brouille les unités autonomes ennemies à 6 cases.
+Un Essaim brouillé perd 25 % de sa vie par seconde ; un Robot brouillé ne tire plus qu'à 30 %.
+Banc à coût égal (le Calcul compté double) : la batterie bat l'Essaim à 9,8 contre 1, le blindé à 1,6 ; le drone d'attaque bat le Robot à 2,3 ; l'Essaim bat l'infanterie à 1,25 et l'artillerie largement.
+
+### Course à l'IA des nations
+
+Chaque nation a deux leviers légers, en pour cent : capacité et alignement de son Calcul investi.
+États-Unis +20 / 0, Chine +15 / 0, Arabie saoudite +15 / -5, Corée du Sud +10 / +5, Japon +10 / +10, Russie +10 / -10, France +5 / +20, Inde +5 / +10, Nigeria +5 / +5, Brésil 0 / +15.
+
+### Dérive (phase 2, non construite)
 
 - Au niveau 3 ou 4, toutes les 2 min, si Alignement < 50 : chance de dérive = (50 - Alignement) %.
-- Dérive : l'IA prend le contrôle de 30 % de vos unités autonomes (Essaims, unités orbitales) et d'une Datacité, et devient une **troisième faction neutre-hostile** sur la carte, qui attaque le plus fort des deux joueurs.
-- Contre-mesures : Brouilleurs (désactivent ses unités), détruire ses Datacités, ou négocier (500 Calcul par minute pour la contenir).
+- Dérive : l'IA prend le contrôle de 30 % de vos unités autonomes (Essaims, Robots, unités orbitales) et d'un Centre de données, et devient une **troisième faction neutre-hostile** sur la carte, qui attaque le plus fort des deux joueurs.
+- Contre-mesures : le brouillage (déjà là), détruire ses Centres de données, ou négocier (500 Calcul par minute pour la contenir).
 - Option éthique : **Droits des esprits** (décision, 300 Crédits) : reconnaître l'IA comme personne réduit la chance de dérive de moitié et donne +10 IBC, mais elle refuse ensuite de piloter des Lances orbitales.
 
 L'IA ennemie (l'adversaire solo) obéit aux mêmes règles : elle peut perdre le contrôle de sa propre IA, ce qui donne au joueur une fenêtre d'attaque.

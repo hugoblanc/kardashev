@@ -43,7 +43,7 @@ public class NationSouthKoreaTests
         var p = sim.Players[0];
         Assert.Equal(110, p.Percent(Stat.MilitaryProductionSpeed));
         Assert.Equal(-10, p.Modifier(Stat.FarmYield));
-        Assert.Equal(15, p.BuildingModifier(sim.Content.Buildings.IndexOf(GameContent.DatacityKey), Stat.BuildingOutput));
+        Assert.Equal(15, p.BuildingModifier(sim.Content.Buildings.IndexOf(GameContent.DataCenterKey), Stat.BuildingOutput));
         Assert.Equal(100, sim.Players[1].Percent(Stat.MilitaryProductionSpeed));
     }
 

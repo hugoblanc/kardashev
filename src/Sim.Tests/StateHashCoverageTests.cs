@@ -31,6 +31,7 @@ public class StateHashCoverageTests
         ["_pushX"] = "separation scratch buffer",
         ["_pushY"] = "separation scratch buffer",
         ["_commandBudget"] = "reset at the start of every step",
+        ["_jammers"] = "the living jammers, gathered at the start of every step",
         ["_spots"] = "work spot scratch buffer, refilled before each use",
         ["_held"] = "work spot scratch buffer, refilled before each use",
         ["_gatherers"] = "work spot scratch lookup, refilled before each use",

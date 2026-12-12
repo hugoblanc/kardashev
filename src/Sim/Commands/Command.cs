@@ -79,6 +79,8 @@ public enum CommandType : byte
     CancelBuild = 26,
     /// <summary>The own buildings of Units produce in a loop (DefIndex 1) or stop looping (DefIndex 0): M14.</summary>
     SetProductionLoop = 27,
+    /// <summary>The player's AI programme takes pace DefIndex and capacity step TargetId (Simulation.ArtificialIntelligence.cs).</summary>
+    SetAiPolicy = 28,
 }
 
 /// <summary>
@@ -140,6 +142,10 @@ public sealed class Command
         new() { Type = CommandType.Trade, Player = player, DefIndex = (int)good, TargetId = lots };
     public static Command Donate(int player, int ally, Content.ResourceKind stock, int amount) =>
         new() { Type = CommandType.Donate, Player = player, TargetId = ally, DefIndex = (int)stock, TileX = amount < 0 ? 0 : System.Math.Min(amount, Simulation.MaxDonation) };
+    /// <param name="pace">Index in AiRules.PacesPerMinute.</param>
+    /// <param name="capacityStep">Index in AiRules.CapacitySteps.</param>
+    public static Command SetAiPolicy(int player, int pace, int capacityStep) =>
+        new() { Type = CommandType.SetAiPolicy, Player = player, DefIndex = pace, TargetId = capacityStep };
     public static Command CancelBuild(int player, int[] sites) => new() { Type = CommandType.CancelBuild, Player = player, Units = sites };
     public static Command SetProductionLoop(int player, int[] buildings, bool on) =>
         new() { Type = CommandType.SetProductionLoop, Player = player, Units = buildings, DefIndex = on ? 1 : 0 };

@@ -22,14 +22,14 @@ public sealed partial class GameContent
         AddPetal(c);
         AddDockUpgrades(c);
         AddNanofactoryUpgrades(c);
-        AddDatacityUpgrades(c);
+        AddDataCenterUpgrades(c);
         AddCaptiveStarUpgrades(c);
         AddLaunchPadUpgrades(c);
     }
 
     /// <summary>
     /// The design's price (3 000 Advanced materials, 1 500 Compute) scaled to the economy of lot 6a, where one
-    /// Nanofabrique makes 120 Advanced materials and one Datacité 60 Compute per minute. Building it takes three
+    /// Nanofabrique makes 120 Advanced materials and one Centre de données 60 Compute per minute. Building it takes three
     /// minutes of one Cargo's work, as long as a Centre de gouvernement; Cargos together go faster. Lot E2 moved 400
     /// Advanced materials to Orbital mass (same total): the orbit's own asteroids pay most of its wonder.
     /// </summary>
@@ -77,19 +77,19 @@ public sealed partial class GameContent
             new(0, 0, 0, AdvancedMaterials: 100), 25, [new(Stat.BuildingOutput, 35, Building: NanofactoryKey), new(Stat.CohesionTarget, -5)]);
     }
 
-    private static void AddDatacityUpgrades(GameContent c)
+    private static void AddDataCenterUpgrades(GameContent c)
     {
-        Upgrade2(c, DatacityKey, "data_neuromorphic", "Puces neuromorphiques", EthicsTag.Neutral,
-            "Datacités : +20 % de Calcul.",
-            new(0, 0, 0, Compute: 100, AdvancedMaterials: 150), 45, [new(Stat.BuildingOutput, 20, Building: DatacityKey)]);
-        Upgrade2(c, DatacityKey, "data_reversible", "Calcul réversible", EthicsTag.Virtuous,
-            "Des circuits qui effacent sans chauffer : Datacités -100 % d'émissions et 20 MW consommés de moins, Cohésion +2.",
+        Upgrade2(c, DataCenterKey, "data_neuromorphic", "Puces neuromorphiques", EthicsTag.Neutral,
+            "Centres de données : +20 % de Calcul.",
+            new(0, 0, 0, Compute: 100, AdvancedMaterials: 150), 45, [new(Stat.BuildingOutput, 20, Building: DataCenterKey)]);
+        Upgrade2(c, DataCenterKey, "data_reversible", "Calcul réversible", EthicsTag.Virtuous,
+            "Des circuits qui effacent sans chauffer : Centres de données -100 % d'émissions et 20 MW consommés de moins, Cohésion +2.",
             new(0, 0, 0, Compute: 150, AdvancedMaterials: 100), 50,
-            [new(Stat.Emissions, -100, Building: DatacityKey), new(Stat.BuildingEnergy, 20, Building: DatacityKey), new(Stat.CohesionTarget, 2)],
+            [new(Stat.Emissions, -100, Building: DataCenterKey), new(Stat.BuildingEnergy, 20, Building: DataCenterKey), new(Stat.CohesionTarget, 2)],
             excludes: "data_harvest");
-        Upgrade2(c, DatacityKey, "data_harvest", "Collecte massive de données", EthicsTag.Predatory,
-            "Les données des citoyens nourrissent les modèles, sans leur demander : Datacités +35 % de Calcul, Cohésion -6.",
-            new(0, 0, 0, AdvancedMaterials: 100), 25, [new(Stat.BuildingOutput, 35, Building: DatacityKey), new(Stat.CohesionTarget, -6)]);
+        Upgrade2(c, DataCenterKey, "data_harvest", "Collecte massive de données", EthicsTag.Predatory,
+            "Les données des citoyens nourrissent les modèles, sans leur demander : Centres de données +35 % de Calcul, Cohésion -6.",
+            new(0, 0, 0, AdvancedMaterials: 100), 25, [new(Stat.BuildingOutput, 35, Building: DataCenterKey), new(Stat.CohesionTarget, -6)]);
     }
 
     private static void AddCaptiveStarUpgrades(GameContent c)

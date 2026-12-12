@@ -10,21 +10,26 @@ namespace Kardashev.Bots.Skirmish;
 /// </summary>
 internal static class CombatModel
 {
-    public static readonly string[] Types = ["infantry", "tank", "drone", "artillery", "sniper", "recon", "antiair"];
+    public static readonly string[] Types = ["infantry", "tank", "drone", "artillery", "sniper", "recon", "antiair",
+                                             Kardashev.Sim.Content.GameContent.AutonomousSwarmKey, Kardashev.Sim.Content.GameContent.CombatRobotKey];
 
     // Measured on 8 December 2026 with the four ground units of docs/design/unites-sol-age1.md (--bench prints it); the
     // artillery row and column again on 11 December with its shells (blast, minimum range, flight). Its shells cannot hit
     // drones: the bench reads 14.6 there (drones never lose a unit), capped by hand at 4 so one counter does not swamp the mix.
+    // The AI's units (swarm, robot: GameContent.ArtificialIntelligence.cs) on 12 December 2026, a Compute counted double
+    // (CombatBench.Value); the jamming makes the anti-air battery's 9.8 against the swarm, capped like the drones' 14.6.
     private static readonly double[,] Matrix =
     {
-        //            infantry tank  drone artillery sniper recon antiair
-        /* infantry */ { 1.0,  0.4,  2.2,  0.95, 0.6,  1.2,  1.35 },
-        /* tank     */ { 2.0,  1.0,  0.5,  1.3,  2.8,  1.4,  1.65 },
-        /* drone    */ { 0.4,  1.9,  1.0,  4.0,  1.05, 1.5,  0.3 },
-        /* artillery*/ { 1.05, 0.8,  0.25, 1.0,  1.1,  0.25, 1.1 },
-        /* sniper   */ { 1.5,  0.3,  0.85, 0.8,  1.0,  0.65, 0.8 },
-        /* recon    */ { 0.8,  0.7,  0.6,  4.0,  1.35, 1.0,  1.15 },
-        /* antiair  */ { 0.7,  0.55, 2.6,  0.85, 1.1,  0.85, 1.0 },
+        //            infantry tank  drone artillery sniper recon antiair swarm robot
+        /* infantry */ { 1.0,  0.4,  2.2,  0.95, 0.6,  1.2,  1.35, 0.75, 0.55 },
+        /* tank     */ { 2.0,  1.0,  0.5,  1.3,  2.8,  1.4,  1.65, 1.6,  0.95 },
+        /* drone    */ { 0.4,  1.9,  1.0,  4.0,  1.05, 1.5,  0.3,  0.7,  2.3 },
+        /* artillery*/ { 1.05, 0.8,  0.25, 1.0,  1.1,  0.25, 1.1,  0.25, 0.75 },
+        /* sniper   */ { 1.5,  0.3,  0.85, 0.8,  1.0,  0.65, 0.8,  0.85, 0.4 },
+        /* recon    */ { 0.8,  0.7,  0.6,  4.0,  1.35, 1.0,  1.15, 1.85, 0.65 },
+        /* antiair  */ { 0.7,  0.55, 2.6,  0.85, 1.1,  0.85, 1.0,  4.0,  1.0 },
+        /* swarm    */ { 1.25, 0.6,  1.4,  4.0,  1.1,  0.5,  0.25, 1.0,  0.7 },
+        /* robot    */ { 1.3,  0.95, 0.4,  1.05, 2.0,  1.3,  0.8,  1.3,  1.0 },
     };
 
     /// <summary>Row <paramref name="i"/> against column <paramref name="j"/>: how much enemy value one unit of value beats.</summary>

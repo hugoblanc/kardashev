@@ -24,6 +24,7 @@ internal static class StateComparer
         ["Simulation._pushX"] = "separation buffer, cleared before each use",
         ["Simulation._pushY"] = "separation buffer, cleared before each use",
         ["Simulation._commandBudget"] = "reset at the start of every step",
+        ["Simulation._jammers"] = "the living jammers, gathered at the start of every step (Simulation.Jamming.cs)",
         ["Simulation._spots"] = "work spot buffer, refilled before each use",
         ["Simulation._held"] = "work spot buffer, refilled before each use",
         ["Simulation._gatherers"] = "work spot lookup, refilled before each use",

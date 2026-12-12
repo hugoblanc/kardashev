@@ -43,6 +43,9 @@ public sealed partial class GameContent
                 new(StarCourierKey, GalacticYardKey, Replaces: true),
             ],
             Ai = new NationAi(Rush: 100, Harass: 140, Timing: 72, Boom: 88, UniqueSharePercent: 45),
+            // Its place in the AI race (Simulation.ArtificialIntelligence.cs), apart from its bonuses.
+            AiCapacityPercent = 5, AiAlignmentPercent = 5,
+            AiRace = "Modèles importés, talents locaux : capacité et alignement de l'IA +5 %.",
         });
     }
 

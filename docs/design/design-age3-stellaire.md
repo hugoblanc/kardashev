@@ -111,7 +111,7 @@ Les planètes deviennent ce qu'on se dispute, comme la Lune et L1 à l'âge 2.
 | Flux | Sens | Comment |
 | --- | --- | --- |
 | Stocks | Toutes les cartes | Trésorerie nationale, comme à l'âge 2 (GDD, arbitrage 18) : un Flux gagné dans le système se dépense aussi sur Terre ou en orbite, mais rien hors du système ne le produit |
-| Calcul | Terre vers système | Les Datacités de la Terre restent la source principale ; le Substrat de calcul du système en ajoute |
+| Calcul | Terre vers système | Les Centres de données de la Terre restent la source principale ; le Substrat de calcul du système en ajoute |
 | Masse orbitale | Terre vers orbite et système | Produite sur Terre au Pas de tir ; le Module de station et la flotte orbitale en consomment déjà, la Graine d'essaim aussi : la porte du système passe par la Terre et l'orbite |
 | Lumière | Système, entre joueurs | Le Rideau de lumière (amélioration prédatrice des Segments, section 4) fait de l'ombre aux Segments des autres joueurs : leur Flux -10 %, comme le Climat qui se partage |
 | Cohésion, Climat, génies, technologies | Toutes les cartes | État national ou partagé, inchangé |
@@ -129,7 +129,7 @@ Le vrai voyage, avec un trajet visible et interceptable entre deux cartes, reste
 | **Flux** | Oui | Segments d'essaim, sur l'anneau de captage (60 par minute chacun) ; la Forge stellaire (30 par minute) | Presque tout dans le système, sauf l'Essaim de construction ; la Navette de retour ; le Lance-faisceau en consomme pour tirer |
 | Matériaux avancés | Non (âge 2) | Ceinture d'astéroïdes et planètes rocheuses, par les Essaims de construction | Coques, bâtiments |
 | Hélium-3 | Non (âge 2) | Écopage autour des géantes gazeuses | Frégates, Remorqueurs ; toujours le combustible des Étoiles captives sur Terre |
-| Calcul | Non (âge 2) | Substrat de calcul, et les Datacités de la Terre | Nuées de drones, améliorations, merveille |
+| Calcul | Non (âge 2) | Substrat de calcul, et les Centres de données de la Terre | Nuées de drones, améliorations, merveille |
 
 Un seul stock nouveau, parce qu'ajouter un champ à `Cost` touche tout (affichage, budgets des bots, empreinte) : l'âge 2 en a ajouté quatre et c'était déjà le lot le plus large.
 Les Matériaux avancés et l'Hélium-3 de l'âge 2 trouvent dans le système leurs gisements riches : la ceinture et Jupiter remplacent les astéroïdes et le régolithe de l'orbite, qui s'épuisent vers la 25e minute.

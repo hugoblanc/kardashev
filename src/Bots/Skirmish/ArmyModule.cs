@@ -11,12 +11,13 @@ namespace Kardashev.Bots.Skirmish;
 /// </summary>
 internal sealed class ArmyModule
 {
-    // infantry, tank, drone, artillery, sniper, recon, antiair (CombatModel.Types). The anti-air battery is only a
-    // counter: it is worth nothing against an army without drones.
-    private static readonly double[] BaseMix = [0.32, 0.27, 0.22, 0.09, 0.05, 0.05, 0.0];
+    // infantry, tank, drone, artillery, sniper, recon, antiair, swarm, robot (CombatModel.Types). The anti-air battery is
+    // only a counter: it is worth nothing against an army without drones. The AI's units (swarm, robot) count only once
+    // their level is reached: until then the Train blocker skips them, and the other types share the production.
+    private static readonly double[] BaseMix = [0.32, 0.27, 0.22, 0.09, 0.05, 0.05, 0.0, 0.10, 0.14];
     /// <summary>The first three keep a floor: a bot never drops the core of its army, whatever it sees.</summary>
     private const int CoreTypes = 3;
-    private const int Artillery = 3, Sniper = 4, Recon = 5;
+    private const int Artillery = 3, Sniper = 4, Recon = 5, Swarm = 7, Robot = 8;
     /// <summary>Pull of the counter matrix on the mix: the hand-written pulls it replaces were about this strong.</summary>
     private const double CounterScale = 0.8;
     private const int SoldiersPerMedic = 6;
@@ -60,6 +61,10 @@ internal sealed class ArmyModule
                 for (int j = 0; j < mix.Length; j++) pull += enemy[j] / total * (CombatModel.Ratio(i, j) - 1);
                 mix[i] += k * CounterScale * pull;
             }
+        // The AI's units only once the programme unlocks them, so that the shares of the others (and the food the infantry
+        // asks for) stay those of a bot without them.
+        for (int t = Swarm; t <= Robot; t++)
+            if (c.Sim.TrainBlocker(c.Player, c.Sim.Content.Units[CombatModel.Types[t]]) != null) mix[t] = 0;
         double sum = 0;
         for (int i = 0; i < mix.Length; i++) { mix[i] = System.Math.Max(i < CoreTypes ? 0.05 : 0, mix[i]); sum += mix[i]; }
         for (int i = 0; i < mix.Length; i++) mix[i] /= sum;
@@ -81,7 +86,7 @@ internal sealed class ArmyModule
         foreach (var u in c.Army)
         {
             var d = c.Sim.UnitDef(u);
-            armyPop += d.Pop;
+            armyPop += System.Math.Max(1, d.Pop); // a swarm takes no population, but counts toward the bot's own ceiling
             if (d.Heal > 0) medics++;
             else if (d.Armor == ArmorClass.Infantry) soldiers++;
         }

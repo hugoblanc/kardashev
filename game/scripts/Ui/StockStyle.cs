@@ -20,8 +20,8 @@ public static class StockStyle
     /// <summary>The age that brings a stock: before it, the stock is not in play and stays out of the top bar.</summary>
     public static int AgeOf(ResourceKind k) => k switch
     {
-        ResourceKind.Food or ResourceKind.Materials or ResourceKind.Credits => 1,
-        ResourceKind.Compute or ResourceKind.AdvancedMaterials or ResourceKind.OrbitalMass or ResourceKind.Helium3 => 2,
+        ResourceKind.Food or ResourceKind.Materials or ResourceKind.Credits or ResourceKind.Compute => 1,
+        ResourceKind.AdvancedMaterials or ResourceKind.OrbitalMass or ResourceKind.Helium3 => 2,
         ResourceKind.Flux => 3,
         ResourceKind.ExoticMatter => 4,
         _ => throw Cost.UnknownKind(k),

@@ -45,6 +45,7 @@ public sealed partial class Hud
         if (_government.Visible) ToggleGovernment();
         if (_help != null) _help.Visible = false;
         if (GovernorPanel != null) GovernorPanel.Visible = false;
+        CloseAi();
         _market.Open();
     }
 

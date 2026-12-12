@@ -46,6 +46,7 @@ public sealed class SkirmishBot : IBot
     private readonly ArmyTierModule _tiers = new();
     private readonly ObjectivesModule _objectives = new();
     private readonly RepairModule _repair = new();
+    private readonly AiModule _ai = new();
     private readonly DetRandom _rng;
     /// <summary>First tick the army may be looked at again (see <see cref="DifficultyProfile.TacticsInterval"/>).</summary>
     private int _nextTactics;
@@ -127,6 +128,7 @@ public sealed class SkirmishBot : IBot
         _disasters.Think(_ctx);
         SolarModule.SaveForSolar(_ctx);
         _systems.Think(_ctx);
+        _ai.Think(_ctx);
         // Before the economy: the workers it sends to repair are not re-tasked to gather.
         _repair.Think(_ctx);
         _economy.Think(_ctx, _army.InfantryShare);

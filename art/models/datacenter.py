@@ -1,9 +1,9 @@
-"""Datacité (3x3) : le centre de calcul de l'âge 2, refroidi à l'eau, qui produit le Calcul.
+"""Centre de données (3x3) : le centre de calcul de l'âge 2, refroidi à l'eau, qui produit le Calcul.
 
 Trait distinctif vu de dessus : une tour de serveurs en gradins (trois modules nacrés empilés en retrait, terrasses
 végétalisées), striée de rangées de voyants verts (le Calcul), coiffée d'une antenne ; à droite une salle des machines
 au toit d'équipe portant trois gros ventilateurs ; devant à gauche un bassin de refroidissement.
-Les voyants clignotent et les ventilateurs (groupes Fan0..2) tournent quand elle travaille (DatacityModel.cs).
+Les voyants clignotent et les ventilateurs (groupes Fan0..2) tournent quand elle travaille (DataCenterModel.cs).
 Axes : +X à droite de l'écran, +Y vers le fond (la caméra de jeu regarde depuis -Y), Z vers le haut.
 """
 
@@ -14,7 +14,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib"))
 from kit import Kit  # noqa: E402
 
-k = Kit("datacity")
+k = Kit("datacenter")
 G = 0.06
 
 k.box("ground", (2.9, 2.9, G), (0, 0, G / 2), "concrete", bevel=0.012)
@@ -72,7 +72,7 @@ k.box("lobby", (0.62, 0.44, 0.3), (LX, LY, G + 0.15), "glass", bevel=0.012)
 k.box("lobby_roof", (0.72, 0.54, 0.05), (LX, LY, G + 0.325), "paint_white", bevel=0.012)
 k.box("lobby_band", (0.6, 0.02, 0.025), (LX, LY - 0.275, G + 0.32), "team_glow", bevel=0.0)
 
-# Améliorations (DatacityModel.cs les montre quand le propriétaire les a achetées) -------------------------
+# Améliorations (DataCenterModel.cs les montre quand le propriétaire les a achetées) -------------------------
 
 # Neutre, puces neuromorphiques : un dôme « cerveau » nacré cerclé de vert sur la terrasse du milieu.
 k.dome("upg_n_dome", 0.18, (TX - 0.48, 0.56, G + 1.05), "pearl", segments=12, rings=3, group="upg_neutral")

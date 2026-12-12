@@ -146,6 +146,9 @@ public sealed partial class Simulation
         foreach (int o in p.DecreeOptions) h.Add(o);
         foreach (int t in p.DecreeTicks) h.Add(t);
         foreach (int price in p.MarketPrices) h.Add(price);
+        // Only once the AI programme ran: a match without it keeps the hash its reference replay recorded.
+        if (p.AiPace != 0 || p.AiSpent.Raw != 0 || p.AiCapacity.Raw != 0 || p.AiAlignmentInvested.Raw != 0 || p.AiLevel != 0
+            || p.AiCapacityStep != content.Ai.DefaultCapacityStep) { h.Add(p.AiPace); h.Add(p.AiCapacityStep); h.Add(p.AiCapacity); h.Add(p.AiAlignmentInvested); h.Add(p.AiSpent); h.Add(p.AiLevel); }
     }
 
     private static void HashOccupants(ref StateHasher h, Entity e)

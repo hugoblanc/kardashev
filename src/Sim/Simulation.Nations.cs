@@ -27,6 +27,7 @@ public sealed partial class Simulation
         var p = _players[player];
         if (!GameContent.ForNation(unit.Nation, p.Nation)) return "Réservée à une autre nation";
         if (unit.Age > p.Age) return AgeRequirement(unit.Age);
+        if (unit.AiLevel > p.AiLevel) return AiLevelRequirement(unit.AiLevel);
         return DeliveryBlocker(player, unit);
     }
 }

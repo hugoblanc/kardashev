@@ -69,6 +69,9 @@ public static class CommandGrid
         // Ground units of 8 December 2026: the Base militaire's W and E; the Complexe industriel's row 1 is full
         // (its upgrades take R T Y), so its two new units open row 2 like the Dock's Torpilleur, never H nor F G (cancel keys).
         ["sniper"] = 1, ["medic"] = 2, ["recon"] = 6, ["antiair"] = 7,
+        // The AI's units (12 December 2026): the Essaim on the Complexe industriel's last free key of row 2 (D), the Robot
+        // on row 3's C, the first one the orders, the production loop and the army tiers leave on a building.
+        ["autonomous_swarm"] = 8, ["combat_robot"] = 14,
         // Orbit (lot 3): the build menu shows only the buildings of the map shown, so the Dock takes the first slot of
         // the Cargo's menu, where the eye starts. Returns to a lost map (lot 4): the Module is the Pas de tir's only
         // production (slot 6) and the Capsule the Dock's (slot 8, after the Torpilleur of lot 6b); row 1 ends with the age 2 upgrades (lot 6c).
@@ -76,7 +79,7 @@ public static class CommandGrid
         // War in orbit (lot 6b): the Torpilleur on row 2, since the Dock's upgrades take R T Y; the platform at the barracks slot.
         ["torpedo"] = 6, ["defense_platform"] = 7,
         // Age 2 on the Earth (lot 6a): a second build page, opened from the last slot (Hud.Stocks.cs).
-        ["launch_pad"] = 0, ["nanofactory"] = 1, ["datacity"] = 2, ["captive_star"] = 3,
+        ["launch_pad"] = 0, ["nanofactory"] = 1, ["datacenter"] = 2, ["captive_star"] = 3,
         // The First Petal (lot 6c), on the Cargo's grid: E, never H (select the Centre de gouvernement) nor a camera pan key.
         ["first_petal"] = 2,
         // The solar system (age 3, lot 3): the Forge first in the Essaim's build menu, the Segment beside it; the Forge
@@ -156,6 +159,8 @@ public static class CommandGrid
         ["regulatory_easing"] = 8,
         // Saudi Arabia's Plan de diversification (saudi_arabia.md, section 4): the same D, one nation technology per player.
         ["saudi_diversification"] = 8,
+        // The AI's choice, at the Centre de données: Q and W, its upgrades taking R T Y and its panel A (Hud.Ai.cs).
+        ["ai_aligned"] = 0, ["ai_unbridled"] = 1,
     };
 
     /// <summary>The key printed on the slot, in the player's keyboard layout.</summary>

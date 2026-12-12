@@ -45,6 +45,9 @@ public sealed partial class GameContent
                 new(CrewlessSentinelKey, GalacticYardKey, Replaces: true),
             ],
             Ai = new NationAi(Rush: 60, Harass: 100, Timing: 140, Boom: 100, UniqueSharePercent: 50),
+            // Its place in the AI race (Simulation.ArtificialIntelligence.cs), apart from its bonuses.
+            AiCapacityPercent = 10, AiAlignmentPercent = 10,
+            AiRace = "Robotique et prudence : capacité de l'IA +10 %, alignement +10 %.",
         });
     }
 

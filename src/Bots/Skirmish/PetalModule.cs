@@ -10,7 +10,7 @@ namespace Kardashev.Bots.Skirmish;
 /// <summary>
 /// The First Petal (plan-technique-age2.md, lot 6c), minimal: without it no bot match of age 2 could end but by
 /// conquest. It waits for the Earth's age 2 economy (Nanofabrique for Advanced materials, Pas de tir for Orbital mass, both
-/// chosen by <see cref="OrbitModule.EarthWish"/> and raised by the Earth's construction) and raises the Datacité the Petal's Compute needs, sends every Cargo to the bot's L1 slot
+/// chosen by <see cref="OrbitModule.EarthWish"/> and raised by the Earth's construction) and raises the Centre de données the Petal's Compute needs, sends every Cargo to the bot's L1 slot
 /// once the price is in stock, and throws the fleet at an enemy Petal or keeps it around its own, whichever would win first. Called before <see cref="OrbitModule"/>, so
 /// that the orders it gives are not taken back in the same think. Inert in a match without orbit.
 /// In a match of age 3 the Petal opens the solar system instead of winning (plan-technique-age3.md, lot 4): the race
@@ -23,7 +23,7 @@ internal sealed class PetalModule
     private readonly List<Entity> _fleet = new();
 
     /// <summary>What the Petal's price needs on the Earth, in the order it is waited for; only the last is raised here.</summary>
-    private static readonly string[] Chain = [GameContent.NanofactoryKey, GameContent.LaunchPadKey, GameContent.DatacityKey];
+    private static readonly string[] Chain = [GameContent.NanofactoryKey, GameContent.LaunchPadKey, GameContent.DataCenterKey];
 
     /// <summary>
     /// The enemy Petal, raised or rising, that would win first, or null: the first target of a fleet. With several
@@ -74,7 +74,7 @@ internal sealed class PetalModule
         foreach (var key in Chain)
         {
             if (c.CountBuildings(key, completeOnly: true) > 0) continue;
-            if (key == GameContent.DatacityKey && c.CountBuildings(key) == 0) BuildOnEarth(c, c.Sim.Content.Buildings[key]);
+            if (key == GameContent.DataCenterKey && c.CountBuildings(key) == 0) BuildOnEarth(c, c.Sim.Content.Buildings[key]);
             return true;
         }
         return false;

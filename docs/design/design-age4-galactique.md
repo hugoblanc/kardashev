@@ -130,10 +130,10 @@ La galaxie doit donc profiter des cartes d'avant sans qu'elles suffisent à tout
 | --- | --- | --- | --- |
 | Le Flux | Le stock national : le Flux des Segments du système se dépense aussi dans la galaxie | Un système bien tenu (20 Segments, environ 1 200 Flux par minute) paie Collecteurs, Réplicateurs et Habitats de la galaxie dès l'arrivée ; c'est aussi le débouché du Flux qui dormait à l'âge 3 (décision 75) | Tout ce qui se bat, les Portails et la merveille demandent de la Matière exotique, qui ne se récolte que dans la galaxie |
 | Le Ravitaillement galactique | Lancé depuis la Forge stellaire, il livre des Réplicateurs et un peu de Matière exotique | Il donne un usage aux Matériaux avancés et à l'Hélium-3 qui dorment en fin d'âge 3 (mesuré au lot E2 : plus de 6 000 Mat. av. chez les bots) | Environ quatre fois moins que son prix, comme les ravitaillements du lot E2 |
-| Le Calcul | Le stock national, produit sur Terre (Datacités) et dans le système (Substrats) | Il ne sert qu'à la merveille, la Transcendance : les vieilles cartes y trouvent un rôle de fin de partie | Il ne paie que la merveille |
+| Le Calcul | Le stock national, produit sur Terre (Centres de données) et dans le système (Substrats) | Il ne sert qu'à la merveille, la Transcendance : les vieilles cartes y trouvent un rôle de fin de partie | Il ne paie que la merveille |
 | Cohésion, Climat, génies, améliorations | État national ou partagé, inchangé | Une civilisation vertueuse depuis l'âge 1 a la voie la moins chère de la merveille | - |
 
-Limite assumée : à l'âge 4, la Terre ne sert plus que par le Calcul de ses Datacités et par l'état national ; Nourriture, Matériaux et Crédits n'y ont pas d'emploi (question 1).
+Limite assumée : à l'âge 4, la Terre ne sert plus que par le Calcul de ses Centres de données et par l'état national ; Nourriture, Matériaux et Crédits n'y ont pas d'emploi (question 1).
 
 Le lien est montré au joueur : l'infobulle du Flux dans la galaxie dit « vient de vos Collecteurs et de vos Segments du système » ; le guide « Prochaine étape » propose le Ravitaillement galactique quand la Matière exotique manque et que les Matériaux avancés dorment ; une alerte nomme ce qui arrive (« Ravitaillement galactique arrivé : 2 Réplicateurs et 80 Matière exotique »).
 

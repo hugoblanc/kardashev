@@ -86,7 +86,7 @@ public sealed partial class SelfTest
         int slot = CommandGrid.Slots - 1;
         var page = Slot(slot);
         Check(!Hud.Age2PageShown && page != null && page.Badge?.Invoke() == "!" && page.CostBbcode.Contains("Âge 2") && page.CurrentTooltip.StartsWith("Bâtiments de l'âge 2")
-              && page.CurrentTooltip.Contains("Datacité") && Slot(CommandGrid.SlotOf["housing"]) != null,
+              && page.CurrentTooltip.Contains("Centre de données") && Slot(CommandGrid.SlotOf["housing"]) != null,
               $"âge 2 : bouton « Âge 2 » nommé, avec sa pastille tant que la page n'a pas été vue ({page?.Badge?.Invoke()})");
         _match.Camera.JumpTo(SimBridge.ToWorld(worker.Position));
         await Frames(5);
@@ -94,9 +94,9 @@ public sealed partial class SelfTest
         Key(CommandGrid.PhysicalKeys[slot]);
         await Frames(3);
         page = Slot(slot);
-        Check(Hud.Age2PageShown && Slot(CommandGrid.SlotOf[GameContent.DatacityKey]) is { } datacity && datacity.CurrentTooltip.StartsWith("Datacité")
+        Check(Hud.Age2PageShown && Slot(CommandGrid.SlotOf[GameContent.DataCenterKey]) is { } dataCenter && dataCenter.CurrentTooltip.StartsWith("Centre de données")
               && page != null && page.Badge?.Invoke() == "" && page.CostBbcode.Contains("Âge 1"),
-              "touche N : la page de l'âge 2 (Datacité...), son bouton ramène à l'âge 1");
+              "touche N : la page de l'âge 2 (Centre de données...), son bouton ramène à l'âge 1");
         LackingButtonsShown("page de l'âge 2");
         Save(Shot("age2-page-batiments"));
         Key(CommandGrid.PhysicalKeys[slot]);

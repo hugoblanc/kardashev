@@ -295,7 +295,7 @@ public sealed partial class MatchAudio : Node
             {
                 ArmorClass.Infantry => "shot_infantry",
                 ArmorClass.Vehicle => "shot_tank",
-                ArmorClass.Air => "shot_drone",
+                ArmorClass.Air or ArmorClass.Drone => "shot_drone",
                 ArmorClass.Siege => "shot_artillery",
                 _ => "shot_turret",
             },

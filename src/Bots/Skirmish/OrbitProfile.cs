@@ -21,7 +21,7 @@ public sealed record OrbitProfile
     /// <summary>Share of the fleet's value in Frigates; the rest are Fighters (fast, with a bonus against Cargos).</summary>
     public required double FrigateShare { get; init; }
     /// <summary>
-    /// Builds against the enemy fleet (the triangle of lot 6b; the Torpilleurs' Compute comes from the Datacité that
+    /// Builds against the enemy fleet (the triangle of lot 6b; the Torpilleurs' Compute comes from the Centre de données that
     /// PetalModule raises); otherwise Frégates and Chasseurs by <see cref="FrigateShare"/>, blind to what the enemy fields.
     /// </summary>
     public required bool Counters { get; init; }

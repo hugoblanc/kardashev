@@ -42,6 +42,7 @@ public static class NationCatalog
         lines.Add("Bonus : " + n.Description);
         if (Content.Geniuses.Contains(n.Genius)) lines.Add($"Génie : {Content.Geniuses[n.Genius].Name}, {Content.Geniuses[n.Genius].Title}");
         if (UniqueUnits(n) is { Length: > 0 } units) lines.Add("Unités propres : " + units);
+        if (!string.IsNullOrEmpty(n.AiRace)) lines.Add("Course à l'IA : " + n.AiRace);
         return string.Join("\n", lines);
     }
 

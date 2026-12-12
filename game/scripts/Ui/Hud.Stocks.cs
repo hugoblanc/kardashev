@@ -111,11 +111,12 @@ public sealed partial class Hud
         int Flux(string key) => c.Buildings.Contains(key) ? c.Buildings[key].FluxPerMinute : 0;
         // Hugo looked for the Compute in space (retours-partie-hugo.md, point 6): the Earth sources come first, with their page.
         string page = $"page « Âge 2 » de leur grille, touche {CommandGrid.Label(BuildPageSlot)}";
-        var datacity = c.Buildings[GameContent.DatacityKey];
+        var dataCenter = c.Buildings[GameContent.DataCenterKey];
         return kind switch
         {
-            ResourceKind.Compute => $"Calcul : il vient des Datacités, bâties sur Terre par vos ouvriers ({page}).\n"
-                + $"Chacune en produit {datacity.ProducesPerMinute.Compute} par minute et consomme {-datacity.EnergyDelta} MW du réseau de la Terre : en déficit d'énergie, elle ralentit."
+            ResourceKind.Compute => $"Calcul : il vient des Centres de données, bâtis sur Terre par vos ouvriers dès l'âge 1 (touche {CommandGrid.Label(BuildPageSlot)} de leur grille).\n"
+                + $"Chacun en produit {dataCenter.ProducesPerMinute.Compute} par minute et consomme {-dataCenter.EnergyDelta} MW du réseau de la Terre : en déficit d'énergie, il ralentit.\n"
+                + "Le Programme d'IA le dépense pour ses niveaux ; en orbite, il paie les Torpilleurs et le Premier Pétale."
                 + (solar ? "\nDans le système solaire, le Substrat de calcul en tire aussi du Flux." : ""),
             ResourceKind.AdvancedMaterials => $"Matériaux avancés : les Nanofabriques, bâties sur Terre par vos ouvriers ({page}), les tirent des Crédits ;\nen orbite, les Cargos en rapportent des astéroïdes métalliques, rares, vers le globe. L'orbite en paie une part de chaque chose."
                 + (solar ? "\nDans le système solaire, les Essaims en rapportent de la ceinture, des planètes rocheuses et des noyaux métalliques des trouées ;\nla Fonderie solaire en tire du Flux, et le Ravitaillement du système en livre à la Forge. Segments et Forges en coûtent." : ""),
@@ -302,8 +303,8 @@ public sealed partial class Hud
     /// <summary>The defences of the Earth (the Tourelle) live on the second page from age 1: the first one is full.</summary>
     private static bool IsDefense(BuildingDef d) => d.Key == GameContent.TowerKey;
 
-    private bool IsEarthAge2(string key) =>
-        _sim.Content.Buildings.Contains(key) && _sim.Content.Buildings[key] is { Age: > 1, Theatre: GameContent.GroundTheatre };
+    private bool IsEarthAge2(string key) => key == GameContent.DataCenterKey
+        || _sim.Content.Buildings.Contains(key) && _sim.Content.Buildings[key] is { Age: > 1, Theatre: GameContent.GroundTheatre };
 
     /// <summary>The guide names an age 2 building of the Earth: its page opens, once per step.</summary>
     private void FollowGuideToPage(GuideStep? step)
@@ -325,7 +326,8 @@ public sealed partial class Hud
     {
         bool earth = _sim.Theatres[_input.Theatre].Def.Key == GameContent.GroundTheatre;
         if (!earth) return true;
-        if (IsDefense(d) || d.Nation != null) return _age2Page;
+        // The Centre de données is of age 1 since 12 December 2026, but the first page is full: on the second, like the Tourelle.
+        if (IsDefense(d) || d.Nation != null || d.Key == GameContent.DataCenterKey) return _age2Page;
         if (IsClimateShelter(d.Key)) return _age2Page && !_sim.DisasterCounterUseless(d.Key);
         return d.Age > 1 == _age2Page && (d.Age < 2 || _sim.Players[_player].Age >= 2);
     }
@@ -361,10 +363,10 @@ public sealed partial class Hud
         string nation = own.Count == 0 ? "" : $"\nPropre à votre nation : {string.Join(", ", own)}.";
         string tip = _age2Page
             ? $"Retour aux bâtiments de l'âge 1   (touche {key})"
-            : age2 ? $"Bâtiments de l'âge 2   (touche {key})\n{string.Join(", ", names)}.\nIls se bâtissent sur Terre : la Nanofabrique donne les matériaux avancés, la Datacité le Calcul, le Pas de tir la masse orbitale.{climate}\nDéfense : {tower}.{nation}"
-            : $"Défense de la base   (touche {key})\n{tower} : tire sur les unités qui approchent et abrite vos ouvriers.{climate}{nation}";
+            : age2 ? $"Bâtiments de l'âge 2   (touche {key})\n{string.Join(", ", names)}.\nIls se bâtissent sur Terre : la Nanofabrique donne les matériaux avancés, le Centre de données le Calcul, le Pas de tir la masse orbitale.{climate}\nDéfense : {tower}.{nation}"
+            : $"Défense et calcul   (touche {key})\n{tower} : tire sur les unités qui approchent et abrite vos ouvriers.\n{_sim.Content.Buildings[GameContent.DataCenterKey].Name} : produit le Calcul du Programme d'IA.{climate}{nation}";
         // At age 1 the page holds the defences, and the climate's countermeasures on a map that has disasters.
-        string caption = $"[color=#{UiTheme.Accent.ToHtml(false)}]{(_age2Page ? (age2 ? "Âge 1" : "Retour") : age2 ? "Âge 2" : shelters.Count > 0 ? "Défense, climat" : "Défense")}[/color]";
+        string caption = $"[color=#{UiTheme.Accent.ToHtml(false)}]{(_age2Page ? (age2 ? "Âge 1" : "Retour") : age2 ? "Âge 2" : shelters.Count > 0 ? "Défense, climat" : "Défense, IA")}[/color]";
         grid[BuildPageSlot] = new CommandButton(null, _age2Page ? "◂" : "▸", BuildPageSlot, caption, tip, _ => _age2Page = !_age2Page)
         {
             Badge = () => ShelterCalls || (age2 && !_age2Page && !_age2PageSeen) ? "!" : "",

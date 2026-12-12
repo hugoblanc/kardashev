@@ -7,7 +7,7 @@ Le ton reste celui de la conception : l'humour vise l'ego d'un magnat, le langag
 ## Identité
 
 Chantiers à la chaîne : des usines moins chères, une armée qui sort plus vite, une flotte de série.
-Forces : production militaire +10 %, donc des vagues renouvelées plus vite ; l'Obusier automoteur, qui assiège une base défendue puis se replace ; à l'âge 2, des Frégates de série un quart plus rapides à construire et des Datacités +15 % de Calcul.
+Forces : production militaire +10 %, donc des vagues renouvelées plus vite ; l'Obusier automoteur, qui assiège une base défendue puis se replace ; à l'âge 2, des Frégates de série un quart plus rapides à construire et des Centres de données +15 % de Calcul.
 Faiblesses : Fermes -10 %, la Nourriture manque pour l'infanterie ; des unités propres un peu plus fragiles ou plus chères à l'unité ; un génie qui coûte de la Cohésion.
 Elle se joue différemment parce qu'elle ne touche ni à la recherche ni aux lancements (États-Unis) ni à la vitesse de construction (Chine) : son moment fort est la deuxième et la troisième vague, quand ses deux Complexes industriels tournent.
 
@@ -15,7 +15,7 @@ Elle se joue différemment parce qu'elle ne touche ni à la recherche ni aux lan
 
 | Source | Effet |
 | --- | --- |
-| Nation | Croissance comprimée : unités militaires formées 10 % plus vite (`MilitaryProductionSpeed` +10) ; Datacités +15 % de Calcul (`BuildingOutput` +15) ; Fermes -10 % (`FarmYield` -10). |
+| Nation | Croissance comprimée : unités militaires formées 10 % plus vite (`MilitaryProductionSpeed` +10) ; Centres de données +15 % de Calcul (`BuildingOutput` +15) ; Fermes -10 % (`FarmYield` -10). |
 | Génie (Chung Ju-yung, le Roi des chantiers) | « Vous avez essayé ? » : toutes les unités du Complexe industriel -15 %, versions comprises ; Complexes industriels -25 % ; défaut, ego : Cohésion -5. Accueil 275 Crédits ; accéléré par deux Complexes industriels achevés (`GeniusCondition.Buildings`). |
 | Signature (âge 2) | « Carnet de commandes » : +2,5 Crédits/s dès l'orbite ouverte. |
 | Âge 3 | Chantiers navals stellaires : Chantier stellaire -20 %. |

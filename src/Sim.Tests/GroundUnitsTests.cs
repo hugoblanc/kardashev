@@ -26,7 +26,8 @@ public class GroundUnitsTests(ITestOutputHelper output)
         foreach (var key in new[] { GameContent.SniperKey, GameContent.MedicKey, GameContent.ReconKey, GameContent.AntiAirKey })
             Assert.True(c.Units.IndexOf(key) > lastOlder, key);
         Assert.Equal(["infantry", "sniper", "medic"], c.Buildings["barracks"].Trains);
-        Assert.Equal(["tank", "drone", "artillery", "recon", "antiair"], c.Buildings["factory"].Trains);
+        Assert.Equal(["tank", "drone", "artillery", "recon", "antiair", GameContent.AutonomousSwarmKey, GameContent.CombatRobotKey],
+            c.Buildings["factory"].Trains);
     }
 
     [Fact]

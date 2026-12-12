@@ -18,6 +18,7 @@ public static class ModelRegistry
         .. RigCatalog.Specs, // personnages squelettés <rôle>_<nation>, trouvés tout seuls dans game/assets/models
         // Véhicules
         TankModel.Spec, DroneModel.Spec, ArtilleryModel.Spec, ReconModel.Spec, AntiAirModel.Spec,
+        CombatRobotModel.Spec, // the AI's units (12 December 2026), a simple shape
         // Bâtiments civils
         HqModel.Spec, HousingModel.Spec, BusinessModel.Spec,
         // Énergie et ressources
@@ -31,7 +32,7 @@ public static class ModelRegistry
         ForestModel.Desert, ForestModel.Tundra, ForestModel.Jungle, ForestModel.Savanna, // Earth biomes
         OreModel.Desert, OreModel.Snow, OreModel.Jungle,
         // Terre, âge 2 (lot C)
-        NanofactoryModel.Spec, DatacityModel.Spec, CaptiveStarModel.Spec, LaunchPadModel.Spec,
+        NanofactoryModel.Spec, DataCenterModel.Spec, CaptiveStarModel.Spec, LaunchPadModel.Spec,
         // Orbite, âge 2 (lot C) ; les gisements restent en primitives
         DockModel.Spec, PlatformModel.Spec, PetalModel.Spec,
         CargoModel.Spec, FighterModel.Spec, FrigateModel.Spec, TorpedoModel.Spec,

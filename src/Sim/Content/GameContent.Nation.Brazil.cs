@@ -45,6 +45,9 @@ public sealed partial class GameContent
                 new(ForestShipKey, GalacticYardKey, Replaces: true),
             ],
             Ai = new NationAi(Rush: 60, Harass: 140, Timing: 80, Boom: 120),
+            // Its place in the AI race (Simulation.ArtificialIntelligence.cs), apart from its bonuses.
+            AiCapacityPercent = 0, AiAlignmentPercent = 15,
+            AiRace = "Régulation et débat public : alignement de l'IA +15 %.",
         });
     }
 

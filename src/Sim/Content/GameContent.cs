@@ -118,7 +118,7 @@ public sealed partial class GameContent
         c.Add(new BuildingDef
         {
             Key = "factory", Name = "Complexe industriel", Cost = new(0, 250, 100), Hp = 1400, Size = 4, BuildTicks = Seconds(50),
-            EnergyDelta = -15, Trains = ["tank", "drone", "artillery", ReconKey, AntiAirKey], RequiresBuildings = ["barracks"],
+            EnergyDelta = -15, Trains = ["tank", "drone", "artillery", ReconKey, AntiAirKey, AutonomousSwarmKey, CombatRobotKey], RequiresBuildings = ["barracks"],
         });
         c.Add(new BuildingDef
         {
@@ -163,6 +163,9 @@ public sealed partial class GameContent
         AddDisasters(c);
         // Defences of age 1 (the Tourelle, the shelter of the Centre de gouvernement): last again, so that no index moves.
         AddDefenses(c);
+        // Artificial intelligence (phase 1): its units and the AI's choice, before the army tiers, which read what the
+        // Complexe industriel trains (the tiers and the civilisations' indexes move: the reference replays were re-recorded).
+        AddArtificialIntelligence(c);
         // Army tiers (M8): last again, so that no index moves.
         AddArmyTiers(c);
         // The civilisations' unique units, buildings and technologies (GameContent.Nations.cs): last, so that no index moves.

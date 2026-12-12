@@ -9,7 +9,7 @@ using Kardashev.Sim.World;
 namespace Kardashev.Client.Ui;
 
 /// <summary>What clicking the objective does: start building, select the building to use, open the Government panel, or show a map.</summary>
-public enum GuideAction { None, Build, SelectBuilding, OpenGovernment, ShowMap, OpenMarket }
+public enum GuideAction { None, Build, SelectBuilding, OpenGovernment, ShowMap, OpenMarket, OpenAi }
 
 /// <param name="Key">Building to build or select (content key), for Build and SelectBuilding.</param>
 /// <param name="Done">Prerequisites of the Planetary project already met, out of <see cref="Total"/> (0 after the project).</param>
@@ -55,6 +55,7 @@ public static partial class ProgressionGuide
 
         // A stock piling up beyond what the project will need, another short: the market turns one into the other.
         if (Surplus(sim, player, Step) is { } trade) return trade;
+        if (AiProgramme(sim, player, Step) is { } ai) return ai;
         Item[] items = [Spaceport(sim, player, Step), Launchers(sim, player, Step), Launches(sim, player, Step), Genius(sim, player, Step), Power(sim, player, Step)];
         if (items.FirstOrDefault(i => i.State == State.Actionable) is { } next) return next.Step;
         if (items.FirstOrDefault(i => i.State == State.Waiting) is { } wait) return wait.Step;
@@ -262,7 +263,7 @@ public static partial class ProgressionGuide
 
     /// <summary>
     /// The Earth building that makes a stock the Petal still lacks, when the player has none: without it, "gather the
-    /// cost" leads nowhere. The Nanofabrique comes first, since the Datacité is paid in its Advanced materials. The
+    /// cost" leads nowhere. The Nanofabrique comes first: the Petal costs more Advanced materials than Compute. The
     /// Orbital mass is the orbit's own (lot E2): the Cargos gather it, and the step "gather the cost" says so.
     /// </summary>
     private static GuideStep? MissingProducer(Simulation sim, int player, Cost petal, MapStep step)
@@ -271,7 +272,7 @@ public static partial class ProgressionGuide
         (string Key, ResourceKind Stock, string Why)[] chain =
         [
             (GameContent.NanofactoryKey, ResourceKind.AdvancedMaterials, "Bâtie sur Terre par vos ouvriers, elle change les Crédits en matériaux avancés, que demandent le Premier Pétale, la flotte et les autres bâtiments de l'âge 2."),
-            (GameContent.DatacityKey, ResourceKind.Compute, "Bâtie sur Terre par vos ouvriers, elle produit le Calcul, que demandent le Premier Pétale et les Torpilleurs : rien ne le produit en orbite."),
+            (GameContent.DataCenterKey, ResourceKind.Compute, "Bâti sur Terre par vos ouvriers, il produit le Calcul, que demandent le Premier Pétale et les Torpilleurs : rien ne le produit en orbite."),
         ];
         foreach (var (key, stock, why) in chain)
         {

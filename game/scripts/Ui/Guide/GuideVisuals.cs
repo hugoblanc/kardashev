@@ -208,7 +208,7 @@ public static class GuideVisuals
         columns.AddThemeConstantOverride("separation", 40);
 
         var earth = Column("Sur Terre, par minute à plein régime");
-        foreach (var key in new[] { GameContent.NanofactoryKey, GameContent.LaunchPadKey, GameContent.DatacityKey, GameContent.CaptiveStarKey })
+        foreach (var key in new[] { GameContent.NanofactoryKey, GameContent.LaunchPadKey, GameContent.DataCenterKey, GameContent.CaptiveStarKey })
             earth.AddChild(FlowRow(content.Buildings[key], 220));
         columns.AddChild(earth);
 

@@ -15,7 +15,7 @@ Elle se joue différemment des États-Unis (peu de soldats chers, la recherche) 
 
 | Source | Effet |
 | --- | --- |
-| Nation | Formation de masse : Ouvriers -20 % (50 Nourriture devient 40) ; parcs informatiques : Datacités +15 % de Calcul. |
+| Nation | Formation de masse : Ouvriers -20 % (50 Nourriture devient 40) ; parcs informatiques : Centres de données +15 % de Calcul. |
 | Génie (Mukesh Ambani, le Baron du forfait illimité) | Données à prix cassé : Cohésion +5, +1 Crédit/s ; défaut, tout passe par le groupe : Quartiers résidentiels +10 %. Accueil 250 Crédits ; accéléré par 20 ouvriers vivants (`GeniusCondition.Workers`). |
 | Signature (30 ouvriers atteints une fois, `SignatureWorkers`) | « Cent millions d'abonnés » : +2,5 Crédits/s. |
 | Âge 3 | Le groupe loge ses abonnés en orbite : Anneaux d'habitat -25 %. |
@@ -54,7 +54,7 @@ Les unités des âges 2 à 4 n'ont pas de banc par nation (section 11 du gabarit
 `NationAi(Rush: 120, Harass: 80, Timing: 80, Boom: 120, UniqueSharePercent: 50)` (poids 30, 20, 20, 30 multipliés par 4) : la Recrue est à son meilleur avant que l'adversaire ait des Blindés et des Tireurs d'élite, et les ouvriers bon marché servent le développement ; une frappe tardive tombe sur ses contres.
 La part d'unités propres est sans effet : trois unités sur quatre remplacent leur famille, et le Vaisseau-atelier a sa propre règle.
 Règle d'IA générique ajoutée pour lui (`SolarModule.Roles.cs`) : dans le système, un bot forme un réparateur sans arme de son Chantier pour six vaisseaux de ligne, et le garde au milieu de sa ligne (ou à sa Forge sans ligne) ; près des blessés, la simulation l'y conduit seule.
-Non réalisés, faute de règle dans le cadre : le planificateur de logement qui compte la population par ressource dépensée, une Datacité de plus avant le Dock orbital, la Matière exotique gardée pour les Vaisseaux-mondes, le génie visé à 20 ouvriers.
+Non réalisés, faute de règle dans le cadre : le planificateur de logement qui compte la population par ressource dépensée, une Centre de données de plus avant le Dock orbital, la Matière exotique gardée pour les Vaisseaux-mondes, le génie visé à 20 ouvriers.
 
 ## Modèles et voix
 

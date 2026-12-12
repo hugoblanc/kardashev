@@ -25,7 +25,8 @@ public static class CombatBench
 {
     public const int MapSize = 64;
 
-    public static int Value(Cost c) => c.Food + c.Materials + c.Credits;
+    /// <summary>A Compute counts double: it is the scarce stock of the AI's units (GameContent.ArtificialIntelligence.cs), the only Earth units that cost it.</summary>
+    public static int Value(Cost c) => c.Food + c.Materials + c.Credits + 2 * c.Compute;
     public static int Value(GameContent content, string unit) => Value(content.Units[unit].Cost);
 
     /// <summary>

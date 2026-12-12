@@ -53,6 +53,8 @@ public static class ModelFactory
         ["striker"] = "worker",
         // France's Centrale nucléaire (GameContent.Nation.France.cs) until its own model: the plant of the same clean source.
         ["nuclear_plant"] = "fusion",
+        // The AI's Essaim de drones autonomes (12 December 2026): the system's Nuée, a cloud of small drones, reads the same.
+        ["autonomous_swarm"] = "drone_swarm",
     };
 
     /// <summary>The key whose model draws this content key: its own, else its stand-in, else itself (the grey placeholder).</summary>

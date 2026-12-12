@@ -46,6 +46,9 @@ public sealed partial class GameContent
                 new(LineShipKey, GalacticYardKey, Replaces: true),
             ],
             Ai = new NationAi(Rush: 72, Harass: 80, Timing: 120, Boom: 128, UniqueSharePercent: 60),
+            // Its place in the AI race (Simulation.ArtificialIntelligence.cs), apart from its bonuses.
+            AiCapacityPercent = 15, AiAlignmentPercent = -5,
+            AiRace = "Le Fonds achète des puces en gros : capacité de l'IA +15 %, alignement -5 %.",
         });
     }
 

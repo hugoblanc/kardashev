@@ -259,6 +259,7 @@ public sealed partial class Simulation
         foreach (var b in bonuses) if (b.Against == armor) percent += b.Percent;
         percent += UpgradeDamage(attacker, armor);
         percent += HomeDefenseBonus(attacker);
+        if (attacker.Kind == EntityKind.Unit && UnitDef(attacker).Autonomous) percent = percent * JamDamagePercent(attacker) / 100;
         percent += TerrainDamagePercent(attacker, target);
         percent = percent * (100 - System.Math.Min(50, HomeDefenseBonus(target))) / 100;
         int classArmor = UpgradeArmor(target, armor);

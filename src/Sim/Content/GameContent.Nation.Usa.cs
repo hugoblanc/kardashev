@@ -33,6 +33,9 @@ public sealed partial class GameContent
             Modifiers = [new(Stat.ResearchSpeed, 10)],
             UniqueUnits = [new(MarineKey, "barracks", Replaces: true)],
             Ai = new NationAi(Rush: 80, Harass: 100, Timing: 130, Boom: 90),
+            // Its place in the AI race (Simulation.ArtificialIntelligence.cs), apart from its bonuses.
+            AiCapacityPercent = 20, AiAlignmentPercent = 0,
+            AiRace = "Laboratoires d'IA de pointe : capacité de l'IA +20 %.",
         });
     }
 

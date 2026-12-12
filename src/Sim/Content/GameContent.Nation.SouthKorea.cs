@@ -41,8 +41,8 @@ public sealed partial class GameContent
         {
             Key = "south_korea", Name = RealWorldNames.SouthKoreaName, Genius = "south_korea_genius",
             Identity = "Chantiers à la chaîne : des usines moins chères, une armée qui sort plus vite, une flotte de série.",
-            Description = "Croissance comprimée : unités militaires formées 10 % plus vite ; Datacités +15 % de Calcul ; dépend des importations alimentaires : Fermes -10 %.",
-            Modifiers = [new(Stat.MilitaryProductionSpeed, 10), new(Stat.BuildingOutput, 15, Building: DatacityKey), new(Stat.FarmYield, -10)],
+            Description = "Croissance comprimée : unités militaires formées 10 % plus vite ; Centres de données +15 % de Calcul ; dépend des importations alimentaires : Fermes -10 %.",
+            Modifiers = [new(Stat.MilitaryProductionSpeed, 10), new(Stat.BuildingOutput, 15, Building: DataCenterKey), new(Stat.FarmYield, -10)],
             UniqueUnits =
             [
                 new(ConnectedInfantryKey, "barracks", Replaces: true),
@@ -52,6 +52,9 @@ public sealed partial class GameContent
                 new(YardShipKey, GalacticYardKey, Replaces: true),
             ],
             Ai = new NationAi(Rush: 88, Harass: 72, Timing: 148, Boom: 92),
+            // Its place in the AI race (Simulation.ArtificialIntelligence.cs), apart from its bonuses.
+            AiCapacityPercent = 10, AiAlignmentPercent = 5,
+            AiRace = "Mémoires et puces : capacité de l'IA +10 %, alignement +5 %.",
         });
     }
 
