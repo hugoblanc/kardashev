@@ -134,7 +134,7 @@ Un document de conception peut demander ce qui suit ; c'est alors une règle gé
 
 - Une unité propre qui n'est pas une unité de combat (ouvrier, cargo, essaim de construction) : refusée au démarrage (`CheckNations`), les bots ne forment pas les autres.
 - Une unité propre qui s'ajoute en orbite ou dans la galaxie : refusée, les bots y forment une flotte fixe ; un remplacement y marche (`UnitFor`).
-- Un bâtiment propre : la simulation l'accepte, mais aucun bot ne le construit et il n'a pas de modèle de repli.
+- Un bâtiment propre : la simulation l'accepte, mais aucun bot ne le construit, sauf une centrale (le planificateur d'énergie lit toutes les centrales que le joueur peut bâtir, comme la Centrale nucléaire de la France) ; il lui faut un modèle de repli (`ModelFactory.StandIns`) et une touche (`CommandGrid.SlotOf`) ; sur Terre, il va sur la deuxième page de construction.
 - Un comportement d'IA propre (garnisons, engagement sous condition) : le profil ne règle que les poids de stratégie et la part d'unités propres ; seules la retraite pour se régénérer (Terre et système) et l'attente sous les arbres d'une unité camouflée (Terre) sont jouées.
 - Les âges 2 à 4 n'ont pas de banc par nation ni de mesure de parties propre ; `--nation-check` joue des parties qui commencent à l'âge 1.
 - Règles demandées par les documents et encore absentes : la condition de génie du Brésil (part de forêt restée debout autour du Centre de gouvernement), la stat « émissions de tous -5 % ».

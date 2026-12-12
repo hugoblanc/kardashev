@@ -58,6 +58,9 @@ public class OrbitFleetTests
     // Russia's Frégate modulaire keeps the Frégate laser's place in the triangle (russia.md).
     [InlineData(GameContent.ModularFrigateKey, GameContent.FighterKey)]
     [InlineData(GameContent.TorpedoKey, GameContent.ModularFrigateKey)]
+    // The nations' versions keep their family's place in the triangle (GameContent.Nation.*.cs).
+    [InlineData(GameContent.TorpedoKey, GameContent.AvisoKey)]
+    [InlineData(GameContent.AvisoKey, GameContent.FighterKey)]
     public void Each_ship_beats_the_next_one_of_the_triangle_at_equal_cost(string winner, string loser)
     {
         var (left, leftLoser) = EqualCostFight(winner, loser);

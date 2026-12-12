@@ -120,6 +120,8 @@ public static class CommandGrid
         // The Tourelle de défense: the first page of a worker is full from age 1, so it opens the second one (N) at age 1
         // already, under the age 2 buildings (Q W E R) and the climate's countermeasures (T Y).
         ["tower"] = 6,
+        // A nation's own building of the Earth (Hud.Stocks.OnBuildPage): the second page too, beside the Tourelle (S).
+        ["nuclear_plant"] = 7,
     };
 
     /// <summary>

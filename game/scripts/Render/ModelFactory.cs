@@ -51,6 +51,8 @@ public static class ModelFactory
         ["relativistic_launcher"] = "tug",
         // The striking worker of a building's picket (ModelDressing): a nation's "striker_<nation>", else the worker.
         ["striker"] = "worker",
+        // France's Centrale nucléaire (GameContent.Nation.France.cs) until its own model: the plant of the same clean source.
+        ["nuclear_plant"] = "fusion",
     };
 
     /// <summary>The key whose model draws this content key: its own, else its stand-in, else itself (the grey placeholder).</summary>

@@ -92,6 +92,9 @@ public class GalaxyFleetTests
     [InlineData(GameContent.SentinelKey, GameContent.HullBreakerKey)]
     [InlineData(GameContent.HullBreakerKey, GameContent.WorldShipKey)]
     [InlineData(GameContent.WorldShipKey, GameContent.SentinelKey)]
+    // The nations' versions keep their family's place in the triangle (GameContent.Nation.*.cs).
+    [InlineData(GameContent.HullBreakerKey, GameContent.StarFortressKey)]
+    [InlineData(GameContent.StarFortressKey, GameContent.SentinelKey)]
     // The Lanceur is a siege ship: the Sentinelle and the Vaisseau-monde beat it clearly in open space (the Brise-coque by
     // little, 1.14 at --bench-galaxy).
     [InlineData(GameContent.SentinelKey, GameContent.RelativisticLauncherKey)]
@@ -100,6 +103,7 @@ public class GalaxyFleetTests
     [InlineData(GameContent.StarCourierKey, GameContent.HullBreakerKey)]
     [InlineData(GameContent.WorldShipKey, GameContent.StarCourierKey)]
     [InlineData(GameContent.StarCourierKey, GameContent.RelativisticLauncherKey)]
+    [InlineData(GameContent.StarFortressKey, GameContent.RelativisticLauncherKey)]
     public void Each_ship_beats_the_one_it_counters_at_equal_cost(string winner, string loser)
     {
         foreach (bool swap in new[] { false, true })
@@ -152,6 +156,8 @@ public class GalaxyFleetTests
         // Russia's Lanceur à fragmentation keeps the Brise-coque's place in the triangle (russia.md).
         [InlineData(GameContent.SentinelKey, GameContent.FragmentationLauncherKey)]
         [InlineData(GameContent.FragmentationLauncherKey, GameContent.WorldShipKey)]
+        [InlineData(GameContent.HullBreakerKey, GameContent.StarFortressKey)]
+        [InlineData(GameContent.StarFortressKey, GameContent.SentinelKey)]
         public void Each_counter_of_the_triangle_beats_one_and_a_half_to_twice_its_price(string counter, string victim)
         {
             var (low, high) = BreakEven(counter, victim);
