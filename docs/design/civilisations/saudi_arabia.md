@@ -57,14 +57,14 @@ Les bots comptent un Crédit pour un tiers de point dans la valeur d'une flotte 
 Banc à coût égal de la Garde (`--nation-bench saudi_arabia`) : contre le Fantassin 1,05 (famille, borne 0,67 à 1,5), le Fantassin 0,91 contre elle ; contre le drone 2,44 (sa cible) ; le Blindé la bat de 2,04, le Tireur d'élite de 1,55.
 Triangles : la Frégate clé en main bat les Chasseurs et perd contre les Torpilleurs (`OrbitFleetTests`, un Crédit compté 0,3) ; l'Escorteur bat la Corvette et perd contre la Nuée de drones (`SolarFleetTests`) ; le Brise-coque bat le Vaisseau-ligne et le Vaisseau-ligne bat la Sentinelle dans les bornes de 1,5 à 2 fois le prix (`GalaxyFleetTests`).
 
-`tools/check-nation.sh saudi_arabia` (12/12/2026, 20 parties par paire et par niveau) : `NATION-CHECK saudi_arabia : OK`, 192 parties gagnées sur 400 (48 %, 0,8 écart type).
+`tools/check-nation.sh saudi_arabia` (12/12/2026, après la fusion de l'Inde, 20 parties par paire et par niveau) : `NATION-CHECK saudi_arabia : OK`, 230 parties gagnées sur 480 (48 %, 0,9 écart type).
 
-| Niveau | États-Unis | Chine | Nigeria | Russie | France | Total |
-| --- | --- | --- | --- | --- | --- | --- |
-| Très facile | 9 / 20 | 15 / 20 | 12 / 20 | 10 / 20 | 10 / 20 | 56 / 100 |
-| Facile | 10 / 20 | 12 / 20 | 11 / 20 | 7 / 20 | 9 / 20 | 49 / 100 |
-| Normale | 10 / 20 | 10 / 20 | 8 / 20 | 5 / 20 | 2 / 20 | 35 / 100 |
-| Difficile | 10 / 20 | 9 / 20 | 14 / 20 | 10 / 20 | 9 / 20 | 52 / 100 |
+| Niveau | États-Unis | Chine | Nigeria | Russie | France | Inde | Total |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Très facile | 9 / 20 | 15 / 20 | 12 / 20 | 10 / 20 | 10 / 20 | 12 / 20 | 68 / 120 |
+| Facile | 10 / 20 | 12 / 20 | 11 / 20 | 7 / 20 | 9 / 20 | 6 / 20 | 55 / 120 |
+| Normale | 10 / 20 | 10 / 20 | 8 / 20 | 5 / 20 | 2 / 20 | 8 / 20 | 43 / 120 |
+| Difficile | 10 / 20 | 9 / 20 | 14 / 20 | 10 / 20 | 9 / 20 | 12 / 20 | 64 / 120 |
 
 À surveiller : la Normale (35 %, surtout contre la France et la Russie) ; si une nouvelle mesure la met sous 40 % au total, la première retouche est la Garde (35 Nourriture, 30 Crédits).
 
