@@ -18,6 +18,7 @@ public static class RealWorldNames
     public static string NigeriaName => "Nigeria";
     public static string RussiaName => "Russie";
     public static string FranceName => "France";
+    public static string IndiaName => "Inde";
 
     public static string UsaGeniusName => UseParodyNames ? Parody.UsaGeniusName : "Elon Musk";
     public static string UsaGeniusTitle => "le Magnat des fusées";
@@ -40,6 +41,12 @@ public static class RealWorldNames
     public static string FranceGeniusTitle => "le Grand Commis de l'atome";
     public static string FranceGeniusInspiration => "Haut fonctionnaire de l'énergie atomique, puis directeur du chantier international de fusion ITER.";
 
+    // The conglomerate that runs from the refinery to the mobile plan: the satire aims at the tycoon's public role (cheap data
+    // to win a whole market, real estate that follows his ambitions), never at his private life.
+    public static string IndiaGeniusName => UseParodyNames ? Parody.IndiaGeniusName : "Mukesh Ambani";
+    public static string IndiaGeniusTitle => "le Baron du forfait illimité";
+    public static string IndiaGeniusInspiration => "Patron d'un conglomérat indien qui va de la raffinerie au forfait mobile.";
+
     public static string ConstellationName => "Constellation Halo";
 
     /// <summary>The parody names (two or three letters changed), used when <see cref="UseParodyNames"/> is on.</summary>
@@ -50,5 +57,6 @@ public static class RealWorldNames
         public const string NigeriaGeniusName = "Alikou Dangotte";
         public const string RussiaGeniusName = "Sergueï Karolov";
         public const string FranceGeniusName = "Bernhard Bigaut";
+        public const string IndiaGeniusName = "Moukesh Ambanni";
     }
 }

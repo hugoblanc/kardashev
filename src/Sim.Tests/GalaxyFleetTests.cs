@@ -158,6 +158,9 @@ public class GalaxyFleetTests
         [InlineData(GameContent.FragmentationLauncherKey, GameContent.WorldShipKey)]
         [InlineData(GameContent.HullBreakerKey, GameContent.StarFortressKey)]
         [InlineData(GameContent.StarFortressKey, GameContent.SentinelKey)]
+        // India's Sentinelle de série keeps the Sentinelle's place in the triangle (india.md).
+        [InlineData(GameContent.SeriesSentinelKey, GameContent.HullBreakerKey)]
+        [InlineData(GameContent.WorldShipKey, GameContent.SeriesSentinelKey)]
         public void Each_counter_of_the_triangle_beats_one_and_a_half_to_twice_its_price(string counter, string victim)
         {
             var (low, high) = BreakEven(counter, victim);

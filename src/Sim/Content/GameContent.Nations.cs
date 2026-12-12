@@ -19,6 +19,7 @@ public sealed partial class GameContent
         (DefineNigeria, AddNigeriaUnique),
         (DefineRussia, AddRussiaUnique),
         (DefineFrance, AddFranceUnique),
+        (DefineIndia, AddIndiaUnique),
     ];
 
     private static void DefineNations(GameContent c)
