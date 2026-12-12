@@ -169,6 +169,7 @@ public static class GuideBook
                 [
                     "Chaque nation a ses unités : une version d'une unité commune, à sa place ou en plus d'elle.",
                     "Une version reçoit les améliorations de son unité commune, et se contre comme elle : un Marine reste un fantassin.",
+                    "Le choix du pays, dans le menu, détaille chacune : ce qu'elle remplace, ses forces et ses faiblesses, son prix.",
                 ], a => GuideVisuals.NationUnits(Content)),
                 new("qui-bat-qui-orbite", "Qui bat qui en orbite",
                 [
