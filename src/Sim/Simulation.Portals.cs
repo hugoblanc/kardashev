@@ -37,6 +37,9 @@ public sealed partial class Simulation
 
     public int TransitTicks => Content.PortalTransitSeconds * TicksPerSecond;
 
+    /// <summary>The transit of this player's units, its upgrades counted (Transit rapide, lot 6e); at least one tick.</summary>
+    public int TransitTicksOf(int player) => System.Math.Max(1, TransitTicks * _players[player].Percent(Stat.PortalTransit) / 100);
+
     /// <summary>A complete, standing Portal of this player: a node of its network.</summary>
     public bool IsOpenPortal(Entity? e, int player) =>
         e is { Alive: true, Kind: EntityKind.Building, IsComplete: true } && e.Owner == player && BuildingDef(e).Key == GameContent.PortalKey;
@@ -73,7 +76,7 @@ public sealed partial class Simulation
             toEntry[i] = FixVec2.Distance(from, portals[i].Position);
             fromExit[i] = FixVec2.Distance(portals[i].Position, goal);
         }
-        var transit = speed * TransitTicks;
+        var transit = speed * TransitTicksOf(player);
         var best = FixVec2.Distance(from, goal);
         PortalRoute? route = null;
         // Strictly shorter only, in Id order: a tie goes straight, then to the lowest entry, then to the lowest exit.
@@ -194,7 +197,7 @@ public sealed partial class Simulation
     /// <summary>The unit goes in: it leaves the world at the end of the tick (<see cref="MoveIntoPortals"/>), not dead.</summary>
     private void EnterPortal(Entity u, Entity entry)
     {
-        u.TransitTicks = TransitTicks;
+        u.TransitTicks = TransitTicksOf(u.Owner);
         u.Path.Clear();
         u.PathIndex = 0;
         Emit(SimEventType.PortalEntered, u, entry.Id, u.PortalExit);

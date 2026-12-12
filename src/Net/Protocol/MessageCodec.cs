@@ -10,8 +10,8 @@ namespace Kardashev.Net.Protocol;
 public static class MessageCodec
 {
     /// <summary>Bump on any change of the encoding or of the lockstep rules.</summary>
-    /// <remarks>7: seat tokens in Start, reconnection (Rejoin, Resume, Chunk), lobby text, state dumps after a desync. 8: a state snapshot in the resume data. 9: a per-seat gathering bonus in the match setup (Extreme level). 10: a guest's nation chosen in the lobby (LobbyChoice). 11: cancelling a construction site and production in a loop (CancelBuild, SetProductionLoop, M14). 12: neutral objectives of the Earth in the state and the snapshot (M18). 13: walls and gates, the BuildLine command and a gate's open time in the snapshot (M2). 14: the AI programme (SetAiPolicy, its state in the snapshot). 15: the drift of an unbridled AI (its risk in the snapshot, rogue owners below -1).</remarks>
-    public const int ProtocolVersion = 15;
+    /// <remarks>7: seat tokens in Start, reconnection (Rejoin, Resume, Chunk), lobby text, state dumps after a desync. 8: a state snapshot in the resume data. 9: a per-seat gathering bonus in the match setup (Extreme level). 10: a guest's nation chosen in the lobby (LobbyChoice). 11: cancelling a construction site and production in a loop (CancelBuild, SetProductionLoop, M14). 12: neutral objectives of the Earth in the state and the snapshot (M18). 13: walls and gates, the BuildLine command and a gate's open time in the snapshot (M2). 14: the AI programme (SetAiPolicy, its state in the snapshot). 15: the Siphon stellaire (SiphonStar, the siphons in the state and the snapshot, lot 6e). 16: the drift of an unbridled AI (its risk in the snapshot, rogue owners below -1).</remarks>
+    public const int ProtocolVersion = 16;
 
     /// <summary>Largest piece of a chunked payload: well under <see cref="MessageLimits.MaxMessageBytes"/>.</summary>
     public const int ChunkBytes = 64 * 1024;

@@ -436,8 +436,11 @@ public sealed partial class NationPicker : CanvasLayer
         var lists = MenuStyle.Bar(26);
         lists.Name = "Lists";
         _right.AddChild(lists);
-        lists.AddChild(LineList("Avantages", "Advantages", MenuStyle.Good, "+", s.Advantages, ""));
-        lists.AddChild(LineList("Inconvénients", "Drawbacks", Demanding, "-", s.Drawbacks,
+        // The genius' age 4 effect stays off the menu while age 4 cannot be chosen there (ClientMaxAge, lot 10).
+        static List<SheetLine> Playable(IReadOnlyList<SheetLine> lines) =>
+            lines.Where(l => MatchSetupPanel.ClientMaxAge >= 4 || l.Source != NationSheet.Age4GeniusSource).ToList();
+        lists.AddChild(LineList("Avantages", "Advantages", MenuStyle.Good, "+", Playable(s.Advantages), ""));
+        lists.AddChild(LineList("Inconvénients", "Drawbacks", Demanding, "-", Playable(s.Drawbacks),
             "Aucun malus de pays ni de génie : ses faiblesses sont dans ses unités propres, plus bas."));
         _right.AddChild(new HSeparator());
         var tips = MenuStyle.Column(8);

@@ -30,7 +30,7 @@ public sealed partial class Simulation
     {
         if (!StandsInStarDisk(def)) return true;
         int disk = DiskAt(t, tileX, tileY, def.Size);
-        if (disk < 0 || !LayeredBrainSiteAllows(player, t, def, disk)) return false;
+        if (disk < 0 || StarExtinct(t.Index, disk) || !LayeredBrainSiteAllows(player, t, def, disk)) return false;
         return !Captures(def) || !SameKindNearby(t, def, tileX, tileY);
     }
 
@@ -85,11 +85,11 @@ public sealed partial class Simulation
         return best;
     }
 
-    /// <summary>Flux this building makes each second, its place in a star disk counted.</summary>
+    /// <summary>Flux this building makes each second, its place in a star disk and its star's siphon counted.</summary>
     public Fix FluxPerSecond(Entity b)
     {
         var def = BuildingDef(b);
-        return FluxPerSecond(_players[b.Owner], def, SegmentYieldPercent(b.Theatre, def, b.TileX, b.TileY));
+        return SiphonedFlux(b, FluxPerSecond(_players[b.Owner], def, SegmentYieldPercent(b.Theatre, def, b.TileX, b.TileY)));
     }
 
     /// <summary>Who holds a star: nobody yet.</summary>
@@ -100,7 +100,7 @@ public sealed partial class Simulation
     /// <summary>
     /// Who holds each star of this map, in <see cref="Theatre.Stars"/> order (design-age4-galactique.md, section 3.4): the team
     /// that alone has complete Collectors (or a complete Cerveau en couches, lot 6c) in its disk, <see cref="NoHolder"/> when no
-    /// one has, <see cref="Disputed"/> when two teams have. Read from the entities when asked, so that it is never state of its
+    /// one has, <see cref="Disputed"/> when two teams have, and nobody once it went out (Simulation.Siphon.cs). Read from the entities when asked, so that it is never state of its
     /// own (the victories of lot 6c read it once a second).
     /// </summary>
     public int[] StarHolders(int theatre)
@@ -116,6 +116,9 @@ public sealed partial class Simulation
             int team = _players[e.Owner].Team;
             holders[disk] = holders[disk] == NoHolder || holders[disk] == team ? team : Disputed;
         }
+        // A star whose siphon ran dry is never held again (lot 6e).
+        foreach (var s in _siphons)
+            if (s.Theatre == theatre && s.Extinct) holders[s.Star] = NoHolder;
         return holders;
     }
 

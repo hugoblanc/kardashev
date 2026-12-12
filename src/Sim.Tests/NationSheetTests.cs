@@ -40,12 +40,13 @@ public class NationSheetTests
         foreach (var n in Content.Nations.All)
         {
             var g = Content.Geniuses[n.Genius];
-            var mods = n.Modifiers.Concat(g.Modifiers).Concat(g.SignatureModifiers).Concat(g.Age3Modifiers).ToList();
+            var mods = n.Modifiers.Concat(g.Modifiers).Concat(g.SignatureModifiers).Concat(g.Age3Modifiers).Concat(g.Age4Modifiers).ToList();
             foreach (var m in mods) Assert.True(NationSheet.Info(m.Stat) != null, $"{n.Key} : {m.Stat} sans libellé dans NationSheet.Info");
             var s = NationSheet.Build(Content, n.Key);
             // One line per modifier, except modifiers of one stat and value on several subjects, which share one.
             int lines = NationSheet.Lines(Content, n.Key, n.Modifiers).Count() + NationSheet.Lines(Content, n.Key, g.Modifiers).Count()
-                        + NationSheet.Lines(Content, n.Key, g.SignatureModifiers).Count() + NationSheet.Lines(Content, n.Key, g.Age3Modifiers).Count();
+                        + NationSheet.Lines(Content, n.Key, g.SignatureModifiers).Count() + NationSheet.Lines(Content, n.Key, g.Age3Modifiers).Count()
+                        + NationSheet.Lines(Content, n.Key, g.Age4Modifiers).Count();
             Assert.Equal(lines + (n.ExtraStartingWorkers != 0 ? 1 : 0), s.Advantages.Count + s.Drawbacks.Count);
             var raw = System.Enum.GetNames<Stat>().Select(name => name + " ").ToList();
             Assert.All(s.Advantages.Concat(s.Drawbacks), l => Assert.DoesNotContain(raw, r => l.Text.StartsWith(r)));

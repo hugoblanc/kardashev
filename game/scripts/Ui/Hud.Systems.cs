@@ -339,6 +339,7 @@ public sealed partial class Hud
         var me = _sim.Players[_player];
         AddUpgradeButtons(grid, buildings);
         AddArmyTierButtons(grid, buildings);
+        AddSiphonButton(grid, buildings);
         foreach (var t in _sim.Content.Techs.All.Where(t => t.Building == bdef.Key && !t.IsUpgrade && t.Tier == 0 && Mine(t.Nation)))
         {
             var tech = t;

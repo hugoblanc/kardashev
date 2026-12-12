@@ -20,14 +20,14 @@ public class UpgradeTests
         var all = c.Techs.All.SelectMany(t => t.Modifiers)
             .Concat(c.Nations.All.SelectMany(n => n.Modifiers))
             .Concat(c.Decrees.All.SelectMany(d => d.Options.SelectMany(o => o.Modifiers)))
-            .Concat(c.Geniuses.All.SelectMany(g => g.Modifiers.Concat(g.SignatureModifiers).Concat(g.Age3Modifiers)))
+            .Concat(c.Geniuses.All.SelectMany(g => g.Modifiers.Concat(g.SignatureModifiers).Concat(g.Age3Modifiers).Concat(g.Age4Modifiers)))
             .Concat(c.ClimateTiers.SelectMany(t => t.Modifiers));
         foreach (var m in all)
         {
             bool buildingOnly = m.Stat is Stat.BuildingEnergy or Stat.BuildingPop or Stat.BuildingOutput or Stat.BuildingInput
-                or Stat.BuildingRange or Stat.BuildingDamage or Stat.CohesionPerBuildings;
-            // Emissions, building prices and production speed may be national or scoped to one building type.
-            bool buildingMay = buildingOnly || m.Stat is Stat.Emissions or Stat.BuildingCost or Stat.UnitProductionSpeed;
+                or Stat.BuildingRange or Stat.BuildingDamage or Stat.CohesionPerBuildings or Stat.BuildingHealth;
+            // Emissions, building prices, production and building speed may be national or scoped to one building type.
+            bool buildingMay = buildingOnly || m.Stat is Stat.Emissions or Stat.BuildingCost or Stat.UnitProductionSpeed or Stat.BuildSpeed;
             bool unitMay = m.Stat is Stat.UnitCost or Stat.UnitHealth or Stat.GatherRate or Stat.UnitDamage or Stat.UnitArmor;
             Assert.True(buildingMay || m.Building == null, $"{m.Stat} does not read a building key");
             Assert.True(!buildingOnly || m.Building != null, $"{m.Stat} needs a building key");
@@ -50,12 +50,18 @@ public class UpgradeTests
         Assert.Equal(5, byBuilding.Count(g => g.All(t => t.Age == 2)));
         var age3 = c.Buildings.All.Where(b => b.Age == 3 && b.Key is not (GameContent.GreatBeamKey or GameContent.SolarHabitatKey or GameContent.SolarFoundryKey)).Select(b => b.Key).Order();
         Assert.Equal(age3, byBuilding.Where(g => g.All(t => t.Age == 3)).Select(g => g.Key).Order());
+        // Age 4 (lot 6e): every galaxy building but the Habitat and the Cerveau en couches.
+        var age4 = c.Buildings.All.Where(b => b.Age == 4 && b.Key is not (GameContent.GalacticHabitatKey or GameContent.LayeredBrainKey)).Select(b => b.Key).Order();
+        Assert.Equal(age4, byBuilding.Where(g => g.All(t => t.Age == 4)).Select(g => g.Key).Order());
+        // No natural ethical path (design-age4-galactique.md, section 4.1): the Condenseur and the Portail have one neutral upgrade.
+        string[] single = [GameContent.CondenserKey, GameContent.PortalKey];
         foreach (var g in byBuilding)
         {
-            Assert.InRange(g.Count(), 2, 3);
+            bool one = single.Contains(g.Key);
+            Assert.InRange(g.Count(), one ? 1 : 2, one ? 1 : 3);
             Assert.True(c.Buildings.Contains(g.Key));
-            // A defense has no natural ethical path: the Lance-faisceau's two upgrades are both neutral.
-            if (g.Key == "beam_lance") Assert.All(g, t => Assert.Equal(EthicsTag.Neutral, t.Tag));
+            // A defense has no natural ethical path: the Lance-faisceau's and the Bastion's upgrades are all neutral.
+            if (one || g.Key is "beam_lance" or GameContent.BastionKey) Assert.All(g, t => Assert.Equal(EthicsTag.Neutral, t.Tag));
             else Assert.Single(g, t => t.Excludes != null);
         }
         foreach (var t in c.Techs.All)

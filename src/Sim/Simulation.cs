@@ -243,7 +243,7 @@ public sealed partial class Simulation
             Position = new FixVec2(Fix.FromInt(tileX) + half, Fix.FromInt(tileY) + half),
             TileX = tileX, TileY = tileY,
             IsComplete = complete,
-            Hp = complete ? def.Hp : System.Math.Max(1, def.Hp / 10),
+            Hp = complete ? BuildingMaxHp(owner, def) : System.Math.Max(1, BuildingMaxHp(owner, def) / 10),
             BuildProgress = complete ? Fix.FromInt(def.BuildTicks) : Fix.Zero,
         });
         _theatres[theatre].Map.Occupy(tileX, tileY, def.Size, e.Id);
@@ -541,6 +541,10 @@ public enum SimEventType : byte
     PortalExited,
     /// <summary>B = player, C = the level its AI programme just reached (1 is the first).</summary>
     AiLevelReached,
+    /// <summary>A = the Collector the order came from, B = the player who siphons, C = the star (index in its map's stars), lot 6e.</summary>
+    StarSiphoned,
+    /// <summary>A = the deposit it left (0 when its disk had no free tile), B = the player who siphoned it, C = the star: its siphon ran dry, it is out for everyone.</summary>
+    StarExtinguished,
     /// <summary>B = player, C = seconds left at the present rate: its unbridled AI's drift risk passed the warning (Simulation.AiDrift.cs).</summary>
     AiDriftWarning,
     /// <summary>A = its first Centre de données (0 without one), B = player, C = units the rogue AI took or released: its AI broke free.</summary>

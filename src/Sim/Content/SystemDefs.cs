@@ -108,6 +108,23 @@ public enum Stat : byte
     /// never cumulated (the Brazilian genius' Sommet de la forêt debout, brazil.md): one summit is enough, two do not count twice.
     /// </summary>
     AllEmissions,
+    // Age 4 upgrades (lot 6e of plan-technique-age4.md).
+    /// <summary>
+    /// Scoped to a building: hit points of every building of that type, those standing included (Coques nues, Blindage
+    /// stellaire), as <see cref="UnitHealth"/> reaches the units already out.
+    /// </summary>
+    BuildingHealth,
+    /// <summary>Exotic matter the player's gatherers bring back from a deposit (the Raffinerie exotique's upgrades).</summary>
+    ExoticMatterGather,
+    /// <summary>Exotic matter the player's gatherers take out of the deposits, not what they bring back (Extraction raisonnée).</summary>
+    ExoticMatterDepletion,
+    /// <summary>Time a unit spends inside the player's Portals, in percent (Transit rapide: -40, 5 s to 3 s).</summary>
+    PortalTransit,
+    /// <summary>
+    /// Points added to the cohesion target per <see cref="SystemRules.CohesionBuildingsPerStep"/> stars of the galaxy held
+    /// by the player's team, at most <see cref="SystemRules.CohesionFromBuildingsMax"/> with the buildings' (Étoiles préservées).
+    /// </summary>
+    CohesionPerHeldStars,
 }
 
 /// <summary>
@@ -248,6 +265,13 @@ public sealed class GeniusDef
     public Modifier[] Age3Modifiers { get; internal set; } = [];
     /// <summary>The sentence of <see cref="Age3Modifiers"/>, shown only in a game that opens age 3.</summary>
     public string Age3Description { get; internal set; } = "";
+    /// <summary>
+    /// Effects of a hosted genius once the player reached age 4 (design-age4-galactique.md, section 9), set by the age 4
+    /// content (GameContent.Age4Techs.cs), as <see cref="Age3Modifiers"/>.
+    /// </summary>
+    public Modifier[] Age4Modifiers { get; internal set; } = [];
+    /// <summary>The sentence of <see cref="Age4Modifiers"/>, shown only in a game that opens age 4.</summary>
+    public string Age4Description { get; internal set; } = "";
 
     /// <summary>
     /// Whether the signature effects apply to a hosted genius: enough launches, the age reached, the workers reached once

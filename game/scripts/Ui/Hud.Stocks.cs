@@ -392,6 +392,7 @@ public sealed partial class Hud
     {
         if (e.Owner != _player) return $"Flux +{d.FluxPerMinute}/min";
         int perMinute = Mathf.RoundToInt(SimBridge.ToFloat(_sim.FluxPerSecond(e)) * 60);
+        if (d.Key == GameContent.StellarCollectorKey) return $"Flux +{perMinute}/min{SiphonState(e)}";
         if (d.Key != GameContent.SwarmSegmentKey) return $"Flux +{perMinute}/min";
         return $"Flux +{perMinute}/min ({_sim.SegmentYieldPercent(e.Theatre, d, e.TileX, e.TileY)} % à cette distance du Soleil)";
     }

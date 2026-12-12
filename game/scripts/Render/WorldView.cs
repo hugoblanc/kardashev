@@ -90,6 +90,7 @@ public sealed partial class WorldView : Node3D
         Fog.Init(sim, player, theatre);
         var board = Board();
         AddChild(board);
+        if (Generator == TheatreGenerator.Galaxy) _galaxyBoard = board;
         AddChild(Fog);
         if (!space && StormView.For(sim, theatre) is { } storms) AddChild(storms);
         if (!space && theatre == Simulation.Ground) AddChild(Disasters = DisasterView.Create(sim, player, Fog));
@@ -190,8 +191,38 @@ public sealed partial class WorldView : Node3D
         Sync(dt);
         foreach (var (label, x, y) in _siteLabels) label.Visible = Fog.IsExplored(x, y);
         RevealScenery();
+        ShowSiphons();
         UpdateEffects(dt);
         LastUpdateMs = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+    }
+
+    private Node3D? _galaxyBoard;
+    private int _siphonsShown;
+    private readonly System.Collections.Generic.HashSet<int> _siphonsSeen = new();
+
+    /// <summary>
+    /// The galaxy's stars being siphoned or gone out (lot 6e), redrawn only when one of them changed state. A star going out
+    /// shows to everyone; an opponent's siphon only once its star was seen being siphoned, and from then on.
+    /// </summary>
+    private void ShowSiphons()
+    {
+        if (_galaxyBoard == null) return;
+        var stars = _sim.Theatres[Theatre].Stars;
+        int signature = 0;
+        foreach (var s in _sim.Siphons)
+            if (s.Theatre == Theatre && SiphonShown(s, stars[s.Star])) signature = signature * 31 + s.Star * 3 + (s.Extinct ? 2 : 1);
+        if (signature == _siphonsShown) return;
+        _siphonsShown = signature;
+        foreach (var s in _sim.Siphons)
+            if (s.Theatre == Theatre && SiphonShown(s, stars[s.Star])) GalaxyBoard.ShowSiphon(_galaxyBoard, s.Star, stars[s.Star], s.Extinct);
+    }
+
+    private bool SiphonShown(Kardashev.Sim.StarSiphon s, Kardashev.Sim.World.StarDisk star)
+    {
+        if (s.Extinct || !_sim.AreEnemies(_player, s.Player) || _siphonsSeen.Contains(s.Star)) return true;
+        if (!Fog.IsVisible(star.Centre.TileX, star.Centre.TileY)) return false;
+        _siphonsSeen.Add(s.Star);
+        return true;
     }
 
     /// <summary>A piece of scenery shows once a tile of its disk has been explored, and stays: explored never reverts.</summary>

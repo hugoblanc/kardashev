@@ -95,7 +95,7 @@ public sealed partial class Simulation
     /// </summary>
     /// <param name="sitePercent">The building's yield where it stands (<see cref="SegmentYieldPercent"/>), 100 by default.</param>
     public static Fix FluxPerSecond(PlayerState player, BuildingDef def, int sitePercent = 100) =>
-        Fix.Ratio((long)def.FluxPerMinute * player.Percent(Stat.FluxYield) * sitePercent, 100 * 100 * 60);
+        Fix.Ratio((long)def.FluxPerMinute * player.Percent(Stat.FluxYield) * sitePercent * BuildingPercent(player, def, Stat.BuildingOutput), 100L * 100 * 100 * 60);
 
     /// <summary>Combat units also follow the military production upgrades; workers do not.</summary>
     private static int MilitaryPercent(PlayerState player, UnitDef unit) =>

@@ -96,6 +96,9 @@ public sealed partial class Simulation
             case CommandType.RuinWork:
                 ApplyRuinWork(cmd);
                 break;
+            case CommandType.SiphonStar:
+                ApplySiphon(cmd);
+                break;
             case CommandType.SetStance:
                 ApplySetStance(cmd);
                 break;
@@ -213,7 +216,7 @@ public sealed partial class Simulation
                 StartWork(u, OrderKind.Build, target);
                 return;
             }
-            bool damaged = def.CanBuild && target.Hp < BuildingDef(target).Hp;
+            bool damaged = def.CanBuild && target.Hp < MaxHp(target);
             if (BuildingDef(target).IsFarm && def.CanGather)
             {
                 // A damaged farm is repaired first, then farmed (see UpdateRepair).

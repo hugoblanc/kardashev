@@ -301,6 +301,7 @@ public class StateHashCoverageTests
         ShellFlight s => s with { ImpactTick = s.ImpactTick + 1 },
         DisasterZone z => z with { Radius = z.Radius + 1 },
         Occupant o => o with { Hp = o.Hp + 1 },
+        StarSiphon x => x with { TicksLeft = x.TicksLeft + 1 },
         Enum e => Enum.ToObject(e.GetType(), Convert.ToInt64(e) + 1),
         _ => throw new NotSupportedException($"no change for type {v.GetType().Name}: extend Different"),
     };

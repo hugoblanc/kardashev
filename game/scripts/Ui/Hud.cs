@@ -387,7 +387,7 @@ public sealed partial class Hud : Control
     private (string Name, string Key, int MaxHp) Describe(Entity e) => e.Kind switch
     {
         EntityKind.Unit => (_sim.UnitDef(e).Name, _sim.UnitDef(e).Key, _sim.MaxHp(e)),
-        EntityKind.Building => (_sim.BuildingDef(e).Name, _sim.BuildingDef(e).Key, _sim.BuildingDef(e).Hp),
+        EntityKind.Building => (_sim.BuildingDef(e).Name, _sim.BuildingDef(e).Key, _sim.MaxHp(e)),
         _ => (_sim.NodeDef(e).Name, _sim.NodeDef(e).Key, 1),
     };
 
@@ -886,6 +886,7 @@ public sealed partial class Hud : Control
         {
             HandleSystemsEvent(ev); HandleTheatreEvent(ev); OfferGovernor(ev);
             if (ev.Type is SimEventType.RuinStudied or SimEventType.RuinPillaged) OnRuinEvent(ev);
+            if (ev.Type is SimEventType.StarSiphoned or SimEventType.StarExtinguished) OnSiphonEvent(ev);
             OnSiteCancelled(ev);
             OnObjectiveEvent(ev);
             OnAiEvent(ev);

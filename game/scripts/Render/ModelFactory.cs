@@ -32,6 +32,8 @@ public static class ModelFactory
         ["galactic_probe"] = "fighter",
         ["dead_star_matter"] = "asteroid",
         ["accretion_matter"] = "regolith",
+        // What a siphoned star leaves when it goes out (lot 6e): the dead stars' deposit until lot 9.
+        ["extinct_star_matter"] = "asteroid",
         // The ways to and from the galaxy (lot 4), seen only as icons: the Graine d'essaim and the Navette of the same role.
         ["galactic_seed"] = "swarm_seed",
         ["galactic_supply"] = "swarm_seed",

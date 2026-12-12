@@ -57,8 +57,8 @@ public sealed class GovernorAudit
             {
                 if (target.Theatre != _theatre) OrdersElsewhere++;
                 if (target.Kind == EntityKind.ResourceNode && !explored(target.Position.TileX, target.Position.TileY)) OrdersToUnseen++;
-                if (target.Kind == EntityKind.Building && target.Owner == _player && target.Hp < sim.BuildingDef(target).Hp)
-                    Charge(sim.Tick, MapGovernor.RepairCost(sim.BuildingDef(target), target.Hp));
+                if (target.Kind == EntityKind.Building && target.Owner == _player && target.Hp < sim.MaxHp(target))
+                    Charge(sim.Tick, MapGovernor.RepairCost(sim.BuildingDef(target), target.Hp, sim.MaxHp(target)));
             }
             if (c.Type == CommandType.Build)
             {

@@ -327,6 +327,20 @@ public class StateSnapshotTests
             theatre.AssignExit(0, free);
             return;
         }
+        // A siphon is on a star of a map that has stars (lot 6e): one valid siphon, with the member of the variant changed.
+        if (owner is Simulation && Name(f) == "_siphons")
+        {
+            var s = new StarSiphon(sim.TheatreIndex(GameContent.GalaxyTheatre), 1, 0, 100, false);
+            ((List<StarSiphon>)Field(sim, "_siphons")).Add(_member == null ? s : Name(_member) switch
+            {
+                nameof(StarSiphon.Theatre) => s with { Theatre = sim.TheatreIndex(GameContent.SolarTheatre), Star = 0 },
+                nameof(StarSiphon.Star) => s with { Star = 2 },
+                nameof(StarSiphon.Player) => s with { Player = 1 },
+                nameof(StarSiphon.TicksLeft) => s with { TicksLeft = 0 },
+                _ => s with { Draining = true },
+            });
+            return;
+        }
         object? value = f.GetValue(owner);
         // A shell never goes without its gun (same index in _shellGuns).
         if (owner is Simulation && Name(f) == "_shells")
