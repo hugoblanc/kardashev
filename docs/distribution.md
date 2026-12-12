@@ -136,6 +136,9 @@ openssl ec -in ~/kardashev-release-key.pem -pubout -out game/update-public-key.p
    Ou : `gh secret set RELEASE_SIGNING_KEY < ~/kardashev-release-key.pem`.
 3. Ranger la clé privée dans le gestionnaire de mots de passe, puis l'effacer du disque.
 
+État au 12/12/2026 : la clé est rangée dans le trousseau macOS d'Hugo (élément « Kardashev release signing key », PEM en base64 ; relire avec `security find-generic-password -s 'Kardashev release signing key' -w | base64 -D`), le fichier est effacé, et le secret vit dans l'environnement `release`, limité à la branche `main`.
+Remettre le secret depuis le trousseau : `security find-generic-password -s 'Kardashev release signing key' -w | base64 -D | gh secret set RELEASE_SIGNING_KEY --env release`.
+
 Durcissement conseillé : Settings > Environments > `release` > Deployment branches : `main` seulement, et y ranger le secret (`gh secret set RELEASE_SIGNING_KEY --env release ...`) au lieu du secret de dépôt ; aucun workflow d'une autre branche ne pourra alors le lire.
 
 Changer de clé : les jeux déjà installés ne font confiance qu'à l'ancienne clé ; leurs joueurs devront retélécharger le jeu depuis la page une fois.
