@@ -72,6 +72,17 @@ internal static class SeriesMode
         }
 
         Console.WriteLine();
+        Console.WriteLine("== Objectifs neutres de la Terre (M18 ; moyennes par joueur et par partie)");
+        Console.WriteLine("niveau   sorties  prises  1re prise          tenus à la fin");
+        foreach (var level in levels)
+        {
+            var ps = results.SelectMany(r => r.Players).Where(p => p.Bot == level).ToList();
+            var first = ps.Where(p => p.FirstObjective >= 0).Select(p => p.FirstObjective).ToList();
+            string firstText = first.Count == 0 ? "  -  " : MatchRunner.Clock((int)first.Average()) + $" ({first.Count}/{ps.Count})";
+            Console.WriteLine($"{level,-8} {ps.Average(p => p.ObjectiveSorties),6:0.0}  {ps.Average(p => p.ObjectivesTaken),6:0.0}  {firstText,-18} {ps.Average(p => p.ObjectivesHeld),5:0.0}");
+        }
+
+        Console.WriteLine();
         Console.WriteLine("== Pression ressentie par un adversaire (moyennes par niveau, toutes parties confondues)");
         Console.WriteLine("niveau   1re vague (moy. / plus tôt)  pop par vague  écart entre vagues  vagues avant 15 min  ouvriers à 10 min  armée à 10 min");
         foreach (var level in levels)

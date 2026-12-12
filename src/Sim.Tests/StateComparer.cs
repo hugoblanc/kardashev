@@ -27,6 +27,7 @@ internal static class StateComparer
         ["Simulation._spots"] = "work spot buffer, refilled before each use",
         ["Simulation._held"] = "work spot buffer, refilled before each use",
         ["Simulation._gatherers"] = "work spot lookup, refilled before each use",
+        ["Simulation._zoneCounts"] = "objective zone counts, cleared before each use",
         ["Simulation._events"] = "output of the last step for the client, cleared at the start of every step",
         ["Simulation._storms"] = "sandstorm centres, a function of the tick, cached with the tick they were computed for",
         ["Simulation._stormsTick"] = "cache key of _storms",

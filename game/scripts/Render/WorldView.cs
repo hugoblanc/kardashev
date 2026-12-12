@@ -43,6 +43,8 @@ public sealed partial class WorldView : Node3D
     public DebrisView? Debris { get; private set; }
     /// <summary>The ruins of the galaxy, hidden once seen plundered (lot 6a); null on the other maps.</summary>
     public RuinView? Ruins { get; private set; }
+    /// <summary>The neutral objectives of the Earth as the player knows them (M18); null on the other maps.</summary>
+    public ObjectiveView? Objectives { get; private set; }
     /// <summary>Artillery shells in flight on this map, and their blasts.</summary>
     public ShellView Shells { get; private set; } = null!;
 
@@ -90,6 +92,7 @@ public sealed partial class WorldView : Node3D
         AddChild(Fog);
         if (!space && StormView.For(sim, theatre) is { } storms) AddChild(storms);
         if (!space && theatre == Simulation.Ground) AddChild(Disasters = DisasterView.Create(sim, player, Fog));
+        if (!space && theatre == Simulation.Ground && sim.Objectives.Count > 0) AddChild(Objectives = ObjectiveView.Create(sim, player, Fog));
         // A site's name is drawn above the fog veil: it shows only once its tile has been seen (decision 78), else it
         // would tell where each opponent arrived.
         foreach (var label in System.Linq.Enumerable.OfType<Label3D>(board.FindChildren("SiteLabel", nameof(Label3D), true, false)))

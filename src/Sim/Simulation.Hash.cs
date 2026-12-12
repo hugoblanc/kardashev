@@ -69,6 +69,12 @@ public sealed partial class Simulation
                 for (int p = 0; p < r.StudyEnds.Length; p++) { h.Add(r.StudyEnds[p]); h.Add(r.Workers[p]); h.Add(r.Plunders[p]); h.Add(r.WorkTicks[p]); }
             }
         }
+        // Every match on a generated Earth has its objectives (M18); a sandbox has none and keeps its hash.
+        if (_objectives.Count > 0)
+        {
+            h.Add(_objectives.Count);
+            foreach (var o in _objectives) { h.Add(o.Holder); h.Add(o.CapturingTeam); h.Add(o.Progress); h.Add(o.Contested); h.Add(o.Emptied); }
+        }
         // Only orbital losses leave debris: an age 1 match never has any, and keeps its hash.
         if (_debris.Count > 0)
         {

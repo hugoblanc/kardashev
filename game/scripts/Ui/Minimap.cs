@@ -98,6 +98,7 @@ public sealed partial class Minimap : Control
         }
         foreach (var v in _world.Remembered) DrawEntity(v);
         LastDrawn = _counting;
+        DrawObjectives();
         DrawPings();
         DrawSignals();
         DrawDisasterZones();
@@ -157,6 +158,43 @@ public sealed partial class Minimap : Control
                 float u = Mathf.Max(2.5f, MiniScale * 1.1f);
                 DrawRect(new Rect2(p - Vector2.One * u / 2, Vector2.One * u), Filter.ColorOf(v.Owner, _player).Lightened(0.35f));
                 break;
+        }
+    }
+
+    /// <summary>
+    /// The neutral objectives the player has explored (M18), in the colour of their holder as last seen: a diamond for the
+    /// Gisement, a ringed dot for the Antenne relais, a square for the Dépôt (hollow once searched).
+    /// </summary>
+    private void DrawObjectives()
+    {
+        if (_world.Objectives is not { } view) return;
+        var outline = new Color(0.02f, 0.03f, 0.04f, 0.9f);
+        float s = Mathf.Max(3.5f, MiniScale * 2.2f);
+        foreach (var o in _sim.Objectives)
+        {
+            var seen = view.SeenOf(o.Index);
+            if (!seen.Explored) continue;
+            var c = ToMini(SimBridge.ToFloat(o.Centre.X), SimBridge.ToFloat(o.Centre.Y));
+            var color = Kardashev.Client.Render.ObjectiveView.HolderColor(seen.Holder);
+            switch (o.Kind)
+            {
+                case Kardashev.Sim.Content.ObjectiveKind.Deposit:
+                    Vector2[] diamond = [c + new Vector2(0, -s), c + new Vector2(s, 0), c + new Vector2(0, s), c + new Vector2(-s, 0)];
+                    DrawColoredPolygon(diamond, color);
+                    DrawPolyline([.. diamond, diamond[0]], outline, 1.2f);
+                    break;
+                case Kardashev.Sim.Content.ObjectiveKind.Relay:
+                    DrawCircle(c, s * 0.55f, color);
+                    DrawArc(c, s, 0, Mathf.Tau, 20, outline, 2.4f);
+                    DrawArc(c, s, 0, Mathf.Tau, 20, color, 1.2f);
+                    break;
+                default:
+                    var r = new Rect2(c - Vector2.One * s * 0.8f, Vector2.One * s * 1.6f);
+                    DrawRect(r.Grow(1), outline);
+                    if (seen.Emptied) { DrawRect(r, outline); DrawRect(r, color, false, 1.5f); }
+                    else DrawRect(r, color);
+                    break;
+            }
         }
     }
 
