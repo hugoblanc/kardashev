@@ -428,6 +428,8 @@ public sealed partial class Hud : Control
         }
         if (e.Kind == EntityKind.Unit) AddUnitSheet(col, e);
         var details = UiTheme.Label("", 13, UiTheme.TextDim);
+        // Wraps: a long description (an enemy unit's, without the command grid beside it) must not push the panel off screen.
+        details.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         col.AddChild(details);
         AddUpgradesLine(col, e);
         AddArmyTiersLine(col, e);

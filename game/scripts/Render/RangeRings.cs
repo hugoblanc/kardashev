@@ -106,7 +106,7 @@ public sealed partial class RangeRings : Control
         {
             var color = GroupColors[index++ % GroupColors.Length];
             if (!one && !all && def.Key != focus) continue;
-            if (owner != _player && owner >= 0 && _sim.AreEnemies(_player, owner)) color = WorldView.EnemyColor.Lightened(0.3f);
+            if (owner != _player && _sim.AreEnemies(_player, owner)) color = WorldView.EnemyColor.Lightened(0.3f);
             float reach = SimBridge.ToFloat(def.Radius) + UnitSheet.Range(def);
             string label = one && !all ? $"Portée {Texts.Number(UnitSheet.Range(def))}" : $"{def.Name} {Texts.Number(UnitSheet.Range(def))}";
             Outline(centers, reach, color, false, label);
