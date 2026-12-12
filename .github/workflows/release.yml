@@ -169,7 +169,10 @@ jobs:
           # Apple's Developer ID intermediate (G2), pinned: codesign needs the whole chain to sign.
           curl -fsSL --retry 3 -o "$ca" https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
           echo "f16cd3c54c7f83cea4bf1a3e6a0819c8aaa8e4a1528fd144715f350643d2df3a  $ca" | shasum -a 256 -c - > /dev/null
-          security import "$ca" -k "$KEYCHAIN" > /dev/null
+          # GitHub's macOS images already hold this intermediate: "already exists" is fine, any other error is not.
+          if ! out=$(security import "$ca" -k "$KEYCHAIN" 2>&1); then
+            case "$out" in *"already exists"*) ;; *) echo "$out" >&2; exit 1 ;; esac
+          fi
           # Lets codesign use the key without a dialog.
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pass" "$KEYCHAIN" > /dev/null
           security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
