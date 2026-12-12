@@ -52,7 +52,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Équilibrage des nations | fait | voir la ligne M11 |
 | Marché, échange et don (M9) | fait | au Centre de gouvernement ; 4 questions d'Hugo | Hugo a fini une partie avec 13 709 Crédits inutilisés |
 | Voir son économie : répartition des ouvriers, file globale (M12) | fait (répartition) | file globale à faire | |
-| Annuler un chantier, production en boucle (M14) | à faire | |
+| Annuler un chantier, production en boucle (M14) | fait | remboursement au prorata du travail restant, boucle sur X ; questions à Hugo dans rapport-m14 |
 | Réparer les véhicules (M13) | à faire | |
 | Raisons de sortir de sa base : objectifs neutres (M18) | à faire | |
 | Nations qui se jouent différemment (M11) | fait : 10 nations (États-Unis, Chine, Nigeria, Russie, France, Inde, Japon, Brésil, Corée du Sud, Arabie saoudite), règles génériques, équilibrage d'ensemble (chaque nation entre 44 et 56 % au total, garde 35-65 % dans les tests) ; reste quatre écarts par niveau (Japon Très facile 67 %, Chine Difficile 66 %, Brésil 36-64 %, États-Unis Difficile 36 %) | 8 à 10 civilisations, unités uniques par bâtiment et par âge, IA par civilisation ; puis un agent Opus par civilisation |
