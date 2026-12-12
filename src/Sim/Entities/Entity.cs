@@ -101,6 +101,16 @@ public sealed class Entity
     public bool AutoEngaged { get; internal set; }
     /// <summary>Pace of a group march in tiles per tick (Simulation.Formation.cs), zero for the unit's own speed.</summary>
     public Fix MarchSpeed { get; internal set; }
+    /// <summary>
+    /// Tick of the last damage taken, kept only for a unit that regenerates (UnitDef.RegenPerSecond, Simulation.Recovery.cs):
+    /// 0 for every other one, so that a match without regeneration keeps its state and its hash.
+    /// </summary>
+    public int LastHurtTick { get; internal set; }
+    /// <summary>
+    /// Players (one bit each) a camouflaged unit is hidden from, as of the end of the last step (Simulation.Camouflage.cs);
+    /// 0 for every other entity. Derived from the state, recomputed after each step and after a load.
+    /// </summary>
+    public int HiddenFrom { get; internal set; }
 
     // Building state --------------------------------------------------------------------
     public int TileX { get; internal set; }

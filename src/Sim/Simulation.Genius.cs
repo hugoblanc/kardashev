@@ -28,8 +28,34 @@ public sealed partial class Simulation
             GeniusCondition.HasSpaceport => HasCompletedBuilding(player, Content.Rules.SpaceportKey),
             GeniusCondition.ThreeRenewableParks => CountCompleted(player, b => BuildingDef(b).Source == EnergySource.Renewable) >= 3,
             GeniusCondition.ThreeMines => CountCompleted(player, b => b.DefIndex == Content.Buildings.IndexOf(Content.Rules.MineKey)) >= 3,
+            GeniusCondition.Buildings => CountCompleted(player, b => ConditionBuilding(genius, BuildingDef(b))) >= genius.AcceleratorCount,
+            GeniusCondition.Workers => LivingWorkers(player) >= genius.AcceleratorCount,
             _ => false,
         };
+    }
+
+    /// <summary>A building <see cref="GeniusCondition.Buildings"/> counts: of the genius' key, or else of its energy source.</summary>
+    private static bool ConditionBuilding(GeniusDef genius, BuildingDef def) =>
+        genius.AcceleratorBuilding != null ? def.Key == genius.AcceleratorBuilding : def.Source == genius.AcceleratorSource && def.Source != EnergySource.Grid;
+
+    /// <summary>The player's living workers on the Earth, those sheltered in a building left out.</summary>
+    public int LivingWorkers(int player)
+    {
+        int n = 0;
+        foreach (var e in _entities)
+            if (e.Alive && e.Owner == player && e.Kind == EntityKind.Unit && e.Theatre == Ground && UnitDef(e).CanGather) n++;
+        return n;
+    }
+
+    /// <summary>
+    /// Once a second, the most workers a player whose genius' signature counts them has had at once
+    /// (<see cref="GeniusDef.SignatureWorkers"/>): reached once, the signature stays in service.
+    /// </summary>
+    private void UpdatePeakWorkers()
+    {
+        if (Tick % TicksPerSecond != 0) return;
+        foreach (var p in _players)
+            if (!p.Defeated && GeniusOf(p) is { SignatureWorkers: > 0 }) p.PeakWorkers = System.Math.Max(p.PeakWorkers, LivingWorkers(p.Index));
     }
 
     /// <summary>Low cohesion stops the gauge: talents leave the country (brain drain).</summary>
@@ -40,6 +66,7 @@ public sealed partial class Simulation
 
     private void UpdateGenius()
     {
+        UpdatePeakWorkers();
         foreach (var p in _players)
         {
             if (p.Defeated || p.GeniusHosted || GeniusOf(p) == null || GeniusBrainDrain(p.Index)) continue;

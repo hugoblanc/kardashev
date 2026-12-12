@@ -47,6 +47,8 @@ public sealed record MatchOptions
     public static Cost RichCost => new(RichStock, RichStock, RichStock, RichStock, RichStock, RichStock, RichStock);
     /// <summary>Test hook (--selftest): no AI on the other seats, the test drives them with plain commands.</summary>
     public bool PassiveFoe { get; init; }
+    /// <summary>Test hook (--rulescheck): the content gets the test units of the civilisations' generic rules (RulesCheck.AddProbes).</summary>
+    public bool RulesProbes { get; init; }
     /// <summary>Test hook (--selftest): the real start, with the simulation's Sandbox helpers allowed (Simulation.CreateBench).</summary>
     public bool Bench { get; init; }
     /// <summary>Starting point (--scenario), see Kardashev.Sim.Scenarios.ScenarioCatalog.</summary>
@@ -100,6 +102,7 @@ public sealed partial class MatchScene : Node3D
         _options = options;
         LocalPlayer = options.LocalPlayer;
         var content = options.Rich ? GameContent.CreateDefault(MatchOptions.RichCost) : GameContent.CreateDefault();
+        if (options.RulesProbes) RulesCheck.AddProbes(content);
         var setup = options.Net?.Lobby.Match.Setup ?? save?.Replay.Setup ?? options.ToSetup();
         if (TheatreViews.Unshowable(content, setup) is { } why) throw new UnshowableMatchException(why);
         if (options.Net is { } net) { SetupNet(options, net, content); return; }

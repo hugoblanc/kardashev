@@ -328,6 +328,8 @@ public sealed partial class WorldView : Node3D
             // A shell is drawn in flight and where it lands (ShellView), not as a beam to each unit of its blast.
             if (ev.Type == SimEventType.Attack && from.Kind == EntityKind.Unit && _sim.Content.Units[from.Key].ShellSpeed > Kardashev.Sim.Math.Fix.Zero) continue;
             if (!from.Root.Visible && !to.Root.Visible) continue;
+            // A care shows only where its giver is seen: a camouflaged repairer would give itself away (Simulation.Camouflage.cs).
+            if (ev.Type == SimEventType.Healed && !from.Root.Visible) continue;
             if (ev.Type == SimEventType.Healed) SpawnHeal(to); else SpawnShot(from, to);
         }
     }

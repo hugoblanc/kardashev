@@ -56,7 +56,8 @@ public sealed partial class Simulation
             Deliver(b, player, unit, paid);
             return;
         }
-        if (grid.PopUsed + unit.Pop > grid.PopCap)
+        // A unit that takes no room (Pop 0, a crewless robot) is never held back by the houses.
+        if (unit.Pop > 0 && grid.PopUsed + unit.Pop > grid.PopCap)
         {
             if (Tick % TicksPerSecond == 0) Emit(SimEventType.PopulationCapped, b, b.Owner);
             return; // stalls until a house is built

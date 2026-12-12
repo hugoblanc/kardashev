@@ -18,7 +18,7 @@ public sealed partial class Simulation
         if (u.AttackCooldown > 0) u.AttackCooldown--;
         if (u.RepathCooldown > 0) u.RepathCooldown--;
         if (u.Order == OrderKind.Idle && u.OrderQueue.Count > 0) StartNextQueued(u);
-        if (def.Heal > 0 && UpdateMedic(u, def)) return;
+        if (TendsLikeAMedic(def) && UpdateMedic(u, def)) return;
 
         switch (u.Order)
         {
@@ -189,6 +189,8 @@ public sealed partial class Simulation
     {
         if (!target.Alive || target.Theatre != u.Theatre || !AreEnemies(u.Owner, target.Owner) || def.Damage <= 0 || IsShielded(target)) return false;
         if (!CanHit(def, target)) return false;
+        // A unit gone under camouflage (Simulation.Camouflage.cs) is lost: nobody chases what he no longer sees.
+        if (target.HiddenFrom != 0 && HiddenFrom(u.Owner, target)) return false;
         // A target behind a crest cannot be shot: the unit keeps closing in, around or over the ridge.
         if (InRange(u, def.Radius, target, ReachOf(u, def.Range, target)) && CanSpot(u, target))
         {
@@ -270,6 +272,7 @@ public sealed partial class Simulation
         }
         else dmg = TieredDamage((long)baseDamage * percent * scalePercent, attack, totalArmor, ShotNoise(attacker.Id, target.Id, Tick));
         target.Hp -= dmg;
+        MarkHurt(target);
         attacker.LastAttackTick = Tick;
         attacker.LastAttackTargetId = target.Id;
         Emit(SimEventType.Attack, attacker, target.Id);

@@ -69,6 +69,8 @@ public sealed partial class Simulation
     /// </summary>
     internal bool CanSpot(Entity from, Entity target)
     {
+        // A camouflaged unit (Simulation.Camouflage.cs) is out of sight for the whole team until one of it comes close.
+        if (target.HiddenFrom != 0 && HiddenFrom(from.Owner, target)) return false;
         var map = MapOf(from);
         if (map.HasRelief && !Flies(from) && !Flies(target))
         {

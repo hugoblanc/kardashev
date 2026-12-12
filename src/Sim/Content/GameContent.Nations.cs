@@ -29,6 +29,7 @@ public sealed partial class GameContent
     {
         foreach (var civ in Civilisations) civ.AddUnique(c);
         CheckNations(c);
+        CheckGenericRules(c);
     }
 
     /// <summary>Ages a unit may require (<see cref="UnitDef.Age"/>): 1 to 4.</summary>

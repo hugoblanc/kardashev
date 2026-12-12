@@ -52,7 +52,10 @@ public sealed class EntityVisual
                 Key = ud.Key;
                 Flying = ud.Flying;
                 Radius = Mathf.Max(0.32f, SimBridge.ToFloat(ud.Radius) * 1.15f);
-                _model = ModelRegistry.Create(ModelFactory.ModelKey(Key, ModelFactory.NationOf(sim, Owner)), ModelKind.Unit, Owner, e.Id);
+                string model = ModelFactory.ModelKey(Key, ModelFactory.NationOf(sim, Owner));
+                // A unit only this match's content knows (a test probe) is drawn with its family's model, not a box.
+                if (ModelRegistry.Find(model) == null && ud.BaseUnit is { } family) model = ModelFactory.ModelKey(family, ModelFactory.NationOf(sim, Owner));
+                _model = ModelRegistry.Create(model, ModelKind.Unit, Owner, e.Id);
                 _model.Root.Scale = Vector3.One * UnitScale * ModelFactory.StandInScale(Key);
                 break;
             case EntityKind.Building:

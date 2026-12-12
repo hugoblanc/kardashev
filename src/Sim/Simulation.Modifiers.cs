@@ -16,14 +16,14 @@ public sealed partial class Simulation
             System.Array.Clear(p.UnitTotals);
             System.Array.Clear(p.BuildingDamageTotals);
             AddNationModifiers(p);
-            AddTechModifiers(p);
-            AddDecreeModifiers(p);
+            int predatory = AddTechModifiers(p) + AddDecreeModifiers(p);
             AddGeniusModifiers(p);
             for (int t = 0; t < ClimateTier; t++) AddModifiers(p, Content.ClimateTiers[t].Modifiers, 0);
             AddCohesionBonus(p);
             p.ModifierTotals[(int)Stat.GatherRate] += Setup.Players[p.Index].GatherBonusPercent;
             AddCohesionFromBuildings(p);
             AddRuinModifiers(p);
+            AddPredatoryCohesion(p, predatory);
             ApplyNewHealthUpgrades(p);
         }
         ApplyLightShade();
@@ -57,16 +57,41 @@ public sealed partial class Simulation
         if (p.NationIndex >= 0) AddModifiers(p, Content.Nations[p.NationIndex].Modifiers, 0);
     }
 
-    private void AddTechModifiers(PlayerState p)
+    /// <returns>The cohesion penalties of the predatory technologies (negative or zero), for <see cref="AddPredatoryCohesion"/>.</returns>
+    private int AddTechModifiers(PlayerState p)
     {
+        int predatory = 0;
         for (int t = 0; t < Content.Techs.Count; t++)
-            if (p.HasTech(t)) AddModifiers(p, Content.Techs[t].Modifiers, p.TechTicks[t]);
+        {
+            if (!p.HasTech(t)) continue;
+            var tech = Content.Techs[t];
+            int penalty = AddModifiers(p, tech.Modifiers, p.TechTicks[t]);
+            if (tech.Tag == EthicsTag.Predatory) predatory += penalty;
+        }
+        return predatory;
     }
 
-    private void AddDecreeModifiers(PlayerState p)
+    /// <returns>The cohesion penalties of the predatory decrees in force (negative or zero).</returns>
+    private int AddDecreeModifiers(PlayerState p)
     {
+        int predatory = 0;
         for (int d = 0; d < Content.Decrees.Count; d++)
-            AddModifiers(p, Content.Decrees[d].Options[p.DecreeOptions[d]].Modifiers, p.DecreeTicks[d]);
+        {
+            var option = Content.Decrees[d].Options[p.DecreeOptions[d]];
+            int penalty = AddModifiers(p, option.Modifiers, p.DecreeTicks[d]);
+            if (option.Tag == EthicsTag.Predatory) predatory += penalty;
+        }
+        return predatory;
+    }
+
+    /// <summary>
+    /// <see cref="Stat.PredatoryCohesion"/>: a nation that pays more for its predatory choices (france.md, « Passage en
+    /// force ») loses that share more of the cohesion they cost, read once every source of the stat is summed.
+    /// </summary>
+    private static void AddPredatoryCohesion(PlayerState p, int predatoryPenalty)
+    {
+        int percent = p.Modifier(Stat.PredatoryCohesion);
+        if (percent != 0 && predatoryPenalty != 0) p.ModifierTotals[(int)Stat.CohesionTarget] += predatoryPenalty * percent / 100;
     }
 
     private void AddGeniusModifiers(PlayerState p)
@@ -74,7 +99,7 @@ public sealed partial class Simulation
         var genius = GeniusOf(p);
         if (genius == null || !p.GeniusHosted) return;
         AddModifiers(p, genius.Modifiers, p.GeniusHostedTick);
-        if (genius.SignatureInService(p.Launches, p.Age))
+        if (genius.SignatureInService(p, Content))
             AddModifiers(p, genius.SignatureModifiers, p.GeniusHostedTick);
         if (p.Age >= 3) AddModifiers(p, genius.Age3Modifiers, p.GeniusHostedTick);
     }
@@ -91,17 +116,21 @@ public sealed partial class Simulation
         if (bonus > 0) p.ModifierTotals[(int)Stat.HomeDefense] += rules.CohesionDefensePercent;
     }
 
-    private void AddModifiers(PlayerState p, Modifier[] modifiers, int sinceTick)
+    /// <returns>The cohesion target points these modifiers take away (negative or zero).</returns>
+    private int AddModifiers(PlayerState p, Modifier[] modifiers, int sinceTick)
     {
         int minutes = System.Math.Max(0, Tick - sinceTick) / (60 * TicksPerSecond);
+        int penalty = 0;
         foreach (var m in modifiers)
         {
             int value = m.Value + Drift(m, minutes);
+            if (m.Stat == Stat.CohesionTarget && value < 0 && m.Building == null && m.Unit == null) penalty += value;
             if (m.Against is { } armor) p.BuildingDamageTotals[PlayerState.DamageSlot(Content.Buildings.IndexOf(m.Building!), armor)] += value;
             else if (m.Building != null) p.BuildingTotals[Content.Buildings.IndexOf(m.Building) * PlayerState.StatCount + (int)m.Stat] += value;
             else if (m.Unit != null) AddUnitModifier(p, Content.Units.IndexOf(m.Unit), m.Stat, value);
             else p.ModifierTotals[(int)m.Stat] += value;
         }
+        return penalty;
     }
 
     /// <summary>A modifier scoped to a unit also reaches the nations' versions of it (UnitDef.BaseUnit): a Marine takes the Fantassin's upgrades.</summary>

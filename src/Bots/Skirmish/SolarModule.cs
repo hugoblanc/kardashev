@@ -23,6 +23,7 @@ internal sealed partial class SolarModule
     private readonly List<Entity> _forges = new();
     private readonly List<Entity> _buildings = new();
     private readonly List<Entity> _fleet = new();
+    private readonly RegenerationRetreat _regen = new();
     private readonly List<Entity> _enemyFleet = new();
     private readonly List<Entity> _enemySwarms = new();
     private readonly List<Entity> _enemyForges = new();
@@ -60,6 +61,12 @@ internal sealed partial class SolarModule
             return;
         }
         ReturnToOrbit(c);
+        // Before the fleet's orders: its wounded that regenerate (the Nuée d'assemblage, japan.md) wait at the Forge.
+        if (Home() is { } forge)
+        {
+            _regen.Think(c, _fleet, forge.Position);
+            _fleet.RemoveAll(u => _regen.Resting(u.Id));
+        }
         bool pursuit = EnemyOnlyInSystem(c);
         // The orbit's Orbital mass and the Earth's Food sent on as an Essaim and Advanced materials (lot E2), from an idle Dock.
         Supplies.Launch(c, GameContent.SolarSupplyKey, c.Sim.TheatreIndex(GameContent.OrbitTheatre), GameContent.SolarTheatre,

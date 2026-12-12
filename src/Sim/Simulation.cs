@@ -187,6 +187,7 @@ public sealed partial class Simulation
             if (e.Alive && e.Kind == EntityKind.Unit) UpdateUnit(e);
         }
         UpdateShells();
+        UpdateRecovery();
         SeparateUnits();
         UpdateSeasons();
         UpdateRuins();
@@ -198,6 +199,7 @@ public sealed partial class Simulation
         CleanupDead();
         if (!IsOver) CheckVictory();
         Tick++;
+        UpdateCamouflage();
     }
 
     // Spawning ---------------------------------------------------------------------------------

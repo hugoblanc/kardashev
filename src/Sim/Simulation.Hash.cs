@@ -117,6 +117,8 @@ public sealed partial class Simulation
         h.Add(p.TotalGathered); h.Add(p.UnitsLost); h.Add(p.UnitsKilled);
         h.Add(p.GeniusGauge); h.Add(p.GeniusHosted); h.Add(p.GeniusHostedTick); h.Add(p.GeniusReadyAnnounced);
         h.Add(p.Launches); h.Add(p.EmittedNanoDeg);
+        // Only counted for a genius whose signature asks for workers: every other player keeps its hash.
+        if (p.PeakWorkers != 0) h.Add(p.PeakWorkers);
         h.Add((int)p.PlanetaryPath); h.Add(p.PlanetarySpaceportId); h.Add(p.PlanetaryTicksDone);
         var techs = content.Techs.All;
         for (int t = 0; t < techs.Count; t++)
@@ -158,5 +160,7 @@ public sealed partial class Simulation
         foreach (var c in e.ResearchPaid) { h.Add(c.Food); h.Add(c.Materials); h.Add(c.Credits); }
         h.Add(e.ResearchProgress); h.Add(e.StrikeUntilTick); h.Add(e.Amount);
         h.Add((int)e.Stance); h.Add(e.Post); h.Add(e.AutoEngaged); h.Add(e.MarchSpeed);
+        // Only a unit that regenerates keeps it (Simulation.Recovery.cs): every other entity keeps its hash.
+        if (e.LastHurtTick != 0) h.Add(e.LastHurtTick);
     }
 }

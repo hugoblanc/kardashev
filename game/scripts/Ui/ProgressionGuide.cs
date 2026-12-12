@@ -158,7 +158,7 @@ public static partial class ProgressionGuide
                 "La fuite des cerveaux bloque l'émergence de votre génie. Décrets vertueux dans Gouvernement (F4).", GuideAction.OpenGovernment, null));
         int pts = SystemsInfo.GeniusPointsPer10s(sim, player);
         string eta = pts > 0 ? $"Environ {System.Math.Max(1, (int)System.Math.Ceiling((rules.GeniusGaugeMax - gauge) * 10.0 / pts / 60))} min." : "La jauge est arrêtée.";
-        string boost = sim.GeniusAccelerated(player) ? "Émergence doublée." : $"Doublée si vous parvenez à {SystemsInfo.GeniusCondition(genius.Accelerator)}.";
+        string boost = sim.GeniusAccelerated(player) ? "Émergence doublée." : $"Doublée si vous parvenez à {SystemsInfo.GeniusCondition(sim.Content, genius)}.";
         return new(State.Waiting, step($"Votre génie émerge : {gauge}/{rules.GeniusGaugeMax}", $"{eta} {boost}", GuideAction.OpenGovernment, null));
     }
 

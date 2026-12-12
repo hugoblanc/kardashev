@@ -121,7 +121,8 @@ internal sealed class Intel
         foreach (var e in sim.Entities)
         {
             if (!e.Alive || e.Theatre != Simulation.Ground || e.Owner < 0 || e.Kind == EntityKind.ResourceNode) continue;
-            if (!sim.AreEnemies(player, e.Owner) || !Visible(e.Position)) continue;
+            // A camouflaged unit stays out of sight like it does for a human (Simulation.Camouflage.cs).
+            if (!sim.AreEnemies(player, e.Owner) || !Visible(e.Position) || sim.HiddenFrom(player, e)) continue;
             _visibleEnemies.Add(e);
             _seenNow.Add(e.Id);
             if (e.Kind == EntityKind.Building) Remember(sim, e);

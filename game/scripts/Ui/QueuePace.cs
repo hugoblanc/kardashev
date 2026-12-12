@@ -100,7 +100,7 @@ public readonly record struct QueuePace(int Percent, bool Stopped, string? Line,
         if (b.ProductionProgress < Kardashev.Sim.Math.Fix.FromInt(unit.TrainTicks)) return null;
         if (unit.Delivers != Delivery.None) return "En attente : population pleine à l'arrivée";
         var grid = me.EconomyIn(b.Theatre);
-        return grid.PopUsed + unit.Pop > grid.PopCap ? "En attente : population maximale" : null;
+        return unit.Pop > 0 && grid.PopUsed + unit.Pop > grid.PopCap ? "En attente : population maximale" : null;
     }
 
     private static int ToPercent(Kardashev.Sim.Math.Fix perTick) => (int)System.Math.Round(SimBridge.ToFloat(perTick) * 100);

@@ -25,6 +25,11 @@ public sealed partial class PlayerState
     public bool GeniusReadyAnnounced { get; internal set; }
 
     public int Launches { get; internal set; }
+    /// <summary>
+    /// Most living workers of the Earth the player has had at once, counted only when its genius' signature asks for it
+    /// (GeniusDef.SignatureWorkers, Simulation.Genius.cs): 0 for every other player.
+    /// </summary>
+    public int PeakWorkers { get; internal set; }
 
     /// <summary>Total warming caused by this player, in nano-degrees.</summary>
     public long EmittedNanoDeg { get; internal set; }

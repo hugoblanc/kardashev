@@ -128,6 +128,7 @@ public sealed partial class Simulation
     private void HitByDebris(Entity u, int damage)
     {
         u.Hp -= damage;
+        MarkHurt(u);
         if (u.Hp > 0) return;
         u.Hp = 0;
         Emit(SimEventType.EntityDied, u, u.Owner);

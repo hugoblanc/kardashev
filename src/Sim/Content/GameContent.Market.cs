@@ -30,10 +30,22 @@ public sealed class MarketRules
     /// <summary>Most lots one order may carry: the panel sends one, or five with Shift; the cap bounds a forged order.</summary>
     public int MaxLotsPerOrder { get; init; } = 10;
 
+    /// <summary>
+    /// Lowest commission a player's <see cref="Stat.TradeFee"/> may bring it to: with a commission on both sides, buying a
+    /// lot back always costs more than selling it brought, whatever the nation (a constant of the rules, not of the content).
+    /// </summary>
+    public const int MinCommissionPercent = 10;
+
+    /// <summary>
+    /// The commission of a player whose <see cref="Stat.TradeFee"/> adds <paramref name="fee"/> points: never below
+    /// <see cref="MinCommissionPercent"/> nor above 90 once a fee moves it.
+    /// </summary>
+    public int Commission(int fee) => fee == 0 ? CommissionPercent : System.Math.Min(90, System.Math.Max(MinCommissionPercent, CommissionPercent + fee));
+
     /// <summary>Credits paid for one lot at <paramref name="price"/>, commission included.</summary>
-    public int BuyCost(int price) => price * (100 + CommissionPercent) / 100;
+    public int BuyCost(int price, int fee = 0) => price * (100 + Commission(fee)) / 100;
     /// <summary>Credits received for one lot at <paramref name="price"/>, commission taken.</summary>
-    public int SellGain(int price) => price * (100 - CommissionPercent) / 100;
+    public int SellGain(int price, int fee = 0) => price * (100 - Commission(fee)) / 100;
 
     public int GoodIndex(ResourceKind kind) => System.Array.IndexOf(Goods, kind);
 }

@@ -283,11 +283,7 @@ public sealed partial class GovernmentPanel : PanelContainer
             if (me.GeniusHosted)
             {
                 gaugeText.Text = "Accueilli : ses effets sont actifs.";
-                status.Text = genius.SignatureLaunches > 0
-                    ? $"{RealWorldNames.ConstellationName} : {Math.Min(me.Launches, genius.SignatureLaunches)}/{genius.SignatureLaunches} lancements" + (me.Launches >= genius.SignatureLaunches ? ", en service." : ".")
-                    : genius.SignatureAge > 0
-                        ? "Signature : " + (genius.SignatureInService(me.Launches, me.Age) ? "en service." : $"à l'âge {genius.SignatureAge}.")
-                        : "";
+                status.Text = SystemsInfo.SignatureStatus(_sim, _player, genius);
                 status.Visible = status.Text.Length > 0;
                 HostButton.Visible = false;
                 return;
@@ -295,7 +291,7 @@ public sealed partial class GovernmentPanel : PanelContainer
             gaugeText.Text = $"Émergence {gauge}/{rules.GeniusGaugeMax}";
             var lines = new List<string>();
             if (_sim.GeniusBrainDrain(_player)) lines.Add($"Fuite des cerveaux : la jauge est arrêtée tant que la Cohésion reste sous {rules.GeniusBlockedBelowCohesion}.");
-            else lines.Add($"La jauge monte d'un point toutes les {SystemsInfo.Duration(rules.GeniusTicksPerPoint)} par Centre de gouvernement, deux fois plus vite si vous parvenez à {SystemsInfo.GeniusCondition(genius.Accelerator)}" +
+            else lines.Add($"La jauge monte d'un point toutes les {SystemsInfo.Duration(rules.GeniusTicksPerPoint)} par Centre de gouvernement, deux fois plus vite si vous parvenez à {SystemsInfo.GeniusCondition(_sim.Content, genius)}" +
                            (_sim.GeniusAccelerated(_player) ? " (c'est le cas)." : " (pas encore)."));
             lines.Add("Requis pour le Projet planétaire.");
             status.Text = string.Join("\n", lines);

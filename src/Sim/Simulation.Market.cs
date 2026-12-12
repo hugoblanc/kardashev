@@ -25,10 +25,16 @@ public sealed partial class Simulation
     }
 
     /// <summary>Credits one lot of <paramref name="kind"/> costs the player now, commission included.</summary>
-    public int MarketBuyCost(int player, ResourceKind kind) => Content.Market.BuyCost(_players[player].MarketPrice(Content.Market, kind));
+    public int MarketBuyCost(int player, ResourceKind kind) => Content.Market.BuyCost(_players[player].MarketPrice(Content.Market, kind), TradeFee(player));
 
     /// <summary>Credits one lot of <paramref name="kind"/> brings the player now, commission taken.</summary>
-    public int MarketSellGain(int player, ResourceKind kind) => Content.Market.SellGain(_players[player].MarketPrice(Content.Market, kind));
+    public int MarketSellGain(int player, ResourceKind kind) => Content.Market.SellGain(_players[player].MarketPrice(Content.Market, kind), TradeFee(player));
+
+    /// <summary>Points the player's nation, genius and technologies add to the market's commission (<see cref="Stat.TradeFee"/>).</summary>
+    public int TradeFee(int player) => _players[player].Modifier(Stat.TradeFee);
+
+    /// <summary>The market's commission for this player now, in percent of the price.</summary>
+    public int MarketCommission(int player) => Content.Market.Commission(TradeFee(player));
 
     /// <summary>Why the player cannot buy (or sell) one lot of <paramref name="kind"/> now, or null when he can.</summary>
     public string? TradeBlocker(int player, ResourceKind kind, bool buy)
@@ -68,12 +74,13 @@ public sealed partial class Simulation
         int lots = cmd.TargetId == int.MinValue ? rules.MaxLotsPerOrder : System.Math.Min(rules.MaxLotsPerOrder, System.Math.Abs(cmd.TargetId));
         var p = _players[cmd.Player];
         var lot = Fix.FromInt(rules.LotSize);
+        int fee = TradeFee(cmd.Player);
         for (int i = 0; i < lots; i++)
         {
             int price = p.MarketPrices[good];
             if (buy)
             {
-                var cost = Fix.FromInt(rules.BuyCost(price));
+                var cost = Fix.FromInt(rules.BuyCost(price, fee));
                 if (p.Credits < cost) break;
                 p.Credits -= cost;
                 p.AddResource(kind, lot);
@@ -83,7 +90,7 @@ public sealed partial class Simulation
             {
                 if (p.Get(kind) < lot) break;
                 p.AddResource(kind, -lot);
-                p.Credits += Fix.FromInt(rules.SellGain(price));
+                p.Credits += Fix.FromInt(rules.SellGain(price, fee));
                 p.MarketPrices[good] = System.Math.Max(rules.MinPrice, price - rules.PriceStep);
             }
         }

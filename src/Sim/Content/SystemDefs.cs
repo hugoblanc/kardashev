@@ -86,8 +86,23 @@ public enum Stat : byte
     UnitArmor,
     /// <summary>Reserved, lot B (garrison): damage of a building per unit sheltered inside.</summary>
     GarrisonDamage,
-    /// <summary>Reserved, lot C (market): what an exchange costs, in percent of what is sold.</summary>
+    /// <summary>
+    /// Points added to the market's commission (<see cref="MarketRules.CommissionPercent"/>, flat, not a percentage): -10
+    /// makes it 20 % instead of 30 %. Never below <see cref="MarketRules.MinCommissionPercent"/>, so a round trip always loses.
+    /// </summary>
     TradeFee,
+    /// <summary>
+    /// Damage the climate disasters deal to the player's buildings and forests, and chance that an exposed worker dies in a
+    /// heatwave, in percent, on top of the countermeasures (multiplied with them).
+    /// </summary>
+    DisasterDamage,
+    /// <summary>Credits the player receives each time a disaster strikes the Earth, wherever it falls (flat).</summary>
+    DisasterIncome,
+    /// <summary>
+    /// The cohesion penalties of the predatory decrees and technologies (<see cref="EthicsTag.Predatory"/>) are this much
+    /// stronger, in percent (+50: Paradis fiscal -15 gives -22).
+    /// </summary>
+    PredatoryCohesion,
 }
 
 /// <summary>
@@ -134,6 +149,11 @@ public sealed class TechDef
     [FingerprintSkipsDefault] public int Tier { get; init; }
     /// <summary>A complete building of this key the player must have when the research starts (the Centre spatial for the last tiers).</summary>
     [FingerprintSkipsDefault] public string? RequiresBuilding { get; init; }
+    /// <summary>
+    /// Climate tiers the shared climate must have crossed before it can be researched (<see cref="Simulation.ClimateTier"/>:
+    /// 1 is Canicules, 2 Dérèglement); 0 for none. A technology that profits from the warming its owner helped cause.
+    /// </summary>
+    [FingerprintSkipsDefault] public int RequiresClimateTier { get; init; }
 
     public int Index { get; internal set; }
 }
@@ -157,7 +177,20 @@ public sealed class DecreeDef
     public int Index { get; internal set; }
 }
 
-public enum GeniusCondition : byte { None, HasSpaceport, ThreeRenewableParks, ThreeMines }
+/// <summary>
+/// What doubles a genius' emergence. <see cref="Buildings"/> and <see cref="Workers"/> read their numbers on the genius
+/// (<see cref="GeniusDef.AcceleratorCount"/>, <see cref="GeniusDef.AcceleratorBuilding"/>, <see cref="GeniusDef.AcceleratorSource"/>).
+/// </summary>
+public enum GeniusCondition : byte
+{
+    None, HasSpaceport, ThreeRenewableParks,
+    /// <summary>Three complete Mines (SystemRules.MineKey), the Nigeria's; the same as Buildings with "mine" and 3.</summary>
+    ThreeMines,
+    /// <summary>At least AcceleratorCount complete buildings of the key AcceleratorBuilding, or else of the energy source AcceleratorSource.</summary>
+    Buildings,
+    /// <summary>At least AcceleratorCount living workers on the Earth.</summary>
+    Workers,
+}
 
 public sealed class GeniusDef
 {
@@ -169,12 +202,25 @@ public sealed class GeniusDef
     public required Cost HostCost { get; init; }
     /// <summary>Doubles the emergence speed while true.</summary>
     public GeniusCondition Accelerator { get; init; }
+    /// <summary>The threshold of <see cref="GeniusCondition.Buildings"/> and <see cref="GeniusCondition.Workers"/>.</summary>
+    [FingerprintSkipsDefault] public int AcceleratorCount { get; init; }
+    /// <summary>The building key <see cref="GeniusCondition.Buildings"/> counts (null: by <see cref="AcceleratorSource"/>).</summary>
+    [FingerprintSkipsDefault] public string? AcceleratorBuilding { get; init; }
+    /// <summary>The energy source <see cref="GeniusCondition.Buildings"/> counts when no building key is given (power plants).</summary>
+    [FingerprintSkipsDefault] public EnergySource AcceleratorSource { get; init; }
     /// <summary>Passive effects while hosted.</summary>
     public Modifier[] Modifiers { get; init; } = [];
     /// <summary>Satellite launches needed to complete the genius' signature project (0 = none).</summary>
     public int SignatureLaunches { get; init; }
     /// <summary>Age from which the signature is in service without any launch (0 = none).</summary>
     public int SignatureAge { get; init; }
+    /// <summary>
+    /// Living workers on the Earth the player must have reached once (<see cref="Entities.PlayerState.PeakWorkers"/>) for
+    /// the signature to be in service; it stays in service after (0 = none).
+    /// </summary>
+    [FingerprintSkipsDefault] public int SignatureWorkers { get; init; }
+    /// <summary>Technology whose research puts the signature in service (null = none).</summary>
+    [FingerprintSkipsDefault] public string? SignatureTech { get; init; }
     public Modifier[] SignatureModifiers { get; init; } = [];
     /// <summary>
     /// Effects of a hosted genius once the player reached age 3 (design-age3-stellaire.md, section 8), set by the age 3
@@ -184,9 +230,14 @@ public sealed class GeniusDef
     /// <summary>The sentence of <see cref="Age3Modifiers"/>, shown only in a game that opens age 3.</summary>
     public string Age3Description { get; internal set; } = "";
 
-    /// <summary>Whether the signature effects apply to a hosted genius: enough launches, or the age reached.</summary>
-    public bool SignatureInService(int launches, int age) =>
-        (SignatureLaunches > 0 && launches >= SignatureLaunches) || (SignatureAge > 0 && age >= SignatureAge);
+    /// <summary>
+    /// Whether the signature effects apply to a hosted genius: enough launches, the age reached, the workers reached once
+    /// or the technology researched.
+    /// </summary>
+    public bool SignatureInService(Entities.PlayerState p, GameContent content) =>
+        (SignatureLaunches > 0 && p.Launches >= SignatureLaunches) || (SignatureAge > 0 && p.Age >= SignatureAge)
+        || (SignatureWorkers > 0 && p.PeakWorkers >= SignatureWorkers)
+        || (SignatureTech != null && p.HasTech(content.Techs.IndexOf(SignatureTech)));
 
     public int Index { get; internal set; }
 }
