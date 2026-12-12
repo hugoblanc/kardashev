@@ -7,7 +7,7 @@ namespace Kardashev.Sim;
 /// <summary>
 /// Workers repair the machines of the Earth (M13), as they repair buildings and as villagers repair siege in the genre:
 /// a right click of a worker on its own damaged vehicle, artillery piece or drone. The worker walks up to it, follows it if
-/// it moves, and gives it back its hit points at its training pace (a full repair takes as long as training it), for half
+/// it moves (and gives up on one it cannot walk up to), and gives it back its hit points at its training pace (a full repair takes as long as training it), for half
 /// its Materials over its whole health, paid as it goes. At most <see cref="MaxRepairersPerTarget"/> workers work on one
 /// machine at a time: a crowd of workers cannot outheal any fire. Space fleets keep their own repairers (nation units).
 /// No new state: the order is <see cref="OrderKind.Repair"/> with a unit as its target.
@@ -56,6 +56,12 @@ public sealed partial class Simulation
             {
                 RequestPath(u, target.Position, target.Id);
                 u.RepathCooldown = ChaseRepathTicks;
+                // A drone over water or a cliff: no closer tile to walk to, the worker gives up rather than wait forever.
+                if (!PathReaches(u, target.Position) && (u.Path.Count == 0 || u.Path[^1] == (u.Position.TileX, u.Position.TileY)))
+                {
+                    ResetOrderKeepCargo(u);
+                    return;
+                }
             }
             FollowPath(u, def, target.Position);
             return;

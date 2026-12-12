@@ -568,7 +568,7 @@ public sealed partial class Hud : Control
                 if (e.CarryAmount > Kardashev.Sim.Math.Fix.Zero) lines.Add($"Transporte {e.CarryAmount.ToIntFloor()} {Texts.Resource(e.CarryKind)}");
                 if (e.Owner == _player && u.CanBuild) lines.Add("Clic droit sur un chantier : aider   sur un bâtiment ou un véhicule endommagé : réparer");
                 // Damage, range and the rest: the unit sheet below (Hud.UnitSheet.cs).
-                if (_sim.NeedsMachineRepair(_player, e)) lines.Add("Endommagé : un ouvrier le répare (clic droit), " + StockStyle.Flow(_sim.MachineRepairCost(e)));
+                if (_sim.NeedsMachineRepair(_player, e)) lines.Add("Endommagé : réparable par un ouvrier (clic droit), " + StockStyle.Flow(_sim.MachineRepairCost(e)));
                 if (u.EnergyUpkeep > 0) lines.Add($"Énergie -{u.EnergyUpkeep} MW");
                 if (Texts.BlurbOf(_sim.Content, u.Key) is { } unitBlurb) lines.Add(unitBlurb);
                 break;

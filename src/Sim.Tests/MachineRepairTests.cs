@@ -57,6 +57,8 @@ public class MachineRepairTests(ITestOutputHelper output)
         Assert.False(sim.NeedsMachineRepair(0, enemy));
         var full = Tank(sim);
         Assert.False(sim.NeedsMachineRepair(0, full));
+        sim.Step([Command.Interact(0, [w.Id], full.Id)]);
+        Assert.NotEqual(OrderKind.Repair, w.Order);
     }
 
     [Fact]
@@ -106,11 +108,11 @@ public class MachineRepairTests(ITestOutputHelper output)
         output.WriteLine($"hit points back in 8 s: 1 worker {one}, 2 workers {two}, 4 workers {four}");
         Assert.True(one > 0);
         Assert.True(two > one * 3 / 2, "a second worker helps");
-        Assert.InRange(four, two - 12, two + 12);
+        Assert.Equal(two, four);
     }
 
     [Fact]
-    public void A_worker_order_on_a_machine_on_the_other_map_or_on_itself_does_nothing_special()
+    public void A_worker_does_not_repair_itself_and_only_ground_machines_count()
     {
         var sim = TestUtil.NewMatch();
         var w = sim.UnitsOf(0, "worker")[0];
@@ -171,5 +173,36 @@ public class MachineRepairTests(ITestOutputHelper output)
         Assert.Equal(1, seenRepairing);
         Run(5);
         Assert.All(repairers, id => Assert.True(sim.Get(id)!.Order is OrderKind.Gather or OrderKind.ReturnCargo, $"worker {id} back at work: {sim.Get(id)!.Order}"));
+    }
+
+    /// <summary>A drone hovering over ground no worker walks on: the worker gives up instead of chasing it forever.</summary>
+    [Fact]
+    public void A_worker_gives_up_on_a_drone_it_cannot_walk_up_to()
+    {
+        var sim = TestUtil.NewMatch();
+        var w = sim.UnitsOf(0, "worker")[0];
+        var map = sim.Theatres[Simulation.Ground].Map;
+        var hq = sim.Hq(0);
+        (int X, int Y)? blocked = null;
+        for (int r = 3; r < 40 && blocked == null; r++)
+            for (int dy = -r; dy <= r && blocked == null; dy++)
+                for (int dx = -r; dx <= r && blocked == null; dx++)
+                {
+                    int x = hq.TileX + dx, y = hq.TileY + dy;
+                    bool walledIn = true;
+                    for (int ny = y - 2; ny <= y + 2; ny++)
+                        for (int nx = x - 2; nx <= x + 2; nx++)
+                            if (map.IsWalkable(nx, ny)) walledIn = false;
+                    if (walledIn) blocked = (x, y);
+                }
+        Assert.NotNull(blocked);
+        var drone = sim.SpawnUnit(sim.Content.Units.IndexOf("drone"), 0, FixVec2.TileCenter(blocked.Value.X, blocked.Value.Y), Simulation.Ground);
+        Assert.True(Simulation.IsMachine(sim.UnitDef(drone)));
+        drone.Hp = 10;
+        sim.Step([Command.Interact(0, [w.Id], drone.Id)]);
+        for (int t = 0; t < 30 * 20 && w.Order == OrderKind.Repair; t++) sim.Step([]);
+        output.WriteLine($"worker {w.Order}, drone {drone.Hp} hp at tile {blocked}");
+        Assert.NotEqual(OrderKind.Repair, w.Order);
+        Assert.Equal(10, drone.Hp);
     }
 }

@@ -595,7 +595,8 @@ public sealed partial class PlayerInput : Node
             if (!repair && target is { Kind: EntityKind.Unit } mate && mate.Owner == _player && EntityAt(screen, skipUnits: true) is { } behind && NeedsWork(behind)) target = behind;
             if (target != null && (repair || !(target.Kind == EntityKind.Unit && target.Owner == _player)))
             {
-                Submit(Command.Interact(_player, units, target.Id), shift);
+                // A repair goes to the workers only: the soldiers selected with them would pile up on the vehicle.
+                Submit(Command.Interact(_player, repair ? BuilderIds() : units, target.Id), shift);
                 _world.SpawnMarker(SimBridge.ToWorld(target.Position), _sim.AreEnemies(_player, target.Owner) ? WorldView.EnemyColor : WorldView.NeutralColor);
                 return;
             }
