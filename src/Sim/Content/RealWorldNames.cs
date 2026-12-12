@@ -21,6 +21,7 @@ public static class RealWorldNames
     public static string IndiaName => "Inde";
     public static string JapanName => "Japon";
     public static string BrazilName => "Brésil";
+    public static string SouthKoreaName => "Corée du Sud";
 
     public static string UsaGeniusName => UseParodyNames ? Parody.UsaGeniusName : "Elon Musk";
     public static string UsaGeniusTitle => "le Magnat des fusées";
@@ -53,6 +54,11 @@ public static class RealWorldNames
     public static string JapanGeniusName => UseParodyNames ? Parody.JapanGeniusName : "Hiroshi Ishiguro";
     public static string JapanGeniusTitle => "le Roboticien et son sosie";
     public static string JapanGeniusInspiration => "Roboticien qui a construit un androïde à sa propre image et l'envoie parfois parler à sa place.";
+    // The founder of a conglomerate of building sites, shipyards and cars: the satire aims at the magnate's bluff and ego,
+    // never at a people (south_korea.md).
+    public static string SouthKoreaGeniusName => UseParodyNames ? Parody.SouthKoreaGeniusName : "Chung Ju-yung";
+    public static string SouthKoreaGeniusTitle => "le Roi des chantiers";
+    public static string SouthKoreaGeniusInspiration => "Fondateur d'un grand conglomérat de construction, de chantiers navals et d'automobiles.";
 
     // A minister of the environment, twice: the satire aims at the summits and their non-binding declarations, never at her.
     public static string BrazilGeniusName => UseParodyNames ? Parody.BrazilGeniusName : "Marina Silva";
@@ -72,5 +78,6 @@ public static class RealWorldNames
         public const string IndiaGeniusName = "Moukesh Ambanni";
         public const string JapanGeniusName = "Hiroshy Ishigouro";
         public const string BrazilGeniusName = "Marina Selvah";
+        public const string SouthKoreaGeniusName = "Choung Ju-young";
     }
 }

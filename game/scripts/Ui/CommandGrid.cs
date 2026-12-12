@@ -148,6 +148,8 @@ public static class CommandGrid
         ["northern_sea_route"] = 8,
         // Brazil's unique technology (brazil.md, section 4): the same D, a player researches one nation's technologies only.
         ["pioneer_front"] = 8,
+        // South Korea's (south_korea.md, section 4): the same D, never shown beside Russia's (one nation per player).
+        ["regulatory_easing"] = 8,
     };
 
     /// <summary>The key printed on the slot, in the player's keyboard layout.</summary>

@@ -170,7 +170,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         foreach (var c in _seatRows.GetChildren()) { _seatRows.RemoveChild(c); c.QueueFree(); }
         _swatches.Clear();
         var header = MenuStyle.Bar(8);
-        foreach (var (text, width) in new[] { ("", 14), ("Joueur", 64), ("Pays", 140), ("Équipe", 112), ("Niveau de l'IA", 150) })
+        foreach (var (text, width) in new[] { ("", 14), ("Joueur", 64), ("Pays", 152), ("Équipe", 112), ("Niveau de l'IA", 138) })
         {
             var l = MenuStyle.Text(text, 15, MenuStyle.Faint, MenuStyle.StrongFont);
             l.CustomMinimumSize = new Vector2(width, 0);
@@ -200,13 +200,13 @@ public sealed partial class MatchSetupPanel : PanelContainer
         row.GetChild<Control>(1).CustomMinimumSize = new Vector2(64, 0);
 
         var nations = NationCatalog.All;
-        row.AddChild(NationCatalog.Describe(Choice(nations.Select(n => n.Name), Math.Max(0, nations.ToList().FindIndex(n => n.Key == seat.Nation)), 140,
+        row.AddChild(NationCatalog.Describe(Choice(nations.Select(n => n.Name), Math.Max(0, nations.ToList().FindIndex(n => n.Key == seat.Nation)), 152,
             i => { _seats[p] = _seats[p] with { Nation = nations[i].Key }; ShowNation(); })));
         row.AddChild(Choice(Enumerable.Range(1, MatchSetup.MaxPlayers).Select(t => $"Équipe {t}"), seat.Team, 112,
             i => { _seats[p] = _seats[p] with { Team = i }; Refresh(); }));
         if (seat.Bot is { } level)
         {
-            row.AddChild(LevelTooltips.Describe(Choice(Levels.Select(l => l.Name), Array.FindIndex(Levels, l => l.Level == level), 150,
+            row.AddChild(LevelTooltips.Describe(Choice(Levels.Select(l => l.Name), Array.FindIndex(Levels, l => l.Level == level), 138,
                 i => _seats[p] = _seats[p] with { Bot = Levels[i].Level }), BotLevels.Skirmish));
             if (_seats.Count > MatchSetup.MinPlayers)
             {

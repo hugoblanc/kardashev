@@ -110,6 +110,10 @@ public class GalaxyFleetTests
     // Brazil's Vaisseau-forêt keeps the Vaisseau-monde's place in the triangle (brazil.md).
     [InlineData(GameContent.HullBreakerKey, GameContent.ForestShipKey)]
     [InlineData(GameContent.ForestShipKey, GameContent.SentinelKey)]
+    // South Korea's Vaisseau-chantier (south_korea.md).
+    [InlineData(GameContent.HullBreakerKey, GameContent.YardShipKey)]
+    [InlineData(GameContent.YardShipKey, GameContent.SentinelKey)]
+    [InlineData(GameContent.YardShipKey, GameContent.RelativisticLauncherKey)]
     public void Each_ship_beats_the_one_it_counters_at_equal_cost(string winner, string loser)
     {
         foreach (bool swap in new[] { false, true })
@@ -172,6 +176,8 @@ public class GalaxyFleetTests
         [InlineData(GameContent.WorldShipKey, GameContent.CrewlessSentinelKey)]
         [InlineData(GameContent.HullBreakerKey, GameContent.ForestShipKey)]
         [InlineData(GameContent.ForestShipKey, GameContent.SentinelKey)]
+        [InlineData(GameContent.HullBreakerKey, GameContent.YardShipKey)]
+        [InlineData(GameContent.YardShipKey, GameContent.SentinelKey)]
         public void Each_counter_of_the_triangle_beats_one_and_a_half_to_twice_its_price(string counter, string victim)
         {
             var (low, high) = BreakEven(counter, victim);

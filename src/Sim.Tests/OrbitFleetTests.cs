@@ -70,6 +70,9 @@ public class OrbitFleetTests
     // Brazil's Chasseur équatorial keeps the Chasseur orbital's place (brazil.md).
     [InlineData(GameContent.EquatorialFighterKey, GameContent.TorpedoKey)]
     [InlineData(GameContent.FrigateKey, GameContent.EquatorialFighterKey)]
+    // South Korea's Frégate de série (south_korea.md).
+    [InlineData(GameContent.SeriesFrigateKey, GameContent.FighterKey)]
+    [InlineData(GameContent.TorpedoKey, GameContent.SeriesFrigateKey)]
     public void Each_ship_beats_the_next_one_of_the_triangle_at_equal_cost(string winner, string loser)
     {
         var (left, leftLoser) = EqualCostFight(winner, loser);
