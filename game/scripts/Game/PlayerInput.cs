@@ -197,6 +197,7 @@ public sealed partial class PlayerInput : Node
 
     public void CancelMode()
     {
+        _wallFrom = null;
         Mode = InputMode.Normal;
         BuildDef = -1;
         _world.HideGhost();
@@ -406,12 +407,14 @@ public sealed partial class PlayerInput : Node
         {
             if (mb.Pressed)
             {
+                if (Mode == InputMode.Build && IsWallDef) { BeginWallLine(); return; }
                 if (Mode == InputMode.Build) { PlaceBuilding(mb.ShiftPressed); return; }
                 if (Mode is InputMode.AttackMove or InputMode.Patrol) { IssueModeOrder(mb.Position, mb.ShiftPressed); return; }
                 if (Mode == InputMode.Repair) { RepairAt(mb.Position, mb.ShiftPressed); return; }
                 _mouseDown = true;
                 _dragStart = mb.Position;
             }
+            else if (_wallFrom != null) PlaceWallLine(mb.ShiftPressed);
             else if (_mouseDown)
             {
                 _mouseDown = false;
@@ -518,6 +521,46 @@ public sealed partial class PlayerInput : Node
         var (tx, ty) = FootprintAt(g, def.Size);
         bool valid = CanPlaceHere(tx, ty, def.Size);
         _world.ShowGhost(def.Key, tx, ty, def.Size, valid);
+        if (_wallFrom is { } from) _world.ShowWallLine(WallLineTiles(from, (tx, ty)));
+        else _world.HideWallLine();
+    }
+
+    // Wall lines (M2): press on the first tile, drag, release on the last; the simulation lays the sites it can.
+
+    /// <summary>The tile where the wall line being drawn starts, null when none is drawn.</summary>
+    private (int X, int Y)? _wallFrom;
+
+    private bool IsWallDef => BuildDef >= 0 && _sim.Content.Buildings[BuildDef].Fort == FortKind.Wall;
+
+    private void BeginWallLine()
+    {
+        if (_camera.GroundPoint(MousePos) is not { } g) return;
+        _wallFrom = FootprintAt(g, 1);
+    }
+
+    private List<(int X, int Y, bool Valid)> WallLineTiles((int X, int Y) from, (int X, int Y) to) =>
+        Simulation.WallLine(from.X, from.Y, to.X, to.Y).Select(t => (t.X, t.Y, CanPlaceHere(t.X, t.Y, 1))).ToList();
+
+    /// <summary>Release: the line from the press to here, as many sites as the player can pay; Shift keeps the mode.</summary>
+    private void PlaceWallLine(bool shift)
+    {
+        var from = _wallFrom!.Value;
+        _wallFrom = null;
+        _world.HideWallLine();
+        if (_camera.GroundPoint(MousePos) is not { } g) return;
+        var to = FootprintAt(g, 1);
+        var line = WallLineTiles(from, to);
+        if (!line.Any(t => t.Valid)) { Message?.Invoke("Emplacement impossible"); return; }
+        var def = _sim.Content.Buildings[BuildDef];
+        if (SystemsInfo.Unaffordable(_sim.Players[_player], _sim.BuildingCost(_player, def)) is { } poor) { Message?.Invoke(poor); return; }
+        var workers = BuilderIds();
+        if (workers.Length == 0) { CancelMode(); return; }
+        var end = line[^1];
+        var cmd = Command.BuildLine(_player, workers, BuildDef, from.X, from.Y, end.X, end.Y);
+        _driver.Submit(shift ? cmd.AsQueued() : cmd);
+        _world.SpawnMarker(new Vector3(from.X + 0.5f, 0, from.Y + 0.5f), WorldView.OwnColor);
+        if (line.Count > 1) _world.SpawnMarker(new Vector3(end.X + 0.5f, 0, end.Y + 0.5f), WorldView.OwnColor);
+        if (!shift) CancelMode();
     }
 
     private static (int, int) FootprintAt(Vector3 ground, int size) =>

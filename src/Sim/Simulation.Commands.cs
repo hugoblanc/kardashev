@@ -59,6 +59,9 @@ public sealed partial class Simulation
             case CommandType.Build:
                 ApplyBuild(cmd);
                 break;
+            case CommandType.BuildLine:
+                ApplyBuildLine(cmd);
+                break;
             case CommandType.Train:
                 ApplyTrain(cmd);
                 break;
@@ -291,6 +294,7 @@ public sealed partial class Simulation
             if (UnitDef(u).CanBuild && (!cmd.Queued || u.OrderQueue.Count < MaxOrderQueue)) { hasBuilder = true; break; }
         if (!hasBuilder) return;
 
+        if (WallUnderGate(cmd.Player, theatre, def, cmd.TileX, cmd.TileY) is { } wall) PullDownForGate(wall);
         player.Pay(cost);
         var site = SpawnBuilding(def.Index, cmd.Player, cmd.TileX, cmd.TileY, complete: false, theatre);
         site.SitePaid = cost;

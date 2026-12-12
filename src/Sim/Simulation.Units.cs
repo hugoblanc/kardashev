@@ -139,7 +139,10 @@ public sealed partial class Simulation
             // An unreachable goal gives an empty path: without a cooldown the full search ran every tick.
             u.RepathCooldown = ChaseRepathTicks;
         }
-        if (FollowPath(u, def, u.TargetPos)) ResetOrderKeepCargo(u);
+        if (!FollowPath(u, def, u.TargetPos)) return;
+        // As near as it gets, and a wall shuts it out: it breaks the wall (Simulation.Fortifications.cs).
+        if (BreachTarget(u, def, u.TargetPos, 0) is { } wall) { TurnOnWall(u, wall, new QueuedOrder(Commands.CommandType.AttackMove, 0, u.TargetPos)); return; }
+        ResetOrderKeepCargo(u);
     }
 
     /// <summary>Attack-move to TargetPos, then turn around towards PatrolFrom, forever.</summary>
@@ -196,8 +199,9 @@ public sealed partial class Simulation
         {
             if (TooClose(u, def, target))
             {
-                // Only a direct order backs off to fire again; an attack-move or a fight of its own looks for another target.
-                if (u.Order != OrderKind.Attack || u.AutoEngaged) return false;
+                // Only a direct order backs off to fire again, or a wall to break; an attack-move or a fight of its own looks
+                // for another target.
+                if ((u.Order != OrderKind.Attack || u.AutoEngaged) && !IsFortification(target)) return false;
                 BackOff(u, def, target);
                 return true;
             }
@@ -215,9 +219,36 @@ public sealed partial class Simulation
         {
             RequestPath(u, target.Position, target.Id);
             u.RepathCooldown = ChaseRepathTicks;
+            if (!def.Flying && !TheatreOf(u).Pathfinder.LastReached) BreakInTowards(u, def, target);
         }
         FollowPath(u, def, target.Position);
         return true;
+    }
+
+    /// <summary>
+    /// An ordered attack or an attack-move on a target walled off: the unit turns on the wall or gate in the way; an ordered
+    /// attack takes its target back once the wall is down. A fight the unit picked by itself never breaks walls.
+    /// </summary>
+    private void BreakInTowards(Entity u, UnitDef def, Entity target)
+    {
+        if (u.AutoEngaged || u.Order is not (OrderKind.Attack or OrderKind.AttackMove)) return;
+        if (BreachTarget(u, def, target.Position, target.Id) is not { } wall || wall == target) return;
+        TurnOnWall(u, wall, u.Order == OrderKind.Attack
+            ? new QueuedOrder(Commands.CommandType.Interact, target.Id, target.Position)
+            : new QueuedOrder(Commands.CommandType.AttackMove, 0, u.TargetPos));
+    }
+
+    /// <summary>The unit attacks the wall as if ordered to, and takes up <paramref name="resume"/> once it is down.</summary>
+    private void TurnOnWall(Entity u, Entity wall, QueuedOrder resume)
+    {
+        if (u.PendingOrders.Count >= MaxOrderQueue) u.PendingOrders.RemoveAt(u.PendingOrders.Count - 1);
+        u.PendingOrders.Insert(0, resume);
+        u.Order = OrderKind.Attack;
+        u.TargetId = wall.Id;
+        u.AutoEngaged = false;
+        u.MarchSpeed = Fix.Zero;
+        RequestPath(u, wall.Position, wall.Id);
+        u.RepathCooldown = ChaseRepathTicks;
     }
 
     /// <summary>A shell cannot reach a flying unit.</summary>
@@ -257,6 +288,7 @@ public sealed partial class Simulation
         var armor = ArmorOf(target);
         int percent = 100;
         foreach (var b in bonuses) if (b.Against == armor) percent += b.Percent;
+        if (armor == ArmorClass.Building) percent = percent * FortificationDamagePercent(bonuses, target) / 100;
         percent += UpgradeDamage(attacker, armor);
         percent += HomeDefenseBonus(attacker);
         percent += TerrainDamagePercent(attacker, target);
@@ -403,6 +435,8 @@ public sealed partial class Simulation
         foreach (var e in _entities)
         {
             if (!e.Alive || e.Kind == EntityKind.ResourceNode || e.Theatre != from.Theatre || !AreEnemies(from.Owner, e.Owner) || IsShielded(e)) continue;
+            // Walls and gates are broken on purpose (an order, or a breach: Simulation.Fortifications.cs), never picked in passing.
+            if (from.Kind == EntityKind.Unit && IsFortification(e)) continue;
             var d = DistanceToEdgeSquared(from.Position, e);
             if (d > r2 || !CanSpot(from, e)) continue;
             if (shooter != null && (!CanHit(shooter, e) || TooClose(from, shooter, e))) continue;
@@ -599,6 +633,12 @@ public sealed partial class Simulation
         var site = Get(u.TargetId);
         if (site == null || site.Owner != u.Owner || site.IsComplete)
         {
+            // A wall line: on to the next site of it.
+            if (site != null && site.Owner == u.Owner && u.OrderQueue.Count == 0 && IsFortification(site) && NextFortSite(u, site) is { } more)
+            {
+                StartWork(u, OrderKind.Build, more);
+                return;
+            }
             var next = site != null && site.Owner == u.Owner && site.IsComplete && def.CanGather && u.OrderQueue.Count == 0
                 ? SourceAfterBuilding(u, site) : null;
             if (next != null) StartGather(u, next); else ResetOrderKeepCargo(u);
@@ -619,6 +659,7 @@ public sealed partial class Simulation
             site.IsComplete = true;
             site.SitePaid = Kardashev.Sim.Content.Cost.None;
             site.Hp = System.Math.Max(site.Hp, bdef.Hp);
+            if (bdef.Fort != FortKind.None) RefreshFortification(site);
             Emit(SimEventType.BuildingCompleted, site, site.Owner);
         }
     }

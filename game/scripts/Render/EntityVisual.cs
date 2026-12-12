@@ -29,6 +29,7 @@ public sealed class EntityVisual
     public Vector3 WorldPosition => Root.Position;
     /// <summary>The model alone, without the selection ring and the scaffold (precise picking).</summary>
     public Node3D ModelRoot => _model.Root;
+    public Model Model => _model;
     /// <summary>Units are drawn larger than their collision size so they read well from the RTS camera.</summary>
     public const float UnitScale = 1.35f;
     public const float FlyHeight = 1.5f * UnitScale;
@@ -124,7 +125,8 @@ public sealed class EntityVisual
         return m;
     }
 
-    public void Update(Simulation sim, MatchDriver driver, Entity e, float dt, float time, bool screening)
+    /// <param name="wallLinks">A wall or gate: the sides with a neighbour of its owner (<see cref="ModelState.Links"/>).</param>
+    public void Update(Simulation sim, MatchDriver driver, Entity e, float dt, float time, bool screening, int wallLinks = 0)
     {
         var s = ModelState.Default;
         s.Time = time;
@@ -134,7 +136,11 @@ public sealed class EntityVisual
         switch (Kind)
         {
             case EntityKind.Unit: UpdateUnit(sim, driver, e, dt, ref s); break;
-            case EntityKind.Building: UpdateBuilding(sim, e, ref s); break;
+            case EntityKind.Building:
+                UpdateBuilding(sim, e, ref s);
+                s.Links = wallLinks;
+                s.Open = sim.IsGateOpen(e) ? 1f : 0f;
+                break;
             default: s.Progress = Mathf.Clamp((float)e.Amount / sim.NodeDef(e).Amount, 0f, 1f); break;
         }
         _model.Update(s);

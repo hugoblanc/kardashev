@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Kardashev.Client.Match;
 using Kardashev.Sim;
@@ -245,7 +246,7 @@ public sealed partial class WorldView : Node3D
             }
             // Remembered enemy buildings and explored resources keep their last seen state:
             // updating them would show production, strikes or damage through the fog.
-            if (Fog.InSight(e)) v.Update(_sim, _driver, e, dt, _time, _screens.Contains(e.Id));
+            if (Fog.InSight(e)) v.Update(_sim, _driver, e, dt, _time, _screens.Contains(e.Id), WallLinksOf(e));
             bool visible = Fog.CanSee(e);
             v.Root.Visible = visible;
             bool sel = _selected.Contains(e.Id) && visible;
@@ -257,7 +258,7 @@ public sealed partial class WorldView : Node3D
         {
             var v = _visuals[id];
             _visuals.Remove(id);
-            if (_sheltered.Remove(id)) { v.Root.QueueFree(); continue; }
+            if (_sheltered.Remove(id) || ReplacedByGate(v)) { v.Root.QueueFree(); continue; }
             if (v.Root.Visible && v.Kind != EntityKind.Unit && !SeenNow(v))
             {
                 v.SetSelected(false, OwnColor);
@@ -273,6 +274,32 @@ public sealed partial class WorldView : Node3D
             else v.Root.QueueFree();
         }
         ForgetRememberedInSight();
+    }
+
+    /// <summary>
+    /// A wall or gate: the sides of its tile where another of its owner stands and is seen (an arm reaching toward a wall
+    /// hidden in the fog would give it away). 0 for any other entity.
+    /// </summary>
+    private int WallLinksOf(Entity e)
+    {
+        if (e.Kind != EntityKind.Building || !_sim.IsFortification(e)) return 0;
+        int links = 0;
+        var map = Map;
+        (int Dx, int Dy, int Bit)[] sides = [(1, 0, Models.WallLinks.East), (-1, 0, Models.WallLinks.West), (0, 1, Models.WallLinks.South), (0, -1, Models.WallLinks.North)];
+        foreach (var (dx, dy, bit) in sides)
+        {
+            int x = e.TileX + dx, y = e.TileY + dy;
+            if (map.InBounds(x, y) && _sim.Get(map.GetOccupant(x, y)) is { } n && n.Owner == e.Owner && _sim.IsFortification(n) && Fog.CanSee(n)) links |= bit;
+        }
+        return links;
+    }
+
+    /// <summary>A stretch of wall pulled down for a gate (Simulation.Fortifications.cs): it goes without a death.</summary>
+    private bool ReplacedByGate(EntityVisual v)
+    {
+        if (v.Key != GameContent.WallKey) return false;
+        int x = Mathf.FloorToInt(v.Root.Position.X), y = Mathf.FloorToInt(v.Root.Position.Z);
+        return Map.InBounds(x, y) && _sim.Get(Map.GetOccupant(x, y)) is { } g && _sim.IsGate(g) && g.Owner == v.Owner;
     }
 
     private bool SeenNow(EntityVisual v) =>
@@ -577,8 +604,44 @@ public sealed partial class WorldView : Node3D
     /// <summary>The building being placed and the centre of its footprint, null when none (its range ring, RangeRings).</summary>
     public (string Key, Vector3 Center)? Ghost => _ghost != null && _ghostKey != null ? (_ghostKey, _ghost.Position) : null;
 
+    private readonly List<MeshInstance3D> _lineTiles = new();
+    private Material? _lineValid, _lineInvalid;
+
+    /// <summary>A wall line being drawn: one footprint per tile, green where a site can go, red where the line skips.</summary>
+    public void ShowWallLine(IReadOnlyList<(int X, int Y, bool Valid)> tiles)
+    {
+        _lineValid ??= Palette.Unshaded(new Color(0.3f, 1f, 0.45f, 0.4f));
+        _lineInvalid ??= Palette.Unshaded(new Color(1f, 0.25f, 0.2f, 0.4f));
+        while (_lineTiles.Count < tiles.Count)
+        {
+            var box = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.92f, 0.06f, 0.92f) }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            AddChild(box);
+            _lineTiles.Add(box);
+        }
+        for (int i = 0; i < _lineTiles.Count; i++)
+        {
+            var box = _lineTiles[i];
+            box.Visible = i < tiles.Count;
+            if (!box.Visible) continue;
+            var (x, y, valid) = tiles[i];
+            var c = new Vector3(x + 0.5f, 0, y + 0.5f);
+            c.Y = (Space ? 0f : GroundHeight.At(Map, c.X, c.Z)) + 0.05f;
+            box.Position = c;
+            box.MaterialOverride = valid ? _lineValid : _lineInvalid;
+        }
+    }
+
+    /// <summary>Tiles of the wall line shown, valid or not (the self-test reads it).</summary>
+    public int WallLineShown => _lineTiles.Count(t => t.Visible);
+
+    public void HideWallLine()
+    {
+        foreach (var t in _lineTiles) t.Visible = false;
+    }
+
     public void HideGhost()
     {
+        HideWallLine();
         _ghost?.QueueFree();
         _ghostFootprint?.QueueFree();
         _ghost = null;
