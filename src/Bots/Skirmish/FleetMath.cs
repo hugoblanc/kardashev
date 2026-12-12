@@ -20,13 +20,20 @@ internal static class FleetMath
     /// <summary>A weaponless ship that repairs the others (india.md, Vaisseau-atelier): it follows the line, it never fights.</summary>
     public static bool IsTender(UnitDef def) => def.Damage <= 0 && def.RepairPerSecond > 0 && !def.CanGather && def.Speed > Fix.Zero;
 
-    /// <summary>Sum of what the ships cost (one point per unit of any stock).</summary>
+    /// <summary>Sum of what the ships cost (<see cref="ShipValue"/>).</summary>
     public static int Value(BotContext c, List<Entity> ships)
     {
         int v = 0;
-        foreach (var u in ships) v += c.Value(u);
+        foreach (var u in ships) v += ShipValue(c.Sim.UnitDef(u).Cost);
         return v;
     }
+
+    /// <summary>
+    /// What a ship costs: one point per unit of any space stock, a third of a point per Credit. A Frégate laser's 240 is
+    /// 800 Credits through the Nanofabrique and the Pas de tir, so a ship paid partly in Credits (the Frégate clé en main)
+    /// is not counted half as strong again as the one it replaces.
+    /// </summary>
+    public static int ShipValue(Cost cost) => BotContext.Value(cost) - cost.Credits * 2 / 3;
 
     /// <summary>Share of its full hit points this entity still has, 0 to 1.</summary>
     public static double Health(BotContext c, Entity e) => (double)e.Hp / c.Sim.MaxHp(e);
@@ -38,7 +45,7 @@ internal static class FleetMath
     public static double Strength(BotContext c, List<Entity> ships, List<Entity> against)
     {
         double s = 0, faced = 0;
-        foreach (var e in against) faced += BotContext.Value(c.Sim.UnitDef(e).Cost);
+        foreach (var e in against) faced += FleetMath.ShipValue(c.Sim.UnitDef(e).Cost);
         foreach (var u in ships)
         {
             var def = c.Sim.UnitDef(u);
@@ -49,10 +56,10 @@ internal static class FleetMath
                 foreach (var e in against)
                 {
                     var foe = c.Sim.UnitDef(e);
-                    edge += (1 + BonusPercent(def, foe.Armor) / 100.0) * BotContext.Value(foe.Cost) / faced;
+                    edge += (1 + BonusPercent(def, foe.Armor) / 100.0) * FleetMath.ShipValue(foe.Cost) / faced;
                 }
             }
-            s += BotContext.Value(def.Cost) * (double)u.Hp / c.Sim.MaxHp(u) * edge;
+            s += FleetMath.ShipValue(def.Cost) * (double)u.Hp / c.Sim.MaxHp(u) * edge;
         }
         return s;
     }

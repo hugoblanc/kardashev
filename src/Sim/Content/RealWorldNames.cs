@@ -22,6 +22,7 @@ public static class RealWorldNames
     public static string JapanName => "Japon";
     public static string BrazilName => "Brésil";
     public static string SouthKoreaName => "Corée du Sud";
+    public static string SaudiName => "Arabie saoudite";
 
     public static string UsaGeniusName => UseParodyNames ? Parody.UsaGeniusName : "Elon Musk";
     public static string UsaGeniusTitle => "le Magnat des fusées";
@@ -65,7 +66,15 @@ public static class RealWorldNames
     public static string BrazilGeniusTitle => "l'Écologue des forêts";
     public static string BrazilGeniusInspiration => "Ministre brésilienne de l'Environnement à deux reprises, défenseure de la forêt amazonienne.";
 
+    // The governor of the sovereign wealth fund rather than a head of state (docs/design/civilisations/saudi_arabia.md):
+    // the satire aims at the oil rent placed everywhere, never at a people nor a faith.
+    public static string SaudiGeniusName => UseParodyNames ? Parody.SaudiGeniusName : "Yasir Al-Rumayyan";
+    public static string SaudiGeniusTitle => "le Gérant du Fonds souverain";
+    public static string SaudiGeniusInspiration => "Gouverneur du fonds souverain saoudien, qui place la rente pétrolière dans le football, le golf et des villes sur plan, et président de la compagnie pétrolière nationale.";
+
     public static string ConstellationName => "Constellation Halo";
+    /// <summary>The national oil company, a brand: parodic either way, like the constellation.</summary>
+    public static string SaudiOilCompanyName => "Aranko";
 
     /// <summary>The parody names (two or three letters changed), used when <see cref="UseParodyNames"/> is on.</summary>
     public static class Parody
@@ -79,5 +88,6 @@ public static class RealWorldNames
         public const string JapanGeniusName = "Hiroshy Ishigouro";
         public const string BrazilGeniusName = "Marina Selvah";
         public const string SouthKoreaGeniusName = "Choung Ju-young";
+        public const string SaudiGeniusName = "Yassir Al-Roumayan";
     }
 }

@@ -25,7 +25,11 @@ public class OrbitFleetTests
         return (sim, sim.SandboxAddOrbit(cargos: 0));
     }
 
-    private static int Price(UnitDef d) => d.Cost.OrbitalMass + d.Cost.AdvancedMaterials + d.Cost.Compute;
+    /// <summary>
+    /// A Frégate laser's 240 is 800 Credits through the Nanofabrique and the Pas de tir: a Credit counts for a third, as
+    /// the bots count it (FleetMath.ShipValue), for the ships paid partly in Credits (Saudi Arabia's Frégate clé en main).
+    /// </summary>
+    private static int Price(UnitDef d) => d.Cost.OrbitalMass + d.Cost.AdvancedMaterials + d.Cost.Compute + d.Cost.Credits / 3;
 
     /// <summary>Two fleets of the same total price meet in open space; returns the price left on each side after the fight.</summary>
     private static (int LeftA, int LeftB) EqualCostFight(string a, string b, int budget = 1200)
@@ -73,6 +77,8 @@ public class OrbitFleetTests
     // South Korea's Frégate de série (south_korea.md).
     [InlineData(GameContent.SeriesFrigateKey, GameContent.FighterKey)]
     [InlineData(GameContent.TorpedoKey, GameContent.SeriesFrigateKey)]
+    [InlineData(GameContent.TorpedoKey, GameContent.TurnkeyFrigateKey)]
+    [InlineData(GameContent.TurnkeyFrigateKey, GameContent.FighterKey)]
     public void Each_ship_beats_the_next_one_of_the_triangle_at_equal_cost(string winner, string loser)
     {
         var (left, leftLoser) = EqualCostFight(winner, loser);

@@ -150,6 +150,8 @@ public static class CommandGrid
         ["pioneer_front"] = 8,
         // South Korea's (south_korea.md, section 4): the same D, never shown beside Russia's (one nation per player).
         ["regulatory_easing"] = 8,
+        // Saudi Arabia's Plan de diversification (saudi_arabia.md, section 4): the same D, one nation technology per player.
+        ["saudi_diversification"] = 8,
     };
 
     /// <summary>The key printed on the slot, in the player's keyboard layout.</summary>
