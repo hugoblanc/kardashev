@@ -176,7 +176,9 @@ public static class SystemsInfo
         [
             new(sim.Content.Buildings[rules.SpaceportKey].Name, sim.Content.Buildings[rules.SpaceportKey].Name, sim.HasCompletedBuilding(player, rules.SpaceportKey), ""),
             new(tech.Name, tech.Name, p.HasTech(tech.Index), ""),
-            new(genius == null ? "Génie accueilli" : $"Génie accueilli ({genius.Name})", "Génie", p.GeniusHosted, p.GeniusHosted ? "" : $"jauge {gauge}/{rules.GeniusGaugeMax}"),
+            sim.GeniusRefusedBy(player) != null
+                ? new("Jauge d'émergence pleine (génie écarté)", "Génie", sim.GeniusRequirementMet(player), $"jauge {gauge}/{rules.GeniusGaugeMax}")
+                : new(genius == null ? "Génie accueilli" : $"Génie accueilli ({genius.Name})", "Génie", p.GeniusHosted, p.GeniusHosted ? "" : $"jauge {gauge}/{rules.GeniusGaugeMax}"),
             new($"{rules.RequiredLaunches} lancements de satellites", "Lancements", p.Launches >= rules.RequiredLaunches, $"{System.Math.Min(p.Launches, rules.RequiredLaunches)}/{rules.RequiredLaunches}"),
             new($"{rules.RequiredMegawatts} MW (indice {RequiredIndex(sim)})", $"{rules.RequiredMegawatts} MW", p.EnergyProduced >= rules.RequiredMegawatts, $"{p.EnergyProduced}/{rules.RequiredMegawatts}"),
         ];
@@ -262,7 +264,7 @@ public static class SystemsInfo
         Sim.Content.GeniusCondition.ThreeMines => "avoir 3 Mines achevées",
         Sim.Content.GeniusCondition.Workers => $"avoir {g.AcceleratorCount} ouvriers",
         Sim.Content.GeniusCondition.Buildings => $"avoir {Buildings(content, g)}",
-        Sim.Content.GeniusCondition.ForestStanding => $"garder debout {g.AcceleratorCount} % des arbres qui entouraient votre Centre de gouvernement au départ ({g.AcceleratorRadiusTiles} cases)",
+        Sim.Content.GeniusCondition.ForestStanding => $"garder debout {g.AcceleratorCount} % des arbres présents au départ à {g.AcceleratorRadiusTiles} cases de votre Centre de gouvernement",
         _ => "aucune condition",
     };
 

@@ -294,9 +294,11 @@ public sealed partial class GovernmentPanel : PanelContainer
             else lines.Add($"La jauge monte d'un point toutes les {SystemsInfo.Duration(rules.GeniusTicksPerPoint)} par Centre de gouvernement, deux fois plus vite si vous parvenez à {SystemsInfo.GeniusCondition(_sim.Content, genius)}" +
                            (_sim.GeniusAccelerated(_player) ? " (c'est le cas)." : " (pas encore)."));
             if (genius.Accelerator == Kardashev.Sim.Content.GeniusCondition.ForestStanding)
-                lines.Add($"Arbres encore debout autour du Centre de gouvernement : {_sim.ForestStandingPercent(_player)} %.");
-            if (_sim.GeniusRefusedBy(_player) is { } choice) lines.Add($"{genius.Name} refuse de venir : vous avez choisi {choice.Name}.");
-            lines.Add("Requis pour le Projet planétaire.");
+                lines.Add(me.StartForest == 0 ? "Aucun arbre autour du Centre de gouvernement au départ : la jauge ne va jamais plus vite."
+                          : $"Arbres encore debout autour du Centre de gouvernement : {_sim.ForestStandingPercent(_player)} %.");
+            if (_sim.GeniusRefusedBy(_player) is { } choice)
+                lines.Add($"{genius.Name} refuse de venir : vous avez choisi {choice.Name}. Le Projet planétaire demande seulement la jauge pleine.");
+            else lines.Add("Requis pour le Projet planétaire.");
             status.Text = string.Join("\n", lines);
             status.Visible = true;
             HostButton.Visible = true;

@@ -20,6 +20,16 @@ public sealed partial class Simulation
     }
 
     /// <summary>
+    /// The genius the Planetary project asks for: hosted, or, for a player who ruled it out (<see cref="TechDef.ExcludesGenius"/>),
+    /// the emergence gauge full, the country's talent without the person, so that the choice never closes the later ages.
+    /// </summary>
+    public bool GeniusRequirementMet(int player)
+    {
+        var p = _players[player];
+        return p.GeniusHosted || GaugeFull(p) && GeniusRefusedBy(player) != null;
+    }
+
+    /// <summary>
     /// The technology researched or queued that rules the genius out (<see cref="TechDef.ExcludesGenius"/>), or null: the
     /// genius will not be hosted by a player who chose it.
     /// </summary>
@@ -58,7 +68,8 @@ public sealed partial class Simulation
     {
         var p = _players[player];
         if (!p.StartForestCounted || p.StartForest == 0 || GeniusOf(p) is not { } genius) return 0;
-        return TreesNearHome(p, genius.AcceleratorRadiusTiles) * 100 / p.StartForest;
+        // The centre counted from is the first living one: another, rebuilt in a forest, never counts above all.
+        return System.Math.Min(100, TreesNearHome(p, genius.AcceleratorRadiusTiles) * 100 / p.StartForest);
     }
 
     /// <summary>Standing trees of the Earth within <paramref name="radius"/> tiles of the player's Centre de gouvernement (none without one).</summary>
@@ -128,7 +139,7 @@ public sealed partial class Simulation
             p.GeniusGauge = Fix.Min(max, p.GeniusGauge + Fix.Ratio(points, Content.Rules.GeniusTicksPerPoint));
             if (!GaugeFull(p) || p.GeniusReadyAnnounced) continue;
             p.GeniusReadyAnnounced = true;
-            _events.Add(new SimEvent(SimEventType.GeniusReady, 0, p.Index, Tick));
+            if (GeniusRefusedBy(p.Index) == null) _events.Add(new SimEvent(SimEventType.GeniusReady, 0, p.Index, Tick));
         }
     }
 

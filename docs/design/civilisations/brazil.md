@@ -7,32 +7,34 @@ Le ton reste celui de la conception : l'humour vise les sommets internationaux, 
 ## Identité
 
 Agro-puissance : des fermes qui nourrissent une infanterie nombreuse et mobile, cachée dans les forêts, et un choix entre la forêt debout et la forêt rasée.
-Forces : Fermes +15 % et un fantassin payé surtout en nourriture ; une infanterie invisible à plus de 4 cases quand elle attend près des arbres ; des unités des âges 3 et 4 qui se réparent hors du feu.
+Forces : Fermes +10 % et un fantassin payé surtout en nourriture ; une infanterie invisible à plus de 4 cases quand elle attend près des arbres ; des unités des âges 3 et 4 qui se réparent hors du feu.
 Faiblesses : Centres d'affaires -10 %, donc moins de Crédits tardifs ; aucun avantage de recherche ni de construction ; le camouflage ne sert à rien sans arbres (Désert).
-Il se joue autrement parce qu'il a un choix propre, visible sur la carte : garder la forêt autour de son Centre de gouvernement pour son génie, ou la raser avec le Front pionnier, qui ferme la porte au génie et donc au Projet planétaire.
+Il se joue autrement parce qu'il a un choix propre, visible sur la carte : garder la forêt autour de son Centre de gouvernement pour son génie, ou la raser avec le Front pionnier, qui ferme la porte au génie : le Projet planétaire attend alors la jauge d'émergence pleine, sans les revenus du génie.
 
 ## Bonus
 
 | Source | Effet |
 | --- | --- |
-| Nation | Fermes +15 % ; Centrales thermiques : combustible -20 %, émissions -10 % ; Centres d'affaires -10 %. |
+| Nation | Fermes +10 % ; Centrales thermiques : combustible -20 %, émissions -10 % ; Centres d'affaires -10 %. |
 | Génie (Marina Silva, l'Écologue des forêts) | +1,5 Crédit/s, Cohésion +5, pertes agricoles dues au climat -50 %. Accueil 250 Crédits ; accéléré tant que 60 % des arbres présents au départ à 16 cases du Centre de gouvernement sont debout. |
 | Signature (dès l'âge 2) | « Sommet de la forêt debout » : +2 Crédits/s, et émissions de tous les joueurs -5 % (la plus forte seulement, jamais cumulée). |
 | Âge 3 | Biosphères embarquées : Anneaux d'habitat -20 %. |
-| Technologie propre | Front pionnier (Centre de gouvernement, touche D, prédatrice, 150 Crédits, 30 s) : matériaux récoltés +20 %, Fermes +10 %, émissions +15 %, Cohésion -5 ; exclut le génie dans les deux sens. |
+| Technologie propre | Front pionnier (Centre de gouvernement, touche D, prédatrice, 150 Crédits, 30 s) : matériaux récoltés +20 %, Fermes +10 %, émissions +15 %, Cohésion -5 ; exclut le génie dans les deux sens ; le Projet planétaire demande alors la jauge pleine au lieu du génie. |
 
 ## Unités propres
 
 | Âge | Bâtiment | Unité | Remplace | Chiffres | Contres |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Base militaire | Combattant de selva (`jungle_fighter`) | le Fantassin | 60 Nourriture, 10 Crédits ; 66 PV ; 2,42 cases/s ; vue 9 ; armes du Fantassin ; 15 s ; camouflage : immobile à 2 cases d'un arbre, vu seulement à 4 cases, 3 s à découvert après un tir | Blindé, Tireur d'élite, Artillerie, Tourelle |
-| 2 | Dock orbital | Chasseur équatorial (`equatorial_fighter`) | le Chasseur orbital | 40 Matériaux avancés, 60 Masse orbitale ; 81 PV ; 16 s ; le reste du Chasseur | Frégate laser, Plateforme de défense |
+| 1 | Base militaire | Combattant de selva (`jungle_fighter`) | le Fantassin | 55 Nourriture, 15 Crédits ; 63 PV ; 2,42 cases/s ; vue 9 ; armes du Fantassin ; 15 s ; camouflage : immobile à 2 cases d'un arbre, vu seulement à 4 cases, 3 s à découvert après un tir | Blindé, Tireur d'élite, Artillerie, Tourelle |
+| 2 | Dock orbital | Chasseur équatorial (`equatorial_fighter`) | le Chasseur orbital | 40 Matériaux avancés, 70 Masse orbitale ; 81 PV ; 16 s ; le reste du Chasseur | Frégate laser, Plateforme de défense |
 | 3 | Chantier stellaire | Nuée symbiotique (`symbiotic_swarm`) | la Nuée de drones | 30 Calcul, 30 Matériaux avancés, 40 Flux ; 100 PV ; 4,05 cases/s ; régénère 2 PV/s après 4 s sans dégât ; 22 s | Corvette |
 | 4 | Chantier galactique | Vaisseau-forêt (`forest_ship`) | le Vaisseau-monde | 240 Flux, 64 Matière exotique ; 935 PV ; régénère 3 PV/s après 6 s sans dégât ; 52 s | Brise-coque, Lanceur relativiste |
 
-Les quatre chiffres de la conception sont repris sans changement ; voir la section Équilibre pour les mesures.
 
 Écarts à la conception :
+- Fermes +10 % (+15 % prévu) et Combattant de selva à 55 Nourriture, 15 Crédits et 63 PV (60, 10 et 66 prévus) : la première mesure donnait 66 % en Normale et 70 % en Difficile (section Équilibre).
+- Chasseur équatorial à 70 de Masse orbitale (60 prévus) : à -25 % de masse, on en a 1,2 fois plus pour le même prix, soit environ 1,3 fois la force d'un Chasseur (calcul de Lanchester, nombre au carré fois PV, non mesuré) ; à 70, environ 1,07.
+- Le Front pionnier ne fermait pas seulement le génie : le Projet planétaire, qui ouvre l'âge 2, exige un génie accueilli, donc la technologie enfermait le Brésil à l'âge 1. Un joueur qui a écarté son génie par une technologie remplit cette condition avec la jauge d'émergence pleine (`Simulation.GeniusRequirementMet`), sans les effets du génie.
 - Le Front pionnier ne fait pas démissionner le génie (règle de départ absente) : repli de la conception, les deux s'excluent (`TechDef.ExcludesGenius`). Il est refusé tant que le génie est accueilli, et une fois recherché ou en file, le génie ne peut plus être accueilli.
 - Le camouflage, la régénération, la condition de forêt et les émissions de tous sont réalisés comme règles génériques, sans repli.
 
@@ -40,7 +42,9 @@ Les quatre chiffres de la conception sont repris sans changement ; voir la secti
 
 - `GeniusCondition.ForestStanding` : `AcceleratorCount` en pour cent des arbres debout dans `AcceleratorRadiusTiles` cases du Centre de gouvernement, rapportés au compte fait dès que le joueur a un Centre (`PlayerState.StartForest`, sauvé dans l'instantané, haché seulement s'il est compté). Sans arbre au départ, la condition n'est jamais remplie.
 - `Stat.AllEmissions` : ajoutée aux émissions de chaque joueur encore en jeu, le porteur compris, la plus forte seulement.
-- `TechDef.ExcludesGenius` : la technologie et le génie de la nation s'excluent ; les bots ne la recherchent qu'avec le profil prédateur, et jamais génie accueilli.
+- `TechDef.ExcludesGenius` : la technologie et le génie de la nation s'excluent ; la jauge continue de monter sans annoncer de génie, et pleine elle remplace le génie pour le Projet planétaire ; les bots ne la recherchent qu'avec le profil prédateur, et jamais génie accueilli.
+
+Bornes du gabarit : la nation a quatre modificateurs (trois au plus) parce que le bioéthanol en porte deux, combustible et émissions, sur les seules centrales thermiques ; le génie n'a pas de défaut chiffré, son travers est le Front pionnier, qui le ferme pour toute la partie.
 
 ## Profil d'IA
 
@@ -55,11 +59,18 @@ Les comportements propres de la conception (escouades en embuscade aux lisières
 
 ## Équilibre
 
-Mesures dans le rapport `rapport-nation-brazil.md` du dossier de session ; la section est complétée après la mesure finale.
+Banc à coût égal du Combattant de selva (`--nation-bench brazil`, valeur adverse battue par unité de valeur) : contre le Fantassin 1,00 (famille, borne 0,67 à 1,5) ; le Blindé le bat de 2,04, le Tireur d'élite de 1,55 ; il bat le drone de 2,20.
+Le banc ne voit pas le camouflage (combat en plaine).
+Les unités des âges 2 à 4 sont ajoutées aux triangles de leur carte (`OrbitFleetTests`, `SolarFleetTests`, `GalaxyFleetTests`).
+
+`tools/check-nation.sh brazil`, première version (chiffres de la conception) : 215 parties sur 400 (54 %), mais 38 % en Très facile, 41 % en Facile, 66 % en Normale et 70 % en Difficile.
+Sans camouflage, la Normale et la Difficile restaient à 70 % : la force venait de l'économie (nourriture et fantassin presque sans Crédits), pas du camouflage.
+Version finale (12/12/2026) : `NATION-CHECK brazil : OK`, 191 parties gagnées sur 399 décidées (48 %) ; Très facile 41 %, Facile 36 % (2,8 écarts types), Normale 58 %, Difficile 57 %.
+À surveiller : la faiblesse en Facile ; si une nouvelle mesure met le Brésil sous 40 % au total, remonter les Fermes à +12 % d'abord.
 
 ## Risques
 
-- Ruée d'infanterie nourrie par les fermes : surveiller les paires dans `--nation-table` ; si le Brésil dépasse 60 %, ramener `FarmYield` à +10 % d'abord.
+- Ruée d'infanterie nourrie par les fermes : surveiller les paires dans `--nation-table` ; si le Brésil dépasse 60 %, remonter le Combattant de selva à 20 Crédits d'abord.
 - Camouflage frustrant pour un humain : révélé dès qu'il tire, et seulement à l'arrêt ; l'éclaireur et la Tourelle le trouvent à 4 cases.
 - Régénération aux âges 3 et 4 : rien ne régénère sous le feu ; les triangles de `SolarFleetTests` et `GalaxyFleetTests` gardent le contre.
-- Front pionnier : il ferme le Projet planétaire au Brésil ; à surveiller dans les parties de bots prédateurs.
+- Front pionnier : il ferme le génie mais pas le Projet planétaire ; la part de parties où les bots prédateurs le prennent n'est pas mesurée.

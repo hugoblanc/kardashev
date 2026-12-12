@@ -40,11 +40,11 @@ public class NationBrazilTests
         var cover = sim.CoverNear(Simulation.Ground, tree.Position, 4, 2)!.Value;
         var fighter = sim.SandboxSpawnUnit(GameContent.JungleFighterKey, 0, cover);
         fighter.Stance = UnitStance.Passive; // it would fire, and firing reveals it
-        var scout = sim.SandboxSpawnUnit("infantry", 1, new FixVec2(cover.X + Fix.FromInt(7), cover.Y));
+        var scout = sim.SandboxSpawnUnit("infantry", 1, new FixVec2(cover.X + Fix.FromInt(5), cover.Y));
         scout.Stance = UnitStance.Passive;
         sim.Run(2);
         Assert.True(sim.InCover(fighter));
-        Assert.True(sim.HiddenFrom(1, fighter), "à 7 cases, le fantassin ne voit pas le combattant à couvert");
+        Assert.True(sim.HiddenFrom(1, fighter), "à 5 cases, dans sa vue, le fantassin ne voit pas le combattant à couvert");
 
         var close = sim.SandboxSpawnUnit("infantry", 1, new FixVec2(cover.X + Fix.FromInt(3), cover.Y));
         close.Stance = UnitStance.Passive;
@@ -65,13 +65,17 @@ public class NationBrazilTests
         Assert.True(sim.GeniusAccelerated(0));
 
         var home = p.Home!.Value;
+        int radius = sim.GeniusOf(0)!.AcceleratorRadiusTiles;
         var near = sim.Entities.Where(e => e.Alive && e.Kind == EntityKind.ResourceNode && sim.NodeDef(e).Kind == NodeKind.Forest
-                                           && FixVec2.DistanceSquared(e.Position, home) <= Fix.FromInt(15 * 15)).ToList();
+                                           && Square(e.TileX - home.TileX) + Square(e.TileY - home.TileY) <= radius * radius).ToList();
+        Assert.Equal(p.StartForest, near.Count);
         foreach (var tree in near.Take(near.Count / 2 + 1)) tree.Hp = 0;
         sim.Run(1);
         Assert.InRange(sim.ForestStandingPercent(0), 0, 59);
         Assert.False(sim.GeniusAccelerated(0));
     }
+
+    private static int Square(int v) => v * v;
 
     [Fact]
     public void The_summit_lowers_the_emissions_of_every_player_once_however_many_hold_it()
@@ -112,6 +116,21 @@ public class NationBrazilTests
     }
 
     [Fact]
+    public void A_defeated_summit_holder_lowers_no_one_s_emissions_any_more()
+    {
+        var sim = BrazilMatch();
+        sim.Players[0].GeniusGauge = Fix.FromInt(100);
+        sim.Give(0, 0, 0, 1000);
+        sim.SandboxCompletePlanetary(0);
+        sim.Run(1, Command.HostGenius(0));
+        sim.Run(1);
+        Assert.Equal(-5, sim.Players[1].Modifier(Stat.Emissions));
+        sim.Players[0].Defeated = true;
+        sim.Run(1);
+        Assert.Equal(0, sim.Players[1].Modifier(Stat.Emissions));
+    }
+
+    [Fact]
     public void The_pioneer_front_and_the_genius_rule_each_other_out()
     {
         var sim = BrazilMatch();
@@ -131,8 +150,16 @@ public class NationBrazilTests
         Assert.True(sim.Players[0].HasTech(tech.Index));
         sim.Run(1, Command.HostGenius(0));
         Assert.False(sim.Players[0].GeniusHosted);
+        // The later ages stay open: the Planetary project asks for the full gauge instead of the genius.
+        Assert.True(sim.GeniusRequirementMet(0));
+        sim.Players[0].GeniusGauge = Fix.FromInt(50);
+        sim.Players[0].GeniusReadyAnnounced = false;
+        Assert.False(sim.GeniusRequirementMet(0));
+        var events = sim.RunCollect(Seconds(600));
+        Assert.True(sim.GeniusRequirementMet(0));
+        Assert.DoesNotContain(events, e => e.Type == SimEventType.GeniusReady && e.B == 0); // no genius to announce
         Assert.Equal(20, sim.Players[0].Modifier(Stat.MaterialsGather));
-        Assert.Equal(15 + 10, sim.Players[0].Modifier(Stat.FarmYield));
+        Assert.Equal(10 + 10, sim.Players[0].Modifier(Stat.FarmYield));
 
         // Hosted first: the technology is refused.
         var other = BrazilMatch();

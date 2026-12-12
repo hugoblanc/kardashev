@@ -154,4 +154,4 @@ Chacune se déclare par les données, avec son test dans `src/Sim.Tests/GenericR
 - Choix prédateurs : `Stat.PredatoryCohesion` (+50 : les pénalités de cohésion des technologies et décrets prédateurs coûtent 50 % de plus).
 - Forêt gardée : `GeniusCondition.ForestStanding` (`AcceleratorCount` pour cent des arbres présents au départ à `AcceleratorRadiusTiles` cases du Centre de gouvernement encore debout).
 - Émissions de tous : `Stat.AllEmissions` (ajoutée aux émissions de chaque joueur encore en jeu, la plus forte seulement).
-- Génie exclu : `TechDef.ExcludesGenius` (la technologie est refusée génie accueilli, et le génie ne vient plus une fois la technologie choisie ; les bots ne la prennent qu'en profil prédateur).
+- Génie exclu : `TechDef.ExcludesGenius` (la technologie est refusée génie accueilli, et le génie ne vient plus une fois la technologie choisie ; le Projet planétaire demande alors la jauge d'émergence pleine au lieu du génie ; les bots ne la prennent qu'en profil prédateur).
