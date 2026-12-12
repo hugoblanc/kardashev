@@ -139,15 +139,20 @@ internal static class TeamsMode
             int metalToEnemy = sim.Players.Where(o => sim.AreEnemies(p.Index, o.Index))
                 .Select(o => sim.Entities.First(e => e.Owner == o.Index && e.Kind == EntityKind.Building))
                 .Select(e => NearestTo(sim, Simulation.Ground, fromMetal, e.Position.TileX, e.Position.TileY)).DefaultIfEmpty(-1).Min();
-            rows.Add([ore, forest, toOre, toForest, centre, Nearest(true), metalToEnemy]);
+            // The walk to the nearest neutral objective of each kind (M18), "∞" when the map has none of it.
+            var objectives = Enum.GetValues<ObjectiveKind>().Select(k => sim.Objectives.Where(o => o.Kind == k)
+                .Select(o => NearestTo(sim, Simulation.Ground, dist, o.TileX, o.TileY)).DefaultIfEmpty(int.MaxValue).Min()).ToArray();
+            rows.Add([ore, forest, toOre, toForest, centre, .. objectives, Nearest(true), metalToEnemy]);
             Console.WriteLine($"   p{p.Index} équipe {p.Team} QG ({hq.TileX},{hq.TileY})  minerai {ore,3}  forêt {forest,3}  -> minerai {Text(toOre),3}  -> forêt {Text(toForest),3}" +
-                              $"  centre {Text(centre),4}  ennemi {Text(Nearest(true)),4}  minerai->ennemi {Text(metalToEnemy),4}" + (ally < 0 ? "" : $"  allié {Text(ally),4}"));
+                              $"  centre {Text(centre),4}  -> gisement {Text(objectives[0]),3}  -> relais {Text(objectives[1]),3}  -> dépôt {Text(objectives[2]),3}" +
+                              $"  ennemi {Text(Nearest(true)),4}  minerai->ennemi {Text(metalToEnemy),4}" + (ally < 0 ? "" : $"  allié {Text(ally),4}"));
         }
         // In teams, a seat between two allies is farther from the enemy by design: the columns measured to the enemy do not count there.
         bool teams = sim.Players.GroupBy(p => p.Team).Any(g => g.Count() > 1);
-        var spread = Enumerable.Range(0, teams ? 5 : 7).Select(i => rows.Max(r => r[i]) == rows.Min(r => r[i]) ? 0 : rows.Max(r => r[i]) - rows.Min(r => r[i])).ToArray();
+        var spread = Enumerable.Range(0, teams ? 8 : 10).Select(i => rows.Max(r => r[i]) == rows.Min(r => r[i]) ? 0 : rows.Max(r => r[i]) - rows.Min(r => r[i])).ToArray();
         Console.WriteLine($"   écart  minerai {spread[0]}  forêt {spread[1]}  -> minerai {Text(spread[2])}  -> forêt {Text(spread[3])}  centre {Text(spread[4])}" +
-                          (teams ? "" : $"  ennemi {Text(spread[5])}  minerai->ennemi {Text(spread[6])}"));
+                          $"  -> gisement {Text(spread[5])}  -> relais {Text(spread[6])}  -> dépôt {Text(spread[7])}" +
+                          (teams ? "" : $"  ennemi {Text(spread[8])}  minerai->ennemi {Text(spread[9])}"));
         FairnessSpreads.Add(($"terre ({sim.Setup.MapType})", spread.Max()));
         if (sim.TheatreIndex(GameContent.OrbitTheatre) >= 0) PrintOrbitFairness(sim);
         if (sim.TheatreIndex(GameContent.SolarTheatre) >= 0) PrintSystemFairness(sim);

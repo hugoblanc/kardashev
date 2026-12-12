@@ -13,7 +13,7 @@ public static class SnapshotLayout
 {
     /// <summary>The classes whose fields a snapshot carries (StateSnapshotTests checks each of their fields).</summary>
     public static readonly IReadOnlyList<System.Type> StateTypes =
-        [typeof(Simulation), typeof(PlayerState), typeof(Entity), typeof(MapEconomy), typeof(Ruin), typeof(Theatre), typeof(Map), typeof(DetRandom)];
+        [typeof(Simulation), typeof(PlayerState), typeof(Entity), typeof(MapEconomy), typeof(Ruin), typeof(Objective), typeof(Theatre), typeof(Map), typeof(DetRandom)];
 
     public static readonly ulong Signature = Compute();
 

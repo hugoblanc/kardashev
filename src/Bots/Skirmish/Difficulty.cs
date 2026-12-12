@@ -64,6 +64,12 @@ public sealed record DifficultyProfile
     public required bool Harass { get; init; }
     public required bool BuildMines { get; init; }
     public required bool RecallToDefend { get; init; }
+    /// <summary>Population of the squad sent to take the neutral objectives (M18, <see cref="ObjectivesModule"/>), 0 for none.</summary>
+    public int ObjectiveSquadPop { get; init; }
+    /// <summary>First minute a squad may leave for an objective.</summary>
+    public int ObjectiveFromMinute { get; init; }
+    /// <summary>Army population that must stay home once the squad has left.</summary>
+    public int ObjectiveArmyLeftPop { get; init; }
     /// <summary>Army population the bot stops producing at (beginner levels keep a small army).</summary>
     public int MaxArmyPop { get; init; } = 1000;
     /// <summary>
@@ -133,6 +139,7 @@ public sealed record DifficultyProfile
             PlanetaryPrepMinute = 13, PlanetaryCommitMinute = 18, PlanetaryVictoryDelayMinutes = 11, PlanetaryRace = false,
             // Army: small, late, sent in small blind waves, no micro, slow to react.
             MaxArmyPop = 40, MaxWavePop = 12, WaveIntervalSeconds = 240,
+            ObjectiveSquadPop = 4, ObjectiveFromMinute = 9, ObjectiveArmyLeftPop = 8,
             CounterStrength = 0, CompositionRefreshSeconds = 120, EarliestAttackMinute = 9, ProbePop = 5,
             FirstScoutSecond = 150, ScoutIntervalSeconds = 300,
             AttackValueBase = 1200, AttackValuePerMinute = 40, AttackAdvantage = 0, RetreatRatio = 0,
@@ -149,6 +156,7 @@ public sealed record DifficultyProfile
             SystemsFromMinute = 3, SystemsReviewSeconds = 40, ResearchHorizonMinutes = 9,
             PlanetaryPrepMinute = 13, PlanetaryCommitMinute = 18, PlanetaryVictoryDelayMinutes = 9, PlanetaryRace = false,
             MaxArmyPop = 50, ArmyRampPerMinute = 4, ArmyRampFromMinute = 3, MaxWavePop = 16, WaveIntervalSeconds = 240, CounterAttackMinute = 14,
+            ObjectiveSquadPop = 5, ObjectiveFromMinute = 7, ObjectiveArmyLeftPop = 8,
             CounterStrength = 0.3, CompositionRefreshSeconds = 75, EarliestAttackMinute = 8, ProbePop = 5, RushPop = 8,
             FirstScoutSecond = 120, ScoutIntervalSeconds = 200,
             AttackValueBase = 1300, AttackValuePerMinute = 60, AttackAdvantage = 0, RetreatRatio = 0.4,
@@ -160,6 +168,7 @@ public sealed record DifficultyProfile
         {
             Level = level, ThinkInterval = 20, ConstructionSites = 2, MaxWorkers = 28, UnitQueue = 2, MaxBarracks = 2, MaxFactories = 2, MaxBusiness = 2,
             MarketIntervalSeconds = 30, CounterAttackMinute = 10, ArmyTierMax = 2, ArmyTierFromMinute = 8,
+            ObjectiveSquadPop = 6, ObjectiveFromMinute = 5, ObjectiveArmyLeftPop = 10,
             CounterStrength = 0.6, CompositionRefreshSeconds = 45, EarliestAttackMinute = 6, ProbePop = 6, RushPop = 9,
             FirstScoutSecond = 90, ScoutIntervalSeconds = 150,
             AttackValueBase = 1500, AttackValuePerMinute = 80, AttackAdvantage = 1.1, RetreatRatio = 0.55, HouseMargin = 4,
@@ -175,6 +184,7 @@ public sealed record DifficultyProfile
             // workers, and the one advantage it may have, a gathering bonus (BotLevels.GatherBonusPercent), shown in its tooltip.
             Level = level, ThinkInterval = 5, ConstructionSites = 3, MaxWorkers = 40, WorkerQueue = 2, UnitQueue = 2, MaxBarracks = 3, MaxFactories = 3, MaxBusiness = 3, MaxRecyclers = 4,
             MarketIntervalSeconds = 15, CounterAttackMinute = 0, ArmyTierMax = 3, ArmyTierFromMinute = 6,
+            ObjectiveSquadPop = 8, ObjectiveFromMinute = 4, ObjectiveArmyLeftPop = 10,
             CounterStrength = 1.4, CompositionRefreshSeconds = 5, EarliestAttackMinute = 5, ProbePop = 8, RushPop = 11,
             FirstScoutSecond = 50, ScoutIntervalSeconds = 70,
             AttackValueBase = 1400, AttackValuePerMinute = 90, AttackAdvantage = 1.25, RetreatRatio = 0.8, HouseMargin = 7,
@@ -188,6 +198,7 @@ public sealed record DifficultyProfile
         {
             Level = level, ThinkInterval = 8, ConstructionSites = 3, MaxWorkers = 36, WorkerQueue = 2, UnitQueue = 2, MaxBarracks = 3, MaxFactories = 3, MaxBusiness = 3, MaxRecyclers = 4,
             MarketIntervalSeconds = 20, CounterAttackMinute = 0, ArmyTierMax = 3, ArmyTierFromMinute = 7,
+            ObjectiveSquadPop = 8, ObjectiveFromMinute = 4, ObjectiveArmyLeftPop = 10,
             CounterStrength = 1.2, CompositionRefreshSeconds = 10, EarliestAttackMinute = 5, ProbePop = 8, RushPop = 11,
             FirstScoutSecond = 60, ScoutIntervalSeconds = 100,
             AttackValueBase = 1400, AttackValuePerMinute = 90, AttackAdvantage = 1.25, RetreatRatio = 0.75, HouseMargin = 6,

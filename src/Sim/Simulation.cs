@@ -81,6 +81,7 @@ public sealed partial class Simulation
 
         foreach (var node in gen.Nodes)
             sim.SpawnNode(content.Nodes.IndexOf(node.NodeKey), node.X, node.Y, Ground);
+        sim.AddObjectives(gen.Objectives);
 
         for (int p = 0; p < setup.Players.Count; p++)
         {
@@ -191,6 +192,7 @@ public sealed partial class Simulation
         SeparateUnits();
         UpdateSeasons();
         UpdateRuins();
+        UpdateObjectives();
         UpdateDebris();
         UpdateClimate();
         UpdateDisasters();
@@ -517,6 +519,12 @@ public enum SimEventType : byte
     Donated,
     /// <summary>A = the construction site cancelled by its owner (M14), B = that player, C = the share of its price given back, in percent.</summary>
     SiteCancelled,
+    /// <summary>B = the player who took it (searched it, for a Depot), C = objective index (Simulation.Objectives.cs).</summary>
+    ObjectiveCaptured,
+    /// <summary>B = the player who held it, C = objective index: another team took it.</summary>
+    ObjectiveLost,
+    /// <summary>B = the player who holds it, C = objective index: another team's units started taking it.</summary>
+    ObjectiveThreatened,
 }
 
 /// <summary>
