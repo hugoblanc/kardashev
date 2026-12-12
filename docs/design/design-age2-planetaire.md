@@ -283,19 +283,19 @@ La phase 2 (la dérive en faction hostile, plus bas) n'est pas construite : la j
 
 | Niveau | Nom | Capacité cumulée | Effet |
 | --- | --- | --- | --- |
-| 1 | Outils | 200 | Recherche +10 %, Centres d'affaires +10 % |
-| 2 | Agents | 900 | Les ouvriers inactifs se remettent seuls au travail (chantier proche, sinon ressource), collecte +5 % ; débloque l'Essaim de drones autonomes |
-| 3 | IA générale | 2 700 | Recherche +20 %, construction +15 % ; débloque le Robot de combat et le choix ⚖ IA alignée ou débridée |
-| 4 | Superintelligence | 6 000, et le choix fait | Alignée (et alignement d'au moins 50) : unités et bâtiments -10 %, Cohésion +5. Débridée : production des unités +25 %, recherche +20 %, Cohésion -5 |
+| 1 | Outils | 150 | Recherche +10 %, Centres d'affaires +10 % |
+| 2 | Agents | 600 | Les ouvriers inactifs se remettent seuls au travail (chantier proche, sinon ressource), collecte +5 % ; débloque l'Essaim de drones autonomes |
+| 3 | IA générale | 1 500 | Recherche +20 %, construction +15 % ; débloque le Robot de combat et le choix ⚖ IA alignée ou débridée |
+| 4 | Superintelligence | 3 500, et le choix fait | Alignée (et alignement d'au moins 50) : unités et bâtiments -10 %, Cohésion +5. Débridée : production des unités +25 %, recherche +20 %, Cohésion -5 |
 
-Avec un Centre de données à plein, tout à la capacité : Outils vers 3 min, Agents 15, IA générale 45, Superintelligence 100 ; chaque Centre de plus divise ces temps.
+Avec un Centre de données à plein, tout à la capacité : Outils vers 2 min 30, Agents 10, IA générale 25, Superintelligence 58 ; chaque Centre de plus divise ces temps.
 
 ### Jauge d'alignement (0 à 100)
 
 - Jauge = 100 x 2 x alignement / (capacité + 2 x alignement) : un quart du Calcul à la sûreté donne 40, la moitié 67 ; 100 tant que rien n'est investi.
 - **IA alignée** (vertueuse, 300 Crédits et 200 Calcul, 60 s) : l'alignement pèse 4 au lieu de 2, Cohésion +3.
 - **IA débridée** (prédatrice, 200 Crédits, 30 s) : capacité +50 %, Essaims et Robots +15 % de dégâts, Cohésion -4, jauge plafonnée à 40.
-- Dès le niveau Agents, sous 50 d'alignement, la population craint son IA : un point de Cohésion perdu par tranche de 10 manquants (5 au plus).
+- Dès le niveau Agents, sous 40 d'alignement, la population craint son IA : un point de Cohésion perdu par tranche de 10 manquants (4 au plus) ; le curseur par défaut tient la jauge à 40.
 
 ### Unités de l'IA : la guerre change
 
@@ -303,7 +303,7 @@ Formées au Complexe industriel, elles reçoivent ses paliers d'armée ; elles n
 
 | Unité | Coût | Rôle | Ses contres |
 | --- | --- | --- | --- |
-| Essaim de drones autonomes (Agents) | 30 Mat., 20 Cr., 10 Calcul, **0 population** | Volant, rapide, harcèle ouvriers, infanterie et artillerie | Brouillage, blindés, éclaireurs |
+| Essaim de drones autonomes (Agents) | 30 Mat., 20 Cr., 10 Calcul, 1 population | Volant, rapide, harcèle ouvriers, infanterie et artillerie | Brouillage, blindés, éclaireurs |
 | Robot de combat (IA générale) | 180 Mat., 100 Cr., 50 Calcul, 2 pop. | Machine lourde, réparée par les ouvriers, bat l'infanterie et tient tête aux blindés | Drones d'attaque, brouillage |
 
 Le **brouillage** : la Batterie antiaérienne brouille les unités autonomes ennemies à 6 cases.

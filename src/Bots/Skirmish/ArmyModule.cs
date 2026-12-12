@@ -88,7 +88,7 @@ internal sealed class ArmyModule
         foreach (var u in c.Army)
         {
             var d = c.Sim.UnitDef(u);
-            armyPop += System.Math.Max(1, d.Pop); // a swarm takes no population, but counts toward the bot's own ceiling
+            armyPop += d.Pop;
             if (d.Heal > 0) medics++;
             else if (d.Armor == ArmorClass.Infantry) soldiers++;
         }

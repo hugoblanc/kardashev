@@ -30,20 +30,20 @@ public sealed class AiRules
 
     /// <summary>
     /// The levels, in order (level 1 is the first). Thresholds against one Centre de données (60 Compute a minute, all of
-    /// it to capacity): Outils after about 3 min, Agents 15, IA générale 45, Superintelligence 100; each one more halves that.
+    /// it to capacity): Outils after about 2 min 30, Agents 10, IA générale 25, Superintelligence 58; each one more halves that.
     /// </summary>
     public AiLevelDef[] Levels { get; init; } =
     [
-        new("Outils", 200,
+        new("Outils", 150,
             "Assistants de bureau et de programmation : recherche +10 %, Centres d'affaires +10 %.",
             [new(Stat.ResearchSpeed, 10), new(Stat.BusinessIncome, 10)]),
-        new("Agents", 900,
+        new("Agents", 600,
             "Des agents qui agissent seuls : les ouvriers inactifs se remettent au travail d'eux-mêmes, collecte +5 %. Débloque l'Essaim de drones autonomes.",
             [new(Stat.GatherRate, 5)]),
-        new("IA générale", 2700,
+        new("IA générale", 1500,
             "Une intelligence aussi polyvalente qu'un humain : recherche +20 %, construction +15 %. Débloque le Robot de combat et le choix entre IA alignée et IA débridée.",
             [new(Stat.ResearchSpeed, 20), new(Stat.BuildSpeed, 15)]),
-        new("Superintelligence", 6000,
+        new("Superintelligence", 3500,
             "Une intelligence qui dépasse ses créateurs. Alignée (et Alignement d'au moins 50) : un conseiller bienveillant, prix des unités et des bâtiments -10 %, Cohésion +5. Débridée : production des unités +25 %, recherche +20 %, Cohésion -5.",
             []),
     ];
@@ -74,9 +74,10 @@ public sealed class AiRules
 
     /// <summary>
     /// From level <see cref="ConcernFromLevel"/>, under this alignment the public fears its AI: one Cohesion point lost
-    /// per <see cref="ConcernPointsPerCohesion"/> points missing (5 at most, at an alignment of 0).
+    /// per <see cref="ConcernPointsPerCohesion"/> points missing (4 at most, at an alignment of 0). The default slider
+    /// (three quarters to capacity) holds the gauge at 40: only a player who leans further fears.
     /// </summary>
-    public int ConcernBelow { get; init; } = 50;
+    public int ConcernBelow { get; init; } = 40;
     public int ConcernFromLevel { get; init; } = 2;
     public int ConcernPointsPerCohesion { get; init; } = 10;
 
@@ -113,15 +114,15 @@ public sealed partial class GameContent
     {
         c.Add(new UnitDef
         {
-            // A cloud of small armed quadcopters flown by one model: no crew, so no population, but paid in Compute.
+            // A cloud of small armed quadcopters flown by one model: no crew, but one population so that it stays bounded.
             // Shreds workers, soldiers and guns; folds against vehicles, anti-air and any jammer.
             Key = AutonomousSwarmKey, Name = "Essaim de drones autonomes", Cost = new(0, 30, 20, Compute: 10), Hp = 45, Armor = ArmorClass.Drone,
             Speed = TilesPerSecond(400), Radius = Fix.Cents(35), Damage = 6, Range = Fix.Cents(250), AttackCooldownTicks = 14,
             Bonuses = [new(ArmorClass.Civilian, 150), new(ArmorClass.Infantry, 80), new(ArmorClass.Siege, 50), new(ArmorClass.Vehicle, -60),
                        new(ArmorClass.Air, -30), new(ArmorClass.Building, -70)],
-            Flying = true, Pop = 0, TrainTicks = Seconds(9), EnergyUpkeep = 1, SightTiles = 8,
+            Flying = true, Pop = 1, TrainTicks = Seconds(9), EnergyUpkeep = 1, SightTiles = 8,
             AiLevel = 2, Autonomous = true,
-            Description = "Essaim de petits drones pilotés par une IA : rapide, n'occupe aucune population, redoutable contre l'infanterie, les ouvriers et l'artillerie. Les blindés et les éclaireurs l'abattent ; il tombe sous le brouillage des Batteries antiaériennes.",
+            Description = "Essaim de petits drones pilotés par une IA : rapide et bon marché, redoutable contre l'infanterie, les ouvriers et l'artillerie. Les blindés et les éclaireurs l'abattent ; il tombe sous le brouillage des Batteries antiaériennes.",
         });
         c.Add(new UnitDef
         {

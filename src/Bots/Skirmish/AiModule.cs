@@ -49,8 +49,14 @@ internal sealed class AiModule
     {
         int pace = PlanOf(c.Profile.Level).Pace;
         if (c.Me.Age >= 2) pace = System.Math.Min(pace, SpacePace);
-        // Once the AI's units are open, half the pace: the programme would otherwise eat the Compute they cost.
-        if (c.Me.AiLevel >= 2) pace = System.Math.Max(1, pace - 1);
+        // Once the AI's units are open, at most half the Compute its Centres de données make: the rest pays the units.
+        if (c.Me.AiLevel >= 2)
+        {
+            var paces = c.Sim.Content.Ai.PacesPerMinute;
+            int made = c.CountBuildings(GameContent.DataCenterKey, completeOnly: true)
+                       * c.Sim.Content.Buildings[GameContent.DataCenterKey].ProducesPerMinute.Compute;
+            while (pace > 1 && paces[pace] * 2 > made) pace--;
+        }
         int step = CapacityStep(c);
         if (pace != c.Me.AiPace || step != c.Me.AiCapacityStep) c.Issue(Command.SetAiPolicy(c.Player, pace, step));
     }
@@ -76,7 +82,7 @@ internal sealed class AiModule
         {
             if (c.Sim.BuildingDef(b).Key != GameContent.DataCenterKey || !b.IsComplete) continue;
             var cost = c.Sim.TechCost(c.Player, tech);
-            if (!c.CanAfford(cost)) { c.Reserve(cost); return; }
+            if (!c.CanAfford(cost)) { c.Reserve(c.InStock(cost)); return; }
             if (c.Sim.ResearchBlocker(c.Player, b, tech) != null) continue;
             c.Issue(Command.Research(c.Player, b.Id, tech.Index));
             c.Reserve(cost);

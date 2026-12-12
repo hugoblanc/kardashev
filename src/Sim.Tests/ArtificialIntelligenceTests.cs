@@ -127,11 +127,11 @@ public class ArtificialIntelligenceTests
         // No alignment at all: the gauge reads 0, no advisor, and the public fears it.
         sim.Run(1);
         Assert.False(sim.AiBenevolent(0));
-        Assert.Equal(-5, sim.AiConcern(0));
-        // A quarter to safety, aligned (weight four): 100 x 4 x 2000 / (6000 + 8000) = 57.
+        Assert.Equal(-4, sim.AiConcern(0));
+        // Aligned (weight four): 100 x 4 x 2000 / (3500 + 8000) = 69.
         p.AiAlignmentInvested = Fix.FromInt(2000);
         sim.Run(1);
-        Assert.Equal(57, sim.AiAlignment(0));
+        Assert.Equal(69, sim.AiAlignment(0));
         Assert.True(sim.AiBenevolent(0));
         Assert.Equal(0, sim.AiConcern(0));
         Assert.Equal(-10, p.Modifier(Stat.UnitCost));
@@ -144,7 +144,7 @@ public class ArtificialIntelligenceTests
         other.Run(1);
         Assert.Equal(other.Content.Ai.UnbridledAlignmentCap, other.AiAlignment(0));
         Assert.Equal(25, other.Players[0].Modifier(Stat.UnitProductionSpeed));
-        Assert.Equal(-1, other.AiConcern(0));
+        Assert.Equal(0, other.AiConcern(0));
     }
 
     [Fact]
@@ -176,7 +176,6 @@ public class ArtificialIntelligenceTests
         var sim = Simulation.CreateSandbox(2, 64);
         var swarm = sim.Content.Units[GameContent.AutonomousSwarmKey];
         var robot = sim.Content.Units[GameContent.CombatRobotKey];
-        Assert.Equal(0, swarm.Pop);
         Assert.Contains(GameContent.AutonomousSwarmKey, sim.Content.Buildings["factory"].Trains);
         Assert.Equal("Nécessite l'IA au niveau Agents", sim.TrainBlocker(0, swarm));
         Assert.Equal("Nécessite l'IA au niveau IA générale", sim.TrainBlocker(0, robot));
@@ -191,7 +190,7 @@ public class ArtificialIntelligenceTests
     }
 
     [Fact]
-    public void A_swarm_trains_without_population_once_agents_are_reached()
+    public void A_swarm_trains_once_agents_are_reached()
     {
         var sim = Simulation.CreateSandbox(2, 64);
         var factory = sim.Place(0, "factory");
@@ -201,11 +200,11 @@ public class ArtificialIntelligenceTests
         int pop = sim.Players[0].PopUsed;
         sim.Run(Seconds(10), Command.Train(0, factory.Id, sim.Content.Units.IndexOf(GameContent.AutonomousSwarmKey)));
         Assert.Single(sim.Entities, e => e.Alive && e.Owner == 0 && e.Kind == EntityKind.Unit && sim.UnitDef(e).Key == GameContent.AutonomousSwarmKey);
-        Assert.Equal(pop, sim.Players[0].PopUsed);
+        Assert.Equal(pop + 1, sim.Players[0].PopUsed);
     }
 
     [Fact]
-    public void Jamming_downs_a_swarm_and_halves_less_than_a_robots_fire()
+    public void Jamming_downs_an_enemy_swarm_in_reach_only()
     {
         var sim = Simulation.CreateSandbox(2, 64);
         var swarm = sim.SandboxSpawnUnit(GameContent.AutonomousSwarmKey, 1, At(30, 30));
