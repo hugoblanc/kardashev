@@ -46,6 +46,8 @@ public static class ModelRegistry
         ConstructionSwarmModel.Spec, CorvetteModel.Spec, DroneSwarmModel.Spec, StellarFrigateModel.Spec, SolarSailModel.Spec, TugModel.Spec,
         ReturnShuttleModel.Spec,
         SolarHabitatModel.Spec, SolarFoundryModel.Spec, // lot E2
+        // Galaxie, âge 4
+        PortalModel.Spec, // lot 6d
     ];
 
     private static readonly Dictionary<string, ModelSpec> ByKey = All.ToDictionary(s => s.Key);

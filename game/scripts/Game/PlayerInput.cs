@@ -121,7 +121,8 @@ public sealed partial class PlayerInput : Node
     {
         // An enemy building out of sight is only a memory: selecting it would show its live state, and losing
         // the selection when it dies would reveal the destruction.
-        Selection.RemoveAll(id => _sim.Get(id) is not { } e || !_world.Fog.CanSee(e)
+        // An own unit inside a Portal stays selected: it is back in a few seconds (Simulation.Portals.cs).
+        Selection.RemoveAll(id => _sim.Get(id) is not { } e ? !_sim.IsInTransit(id, _player) : !_world.Fog.CanSee(e)
             || (e.Kind == EntityKind.Building && e.Owner != _player && !_world.Fog.InSight(e)));
         _world.SetSelection(Selection);
         UpdateGhost();
@@ -486,14 +487,14 @@ public sealed partial class PlayerInput : Node
         if (shift)
         {
             var group = _groups.TryGetValue(g, out var existing) ? existing : _groups[g] = new List<int>();
-            group.RemoveAll(id => _sim.Get(id) == null);
+            group.RemoveAll(id => _sim.Get(id) == null && !_sim.IsInTransit(id, _player));
             foreach (var id in own) if (!group.Contains(id)) group.Add(id);
             Select(group.Where(id => _sim.Get(id) is { } e && OnShownMap(e)));
             Message?.Invoke($"Ajouté au groupe {g % 10}");
             return;
         }
         if (!_groups.TryGetValue(g, out var ids)) return;
-        ids.RemoveAll(id => _sim.Get(id) == null);
+        ids.RemoveAll(id => _sim.Get(id) == null && !_sim.IsInTransit(id, _player));
         if (ids.Count == 0) return;
         // A group can span maps (ships in orbit, troops on Earth): a recall takes its members on the map shown.
         var here = ids.Where(id => _sim.Get(id) is { } e && OnShownMap(e)).ToList();

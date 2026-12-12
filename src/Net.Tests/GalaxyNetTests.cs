@@ -13,7 +13,8 @@ namespace Kardashev.Net.Tests;
 /// <summary>
 /// Lot 4 of plan-technique-age4.md, section 5: two machines play an age 4 match where the Grand Faisceau opens the galaxy,
 /// orders go to the four maps, a Galactic supply lands, and the player loses its system then its galaxy and comes back to
-/// each (Vaisseau de retour, Galactic seed). The jump through a Portal joins this test with lot 6d.
+/// each (Vaisseau de retour, Galactic seed). Then (lot 6d) its two Replicators raise two Portals far apart and one of them
+/// is sent beyond the far one: it goes through the network by itself, in sync on both machines.
 /// </summary>
 public class GalaxyNetTests
 {
@@ -66,8 +67,46 @@ public class GalaxyNetTests
                 case 6 when me.InTheatre(galaxy) && Mine(sim, GameContent.ReplicatorKey).Count() == 2:
                     Step = 7;
                     break;
+                case 7 when PortalSites(sim, galaxy) is var (near, far):
+                    var builders = Mine(sim, GameContent.ReplicatorKey).ToList();
+                    int portal = sim.Content.Buildings.IndexOf(GameContent.PortalKey);
+                    _out.Add(Command.Build(Player, [builders[0].Id], portal, near.X, near.Y));
+                    _out.Add(Command.Build(Player, [builders[1].Id], portal, far.X, far.Y));
+                    Step = 8;
+                    break;
+                case 8 when sim.OpenPortals(Player, galaxy) is { Count: 2 } portals:
+                    var beyond = portals[1].Position + (portals[1].Position - portals[0].Position).Normalized() * Fix.FromInt(5);
+                    _out.Add(Command.Move(Player, [Mine(sim, GameContent.ReplicatorKey).First().Id], beyond));
+                    Step = 9;
+                    break;
+                case 9 when sim.InTransit.Count == 1:
+                    Step = 10;
+                    break;
+                case 10 when sim.InTransit.Count == 0:
+                    Step = 11;
+                    break;
             }
             return _out;
+        }
+
+        /// <summary>A Portal site near the Citadel, and one at least 40 tiles from it toward the middle of the galaxy.</summary>
+        private ((int X, int Y), (int X, int Y))? PortalSites(Simulation sim, int galaxy)
+        {
+            var citadel = Owned(sim, GameContent.CitadelKey)!;
+            var map = sim.Theatres[galaxy].Map;
+            int def = sim.Content.Buildings.IndexOf(GameContent.PortalKey);
+            var toward = (new FixVec2(Fix.FromInt(map.Width / 2), Fix.FromInt(map.Height / 2)) - citadel.Position).Normalized();
+            (int, int)? Site(int from, int to)
+            {
+                for (int d = from; d < to; d++)
+                    for (int side = -3; side <= 3; side++)
+                    {
+                        var p = citadel.Position + toward * Fix.FromInt(d) + new FixVec2(-toward.Y, toward.X) * Fix.FromInt(side);
+                        if (sim.CanBuildAt(Player, galaxy, def, p.TileX, p.TileY)) return (p.TileX, p.TileY);
+                    }
+                return null;
+            }
+            return Site(5, 20) is { } near && Site(45, 80) is { } far ? (near, far) : null;
         }
 
         /// <summary>The free tile of the capture disk nearest the player's Forge where its Grand Faisceau may stand.</summary>
@@ -121,15 +160,18 @@ public class GalaxyNetTests
         Set(content, nameof(GameContent.GreatBeamCountdownTicks), 30 * Simulation.TicksPerSecond);
         Set(content.Buildings[GameContent.GreatBeamKey], nameof(BuildingDef.BuildTicks), 10 * Simulation.TicksPerSecond);
         Set(content.Theatres[GameContent.SolarTheatre], nameof(TheatreDef.ArrivalStock), new Cost(0, 0, 0, 5000, 5000, 5000, 5000, 5000));
+        // The Galactic seed brings back what two Portals cost, and they go up quickly.
+        Set(content.Theatres[GameContent.GalaxyTheatre], nameof(TheatreDef.ReturnStock), new Cost(0, 0, 0, Flux: 1000, ExoticMatter: 1000));
+        Set(content.Buildings[GameContent.PortalKey], nameof(BuildingDef.BuildTicks), 10 * Simulation.TicksPerSecond);
         var peers = NetHarness.Connect(net, match, bot: p => p == 0 ? script : new Idle(p), content: content);
         var recorder = ReplayRecorder.Attach(peers[1].Session, content);
 
         int end = 0;
-        for (int minutes = 1; minutes <= 10 && script.Step < 7; minutes++)
+        for (int minutes = 1; minutes <= 14 && script.Step < 11; minutes++)
             NetHarness.RunUntil(net, peers, end = minutes * 60 * Simulation.TicksPerSecond);
         NetHarness.Pump(net, () => peers.All(p => p.Session.IsHashConfirmed(end)), peers);
 
-        Assert.Equal(7, script.Step);
+        Assert.Equal(11, script.Step);
         Assert.All(peers, p => Assert.Null(p.Session.Desync));
         Assert.Single(peers.Select(p => p.Sim.ComputeHash()).Distinct());
         var sim = peers[1].Sim;

@@ -175,6 +175,7 @@ public sealed partial class Simulation
             Emit(SimEventType.EntityDied, e, p.Index);
             if (e.Kind == EntityKind.Unit) p.UnitsLost++;
         }
+        DropTransits(p, theatre, countLost: true);
         CleanupDead();
     }
 

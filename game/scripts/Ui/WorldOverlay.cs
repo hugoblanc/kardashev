@@ -86,6 +86,7 @@ public sealed partial class WorldOverlay : Control
         }
 
         DrawQueuePops();
+        DrawPortalLinks();
         DrawOrders();
         DrawHoverHint();
 
@@ -179,9 +180,24 @@ public sealed partial class WorldOverlay : Control
             if (u.Order == OrderKind.Idle && u.OrderQueue.Count == 0) continue;
             drawn++;
             var from = v.Root.Position;
+            // On its way through the Portals (lot 6d): to the entry, the jump, then on from the exit.
+            if (_sim.RouteOf(u) is { } route)
+            {
+                var color = u.Order switch
+                {
+                    OrderKind.Patrol => WorldView.PatrolColor,
+                    OrderKind.AttackMove or OrderKind.Attack => WorldView.EnemyColor,
+                    _ => WorldView.OwnColor,
+                };
+                var entry = SimBridge.ToWorld(route.Entry.Position);
+                var exit = SimBridge.ToWorld(route.Exit.Position);
+                Segment(from, entry, color);
+                Jump(entry, exit);
+                from = exit;
+            }
             if (u.Order == OrderKind.Patrol)
             {
-                var a = SimBridge.ToWorld(u.PatrolFrom);
+                var a = _sim.RouteOf(u) != null ? from : SimBridge.ToWorld(u.PatrolFrom);
                 var b = SimBridge.ToWorld(u.TargetPos);
                 Segment(a, b, WorldView.PatrolColor);
                 Flag(a, WorldView.PatrolColor);
@@ -231,6 +247,37 @@ public sealed partial class WorldOverlay : Control
         _world.Fog.InSight(t) ? SimBridge.ToWorld(t.Position)
         : _world.Visuals.TryGetValue(t.Id, out var v) && v.Root.Visible ? new Vector3(v.Root.Position.X, 0, v.Root.Position.Z)
         : null;
+
+    /// <summary>The violet of the Portals' horizon: the jumps of an order and the links of a network.</summary>
+    public static readonly Color PortalColor = new(0.8f, 0.55f, 1f);
+
+    /// <summary>A jump through the Portals: a ring on the entry and the exit, a faint dotted link between them.</summary>
+    private void Jump(Vector3 entry, Vector3 exit)
+    {
+        var cam = _camera.Camera;
+        entry.Y = Ground(entry) + 0.05f;
+        exit.Y = Ground(exit) + 0.05f;
+        foreach (var at in new[] { entry, exit })
+        {
+            if (cam.IsPositionBehind(at)) continue;
+            var p = cam.UnprojectPosition(at);
+            if (!p.IsFinite() || !Screen(30f).HasPoint(p)) continue;
+            DrawArc(p, 11f, 0, Mathf.Tau, 24, new Color(0, 0, 0, 0.45f), 4f);
+            DrawArc(p, 11f, 0, Mathf.Tau, 24, PortalColor, 2f);
+        }
+        if (cam.IsPositionBehind(entry) || cam.IsPositionBehind(exit)) return;
+        if (Clip(cam.UnprojectPosition(entry), cam.UnprojectPosition(exit), Screen(20f)) is not { } seen) return;
+        DrawDashedLine(seen.Item1, seen.Item2, new Color(PortalColor, 0.45f), 1.2f, 3f);
+    }
+
+    /// <summary>A selected own Portal shows its network: a jump to each of the player's other open Portals on this map.</summary>
+    private void DrawPortalLinks()
+    {
+        if (_input.Selection.Count != 1 || _sim.Get(_input.Selection[0]) is not { } portal || !_sim.IsOpenPortal(portal, _player)) return;
+        var from = SimBridge.ToWorld(portal.Position);
+        foreach (var other in _sim.OpenPortals(_player, portal.Theatre))
+            if (other != portal) Jump(from, SimBridge.ToWorld(other.Position));
+    }
 
     private Color QueuedColor(QueuedOrder q) => q.Type switch
     {

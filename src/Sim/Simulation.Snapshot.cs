@@ -47,6 +47,8 @@ public sealed partial class Simulation
         foreach (var p in _players) WritePlayer(w, p);
         w.Int(_entities.Count);
         foreach (var e in _entities) WriteEntity(w, e);
+        w.Int(_inTransit.Count);
+        foreach (var e in _inTransit) WriteEntity(w, e);
         foreach (var t in _theatres) t.WriteState(w);
         foreach (var r in _ruins) WriteRuin(w, r);
         foreach (var o in _objectives) WriteObjective(w, o);
@@ -96,6 +98,7 @@ public sealed partial class Simulation
             _entities.Add(e);
             _byId.Add(e.Id, e);
         }
+        ReadTransits(r);
         foreach (var t in _theatres) t.ReadState(r, _players.Count, _byId.ContainsKey);
         foreach (var ruin in _ruins) ReadRuin(r, ruin);
         foreach (var o in _objectives) ReadObjective(r, o);
@@ -245,6 +248,7 @@ public sealed partial class Simulation
         w.Int(e.ResearchPaidItems.Count);
         foreach (var c in e.ResearchPaidItems) w.Cost(c);
         w.Fix(e.ResearchProgress); w.Int(e.StrikeUntilTick); w.Int(e.ShieldUntilTick); w.Int(e.Amount); w.Int(e.GateOpenTicks);
+        w.Int(e.PortalEntry); w.Int(e.PortalExit); w.Int(e.TransitTicks);
         w.Int(e.Sheltered.Count);
         foreach (var o in e.Sheltered)
         {
@@ -295,9 +299,27 @@ public sealed partial class Simulation
         for (int i = 0; i < items; i++) e.ResearchPaidItems.Add(r.Cost());
         e.ResearchProgress = r.Fixed(); e.StrikeUntilTick = r.Int(); e.ShieldUntilTick = r.Int(); e.Amount = r.Int();
         e.GateOpenTicks = r.Int(0, GateHoldTicks);
+        e.PortalEntry = r.Int(0, int.MaxValue); e.PortalExit = r.Int(0, int.MaxValue); e.TransitTicks = r.Int(0, TransitTicks + 1);
         int sheltered = r.Count();
         for (int i = 0; i < sheltered; i++) e.Sheltered.Add(ReadOccupant(r));
         return e;
+    }
+
+    /// <summary>
+    /// The units inside a Portal (Simulation.Portals.cs): units with a transit under way, each id unused by the entities
+    /// and by one another, so that each comes back as one object.
+    /// </summary>
+    private void ReadTransits(StateReader r)
+    {
+        _inTransit.Clear();
+        int count = r.Count();
+        for (int i = 0; i < count; i++)
+        {
+            var e = ReadEntity(r);
+            if (e.Kind != EntityKind.Unit || e.Owner < 0 || e.TransitTicks <= 0 || e.Id >= _nextId || _byId.ContainsKey(e.Id) || _inTransit.Exists(t => t.Id == e.Id))
+                throw StateReader.Bad($"unit in transit {e.Id}");
+            _inTransit.Add(e);
+        }
     }
 
     /// <summary>A unit inside a shelter (Simulation.Garrison.cs), read with the same checks as an entity's gathering memory.</summary>
@@ -364,12 +386,15 @@ public sealed partial class Simulation
             w.Int(s.Id); w.Int(s.GunId); w.Int(s.Owner); w.Int(s.UnitDef); w.Int(s.Theatre);
             w.Vec(s.From); w.Vec(s.To); w.Int(s.TargetId); w.Int(s.FireTick); w.Int(s.ImpactTick);
             var gun = _shellGuns[i];
-            bool listed = _byId.TryGetValue(gun.Id, out var same) && ReferenceEquals(same, gun);
+            // A gun inside a Portal comes back into the world: it stays the same object as the unit in transit.
+            bool listed = _byId.TryGetValue(gun.Id, out var same) && ReferenceEquals(same, gun) || _inTransit.Contains(gun);
             w.Bool(listed);
             if (listed) w.Int(gun.Id);
             else WriteEntity(w, gun);
         }
     }
+
+    private Entity? ListedGun(int id) => _byId.TryGetValue(id, out var gun) ? gun : _inTransit.Find(u => u.Id == id);
 
     private void ReadShells(StateReader r)
     {
@@ -381,7 +406,7 @@ public sealed partial class Simulation
             _shells.Add(new ShellFlight(r.Int(), r.Int(), r.Index(_players.Count), r.Index(Content.Units.Count), r.Index(_theatres.Count),
                                         r.Vec(), r.Vec(), r.Int(), r.Int(), r.Int()));
             _shellGuns.Add(r.Bool()
-                ? _byId.TryGetValue(r.Int(), out var gun) ? gun : throw StateReader.Bad("shell of an unknown gun")
+                ? ListedGun(r.Int()) ?? throw StateReader.Bad("shell of an unknown gun")
                 : ReadEntity(r));
         }
     }

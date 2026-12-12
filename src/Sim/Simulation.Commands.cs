@@ -48,13 +48,18 @@ public sealed partial class Simulation
             case CommandType.AttackMove:
             case CommandType.Patrol:
                 ApplyPositional(cmd);
+                OrderInTransit(cmd);
                 break;
             case CommandType.Interact:
                 var target = Get(cmd.TargetId);
                 if (target == null) return;
-                foreach (var u in OwnUnits(cmd))
+                var units = OwnUnits(cmd);
+                // One choice of Portals for the whole order, used if it is an attack or a walk (Simulation.Portals.cs).
+                var choice = GroupRoute(units, target.Position);
+                foreach (var u in units)
                     if (!TryQueue(u, cmd.Queued, new QueuedOrder(cmd.Type, target.Id, target.Position)))
-                        AssignInteraction(u, target);
+                        AssignInteraction(u, target, choice);
+                OrderInTransit(cmd, target);
                 break;
             case CommandType.Build:
                 ApplyBuild(cmd);
@@ -76,6 +81,7 @@ public sealed partial class Simulation
                 break;
             case CommandType.Stop:
                 foreach (var u in OwnUnits(cmd)) { u.PendingOrders.Clear(); ResetOrder(u); }
+                OrderInTransit(cmd);
                 break;
             case CommandType.SetRally:
                 var rb = OwnBuilding(cmd);
@@ -146,13 +152,14 @@ public sealed partial class Simulation
         return true;
     }
 
-    private void StartPositional(Entity u, CommandType type, FixVec2 pos)
+    /// <param name="choice">The Portals chosen for the whole group; null to choose for this unit alone (a queued order).</param>
+    private void StartPositional(Entity u, CommandType type, FixVec2 pos, RouteChoice? choice = null)
     {
         ResetOrder(u);
         u.Order = type switch { CommandType.Move => OrderKind.Move, CommandType.Patrol => OrderKind.Patrol, _ => OrderKind.AttackMove };
         u.TargetPos = TheatreOf(u).Clamp(pos);
         u.PatrolFrom = u.Position;
-        RequestPath(u, u.TargetPos, 0);
+        GoTo(u, u.TargetPos, 0, choice is { } c ? c.Route : UnitRoute(u, u.TargetPos));
     }
 
     /// <summary>
@@ -178,8 +185,10 @@ public sealed partial class Simulation
     /// Right-click semantics: enemy = attack, resource or own farm = gather, own unfinished building = build, own damaged
     /// building or machine (worker) = repair.
     /// A target on another theatre is ignored: nothing crosses maps unless a rule says so.
+    /// An attack or a walk goes through the Portals when that is shorter: <paramref name="choice"/>, the group's, or the
+    /// unit's own when null (Simulation.Portals.cs).
     /// </summary>
-    private void AssignInteraction(Entity u, Entity target)
+    private void AssignInteraction(Entity u, Entity target, RouteChoice? choice = null)
     {
         if (target.Theatre != u.Theatre) return;
         var def = UnitDef(u);
@@ -189,7 +198,7 @@ public sealed partial class Simulation
             ResetOrder(u);
             u.Order = OrderKind.Attack;
             u.TargetId = target.Id;
-            RequestPath(u, target.Position, target.Id);
+            GoTo(u, target.Position, target.Id, choice is { } c ? c.Route : UnitRoute(u, target.Position));
             return;
         }
         if (target.Kind == EntityKind.ResourceNode && def.CanGather)
@@ -240,7 +249,7 @@ public sealed partial class Simulation
         ResetOrder(u);
         u.Order = OrderKind.Move;
         u.TargetPos = target.Position;
-        RequestPath(u, target.Position, target.Id);
+        GoTo(u, target.Position, target.Id, choice is { } walk ? walk.Route : UnitRoute(u, target.Position));
     }
 
     private void StartGather(Entity u, Entity source)
@@ -366,6 +375,8 @@ public sealed partial class Simulation
         u.RepathCooldown = 0;
         u.AutoEngaged = false;
         u.MarchSpeed = Fix.Zero;
+        u.PortalEntry = 0;
+        u.PortalExit = 0;
     }
 
     /// <summary>
