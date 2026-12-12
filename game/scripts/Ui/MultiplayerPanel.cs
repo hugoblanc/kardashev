@@ -439,8 +439,8 @@ public sealed partial class MultiplayerPanel : PanelContainer
         var connect = BigButton("Se connecter");
         connect.CustomMinimumSize = new Vector2(0, 52);
         connect.Pressed += () => Connect(_address.Text, null, null);
+        right.AddChild(GuestNationRow(fill: true));
         right.AddChild(connect);
-        right.AddChild(GuestNationRow());
         _joinStatus = MenuStyle.Paragraph("", 16, MenuStyle.Chalk, 420);
         right.AddChild(_joinStatus);
         _hostInfo = MenuStyle.Paragraph("", 15, MenuStyle.Soft, 420);

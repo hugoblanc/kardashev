@@ -23,7 +23,8 @@ public sealed partial class MultiplayerPanel
     /// <summary>The nation asked of the host, or null when the host chooses (client checks).</summary>
     public string? GuestNation => _guestNation;
 
-    private Control GuestNationRow()
+    /// <param name="fill">Stretches the menu to the column's edge, to line up with the full-width controls above and below.</param>
+    private Control GuestNationRow(bool fill = false)
     {
         var choice = MenuStyle.Choice(NationCatalog.All.Select(n => n.Name).Prepend(HostChooses), 0, 300);
         choice.Name = "GuestNation";
@@ -32,7 +33,9 @@ public sealed partial class MultiplayerPanel
         choice.ItemSelected += i => { SetGuestNation(i == 0 ? null : NationCatalog.All[(int)i - 1].Key); SaveConfig(); };
         _guestNationChoices.Add(choice);
         ShowGuestNation(choice);
-        return Row("Votre pays", choice, 300);
+        var row = Row("Votre pays", choice, 300);
+        if (fill) choice.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        return row;
     }
 
     /// <summary>Chooses the guest's nation (null: the host's choice) on every page, and tells the host now if connected.</summary>
