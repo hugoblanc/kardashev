@@ -194,7 +194,9 @@ public class FortificationTests
         sim.SandboxGive(0, new Cost(0, 1000, 0));
         var workers = Enumerable.Range(0, 3).Select(i => sim.SandboxSpawnUnit(GameContent.WorkerKey, 0, At(20.5 + i, 24.5)).Id).ToArray();
         int wallDef = sim.Content.Buildings.IndexOf(GameContent.WallKey), gateDef = sim.Content.Buildings.IndexOf(GameContent.GateKey);
+        var before = sim.Players[0].Materials;
         sim.Step([Command.BuildLine(0, workers, wallDef, 17, 20, 23, 20), Command.Build(0, workers, gateDef, 20, 20).AsQueued()]);
+        Assert.Equal(before - Fix.FromInt(6 * 12 + 50), sim.Players[0].Materials);  // the untouched site under the gate is given back
         sim.Run(60 * Second);
         var gate = sim.Entities.Single(e => e.Alive && e.DefIndex == gateDef);
         Assert.True(gate.IsComplete);

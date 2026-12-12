@@ -219,7 +219,8 @@ public sealed partial class Simulation
         {
             RequestPath(u, target.Position, target.Id);
             u.RepathCooldown = ChaseRepathTicks;
-            if (!def.Flying && !TheatreOf(u).Pathfinder.LastReached) BreakInTowards(u, def, target);
+            // Turned on a wall: its path leads there now, not to the old target.
+            if (!def.Flying && !TheatreOf(u).Pathfinder.LastReached && BreakInTowards(u, def, target)) return true;
         }
         FollowPath(u, def, target.Position);
         return true;
@@ -229,13 +230,14 @@ public sealed partial class Simulation
     /// An ordered attack or an attack-move on a target walled off: the unit turns on the wall or gate in the way; an ordered
     /// attack takes its target back once the wall is down. A fight the unit picked by itself never breaks walls.
     /// </summary>
-    private void BreakInTowards(Entity u, UnitDef def, Entity target)
+    private bool BreakInTowards(Entity u, UnitDef def, Entity target)
     {
-        if (u.AutoEngaged || u.Order is not (OrderKind.Attack or OrderKind.AttackMove)) return;
-        if (BreachTarget(u, def, target.Position, target.Id) is not { } wall || wall == target) return;
+        if (u.AutoEngaged || u.Order is not (OrderKind.Attack or OrderKind.AttackMove)) return false;
+        if (BreachTarget(u, def, target.Position, target.Id) is not { } wall || wall == target) return false;
         TurnOnWall(u, wall, u.Order == OrderKind.Attack
             ? new QueuedOrder(Commands.CommandType.Interact, target.Id, target.Position)
             : new QueuedOrder(Commands.CommandType.AttackMove, 0, u.TargetPos));
+        return true;
     }
 
     /// <summary>The unit attacks the wall as if ordered to, and takes up <paramref name="resume"/> once it is down.</summary>

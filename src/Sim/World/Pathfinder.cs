@@ -264,6 +264,7 @@ public sealed class Pathfinder
     /// </summary>
     private int[] Links(int passer)
     {
+        _passer = passer;  // Passable and GatePasses below read it
         EnsureRegions();
         int key = passer < 0 || passer >= MatchSetup.MaxPlayers ? MatchSetup.MaxPlayers : passer;
         int nodes = _labels + 1 + _gateTiles.Count;

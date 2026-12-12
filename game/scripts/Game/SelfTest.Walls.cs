@@ -76,6 +76,9 @@ public sealed partial class SelfTest
         if (walker == null) return;
         _match.Driver.Submit(Command.Move(MatchScene.LocalPlayer, [walker.Id], Kardashev.Sim.Math.FixVec2.TileCenter(x0 + 3, y - 3)));
         await Until(() => walker.Position.Y.ToIntFloor() == y - 3 && walker.Order == OrderKind.Idle, 1500, "ouvrier devant la porte");
+        // It may have come through the gate: the gate holds a second behind it, then the leaves swing shut.
+        await Until(() => !Sim.IsGateOpen(gateEntity), 300, "porte refermée derrière l'ouvrier qui arrive");
+        await Frames(40);
         var model = _match.World.Visuals.TryGetValue(gateEntity.Id, out var gv) ? gv.Model as GateModel : null;
         Check(!Sim.IsGateOpen(gateEntity) && model is { Openness: < 0.05f }, "porte : fermée quand personne ne passe");
         _match.Driver.Submit(Command.Move(MatchScene.LocalPlayer, [walker.Id], Kardashev.Sim.Math.FixVec2.TileCenter(x0 + 3, y + 3)));

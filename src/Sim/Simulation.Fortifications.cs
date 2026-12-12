@@ -214,9 +214,14 @@ public sealed partial class Simulation
         return wall.Owner == player && wall.Kind == EntityKind.Building && BuildingDef(wall).Fort == FortKind.Wall ? wall : null;
     }
 
-    /// <summary>A gate goes up in place of a stretch of wall: the wall is pulled down at once, without refund.</summary>
+    /// <summary>
+    /// A gate goes up in place of a stretch of wall: the wall is pulled down at once. A finished one is lost; a site gives
+    /// back the share of its price not yet worked, as a cancelled one (a gate laid on a line just drawn costs no wall).
+    /// </summary>
     private void PullDownForGate(Entity wall)
     {
+        if (!wall.IsComplete && wall.Owner >= 0) _players[wall.Owner].Refund(SiteRefund(wall));
+        wall.SitePaid = Cost.None;
         wall.Hp = 0;
         MapOf(wall).Free(wall.TileX, wall.TileY, BuildingDef(wall).Size, wall.Id);
     }
