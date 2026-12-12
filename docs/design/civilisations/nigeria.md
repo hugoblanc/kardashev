@@ -17,7 +17,7 @@ Elle se joue différemment parce que son joueur se demande « que vendre au Marc
 | Nation | Ouvriers -20 % (`UnitCost`, `worker` ; -15 % avant l'équilibrage d'ensemble du 12/12) ; commission du Marché 24 % au lieu de 30 % (`TradeFee -6`, en points de commission). |
 | Génie (Baron du ciment) | Bâtiments -10 %, combustible des Centrales thermiques -30 %, Cohésion -4 (monopole). |
 | Accélération du génie | 3 Mines achevées (`GeniusCondition.ThreeMines`, règle générique). |
-| Signature (3 lancements) | +2 Crédits/s, Projet planétaire -10 %. |
+| Signature (3 lancements) | +3 Crédits/s, Projet planétaire -10 %. |
 | Âge 3 | Forges stellaires -15 %. |
 
 `Stat.TradeFee` est branchée sur le Marché par un autre lot ; la nation la déclare seulement, en points ajoutés à `MarketRules.CommissionPercent` (30 - 6 = 24), comme le propose aussi le document de l'Arabie saoudite.
@@ -72,6 +72,24 @@ Après : 44 % au total (636 sur 1 437) ; Très facile 44 %, Facile 45 %, Normale
 L'écart, 2,5 points, est à 1,4 écart type de différence : la direction est plausible, l'amplitude reste dans le bruit ; le levier sert à sortir le Nigeria du plancher de 42 %.
 Mesure : `--nation-table --games 20` à `--seed 1` et `--seed 2`, chaque paire sur ses propres graines, 1 440 parties par nation (écart type 1,3 point au total, 2,6 par niveau) ; rapport `rapport-equilibrage-nations.md` du dossier de session.
 À surveiller : avec les États-Unis, la nation la plus faible ; prochaine retouche, la part de Voltigeurs (`UniqueSharePercent`).
+
+
+### Départ à un âge avancé (12/12/2026)
+
+Mesure : `--nation-table --start-age N --games 8 --seed 1`, quatre niveaux, 288 parties par nation et par âge (écart type ~3 points).
+Avant sur `main` d41825a (âge 1 : la mesure finale de `rapport-equilibrage-nations.md`), après sur `main` bd539d4 (murs et portes) avec le levier ; le détail est dans `rapport-depart-age.md` du dossier de session.
+
+Levier : signature (3 lancements) de +2 à +3 Crédits/s.
+
+| Départ | Avant | Après |
+| --- | --- | --- |
+| Âge 2 | 30 % | 32 % |
+| Âge 3 | 55 % | 61 % |
+| Âge 1 (graines 1 et 2) | 44 % | 42,6 % |
+
+Le Nigeria reste très bas à l'âge 2 (8 conquêtes et 83 Pétales sur 288 parties) et passe au-dessus de la bande à l'âge 3 : les Crédits ne sont pas ce qui lui manque à l'âge 2.
+Suite à donner : chercher ce qui le retient dans la course au Pétale.
+À l'âge 1, le Nigeria reste dans la bande mais à son bord (42,6 %), malgré le Crédit de plus : la mesure d'après inclut les murs de `main`, qui ont pu le toucher ; à surveiller.
 
 ## Risques
 

@@ -20,14 +20,14 @@ public sealed partial class GameContent
         {
             Key = "india_genius", Name = RealWorldNames.IndiaGeniusName, Title = RealWorldNames.IndiaGeniusTitle,
             Inspiration = RealWorldNames.IndiaGeniusInspiration,
-            Description = "Données à prix cassé : Cohésion +5, +1 Crédit/s. Tout passe par le groupe : Quartiers résidentiels +10 %. À 30 ouvriers, cent millions d'abonnés : +2,5 Crédits/s.",
+            Description = "Données à prix cassé : Cohésion +5, +1 Crédit/s. Tout passe par le groupe : Quartiers résidentiels +10 %. À 30 ouvriers, cent millions d'abonnés : +1,5 Crédit/s.",
             // "A mass market": the gauge runs faster with 20 living workers on the Earth, within reach of the bots from the Easy
             // level (their workers stop at 24 to 40); the signature at 30, which the Hard and Extreme bots reach.
             HostCost = new(0, 0, 250), Accelerator = GeniusCondition.Workers, AcceleratorCount = 20,
             // The flaw hits where the nation is weak: its light army takes more places, and the group builds the housing.
             Modifiers = [new(Stat.CohesionTarget, 5), new(Stat.CreditsCentiPerSecond, 100), new(Stat.BuildingCost, 10, Building: "housing")],
             SignatureWorkers = 30,
-            SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 250)],
+            SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 150)],
             Age3Modifiers = [new(Stat.BuildingCost, -25, Building: SolarHabitatKey)],
             Age3Description = "Âge 3 : le groupe loge ses abonnés en orbite, Anneaux d'habitat -25 %.",
         });

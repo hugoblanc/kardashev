@@ -17,7 +17,7 @@ Il se joue autrement parce qu'il a un choix propre, visible sur la carte : garde
 | --- | --- |
 | Nation | Fermes +10 % ; Centrales thermiques : combustible -20 %, émissions -10 % ; Centres d'affaires -10 %. |
 | Génie (Marina Silva, l'Écologue des forêts) | +1 Crédit/s (+1,5 avant l'équilibrage d'ensemble du 12/12), Cohésion +5, pertes agricoles dues au climat -50 %. Accueil 250 Crédits ; accéléré tant que 60 % des arbres présents au départ à 16 cases du Centre de gouvernement sont debout. |
-| Signature (dès l'âge 2) | « Sommet de la forêt debout » : +2 Crédits/s, et émissions de tous les joueurs -5 % (la plus forte seulement, jamais cumulée). |
+| Signature (dès l'âge 2) | « Sommet de la forêt debout » : +1 Crédit/s, et émissions de tous les joueurs -5 % (la plus forte seulement, jamais cumulée). |
 | Âge 3 | Biosphères embarquées : Anneaux d'habitat -20 %. |
 | Technologie propre | Front pionnier (Centre de gouvernement, touche D, prédatrice, 150 Crédits, 30 s) : matériaux récoltés +20 %, Fermes +10 %, émissions +15 %, Cohésion -5 ; exclut le génie dans les deux sens ; le Projet planétaire demande alors la jauge pleine au lieu du génie. |
 
@@ -75,6 +75,23 @@ Après : 50 % au total ; Très facile 36 %, Facile 40 %, Normale 64 % (230 sur 3
 En Normale, 4,5 points de baisse, à 1,3 écart type de différence : la direction est celle du diagnostic sans génie, l'amplitude reste dans le bruit.
 Mesure : `--nation-table --games 20` à `--seed 1` et `--seed 2`, chaque paire sur ses propres graines, 1 440 parties par nation (écart type 1,3 point au total, 2,6 par niveau) ; rapport `rapport-equilibrage-nations.md` du dossier de session.
 À surveiller : l'écart entre les niveaux (36 % en Très facile, 64 % en Normale), qui vient du jeu des bots plutôt que d'un bonus.
+
+
+### Départ à un âge avancé (12/12/2026)
+
+Mesure : `--nation-table --start-age N --games 8 --seed 1`, quatre niveaux, 288 parties par nation et par âge (écart type ~3 points).
+Avant sur `main` d41825a (âge 1 : la mesure finale de `rapport-equilibrage-nations.md`), après sur `main` bd539d4 (murs et portes) avec le levier ; le détail est dans `rapport-depart-age.md` du dossier de session.
+
+Levier : signature de l'âge 2 (« Sommet de la forêt debout ») de +2 à +1 Crédit/s.
+
+| Départ | Avant | Après |
+| --- | --- | --- |
+| Âge 2 | 66 % | 60 % |
+| Âge 3 | 54 % | 42 % |
+| Âge 1 (graines 1 et 2) | 50 % | 50,5 % |
+
+La signature ne joue qu'à partir de l'âge 2 : l'âge 1 ne bouge que par les autres nations.
+L'âge 3 a perdu douze points : le levier est sans doute trop fort pour lui, à revoir avec l'âge 3 seul.
 
 ## Risques
 

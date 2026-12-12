@@ -11,6 +11,8 @@ namespace Kardashev.Headless;
 /// --nation-check KEY: what a civilisation's agent runs before handing it in (tools/check-nation.sh): the bench of each of
 /// its unique units, then its games against every other nation at the four levels; exit code 1 if a rule fails.
 /// --nation-bench KEY: the bench alone, in a few seconds, to tune a unit.
+/// --start-age N (2 to 4): the matches start at that age (ScenarioCatalog.ForAge) and end with it; seeds of their own.
+/// --points: a match still running at the time limit is decided on points (NationBalance.Adjudicate); always at age 4.
 /// </summary>
 internal static class NationTable
 {
@@ -36,14 +38,19 @@ internal static class NationTable
         if (nations.Length < 2) throw new ArgumentException("--nation-table demande au moins deux nations");
         ulong seed = ulong.Parse(opts.GetValueOrDefault("seed", "1"));
         int games = int.Parse(opts.GetValueOrDefault("games", "20"));
-        int minutes = int.Parse(opts.GetValueOrDefault("minutes", "45"));
+        int startAge = int.Parse(opts.GetValueOrDefault("start-age", "1"));
+        // Age 4 games all run to the limit (no bot plays the galaxy before lot 7b): 40 min, as the tables were measured.
+        int minutes = int.Parse(opts.GetValueOrDefault("minutes", startAge >= 4 ? "40" : "45"));
         int size = int.Parse(opts.GetValueOrDefault("size", "96"));
+        bool onPoints = opts.ContainsKey("points") || startAge >= 4;
 
-        Console.WriteLine($"== Équilibre des nations : chaque paire {games} parties par niveau, même niveau des deux côtés, sièges alternés, {minutes} min max, carte {size}");
+        Console.WriteLine($"== Équilibre des nations : chaque paire {games} parties par niveau, même niveau des deux côtés, sièges alternés, {minutes} min max, carte {size}" +
+                          (startAge > Kardashev.Sim.MatchSetup.FirstAge ? $", départ à l'âge {startAge} ({Kardashev.Sim.Scenarios.ScenarioCatalog.ForAge(startAge).Key}), âge maximal {startAge}" : "") +
+                          (onPoints ? $", aux points à la limite (gagner {NationBalance.PointsMarginPercent} % de la base de départ de plus que l'autre)" : ""));
         var all = new List<NationDuel>();
         foreach (var level in levels)
         {
-            var duels = NationBalance.RoundRobin(nations, level, seed, games, minutes, size, focus);
+            var duels = NationBalance.RoundRobin(nations, level, seed, games, minutes, size, focus, startAge, onPoints);
             all.AddRange(duels);
             Console.WriteLine();
             Console.WriteLine($"-- {BotLevels.Name(level)} : victoires de la ligne contre la colonne (sur les parties décidées)");
@@ -62,10 +69,39 @@ internal static class NationTable
             Console.WriteLine($"NATION-CHECK {focus} parties : {(ok ? "OK" : "ÉCHEC")} ({mine.Wins} / {mine.Decided}, {mine.Rate:P0}, {mine.Sigma:0.0} σ, attendu entre {1 - Threshold:P0} et {Threshold:P0} ou à moins de {NationBalance.Sigmas} écarts types)");
             if (!ok) Environment.ExitCode = 1;
         }
+        PrintVictoryKinds(nations, all);
         var durations = all.Select(d => d.Ticks / (double)Simulation.TicksPerSecond / 60).ToList();
         Console.WriteLine();
-        Console.WriteLine($"{all.Count} parties, {all.Count(d => d.Winner == 0)} nulles, durée moyenne {durations.Average():0.0} min");
+        int capped = all.Count(d => d.Ticks >= minutes * 60 * Simulation.TicksPerSecond);
+        Console.WriteLine($"{all.Count} parties, {all.Count(d => d.Winner == 0)} nulles, durée moyenne {durations.Average():0.0} min, " +
+                          $"{capped} arrêtées à la limite de {minutes} min" + (onPoints ? $" dont {all.Count(d => d.OnPoints)} décidées aux points" : ""));
     }
+
+    /// <summary>How each nation's victories came (conquest, the Petal, the Grand Faisceau...): which lever a gap calls for.</summary>
+    private static void PrintVictoryKinds(IReadOnlyList<string> nations, IReadOnlyList<NationDuel> duels)
+    {
+        var kinds = duels.Where(d => d.Winner != 0).Select(VictoryLabel).Distinct().OrderBy(k => k).ToList();
+        if (kinds.Count == 0) return;
+        Console.WriteLine();
+        Console.WriteLine("-- Victoires par type (tous niveaux)");
+        Console.WriteLine($"{"nation",-13}" + string.Concat(kinds.Select(k => $"{k,12}")));
+        foreach (var n in nations)
+        {
+            var won = duels.Where(d => d.Winner != 0 && (d.Winner == 1 ? d.NationA : d.NationB) == n).ToList();
+            Console.WriteLine($"{n,-13}" + string.Concat(kinds.Select(k => $"{won.Count(d => VictoryLabel(d) == k),12}")));
+        }
+    }
+
+    private static string VictoryLabel(NationDuel d) => d.OnPoints ? "aux points" : d.Victory switch
+    {
+        VictoryKind.Conquest => "conquête",
+        VictoryKind.Planetary => "planétaire",
+        VictoryKind.Petal => "Pétale",
+        VictoryKind.GreatBeam => "Faisceau",
+        VictoryKind.TypeIII => "type III",
+        VictoryKind.Transcendence => "transcend.",
+        _ => "autre",
+    };
 
     /// <summary>The bench of each unique unit of the nation (NationUnitBench), printed; false if one rule fails.</summary>
     private static bool Bench(string nation)

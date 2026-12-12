@@ -7,6 +7,7 @@ using Kardashev.Sim.Commands;
 // Usage: dotnet run --project src/Headless -c Release -- [--seed N] [--minutes M] [--size S] [--games G] [--quiet]
 //        [--profiles virtuous,predator] (balanced, virtuous or predator; sides swap every other game) [--nations usa,china]
 //        [--scenario debut|eco|militaire|spatial|fin-age1|orbite|systeme|galaxie] (starting point, also read by SkirmishTools)
+//        [--start-age N] (age 1 to 4: the menu's « Âge de départ », the age start scenario, and --max-age N unless given)
 //        [--max-age N] (last age of the match, 1 to 4; --scenario orbite needs 2 and starts in orbit, systeme needs 3 and starts in the solar system,
 //        galaxie needs 4 and starts with the galaxy open; at age 4, --minutes defaults to GalaxyReport.CappedMinutes)
 // Save and reload timing: --save-bench [--minutes 30] (see SaveBench).
@@ -32,6 +33,24 @@ if (opts.TryGetValue("scenario", out var scenarioKey))
         return;
     }
     Kardashev.Headless.MatchRunner.Scenario = scenarioKey;
+}
+if (opts.TryGetValue("start-age", out var startAgeArg))
+{
+    // The age start of the menu (« Âge de départ »): its starting point, and a match that goes at least that far.
+    if (!int.TryParse(startAgeArg, out int startAge) || startAge < MatchSetup.FirstAge || startAge > MatchSetup.MaxSupportedAge)
+    {
+        Console.Error.WriteLine($"--start-age {startAgeArg} non pris en charge (âges : {MatchSetup.FirstAge} à {MatchSetup.MaxSupportedAge})");
+        Environment.ExitCode = 2;
+        return;
+    }
+    if (opts.ContainsKey("scenario"))
+    {
+        Console.Error.WriteLine("--start-age et --scenario choisissent tous deux le point de départ : n'en donner qu'un");
+        Environment.ExitCode = 2;
+        return;
+    }
+    Kardashev.Headless.MatchRunner.Scenario = Kardashev.Sim.Scenarios.ScenarioCatalog.ForAge(startAge).Key;
+    if (!opts.ContainsKey("max-age")) Kardashev.Headless.MatchRunner.MaxAge = startAge;
 }
 if (opts.TryGetValue("max-age", out var maxAgeArg))
 {
@@ -89,6 +108,11 @@ if (Kardashev.Headless.MapDump.Handles(opts))
 if (Kardashev.Headless.DisasterReport.Handles(opts))
 {
     Kardashev.Headless.DisasterReport.Report(opts);
+    return;
+}
+if (Kardashev.Headless.CheckpointProbe.Handles(opts))
+{
+    Kardashev.Headless.CheckpointProbe.Run(opts);
     return;
 }
 if (Kardashev.Headless.NationTable.Handles(opts))

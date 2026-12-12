@@ -263,7 +263,7 @@ public class Age3TechsTests
         sim.SandboxCompletePetal(0);
         sim.SandboxCompletePetal(1);
         sim.Run(1);
-        Assert.Equal(new Cost(0, 0, 0, AdvancedMaterials: 127), sim.BuildingCost(0, segment));
+        Assert.Equal(new Cost(0, 0, 0, AdvancedMaterials: 138), sim.BuildingCost(0, segment));
         Assert.Equal(new Cost(0, 0, 0, Flux: 112), sim.UnitCost(1, shuttle));
         Assert.Equal(segment.Cost, sim.BuildingCost(1, segment));
         Assert.StartsWith("Âge 3", china.Age3Description);

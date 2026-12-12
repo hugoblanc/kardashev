@@ -20,11 +20,11 @@ public sealed partial class GameContent
         {
             Key = "nigeria_genius", Name = RealWorldNames.NigeriaGeniusName, Title = RealWorldNames.NigeriaGeniusTitle,
             Inspiration = RealWorldNames.NigeriaGeniusInspiration,
-            Description = "Ciment national : bâtiments -10 %. Raffinerie géante : combustible des Centrales thermiques -30 %. Après 3 lancements, le ciment monte en orbite : +2 Crédits/s et Projet planétaire -10 %. Monopole : Cohésion -4.",
+            Description = "Ciment national : bâtiments -10 %. Raffinerie géante : combustible des Centrales thermiques -30 %. Après 3 lancements, le ciment monte en orbite : +3 Crédits/s et Projet planétaire -10 %. Monopole : Cohésion -4.",
             HostCost = new(0, 0, 250), Accelerator = GeniusCondition.ThreeMines,
             Modifiers = [new(Stat.BuildingCost, -10), new(Stat.FossilFuel, -30), new(Stat.CohesionTarget, -4)],
             SignatureLaunches = 3,
-            SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 200), new(Stat.PlanetaryCost, -10)],
+            SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 300), new(Stat.PlanetaryCost, -10)],
             Age3Modifiers = [new(Stat.BuildingCost, -15, Building: StellarForgeKey)],
             Age3Description = "Âge 3 : béton spatial, Forges stellaires -15 %.",
         });

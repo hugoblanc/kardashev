@@ -111,6 +111,7 @@ public class NationSaudiArabiaTests
         Assert.Equal(2, sim.Players[0].Age);
         sim.Run(1);
         Assert.Equal(80, Simulation.BuildingInputPercent(sim.Players[0], nanofactory));
+        Assert.Equal(250, sim.Players[0].Modifier(Stat.CreditsCentiPerSecond)); // the dividends and the fund's age 2 credit
         Assert.Equal(100, Simulation.BuildingInputPercent(sim.Players[1], nanofactory));
         var scoop = sim.Content.Buildings[GameContent.ScoopStationKey];
         Assert.Equal(scoop.Cost, sim.BuildingCost(0, scoop));

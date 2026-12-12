@@ -102,7 +102,7 @@ public class NationRussiaTests
         Assert.Equal(0, sim.Players[0].Modifier(Stat.CreditsCentiPerSecond));
         Assert.True(genius.SignatureLaunches == 3 && genius.SignatureAge == 0);
         Assert.Equal([new Modifier(Stat.CreditsCentiPerSecond, 250)], genius.SignatureModifiers);
-        Assert.Equal([new Modifier(Stat.UnitCost, -15, Unit: GameContent.IcebreakerTugKey)], genius.Age3Modifiers);
+        Assert.Equal([new Modifier(Stat.UnitCost, -15, Unit: GameContent.IcebreakerTugKey), new Modifier(Stat.BuildingCost, -10, Building: GameContent.SwarmSegmentKey)], genius.Age3Modifiers);
     }
 
     /// <summary>A 12 by 8 tile field of the galaxy, free and out of every nebula, far from the Citadels.</summary>

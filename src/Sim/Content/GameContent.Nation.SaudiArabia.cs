@@ -21,12 +21,12 @@ public sealed partial class GameContent
         {
             Key = "saudi_genius", Name = RealWorldNames.SaudiGeniusName, Title = RealWorldNames.SaudiGeniusTitle,
             Inspiration = RealWorldNames.SaudiGeniusInspiration,
-            Description = $"Le Fonds achète en gros : commission du Marché 20 % au lieu de 30 %. Dividendes d'{RealWorldNames.SaudiOilCompanyName} : +1,5 Crédit/s. Dès l'orbite ouverte (âge 2), le Fonds rachète les usines : Nanofabriques -20 % de Crédits consommés. Rendus 3D : Cohésion -5.",
+            Description = $"Le Fonds achète en gros : commission du Marché 20 % au lieu de 30 %. Dividendes d'{RealWorldNames.SaudiOilCompanyName} : +1,5 Crédit/s. Dès l'orbite ouverte (âge 2), le Fonds rachète les usines : +1 Crédit/s et Nanofabriques -20 % de Crédits consommés. Rendus 3D : Cohésion -5.",
             HostCost = new(0, 0, 300),
             Accelerator = GeniusCondition.Buildings, AcceleratorSource = EnergySource.Fossil, AcceleratorCount = 3,
             Modifiers = [new(Stat.TradeFee, -10), new(Stat.CreditsCentiPerSecond, 150), new(Stat.CohesionTarget, -5)],
             SignatureAge = 2,
-            SignatureModifiers = [new(Stat.BuildingInput, -20, Building: NanofactoryKey)],
+            SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 100), new(Stat.BuildingInput, -20, Building: NanofactoryKey)],
             Age3Modifiers = [new(Stat.BuildingCost, -20, Building: ScoopStationKey)],
             Age3Description = "Âge 3 : la rente change de puits, Stations d'écopage -20 %.",
         });

@@ -185,6 +185,7 @@ public class GalaxyPassageTests
     public void The_return_ship_brings_back_a_shielded_forge_with_one_swarm_and_150_advanced_materials()
     {
         var sim = GalaxyStart();
+        sim.RemoveIndustry(0);
         var p = sim.Players[0];
         var ship = Unit(sim, GameContent.GalacticReturnKey);
         int solar = Solar(sim);
@@ -215,6 +216,7 @@ public class GalaxyPassageTests
     public void A_return_ship_that_finds_the_system_held_again_is_paid_back_without_its_stock()
     {
         var sim = GalaxyStart();
+        sim.RemoveIndustry(0);
         var p = sim.Players[0];
         var ship = Unit(sim, GameContent.GalacticReturnKey);
         var seed = Unit(sim, GameContent.SwarmSeedKey);
@@ -250,6 +252,7 @@ public class GalaxyPassageTests
         // The Vaisseau de retour lands in the system, which an age 3 match has; no Citadel trains it there.
         Assert.Equal("Grand Faisceau achevé requis", age3.DeliveryBlocker(0, Unit(age3, GameContent.GalacticReturnKey)));
         var sim = SystemStart(4);
+        sim.RemoveIndustry(0);
         Assert.Equal("Grand Faisceau achevé requis", sim.DeliveryBlocker(0, Unit(sim, GameContent.GalacticSeedKey)));
         Assert.Equal("Grand Faisceau achevé requis", sim.DeliveryBlocker(0, Unit(sim, GameContent.GalacticSupplyKey)));
         // A Forge trains neither before age 4: the order is ignored and nothing is paid.

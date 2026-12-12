@@ -71,7 +71,7 @@ public class NationSheetTests
     [InlineData("japan", false, "Ferme : rendement -10 %", "Nation")]
     [InlineData("russia", true, "Centrale thermique : MW produits +15 %", "Nation")]
     [InlineData("india", false, "Quartier résidentiel : coût +10 %", "Génie")]
-    [InlineData("india", true, "Revenu +2,5 Crédits/s", "Génie, à 30 ouvriers")]
+    [InlineData("india", true, "Revenu +1,5 Crédit/s", "Génie, à 30 ouvriers")]
     [InlineData("saudi_arabia", true, "Centrale thermique : combustible -20 %", "Nation")]
     [InlineData("south_korea", true, "Revenu +2,5 Crédits/s", "Génie, dès l'âge 2")]
     public void A_modifier_reads_with_its_figure_on_the_right_side(string nation, bool advantage, string text, string source)

@@ -209,6 +209,7 @@ public class SolarOpeningTests
     public void A_swarm_seed_brings_back_a_shielded_forge_with_two_swarms_and_its_stock()
     {
         var sim = SystemStart();
+        sim.RemoveIndustry(0); // the stock below is counted to the unit
         int solar = SolarIndex(sim);
         var seed = sim.Content.Units[GameContent.SwarmSeedKey];
         var dock = Dock(sim, 0);
