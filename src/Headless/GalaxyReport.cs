@@ -66,10 +66,11 @@ internal static class GalaxyObserver
 internal static class GalaxyReport
 {
     /// <summary>
-    /// Default --minutes of a bot match at age 4 that starts with the system or the galaxy open: none ends by a galactic
-    /// victory before lots 6c (victories) and 7b (bots in the galaxy).
+    /// Default --minutes of a bot match at age 4 that starts with the system or the galaxy open. Before lot 7b (bots in the
+    /// galaxy) none ended and the cap was 30; since, a match from the galaxy's start ends in 13 to 35 minutes, from the
+    /// system's start some 20 minutes later: 60 lets them end and still stops a stalled one.
     /// </summary>
-    public const int CappedMinutes = 30;
+    public const int CappedMinutes = 60;
 
     /// <summary>
     /// --minutes is capped for the bot match modes only (--series, --bots, --teams, --players, --arrivals, --perf), at
@@ -87,8 +88,7 @@ internal static class GalaxyReport
 
     /// <summary>What every age 4 output says with its results: matches stopped by the time limit, whose length is no measure.</summary>
     public static string CapNotice(int minutes) =>
-        $"âge 4 : parties arrêtées à {minutes} min ; aucune ne finit par une victoire galactique avant les lots 6c (victoires) et 7b (bots dans la galaxie), " +
-        "une durée égale à cette limite n'est donc pas une durée de partie";
+        $"âge 4 : parties arrêtées par la limite de {minutes} min, une durée égale à cette limite n'est donc pas une durée de partie";
 
     /// <summary>By level: arrival, stars held against the Type III threshold, Exotic matter and what stands in the galaxy at the end.</summary>
     public static void PrintLevels(IEnumerable<string> levels, List<MatchResult> results)
@@ -117,7 +117,7 @@ internal static class GalaxyReport
                 $"{ps.Average(g => g.Citadels):0.0} / {ps.Average(g => g.Collectors):0.0} / {ps.Average(g => g.Replicators):0.0} / {ps.Average(g => g.OtherUnits):0.0}"], widths));
         }
         if (results.SelectMany(r => r.Players).All(p => p.Galaxy is not { PeakStars: > 0 }))
-            Console.WriteLine("   aucune étoile tenue dans ces parties : les bots ne jouent pas encore la galaxie (lot 7b), seuls le départ et le Grand Faisceau y posent quelque chose.");
+            Console.WriteLine("   aucune étoile tenue dans ces parties : personne n'a posé de Collecteur dans la galaxie.");
     }
 
     /// <summary>Matches stopped by --minutes when the galaxy was open: said once, under the tables, with how many.</summary>

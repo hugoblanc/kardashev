@@ -156,7 +156,9 @@ internal sealed partial class SolarModule
         int solar = c.Sim.TheatreIndex(GameContent.SolarTheatre), orbit = c.Sim.TheatreIndex(GameContent.OrbitTheatre);
         if (solar < 0 || orbit < 0 || !c.Me.PetalDone || c.Me.InTheatre(solar) || !c.Me.InTheatre(orbit)) return null;
         var seed = Returns.Unit(c, Delivery.SwarmSeed);
-        return seed == null || c.Sim.DeliveryBlocker(c.Player, seed) != null ? null : seed;
+        // A Vaisseau de retour from the galaxy brings the system back already (GalaxyModule): one way back is enough.
+        if (seed == null || c.Sim.DeliveryBlocker(c.Player, seed) != null || c.Galaxy >= 0 && Returns.Underway(c, Delivery.GalacticReturn)) return null;
+        return seed;
     }
 
     /// <summary>

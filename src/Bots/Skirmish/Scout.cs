@@ -64,6 +64,8 @@ internal sealed class Scout
         {
             if (s >= c.Sim.Players.Count || !c.Sim.AreEnemies(c.Player, s)) continue;
             var z = t.StartZones[s];
+            // In the galaxy, an enemy has a zone only once the wormhole drew its exit.
+            if (z.IsNone) continue;
             // On the anchor's side facing the middle, just out of its guns, close enough to see in.
             double dx = t.Hub.X - z.AnchorX, dy = t.Hub.Y - z.AnchorY, len = System.Math.Max(1, System.Math.Sqrt(dx * dx + dy * dy));
             double away = Kardashev.Sim.Content.GameContent.AnchorRange + 4;

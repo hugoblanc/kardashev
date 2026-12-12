@@ -15,10 +15,9 @@ using static Kardashev.Sim.Tests.SystemsTestUtil;
 namespace Kardashev.Sim.Tests;
 
 /// <summary>
-/// Lot 7a of plan-technique-age4.md: the bots stay out of the galaxy until lot 7b gives them a module for it. No order of a
-/// bot names an entity of the galaxy, a bot never raises a second Grand Faisceau once the first opened the galaxy, and an
-/// enemy's Grand Faisceau that opened it is no target any more. Until lot 3 the galaxy is a stand-in map added to the
-/// "systeme" start; the test on the real map plays itself once the content has it.
+/// Lot 7a of plan-technique-age4.md, the system's side of the galaxy: a bot never raises a second Grand Faisceau once the
+/// first opened the galaxy, and an enemy's Grand Faisceau that opened it is no target any more. The galaxy is a stand-in
+/// map added to the "systeme" start. Since lot 7b the bots play the galaxy itself (BotGalaxyPlayTests).
 /// </summary>
 public class BotGalaxyTests(ITestOutputHelper output)
 {
@@ -53,54 +52,18 @@ public class BotGalaxyTests(ITestOutputHelper output)
         return sim;
     }
 
-    /// <summary>
-    /// Plays the bots for that long and fails on any order that moves, trains at or targets an entity of the galaxy.
-    /// Returns the orders given per map, to show the bots did play the other maps.
-    /// </summary>
-    private static int[] PlayOutsideGalaxy(Simulation sim, IBot[] bots, int seconds, System.Action<Simulation, Command>? watch = null)
+    /// <summary>Plays the bots for that long, with a hook on every order.</summary>
+    private static void Play(Simulation sim, IBot[] bots, int seconds, System.Action<Simulation, Command>? watch = null)
     {
-        int galaxy = sim.TheatreIndex(GameContent.GalaxyTheatre);
-        Assert.True(galaxy >= 0);
-        var perTheatre = new int[sim.Theatres.Count];
         var commands = new List<Command>();
         int end = sim.Tick + seconds * Simulation.TicksPerSecond;
         while (!sim.IsOver && sim.Tick < end)
         {
             commands.Clear();
             foreach (var bot in bots) commands.AddRange(bot.Think(sim));
-            foreach (var c in commands)
-            {
-                foreach (int id in c.Units)
-                    Assert.False(sim.Get(id) is { Theatre: var t } && t == galaxy, $"{c} at tick {sim.Tick} orders entity {id} of the galaxy");
-                if (c.Type == CommandType.Interact)
-                    Assert.False(sim.Get(c.TargetId) is { Theatre: var t } && t == galaxy, $"{c} at tick {sim.Tick} targets entity {c.TargetId} of the galaxy");
-                if (c.Units.Length > 0 && sim.Get(c.Units[0]) is { } first) perTheatre[first.Theatre]++;
-                watch?.Invoke(sim, c);
-            }
+            foreach (var c in commands) watch?.Invoke(sim, c);
             sim.Step(commands);
         }
-        return perTheatre;
-    }
-
-    /// <summary>
-    /// Both players opened the stand-in galaxy with their Grand Faisceau, which stands done in the system; the bots then play
-    /// four minutes with units of their own idle in the galaxy, and never give them an order.
-    /// </summary>
-    [Theory]
-    [InlineData(BotLevel.VeryEasy)]
-    [InlineData(BotLevel.Hard)]
-    public void No_bot_orders_an_entity_of_the_galaxy(BotLevel level)
-    {
-        var sim = StandInGalaxy();
-        sim.Run(sim.Content.GreatBeamGraceTicks);
-        RaiseBeam(sim, 0);
-        RaiseBeam(sim, 1);
-        sim.Run(Minutes(5) + Seconds(3));
-        Assert.All(sim.Players, p => Assert.True(p.GreatBeamDone, $"player {p.Index} opened the galaxy"));
-
-        var perTheatre = PlayOutsideGalaxy(sim, [BotFactory.CreateBot(level, 0), BotFactory.CreateBot(level, 1)], 4 * 60);
-        output.WriteLine($"{level}: orders per map {string.Join(" ", perTheatre)}");
-        Assert.True(perTheatre[Simulation.Ground] > 0 && perTheatre[Solar(sim)] > 0, "the bots play the Earth and the system meanwhile");
     }
 
     /// <summary>
@@ -121,7 +84,7 @@ public class BotGalaxyTests(ITestOutputHelper output)
         int beam = sim.Content.Buildings.IndexOf(GameContent.GreatBeamKey);
         bool laid = false;
 
-        PlayOutsideGalaxy(sim, [BotFactory.CreateBot(BotLevel.Hard, 0)], 3 * 60, (_, c) => laid |= c.Type == CommandType.Build && c.Player == 0 && c.DefIndex == beam);
+        Play(sim, [BotFactory.CreateBot(BotLevel.Hard, 0)], 3 * 60, (_, c) => laid |= c.Type == CommandType.Build && c.Player == 0 && c.DefIndex == beam);
         Assert.Equal(!opened, laid);
         Assert.Equal(!opened, sim.FindGreatBeam(0) != null);
     }
@@ -177,36 +140,8 @@ public class BotGalaxyTests(ITestOutputHelper output)
         int frigate = sim.Content.Units.IndexOf(GameContent.StellarFrigateKey);
         for (int i = 0; i < 12; i++) sim.SpawnUnitNear(frigate, 0, forge);
         var bot = (SkirmishBot)BotFactory.CreateBot(BotLevel.Hard, 0);
-        PlayOutsideGalaxy(sim, [bot], 90);
+        Play(sim, [bot], 90);
         output.WriteLine($"opened {opened}: strikes on a Forge {bot.SolarAttacks}");
         Assert.Equal(opened, bot.SolarAttacks > 0);
-    }
-
-    /// <summary>
-    /// The same on the real galaxy of lot 3, opened by both Grand Faisceaux in a match set to age 4. Before lot 3 the
-    /// content has no galaxy and the match none (lot 1): nothing to play yet, and the test says so; it plays itself once
-    /// the content has the map, and fails if the content has it but the match does not.
-    /// </summary>
-    [Fact]
-    public void No_bot_orders_an_entity_of_the_real_galaxy()
-    {
-        var sim = Simulation.Create(new MatchSetup { Seed = 7, MaxAge = 4, Scenario = ScenarioCatalog.SolarSystem.Key });
-        int galaxy = sim.TheatreIndex(GameContent.GalaxyTheatre);
-        if (galaxy < 0)
-        {
-            Assert.False(sim.Content.Theatres.Contains(GameContent.GalaxyTheatre), "the content has a galaxy, the match at age 4 should too");
-            output.WriteLine("no galaxy in the content yet (lot 3 of plan-technique-age4.md): nothing to play");
-            return;
-        }
-        sim.Run(sim.Content.GreatBeamGraceTicks);
-        RaiseBeam(sim, 0);
-        RaiseBeam(sim, 1);
-        sim.Run(Minutes(5) + Seconds(3));
-        Assert.All(sim.Players, p => Assert.True(p.GreatBeamDone && p.InTheatre(galaxy), $"player {p.Index} entered the galaxy"));
-        Assert.Contains(sim.Entities, e => e.Alive && e.Theatre == galaxy && e.Owner == 0);
-
-        var perTheatre = PlayOutsideGalaxy(sim, [BotFactory.CreateBot(BotLevel.Hard, 0), BotFactory.CreateBot(BotLevel.Hard, 1)], 4 * 60);
-        output.WriteLine($"orders per map {string.Join(" ", perTheatre)}");
-        Assert.True(perTheatre[Simulation.Ground] > 0 && perTheatre[Solar(sim)] > 0, "the bots play the Earth and the system meanwhile");
     }
 }

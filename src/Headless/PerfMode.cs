@@ -117,7 +117,7 @@ internal static class PerfMode
                               $"médiane {sorted[sorted.Count / 2]:0.0} µs, max {sorted[^1]:0.0} µs ; étoiles tenues à la fin " +
                               $"{string.Join(" ", sim.Players.Select(p => sim.StarsHeld(p.Index)))} (seuil {sim.TypeIIIThreshold} sur {sim.GalaxyStars})");
         if (sim.Players.All(p => p.Defeated || !p.InTheatre(sim.TheatreIndex(GameContent.GalaxyTheatre)) || sim.StarsHeld(p.Index) == 0))
-            Console.WriteLine("   aucune étoile tenue : les bots ne jouent pas la galaxie avant le lot 7b, la charge de cette carte est celle du départ");
+            Console.WriteLine("   aucune étoile tenue à la fin : la charge de la galaxie n'est pas celle d'une partie jouée");
         if (!sim.IsOver) Console.WriteLine($"   {GalaxyReport.CapNotice(minutes)}");
     }
 

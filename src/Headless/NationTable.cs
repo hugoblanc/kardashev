@@ -39,7 +39,7 @@ internal static class NationTable
         ulong seed = ulong.Parse(opts.GetValueOrDefault("seed", "1"));
         int games = int.Parse(opts.GetValueOrDefault("games", "20"));
         int startAge = int.Parse(opts.GetValueOrDefault("start-age", "1"));
-        // Age 4 games all run to the limit (no bot plays the galaxy before lot 7b): 40 min, as the tables were measured.
+        // Age 4: 40 min, as the tables were measured before lot 7b; since, the bots end nearly every match in the galaxy before.
         int minutes = int.Parse(opts.GetValueOrDefault("minutes", startAge >= 4 ? "40" : "45"));
         int size = int.Parse(opts.GetValueOrDefault("size", "96"));
         bool onPoints = opts.ContainsKey("points") || startAge >= 4;
