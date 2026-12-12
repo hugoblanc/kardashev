@@ -61,6 +61,9 @@ public class OrbitFleetTests
     // The nations' versions keep their family's place in the triangle (GameContent.Nation.*.cs).
     [InlineData(GameContent.TorpedoKey, GameContent.AvisoKey)]
     [InlineData(GameContent.AvisoKey, GameContent.FighterKey)]
+    // South Korea's Frégate de série (south_korea.md).
+    [InlineData(GameContent.SeriesFrigateKey, GameContent.FighterKey)]
+    [InlineData(GameContent.TorpedoKey, GameContent.SeriesFrigateKey)]
     public void Each_ship_beats_the_next_one_of_the_triangle_at_equal_cost(string winner, string loser)
     {
         var (left, leftLoser) = EqualCostFight(winner, loser);

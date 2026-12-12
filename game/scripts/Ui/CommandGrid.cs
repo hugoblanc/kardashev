@@ -146,6 +146,8 @@ public static class CommandGrid
         ["firebreaks"] = 6, ["foundations"] = 7,
         // Russia's unique technology (russia.md, section 4): the headquarters' D, after the climate countermeasures.
         ["northern_sea_route"] = 8,
+        // South Korea's (south_korea.md, section 4): the same D, never shown beside Russia's (one nation per player).
+        ["economic_pardon"] = 8,
     };
 
     /// <summary>The key printed on the slot, in the player's keyboard layout.</summary>
