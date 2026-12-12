@@ -77,6 +77,9 @@ public class SolarFleetTests
     // Japan's Nuée d'assemblage keeps the Nuée's place in the triangle (japan.md).
     [InlineData(GameContent.CorvetteKey, GameContent.AssemblySwarmKey)]
     [InlineData(GameContent.AssemblySwarmKey, GameContent.StellarFrigateKey)]
+    // Brazil's Nuée symbiotique keeps the Nuée de drones' place in the triangle (brazil.md).
+    [InlineData(GameContent.CorvetteKey, GameContent.SymbioticSwarmKey)]
+    [InlineData(GameContent.SymbioticSwarmKey, GameContent.StellarFrigateKey)]
     public void Each_ship_beats_the_one_it_counters_at_equal_cost(string winner, string loser)
     {
         var (left, leftLoser) = EqualCostFight(winner, loser);
@@ -155,6 +158,8 @@ public class SolarFleetTests
         // Japan's Nuée d'assemblage (japan.md).
         [InlineData(GameContent.CorvetteKey, GameContent.AssemblySwarmKey)]
         [InlineData(GameContent.AssemblySwarmKey, GameContent.StellarFrigateKey)]
+        [InlineData(GameContent.CorvetteKey, GameContent.SymbioticSwarmKey)]
+        [InlineData(GameContent.SymbioticSwarmKey, GameContent.StellarFrigateKey)]
         public void Each_counter_of_the_triangle_beats_one_and_a_half_to_twice_its_price(string counter, string victim)
         {
             double ratio = BreakEven(counter, victim);

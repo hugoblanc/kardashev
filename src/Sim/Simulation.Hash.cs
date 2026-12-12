@@ -119,6 +119,8 @@ public sealed partial class Simulation
         h.Add(p.Launches); h.Add(p.EmittedNanoDeg);
         // Only counted for a genius whose signature asks for workers: every other player keeps its hash.
         if (p.PeakWorkers != 0) h.Add(p.PeakWorkers);
+        // Likewise for a genius whose condition counts the trees left standing.
+        if (p.StartForestCounted || p.StartForest != 0) { h.Add(p.StartForest); h.Add(p.StartForestCounted); }
         h.Add((int)p.PlanetaryPath); h.Add(p.PlanetarySpaceportId); h.Add(p.PlanetaryTicksDone);
         var techs = content.Techs.All;
         for (int t = 0; t < techs.Count; t++)

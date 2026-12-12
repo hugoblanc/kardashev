@@ -20,6 +20,7 @@ public class RealWorldNamesTests
         ("Bernard Bigot", RealWorldNames.Parody.FranceGeniusName),
         ("Mukesh Ambani", RealWorldNames.Parody.IndiaGeniusName),
         ("Hiroshi Ishiguro", RealWorldNames.Parody.JapanGeniusName),
+        ("Marina Silva", RealWorldNames.Parody.BrazilGeniusName),
     ];
 
     /// <summary>Real people and companies the design documents draw on (genies and the 30 scandal cases).</summary>
@@ -48,6 +49,7 @@ public class RealWorldNamesTests
         Assert.Equal("Bernard Bigot", c.Geniuses["france_genius"].Name);
         Assert.Equal("Mukesh Ambani", c.Geniuses["india_genius"].Name);
         Assert.Equal("Hiroshi Ishiguro", c.Geniuses["japan_genius"].Name);
+        Assert.Equal("Marina Silva", c.Geniuses["brazil_genius"].Name);
     }
 
     [Fact]

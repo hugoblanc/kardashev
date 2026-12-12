@@ -138,7 +138,7 @@ Un document de conception peut demander ce qui suit ; c'est alors une règle gé
 - Un bâtiment propre : la simulation l'accepte, mais aucun bot ne le construit, sauf une centrale (le planificateur d'énergie lit toutes les centrales que le joueur peut bâtir, comme la Centrale nucléaire de la France) ; il lui faut un modèle de repli (`ModelFactory.StandIns`) et une touche (`CommandGrid.SlotOf`) ; sur Terre, il va sur la deuxième page de construction.
 - Un comportement d'IA propre (garnisons, engagement sous condition) : le profil ne règle que les poids de stratégie et la part d'unités propres ; seules la retraite pour se régénérer (Terre et système) et l'attente sous les arbres d'une unité camouflée (Terre) sont jouées.
 - Les âges 2 à 4 n'ont pas de banc par nation ni de mesure de parties propre ; `--nation-check` joue des parties qui commencent à l'âge 1.
-- Règles demandées par les documents et encore absentes : la condition de génie du Brésil (part de forêt restée debout autour du Centre de gouvernement), la stat « émissions de tous -5 % ».
+- Un génie qui part en cours de partie : absent ; le Brésil a pris l'exclusion entre son génie et une technologie (`TechDef.ExcludesGenius`).
 - Une unité de population 0 marche (`Pop = 0`), mais une unité propre ajoutée dans la galaxie reste refusée (ligne plus haut).
 
 ## 12. Règles génériques disponibles
@@ -153,3 +153,6 @@ Chacune se déclare par les données, avec son test dans `src/Sim.Tests/GenericR
 - Génie : `GeniusCondition.ThreeMines` (trois Mines, Nigeria), `GeniusCondition.Buildings` (`AcceleratorCount` bâtiments de la clé `AcceleratorBuilding` ou de la source `AcceleratorSource`), `GeniusCondition.Workers` (`AcceleratorCount` ouvriers vivants), `SignatureWorkers` (record d'ouvriers), `SignatureTech` (technologie recherchée).
 - Technologie liée au Climat : `TechDef.RequiresClimateTier` (1 Canicules, 2 Dérèglement).
 - Choix prédateurs : `Stat.PredatoryCohesion` (+50 : les pénalités de cohésion des technologies et décrets prédateurs coûtent 50 % de plus).
+- Forêt gardée : `GeniusCondition.ForestStanding` (`AcceleratorCount` pour cent des arbres présents au départ à `AcceleratorRadiusTiles` cases du Centre de gouvernement encore debout).
+- Émissions de tous : `Stat.AllEmissions` (ajoutée aux émissions de chaque joueur encore en jeu, la plus forte seulement).
+- Génie exclu : `TechDef.ExcludesGenius` (la technologie est refusée génie accueilli, et le génie ne vient plus une fois la technologie choisie ; le Projet planétaire demande alors la jauge d'émergence pleine au lieu du génie ; les bots ne la prennent qu'en profil prédateur).

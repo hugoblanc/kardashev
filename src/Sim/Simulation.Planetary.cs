@@ -67,7 +67,8 @@ public sealed partial class Simulation
         if (p.PlanetaryActive) return "Projet déjà en cours";
         if (!HasCompletedBuilding(player, rules.SpaceportKey)) return "Centre spatial requis";
         if (!HasTech(player, rules.RequiredTech)) return "Lanceurs réutilisables requis";
-        if (!p.GeniusHosted) return "Un génie doit être accueilli";
+        if (!GeniusRequirementMet(player))
+            return GeniusRefusedBy(player) is { } refused ? $"Jauge d'émergence pleine requise (génie écarté par {refused.Name})" : "Un génie doit être accueilli";
         if (p.Launches < rules.RequiredLaunches) return $"{rules.RequiredLaunches} lancements de satellites requis";
         if (p.TotalEnergyProduced < rules.RequiredMegawatts) return $"Indice Kardashev 0,80 requis ({rules.RequiredMegawatts} MW)";
         return null;

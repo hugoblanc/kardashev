@@ -146,6 +146,8 @@ public static class CommandGrid
         ["firebreaks"] = 6, ["foundations"] = 7,
         // Russia's unique technology (russia.md, section 4): the headquarters' D, after the climate countermeasures.
         ["northern_sea_route"] = 8,
+        // Brazil's unique technology (brazil.md, section 4): the same D, a player researches one nation's technologies only.
+        ["pioneer_front"] = 8,
     };
 
     /// <summary>The key printed on the slot, in the player's keyboard layout.</summary>

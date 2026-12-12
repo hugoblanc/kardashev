@@ -173,7 +173,7 @@ internal sealed class PlanetaryPlan
         var r = c.Sim.Content.Rules;
         var genius = c.Sim.GeniusOf(c.Player);
         if (genius == null) return double.PositiveInfinity;
-        if (c.Me.GeniusHosted) return 0;
+        if (c.Sim.GeniusRequirementMet(c.Player)) return 0;
         double left = r.GeniusGaugeMax - c.Me.GeniusGauge.ToIntFloor();
         bool fast = c.Sim.GeniusAccelerated(c.Player) || genius.Accelerator == GeniusCondition.HasSpaceport;
         double ticks = left * r.GeniusTicksPerPoint / (fast ? 2.0 : 1.0);

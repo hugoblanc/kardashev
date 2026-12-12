@@ -142,7 +142,8 @@ public static partial class ProgressionGuide
     {
         var p = sim.Players[player];
         var genius = sim.GeniusOf(player);
-        if (p.GeniusHosted) return new(State.Done, null);
+        // Hosted, or ruled out by a technology with the gauge full (Simulation.GeniusRequirementMet).
+        if (sim.GeniusRequirementMet(player)) return new(State.Done, null);
         if (genius == null) return new(State.Blocked, null);
         var rules = sim.Content.Rules;
         int gauge = p.GeniusGauge.ToIntFloor();

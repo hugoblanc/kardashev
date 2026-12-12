@@ -30,6 +30,12 @@ public sealed partial class PlayerState
     /// (GeniusDef.SignatureWorkers, Simulation.Genius.cs): 0 for every other player.
     /// </summary>
     public int PeakWorkers { get; internal set; }
+    /// <summary>
+    /// Trees standing near the Centre de gouvernement when first counted, for a genius whose condition keeps them standing
+    /// (GeniusCondition.ForestStanding, Simulation.Genius.cs); <see cref="StartForestCounted"/> once counted. Unused otherwise.
+    /// </summary>
+    public int StartForest { get; internal set; }
+    public bool StartForestCounted { get; internal set; }
 
     /// <summary>Total warming caused by this player, in nano-degrees.</summary>
     public long EmittedNanoDeg { get; internal set; }

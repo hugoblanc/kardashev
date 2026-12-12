@@ -20,6 +20,7 @@ public static class RealWorldNames
     public static string FranceName => "France";
     public static string IndiaName => "Inde";
     public static string JapanName => "Japon";
+    public static string BrazilName => "Brésil";
 
     public static string UsaGeniusName => UseParodyNames ? Parody.UsaGeniusName : "Elon Musk";
     public static string UsaGeniusTitle => "le Magnat des fusées";
@@ -53,6 +54,11 @@ public static class RealWorldNames
     public static string JapanGeniusTitle => "le Roboticien et son sosie";
     public static string JapanGeniusInspiration => "Roboticien qui a construit un androïde à sa propre image et l'envoie parfois parler à sa place.";
 
+    // A minister of the environment, twice: the satire aims at the summits and their non-binding declarations, never at her.
+    public static string BrazilGeniusName => UseParodyNames ? Parody.BrazilGeniusName : "Marina Silva";
+    public static string BrazilGeniusTitle => "l'Écologue des forêts";
+    public static string BrazilGeniusInspiration => "Ministre brésilienne de l'Environnement à deux reprises, défenseure de la forêt amazonienne.";
+
     public static string ConstellationName => "Constellation Halo";
 
     /// <summary>The parody names (two or three letters changed), used when <see cref="UseParodyNames"/> is on.</summary>
@@ -65,5 +71,6 @@ public static class RealWorldNames
         public const string FranceGeniusName = "Bernhard Bigaut";
         public const string IndiaGeniusName = "Moukesh Ambanni";
         public const string JapanGeniusName = "Hiroshy Ishigouro";
+        public const string BrazilGeniusName = "Marina Selvah";
     }
 }

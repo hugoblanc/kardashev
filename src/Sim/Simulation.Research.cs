@@ -22,6 +22,7 @@ public sealed partial class Simulation
         if (tech.RequiresBuilding != null && !HasCompletedBuilding(player, tech.RequiresBuilding)) return $"Nécessite : {Content.Buildings[tech.RequiresBuilding].Name}";
         if (ClimateTier < tech.RequiresClimateTier) return $"Nécessite un Climat au palier {Content.ClimateTiers[tech.RequiresClimateTier - 1].Name}";
         if (ExcludedBy(player, tech) is { } rival) return $"Incompatible avec {rival.Name}";
+        if (tech.ExcludesGenius && p.GeniusHosted && GeniusOf(p) is { } genius) return $"Incompatible avec le génie accueilli, {genius.Name}";
         if (building.ResearchQueue.Count >= MaxQueue) return "File pleine";
         if (!p.CanAfford(TechCost(player, tech))) return "Ressources insuffisantes";
         return null;

@@ -130,7 +130,9 @@ internal sealed class SystemsModule
                 // The army tiers have their own module (ArmyTierModule): a payback in resources per minute cannot value them.
                 if (tech.Building != key || tech.IsLaunch || tech.Tier > 0 || tech.Age > BotContext.LastAge || tech.Key == c.Sim.Content.Rules.RequiredTech
                     || c.Me.HasTech(tech.Index) || QueuedAnywhere(c, tech.Index)
-                    || System.Array.IndexOf(c.ForbiddenTechs, tech.Key) >= 0) continue;
+                    || System.Array.IndexOf(c.ForbiddenTechs, tech.Key) >= 0
+                    // Giving up the genius and its income for materials now: only a predator makes that trade (brazil.md, section 6).
+                    || tech.ExcludesGenius && (c.Stance != BotProfile.Predator || c.Me.GeniusHosted)) continue;
                 double bias = SystemValuation.Bias(c, tech.Tag, e);
                 if (double.IsNegativeInfinity(bias)) continue;
                 double value = SystemValuation.Modifiers(c, tech.Modifiers, e) + SystemValuation.Unlocks(c, tech) + bias
@@ -215,7 +217,7 @@ internal sealed class SystemsModule
     }
 
     private static bool GeniusWaitsForCredits(BotContext c) =>
-        c.Sim.GeniusOf(c.Player) != null && !c.Me.GeniusHosted && c.Me.GeniusGauge >= Kardashev.Sim.Math.Fix.FromInt(c.Sim.Content.Rules.GeniusGaugeMax);
+        c.Sim.GeniusOf(c.Player) != null && !c.Me.GeniusHosted && c.Sim.GeniusRefusedBy(c.Player) == null && c.Me.GeniusGauge >= Kardashev.Sim.Math.Fix.FromInt(c.Sim.Content.Rules.GeniusGaugeMax);
 
     /// <summary>Issues a purchase and keeps its cost away from the modules that run after this one.</summary>
     private static void Buy(BotContext c, Command command, Cost cost)

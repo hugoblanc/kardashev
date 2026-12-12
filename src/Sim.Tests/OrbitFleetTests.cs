@@ -67,6 +67,9 @@ public class OrbitFleetTests
     // Japan's Torpilleur de précision keeps the Torpilleur's place in the triangle (japan.md).
     [InlineData(GameContent.PrecisionTorpedoKey, GameContent.FrigateKey)]
     [InlineData(GameContent.FighterKey, GameContent.PrecisionTorpedoKey)]
+    // Brazil's Chasseur équatorial keeps the Chasseur orbital's place (brazil.md).
+    [InlineData(GameContent.EquatorialFighterKey, GameContent.TorpedoKey)]
+    [InlineData(GameContent.FrigateKey, GameContent.EquatorialFighterKey)]
     public void Each_ship_beats_the_next_one_of_the_triangle_at_equal_cost(string winner, string loser)
     {
         var (left, leftLoser) = EqualCostFight(winner, loser);
