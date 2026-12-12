@@ -19,8 +19,9 @@ public sealed partial class GameContent
     public int SiphonReserveSeconds { get; init; } = 900;
     /// <summary>Flux the Collectors of a star being siphoned make on top of their own, in percent.</summary>
     public int SiphonFluxPercent { get; init; } = 60;
-    /// <summary>Cohesion target per star a player siphoned (going or gone out), and the most it costs in all (design, section 4.2).</summary>
+    /// <summary>Cohesion target per star a player siphoned (going or gone out)(design, section 4.2).</summary>
     public int SiphonCohesionPerStar { get; init; } = -1;
+    /// <summary>The most Cohesion target the stars a player siphoned cost it in all.</summary>
     public int SiphonCohesionMax { get; init; } = -5;
     /// <summary>Exotic matter in the deposit a star leaves when it goes out.</summary>
     public const int ExtinctStarMatter = 500;
