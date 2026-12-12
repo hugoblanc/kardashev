@@ -33,6 +33,8 @@ public sealed partial class SelfTest
         var site = Own(e => e.Kind == EntityKind.Building && !e.IsComplete && e.TileX == spot.X && e.TileY == spot.Y).FirstOrDefault();
         Check(site != null, "chantier posé pour l'annulation");
         if (site == null) return;
+        // Frozen while the pointer hovers: an idle worker reaching the site would start it and cut the full refund.
+        _match.Driver.Paused = true;
 
         In.Select(new[] { site.Id });
         In.CenterOnSelection();
@@ -41,7 +43,7 @@ public sealed partial class SelfTest
         Check(button != null && button.CurrentTooltip.Contains("Annuler le chantier") && button.CurrentTooltip.Contains("Remboursé"),
               $"chantier sélectionné : bouton d'annulation en {CommandGrid.Label(CommandGrid.CancelSiteSlot)}, remboursement en infobulle");
         Check(Slot(CommandGrid.LoopSlot) == null, "pas de boucle sur un bâtiment qui ne produit pas");
-        if (button == null) return;
+        if (button == null) { _match.Driver.Paused = false; return; }
         var at = button.GetGlobalRect().GetCenter();
         Move(at + new Vector2(-2, 0));
         Move(at);
@@ -50,6 +52,7 @@ public sealed partial class SelfTest
 
         var materials = Me.Materials;
         var expected = Sim.SiteRefund(site);
+        _match.Driver.Paused = false;
         Click(at);
         await Ticks(2);
         Move(new Vector2(700, 300));
