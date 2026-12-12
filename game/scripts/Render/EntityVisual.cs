@@ -64,7 +64,8 @@ public sealed class EntityVisual
                 Key = bd.Key;
                 Radius = bd.Size * 0.72f;
                 Footprint = bd.Size;
-                _model = ModelRegistry.Create(ModelFactory.ModelKey(Key), ModelKind.Building, Owner, e.Id);
+                // A building in its owner's regional style (rendering only: the simulation knows one model per key).
+                _model = ModelRegistry.Create(ModelFactory.ModelKey(Key, ModelFactory.NationOf(sim, Owner)), ModelKind.Building, Owner, e.Id);
                 break;
             default:
                 Key = sim.NodeDef(e).Key;

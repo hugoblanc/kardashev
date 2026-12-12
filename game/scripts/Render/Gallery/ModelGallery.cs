@@ -14,6 +14,7 @@ namespace Kardashev.Client.Render.Gallery;
 /// <item>all: every registered model in 3/4 close-up with its triangle count.</item>
 /// <item>reel: the skeletal characters' gestures one after the other, to film (<c>ModelGallery.Reel.cs</c>).</item>
 /// <item>nations: each role's shared model and every nation's character at the game distance (<c>ModelGallery.Nations.cs</c>).</item>
+/// <item>styles: each building's regional variants side by side, at the game distance and close up (<c>ModelGallery.Styles.cs</c>).</item>
 /// <item>lineup: every model side by side from the game camera, to compare sizes; rows wrap and the camera backs
 /// off only as far as needed to show them all.</item>
 /// </list>
@@ -55,6 +56,7 @@ public sealed partial class ModelGallery : Control
         else if (_what == "lineup") BuildLineup(size);
         else if (IsReel) BuildReel(size);
         else if (_what == "nations" || _what.StartsWith("nations:")) BuildNations(size);
+        else if (_what == "styles" || _what.StartsWith("styles:")) BuildStyles(size);
         else if (_what.StartsWith("closeup:") && ModelRegistry.Find(_what["closeup:".Length..]) is { } close) BuildCloseups(close, size);
         else if (ModelRegistry.Find(_what) is { } spec) BuildSheet(spec, size);
         else Title($"Pas de modèle « {_what} ». Clés : {string.Join(", ", ModelRegistry.All.Select(s => s.Key))}, all, lineup", new Vector2(20, 20));

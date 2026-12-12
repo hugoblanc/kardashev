@@ -10,7 +10,12 @@ namespace Kardashev.Client.Render.Models;
 /// </summary>
 public sealed class HousingModel : GlbModel
 {
-    public static readonly ModelSpec Spec = new("housing", ModelKind.Building, 1.9f, 2, (owner, seed) => new HousingModel(owner, seed),
+    public static readonly ModelSpec Spec = SpecFor("housing");
+
+    /// <summary>The regional variants (housing_&lt;style&gt;, <see cref="ArchitectureStyles"/>): same parts, same animation.</summary>
+    public static readonly ModelSpec[] Regional = ArchitectureStyles.Variants("housing", SpecFor);
+
+    private static ModelSpec SpecFor(string key) => new(key, ModelKind.Building, 1.9f, 2, (owner, seed) => new HousingModel(key, owner, seed),
     [
         new("Chantier 30 %", ModelState.Default with { Progress = 0.3f }),
         new("Chantier 70 %", ModelState.Default with { Progress = 0.7f }),
@@ -25,7 +30,7 @@ public sealed class HousingModel : GlbModel
 
     private float _fan;
 
-    private HousingModel(int owner, int seed) : base("housing", owner, seed)
+    private HousingModel(string key, int owner, int seed) : base(key, owner, seed)
     {
         _roofHome = Part("rooftop")?.Position ?? Vector3.Zero;
         _fanHome = Part("Fan")?.Position ?? Vector3.Zero;

@@ -21,6 +21,7 @@ public static class ModelRegistry
         CombatRobotModel.Spec, // the AI's units (12 December 2026), a simple shape
         // Bâtiments civils
         HqModel.Spec, HousingModel.Spec, BusinessModel.Spec,
+        .. HqModel.Regional, .. HousingModel.Regional, // styles régionaux (ArchitectureStyles), essai du 12/12/2026
         // Énergie et ressources
         FarmModel.Spec, MineModel.Spec, ThermalModel.Spec, SolarModel.Spec, FusionModel.Spec,
         RecyclingModel.Spec, // forme provisoire
