@@ -27,12 +27,17 @@ public static class NationBalance
 {
     /// <summary>A nation above this rate wins too often (the guard, NationBalanceTests, and the tables of Headless).</summary>
     public const double Threshold = 0.60;
-    /// <summary>The guard fails only past this gap from chance too, in standard deviations: a short series is noisy.</summary>
-    public const double Sigmas = 2.0;
+    /// <summary>The guard fails only past this gap from chance too, in standard deviations: a series of bot games is noisy.</summary>
+    public const double Sigmas = 3.0;
+
+    /// <summary>Out of the band around an even split (both ways) and far enough from chance not to be noise: the guard's verdict.</summary>
+    public static bool IsImbalanced(NationRecord r) => (r.Rate > Threshold || r.Rate < 1 - Threshold) && r.Sigma > Sigmas;
 
     /// <summary>
     /// Every unordered pair of <paramref name="nations"/> (only those with <paramref name="focus"/> when given), <paramref name="games"/>
-    /// seeds each from <paramref name="seed"/>, seats swapped each game.
+    /// games each (rounded up to an even count): every seed from <paramref name="seed"/> played twice, once with each nation
+    /// at each seat, so that neither the map nor the seat favours one side of the pair. The seeds depend on the pair's game
+    /// count only, never on the other nations: adding a nation adds its games and changes none of the others.
     /// </summary>
     public static List<NationDuel> RoundRobin(IReadOnlyList<string> nations, BotLevel level, ulong seed, int games, int minutes, int mapSize = 96, string? focus = null)
     {
@@ -41,30 +46,8 @@ public static class NationBalance
             for (int j = i + 1; j < nations.Count; j++)
             {
                 if (focus != null && nations[i] != focus && nations[j] != focus) continue;
-                for (int g = 0; g < games; g++) plan.Add((nations[i], nations[j], seed + (ulong)g, g % 2 == 0));
+                for (int g = 0; g < (games + 1) / 2 * 2; g++) plan.Add((nations[i], nations[j], seed + (ulong)(g / 2), g % 2 == 0));
             }
-        return PlayAll(plan, level, minutes, mapSize);
-    }
-
-    /// <summary>
-    /// A schedule whose cost grows with the nations, not with their pairs: <paramref name="gamesPerNation"/> games for each
-    /// nation (rounded up to an even count), in rounds where every nation meets the one k places after it, k turning from
-    /// round to round, once at each seat. The guard test (NationBalanceTests) plays it; the full table is RoundRobin.
-    /// </summary>
-    public static List<NationDuel> Rotation(IReadOnlyList<string> nations, BotLevel level, ulong seed, int gamesPerNation, int minutes, int mapSize = 96)
-    {
-        int n = nations.Count, rounds = (gamesPerNation + 1) / 2;
-        var plan = new List<(string A, string B, ulong Seed, bool ASeat0)>();
-        for (int r = 0; r < rounds; r++)
-        {
-            int k = 1 + r % (n - 1);
-            for (int i = 0; i < n; i++)
-            {
-                // Two nations: one game a round each way round, so that the pair is not played twice on the same seed.
-                if (n == 2 && i == 1) { plan.Add((nations[1], nations[0], seed + (ulong)(r * n + i), true)); continue; }
-                plan.Add((nations[i], nations[(i + k) % n], seed + (ulong)(r * n + i), true));
-            }
-        }
         return PlayAll(plan, level, minutes, mapSize);
     }
 

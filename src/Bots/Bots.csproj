@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
     <RootNamespace>Kardashev.Bots</RootNamespace>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Optimised in Debug too: the tests play hundreds of bot matches (NationBalanceTests), six times slower unoptimised. -->
+    <Optimize>true</Optimize>
   </PropertyGroup>
 
   <ItemGroup>

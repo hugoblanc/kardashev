@@ -106,7 +106,9 @@ Toute valeur hors de ces bornes se justifie dans le document de la nation, avec 
 ## 8. Risques d'équilibre
 
 - Ce qui pourrait rendre la nation trop forte (un bonus qui se cumule avec un génie, une unité sans contre à un âge donné), et la mesure qui le surveille.
-- La garde : `NationBalanceTests` échoue si une nation dépasse 60 % de victoires et s'écarte du hasard de plus de 2 écarts types (série fixe Très facile et Facile, nations tournées sur les sièges, 14 parties par nation et par siège).
+- La garde : `NationBalanceTests` joue toutes les paires de nations en Très facile et Facile, trois graines par paire et par niveau, chaque graine une fois avec chaque nation à chaque siège.
+  Elle échoue si une nation sort de 40 à 60 % de victoires et s'écarte du hasard de plus de 3 écarts types (`NationBalance.IsImbalanced`).
+  Les parties d'une paire ne dépendent pas des autres nations : ajouter une nation équilibrée n'ajoute que ses parties au bilan des autres.
 - La mesure de la nation : `tools/check-nation.sh <clé>` (ses parties contre chaque autre nation, quatre niveaux, 20 parties par paire), à recopier dans le document de la nation.
 
 ## 9. Règles de ton

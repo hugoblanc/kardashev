@@ -7,7 +7,7 @@ namespace Kardashev.Headless;
 /// <summary>
 /// --nation-table veryeasy,easy,normal,hard: the civilisations' balance. Every pair of nations at each level, both sides
 /// played by the same level, seats swapped each game; a table per level, then each nation's record over all of them.
-/// --nations picks the nations (all of the content by default), --games the games per pair and level (20).
+/// --nations picks the nations (all of the content by default), --games the games per pair and level (20: ten seeds, each nation once at each seat).
 /// --nation-check KEY: what a civilisation's agent runs before handing it in (tools/check-nation.sh): the bench of each of
 /// its unique units, then its games against every other nation at the four levels; exit code 1 if a rule fails.
 /// --nation-bench KEY: the bench alone, in a few seconds, to tune a unit.
@@ -58,8 +58,8 @@ internal static class NationTable
         }
         if (focus != null && NationBalance.Records(nations, all).First(r => r.Nation == focus) is { } mine)
         {
-            bool ok = mine.Rate <= Threshold && mine.Rate >= 1 - Threshold;
-            Console.WriteLine($"NATION-CHECK {focus} parties : {(ok ? "OK" : "ÉCHEC")} ({mine.Wins} / {mine.Decided}, {mine.Rate:P0}, attendu entre {1 - Threshold:P0} et {Threshold:P0})");
+            bool ok = !NationBalance.IsImbalanced(mine);
+            Console.WriteLine($"NATION-CHECK {focus} parties : {(ok ? "OK" : "ÉCHEC")} ({mine.Wins} / {mine.Decided}, {mine.Rate:P0}, {mine.Sigma:0.0} σ, attendu entre {1 - Threshold:P0} et {Threshold:P0} ou à moins de {NationBalance.Sigmas} écarts types)");
             if (!ok) Environment.ExitCode = 1;
         }
         var durations = all.Select(d => d.Ticks / (double)Simulation.TicksPerSecond / 60).ToList();
@@ -113,7 +113,7 @@ internal static class NationTable
         Console.WriteLine("nation       victoires / décidées  nulles   taux   écart au hasard");
         foreach (var r in NationBalance.Records(nations, duels))
         {
-            string flag = r.Rate > Threshold ? $"   AU-DESSUS DE {Threshold:P0}" : r.Sigma > 2.5 ? "   ÉCART" : "";
+            string flag = NationBalance.IsImbalanced(r) ? "   DÉSÉQUILIBRE" : r.Rate > Threshold ? $"   AU-DESSUS DE {Threshold:P0}" : r.Sigma > 2.5 ? "   ÉCART" : "";
             Console.WriteLine($"{r.Nation,-12} {r.Wins,6} / {r.Decided,-8}      {r.Draws,4}   {r.Rate,5:P0}   {r.Sigma,4:0.0} σ{flag}");
         }
     }

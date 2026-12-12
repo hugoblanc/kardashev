@@ -10,6 +10,8 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
     <CheckForOverflowUnderflow>false</CheckForOverflowUnderflow>
+    <!-- Optimised in Debug too: the tests play hundreds of bot matches (NationBalanceTests), six times slower unoptimised. -->
+    <Optimize>true</Optimize>
   </PropertyGroup>
 
   <ItemGroup>
