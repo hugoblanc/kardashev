@@ -128,7 +128,8 @@ internal sealed class SystemsModule
             foreach (var tech in c.Sim.Content.Techs.All)
             {
                 // The army tiers have their own module (ArmyTierModule): a payback in resources per minute cannot value them.
-                if (tech.Building != key || tech.IsLaunch || tech.Tier > 0 || tech.Age > BotContext.LastAge || tech.Key == c.Sim.Content.Rules.RequiredTech
+                // The AI's choice is the AI module's (AiModule), read from the bot's ethics rather than a payback.
+                if (tech.Building != key || tech.IsLaunch || tech.Tier > 0 || tech.RequiresAiLevel > 0 || tech.Age > BotContext.LastAge || tech.Key == c.Sim.Content.Rules.RequiredTech
                     || c.Me.HasTech(tech.Index) || QueuedAnywhere(c, tech.Index)
                     || System.Array.IndexOf(c.ForbiddenTechs, tech.Key) >= 0
                     // Giving up the genius and its income for materials now: only a predator makes that trade (brazil.md, section 6).

@@ -113,6 +113,7 @@ public sealed partial class SelfTest : Node
         await Readability(hq);
         await Recycling(hq);
         await Market();
+        await AiProgramme(hq);
         await EdgeScrolling();
         await MinimapDrag(workers[0], hq);
         await MinimapTools();

@@ -52,6 +52,9 @@ public sealed partial class GameContent
                 new(StarFortressKey, GalacticYardKey, Replaces: true),
             ],
             Ai = new NationAi(Rush: 60, Harass: 60, Timing: 140, Boom: 140, UniqueSharePercent: 50),
+            // Its place in the AI race (Simulation.ArtificialIntelligence.cs), apart from its bonuses.
+            AiCapacityPercent = 5, AiAlignmentPercent = 20,
+            AiRace = "IA de confiance : alignement de l'IA +20 %, capacité +5 %.",
         });
     }
 

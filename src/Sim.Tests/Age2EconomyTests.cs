@@ -10,7 +10,7 @@ namespace Kardashev.Sim.Tests;
 
 /// <summary>
 /// Lot 6a of plan-technique-age2.md: the age 2 stocks (Compute, Advanced materials, Orbital mass, Helium-3), the
-/// buildings that make them (Nanofabrique, Pas de tir, Datacité), the Étoile captive that burns Helium-3, and the
+/// buildings that make them (Nanofabrique, Pas de tir, Centre de données), the Étoile captive that burns Helium-3, and the
 /// Thermal load of the ground grid. The sandbox has no nation, so the figures below are the content's, unscaled.
 /// </summary>
 public class Age2EconomyTests
@@ -34,7 +34,6 @@ public class Age2EconomyTests
 
     [Theory]
     [InlineData(GameContent.NanofactoryKey)]
-    [InlineData(GameContent.DatacityKey)]
     [InlineData(GameContent.CaptiveStarKey)]
     [InlineData(GameContent.LaunchPadKey)]
     public void An_age_2_building_needs_the_project_done(string key)
@@ -130,14 +129,14 @@ public class Age2EconomyTests
     }
 
     [Fact]
-    public void A_datacity_computes_at_the_pace_of_its_grid_and_warms_the_climate()
+    public void A_data_center_computes_at_the_pace_of_its_grid_and_warms_the_climate()
     {
         var sim = Sandbox();
         var p = sim.Players[0];
-        sim.Place(0, GameContent.DatacityKey);
+        sim.Place(0, GameContent.DataCenterKey);
         sim.Run(TicksPerMinute);
-        // 20 MW for 60 MW demanded: a third of its 60 Compute per minute.
-        Near(20, p.Compute);
+        // 20 MW for 50 MW demanded: two fifths of its 60 Compute per minute.
+        Near(24, p.Compute);
 
         var star = sim.Place(0, GameContent.CaptiveStarKey);
         sim.Give(0, new Cost(0, 0, 0, Helium3: 100));
@@ -258,12 +257,12 @@ public class Age2EconomyTests
             var p = sim.Players[0];
             sim.Place(0, GameContent.NanofactoryKey);
             sim.Place(0, GameContent.LaunchPadKey);
-            sim.Place(0, GameContent.DatacityKey);
+            sim.Place(0, GameContent.DataCenterKey);
             sim.Place(0, GameContent.CaptiveStarKey);
             var mass = p.OrbitalMass;
             sim.Run(Minutes(3));
             Assert.True(p.OrbitalMass > mass, "the pad launched mass");
-            Assert.True(p.Compute > Fix.Zero, "the datacity computed");
+            Assert.True(p.Compute > Fix.Zero, "the data center computed");
             Assert.True(sim.ThermalLoad(0) > sim.ThermalLoad(1), "the star heats its owner's account");
             return sim.ComputeHash();
         }

@@ -82,6 +82,7 @@ public sealed partial class Hud : Control
         BuildGovernment(icons);
         BuildGovernmentButton();
         BuildMarket();
+        BuildAi();
         BuildPlayersPanel();
         BuildGuide();
         input.HotkeyHandler = TryHotkey;
@@ -310,6 +311,7 @@ public sealed partial class Hud : Control
             _tooltipTimer = 0.5;
             AlertResearchDeficit();
             UpdateSurplus();
+            RefreshAiButton();
             // The hovered box keeps its text: Godot closes a tooltip whose text changes under the mouse.
             var hovered = GetViewport().GuiGetHoveredControl();
             var tips = new ResourceTips(_sim, _player, _rates);
@@ -743,6 +745,7 @@ public sealed partial class Hud : Control
                 grid[CommandGrid.CancelTrainSlot] = new CommandButton(null, "✕", CommandGrid.CancelTrainSlot, UiTheme.Caption("unité"), $"Annuler le dernier de la file, remboursé ({CommandGrid.Label(CommandGrid.CancelTrainSlot)})", _ => _input.CancelTrain(b.Id));
             }
             AddShelterButton(grid, buildings);
+            AddAiPanelButton(grid, bdef);
             AddProductionLoopButtons(grid, buildings);
         }
 
@@ -882,6 +885,7 @@ public sealed partial class Hud : Control
             if (ev.Type is SimEventType.RuinStudied or SimEventType.RuinPillaged) OnRuinEvent(ev);
             OnSiteCancelled(ev);
             OnObjectiveEvent(ev);
+            OnAiEvent(ev);
         }
         EnergyDeficits();
     }

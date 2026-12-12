@@ -22,9 +22,9 @@ public class BotSolarTests(ITestOutputHelper output)
     private static Simulation SystemStart(GameContent? content = null, ulong seed = 7) =>
         Simulation.Create(new MatchSetup { Seed = seed, MaxAge = 3, Scenario = ScenarioCatalog.SolarSystem.Key }, content);
 
-    private static void WithoutDatacity(Simulation sim)
+    private static void WithoutDataCenter(Simulation sim)
     {
-        foreach (var e in sim.Entities.Where(e => e.Alive && e.Owner == 0 && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.DatacityKey)) e.Hp = 0;
+        foreach (var e in sim.Entities.Where(e => e.Alive && e.Owner == 0 && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.DataCenterKey)) e.Hp = 0;
         sim.Step([]);
     }
 
@@ -211,17 +211,17 @@ public class BotSolarTests(ITestOutputHelper output)
         output.WriteLine($"predatory upgrades started: {predatory}");
     }
 
-    /// <summary>System lost and no Compute in stock: the bot asks its Earth for a Datacité, which makes the Compute of the Swarm seed.</summary>
+    /// <summary>System lost and no Compute in stock: the bot asks its Earth for a Centre de données, which makes the Compute of the Swarm seed.</summary>
     [Fact]
-    public void A_bot_that_lost_the_system_without_compute_wants_a_datacity()
+    public void A_bot_that_lost_the_system_without_compute_wants_a_data_center()
     {
         var sim = SystemStart();
-        WithoutDatacity(sim); // the age 3 start gives one: this bot never raised it
+        WithoutDataCenter(sim); // the age 3 start gives one: this bot never raised it
         Assert.Null(Bots.Skirmish.SolarModule.EarthWish(sim, 0));
         foreach (var e in sim.Entities.Where(e => e.Alive && e.Owner == 0 && e.Theatre == Solar(sim) && e.Kind == EntityKind.Building)) e.Hp = 0;
         sim.Step([]);
         sim.Players[0].Compute = Fix.Zero;
-        Assert.Equal(GameContent.DatacityKey, Bots.Skirmish.SolarModule.EarthWish(sim, 0));
+        Assert.Equal(GameContent.DataCenterKey, Bots.Skirmish.SolarModule.EarthWish(sim, 0));
         sim.Players[0].Compute = Fix.FromInt(1000);
         Assert.Null(Bots.Skirmish.SolarModule.EarthWish(sim, 0));
     }
@@ -355,28 +355,28 @@ public class BotSolarTests(ITestOutputHelper output)
         Assert.All(fleet.Where(u => u.Alive), u => Assert.True(FixVec2.DistanceSquared(u.Position, beam.Position) < Fix.FromInt(15 * 15), "the fleet waits by the Grand Faisceau"));
     }
 
-    /// <summary>15 Segments stand and no Compute for the Great Beam: the bot asks its Earth for a Datacité.</summary>
+    /// <summary>15 Segments stand and no Compute for the Great Beam: the bot asks its Earth for a Centre de données.</summary>
     [Fact]
-    public void A_bot_near_twenty_segments_wants_a_datacity_for_the_great_beam()
+    public void A_bot_near_twenty_segments_wants_a_data_center_for_the_great_beam()
     {
         var sim = SystemStart();
-        WithoutDatacity(sim);
+        WithoutDataCenter(sim);
         sim.Players[0].Compute = Fix.Zero;
         RaiseSegments(sim, 0, 14);
         Assert.Null(Bots.Skirmish.SolarModule.EarthWish(sim, 0));
         RaiseSegments(sim, 0, 15);
-        Assert.Equal(GameContent.DatacityKey, Bots.Skirmish.SolarModule.EarthWish(sim, 0));
+        Assert.Equal(GameContent.DataCenterKey, Bots.Skirmish.SolarModule.EarthWish(sim, 0));
     }
 
     /// <summary>
-    /// 20 Segments, no Datacité and no Compute: saving for the Grand Faisceau must not freeze the Advanced materials, or
+    /// 20 Segments, no Centre de données and no Compute: saving for the Grand Faisceau must not freeze the Advanced materials, or
     /// the Substrat that makes its Compute never rises and the Beam is never laid.
     /// </summary>
     [Fact]
     public void A_bot_short_of_compute_raises_a_substrate_then_the_great_beam()
     {
         var sim = SystemStart();
-        foreach (var e in sim.Entities.Where(e => e.Alive && e.Owner == 0 && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.DatacityKey))
+        foreach (var e in sim.Entities.Where(e => e.Alive && e.Owner == 0 && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.DataCenterKey))
             e.Hp = 0;
         RaiseSegments(sim, 0, 20);
         var me = sim.Players[0];

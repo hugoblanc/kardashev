@@ -8,7 +8,7 @@ using static Kardashev.Sim.Tests.SystemsTestUtil;
 namespace Kardashev.Sim.Tests;
 
 /// <summary>
-/// India (docs/design/civilisations/india.md): what its yards train at each age, its cheap workers and its Datacités, the
+/// India (docs/design/civilisations/india.md): what its yards train at each age, its cheap workers and its Centres de données, the
 /// Recrue territoriale that a tank shell kills in one shot, the Vaisseau-atelier that repairs the line of the system, and
 /// its genius, quickened by 20 workers and signed at 30.
 /// </summary>
@@ -37,9 +37,9 @@ public class NationIndiaTests
         var worker = sim.Content.Units[GameContent.WorkerKey];
         Assert.Equal(worker.Cost.Percent(80), sim.UnitCost(0, worker));
         Assert.Equal(worker.Cost, sim.UnitCost(1, worker));
-        int datacity = sim.Content.Buildings.IndexOf(GameContent.DatacityKey);
-        Assert.Equal(15, sim.Players[0].BuildingModifier(datacity, Stat.BuildingOutput));
-        Assert.Equal(0, sim.Players[1].BuildingModifier(datacity, Stat.BuildingOutput));
+        int dataCenter = sim.Content.Buildings.IndexOf(GameContent.DataCenterKey);
+        Assert.Equal(15, sim.Players[0].BuildingModifier(dataCenter, Stat.BuildingOutput));
+        Assert.Equal(0, sim.Players[1].BuildingModifier(dataCenter, Stat.BuildingOutput));
     }
 
     [Fact]

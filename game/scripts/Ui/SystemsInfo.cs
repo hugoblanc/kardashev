@@ -139,7 +139,7 @@ public static class SystemsInfo
     /// <summary>The Earth building an age 2 stock comes from, in a sentence; null for the stocks gathered or of the system.</summary>
     public static string? EarthSource(ResourceKind kind) => kind switch
     {
-        ResourceKind.Compute => "le calcul vient des Datacités, bâties sur Terre par vos ouvriers",
+        ResourceKind.Compute => "le calcul vient des Centres de données, bâtis sur Terre par vos ouvriers",
         ResourceKind.AdvancedMaterials => "les matériaux avancés viennent des Nanofabriques, bâties sur Terre par vos ouvriers",
         ResourceKind.OrbitalMass => "la masse orbitale vient des astéroïdes de l'orbite, que récoltent les Cargos, ou de la Terre par le Ravitaillement orbital et le Pas de tir",
         _ => null,

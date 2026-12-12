@@ -59,6 +59,7 @@ internal sealed class ConstructionModule
         if (barracks < 2 && barracks < p.MaxBarracks && workers >= 20) return "barracks";
         if (factories < 2 && factories < p.MaxFactories && workers >= 24) return "factory";
         if (DefenseModule.Wish(c) is { } tower && !Building(c, tower)) return tower;
+        if (AiModule.Wish(c) is { } dataCenter && !Building(c, dataCenter)) return dataCenter;
         if (business < p.MaxBusiness && workers >= 26 && minute >= 9) return "business";
         if (SystemsModule.NextBuilding(c) is { } goal) return goal;
         // Floating resources mean production is the bottleneck: add a production building.

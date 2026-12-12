@@ -6,7 +6,7 @@ namespace Kardashev.Sim;
 
 /// <summary>
 /// The age 2 economy (design-age2-planetaire.md, section 1; plan-technique-age2.md, lot 6a): buildings that turn
-/// stocks into other stocks (Nanofabrique, Pas de tir, Datacité), plants that burn a fuel (Étoile captive and its
+/// stocks into other stocks (Nanofabrique, Pas de tir, Centre de données), plants that burn a fuel (Étoile captive and its
 /// helium-3), and the Thermal load, the waste heat of the ground grid that warms the shared Climate.
 /// </summary>
 public sealed partial class Simulation

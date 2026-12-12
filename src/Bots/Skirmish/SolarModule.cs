@@ -162,7 +162,7 @@ internal sealed partial class SolarModule
     /// <summary>
     /// Called right after the Earth's construction (which sets the reserve anew): the systems, the economy and the orbit
     /// that think next leave alone the part already in stock of the Swarm seed's price, or of the Grand Faisceau's, so
-    /// that tight stocks still pay it. Only that part: a missing stock (Compute before a Datacité or a Substrat) must not
+    /// that tight stocks still pay it. Only that part: a missing stock (Compute before a Centre de données or a Substrat) must not
     /// freeze the purchases paid in the others, among them the Substrats that make it.
     /// </summary>
     public static void SaveForSolar(BotContext c)
@@ -197,7 +197,7 @@ internal sealed partial class SolarModule
     }
 
     /// <summary>
-    /// What the system needs on the Earth: a Datacité for Compute, which the system makes only with Substrats. Wanted for
+    /// What the system needs on the Earth: a Centre de données for Compute, which the system makes only with Substrats. Wanted for
     /// a Swarm seed once the system is lost, and for the Grand Faisceau once 15 Segments stand. Null otherwise, and
     /// always in a match without the system.
     /// </summary>
@@ -207,10 +207,10 @@ internal sealed partial class SolarModule
         int solar = sim.TheatreIndex(GameContent.SolarTheatre);
         if (solar < 0 || !me.PetalDone || !me.InTheatre(Simulation.Ground)) return null;
         if (ComputeWanted(sim, player, solar) is not { } wanted || me.Compute >= Fix.FromInt(wanted)) return null;
-        int datacity = sim.Content.Buildings.IndexOf(GameContent.DatacityKey);
+        int dataCenter = sim.Content.Buildings.IndexOf(GameContent.DataCenterKey);
         foreach (var e in sim.Entities)
-            if (e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.Theatre == Simulation.Ground && e.DefIndex == datacity) return null;
-        return GameContent.DatacityKey;
+            if (e.Alive && e.Owner == player && e.Kind == EntityKind.Building && e.Theatre == Simulation.Ground && e.DefIndex == dataCenter) return null;
+        return GameContent.DataCenterKey;
     }
 
     /// <summary>Segments standing from which the Earth prepares the Compute of the Grand Faisceau (it asks 20).</summary>

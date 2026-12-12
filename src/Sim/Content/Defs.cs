@@ -201,6 +201,21 @@ public sealed class UnitDef
     [FingerprintSkipsDefault] public int CamouflageSpotTiles { get; init; }
     [FingerprintSkipsDefault] public int CamouflageRevealTicks { get; init; }
 
+    // Artificial intelligence (GameContent.ArtificialIntelligence.cs, Simulation.ArtificialIntelligence.cs).
+
+    /// <summary>Level of its owner's AI programme needed to train it (PlayerState.AiLevel); 0: none.</summary>
+    [FingerprintSkipsDefault] public int AiLevel { get; init; }
+    /// <summary>
+    /// Fights without a crew (Simulation.Jamming.cs): a jammer within reach cuts its link, and it takes no part in the
+    /// cohesion's defence bonus near home (no morale to lift). The units a drifting AI would take over (phase 2).
+    /// </summary>
+    [FingerprintSkipsDefault] public bool Autonomous { get; init; }
+    /// <summary>
+    /// Radius in tiles of the jamming it emits around itself (Simulation.Jamming.cs): enemy <see cref="Autonomous"/> units
+    /// within it lose their link. Zero: none.
+    /// </summary>
+    [FingerprintSkipsDefault] public int JamRadiusTiles { get; init; }
+
     public int Index { get; internal set; }
 }
 

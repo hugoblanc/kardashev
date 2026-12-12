@@ -6,7 +6,7 @@ namespace Kardashev.Headless;
 /// <summary>--bench: combat matrix at equal cost, break-even ratios of the counters, siege times.</summary>
 internal static class BenchMode
 {
-    private static readonly string[] Military = ["infantry", "tank", "drone", "artillery", "sniper", "recon", "antiair"];
+    private static readonly string[] Military = ["infantry", "tank", "drone", "artillery", "sniper", "recon", "antiair", GameContent.AutonomousSwarmKey, GameContent.CombatRobotKey];
 
     /// <summary>--fight "tank 3-10 infantry 21": one fight per count of A in the range.</summary>
     public static void Sweep(string spec)

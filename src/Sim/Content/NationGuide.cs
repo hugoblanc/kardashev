@@ -58,7 +58,7 @@ public static class NationGuide
             "Formez beaucoup d'{u:worker}s : ils coûtent moins cher chez vous, et leur nombre accélère {genie}.",
             "La {u:territorial} coûte peu : noyez l'infanterie adverse sous le nombre, mais fuyez le {u:tank} et le {u:sniper}.",
             "Votre armée prend beaucoup de places : bâtissez un {b:housing} d'avance à chaque vague.",
-            "À l'âge 2, vos {b:datacity}s produisent plus de Calcul ; dans le système, le {u:repair_tender} répare vos gros vaisseaux derrière la ligne.",
+            "Chaque {b:datacenter} produit plus de Calcul ; dans le système, le {u:repair_tender} répare vos gros vaisseaux derrière la ligne.",
         ]),
         new("japan", NationDifficulty.Medium,
         [

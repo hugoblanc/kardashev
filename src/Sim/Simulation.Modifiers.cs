@@ -23,6 +23,7 @@ public sealed partial class Simulation
             p.ModifierTotals[(int)Stat.GatherRate] += Setup.Players[p.Index].GatherBonusPercent;
             AddCohesionFromBuildings(p);
             AddRuinModifiers(p);
+            AddAiModifiers(p);
             AddPredatoryCohesion(p, predatory);
             ApplyNewHealthUpgrades(p);
         }

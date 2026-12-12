@@ -46,6 +46,9 @@ public sealed partial class GameContent
                 new(FragmentationLauncherKey, GalacticYardKey, Replaces: true),
             ],
             Ai = new NationAi(Rush: 60, Harass: 52, Timing: 148, Boom: 140, UniqueSharePercent: 40),
+            // Its place in the AI race (Simulation.ArtificialIntelligence.cs), apart from its bonuses.
+            AiCapacityPercent = 10, AiAlignmentPercent = -10,
+            AiRace = "Programme militaire opaque : capacité de l'IA +10 %, alignement -10 %.",
         });
     }
 

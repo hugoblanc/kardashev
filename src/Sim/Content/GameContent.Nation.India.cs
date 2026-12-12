@@ -35,8 +35,8 @@ public sealed partial class GameContent
         {
             Key = "india", Name = RealWorldNames.IndiaName, Genius = "india_genius",
             Identity = "Le nombre et la durée : une économie qui grossit vite, une armée nombreuse et bon marché, des flottes qu'on répare au lieu de les remplacer.",
-            Description = "Formation de masse : Ouvriers -20 %. Parcs informatiques : Datacités +15 % de Calcul.",
-            Modifiers = [new(Stat.UnitCost, -20, Unit: WorkerKey), new(Stat.BuildingOutput, 15, Building: DatacityKey)],
+            Description = "Formation de masse : Ouvriers -20 %. Parcs informatiques : Centres de données +15 % de Calcul.",
+            Modifiers = [new(Stat.UnitCost, -20, Unit: WorkerKey), new(Stat.BuildingOutput, 15, Building: DataCenterKey)],
             ExtraStartingWorkers = 0,
             UniqueUnits =
             [
@@ -47,6 +47,9 @@ public sealed partial class GameContent
                 new(SeriesSentinelKey, GalacticYardKey, Replaces: true),
             ],
             Ai = new NationAi(Rush: 120, Harass: 80, Timing: 80, Boom: 120, UniqueSharePercent: 50),
+            // Its place in the AI race (Simulation.ArtificialIntelligence.cs), apart from its bonuses.
+            AiCapacityPercent = 5, AiAlignmentPercent = 10,
+            AiRace = "Ingénieurs du numérique : capacité de l'IA +5 %, alignement +10 %.",
         });
     }
 

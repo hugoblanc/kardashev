@@ -31,8 +31,10 @@ public static class NationUnitBench
         double toFamily = CombatBench.BreakEvenRatio(unit.Key, family.Key, Budget, content);
         lines.Add(new UnitBenchLine(family.Key, "famille", toFamily, CombatBench.BreakEvenRatio(family.Key, unit.Key, Budget, content),
             toFamily >= FamilyLow && toFamily <= FamilyHigh, $"entre {FamilyLow:0.00} et {FamilyHigh:0.00}"));
+        // The AI's units (GameContent.ArtificialIntelligence.cs) are left out: they come late, only with an AI programme, and
+        // their counters are the jamming and the common machines, which the bots' CombatModel holds.
         var others = content.Units.All.Where(u => u.Nation == null && u.Theatre == unit.Theatre && u.Key != family.Key
-            && u.Damage > 0 && u.Delivers == Delivery.None && !u.CanGather).ToList();
+            && u.Damage > 0 && u.Delivers == Delivery.None && !u.CanGather && u.AiLevel == 0).ToList();
         foreach (var o in others)
         {
             // Its target: it has a damage bonus on the opponent's armour, and must win at equal cost. Its counter: the

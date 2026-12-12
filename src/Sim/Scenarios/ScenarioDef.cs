@@ -131,7 +131,7 @@ public static class ScenarioCatalog
     {
         Key = "systeme", Name = "Système solaire",
         Description = "Âge 3 : Premier Pétale achevé chez chacun, système solaire ouvert avec Forge stellaire et deux Essaims ; orbite développée (habitats, plateforme de défense, dix Cargos, une petite flotte), industrie de l'âge 2 sur Terre, technologies neutres des âges 1 et 2, deuxième palier d'armée.",
-        Buildings = [.. Orbit.Buildings, GameContent.NanofactoryKey, GameContent.NanofactoryKey, GameContent.DatacityKey, GameContent.LaunchPadKey],
+        Buildings = [.. Orbit.Buildings, GameContent.NanofactoryKey, GameContent.NanofactoryKey, GameContent.DataCenterKey, GameContent.LaunchPadKey],
         Workers = 34, OreWorkers = 10,
         Army = [new("infantry", 16), new("tank", 10), new("drone", 5), new(GameContent.SniperKey, 6), new(GameContent.MedicKey, 4), new(GameContent.AntiAirKey, 3), new("artillery", 2)],
         OrbitBuildings = [GameContent.OrbitalHabitatKey, GameContent.OrbitalHabitatKey, GameContent.DefensePlatformKey],

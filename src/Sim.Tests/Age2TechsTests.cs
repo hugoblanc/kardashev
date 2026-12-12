@@ -30,7 +30,7 @@ public class Age2TechsTests
     [Theory]
     [InlineData(GameContent.OrbitalDockKey)]
     [InlineData(GameContent.NanofactoryKey)]
-    [InlineData(GameContent.DatacityKey)]
+    [InlineData(GameContent.DataCenterKey)]
     [InlineData(GameContent.CaptiveStarKey)]
     [InlineData(GameContent.LaunchPadKey)]
     public void Each_age_2_building_offers_a_neutral_upgrade_and_an_exclusive_ethical_choice(string building)
@@ -53,9 +53,11 @@ public class Age2TechsTests
     public void Age_2_technologies_come_after_every_age_1_one()
     {
         // The climate countermeasures (biomes v2) and the army tiers (M8) are age 1 technologies added after all the others,
-        // so that no index moves; so are the civilisations' own technologies (GameContent.Nations.cs), whatever their age.
+        // so that no index moves; so are the civilisations' own technologies (GameContent.Nations.cs), whatever their age,
+        // and the AI's choice (GameContent.ArtificialIntelligence.cs).
         var techs = GameContent.CreateDefault().Techs.All
-            .Where(t => t.Key is not (GameContent.FirebreakTechKey or GameContent.FoundationsTechKey) && t.Tier == 0 && t.Nation == null).ToList();
+            .Where(t => t.Key is not (GameContent.FirebreakTechKey or GameContent.FoundationsTechKey) && t.Tier == 0 && t.Nation == null
+                        && t.RequiresAiLevel == 0).ToList();
         int first = techs.ToList().FindIndex(t => t.Age == 2);
         Assert.True(first > 0);
         // Each age's technologies after the previous ones: no index of an older age moves (age 3 since lot 6c).
@@ -123,12 +125,12 @@ public class Age2TechsTests
     }
 
     [Fact]
-    public void Reversible_computing_stops_the_datacity_emissions_and_cuts_its_power()
+    public void Reversible_computing_stops_the_data_center_emissions_and_cuts_its_power()
     {
         var sim = Sandbox();
         var p = sim.Players[0];
         sim.Place(0, GameContent.CaptiveStarKey);
-        sim.Place(0, GameContent.DatacityKey);
+        sim.Place(0, GameContent.DataCenterKey);
         sim.Run(2);
         int consumed = p.EconomyIn(Simulation.Ground).EnergyConsumed;
         long emitted = p.EmittedNanoDeg;
@@ -141,7 +143,7 @@ public class Age2TechsTests
         Assert.Equal(consumed - 20, p.EconomyIn(Simulation.Ground).EnergyConsumed);
         emitted = p.EmittedNanoDeg;
         sim.Run(TicksPerMinute);
-        // What remains is the thermal load of the 200 MW of the unfuelled star, not the Datacité.
+        // What remains is the thermal load of the 200 MW of the unfuelled star, not the Centre de données.
         Assert.InRange(p.EmittedNanoDeg - emitted, perMinute - 3_020_000, perMinute - 2_980_000);
     }
 

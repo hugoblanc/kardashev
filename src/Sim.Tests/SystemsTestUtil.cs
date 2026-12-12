@@ -33,7 +33,7 @@ internal static class SystemsTestUtil
     }
 
     /// <summary>
-    /// Removes every building of the player that makes a stock on its own (Nanofabriques, Datacité, Fonderie...): the age 3
+    /// Removes every building of the player that makes a stock on its own (Nanofabriques, Centre de données, Fonderie...): the age 3
     /// and 4 starts come with that industry, and a test that counts a stock to the unit must not see it grow meanwhile.
     /// </summary>
     public static void RemoveIndustry(this Simulation sim, int player)

@@ -84,6 +84,8 @@ public enum CommandType : byte
     /// (Simulation.Fortifications.cs, M2).
     /// </summary>
     BuildLine = 28,
+    /// <summary>The player's AI programme takes pace DefIndex and capacity step TargetId (Simulation.ArtificialIntelligence.cs).</summary>
+    SetAiPolicy = 29,
 }
 
 /// <summary>
@@ -147,6 +149,10 @@ public sealed class Command
         new() { Type = CommandType.Donate, Player = player, TargetId = ally, DefIndex = (int)stock, TileX = amount < 0 ? 0 : System.Math.Min(amount, Simulation.MaxDonation) };
     public static Command BuildLine(int player, int[] workers, int wallDef, int fromX, int fromY, int toX, int toY) =>
         new() { Type = CommandType.BuildLine, Player = player, Units = workers, DefIndex = wallDef, TileX = fromX, TileY = fromY, TargetPos = FixVec2.TileCenter(toX, toY) };
+    /// <param name="pace">Index in AiRules.PacesPerMinute.</param>
+    /// <param name="capacityStep">Index in AiRules.CapacitySteps.</param>
+    public static Command SetAiPolicy(int player, int pace, int capacityStep) =>
+        new() { Type = CommandType.SetAiPolicy, Player = player, DefIndex = pace, TargetId = capacityStep };
     public static Command CancelBuild(int player, int[] sites) => new() { Type = CommandType.CancelBuild, Player = player, Units = sites };
     public static Command SetProductionLoop(int player, int[] buildings, bool on) =>
         new() { Type = CommandType.SetProductionLoop, Player = player, Units = buildings, DefIndex = on ? 1 : 0 };

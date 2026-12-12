@@ -164,6 +164,8 @@ public sealed class TechDef
     /// (or queued) the genius can no longer be hosted (Brazil's Front pionnier, brazil.md section 4).
     /// </summary>
     [FingerprintSkipsDefault] public bool ExcludesGenius { get; init; }
+    /// <summary>Level of the player's AI programme it needs (Simulation.ArtificialIntelligence.cs); 0: none.</summary>
+    [FingerprintSkipsDefault] public int RequiresAiLevel { get; init; }
 
     public int Index { get; internal set; }
 }
@@ -278,6 +280,14 @@ public sealed class NationDef
     public NationUnit[] UniqueUnits { get; init; } = [];
     /// <summary>How its bots play: read on the bot's own machine only, never by the simulation.</summary>
     public NationAi Ai { get; init; } = new();
+    /// <summary>
+    /// Its place in the AI race (Simulation.ArtificialIntelligence.cs), apart from its bonuses: the Compute it puts into its
+    /// AI programme counts this much more toward capacity and toward alignment, in percent (light levers, 20 at most).
+    /// </summary>
+    [FingerprintSkipsDefault] public int AiCapacityPercent { get; init; }
+    [FingerprintSkipsDefault] public int AiAlignmentPercent { get; init; }
+    /// <summary>The sentence of those two levers, for the menu and the AI panel.</summary>
+    [FingerprintSkipsDefault] public string? AiRace { get; init; }
 
     public int Index { get; internal set; }
 }

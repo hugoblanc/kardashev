@@ -35,6 +35,9 @@ public sealed partial class GameContent
             Modifiers = [new(Stat.BuildSpeed, 15)], ExtraStartingWorkers = 0,
             UniqueUnits = [new(ExosoldierKey, "barracks", Replaces: false)],
             Ai = new NationAi(Rush: 90, Harass: 80, Timing: 100, Boom: 130, UniqueSharePercent: 40),
+            // Its place in the AI race (Simulation.ArtificialIntelligence.cs), apart from its bonuses.
+            AiCapacityPercent = 15, AiAlignmentPercent = 0,
+            AiRace = "Puissance de calcul planifiée : capacité de l'IA +15 %.",
         });
     }
 

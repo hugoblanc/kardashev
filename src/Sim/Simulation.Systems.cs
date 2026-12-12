@@ -28,6 +28,7 @@ public sealed partial class Simulation
             case CommandType.StartPlanetaryProject: ApplyStartPlanetary(cmd); break;
             case CommandType.Trade: ApplyTrade(cmd); break;
             case CommandType.Donate: ApplyDonate(cmd); break;
+            case CommandType.SetAiPolicy: ApplySetAiPolicy(cmd); break;
         }
     }
 
@@ -35,6 +36,7 @@ public sealed partial class Simulation
     {
         UpdateCohesion();
         UpdateMarket();
+        UpdateAi();
         UpdateGenius();
         UpdatePlanetary();
         UpdatePetals();
@@ -46,6 +48,7 @@ public sealed partial class Simulation
     {
         p.InitSystems(Content);
         p.InitMarket(Content.Market);
+        p.AiCapacityStep = Content.Ai.DefaultCapacityStep;
         if (Content.Nations.Contains(p.Nation)) p.NationIndex = Content.Nations.IndexOf(p.Nation);
     }
 

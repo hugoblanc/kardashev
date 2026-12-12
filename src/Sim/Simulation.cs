@@ -179,6 +179,7 @@ public sealed partial class Simulation
         ApplyCommands(commands);
 
         RecomputeModifiers();
+        CollectJammers();
         RecomputePlayerStats();
         AddFlatIncome();
         UpdateBuildings();
@@ -189,6 +190,7 @@ public sealed partial class Simulation
             if (e.Alive && e.Kind == EntityKind.Unit) UpdateUnit(e);
         }
         UpdateShells();
+        UpdateJamming();
         UpdateRecovery();
         SeparateUnits();
         UpdateGates();
@@ -535,6 +537,8 @@ public enum SimEventType : byte
     PortalEntered,
     /// <summary>A = the unit back in the world, B = the Portal it came out of, 0 when both fell during its transit.</summary>
     PortalExited,
+    /// <summary>B = player, C = the level its AI programme just reached (1 is the first).</summary>
+    AiLevelReached,
 }
 
 /// <summary>

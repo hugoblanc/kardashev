@@ -50,6 +50,8 @@ public sealed partial class GameContent
             Bonuses = [new(ArmorClass.Air, 400), new(ArmorClass.Infantry, -75), new(ArmorClass.Civilian, -50), new(ArmorClass.Vehicle, -60),
                        new(ArmorClass.Siege, -50), new(ArmorClass.Building, -80)],
             TrainTicks = Seconds(22), Pop = 2, EnergyUpkeep = 2, SightTiles = 9,
+            // Its radar jams the link of the autonomous units around it (Simulation.Jamming.cs): the counter of the AI's units.
+            JamRadiusTiles = 6,
         });
     }
 }
