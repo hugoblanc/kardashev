@@ -41,13 +41,20 @@ public class AgeStartTests
         Assert.Equal(age, ScenarioCatalog.ForAge(age).MinAge);
     }
 
+    /// <summary>Every nation, the ten across the 8-seat games and the pair that completes them, within its population and energy.</summary>
     [Theory]
-    [InlineData(2)]
-    [InlineData(3)]
-    [InlineData(4)]
-    public void Every_player_is_at_that_age_with_its_genius_and_the_maps_before_it_developed(int age)
+    [InlineData(2, 2, "usa", "china")]
+    [InlineData(3, 2, "usa", "china")]
+    [InlineData(4, 2, "usa", "china")]
+    [InlineData(2, 8, "usa", "china")]
+    [InlineData(3, 8, "usa", "china")]
+    [InlineData(4, 8, "usa", "china")]
+    [InlineData(2, 2, "saudi_arabia", "south_korea")]
+    [InlineData(3, 2, "saudi_arabia", "south_korea")]
+    [InlineData(4, 2, "saudi_arabia", "south_korea")]
+    public void Every_player_is_at_that_age_with_its_genius_and_the_maps_before_it_developed(int age, int players, string a, string b)
     {
-        var sim = Start(age);
+        var sim = Start(age, a, b, players: players);
         foreach (var p in sim.Players)
         {
             Assert.Equal(age, p.Age);
@@ -104,6 +111,14 @@ public class AgeStartTests
             Assert.Equal(start.ArmyTier, given.Count(t => t.Tier > 0) / 4); // four lines of tiers: infantry and vehicles, attack and armour
             // No choice of the player's is made for it: every virtuous or predatory upgrade is still open.
             Assert.DoesNotContain(given, t => t.Excludes != null);
+            var excluded = sim.Content.Techs.All.Where(t => t.Excludes != null).Select(t => t.Excludes).ToHashSet();
+            Assert.DoesNotContain(given, t => excluded.Contains(t.Key));
+            // And nothing eligible is lost, whatever the order of the list: every neutral technology of an earlier age
+            // whose prerequisite was given came too.
+            var missed = sim.Content.Techs.All.Where(t => !p.HasTech(t.Index) && t.Tier == 0 && t.Age < age && t.Tag == EthicsTag.Neutral
+                && t.Excludes == null && !excluded.Contains(t.Key) && !t.Repeatable && !t.IsLaunch && !t.ExcludesGenius && t.RequiresClimateTier == 0
+                && GameContent.ForNation(t.Nation, p.Nation) && (t.Requires == null || p.HasTech(sim.Content.Techs.IndexOf(t.Requires))));
+            Assert.Empty(missed);
         }
         Assert.Equal(sim.Content.Techs.All.Count(t => sim.Players[0].HasTech(t.Index)), sim.Content.Techs.All.Count(t => sim.Players[1].HasTech(t.Index)));
     }

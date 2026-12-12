@@ -11,7 +11,7 @@
 #   at age 4 no bot plays the galaxy yet (lot 7b): the games stop at the time limit and are decided on points (NationBalance.Adjudicate).
 set -e
 cd "$(dirname "$0")/.."
-key=${1:?usage: tools/check-nation.sh <clé> [--games N]}
+key=${1:?usage: tools/check-nation.sh <clé> [--games N] [--start-age 2|3|4]}
 shift
 dotnet build Kardashev.slnx -nologo -v q
 dotnet build src/Headless -c Release -nologo -v q

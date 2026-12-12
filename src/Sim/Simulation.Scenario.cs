@@ -206,14 +206,32 @@ public sealed partial class Simulation
     private void GrantStartTechs(PlayerState p, ScenarioDef s)
     {
         if (s.NeutralTechsBelowAge <= 0 && s.ArmyTier <= 0) return;
-        foreach (var t in Content.Techs.All)
+        // Until nothing more comes: a prerequisite listed after the technology that needs it is granted on a later pass.
+        for (bool granted = true; granted;)
         {
-            bool wanted = t.Tier > 0 ? t.Tier <= s.ArmyTier : t.Age < s.NeutralTechsBelowAge;
-            if (!wanted || t.Tag != EthicsTag.Neutral || t.Excludes != null || t.Repeatable || t.IsLaunch || t.ExcludesGenius
-                || t.RequiresClimateTier > 0 || !GameContent.ForNation(t.Nation, p.Nation)) continue;
-            if (t.Requires != null && !p.HasTech(Content.Techs.IndexOf(t.Requires))) continue;
-            p.TechTicks[t.Index] = Tick;
+            granted = false;
+            foreach (var t in Content.Techs.All)
+            {
+                if (p.HasTech(t.Index) || !IsStartTech(t, p, s)) continue;
+                if (t.Requires != null && !p.HasTech(Content.Techs.IndexOf(t.Requires))) continue;
+                p.TechTicks[t.Index] = Tick;
+                granted = true;
+            }
         }
+    }
+
+    /// <summary>
+    /// A technology a start of age gives: of an earlier age or an army tier it reaches, neutral, and no choice of the player's
+    /// (neither side of an exclusion, the game checks both, nor a launch, a repeat, the genius' refusal, a climate tier).
+    /// </summary>
+    private bool IsStartTech(TechDef t, PlayerState p, ScenarioDef s)
+    {
+        bool wanted = t.Tier > 0 ? t.Tier <= s.ArmyTier : t.Age < s.NeutralTechsBelowAge;
+        if (!wanted || t.Tag != EthicsTag.Neutral || t.Excludes != null || t.Repeatable || t.IsLaunch || t.ExcludesGenius
+            || t.RequiresClimateTier > 0 || !GameContent.ForNation(t.Nation, p.Nation)) return false;
+        foreach (var other in Content.Techs.All)
+            if (other.Excludes == t.Key) return false;
+        return true;
     }
 
     /// <summary>

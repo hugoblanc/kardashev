@@ -311,6 +311,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         _age.ItemSelected += i =>
         {
             if (StartChoices.All[_start.Selected].MinAge > i + 1) _start.Selected = 0;
+            _start.TooltipText = StartChoices.Tooltip(StartChoices.All[_start.Selected]);
             _age.TooltipText = MatchSetupPanel.MaxAgeTip((int)i + 1);
         };
         col.AddChild(Row("Âge de départ", _start));

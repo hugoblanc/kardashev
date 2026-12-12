@@ -13,9 +13,13 @@ public sealed partial class Main
 {
     private string ScenarioArg()
     {
-        // --start-age N: the menu's « Âge de départ », the start of that age.
-        if (!_args.ContainsKey("scenario") && int.TryParse(_args.GetValueOrDefault("start-age", ""), out int age))
-            return ScenarioCatalog.ForAge(age).Key;
+        // --start-age N: the menu's « Âge de départ », the start of that age (4 too, which the menu still greys).
+        if (!_args.ContainsKey("scenario") && _args.TryGetValue("start-age", out var ageArg))
+        {
+            if (int.TryParse(ageArg, out int age) && age is >= Kardashev.Sim.MatchSetup.FirstAge and <= 4) return ScenarioCatalog.ForAge(age).Key;
+            GD.PushWarning($"--start-age {ageArg} : âge de 1 à 4 attendu, départ de l'âge 1");
+            return ScenarioCatalog.Default;
+        }
         string key = _args.GetValueOrDefault("scenario", ScenarioCatalog.Default);
         if (ScenarioCatalog.Find(key) != null) return key;
         GD.PushWarning($"--scenario {key} inconnu ({ScenarioCatalog.Keys}) : {ScenarioCatalog.Default}");

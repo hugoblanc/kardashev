@@ -12,7 +12,8 @@ namespace Kardashev.Bots.Balance;
 /// One match between two nations played by bots of the same level. <see cref="Winner"/>: +1 A, -1 B, 0 draw.
 /// <see cref="OnPoints"/>: no victory before the time limit, the winner is the side that held clearly more (<see cref="NationBalance.Adjudicate"/>).
 /// </summary>
-public sealed record NationDuel(ulong Seed, string NationA, string NationB, bool ASeat0, int Winner, int Ticks, bool OnPoints = false);
+public sealed record NationDuel(ulong Seed, string NationA, string NationB, bool ASeat0, int Winner, int Ticks, bool OnPoints = false,
+    VictoryKind Victory = VictoryKind.None);
 
 /// <summary>A nation's record over a series: its wins, losses and draws, against every other nation.</summary>
 public sealed record NationRecord(string Nation, int Wins, int Losses, int Draws)
@@ -105,6 +106,7 @@ public static class NationBalance
             Scenario = ScenarioCatalog.ForAge(startAge).Key, MaxAge = startAge,
         });
         var bots = new[] { BotFactory.CreateBot(level, 0, seed: seed), BotFactory.CreateBot(level, 1, seed: seed) };
+        var start = Held(sim);
         var commands = new List<Command>();
         int maxTicks = minutes * 60 * Simulation.TicksPerSecond;
         while (!sim.IsOver && sim.Tick < maxTicks)
@@ -115,20 +117,36 @@ public static class NationBalance
         }
         int seatWon = sim.WinningTeam;
         bool points = false;
-        if (seatWon < 0 && onPoints) { seatWon = Adjudicate(sim); points = seatWon >= 0; }
+        if (seatWon < 0 && onPoints) { seatWon = Adjudicate(sim, start); points = seatWon >= 0; }
         int winner = seatWon < 0 ? 0 : (seatWon == 0) == aSeat0 ? 1 : -1;
-        return new NationDuel(seed, a, b, aSeat0, winner, sim.Tick, points);
+        return new NationDuel(seed, a, b, aSeat0, winner, sim.Tick, points, sim.Victory);
     }
 
-    /// <summary>A side wins on points when what it holds is worth this many times the other's, in percent.</summary>
-    public const int PointsMarginPercent = 125;
+    /// <summary>A side wins on points when it gained this share of the starting holdings more than the other, in percent.</summary>
+    public const int PointsMarginPercent = 25;
 
     /// <summary>
-    /// The seat (team) of a two-player match still running at its time limit that holds clearly more: the price of its
-    /// buildings and units still standing on every map, at least <see cref="PointsMarginPercent"/> % of the other's; -1 when
-    /// neither does. The age 4 matches need it: no bot plays the galaxy yet (lot 7b), so none ends by a victory.
+    /// The seat (team) of a two-player match still running at its time limit that came out clearly ahead: what each seat
+    /// holds (<see cref="Held"/>) minus what it held at the start, the start of age given to both; a seat wins when its gain
+    /// beats the other's by <see cref="PointsMarginPercent"/> % of the mean starting holdings, else -1. Counting from the
+    /// start leaves out the base both got, and the dearer own units some nations start with. The age 4 matches need it: no
+    /// bot plays the galaxy yet (lot 7b), so none ends by a victory.
     /// </summary>
-    public static int Adjudicate(Simulation sim)
+    public static int Adjudicate(Simulation sim, long[] start)
+    {
+        var now = Held(sim);
+        long gap = (now[0] - start[0]) - (now[1] - start[1]);
+        long margin = (start[0] + start[1]) / 2 * PointsMarginPercent / 100;
+        if (gap >= margin) return sim.Players[0].Team;
+        if (-gap >= margin) return sim.Players[1].Team;
+        return -1;
+    }
+
+    /// <summary>
+    /// The price of each seat's buildings and units standing on every map, all resources summed alike: a rough worth, which
+    /// only has to tell a seat that lost a map from one that held it.
+    /// </summary>
+    public static long[] Held(Simulation sim)
     {
         var held = new long[2];
         foreach (var e in sim.Entities)
@@ -137,9 +155,7 @@ public static class NationBalance
             var cost = e.Kind == EntityKind.Unit ? sim.UnitDef(e).Cost : sim.BuildingDef(e).Cost;
             foreach (var kind in Cost.Kinds) held[e.Owner] += cost[kind];
         }
-        if (held[0] * 100 >= held[1] * PointsMarginPercent) return sim.Players[0].Team;
-        if (held[1] * 100 >= held[0] * PointsMarginPercent) return sim.Players[1].Team;
-        return -1;
+        return held;
     }
 
     /// <summary>Each nation's record over the duels, in the order of <paramref name="nations"/>.</summary>

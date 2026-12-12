@@ -42,7 +42,8 @@ internal static class TeamsMode
         for (int g = 0; g < games; g++) PrintFairness(Simulation.Create(SetupFor(seed + (ulong)g)));
         foreach (var map in FairnessSpreads.GroupBy(s => s.Map))
             Console.WriteLine($"== {map.Key} : écart le plus grand entre départs sur {games} graines : {map.Max(s => s.Spread)} " +
-                              $"(cases, ou gisements pour « à 30 », hors « ennemi » en équipes ; moyenne des pires {map.Average(s => s.Spread):0.0})");
+                              (map.Key.StartsWith("départ") ? $"(moyenne des pires {map.Average(s => s.Spread):0.0})"
+                                  : $"(cases, ou gisements pour « à 30 », hors « ennemi » en équipes ; moyenne des pires {map.Average(s => s.Spread):0.0})"));
         if (opts.ContainsKey("fairness")) return;
 
         var results = new MatchResult[games];

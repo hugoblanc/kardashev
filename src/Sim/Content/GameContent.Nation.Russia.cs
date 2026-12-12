@@ -28,8 +28,8 @@ public sealed partial class GameContent
             Modifiers = [new(Stat.BuildingCost, -20, Building: "spaceport"), new(Stat.LaunchCost, -15), new(Stat.ResearchSpeed, -5)],
             SignatureLaunches = 3,
             SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 250)],
-            Age3Modifiers = [new(Stat.UnitCost, -15, Unit: IcebreakerTugKey)],
-            Age3Description = "Âge 3 : l'héritier de la fusée, Brise-glace d'astéroïdes -15 %.",
+            Age3Modifiers = [new(Stat.UnitCost, -15, Unit: IcebreakerTugKey), new(Stat.BuildingCost, -10, Building: SwarmSegmentKey)],
+            Age3Description = "Âge 3 : l'héritier de la fusée, Brise-glace d'astéroïdes -15 %, et les segments sortent de chaîne comme des lanceurs, Segments d'essaim -10 %.",
         });
         c.Add(new NationDef
         {
