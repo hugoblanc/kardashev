@@ -55,7 +55,7 @@ public sealed partial class GameContent
         c.Add(new UnitDef
         {
             Key = PrecisionAndroidKey, Name = "Androïde de précision", Nation = "japan", BaseUnit = SniperKey,
-            Description = "Tireur d'élite robotisé payé en Matériaux et en électricité : il survit à un tir de Tireur d'élite, mais reste sans effet contre les véhicules.",
+            Description = "Tireur d'élite robotisé payé en Matériaux et en électricité : il survit à un tir de Tireur d'élite de même niveau, mais reste sans effet contre les véhicules.",
             Cost = new(0, 65, 45), Hp = 60, Armor = ArmorClass.Infantry,
             Speed = TilesPerSecond(180), Damage = 16, Range = Fix.FromInt(9), AttackCooldownTicks = 35,
             Bonuses = [new(ArmorClass.Infantry, 200), new(ArmorClass.Civilian, 100), new(ArmorClass.Vehicle, -75), new(ArmorClass.Air, -60),
@@ -66,32 +66,34 @@ public sealed partial class GameContent
         c.Add(new UnitDef
         {
             Key = PrecisionTorpedoKey, Name = "Torpilleur de précision", Nation = "japan", BaseUnit = TorpedoKey, Theatre = OrbitTheatre, Age = 2,
-            Description = "Torpilleur à rail de visée : il porte une case plus loin et voit plus loin, mais sa coque est plus fragile.",
+            Description = "Torpilleur à rail de visée : il porte une case plus loin et voit plus loin, mais sa coque est plus fragile, il tire moins vite et coûte plus de Calcul.",
             Cost = new(0, 0, 0, Compute: 35, AdvancedMaterials: 60, OrbitalMass: 120), Hp = 180, Armor = ArmorClass.Torpedo,
             Speed = TilesPerSecond(220), Radius = Fix.Cents(55), Damage = 45, Range = Fix.FromInt(9), AttackCooldownTicks = 55,
             Bonuses = [new(ArmorClass.Ship, 75), new(ArmorClass.Building, 75), new(ArmorClass.Fighter, -50)],
             TrainTicks = Seconds(30), Pop = 2, SightTiles = 12,
         });
-        // The Nuée de drones' place: a little less damage, but it rebuilds itself out of combat (generic regeneration).
+        // The Nuée de drones' place: a little dearer and slower to train, but it rebuilds itself out of combat (generic
+        // regeneration). The design's damage 9 left it outside its triangle's bounds in one fight (1.36 against the Frégate).
         c.Add(new UnitDef
         {
             Key = AssemblySwarmKey, Name = "Nuée d'assemblage", Nation = "japan", BaseUnit = DroneSwarmKey, Theatre = SolarTheatre, Age = 3,
-            Description = "Nuée qui se réassemble : un peu moins de dégâts, mais elle regagne ses PV après 8 s hors du combat.",
-            Cost = new(0, 0, 0, Compute: 45, AdvancedMaterials: 30, Flux: 35), Hp = 100, Armor = ArmorClass.Drone,
-            Speed = TilesPerSecond(450), Radius = Fix.Cents(55), Damage = 9, Range = Fix.FromInt(3), AttackCooldownTicks = 20,
+            Description = "Nuée qui se réassemble : un peu plus chère et plus lente à former, elle regagne ses PV après 8 s hors du combat.",
+            Cost = new(0, 0, 0, Compute: 40, AdvancedMaterials: 30, Flux: 35), Hp = 100, Armor = ArmorClass.Drone,
+            Speed = TilesPerSecond(450), Radius = Fix.Cents(55), Damage = 10, Range = Fix.FromInt(3), AttackCooldownTicks = 20,
             Bonuses = [new(ArmorClass.Ship, 150), new(ArmorClass.Fighter, -50)], TrainTicks = Seconds(24), Pop = 2, SightTiles = 9,
             RegenPerSecond = 3, RegenDelayTicks = Seconds(8),
         });
-        // The Sentinelle's place (the design's addition is refused in the galaxy): no crew, so no population; it pays for
-        // that in exotic matter and hit points.
+        // The Sentinelle's place (the design's addition is refused in the galaxy). The design's population 0 was meant for
+        // a screen beside the Sentinelle; as its replacement every Sentinelle would escape the cap, unmeasured: the design's
+        // fallback (population 1, the Sentinelle's hit points) until Hugo decides (review, finding 1).
         c.Add(new UnitDef
         {
             Key = CrewlessSentinelKey, Name = "Sentinelle sans équipage", Nation = "japan", BaseUnit = SentinelKey, Theatre = GalaxyTheatre, Age = 4,
-            Description = "Sentinelle robotisée : ne compte pas dans la population, mais coûte plus de Matière exotique et encaisse moins.",
-            Cost = new(0, 0, 0, Flux: 80, ExoticMatter: 14), Hp = 140, Armor = ArmorClass.Fighter,
+            Description = "Sentinelle robotisée : plus rapide et formée plus vite, mais elle coûte plus de Matière exotique.",
+            Cost = new(0, 0, 0, Flux: 80, ExoticMatter: 12), Hp = 160, Armor = ArmorClass.Fighter,
             Speed = TilesPerSecond(620), Radius = Fix.Cents(40), Damage = 10, Range = Fix.FromInt(4), AttackCooldownTicks = 15,
             Bonuses = [new(ArmorClass.Torpedo, 50), new(ArmorClass.Siege, 150), new(ArmorClass.Civilian, 50), new(ArmorClass.Building, -50)],
-            TrainTicks = Seconds(16), Pop = 0, SightTiles = 11,
+            TrainTicks = Seconds(16), SightTiles = 11,
         });
     }
 }

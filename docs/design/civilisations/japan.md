@@ -26,14 +26,15 @@ Il se joue différemment parce que son anti-infanterie ne mange pas : un joueur 
 | --- | --- | --- | --- | --- | --- |
 | 1 | Base militaire | Androïde de précision (`precision_android`) | Remplace le Tireur d'élite | 65 Matériaux, 45 Crédits ; 60 PV ; 1,8 case/s ; dégâts 16, portée 9, un tir toutes les 1,75 s, bonus du Tireur (+200 % contre l'infanterie) ; 24 s ; 1 MW | Blindé, Éclaireur, Drone, Artillerie |
 | 2 | Dock orbital | Torpilleur de précision (`precision_torpedo`) | Remplace le Torpilleur cinétique | 35 Calcul, 60 Matériaux avancés, 120 Masse orbitale ; 180 PV ; dégâts 45, portée 9, un tir toutes les 2,75 s ; vision 12 ; 30 s | Chasseur orbital, Plateforme de défense |
-| 3 | Chantier stellaire | Nuée d'assemblage (`assembly_swarm`) | Remplace la Nuée de drones | 45 Calcul, 30 Matériaux avancés, 35 Flux ; 100 PV ; dégâts 9 ; régénère 3 PV/s après 8 s sans dégât ; 24 s | Corvette à laser, Lance-faisceau |
-| 4 | Chantier galactique | Sentinelle sans équipage (`crewless_sentinel`) | Remplace la Sentinelle | 80 Flux, 14 Matière exotique ; 140 PV ; 6,2 cases/s ; population 0 ; 16 s | Vaisseau-monde, Bastion |
+| 3 | Chantier stellaire | Nuée d'assemblage (`assembly_swarm`) | Remplace la Nuée de drones | 40 Calcul, 30 Matériaux avancés, 35 Flux ; 100 PV ; dégâts 10 ; régénère 3 PV/s après 8 s sans dégât ; 24 s | Corvette à laser, Lance-faisceau |
+| 4 | Chantier galactique | Sentinelle sans équipage (`crewless_sentinel`) | Remplace la Sentinelle | 80 Flux, 12 Matière exotique ; 160 PV ; 6,2 cases/s ; 16 s | Vaisseau-monde, Bastion |
 
-Les unités des âges 2 à 4 n'ont pas de banc par nation (section 11 du gabarit) ; elles sont ajoutées aux tests des triangles de leur carte : le Torpilleur de précision bat la Frégate laser et perd contre le Chasseur (`OrbitFleetTests`), la Nuée d'assemblage bat la Frégate à bouclier de glace et perd contre la Corvette (`SolarFleetTests`), la Sentinelle sans équipage bat le Brise-coque de 1,56 à 1,66 fois son prix et le Vaisseau-monde la bat de 1,75 à 2,18 fois (`GalaxyFleetTests`).
+Les unités des âges 2 à 4 n'ont pas de banc par nation (section 11 du gabarit) ; elles sont ajoutées aux tests des triangles de leur carte : le Torpilleur de précision bat la Frégate laser et perd contre le Chasseur (`OrbitFleetTests`), la Nuée d'assemblage bat la Frégate à bouclier de glace de 1,54 fois son prix et la Corvette la bat de 1,88 fois, sur un seul combat, sans compter sa régénération (`SolarFleetTests`) ; la Sentinelle sans équipage bat le Brise-coque de 1,81 à 1,94 fois son prix et le Vaisseau-monde la bat de 1,77 à 2,22 fois (`GalaxyFleetTests`).
 Le bot du système fait rentrer la Nuée d'assemblage blessée à la Forge jusqu'à ce qu'elle soit pleine (`RegenerationRetreat`, règle générique).
 
 Écarts à la conception :
-- La Sentinelle sans équipage devait s'ajouter à la Sentinelle ; le cadre refuse un ajout dans la galaxie (les bots y forment une flotte fixe). Elle la remplace donc, avec ses chiffres et sa population 0 : toutes les Sentinelles japonaises sont hors population.
+- La Sentinelle sans équipage devait s'ajouter à la Sentinelle, à population 0 ; le cadre refuse un ajout dans la galaxie (les bots y forment une flotte fixe). En remplacement, la population 0 aurait sorti toutes les Sentinelles japonaises du plafond, sans mesure de performance ni d'équilibre : elle prend le repli de la conception (population 1, 160 PV comme la Sentinelle), plus rapide (6,2 cases/s) et formée plus vite (16 s), pour 12 de Matière exotique au lieu de 10. La population 0 attend la décision d'Hugo et le jeu des bots dans la galaxie.
+- La Nuée d'assemblage garde 10 de dégâts (9 prévus) et coûte 40 de Calcul (45 prévus) : avec les chiffres de la conception, elle sortait des bornes de son triangle sur un combat (1,36 contre la Frégate, borne 1,5 ; la Corvette la battait de 2,13, borne 2).
 
 ## Profil d'IA
 
@@ -62,5 +63,6 @@ Paires les plus nettes : contre la Chine 9 sur 20 en Facile mais 4 sur 19 en Nor
 - Économie sans Nourriture : Fermes -10 % et le Fantassin commun reste en Nourriture ; vingt Androïdes consomment 20 MW.
 - La signature paie le réchauffement : effet plafonné, et le Climat partagé punit aussi ses Fermes.
 - Nuée qui se répare : si les parties du système s'allongent, passer à 2 PV/s.
-- Sentinelles hors population : si `--bench-galaxy` ou `--perf-pop` montrent un rideau sans fin, lui rendre `Pop = 1` et ses 160 PV.
+- Sentinelles hors population (conception) : non réalisé ; à mesurer avec `--perf-pop` et `--bench-galaxy` si Hugo la veut.
+- Ton de la signature : payer le Japon à chaque catastrophe est une satire du capitalisme de la catastrophe ; question ouverte pour Hugo (repli prêt : +2 Crédits/s à plat).
 - Partie sans catastrophes : le deuxième bonus et la moitié de la signature ne valent rien ; repli, Bâtiments +5 % de PV si ce réglage devient courant.

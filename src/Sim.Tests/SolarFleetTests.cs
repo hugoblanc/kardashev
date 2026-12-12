@@ -152,6 +152,9 @@ public class SolarFleetTests
         [InlineData(GameContent.MicroSwarmKey, GameContent.StellarFrigateKey)]
         [InlineData(GameContent.DroneSwarmKey, GameContent.TokamakFrigateKey)]
         [InlineData(GameContent.TokamakFrigateKey, GameContent.CorvetteKey)]
+        // Japan's Nuée d'assemblage (japan.md).
+        [InlineData(GameContent.CorvetteKey, GameContent.AssemblySwarmKey)]
+        [InlineData(GameContent.AssemblySwarmKey, GameContent.StellarFrigateKey)]
         public void Each_counter_of_the_triangle_beats_one_and_a_half_to_twice_its_price(string counter, string victim)
         {
             double ratio = BreakEven(counter, victim);

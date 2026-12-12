@@ -12,6 +12,6 @@ shift
 dotnet build Kardashev.slnx -nologo -v q
 dotnet build src/Headless -c Release -nologo -v q
 tools/lock.sh tests dotnet test src/Sim.Tests --no-build \
-  --filter "FullyQualifiedName~NationTests|FullyQualifiedName~NationBalanceTests|FullyQualifiedName~RealWorldNamesTests|FullyQualifiedName~ReferenceReplayTests"
+  --filter "FullyQualifiedName~Nation|FullyQualifiedName~NationBalanceTests|FullyQualifiedName~RealWorldNamesTests|FullyQualifiedName~ReferenceReplayTests"
 tools/lock.sh tests dotnet src/Headless/bin/Release/net10.0/Headless.dll --nation-check "$key" "$@"
 echo "NATION-CHECK $key : OK"

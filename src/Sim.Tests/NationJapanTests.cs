@@ -8,8 +8,8 @@ namespace Kardashev.Sim.Tests;
 
 /// <summary>
 /// Japan (GameContent.Nation.Japan.cs, docs/design/civilisations/japan.md): what its buildings train at each age, the
-/// Androïde's duel against a Tireur d'élite, the Nuée d'assemblage that rebuilds itself, the Sentinelle that takes no
-/// population, and its genius (two factories, disasters that pay). The place of its ships in each triangle is in
+/// Androïde's duel against a Tireur d'élite, the Nuée d'assemblage that rebuilds itself,
+/// and its genius (two factories, disasters that pay). The place of its ships in each triangle is in
 /// OrbitFleetTests, SolarFleetTests and GalaxyFleetTests.
 /// </summary>
 public class NationJapanTests
@@ -27,7 +27,6 @@ public class NationJapanTests
         Assert.Equal(GameContent.PrecisionTorpedoKey, c.UnitFor(japan, GameContent.TorpedoKey, 2));
         Assert.Equal(GameContent.AssemblySwarmKey, c.UnitFor(japan, GameContent.DroneSwarmKey, 3));
         Assert.Equal(GameContent.CrewlessSentinelKey, c.UnitFor(japan, GameContent.SentinelKey, 4));
-        Assert.Equal(0, c.Units[GameContent.CrewlessSentinelKey].Pop);
         Assert.Equal(GameContent.SniperKey, c.UnitFor(c.Nations.IndexOf("usa"), GameContent.SniperKey, 1));
     }
 
@@ -47,7 +46,8 @@ public class NationJapanTests
         var target = duel.SandboxSpawnUnit(GameContent.SniperKey, 1, At(28, 30));
         target.Stance = UnitStance.Passive;
         duel.Run(1, Command.Interact(0, [shooter.Id], target.Id));
-        for (int t = 0; t < Seconds(4) && target.Alive; t++) duel.Step([]);
+        // Stop at the first hit: the shot that lands must also be the one that kills.
+        for (int t = 0; t < Seconds(4) && target.Alive && target.Hp == duel.UnitDef(target).Hp; t++) duel.Step([]);
         Assert.False(target.Alive);
     }
 
@@ -105,6 +105,8 @@ public class NationJapanTests
         var before = sim.Players[0].Credits - sim.Players[1].Credits;
         var events = sim.RunCollect(sim.Content.DisasterRules.WarningTicks + 1);
         Assert.Contains(events, e => e.Type == SimEventType.DisasterStarted);
-        Assert.True((sim.Players[0].Credits - sim.Players[1].Credits - before).ToIntRound() >= 150);
+        // 150 at the strike, plus 1.5 credits a second over the warning.
+        int flat = 150 * (sim.Content.DisasterRules.WarningTicks + 1) / Simulation.TicksPerSecond / 100;
+        Assert.InRange((sim.Players[0].Credits - sim.Players[1].Credits - before).ToIntRound(), 150 + flat - 5, 150 + flat + 5);
     }
 }
