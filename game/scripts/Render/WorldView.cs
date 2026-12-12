@@ -238,7 +238,14 @@ public sealed partial class WorldView : Node3D
         {
             if (!e.Alive || e.Theatre != Theatre) continue;
             _alive.Add(e.Id);
-            if (!_visuals.TryGetValue(e.Id, out var v))
+            // A unit that turned rogue (Simulation.AiDrift.cs) changes owner: its model takes the new colour.
+            if (_visuals.TryGetValue(e.Id, out var v) && v.Owner != e.Owner)
+            {
+                v.Root.QueueFree();
+                _visuals.Remove(e.Id);
+                v = null;
+            }
+            if (v == null)
             {
                 v = new EntityVisual(_sim, e);
                 _visuals[e.Id] = v;

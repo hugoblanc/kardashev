@@ -40,6 +40,8 @@ internal sealed class AiModule
         var plan = PlanOf(c.Profile.Level);
         if (c.Minute < plan.FromMinute || c.Workers.Count < plan.MinWorkers) return null;
         if (c.CountBuildings("business", completeOnly: true) == 0 || c.CountBuildings("factory", completeOnly: true) == 0) return null;
+        // Centres pulled for a drift (PullThePlug) are not raised again until the risk is gone.
+        if (c.Me.AiDriftRisk > 0 && c.Sim.AiChoiceOf(c.Player) == AiChoice.Unbridled) return null;
         int wanted = plan.DataCenters;
         return c.CountBuildings(GameContent.DataCenterKey) < wanted ? GameContent.DataCenterKey : null;
     }

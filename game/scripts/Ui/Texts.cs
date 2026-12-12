@@ -10,10 +10,6 @@ public static class Texts
 {
     public static string Nation(string key) => key == "sandbox" ? "Joueur" : NationCatalog.Name(key);
 
-    /// <summary>
-    /// How a player is named to <paramref name="viewer"/>: "Vous", or the nation, numbered by seat
-    /// when the nation appears twice (two Chinas in a 4-player match).
-    /// </summary>
     /// <summary>A short duration: "45 s", "4 min 05 s".</summary>
     public static string Duration(int seconds) => seconds < 60 ? $"{seconds} s" : $"{seconds / 60} min {seconds % 60:00} s";
 
@@ -24,6 +20,10 @@ public static class Texts
         return creator == viewer ? "votre IA rebelle" : $"IA rebelle ({PlayerName(sim, creator, viewer)})";
     }
 
+    /// <summary>
+    /// How a player is named to <paramref name="viewer"/>: "Vous", or the nation, numbered by seat
+    /// when the nation appears twice (two Chinas in a 4-player match).
+    /// </summary>
     public static string PlayerName(Kardashev.Sim.Simulation sim, int player, int viewer)
     {
         if (player == viewer) return "Vous";

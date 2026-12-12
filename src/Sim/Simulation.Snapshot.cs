@@ -268,6 +268,8 @@ public sealed partial class Simulation
         {
             Id = id, Kind = kind, DefIndex = r.Index(defs), Owner = r.Int(kind == EntityKind.Unit ? RogueOwnerOf(_players.Count - 1) : NatureOwner, _players.Count), Theatre = r.Index(_theatres.Count),
         };
+        // Only an autonomous unit can turn rogue (Simulation.AiDrift.cs); the rest of the rules index its owner's player.
+        if (IsRogue(e.Owner) && !Content.Units[e.DefIndex].Autonomous) throw StateReader.Bad($"rogue {Content.Units[e.DefIndex].Key}");
         var map = _theatres[e.Theatre].Map;
         e.Position = OnMap(r.Vec(), map); e.Hp = r.Int(); e.Facing = r.Vec();
         e.Order = r.Enum<OrderKind>(); e.TargetId = r.Int(); e.TargetPos = r.Vec(); e.PatrolFrom = r.Vec();

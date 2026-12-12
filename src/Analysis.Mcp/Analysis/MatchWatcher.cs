@@ -280,8 +280,10 @@ internal sealed class MatchWatcher
         _buildings.Clear();
         foreach (var e in _sim.Entities)
         {
-            if (e.Kind == EntityKind.ResourceNode || !e.Alive || !Seat(e.Owner)) continue;
+            if (e.Kind == EntityKind.ResourceNode || !e.Alive) continue;
+            // Before the seat filter: a unit that turned rogue (Simulation.AiDrift.cs) no longer belongs to its seat.
             if (_known.TryGetValue(e.Id, out var k)) { k.Owner = e.Owner; k.Theatre = e.Theatre; k.X = e.Position.X.ToIntFloor(); k.Y = e.Position.Y.ToIntFloor(); }
+            if (!Seat(e.Owner)) continue;
             ref var n = ref c[e.Owner];
             if (e.Kind == EntityKind.Unit)
             {

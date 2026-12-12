@@ -117,8 +117,17 @@ public sealed partial class SelfTest
         Save(Shot("ia-derive"));
         Hud.CloseAi();
 
+        // Two of the player's own Essaims, already drawn: one of them turns, and its model must take the rogue colour.
+        var own = Enumerable.Range(0, 2).Select(i => Sim.SandboxSpawnUnit(GameContent.AutonomousSwarmKey, me,
+            Kardashev.Sim.Math.FixVec2.TileCenter(centre.TileX - 2 - i, centre.TileY + 4))).ToList();
+        await Frames(4);
         Sim.SandboxSetAi(me, rules.ChoiceLevel, 0, rules.DriftRiskFull - 30);
         await Until(() => Message("échappé à votre contrôle") != null, 300, "dérive de l'IA");
+        await Frames(4);
+        var turned = own.FirstOrDefault(e => Simulation.IsRogue(e.Owner));
+        Check(turned != null && _match.World.Visuals.TryGetValue(turned.Id, out var tv) && tv.Owner == turned.Owner
+              && own.Count(e => e.Owner == me) == 1,
+              "un Essaim du joueur passe à l'IA rebelle, et son modèle prend la couleur rebelle");
         var rogues = Sim.Entities.Where(e => e.Alive && e.Kind == EntityKind.Unit && Simulation.IsRogue(e.Owner)).ToList();
         Check(rogues.Count >= rules.DriftSwarmsPerCentre && rogues.All(e => e.Owner == Simulation.RogueOwnerOf(me)) && Me.AiDrifts == 1,
               $"l'IA s'échappe : {rogues.Count} unités rebelles près du Centre de données");

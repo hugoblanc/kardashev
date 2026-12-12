@@ -358,7 +358,7 @@ public sealed partial class MatchAudio : Node
     private string InteractKind(int target)
     {
         if (_sim.Get(target) is not { } t) return "move";
-        if (t.Owner >= 0 && t.Owner != _player && _sim.AreEnemies(_player, t.Owner)) return "attack";
+        if (t.Owner != _player && _sim.AreEnemies(_player, t.Owner)) return "attack";
         return t.Kind == EntityKind.ResourceNode || t.Owner == _player ? "work" : "move";
     }
 

@@ -124,8 +124,8 @@ public sealed partial class PlayerInput : Node
         // An own unit inside a Portal stays selected: it is back in a few seconds (Simulation.Portals.cs).
         Selection.RemoveAll(id => _sim.Get(id) is not { } e ? !_sim.IsInTransit(id, _player) : !_world.Fog.CanSee(e)
             || (e.Kind == EntityKind.Building && e.Owner != _player && !_world.Fog.InSight(e)));
-        // Units that turned rogue (Simulation.AiDrift.cs) leave a selection of the player's own.
-        if (Selection.Count > 1 && Selection.Exists(id => _sim.Get(id)?.Owner == _player))
+        // Units that turned rogue (Simulation.AiDrift.cs) leave a group selection; one alone can still be inspected.
+        if (Selection.Count > 1)
             Selection.RemoveAll(id => _sim.Get(id) is { } e && Simulation.IsRogue(e.Owner));
         _world.SetSelection(Selection);
         UpdateGhost();

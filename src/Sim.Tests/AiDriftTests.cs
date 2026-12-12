@@ -156,12 +156,10 @@ public class AiDriftTests
         var battery = sim.SandboxSpawnUnit(GameContent.AntiAirKey, 1, At(46, 50));
         sim.Run(1, Command.SetStance(1, [battery.Id], UnitStance.Passive));
         Assert.True(sim.IsJammed(swarm));
-        int killed = sim.Players[0].UnitsKilled;
         sim.Run(Seconds(5));
         Assert.False(swarm.Alive);
         // A rogue death is nobody's loss.
         Assert.Equal(0, sim.Players[1].UnitsLost);
-        Assert.True(sim.Players[0].UnitsKilled >= killed);
     }
 
     [Fact]

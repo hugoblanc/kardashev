@@ -183,6 +183,7 @@ internal sealed class Intel
             _unitById[e.Id] = u;
             Insert(_units, u, x => x.Id);
         }
+        u.Owner = e.Owner; // a unit can turn rogue (Simulation.AiDrift.cs)
         u.Position = e.Position;
         u.HpShare = (double)e.Hp / sim.MaxHp(e);
         u.SeenTick = _lastTick;

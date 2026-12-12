@@ -175,7 +175,7 @@ public sealed partial class GameContent
         c.Add(new TechDef
         {
             Key = UnbridledAiKey, Name = "IA débridée", Tag = EthicsTag.Predatory, Building = DataCenterKey,
-            Description = "Pas de frein, pas de validation humaine : capacité +50 %, drones et robots autonomes +15 % de dégâts, Cohésion -4. L'Alignement ne dépasse plus 40 ; sous 35, l'IA risque de dériver : elle retourne une partie de vos drones et robots contre vous.",
+            Description = $"Pas de frein, pas de validation humaine : capacité +50 %, drones et robots autonomes +15 % de dégâts, Cohésion -4. L'Alignement ne dépasse plus 40 ; sous {rules.DriftSafeAlignment}, l'IA risque de dériver : elle retourne une partie de vos drones et robots contre vous.",
             Cost = new(0, 0, 200), ResearchTicks = Seconds(30), RequiresAiLevel = rules.ChoiceLevel,
             Modifiers = [new(Stat.CohesionTarget, -4), new(Stat.UnitDamage, 15, Unit: AutonomousSwarmKey), new(Stat.UnitDamage, 15, Unit: CombatRobotKey)],
         });
