@@ -104,6 +104,9 @@ public class GalaxyFleetTests
     [InlineData(GameContent.WorldShipKey, GameContent.StarCourierKey)]
     [InlineData(GameContent.StarCourierKey, GameContent.RelativisticLauncherKey)]
     [InlineData(GameContent.StarFortressKey, GameContent.RelativisticLauncherKey)]
+    // Japan's Sentinelle sans équipage keeps the Sentinelle's place in the triangle (japan.md).
+    [InlineData(GameContent.CrewlessSentinelKey, GameContent.HullBreakerKey)]
+    [InlineData(GameContent.WorldShipKey, GameContent.CrewlessSentinelKey)]
     public void Each_ship_beats_the_one_it_counters_at_equal_cost(string winner, string loser)
     {
         foreach (bool swap in new[] { false, true })
@@ -158,6 +161,9 @@ public class GalaxyFleetTests
         [InlineData(GameContent.FragmentationLauncherKey, GameContent.WorldShipKey)]
         [InlineData(GameContent.HullBreakerKey, GameContent.StarFortressKey)]
         [InlineData(GameContent.StarFortressKey, GameContent.SentinelKey)]
+        // Japan's Sentinelle sans équipage (japan.md).
+        [InlineData(GameContent.CrewlessSentinelKey, GameContent.HullBreakerKey)]
+        [InlineData(GameContent.WorldShipKey, GameContent.CrewlessSentinelKey)]
         public void Each_counter_of_the_triangle_beats_one_and_a_half_to_twice_its_price(string counter, string victim)
         {
             var (low, high) = BreakEven(counter, victim);
