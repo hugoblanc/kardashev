@@ -61,7 +61,8 @@ public sealed partial class SelfTest
               $"alerte : le bandeau dit notre part du réchauffement et des dégâts ({liability})");
         Hud.Climate.DetailsPinned = true;
         await Frames(6);
-        Check(Hud.Climate.DetailsVisible && Hud.Climate.LiabilityText == liability + ".", $"jauge Climat : pollueur-payeur dans le détail ({Hud.Climate.LiabilityText})");
+        string blame = Hud.Climate.BlameText(MatchScene.LocalPlayer);
+        Check(Hud.Climate.DetailsVisible && blame.EndsWith($"dégâts {Sim.DisasterLiabilityPercent(MatchScene.LocalPlayer)} %"), $"jauge Climat : part des dégâts de chaque pays ({blame})");
         Save(Shot("climat-pollueur-payeur"));
         Hud.Climate.DetailsPinned = false;
         await Frames(3);

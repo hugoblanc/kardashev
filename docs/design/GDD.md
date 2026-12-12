@@ -90,7 +90,8 @@ Chacune est annoncée 30 s avant, avec une zone (8 à 10 cases) près des bâtim
 Le Centre de gouvernement et le Centre spatial ne sont jamais touchés : une catastrophe n'élimine personne.
 Pollueur-payeur (décision d'Hugo du 12 décembre 2026) : la fréquence et la gravité restent celles du climat commun, mais chaque joueur subit une part des dégâts selon ses émissions cumulées.
 Le plus gros émetteur de la partie en subit 100 %, un joueur qui n'a rien émis 50 %, linéaire entre les deux ; tant que personne n'a émis, tout le monde est à 50 %.
-Cette part s'applique aux dégâts des bâtiments, au bois brûlé, aux morts de canicule et à la collecte perdue, se multiplie avec les parades, et ne touche ni le ralentissement des unités ni le revenu des catastrophes (génie japonais).
+Cette part s'applique aux dégâts des bâtiments, au bois brûlé, aux morts de canicule, à la collecte perdue et au ralentissement des unités, se multiplie avec les parades, et ne touche pas le revenu des catastrophes (génie japonais).
+Les émissions d'un joueur éliminé comptent toujours : s'il était le plus gros émetteur, les survivants restent sous 100 %.
 
 | Catastrophe | Cartes | Effet | Parade |
 | --- | --- | --- | --- |

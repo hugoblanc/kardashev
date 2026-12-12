@@ -207,7 +207,6 @@ public sealed partial class ClimateGauge : HBoxContainer
         {
             Add(Section("Catastrophes de cette carte"));
             Add(Wrapped(disasters, 13, UiTheme.Text));
-            Add(Wrapped(LiabilityText, 13, UiTheme.Text));
             Add(Wrapped(DisasterInfo.LiabilityRule(_sim), 13, UiTheme.TextDim));
         }
 
@@ -220,8 +219,9 @@ public sealed partial class ClimateGauge : HBoxContainer
         Add(Wrapped("Celui qui pollue garde seul le gain ; tout le monde paie la facture, lui plus que les autres.", 13, UiTheme.TextDim));
     }
 
-    /// <summary>The player's share of the warming and of the disasters' harm (the polluter pays); read by the self-test.</summary>
-    public string LiabilityText => Texts.Capitalized(DisasterInfo.Liability(_sim, _player)) + ".";
+    /// <summary>A country's share of the warming, and of the disasters' harm where they strike (the polluter pays); read by the self-test.</summary>
+    public string BlameText(int player) =>
+        $"{_sim.ClimateResponsibilityPercent(player)} %" + (_sim.DisastersOfMap.Any() ? $"  ·  dégâts {_sim.DisasterLiabilityPercent(player)} %" : "");
 
     private void Add(Control c) => _detailsBody.AddChild(c);
 
@@ -364,14 +364,14 @@ public sealed partial class ClimateGauge : HBoxContainer
         var name = UiTheme.Label(Texts.Nation(p.Nation) + (p.Index == _player ? " (vous)" : ""), 14, color, true);
         name.CustomMinimumSize = new Vector2(150, 0);
         row.AddChild(name);
-        var bar = new Control { CustomMinimumSize = new Vector2(220, 12), SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
+        var bar = new Control { CustomMinimumSize = new Vector2(_sim.DisastersOfMap.Any() ? 120 : 220, 12), SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
         bar.Draw += () =>
         {
             bar.DrawRect(new Rect2(Vector2.Zero, bar.Size), new Color(0, 0, 0, 0.5f));
             bar.DrawRect(new Rect2(Vector2.Zero, new Vector2(bar.Size.X * share / 100f, bar.Size.Y)), Palette.TeamColor(p.Index));
         };
         row.AddChild(bar);
-        row.AddChild(UiTheme.Label($"{share} %", 14, UiTheme.Text, true));
+        row.AddChild(UiTheme.Label(BlameText(p.Index), 14, UiTheme.Text, true));
         return row;
     }
 

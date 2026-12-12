@@ -1,6 +1,7 @@
 using System.Linq;
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
+using Kardashev.Sim.Math;
 using static Kardashev.Sim.Tests.SystemsTestUtil;
 
 namespace Kardashev.Sim.Tests;
@@ -141,6 +142,29 @@ public class PolluterPaysTests
         int lost0 = before - sim.UnitsOf(0, GameContent.WorkerKey).Count, lost1 = before - sim.UnitsOf(1, GameContent.WorkerKey).Count;
         Assert.True(lost0 >= 10, $"{lost0} of the polluter's workers died");
         Assert.True(lost1 < lost0 * 3 / 4, $"{lost1} of the clean player's workers died, {lost0} of the polluter's");
+    }
+
+    [Fact]
+    public void A_clean_player_s_units_are_slowed_half_as_much()
+    {
+        Fix Walked(long emitted)
+        {
+            var sim = Match(MapType.Tundra);
+            sim.Run(1);
+            sim.Players[0].EmittedNanoDeg = OneDegree;
+            sim.Players[1].EmittedNanoDeg = emitted;
+            var hq = sim.Hq(1);
+            var walker = sim.SpawnUnitNear(sim.Content.Units.IndexOf(GameContent.WorkerKey), 1, hq);
+            var from = walker.Position;
+            Strike(sim, "thaw", hq);
+            sim.Run(sim.Content.DisasterRules.WarningTicks);
+            var target = new FixVec2(from.X + Fix.FromInt(hq.Position.X < Fix.FromInt(48) ? 12 : -12), from.Y);
+            sim.Run(Seconds(3), Kardashev.Sim.Commands.Command.Move(1, [walker.Id], target));
+            return FixVec2.Distance(walker.Position, from);
+        }
+        // The thaw keeps 60 % of the speed: 80 % for a clean player, who loses half as much.
+        Fix polluter = Walked(OneDegree), clean = Walked(0);
+        Assert.True(clean * 100 > polluter * 120 && clean * 100 < polluter * 145, $"clean {clean}, polluter {polluter}");
     }
 
     [Fact]

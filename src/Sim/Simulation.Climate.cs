@@ -64,6 +64,7 @@ public sealed partial class Simulation
     /// </summary>
     public int DisasterLiabilityPercent(int player)
     {
+        if (player < 0) return 100; // a neutral unit takes the disaster as it comes
         long most = 0;
         foreach (var p in _players) most = System.Math.Max(most, p.EmittedNanoDeg);
         int clean = Content.DisasterRules.CleanDamagePercent;

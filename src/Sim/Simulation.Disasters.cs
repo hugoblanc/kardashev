@@ -284,11 +284,11 @@ public sealed partial class Simulation
     /// Percent of the disaster's damage that reaches this owner: what its countermeasure technology leaves, times its own
     /// resistance (<see cref="Stat.DisasterDamage"/>) and its share of the blame (<see cref="DisasterLiabilityPercent"/>).
     /// </summary>
-    public int DamageShare(DisasterDef def, int owner)
+    internal int DamageShare(DisasterDef def, int owner)
     {
         if (owner < 0) return 100;
         int share = def.CounterTech == null || !HasTech(owner, def.CounterTech) ? 100 : 100 - def.CounterTechPercent;
-        return share * OwnDisasterPercent(owner) / 100 * DisasterLiabilityPercent(owner) / 100;
+        return share * OwnDisasterPercent(owner) * DisasterLiabilityPercent(owner) / 10000;
     }
 
     /// <summary>Percent of the disasters' harm this player takes by its own rules (<see cref="Stat.DisasterDamage"/>), never below zero.</summary>
@@ -313,8 +313,9 @@ public sealed partial class Simulation
         return InDisasterZone(u.Position) && !ShieldedFrom(def, u.Owner, u.Position);
     }
 
-    /// <summary>Percent of its speed a ground unit keeps where a disaster strikes (100 elsewhere).</summary>
-    private int DisasterSpeedPercent(Entity u) => Exposed(u, out var def) ? def.SpeedPercent : 100;
+    /// <summary>Percent of its speed a ground unit keeps where a disaster strikes (100 elsewhere): the slowdown shrinks with its owner's share of the blame.</summary>
+    private int DisasterSpeedPercent(Entity u) =>
+        Exposed(u, out var def) ? 100 - (100 - def.SpeedPercent) * DisasterLiabilityPercent(u.Owner) / 100 : 100;
 
     /// <summary>A worker's gathering in a heatwave, unsheltered: the loss shrinks with its owner's share of the blame.</summary>
     private Fix DisasterGather(Entity worker, Fix amount)
@@ -387,7 +388,7 @@ public sealed partial class Simulation
             var udef = UnitDef(u);
             if (udef.Flying || udef.Armor != ArmorClass.Civilian || !Exposed(u, out _)) continue;
             // The draw comes first, for every exposed worker: a resistance changes who dies, never the draws of the others.
-            if (rng.Next(1000) >= perMille * OwnDisasterPercent(u.Owner) / 100 * DisasterLiabilityPercent(u.Owner) / 100) continue;
+            if (rng.Next(1000) >= perMille * OwnDisasterPercent(u.Owner) * DisasterLiabilityPercent(u.Owner) / 10000) continue;
             u.Hp = 0;
             _players[u.Owner].UnitsLost++;
             Emit(SimEventType.DisasterKilled, u, u.Owner, (int)EntityKind.Unit);

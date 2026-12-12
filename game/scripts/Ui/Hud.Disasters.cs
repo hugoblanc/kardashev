@@ -45,7 +45,7 @@ public sealed partial class Hud
             ? $"{def.Name.ToUpperInvariant()} EN COURS : encore {SystemsInfo.Seconds(left)}  ·  {where}"
             : $"ALERTE {def.Name.ToUpperInvariant()} dans {SystemsInfo.Seconds(left)}  ·  {where}";
         string status = DisasterInfo.Status(_sim, def, _player) is { } covered ? $"Protégé : {covered}." : $"Parade : {DisasterInfo.Counter(_sim, def)}.";
-        string liability = Watching ? "" : $"\n{Capitalized(DisasterInfo.Liability(_sim, _player))} (le plus gros pollueur : 100 %).";
+        string liability = Watching ? "" : $"\n{Capitalized(DisasterInfo.Liability(_sim, _player))}.";
         _disasterDetail.Text = $"{Capitalized(DisasterInfo.Effect(_sim, def, _sim.DisasterSeverity))} ; {DisasterInfo.Severity(_sim)}.\n{status}{liability}";
         int span = striking ? _sim.DisasterEndTick - _sim.DisasterStartTick : _sim.DisasterStartTick - _sim.DisasterWarnTick;
         _disasterBar.Value = 100.0 * left / System.Math.Max(1, span);
