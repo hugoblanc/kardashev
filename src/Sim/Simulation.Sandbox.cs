@@ -45,6 +45,14 @@ public sealed partial class Simulation
         return map;
     }
 
+    /// <summary>Sandbox only: a neutral objective of this kind centred on the tile (x, y) of the Earth (M18).</summary>
+    public Objective SandboxAddObjective(ObjectiveKind kind, int x, int y)
+    {
+        RequireSandbox();
+        AddObjectives([new ObjectiveSite(kind, x, y, 0)]);
+        return _objectives[^1];
+    }
+
     /// <summary>
     /// Sandbox only: adds an empty test theatre (open grass map, the headquarters as its anchor) and returns
     /// its index. Lets tests and benches check that several maps live side by side with the Earth's own

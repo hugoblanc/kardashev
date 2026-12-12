@@ -44,8 +44,9 @@ public class SkirmishSystemsTests(ITestOutputHelper output)
     [Fact]
     public void Balanced_bot_researches_sets_decrees_and_hosts_its_genius()
     {
-        // Seed 1: with the ceiling of 500 (lot E3), seeds 2 and 3 end by conquest before 17 min, one genius still unhosted.
-        var (sim, _) = Play(1, new SkirmishBot(0, BotDifficulty.Normal, 1), new SkirmishBot(1, BotDifficulty.Normal, 1), 18);
+        // Peaceful: the systems are under test, not the war. With attacks, any change to the bots (the repairs of M13 for
+        // seed 1, the ceiling of 500 of lot E3 for seeds 2 and 3) may end the match by conquest before 18 min, one genius unhosted.
+        var (sim, _) = Play(1, new SkirmishBot(0, BotDifficulty.Normal, 1) { Peaceful = true }, new SkirmishBot(1, BotDifficulty.Normal, 1) { Peaceful = true }, 18);
         for (int p = 0; p < 2; p++)
         {
             var player = sim.Players[p];

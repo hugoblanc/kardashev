@@ -24,6 +24,8 @@ internal sealed class PlayerStats
     public int Workers20 = -1, FirstArmy = -1, FirstBuildingHit = -1;
     public int LowCreditsSeconds, Seconds;
     public int PeakArmyPop, PeakWorkers, Attacks;
+    /// <summary>Neutral objectives (M18): taken, first taken (second, -1 never), held at the end, and the bot squad's trips out.</summary>
+    public int ObjectivesTaken, FirstObjective = -1, ObjectivesHeld, ObjectiveSorties;
     /// <summary>Lots bought and sold at the market (SkirmishBot only).</summary>
     public int MarketBought, MarketSold;
     public int UnitsKilled, UnitsLost;
@@ -213,6 +215,12 @@ internal static class MatchRunner
             RaceReport.CountBeamLosses(sim, waiting, stats);
             if (sim.Theatres.Count > 1) ObserveGathering(sim, stats, carried);
             foreach (var ev in sim.Events)
+                if (ev.Type == SimEventType.ObjectiveCaptured && ev.B >= 0 && ev.B < stats.Length)
+                {
+                    stats[ev.B].ObjectivesTaken++;
+                    if (stats[ev.B].FirstObjective < 0) stats[ev.B].FirstObjective = sim.Tick / Simulation.TicksPerSecond;
+                }
+            foreach (var ev in sim.Events)
                 if (ev.Type == SimEventType.GreatBeamStarted && ev.B >= 0 && ev.B < stats.Length)
                     wonders.Add(new WonderSite(sim.Tick / Simulation.TicksPerSecond, ev.B, WonderReport.Snapshot(sim, stats)));
             if (perMinute != null && sim.Tick % (60 * Simulation.TicksPerSecond) == 0) perMinute(sim, bots);
@@ -226,7 +234,8 @@ internal static class MatchRunner
             stats[p].BeamWaitSeconds = ps.GreatBeamWaitTicks / Simulation.TicksPerSecond;
             if (bots[p] is SkirmishBot sb) { stats[p].Attacks = sb.Attacks; stats[p].Waves = sb.Waves.ToList(); stats[p].Strategy = sb.StrategyName;
                 stats[p].StrategyLog = $"{sb.ScoutTrips} sorties d'éclaireur" + string.Concat(sb.StrategyChanges.Select(ch => $" ; {Clock(ch.Second).Trim()} {ch.What}")); stats[p].OrbitAttacks = sb.OrbitAttacks; stats[p].SolarAttacks = sb.SolarAttacks;
-                (stats[p].MarketBought, stats[p].MarketSold) = sb.MarketLots; }
+                (stats[p].MarketBought, stats[p].MarketSold) = sb.MarketLots; stats[p].ObjectiveSorties = sb.ObjectiveTrips.Sorties; }
+            stats[p].ObjectivesHeld = sim.Objectives.Count(o => o.Holder == p && !o.Emptied);
             if (!ps.Defeated) stats[p].Maps = ps.EnteredTheatres;
         }
         double toMs = 1000.0 / Stopwatch.Frequency;

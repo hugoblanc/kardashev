@@ -135,7 +135,26 @@ public sealed partial class FogOfWar : Node3D
                     _state[y * w + x] = VisibleState;
                 }
         }
-        if (_theatre == Simulation.Ground) RevealConstellationSectors(w);
+        if (_theatre == Simulation.Ground)
+        {
+            RevealConstellationSectors(w);
+            RevealObjectives(w, h);
+        }
+    }
+
+    /// <summary>Around the neutral objectives the player's team holds (M18): an Antenne relais shows far.</summary>
+    private void RevealObjectives(int w, int h)
+    {
+        foreach (var (centre, sight) in _sim.ObjectiveSight(_player))
+        {
+            int cx = centre.TileX, cy = centre.TileY, r2 = sight * sight + sight;
+            for (int dy = -sight; dy <= sight; dy++)
+                for (int dx = -sight; dx <= sight; dx++)
+                {
+                    int x = cx + dx, y = cy + dy;
+                    if (dx * dx + dy * dy <= r2 && x >= 0 && y >= 0 && x < w && y < h) _state[y * w + x] = VisibleState;
+                }
+        }
     }
 
     /// <summary>The sectors of the Earth that the Constellations of the player and its allies show from orbit.</summary>

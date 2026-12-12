@@ -112,6 +112,17 @@ internal sealed class Intel
                     for (int x = s.X; x < s.X + s.Width; x++)
                         if (x < _width && y < _height) _visible[y * _width + x] = true;
         }
+        // The objectives its team holds (an Antenne relais shows far), as the client's fog shows them.
+        foreach (var (centre, sight) in sim.ObjectiveSight(player))
+        {
+            int cx = centre.TileX, cy = centre.TileY, r2 = sight * sight + sight;
+            for (int dy = -sight; dy <= sight; dy++)
+                for (int dx = -sight; dx <= sight; dx++)
+                {
+                    int x = cx + dx, y = cy + dy;
+                    if (dx * dx + dy * dy <= r2 && x >= 0 && y >= 0 && x < _width && y < _height) _visible[y * _width + x] = true;
+                }
+        }
     }
 
     private void Observe(Simulation sim, int player, int previous)

@@ -81,6 +81,8 @@ internal sealed class BotContext
     public bool PlanetaryCommitted;
     /// <summary>Units already ordered during this think (lookup only, never iterated).</summary>
     public readonly HashSet<int> Busy = new();
+    /// <summary>Units of the squad out for a neutral objective (<see cref="ObjectivesModule"/>): the tactics leave them alone.</summary>
+    public readonly HashSet<int> Detached = new();
 
     public int Minute => Sim.Tick / (60 * Simulation.TicksPerSecond);
     public int Second => Sim.Tick / Simulation.TicksPerSecond;
@@ -95,6 +97,7 @@ internal sealed class BotContext
         Out = output;
         Reserved = Cost.None;
         Busy.Clear();
+        Detached.Clear();
         Workers.Clear(); Army.Clear(); Buildings.Clear();
         EnemyArmy.Clear(); EnemyWorkers.Clear(); EnemyBuildings.Clear(); KnownEnemyArmy.Clear(); Nodes.Clear(); TargetArmy.Clear();
         Hq = null; EnemyHq = null; TargetWorkers = 0;
