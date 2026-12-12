@@ -49,6 +49,10 @@ internal sealed class TacticsModule
     public readonly List<int> EstimatedAtLaunch = new();
 
     public string PhaseName => _phase.ToString();
+    /// <summary>The army is out on an attack: no squad leaves it for an objective.</summary>
+    public bool Attacking => _phase == Phase.Attack;
+    /// <summary>The army is defending the base: the objectives' squad comes back to it.</summary>
+    public bool Defending => _defending;
     public int Attacks { get; private set; }
 
     /// <summary>
@@ -69,6 +73,9 @@ internal sealed class TacticsModule
         Prune(c, _harass);
         Prune(c, _resting);
         Prune(c, _wave);
+        // The objectives' squad is not the army's while it is out (ObjectivesModule).
+        _harass.RemoveAll(c.Detached.Contains);
+        _wave.RemoveAll(c.Detached.Contains);
         _regen.Think(c, c.Army, StagingPoint(c));
         // A partial wave wiped out entirely: the units kept home stay home.
         if (_phase == Phase.Attack && _partialWave && _wave.Count == 0) SetPhase(c, Phase.Gather);
@@ -76,7 +83,7 @@ internal sealed class TacticsModule
         _home.Clear();
         foreach (var u in c.Army)
         {
-            if (_harass.Contains(u.Id) || _resting.Contains(u.Id) || _regen.Resting(u.Id)) continue;
+            if (_harass.Contains(u.Id) || _resting.Contains(u.Id) || _regen.Resting(u.Id) || c.Detached.Contains(u.Id)) continue;
             if (_phase == Phase.Attack && _wave.Count > 0 && !_wave.Contains(u.Id)) _home.Add(u);
             else _fighters.Add(u);
         }

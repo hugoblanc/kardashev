@@ -44,6 +44,7 @@ public sealed class SkirmishBot : IBot
     private readonly DefenseModule _defense = new();
     private readonly MarketModule _market = new();
     private readonly ArmyTierModule _tiers = new();
+    private readonly ObjectivesModule _objectives = new();
     private readonly DetRandom _rng;
     /// <summary>First tick the army may be looked at again (see <see cref="DifficultyProfile.TacticsInterval"/>).</summary>
     private int _nextTactics;
@@ -65,6 +66,8 @@ public sealed class SkirmishBot : IBot
 
     /// <summary>Lots bought and sold at the market so far, for match summaries.</summary>
     public (int Bought, int Sold) MarketLots => (_market.Bought, _market.Sold);
+    /// <summary>Neutral objectives taken by the bot's squad, and the squad's trips out, for match summaries.</summary>
+    public (int Captures, int Sorties) ObjectiveTrips => (_objectives.Captures, _objectives.Sorties);
     /// <summary>Number of attacks launched so far, for match summaries.</summary>
     public int Attacks => _tactics.Attacks;
     /// <summary>Strikes launched on an enemy Dock in orbit.</summary>
@@ -133,6 +136,8 @@ public sealed class SkirmishBot : IBot
         _orbit.Think(_ctx, Profile.Orbit);
         _solar.Think(_ctx, Profile.Solar);
         _army.Think(_ctx);
+        // Before the tactics, which leave its squad alone (BotContext.Detached).
+        if (!Peaceful) _objectives.Think(_ctx, _tactics.Attacking, _tactics.Defending);
         if (!Peaceful && sim.Tick >= _nextTactics)
         {
             _nextTactics = sim.Tick + Profile.TacticsInterval;
