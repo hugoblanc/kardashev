@@ -46,7 +46,7 @@ La seule mécanique nouvelle (`src/Sim/Simulation.Medics.cs`, testée dans `src/
 - Il ne soigne ni les véhicules, ni les ouvriers, ni les alliés d'un autre joueur : la règle tient en une phrase, « il soigne votre infanterie ».
 - Les ennemis tirent d'abord sur ce qui tire (règle existante) : l'Infirmier n'est visé qu'après les combattants, sauf par un joueur qui le cible exprès.
 
-Réparer les véhicules aurait doublé la règle (deux classes, deux rythmes) pour une unité qui n'en a pas besoin pour exister : c'est noté pour plus tard.
+Réparer les véhicules aurait doublé la règle (deux classes, deux rythmes) pour une unité qui n'en a pas besoin pour exister : ce sont les ouvriers qui les réparent (M13, plus bas).
 
 ## 4. Qui bat qui
 
@@ -107,4 +107,4 @@ Les chaînes de contre et de contre-contre que ces unités ouvrent :
   Pistes : pour la Chine, une Batterie antiaérienne électrique (coût en MW réduit, la Chine menant la production de batteries) ; pour les États-Unis, un Éclaireur relié aux satellites (vision plus longue après les lancements).
 - **Lance-roquettes** (infanterie antichar, l'« Escouade antichar » du rapport de l'âge 1) : écarté par Hugo le 8 décembre, le Drone et le Blindé couvrent ce rôle pour l'instant.
 - **Unités vertueuse et prédatrice** (police de proximité, milice privée) liées aux améliorations de la Base militaire : écartées pour l'instant, à reprendre avec l'axe éthique.
-- **Réparation des véhicules** par un mécanicien ou par l'Infirmier : si le jeu manque de soutien pour les blindés.
+- **Réparation des véhicules** : faite (M13, 12 décembre 2026) par les ouvriers, comme les bâtiments : clic droit sur un véhicule, une artillerie ou un drone de la Terre endommagé, la moitié de ses Matériaux pour toute sa vie, au rythme de sa formation, deux ouvriers au plus par véhicule (`src/Sim/Simulation.MachineRepair.cs`).
