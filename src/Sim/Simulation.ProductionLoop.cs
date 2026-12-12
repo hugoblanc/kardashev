@@ -28,11 +28,20 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// Whether the player may cancel this entity: an own construction site, unless it is the anchor of its map (a Centre de
-    /// gouvernement, a Dock): losing the last one loses the map, which only the confirmed Delete may do.
+    /// Whether the player may cancel this entity: an own construction site, unless it is the player's last anchor of its map
+    /// (a Centre de gouvernement, a Dock): losing it loses the map, which only the confirmed Delete may do.
     /// </summary>
     public bool CanCancelSite(int player, Entity e) =>
-        e.Alive && e.Kind == EntityKind.Building && e.Owner == player && !e.IsComplete && e.DefIndex != _theatres[e.Theatre].AnchorDef;
+        e.Alive && e.Kind == EntityKind.Building && e.Owner == player && !e.IsComplete
+        && (e.DefIndex != _theatres[e.Theatre].AnchorDef || HasOtherAnchor(e));
+
+    private bool HasOtherAnchor(Entity site)
+    {
+        foreach (var e in _entities)
+            if (e.Alive && e.Id != site.Id && e.Owner == site.Owner && e.Kind == EntityKind.Building && e.Theatre == site.Theatre && e.DefIndex == site.DefIndex)
+                return true;
+        return false;
+    }
 
     /// <summary>
     /// Each site of the command the player may cancel (<see cref="CanCancelSite"/>) is removed at once and refunded
@@ -68,7 +77,8 @@ public sealed partial class Simulation
 
     /// <summary>
     /// Takes out queued unit TargetId - 1 (the last one with 0), counting the queue then the loop's waiting units. A queued
-    /// unit is refunded what was paid for it; a waiting one was not paid yet.
+    /// unit is refunded what was paid for it; a waiting one was not paid yet. With DefIndex = unit + 1, only if that slot
+    /// still holds that unit: a loop shifts its queue each time a unit comes out, and a click must not take out its neighbour.
     /// </summary>
     private void ApplyCancelTrain(Command cmd)
     {
@@ -78,6 +88,7 @@ public sealed partial class Simulation
         if (total == 0) return;
         int slot = cmd.TargetId > 0 ? cmd.TargetId - 1 : total - 1;
         if (slot >= total) return;
+        if (cmd.DefIndex > 0 && (slot < queued ? b.ProductionItems[slot] : b.LoopWaitingItems[slot - queued]) != cmd.DefIndex - 1) return;
         if (slot >= queued)
         {
             b.LoopWaitingItems.RemoveAt(slot - queued);

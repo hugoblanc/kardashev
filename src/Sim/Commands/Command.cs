@@ -145,9 +145,11 @@ public sealed class Command
         new() { Type = CommandType.SetProductionLoop, Player = player, Units = buildings, DefIndex = on ? 1 : 0 };
     /// <summary>
     /// Removes the unit at <paramref name="slot"/> of the production queue followed by the loop's waiting units
-    /// (<see cref="Entities.Entity.LoopWaiting"/>), refunded if paid (TargetId = slot + 1; 0 means the last one).
+    /// (<see cref="Entities.Entity.LoopWaiting"/>), refunded if paid (TargetId = slot + 1; 0 means the last one). With
+    /// <paramref name="unitDef"/>, only if that slot still holds that unit (DefIndex = unitDef + 1).
     /// </summary>
-    public static Command CancelTrainAt(int player, int building, int slot) => new() { Type = CommandType.CancelTrain, Player = player, Units = [building], TargetId = slot + 1 };
+    public static Command CancelTrainAt(int player, int building, int slot, int unitDef = -1) =>
+        new() { Type = CommandType.CancelTrain, Player = player, Units = [building], TargetId = slot + 1, DefIndex = unitDef + 1 };
     public static Command CancelResearchAt(int player, int building, int slot) => new() { Type = CommandType.CancelResearch, Player = player, Units = [building], TargetId = slot + 1 };
 
     /// <summary>The same order, appended to the unit queues instead of replacing the current order.</summary>

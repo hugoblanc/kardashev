@@ -271,7 +271,7 @@ public sealed partial class PlayerInput : Node
     }
 
     public void CancelTrain(int building) => _driver.Submit(Command.CancelTrain(_player, building));
-    public void CancelTrainAt(int building, int slot) => _driver.Submit(Command.CancelTrainAt(_player, building, slot));
+    public void CancelTrainAt(int building, int slot, int unitDef = -1) => _driver.Submit(Command.CancelTrainAt(_player, building, slot, unitDef));
     public void Research(int building, int tech) => _driver.Submit(Command.Research(_player, building, tech));
     public void CancelResearch(int building) => _driver.Submit(Command.CancelResearch(_player, building));
     public void StartPlanetaryProject(int spaceport) => _driver.Submit(Command.StartPlanetaryProject(_player, spaceport));

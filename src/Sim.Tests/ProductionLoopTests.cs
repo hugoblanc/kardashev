@@ -83,7 +83,7 @@ public class ProductionLoopTests
     }
 
     [Fact]
-    public void The_site_of_a_map_anchor_is_not_cancelled()
+    public void A_second_headquarters_site_is_cancelled_but_not_the_last_anchor_of_the_map()
     {
         var sim = TestUtil.NewMatch();
         var p = sim.Players[0];
@@ -94,10 +94,29 @@ public class ProductionLoopTests
         var site = sim.Entities.Last(e => e.Kind == EntityKind.Building);
         Assert.Equal(hq.DefIndex, site.DefIndex);
         Assert.False(site.IsComplete);
+        Assert.True(sim.CanCancelSite(0, site), "another Centre stands: the site may go");
+
+        sim.Step([Command.Delete(0, [hq.Id])]);
+        Assert.False(sim.Players[0].Defeated);
+        Assert.False(sim.CanCancelSite(0, site), "the last anchor of the map: only Delete");
+        sim.Step([Command.CancelBuild(0, [site.Id])]);
+        Assert.NotNull(sim.Get(site.Id));
+    }
+
+    [Fact]
+    public void A_site_cancelled_before_any_work_gives_back_exactly_its_price()
+    {
+        var (sim, w, site, paid) = MatchWithSite();
+        var (twin, tw, _, _) = MatchWithSite();
+        sim.Step([Command.Stop(0, [w.Id])]);
+        twin.Step([Command.Stop(0, [tw.Id])]);
 
         sim.Step([Command.CancelBuild(0, [site.Id])]);
+        twin.Step([]);
 
-        Assert.NotNull(sim.Get(site.Id));
+        var (f, m, c) = Stocks(sim);
+        var (tf, tm, tc) = Stocks(twin);
+        Assert.Equal((tf + paid.Food, tm + paid.Materials, tc + paid.Credits), (f, m, c));
     }
 
     [Fact]
@@ -197,6 +216,21 @@ public class ProductionLoopTests
         sim.Step([Command.CancelTrainAt(0, hq.Id, queued)]); // the first waiting one
         Assert.Equal(waiting - 1, hq.LoopWaiting.Count);
         Assert.Equal(Fix.Zero, sim.Players[0].Food); // nothing paid, nothing given back
+    }
+
+    [Fact]
+    public void A_click_on_a_slot_that_shifted_takes_nothing_out_and_the_last_one_may_be_a_waiting_unit()
+    {
+        var (sim, hq, worker) = RichMatch();
+        sim.Step([Command.Train(0, hq.Id, worker), Command.SetProductionLoop(0, [hq.Id], true)]);
+        sim.Step([Command.CancelTrainAt(0, hq.Id, 0, worker + 1)]); // another unit than the one in that slot
+        Assert.Single(hq.ProductionQueue);
+
+        sim.Players[0].Food = Fix.Zero;
+        RunUntil(sim, () => hq.LoopWaiting.Count == 1);
+        sim.Step([Command.CancelTrain(0, hq.Id)]);
+        Assert.Empty(hq.LoopWaiting);
+        Assert.Equal(Fix.Zero, sim.Players[0].Food);
     }
 
     [Fact]

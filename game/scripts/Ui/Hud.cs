@@ -455,7 +455,8 @@ public sealed partial class Hud : Control
                 var items = e.ProductionQueue.Select(u => _sim.Content.Units[u]).Select(u => ((Texture2D?)_icons.Get(u.Key, _player), (Control?)null, $"{u.Name}\nClic : annuler (remboursé)"))
                     .Concat(e.LoopWaiting.Select(u => _sim.Content.Units[u]).Select(u => ((Texture2D?)_icons.Get(u.Key, _player), (Control?)null, $"{u.Name}\nEn attente de ressources pour la boucle\nClic : retirer de la boucle"))).ToList();
                 int id = e.Id;
-                queues.Add(AddQueue(row2, items, i => _input.CancelTrainAt(id, i), !both, cur =>
+                var shown = e.ProductionQueue.Concat(e.LoopWaiting).ToArray();
+                queues.Add(AddQueue(row2, items, i => _input.CancelTrainAt(id, i, shown[i]), !both, cur =>
                 {
                     if (Simulation.QueueLength(cur) == 0) return (false, 0f, "", null);
                     if (cur.ProductionQueue.Count == 0) return (true, 0f, LoopLabel(cur).TrimStart(), null);
@@ -730,7 +731,7 @@ public sealed partial class Hud : Control
                     Blocker = () => !buildings.Any(b => b.IsComplete) ? "Bâtiment en construction" : buildings.All(b => Simulation.QueueLength(b) >= Simulation.MaxQueue) ? "File pleine"
                         : _sim.TrainBlocker(_player, u) ?? SystemsInfo.Unaffordable(me, _sim.UnitCost(_player, u)),
                     Price = () => _sim.UnitCost(_player, u), Payer = me,
-                    Badge = () => buildings.Sum(b => b.ProductionQueue.Count(q => q == u.Index)) is > 0 and var n ? n.ToString() : "",
+                    Badge = () => buildings.Sum(b => b.ProductionQueue.Count(q => q == u.Index) + b.LoopWaiting.Count(q => q == u.Index)) is > 0 and var n ? n.ToString() : "",
                     TooltipSource = u.Delivers != Delivery.None ? () => DeliveryTooltip(u, slot) : null,
                 };
             }
