@@ -160,6 +160,19 @@ public class GenericRulesTests
         Assert.True(p.Credits < Fix.FromInt(5000 - 10 * rules.BasePrice * 2 * commission / 100 + 10), $"left with {p.Credits}");
     }
 
+    [Fact]
+    public void Nigeria_trades_at_twenty_four_percent_six_points_under_the_common_commission()
+    {
+        var sim = Simulation.Create(new MatchSetup { Seed = 7, MapSize = 96, Players = [new("nigeria", 0), new("usa", 1)] });
+        sim.Run(1);
+        var rules = sim.Content.Market;
+        Assert.Equal(-6, sim.TradeFee(0));
+        Assert.Equal(24, sim.MarketCommission(0));
+        Assert.Equal(30, sim.MarketCommission(1));
+        Assert.Equal(rules.BasePrice * 124 / 100, sim.MarketBuyCost(0, ResourceKind.Materials));
+        Assert.Equal(rules.BasePrice * 76 / 100, sim.MarketSellGain(0, ResourceKind.Materials));
+    }
+
     // Camouflage -----------------------------------------------------------------------------------
 
     private static (Simulation Sim, Entity Scout) Camouflaged(int enemyDistance, bool forest = true, bool enemyHolds = false)
@@ -445,15 +458,13 @@ public class GenericRulesTests
         var sim = NationMatch([new Modifier(Stat.TradeFee, -25)]);
         sim.Run(1);
         var p = sim.Players[0];
-        p.Credits = Fix.Zero;
+        p.Credits = Fix.FromInt(1000);
         p.Food = Fix.FromInt(1000);
-        var food = p.Food;
         sim.Run(1, Command.Trade(0, ResourceKind.Food, -10));
-        var earned = p.Credits;
         sim.Run(1, Command.Trade(0, ResourceKind.Food, 10));
-        Assert.Equal(food, p.Food);
-        Assert.True(p.Credits < earned - Fix.FromInt(0) && p.Credits >= Fix.Zero, $"left with {p.Credits} of {earned}");
-        Assert.True(p.Credits < Fix.FromInt(5), $"a sale bought back left {p.Credits} credits");
+        Assert.Equal(Fix.FromInt(1000), p.Food);
+        // The Centre de gouvernement's income of two ticks is far below one credit: the trades alone lose.
+        Assert.True(p.Credits < Fix.FromInt(999), $"a sale bought back left {p.Credits} credits of 1000");
     }
 
     [Fact]

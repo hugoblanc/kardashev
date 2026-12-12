@@ -184,6 +184,8 @@ public sealed class DecreeDef
 public enum GeniusCondition : byte
 {
     None, HasSpaceport, ThreeRenewableParks,
+    /// <summary>Three complete Mines (SystemRules.MineKey), the Nigeria's; the same as Buildings with "mine" and 3.</summary>
+    ThreeMines,
     /// <summary>At least AcceleratorCount complete buildings of the key AcceleratorBuilding, or else of the energy source AcceleratorSource.</summary>
     Buildings,
     /// <summary>At least AcceleratorCount living workers on the Earth.</summary>
@@ -323,6 +325,8 @@ public sealed class SystemRules
     public int GeniusBlockedBelowCohesion { get; init; } = 30;
 
     public string SpaceportKey { get; init; } = "spaceport";
+    /// <summary>The building counted by <see cref="GeniusCondition.ThreeMines"/>.</summary>
+    public string MineKey { get; init; } = "mine";
     public string RequiredTech { get; init; } = "reusable_launchers";
     public int RequiredLaunches { get; init; } = 3;
     /// <summary>Kardashev index 0.80 (see KardashevScale).</summary>

@@ -15,6 +15,7 @@ public static class RealWorldNames
 
     public static string UsaName => "États-Unis";
     public static string ChinaName => "Chine";
+    public static string NigeriaName => "Nigeria";
 
     public static string UsaGeniusName => UseParodyNames ? Parody.UsaGeniusName : "Elon Musk";
     public static string UsaGeniusTitle => "le Magnat des fusées";
@@ -24,6 +25,10 @@ public static class RealWorldNames
     public static string ChinaGeniusTitle => "le Roi des batteries";
     public static string ChinaGeniusInspiration => "Fondateur d'un géant chinois des batteries et des véhicules électriques.";
 
+    public static string NigeriaGeniusName => UseParodyNames ? Parody.NigeriaGeniusName : "Aliko Dangote";
+    public static string NigeriaGeniusTitle => "le Baron du ciment";
+    public static string NigeriaGeniusInspiration => "Industriel nigérian du ciment, du sucre et du raffinage.";
+
     public static string ConstellationName => "Constellation Halo";
 
     /// <summary>The parody names (two or three letters changed), used when <see cref="UseParodyNames"/> is on.</summary>
@@ -31,5 +36,6 @@ public static class RealWorldNames
     {
         public const string UsaGeniusName = "Etton Musk";
         public const string ChinaGeniusName = "Wang Chouanfou";
+        public const string NigeriaGeniusName = "Alikou Dangotte";
     }
 }

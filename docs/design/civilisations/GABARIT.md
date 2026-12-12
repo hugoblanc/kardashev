@@ -149,6 +149,6 @@ Chacune se déclare par les données, avec son test dans `src/Sim.Tests/GenericR
 - Commission du marché : `Stat.TradeFee` en points ajoutés à la commission (-6 : 30 % devient 24 %), plancher 10 %.
 - Camouflage près des arbres : `UnitDef.CamouflageForestTiles`, `CamouflageSpotTiles`, `CamouflageRevealTicks` ; une unité au repos près d'un arbre n'est vue d'un ennemi qu'à la distance de repérage, ni par la simulation, ni par les bots, ni par le client.
 - Catastrophes : `Stat.DisasterDamage` (points de pourcentage des dégâts et du risque de mort), `Stat.DisasterIncome` (crédits à chaque catastrophe).
-- Génie : `GeniusCondition.Buildings` (`AcceleratorCount` bâtiments de la clé `AcceleratorBuilding` ou de la source `AcceleratorSource`), `GeniusCondition.Workers` (`AcceleratorCount` ouvriers vivants), `SignatureWorkers` (record d'ouvriers), `SignatureTech` (technologie recherchée).
+- Génie : `GeniusCondition.ThreeMines` (trois Mines, Nigeria), `GeniusCondition.Buildings` (`AcceleratorCount` bâtiments de la clé `AcceleratorBuilding` ou de la source `AcceleratorSource`), `GeniusCondition.Workers` (`AcceleratorCount` ouvriers vivants), `SignatureWorkers` (record d'ouvriers), `SignatureTech` (technologie recherchée).
 - Technologie liée au Climat : `TechDef.RequiresClimateTier` (1 Canicules, 2 Dérèglement).
 - Choix prédateurs : `Stat.PredatoryCohesion` (+50 : les pénalités de cohésion des technologies et décrets prédateurs coûtent 50 % de plus).

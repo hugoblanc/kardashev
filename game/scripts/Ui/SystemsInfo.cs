@@ -257,6 +257,7 @@ public static class SystemsInfo
     {
         Sim.Content.GeniusCondition.HasSpaceport => "avoir un Centre spatial",
         Sim.Content.GeniusCondition.ThreeRenewableParks => "avoir 3 parcs solaires",
+        Sim.Content.GeniusCondition.ThreeMines => "avoir 3 Mines achevées",
         Sim.Content.GeniusCondition.Workers => $"avoir {g.AcceleratorCount} ouvriers",
         Sim.Content.GeniusCondition.Buildings => $"avoir {Buildings(content, g)}",
         _ => "aucune condition",
