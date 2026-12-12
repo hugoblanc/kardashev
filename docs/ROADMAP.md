@@ -55,7 +55,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Annuler un chantier, production en boucle (M14) | à faire | |
 | Réparer les véhicules (M13) | à faire | |
 | Raisons de sortir de sa base : objectifs neutres (M18) | à faire | |
-| Nations qui se jouent différemment (M11) | en cours : tronc fait, 8 nations conçues, Russie, France, Nigeria et règles génériques faites ; vague 2 (Inde, Brésil, Japon, Corée du Sud, Arabie saoudite) en cours | 8 à 10 civilisations, unités uniques par bâtiment et par âge, IA par civilisation ; puis un agent Opus par civilisation |
+| Nations qui se jouent différemment (M11) | fait : 10 nations (États-Unis, Chine, Nigeria, Russie, France, Inde, Japon, Brésil, Corée du Sud, Arabie saoudite), règles génériques, équilibrage d'ensemble (chaque nation entre 44 et 56 % au total, garde 35-65 % dans les tests) ; reste quatre écarts par niveau (Japon Très facile 67 %, Chine Difficile 66 %, Brésil 36-64 %, États-Unis Difficile 36 %) | 8 à 10 civilisations, unités uniques par bâtiment et par âge, IA par civilisation ; puis un agent Opus par civilisation |
 | Multijoueur : discussion, vitesse (M4) | à vérifier | pause et signaux aux alliés faits |
 
 ## J3. L'âge 4 jouable
