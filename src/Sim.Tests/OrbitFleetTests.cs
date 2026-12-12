@@ -52,6 +52,9 @@ public class OrbitFleetTests
     [InlineData(GameContent.FighterKey, GameContent.TorpedoKey)]
     [InlineData(GameContent.TorpedoKey, GameContent.FrigateKey)]
     [InlineData(GameContent.FrigateKey, GameContent.FighterKey)]
+    // A nation's version keeps its place in the triangle (Nigeria's Intercepteur Harmattan).
+    [InlineData(GameContent.HarmattanFighterKey, GameContent.TorpedoKey)]
+    [InlineData(GameContent.FrigateKey, GameContent.HarmattanFighterKey)]
     // The nations' versions keep their family's place in the triangle (GameContent.Nation.*.cs).
     [InlineData(GameContent.TorpedoKey, GameContent.AvisoKey)]
     [InlineData(GameContent.AvisoKey, GameContent.FighterKey)]

@@ -70,6 +70,9 @@ public class SolarFleetTests
     [InlineData(GameContent.DroneSwarmKey, GameContent.SolarSailKey)]
     [InlineData(GameContent.StellarFrigateKey, GameContent.SolarSailKey)]
     [InlineData(GameContent.CorvetteKey, GameContent.TugKey)]
+    // A nation's version keeps its place in the triangle (Nigeria's Nuée de microdrones).
+    [InlineData(GameContent.CorvetteKey, GameContent.MicroSwarmKey)]
+    [InlineData(GameContent.MicroSwarmKey, GameContent.StellarFrigateKey)]
     public void Each_ship_beats_the_one_it_counters_at_equal_cost(string winner, string loser)
     {
         var (left, leftLoser) = EqualCostFight(winner, loser);
@@ -141,6 +144,8 @@ public class SolarFleetTests
         [InlineData(GameContent.CorvetteKey, GameContent.DroneSwarmKey)]
         [InlineData(GameContent.DroneSwarmKey, GameContent.StellarFrigateKey)]
         [InlineData(GameContent.StellarFrigateKey, GameContent.CorvetteKey)]
+        [InlineData(GameContent.CorvetteKey, GameContent.MicroSwarmKey)]
+        [InlineData(GameContent.MicroSwarmKey, GameContent.StellarFrigateKey)]
         [InlineData(GameContent.DroneSwarmKey, GameContent.TokamakFrigateKey)]
         [InlineData(GameContent.TokamakFrigateKey, GameContent.CorvetteKey)]
         public void Each_counter_of_the_triangle_beats_one_and_a_half_to_twice_its_price(string counter, string victim)
@@ -186,8 +191,9 @@ public class SolarFleetTests
         Assert.Contains(corvette.Bonuses, b => b.Against == swarm.Armor && b.Percent > 0);
         Assert.Contains(swarm.Bonuses, b => b.Against == frigate.Armor && b.Percent > 0);
         Assert.Contains(frigate.Bonuses, b => b.Against == corvette.Armor && b.Percent > 0);
-        // No unit of another map wears the Drone class: the Corvette's bonus reaches the Nuée alone.
-        Assert.Equal([GameContent.DroneSwarmKey], c.Units.All.Where(u => u.Armor == ArmorClass.Drone).Select(u => u.Key));
+        // No unit of another map wears the Drone class: the Corvette's bonus reaches the Nuée alone, and the nations' versions of it.
+        Assert.Equal([GameContent.DroneSwarmKey], c.Units.All.Where(u => u.Armor == ArmorClass.Drone && u.Nation == null).Select(u => u.Key));
+        Assert.All(c.Units.All.Where(u => u.Armor == ArmorClass.Drone && u.Nation != null), u => Assert.Equal(GameContent.DroneSwarmKey, u.BaseUnit));
         // The Voile has no bonus against buildings (plan, section 4): the Segments are fragile, that is enough.
         Assert.DoesNotContain(c.Units[GameContent.SolarSailKey].Bonuses, b => b.Against == ArmorClass.Building);
     }

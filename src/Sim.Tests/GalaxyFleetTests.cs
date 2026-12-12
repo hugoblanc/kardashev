@@ -99,6 +99,10 @@ public class GalaxyFleetTests
     // little, 1.14 at --bench-galaxy).
     [InlineData(GameContent.SentinelKey, GameContent.RelativisticLauncherKey)]
     [InlineData(GameContent.WorldShipKey, GameContent.RelativisticLauncherKey)]
+    // A nation's version keeps its place in the triangle (Nigeria's Coursière stellaire).
+    [InlineData(GameContent.StarCourierKey, GameContent.HullBreakerKey)]
+    [InlineData(GameContent.WorldShipKey, GameContent.StarCourierKey)]
+    [InlineData(GameContent.StarCourierKey, GameContent.RelativisticLauncherKey)]
     [InlineData(GameContent.StarFortressKey, GameContent.RelativisticLauncherKey)]
     public void Each_ship_beats_the_one_it_counters_at_equal_cost(string winner, string loser)
     {
@@ -147,6 +151,8 @@ public class GalaxyFleetTests
         [InlineData(GameContent.SentinelKey, GameContent.HullBreakerKey)]
         [InlineData(GameContent.HullBreakerKey, GameContent.WorldShipKey)]
         [InlineData(GameContent.WorldShipKey, GameContent.SentinelKey)]
+        [InlineData(GameContent.StarCourierKey, GameContent.HullBreakerKey)]
+        [InlineData(GameContent.WorldShipKey, GameContent.StarCourierKey)]
         [InlineData(GameContent.HullBreakerKey, GameContent.StarFortressKey)]
         [InlineData(GameContent.StarFortressKey, GameContent.SentinelKey)]
         public void Each_counter_of_the_triangle_beats_one_and_a_half_to_twice_its_price(string counter, string victim)
