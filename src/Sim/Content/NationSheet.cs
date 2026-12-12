@@ -248,12 +248,12 @@ public sealed class NationSheet
         }
         Compare("PV", u.Hp, f.Hp, true);
         if (u.Damage > 0 && f.Damage > 0)
-            Compare("Dégâts par seconde", (long)u.Damage * f.AttackCooldownTicks, (long)f.Damage * u.AttackCooldownTicks, true);
+            Compare("Dégâts/s", (long)u.Damage * f.AttackCooldownTicks, (long)f.Damage * u.AttackCooldownTicks, true);
         if (u.Damage > 0 && f.Damage > 0 && u.Range != f.Range)
             (u.Range > f.Range ? better : worse).Add($"Portée {Tiles(u.Range)} au lieu de {Tiles(f.Range)}");
         Compare("Vitesse", u.Speed.Raw, f.Speed.Raw, true);
-        if (u.SightTiles != f.SightTiles) (u.SightTiles > f.SightTiles ? better : worse).Add($"Vue {u.SightTiles} cases au lieu de {f.SightTiles}");
-        Compare("Temps de formation", u.TrainTicks, f.TrainTicks, false);
+        if (u.SightTiles != f.SightTiles) (u.SightTiles > f.SightTiles ? better : worse).Add($"Vue {u.SightTiles} au lieu de {f.SightTiles}");
+        Compare("Formation", u.TrainTicks, f.TrainTicks, false);
         if (u.Pop != f.Pop) (u.Pop < f.Pop ? better : worse).Add($"Population {u.Pop} au lieu de {f.Pop}");
         if (u.EnergyUpkeep > f.EnergyUpkeep) worse.Add($"Consomme {u.EnergyUpkeep} MW");
         if (u.Damage == 0 && f.Damage > 0) worse.Add("Sans arme");

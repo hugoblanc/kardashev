@@ -19,7 +19,7 @@ public sealed partial class NationPicker : CanvasLayer
     public event Action? Cancelled;
 
     /// <summary>One size for every nation, so that the window does not jump from one sheet to the next.</summary>
-    private static readonly Vector2 SheetSize = new(1540, 820);
+    private static readonly Vector2 SheetSize = new(1540, 840);
     private const float LeftWidth = 560;
     private static readonly Color Demanding = new(1f, 0.72f, 0.36f);
 
@@ -284,7 +284,7 @@ public sealed partial class NationPicker : CanvasLayer
 
     private Control Banner(NationSheet s)
     {
-        var banner = new Control { Name = "Banner", CustomMinimumSize = new Vector2(LeftWidth, 236), ClipContents = true };
+        var banner = new Control { Name = "Banner", CustomMinimumSize = new Vector2(LeftWidth, 220), ClipContents = true };
         var picture = new TextureRect
         {
             Texture = _art.Illustration(s.Nation.Key), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
