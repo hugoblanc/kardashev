@@ -34,8 +34,8 @@ public sealed partial class GameContent
         {
             Key = "japan", Name = RealWorldNames.JapanName, Genius = "japan_genius",
             Identity = "Robotique et précision : une armée qui tire de loin, payée en Matériaux plutôt qu'en Nourriture, et des bâtiments qui encaissent les catastrophes.",
-            Description = "Kaizen et normes parasismiques : Matériaux +10 %, dégâts des catastrophes -20 %. Peu de terres arables : Fermes -10 %.",
-            Modifiers = [new(Stat.MaterialsGather, 10), new(Stat.DisasterDamage, -20), new(Stat.FarmYield, -10)],
+            Description = "Kaizen et normes parasismiques : Matériaux +5 %, dégâts des catastrophes -20 %. Peu de terres arables : Fermes -10 %.",
+            Modifiers = [new(Stat.MaterialsGather, 5), new(Stat.DisasterDamage, -20), new(Stat.FarmYield, -10)],
             UniqueUnits =
             [
                 new(PrecisionAndroidKey, "barracks", Replaces: true),

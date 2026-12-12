@@ -32,9 +32,9 @@ public sealed partial class GameContent
         {
             Key = "nigeria", Name = RealWorldNames.NigeriaName, Genius = "nigeria_genius",
             Identity = "Le nombre et le mouvement : un démarrage rapide sur des ouvriers bon marché, et une armée légère qui frappe partout à la fois.",
-            Description = "Jeunesse active : Ouvriers -15 %. Paiement mobile : commission du Marché 24 % au lieu de 30 %.",
+            Description = "Jeunesse active : Ouvriers -20 %. Paiement mobile : commission du Marché 24 % au lieu de 30 %.",
             // TradeFee: points added to the Market's commission (30 % - 6 = 24 %), read by the market rule of lot C.
-            Modifiers = [new(Stat.UnitCost, -15, Unit: WorkerKey), new(Stat.TradeFee, -6)],
+            Modifiers = [new(Stat.UnitCost, -20, Unit: WorkerKey), new(Stat.TradeFee, -6)],
             UniqueUnits =
             [
                 new(MotoRiflemanKey, "barracks", Replaces: false),

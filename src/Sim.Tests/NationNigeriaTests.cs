@@ -30,12 +30,12 @@ public class NationNigeriaTests
     }
 
     [Fact]
-    public void Its_workers_cost_fifteen_percent_less_and_the_others_pay_full_price()
+    public void Its_workers_cost_twenty_percent_less_and_the_others_pay_full_price()
     {
         var sim = Match();
         sim.Run(1);
         var worker = sim.Content.Units[GameContent.WorkerKey];
-        Assert.Equal(new Cost(42, 0, 0), sim.UnitCost(0, worker));
+        Assert.Equal(new Cost(40, 0, 0), sim.UnitCost(0, worker));
         Assert.Equal(new Cost(50, 0, 0), sim.UnitCost(1, worker));
         Assert.Equal(sim.Content.Units["infantry"].Cost, sim.UnitCost(0, sim.Content.Units["infantry"]));
     }

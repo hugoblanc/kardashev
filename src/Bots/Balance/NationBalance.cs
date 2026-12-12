@@ -35,9 +35,9 @@ public static class NationBalance
 
     /// <summary>
     /// Every unordered pair of <paramref name="nations"/> (only those with <paramref name="focus"/> when given), <paramref name="games"/>
-    /// games each (rounded up to an even count): every seed from <paramref name="seed"/> played twice, once with each nation
-    /// at each seat, so that neither the map nor the seat favours one side of the pair. The seeds depend on the pair's game
-    /// count only, never on the other nations: adding a nation adds its games and changes none of the others.
+    /// games each (rounded up to an even count): every seed played twice, once with each nation at each seat, so that
+    /// neither the map nor the seat favours one side of the pair. Each pair and level has its own seeds (<see cref="PairSeed"/>):
+    /// a map that suits one nation counts in one pair only, and adding a nation adds its games and changes none of the others.
     /// </summary>
     public static List<NationDuel> RoundRobin(IReadOnlyList<string> nations, BotLevel level, ulong seed, int games, int minutes, int mapSize = 96, string? focus = null)
     {
@@ -46,9 +46,22 @@ public static class NationBalance
             for (int j = i + 1; j < nations.Count; j++)
             {
                 if (focus != null && nations[i] != focus && nations[j] != focus) continue;
-                for (int g = 0; g < (games + 1) / 2 * 2; g++) plan.Add((nations[i], nations[j], seed + (ulong)(g / 2), g % 2 == 0));
+                ulong first = PairSeed(seed, nations[i], nations[j], level);
+                for (int g = 0; g < (games + 1) / 2 * 2; g++) plan.Add((nations[i], nations[j], first + (ulong)(g / 2), g % 2 == 0));
             }
         return PlayAll(plan, level, minutes, mapSize);
+    }
+
+    /// <summary>
+    /// The first seed of a pair at a level: <paramref name="seed"/> mixed with both keys (in either order) and the level, by
+    /// FNV-1a, so that it is the same on every machine and run (string.GetHashCode is not).
+    /// </summary>
+    public static ulong PairSeed(ulong seed, string a, string b, BotLevel level)
+    {
+        string key = string.CompareOrdinal(a, b) < 0 ? $"{a}|{b}|{(int)level}" : $"{b}|{a}|{(int)level}";
+        ulong h = 14695981039346656037UL ^ seed;
+        foreach (char c in key) h = (h ^ c) * 1099511628211UL;
+        return h % 1_000_000_000UL;
     }
 
     private static List<NationDuel> PlayAll(List<(string A, string B, ulong Seed, bool ASeat0)> plan, BotLevel level, int minutes, int mapSize)

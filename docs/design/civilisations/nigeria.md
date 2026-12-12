@@ -14,7 +14,7 @@ Elle se joue différemment parce que son joueur se demande « que vendre au Marc
 
 | Source | Effet |
 | --- | --- |
-| Nation | Ouvriers -15 % (`UnitCost`, `worker`) ; commission du Marché 24 % au lieu de 30 % (`TradeFee -6`, en points de commission). |
+| Nation | Ouvriers -20 % (`UnitCost`, `worker` ; -15 % avant l'équilibrage d'ensemble du 12/12) ; commission du Marché 24 % au lieu de 30 % (`TradeFee -6`, en points de commission). |
 | Génie (Baron du ciment) | Bâtiments -10 %, combustible des Centrales thermiques -30 %, Cohésion -4 (monopole). |
 | Accélération du génie | 3 Mines achevées (`GeniusCondition.ThreeMines`, règle générique). |
 | Signature (3 lancements) | +2 Crédits/s, Projet planétaire -10 %. |
@@ -66,9 +66,15 @@ Les vaisseaux n'ont pas de banc par nation : ils ont pris leur place dans les te
 Le Nigeria est dans la borne, mais près de son plancher (40 %) : le Marché à 24 % n'y joue pas encore.
 Une fois `TradeFee` branchée, relancer la mesure ; s'il reste sous 45 %, la première retouche est la part de Voltigeurs (`UniqueSharePercent`) ou le coût de l'Ouvrier (-20 %).
 
+Équilibrage d'ensemble à dix nations (12/12/2026) : Ouvriers -20 % au lieu de -15 %.
+Avant : 42 % au total, entre 40 et 44 % à chaque niveau (même mesure, avant ce réglage).
+Après : 45 % au total ; Très facile 43 %, Facile 46 %, Normale 42 %, Difficile 47 %.
+Mesure : `--nation-table --games 20` aux graines 1 et 2, chaque paire sur ses propres graines (1 440 parties par nation) ; rapport `rapport-equilibrage-nations.md` du dossier de session.
+À surveiller : avec les États-Unis, la nation la plus faible ; prochaine retouche, la part de Voltigeurs (`UniqueSharePercent`).
+
 ## Risques
 
-- Démarrage trop fort en Très facile et Facile (Ouvriers -15 % et bâtiments -10 % du génie) : garde `NationBalanceTests` ; si elle échoue, ramener les Ouvriers à -10 %.
+- Démarrage trop fort en Très facile et Facile (Ouvriers -20 % et bâtiments -10 % du génie) : garde `NationBalanceTests` ; si elle échoue, ramener les Ouvriers à -10 %.
 - Harcèlement contre les bots qui ne sonnent pas l'alerte des abris : surveiller la ligne Facile du tableau des nations.
 - Le Marché à 24 % une fois `TradeFee` branchée : surveiller les Crédits et les achats au Marché ; les parties de NATION-CHECK ont été jouées sans cet effet.
 - La Coursière demande 7 Matière exotique au lieu de 10 : elle reste battue par le Vaisseau-monde et le Bastion, mais une flotte plus nombreuse est à surveiller à `--bench-galaxy` et dans les parties de l'âge 4.

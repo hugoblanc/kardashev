@@ -15,7 +15,7 @@ Il se joue différemment parce que son anti-infanterie ne mange pas : un joueur 
 
 | Source | Effet |
 | --- | --- |
-| Nation | Kaizen : Matériaux récoltés +10 %. Normes parasismiques : dégâts des catastrophes -20 % (`Stat.DisasterDamage`). Peu de terres arables : Fermes -10 %. |
+| Nation | Kaizen : Matériaux récoltés +5 % (+10 % avant l'équilibrage d'ensemble du 12/12). Normes parasismiques : dégâts des catastrophes -20 % (`Stat.DisasterDamage`). Peu de terres arables : Fermes -10 %. |
 | Génie (Hiroshi Ishiguro, le Roboticien et son sosie) | Chaînes robotisées : unités de combat formées 15 % plus vite ; usine sans lumière : Complexes industriels -5 MW ; défaut, vallée de l'étrange : Cohésion -3. Accueil 275 Crédits ; accéléré par deux Complexes industriels achevés (`GeniusCondition.Buildings`). |
 | Signature (2 lancements) | « Contrats de reconstruction » : +1,5 Crédit/s et 150 Crédits chaque fois qu'une catastrophe frappe la Terre, où qu'elle tombe (`Stat.DisasterIncome`). |
 | Âge 3 | Fonderies automatisées : Fonderies solaires -20 %. |
@@ -55,7 +55,13 @@ Banc à coût égal de l'Androïde (`--nation-bench japan`, valeur adverse battu
 `tools/check-nation.sh japan` (12/12/2026, 20 parties par paire et par niveau) : `NATION-CHECK japan : OK`, 216 parties gagnées sur 398 décidées (54 %, 1,7 écart type), 2 nulles.
 Par niveau : Très facile 60 sur 100 (60 %, 2,0 écarts types), Facile 49 sur 100, Normale 52 sur 99, Difficile 55 sur 99.
 Paires les plus nettes : contre la Chine 9 sur 20 en Facile mais 4 sur 19 en Normale ; contre le Nigeria 15 sur 20 en Très facile.
-À surveiller : le Très facile ; si une nouvelle mesure met le Japon au-dessus de 60 % au total, baisser `MaterialsGather` à +5 % d'abord.
+À surveiller : le Très facile (`MaterialsGather` est passé à +5 % le 12/12, paragraphe suivant).
+
+Équilibrage d'ensemble à dix nations (12/12/2026) : Matériaux récoltés +5 % au lieu de +10 %.
+Avant : 57 % au total ; Très facile 66 %, Facile 61 %, Normale 44 %, Difficile 58 % (même mesure, avant ce réglage).
+Après : 54 % au total ; Très facile 66 %, Facile 57 %, Normale 42 %, Difficile 49 %.
+Mesure : `--nation-table --games 20` aux graines 1 et 2, chaque paire sur ses propres graines (1 440 parties par nation) ; rapport `rapport-equilibrage-nations.md` du dossier de session.
+Le Très facile reste à 66 %, à moins d'un écart type de la cible de 65 % ; les 79 à 82 % de l'ancienne série fixe venaient de sa rotation d'adversaires, pas du Japon.
 
 ## Risques
 

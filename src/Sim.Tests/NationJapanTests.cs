@@ -76,7 +76,7 @@ public class NationJapanTests
         var sim = Simulation.Create(new MatchSetup { Seed = 7, MapSize = 96, MapType = MapType.Tundra, Players = [new("japan", 0), new("usa", 1)] });
         sim.Run(1);
         Assert.Equal(-20, sim.Players[0].Modifier(Stat.DisasterDamage));
-        Assert.Equal(10, sim.Players[0].Modifier(Stat.MaterialsGather));
+        Assert.Equal(5, sim.Players[0].Modifier(Stat.MaterialsGather));
         Assert.Equal(-10, sim.Players[0].Modifier(Stat.FarmYield));
 
         sim.Place(0, "factory");

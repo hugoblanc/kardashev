@@ -16,7 +16,7 @@ Il se joue autrement parce qu'il a un choix propre, visible sur la carte : garde
 | Source | Effet |
 | --- | --- |
 | Nation | Fermes +10 % ; Centrales thermiques : combustible -20 %, émissions -10 % ; Centres d'affaires -10 %. |
-| Génie (Marina Silva, l'Écologue des forêts) | +1,5 Crédit/s, Cohésion +5, pertes agricoles dues au climat -50 %. Accueil 250 Crédits ; accéléré tant que 60 % des arbres présents au départ à 16 cases du Centre de gouvernement sont debout. |
+| Génie (Marina Silva, l'Écologue des forêts) | +1 Crédit/s (+1,5 avant l'équilibrage d'ensemble du 12/12), Cohésion +5, pertes agricoles dues au climat -50 %. Accueil 250 Crédits ; accéléré tant que 60 % des arbres présents au départ à 16 cases du Centre de gouvernement sont debout. |
 | Signature (dès l'âge 2) | « Sommet de la forêt debout » : +2 Crédits/s, et émissions de tous les joueurs -5 % (la plus forte seulement, jamais cumulée). |
 | Âge 3 | Biosphères embarquées : Anneaux d'habitat -20 %. |
 | Technologie propre | Front pionnier (Centre de gouvernement, touche D, prédatrice, 150 Crédits, 30 s) : matériaux récoltés +20 %, Fermes +10 %, émissions +15 %, Cohésion -5 ; exclut le génie dans les deux sens ; le Projet planétaire demande alors la jauge pleine au lieu du génie. |
@@ -68,9 +68,16 @@ Sans camouflage, la Normale et la Difficile restaient à 70 % : la force venait 
 Version finale (12/12/2026) : `NATION-CHECK brazil : OK`, 191 parties gagnées sur 399 décidées (48 %) ; Très facile 41 %, Facile 36 % (2,8 écarts types), Normale 58 %, Difficile 57 %.
 À surveiller : la faiblesse en Facile ; si une nouvelle mesure met le Brésil sous 40 % au total, remonter les Fermes à +12 % d'abord.
 
+Équilibrage d'ensemble à dix nations (12/12/2026) : génie à +1 Crédit/s au lieu de +1,5.
+En Normale, sans génie le Brésil tombait de 68 à 59 %, sans bonus de nation à 57 % ; un profil d'IA neutre n'y changeait rien (67 %), le Combattant de selva à 20 Crédits non plus (66 %, et le Très facile tombait à 35 %).
+Avant : 52 % au total ; Très facile 35 %, Facile 41 %, Normale 69 %, Difficile 64 % (même mesure, avant ce réglage).
+Après : 51 % au total ; Très facile 35 %, Facile 41 %, Normale 65 %, Difficile 63 %.
+Mesure : `--nation-table --games 20` aux graines 1 et 2, chaque paire sur ses propres graines (1 440 parties par nation) ; rapport `rapport-equilibrage-nations.md` du dossier de session.
+À surveiller : l'écart entre les niveaux (35 % en Très facile, 65 % en Normale), qui vient du jeu des bots plutôt que d'un bonus.
+
 ## Risques
 
-- Ruée d'infanterie nourrie par les fermes : surveiller les paires dans `--nation-table` ; si le Brésil dépasse 60 %, remonter le Combattant de selva à 20 Crédits d'abord.
+- Ruée d'infanterie nourrie par les fermes : surveiller les paires dans `--nation-table` ; si le Brésil dépasse 60 % au total, baisser encore les Crédits du génie (le Combattant de selva à 20 Crédits, mesuré le 12/12, ne changeait rien en Normale).
 - Camouflage frustrant pour un humain : révélé dès qu'il tire, et seulement à l'arrêt ; l'éclaireur et la Tourelle le trouvent à 4 cases.
 - Régénération aux âges 3 et 4 : rien ne régénère sous le feu ; les triangles de `SolarFleetTests` et `GalaxyFleetTests` gardent le contre.
 - Front pionnier : il ferme le génie mais pas le Projet planétaire ; la part de parties où les bots prédateurs le prennent n'est pas mesurée.

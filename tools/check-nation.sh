@@ -6,7 +6,7 @@
 #   3. its games against every other nation, four levels, 20 games a pair (ten seeds, each nation once at each seat),
 #      judged by the same rule as the guard (--nation-check).
 # One line "NATION-CHECK <clé> ... OK|ÉCHEC" per part; exit code 0 only if everything passes.
-# Usage: tools/check-nation.sh <clé> [--games N]   (~1 min of tests, then ~1 min per other nation for the games)
+# Usage: tools/check-nation.sh <clé> [--games N]   (~4 min of tests, the balance guard being ~3 of them, then ~20 s per other nation for the games)
 set -e
 cd "$(dirname "$0")/.."
 key=${1:?usage: tools/check-nation.sh <clé> [--games N]}
