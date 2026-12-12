@@ -51,7 +51,10 @@ La retraite de la Nuée blessée est jouée par la règle générique.
 ## Équilibre
 
 Banc à coût égal de l'Androïde (`--nation-bench japan`, valeur adverse battue par unité de valeur) : contre le Tireur d'élite 1,15 (famille, borne 0,67 à 1,5), contre le Fantassin 1,48 (cible) ; le Blindé le bat de 2,85 (contre) ; Drone 1,08, Artillerie 1,12, Éclaireur 1,40, Batterie 1,14 le battent aussi.
-MESURE-CHECK-NATION
+`tools/check-nation.sh japan` (12/12/2026, 20 parties par paire et par niveau) : `NATION-CHECK japan : OK`, 216 parties gagnées sur 398 décidées (54 %, 1,7 écart type), 2 nulles.
+Par niveau : Très facile 60 sur 100 (60 %, 2,0 écarts types), Facile 49 sur 100, Normale 52 sur 99, Difficile 55 sur 99.
+Paires les plus nettes : contre la Chine 9 sur 20 en Facile mais 4 sur 19 en Normale ; contre le Nigeria 15 sur 20 en Très facile.
+À surveiller : le Très facile ; si une nouvelle mesure met le Japon au-dessus de 60 % au total, baisser `MaterialsGather` à +5 % d'abord.
 
 ## Risques
 
