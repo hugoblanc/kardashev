@@ -32,13 +32,20 @@ public sealed partial class Simulation
         return shade;
     }
 
-    /// <summary>The Station's Helium-3 upgrades, on every Helium-3 gathered (as the Quotas of lot 6p).</summary>
-    private Fix Helium3GatherAmount(PlayerState p, Entity source, Fix amount)
+    /// <summary>
+    /// The upgrades of one stock's gathering, on every unit of it gathered: the Station's Helium-3 (as the Quotas of lot 6p),
+    /// the Raffinerie's Exotic matter (age 4, lot 6e).
+    /// </summary>
+    private Fix StockGatherAmount(PlayerState p, Entity source, Fix amount)
     {
-        int helium = p.Modifier(Stat.Helium3Gather);
-        if (helium != 0 && source.Kind == EntityKind.ResourceNode && NodeDef(source).Gives == ResourceKind.Helium3)
-            amount = amount * System.Math.Max(0, 100 + helium) / 100;
-        return amount;
+        if (source.Kind != EntityKind.ResourceNode) return amount;
+        int percent = NodeDef(source).Gives switch
+        {
+            ResourceKind.Helium3 => p.Modifier(Stat.Helium3Gather),
+            ResourceKind.ExoticMatter => p.Modifier(Stat.ExoticMatterGather),
+            _ => 0,
+        };
+        return percent == 0 ? amount : amount * System.Math.Max(0, 100 + percent) / 100;
     }
 
     /// <summary>Production speed of one unit at one building: the military upgrades, then those of the building (Coques modulaires).</summary>

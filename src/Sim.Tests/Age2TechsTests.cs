@@ -60,8 +60,8 @@ public class Age2TechsTests
                         && t.RequiresAiLevel == 0).ToList();
         int first = techs.ToList().FindIndex(t => t.Age == 2);
         Assert.True(first > 0);
-        // Each age's technologies after the previous ones: no index of an older age moves (age 3 since lot 6c).
-        Assert.All(techs.Skip(first), t => Assert.InRange(t.Age, 2, 3));
+        // Each age's technologies after the previous ones: no index of an older age moves (age 3 since lot 6c, age 4 since lot 6e).
+        Assert.All(techs.Skip(first), t => Assert.InRange(t.Age, 2, 4));
         Assert.Equal(techs.Select(t => t.Age).Order(), techs.Select(t => t.Age));
     }
 

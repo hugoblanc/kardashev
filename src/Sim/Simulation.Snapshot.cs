@@ -51,6 +51,7 @@ public sealed partial class Simulation
         foreach (var e in _inTransit) WriteEntity(w, e);
         foreach (var t in _theatres) t.WriteState(w);
         foreach (var r in _ruins) WriteRuin(w, r);
+        WriteSiphons(w);
         foreach (var o in _objectives) WriteObjective(w, o);
         w.Int(_debris.Count);
         foreach (var d in _debris) { w.Int(d.Id); w.Int(d.Theatre); w.Vec(d.Position); w.Int(d.Mass); w.Int(d.BornTick); w.Int(d.ExpiresTick); }
@@ -101,6 +102,7 @@ public sealed partial class Simulation
         ReadTransits(r);
         foreach (var t in _theatres) t.ReadState(r, _players.Count, _byId.ContainsKey);
         foreach (var ruin in _ruins) ReadRuin(r, ruin);
+        ReadSiphons(r);
         foreach (var o in _objectives) ReadObjective(r, o);
         _debris.Clear();
         count = r.Count();
@@ -370,6 +372,27 @@ public sealed partial class Simulation
         ruin.Pillaged = r.Bool(); ruin.PillagedBy = r.Index(_players.Count, noneAllowed: true); ruin.PillagedTick = r.Int();
         r.Ints(ruin.StudyEnds); r.Ints(ruin.Workers); r.Ints(ruin.WorkTicks);
         for (int p = 0; p < ruin.Plunders.Length; p++) ruin.Plunders[p] = r.Bool();
+    }
+
+    private void WriteSiphons(StateWriter w)
+    {
+        w.Int(_siphons.Count);
+        foreach (var s in _siphons) { w.Int(s.Theatre); w.Int(s.Star); w.Int(s.Player); w.Int(s.TicksLeft); w.Bool(s.Draining); }
+    }
+
+    /// <summary>Each siphon on a star of its map, by a player of the match, with a reserve it can hold; one per star.</summary>
+    private void ReadSiphons(StateReader r)
+    {
+        _siphons.Clear();
+        int count = r.Count();
+        for (int i = 0; i < count; i++)
+        {
+            int theatre = r.Index(_theatres.Count);
+            var s = new StarSiphon(theatre, r.Index(_theatres[theatre].Stars.Count), r.Index(_players.Count),
+                r.Int(0, Content.SiphonReserveSeconds * TicksPerSecond + 1), r.Bool());
+            if (SiphonOf(s.Theatre, s.Star) != null) throw StateReader.Bad($"star {s.Star} siphoned twice");
+            _siphons.Add(s);
+        }
     }
 
     /// <summary>

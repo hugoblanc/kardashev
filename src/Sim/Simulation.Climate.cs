@@ -79,7 +79,7 @@ public sealed partial class Simulation
         // The upgrades scoped to the unit (age 3's Fonderie) add to the national ones: zero before age 3.
         var amount = def.GatherRate * System.Math.Max(0, 100 + p.Modifier(Stat.GatherRate) + p.UnitModifier(def.Index, Stat.GatherRate)) / 100;
         if (def.Theatre == GameContent.OrbitTheatre) amount = p.Scale(Stat.OrbitalGather, amount);
-        amount = Helium3GatherAmount(p, source, amount);
+        amount = StockGatherAmount(p, source, amount);
         amount = DisasterGather(worker, amount);
         if (source.Kind != EntityKind.Building)
             return NodeDef(source).Gives == ResourceKind.Materials ? p.Scale(Stat.MaterialsGather, amount) : amount;

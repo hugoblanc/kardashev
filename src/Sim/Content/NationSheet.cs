@@ -39,6 +39,9 @@ public sealed class NationSheet
         _ => "Exigeante",
     };
 
+    /// <summary>The source of the genius' age 4 lines, which the menu hides while age 4 cannot be chosen there.</summary>
+    public const string Age4GeniusSource = "Génie, âge 4";
+
     public static NationSheet Build(GameContent c, string key)
     {
         var nation = c.Nations[key];
@@ -57,6 +60,7 @@ public sealed class NationSheet
         Add(genius.Modifiers, "Génie");
         Add(genius.SignatureModifiers, SignatureSource(c, genius));
         Add(genius.Age3Modifiers, "Génie, âge 3");
+        Add(genius.Age4Modifiers, Age4GeniusSource);
         return new NationSheet
         {
             Nation = nation, Genius = genius, Difficulty = guide?.Difficulty ?? NationDifficulty.Medium,
@@ -131,6 +135,11 @@ public sealed class NationSheet
         Stat.DisasterIncome => ("À chaque catastrophe sur la Terre", true, Shown.Credits, false),
         Stat.PredatoryCohesion => ("Cohésion perdue par les choix prédateurs", false, Shown.Percent, false),
         Stat.AllEmissions => ("Émissions de tous les joueurs", false, Shown.Percent, false),
+        Stat.BuildingHealth => ("PV", true, Shown.Percent, false),
+        Stat.ExoticMatterGather => ("Matière exotique récoltée", true, Shown.Percent, false),
+        Stat.ExoticMatterDepletion => ("Matière exotique prélevée aux gisements", false, Shown.Percent, false),
+        Stat.PortalTransit => ("Durée du transit par les Portails", false, Shown.Percent, false),
+        Stat.CohesionPerHeldStars => ("Cohésion par groupe d'étoiles tenues", true, Shown.Points, false),
         _ => null,
     };
 

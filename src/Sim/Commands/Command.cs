@@ -86,6 +86,11 @@ public enum CommandType : byte
     BuildLine = 28,
     /// <summary>The player's AI programme takes pace DefIndex and capacity step TargetId (Simulation.ArtificialIntelligence.cs).</summary>
     SetAiPolicy = 29,
+    /// <summary>
+    /// The player's Stellar collector TargetId siphons the star of its disk (Simulation.Siphon.cs, lot 6e of
+    /// plan-technique-age4.md): a star its team holds, for good.
+    /// </summary>
+    SiphonStar = 30,
 }
 
 /// <summary>
@@ -153,6 +158,7 @@ public sealed class Command
     /// <param name="capacityStep">Index in AiRules.CapacitySteps.</param>
     public static Command SetAiPolicy(int player, int pace, int capacityStep) =>
         new() { Type = CommandType.SetAiPolicy, Player = player, DefIndex = pace, TargetId = capacityStep };
+    public static Command SiphonStar(int player, int collector) => new() { Type = CommandType.SiphonStar, Player = player, TargetId = collector };
     public static Command CancelBuild(int player, int[] sites) => new() { Type = CommandType.CancelBuild, Player = player, Units = sites };
     public static Command SetProductionLoop(int player, int[] buildings, bool on) =>
         new() { Type = CommandType.SetProductionLoop, Player = player, Units = buildings, DefIndex = on ? 1 : 0 };

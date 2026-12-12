@@ -35,6 +35,8 @@ public static class CommandGrid
     /// <summary>A Replicator at a ruin of the galaxy (lot 6a): study it on B, plunder it on N, the two keys the orders leave.</summary>
     public const int RuinStudySlot = 16;
     public const int RuinPillageSlot = 17;
+    /// <summary>A Collector's « Siphonner cette étoile » (lot 6e): row 2's first key, free on a Collector, whose upgrades take R T Y.</summary>
+    public const int SiphonSlot = 6;
     /// <summary>
     /// The stances of a selection of fighters (Hud.Stances.cs) on E R T Y: the one exception to orders on row 3, which has
     /// no room for four more; row 1 is free without workers, and holds no camera pan key (W, or Z on AZERTY).

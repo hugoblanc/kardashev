@@ -135,7 +135,9 @@ public static class GalaxyBoard
             MaterialOverride = SpaceKit.Emissive(colour, 1.5f),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
-        root.AddChild(SpaceKit.Glow(body * 5f + 3f, colour with { A = 0.5f }));
+        var glow = SpaceKit.Glow(body * 5f + 3f, colour with { A = 0.5f });
+        glow.Name = "Glow";
+        root.AddChild(glow);
         var inner = SpaceKit.Ring(star.Inner, 0.14f, colour with { A = 0.4f }, 96);
         inner.Name = "DiskInner";
         inner.Position = new Vector3(0, 0.02f, 0);
@@ -144,10 +146,36 @@ public static class GalaxyBoard
         outer.Name = "DiskOuter";
         outer.Position = new Vector3(0, 0.02f, 0);
         root.AddChild(outer);
-        root.AddChild(Annulus(star.Inner, star.Outer, colour with { A = 0.17f }, colour with { A = 0.04f }, 0.03f));
-        root.AddChild(new OmniLight3D { Position = new Vector3(0, 3, 0), OmniRange = star.Outer + 8, OmniAttenuation = 0.8f, LightEnergy = 1.2f, LightColor = colour });
+        var fill = Annulus(star.Inner, star.Outer, colour with { A = 0.17f }, colour with { A = 0.04f }, 0.03f);
+        fill.Name = "Fill";
+        root.AddChild(fill);
+        root.AddChild(new OmniLight3D { Name = "Light", Position = new Vector3(0, 3, 0), OmniRange = star.Outer + 8, OmniAttenuation = 0.8f, LightEnergy = 1.2f, LightColor = colour });
         return root;
     }
+
+    /// <summary>
+    /// A star's look as its siphon goes (lot 6e, Simulation.Siphon.cs): its disk edges in the warning red while it is
+    /// siphoned, and once out a cold cinder like the dead stars, without light, glow or disk fill. Every player sees it:
+    /// a star goes out for everyone.
+    /// </summary>
+    public static void ShowSiphon(Node3D board, int index, StarDisk star, bool extinct)
+    {
+        if (board.GetNodeOrNull<Node3D>($"Star{index}") is not { } root) return;
+        var colour = extinct ? new Color(0.45f, 0.5f, 0.62f) : new Color(1f, 0.3f, 0.22f);
+        if (root.GetNodeOrNull<MeshInstance3D>("DiskInner") is { } inner) inner.MaterialOverride = SpaceKit.Flat(colour with { A = extinct ? 0.18f : 0.55f });
+        if (root.GetNodeOrNull<MeshInstance3D>("DiskOuter") is { } outer) outer.MaterialOverride = SpaceKit.Flat(colour with { A = extinct ? 0.12f : 0.45f });
+        foreach (var name in new[] { "Glow", "Fill", "Light" })
+            if (root.GetNodeOrNull<Node3D>(name) is { } part) part.Visible = !extinct;
+        if (root.GetNodeOrNull<MeshInstance3D>("Body") is { } body)
+            body.MaterialOverride = extinct ? DeadStarMaterial() : SpaceKit.Emissive(StarColour(star.Kind), 1.5f);
+    }
+
+    private static StandardMaterial3D DeadStarMaterial() => new()
+    {
+        AlbedoColor = new Color(0.16f, 0.16f, 0.2f), Roughness = 0.85f,
+        EmissionEnabled = true, Emission = new Color(0.25f, 0.3f, 0.55f), EmissionEnergyMultiplier = 0.35f,
+        RimEnabled = true, Rim = 0.8f, RimTint = 0.6f,
+    };
 
     /// <summary>A dead star: a dark, cold cinder with a dim blue rim, where its deposits of matter lie around it.</summary>
     private static Node3D DeadStar(TileDisk dead, int index)
@@ -157,12 +185,7 @@ public static class GalaxyBoard
         root.AddChild(new MeshInstance3D
         {
             Name = "Body", Mesh = new SphereMesh { Radius = r, Height = 2 * r, RadialSegments = 20, Rings = 10 },
-            MaterialOverride = new StandardMaterial3D
-            {
-                AlbedoColor = new Color(0.16f, 0.16f, 0.2f), Roughness = 0.85f,
-                EmissionEnabled = true, Emission = new Color(0.25f, 0.3f, 0.55f), EmissionEnergyMultiplier = 0.35f,
-                RimEnabled = true, Rim = 0.8f, RimTint = 0.6f,
-            },
+            MaterialOverride = DeadStarMaterial(),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
         var rim = SpaceKit.Ring(r + 0.5f, 0.18f, new Color(0.55f, 0.62f, 0.95f, 0.45f), 64);

@@ -51,6 +51,8 @@ public static class StateDump
                 work.Append($" p{p}=study:{r.StudyEndsTick(p)},worker:{r.WorkerOf(p)},plunder:{r.IsPlundering(p)},ticks:{r.WorkTicksDone(p)}");
             Line(sb, $"ruin {r.Index} pillaged={r.Pillaged} by={r.PillagedBy} at={r.PillagedTick}{work}");
         }
+        foreach (var s in sim.Siphons)
+            Line(sb, $"siphon theatre={s.Theatre} star={s.Star} p{s.Player} left={s.TicksLeft} draining={s.Draining}");
         foreach (var d in sim.Debris)
             Line(sb, $"debris #{d.Id} theatre={d.Theatre} pos=({d.Position.X.Raw},{d.Position.Y.Raw}) mass={d.Mass} born={d.BornTick} expires={d.ExpiresTick}");
         foreach (var h in sim.Shells)

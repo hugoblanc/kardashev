@@ -42,6 +42,7 @@ public sealed partial class Simulation
         UpdatePetals();
         UpdateGreatBeams();
         UpdateGalaxyVictories();
+        UpdateSiphons();
     }
 
     private void InitPlayerSystems(PlayerState p)

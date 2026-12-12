@@ -227,6 +227,9 @@ public sealed partial class PlayerInput : Node
     /// <summary>The Replicator studies or plunders a ruin of the galaxy (lot 6a of plan-technique-age4.md).</summary>
     public void RuinWork(int replicator, int ruin, bool pillage) => _driver.Submit(Command.RuinWork(_player, [replicator], ruin, pillage));
 
+    /// <summary>The Collector siphons the star of its disk (lot 6e of plan-technique-age4.md).</summary>
+    public void SiphonStar(int collector) => _driver.Submit(Command.SiphonStar(_player, collector));
+
     /// <summary>Units ordered this tick and not yet in the queues: two quick presses must not both pick the same building.</summary>
     private readonly Dictionary<int, (int Seen, int Pending)> _pendingTrain = new();
 
@@ -699,7 +702,7 @@ public sealed partial class PlayerInput : Node
     /// </summary>
     private bool NeedsWork(Entity? e) =>
         e is { Kind: EntityKind.Building } b && b.Owner == _player
-        && (!b.IsComplete || b.Hp < _sim.BuildingDef(b).Hp && !_sim.BuildingDef(b).IsFarm)
+        && (!b.IsComplete || b.Hp < _sim.MaxHp(b) && !_sim.BuildingDef(b).IsFarm)
         || e is { Kind: EntityKind.Unit } u && _sim.NeedsMachineRepair(_player, u);
 
     /// <summary>What a worker would work on under the pointer: a damaged machine first, else the building behind the units.</summary>
@@ -740,7 +743,7 @@ public sealed partial class PlayerInput : Node
         }
         if (!b.IsComplete) return repairMode ? RepairHint : BuildHint;
         var def = _sim.BuildingDef(b);
-        int Half(int amount) => (int)Math.Ceiling(amount * (def.Hp - b.Hp) / (2.0 * def.Hp));
+        int Half(int amount) => (int)Math.Ceiling(amount * Math.Max(0, _sim.MaxHp(b) - b.Hp) / (2.0 * def.Hp));
         // Age 2 buildings are repaired with Advanced materials (Simulation.UpdateRepair).
         var cost = Ui.StockStyle.Flow(new Kardashev.Sim.Content.Cost(0, Half(def.Cost.Materials), 0, AdvancedMaterials: Half(def.Cost.AdvancedMaterials)));
         return cost.Length > 0 ? $"{RepairHint} : {cost}" : RepairHint;

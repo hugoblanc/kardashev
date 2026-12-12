@@ -512,8 +512,19 @@ public sealed partial class Simulation
     /// Share of the cargo a node loses, in percent: the Quotas d'écopage make the player's gatherers take 30 % less
     /// Helium-3 out of the shared deposits for the same cargo (<see cref="Stat.Helium3Depletion"/>).
     /// </summary>
-    private int DepletionPercent(int player, ResourceKind kind) =>
-        kind == ResourceKind.Helium3 ? _players[player].Percent(Stat.Helium3Depletion) : 100;
+    private int DepletionPercent(int player, ResourceKind kind) => kind switch
+    {
+        ResourceKind.Helium3 => _players[player].Percent(Stat.Helium3Depletion),
+        ResourceKind.ExoticMatter => _players[player].Percent(Stat.ExoticMatterDepletion),
+        _ => 100,
+    };
+
+    /// <summary>
+    /// Build progress a worker adds each tick to a site: the national <see cref="Stat.BuildSpeed"/> and that of the site's
+    /// type (the American genius' Portals, lot 6e).
+    /// </summary>
+    private static Fix BuildRate(PlayerState p, BuildingDef site, Fix rate) =>
+        rate * System.Math.Max(0, 100 + p.Modifier(Stat.BuildSpeed) + p.BuildingModifier(site.Index, Stat.BuildSpeed)) / 100;
 
     private bool IsGatherable(Entity u, Entity source)
     {
@@ -655,17 +666,18 @@ public sealed partial class Simulation
         u.Path.Clear();
         Face(u, site.Position);
         var bdef = BuildingDef(site);
-        site.BuildProgress += _players[u.Owner].Scale(Stat.BuildSpeed, def.BuildRate);
+        site.BuildProgress += BuildRate(_players[u.Owner], bdef, def.BuildRate);
         var total = Fix.FromInt(bdef.BuildTicks);
         // HP grows with progress, from 10% to 100%.
-        int hpTarget = bdef.Hp / 10 + (int)((long)(bdef.Hp - bdef.Hp / 10) * site.BuildProgress.Raw / total.Raw);
-        if (hpTarget > site.Hp) site.Hp = System.Math.Min(bdef.Hp, hpTarget);
+        int full = BuildingMaxHp(site.Owner, bdef);
+        int hpTarget = full / 10 + (int)((long)(full - full / 10) * site.BuildProgress.Raw / total.Raw);
+        if (hpTarget > site.Hp) site.Hp = System.Math.Min(full, hpTarget);
         if (site.BuildProgress >= total)
         {
             site.BuildProgress = total;
             site.IsComplete = true;
             site.SitePaid = Kardashev.Sim.Content.Cost.None;
-            site.Hp = System.Math.Max(site.Hp, bdef.Hp);
+            site.Hp = System.Math.Max(site.Hp, full);
             if (bdef.Fort != FortKind.None) RefreshFortification(site);
             Emit(SimEventType.BuildingCompleted, site, site.Owner);
         }
@@ -676,7 +688,7 @@ public sealed partial class Simulation
     {
         var b = Get(u.TargetId);
         if (b is { Kind: EntityKind.Unit }) { UpdateMachineRepair(u, def, b); return; }
-        if (b == null || b.Owner != u.Owner || !b.IsComplete || b.Hp >= BuildingDef(b).Hp) { EndRepair(u, def, b); return; }
+        if (b == null || b.Owner != u.Owner || !b.IsComplete || b.Hp >= MaxHp(b)) { EndRepair(u, def, b); return; }
         if (!AtWork(u, def, b)) { WalkToWork(u, def, b); return; }
         u.Path.Clear();
         Face(u, b.Position);
@@ -694,7 +706,7 @@ public sealed partial class Simulation
         }
         player.Materials -= cost;
         player.AdvancedMaterials -= advanced;
-        b.Hp = System.Math.Min(bdef.Hp, b.Hp + hp);
+        b.Hp = System.Math.Min(MaxHp(b), b.Hp + hp);
     }
 
     /// <summary>A farm goes back to being farmed once repaired, or when there is nothing left to repair it with.</summary>

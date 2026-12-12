@@ -174,6 +174,8 @@ public sealed partial class GameContent
         AddFortifications(c);
         // Lot 6d of plan-technique-age4.md: the galaxy's Portal, last again.
         AddAge4Portals(c);
+        // Lot 6e: the galaxy's upgrades, the Siphon's deposit and the geniuses' age 4 effects, last again.
+        AddAge4Techs(c);
         return c;
     }
 

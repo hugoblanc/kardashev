@@ -90,6 +90,7 @@ public sealed partial class WorldView : Node3D
         Fog.Init(sim, player, theatre);
         var board = Board();
         AddChild(board);
+        if (Generator == TheatreGenerator.Galaxy) _galaxyBoard = board;
         AddChild(Fog);
         if (!space && StormView.For(sim, theatre) is { } storms) AddChild(storms);
         if (!space && theatre == Simulation.Ground) AddChild(Disasters = DisasterView.Create(sim, player, Fog));
@@ -190,8 +191,26 @@ public sealed partial class WorldView : Node3D
         Sync(dt);
         foreach (var (label, x, y) in _siteLabels) label.Visible = Fog.IsExplored(x, y);
         RevealScenery();
+        ShowSiphons();
         UpdateEffects(dt);
         LastUpdateMs = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+    }
+
+    private Node3D? _galaxyBoard;
+    private int _siphonsShown;
+
+    /// <summary>The galaxy's stars being siphoned or gone out (lot 6e), redrawn only when one of them changed state.</summary>
+    private void ShowSiphons()
+    {
+        if (_galaxyBoard == null) return;
+        int signature = 0;
+        foreach (var s in _sim.Siphons)
+            if (s.Theatre == Theatre) signature = signature * 31 + s.Star * 3 + (s.Extinct ? 2 : 1);
+        if (signature == _siphonsShown) return;
+        _siphonsShown = signature;
+        var stars = _sim.Theatres[Theatre].Stars;
+        foreach (var s in _sim.Siphons)
+            if (s.Theatre == Theatre) GalaxyBoard.ShowSiphon(_galaxyBoard, s.Star, stars[s.Star], s.Extinct);
     }
 
     /// <summary>A piece of scenery shows once a tile of its disk has been explored, and stays: explored never reverts.</summary>

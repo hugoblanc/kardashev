@@ -71,6 +71,12 @@ public sealed partial class Simulation
                 for (int p = 0; p < r.StudyEnds.Length; p++) { h.Add(r.StudyEnds[p]); h.Add(r.Workers[p]); h.Add(r.Plunders[p]); h.Add(r.WorkTicks[p]); }
             }
         }
+        // Only a match where a star was siphoned (lot 6e of plan-technique-age4.md): every other keeps its hash.
+        if (_siphons.Count > 0)
+        {
+            h.Add(_siphons.Count);
+            foreach (var s in _siphons) { h.Add(s.Theatre); h.Add(s.Star); h.Add(s.Player); h.Add(s.TicksLeft); h.Add(s.Draining); }
+        }
         // Every match on a generated Earth has its objectives (M18); a sandbox has none and keeps its hash.
         if (_objectives.Count > 0)
         {

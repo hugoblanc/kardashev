@@ -36,7 +36,7 @@ public sealed partial class SelfTest
         await Frames(4);
         var def = Sim.Content.Buildings[GameContent.PortalKey];
         var button = Slot(CommandGrid.SlotOf[GameContent.PortalKey]);
-        Check(button != null && button.TooltipText.Contains(def.Name) && button.TooltipText.Contains($"{def.Cost.ExoticMatter} {StockStyle.Lower(ResourceKind.ExoticMatter)}"),
+        Check(button != null && button.TooltipText.Contains(def.Name) && button.TooltipText.Contains($"{Sim.BuildingCost(me, def).ExoticMatter} {StockStyle.Lower(ResourceKind.ExoticMatter)}"),
               $"Réplicateur : le Portail en {CommandGrid.Label(CommandGrid.SlotOf[GameContent.PortalKey])}, son prix en Matière exotique en infobulle");
 
         // One Portal beside the Citadel, one far out on the same row: the network of two.
