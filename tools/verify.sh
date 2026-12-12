@@ -65,7 +65,7 @@ if [ "$OK" = 1 ]; then
     caffeinate -i "$ROOT/tools/lock.sh" tests dotnet test Kardashev.slnx --no-build ${FILTER:+--filter "$FILTER"} >"$LOGS/tests.log" 2>&1 || OK=0
     [ -n "$FILTER" ] && note "rien sous src/ depuis main : seulement les tests qui lisent game/"
     # The French summary puts a non-breaking space before the colons: match digits, not spaces.
-    TESTS=$(grep -E '(ussite|Passed)' "$LOGS/tests.log" | LC_ALL=C sed -E 's/.*(ussite|Passed)[^0-9]*([0-9]+).*total[^0-9]*([0-9]+).* - ([A-Za-z]+)\.Tests\.dll.*/\4 \2\/\3/' | tr '\n' ' ')
+    TESTS=$(grep -E '(ussite|Passed)' "$LOGS/tests.log" | LC_ALL=C sed -E 's/.*(ussite|Passed)[^0-9]*([0-9]+).*total[^0-9]*([0-9]+).* - ([A-Za-z.]+)\.Tests\.dll.*/\4 \2\/\3/' | tr '\n' ' ')
     [ -n "$TESTS" ] || OK=0
     [ "$OK" = 1 ] && note "tests ${TESTS}($(elapsed "$T"))" || note "tests ÉCHEC ${TESTS}(voir $LOGS/tests.log)"
 fi
