@@ -26,10 +26,10 @@ public class OrbitFleetTests
     }
 
     /// <summary>
-    /// A Frégate laser's 240 is 800 Credits through the Nanofabrique and the Pas de tir: a Credit counts for 0.3, for the
-    /// ships paid partly in Credits (Saudi Arabia's Frégate clé en main).
+    /// A Frégate laser's 240 is 800 Credits through the Nanofabrique and the Pas de tir: a Credit counts for a third, as
+    /// the bots count it (FleetMath.ShipValue), for the ships paid partly in Credits (Saudi Arabia's Frégate clé en main).
     /// </summary>
-    private static int Price(UnitDef d) => d.Cost.OrbitalMass + d.Cost.AdvancedMaterials + d.Cost.Compute + d.Cost.Credits * 3 / 10;
+    private static int Price(UnitDef d) => d.Cost.OrbitalMass + d.Cost.AdvancedMaterials + d.Cost.Compute + d.Cost.Credits / 3;
 
     /// <summary>Two fleets of the same total price meet in open space; returns the price left on each side after the fight.</summary>
     private static (int LeftA, int LeftB) EqualCostFight(string a, string b, int budget = 1200)

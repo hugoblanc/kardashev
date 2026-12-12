@@ -57,9 +57,9 @@ public sealed partial class GameContent
         {
             Key = FacilityGuardKey, Name = "Garde des installations", Nation = "saudi_arabia", BaseUnit = "infantry",
             Description = "Fantassin payé en Crédits plutôt qu'en Nourriture, un peu plus solide, recruté plus vite. Garde des chantiers nationaux.",
-            Cost = new(30, 0, 55), Hp = 72, Armor = ArmorClass.Infantry,
+            Cost = new(40, 0, 30), Hp = 66, Armor = ArmorClass.Infantry,
             Speed = TilesPerSecond(220), Damage = 6, Range = Fix.FromInt(4), AttackCooldownTicks = 20,
-            Bonuses = [new(ArmorClass.Air, 100), new(ArmorClass.Vehicle, -40), new(ArmorClass.Building, -50)], TrainTicks = Seconds(12),
+            Bonuses = [new(ArmorClass.Air, 100), new(ArmorClass.Vehicle, -40), new(ArmorClass.Building, -50)], TrainTicks = Seconds(13),
         });
         // The Frégate laser's place at the Dock: the same price at the Nanofabrique's and the Pas de tir's rates, paid
         // mostly in Credits, so it skips the Advanced materials bottleneck; a little more fragile, faster to line up.
@@ -93,12 +93,14 @@ public sealed partial class GameContent
         });
 
         // The one-way switch of saudi_arabia.md, section 4: it cancels the nation's two thermal bonuses for a solar and
-        // business economy that lasts. Nothing gives the rent back.
+        // business economy that lasts. Nothing gives the rent back. From the Canicules on (the design's own trigger for its
+        // bots): open from the start, it was the best solar opening of the game for a player who never built a thermal
+        // plant (review, finding 2).
         c.Add(new TechDef
         {
             Key = DiversificationTechKey, Name = "Plan de diversification", Nation = "saudi_arabia", Tag = EthicsTag.Virtuous,
-            Description = "Un cabinet de conseil livre quatre cents diapositives : la rente s'efface, le soleil prend le relais. Parcs solaires -20 % de coût et +15 % de MW, Centres d'affaires +10 %, Cohésion +5 ; les bonus thermiques de la nation sont perdus.",
-            Cost = new(0, 150, 300), ResearchTicks = Seconds(60), Building = "hq",
+            Description = "Quand vient la canicule, un cabinet de conseil livre quatre cents diapositives : la rente s'efface, le soleil prend le relais. Parcs solaires -20 % de coût et +15 % de MW, Centres d'affaires +10 %, Cohésion +5 ; les bonus thermiques de la nation sont perdus.",
+            Cost = new(0, 150, 300), ResearchTicks = Seconds(60), Building = "hq", RequiresClimateTier = 1,
             Modifiers =
             [
                 new(Stat.FossilOutput, -15), new(Stat.FossilFuel, 20),

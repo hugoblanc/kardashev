@@ -19,7 +19,7 @@ Elle se joue autrement parce qu'elle achète plutôt qu'elle ne produit, et parc
 | Génie (Yasir Al-Rumayyan, le Gérant du Fonds souverain) | Commission du Marché 20 % au lieu de 30 % (`TradeFee -10`), dividendes d'Aranko +1,5 Crédit/s ; défaut, rendus 3D : Cohésion -5. Accueil 300 Crédits ; accéléré par trois Centrales thermiques achevées (`GeniusCondition.Buildings`, source `Fossil`, 3). |
 | Signature (dès l'âge 2) | Le Fonds rachète les usines : Nanofabriques -20 % de Crédits consommés (`BuildingInput -20`), environ +0,8 Crédit/s par Nanofabrique à plein régime. |
 | Âge 3 | La rente change de puits : Stations d'écopage -20 %. |
-| Technologie propre | Plan de diversification (Centre de gouvernement, touche D, vertueuse, 150 Matériaux et 300 Crédits, 60 s) : annule les deux bonus thermiques, Parcs solaires -20 % de coût et +15 % de MW, Centres d'affaires +10 %, Cohésion +5. Sans retour. |
+| Technologie propre | Plan de diversification (Centre de gouvernement, touche D, vertueuse, 150 Matériaux et 300 Crédits, 60 s, dès le palier Canicules +1,5 °C) : annule les deux bonus thermiques, Parcs solaires -20 % de coût et +15 % de MW, Centres d'affaires +10 %, Cohésion +5. Sans retour. |
 
 ## Unités propres
 
@@ -28,7 +28,7 @@ Elle se joue autrement parce qu'elle achète plutôt qu'elle ne produit, et parc
 | 1 | Base militaire | Garde des installations (`facility_guard`) | Remplace le Fantassin | 30 Nourriture, 55 Crédits ; 72 PV ; reste comme le Fantassin (6 dégâts, portée 4, +100 % contre les drones) ; 12 s | Blindé, Tireur d'élite, Artillerie |
 | 2 | Dock orbital | Frégate clé en main (`turnkey_frigate`) | Remplace la Frégate laser (repli) | 40 Matériaux avancés, 120 Masse orbitale, 240 Crédits ; 288 PV ; reste comme la Frégate laser ; 24 s | Torpilleur cinétique, Plateforme de défense |
 | 3 | Chantier stellaire | Escorteur d'hélium (`helium_escort`) | En plus de la Frégate à bouclier de glace | 90 Matériaux avancés, 130 Hélium-3, sans Flux ; 300 PV ; 3,6 cases/s ; vision 12 ; reste comme la Frégate à bouclier de glace ; 30 s | Nuée de drones, Lance-faisceau |
-| 4 | Chantier galactique | Vaisseau-ligne (`line_ship`) | Remplace le Vaisseau-monde (repli) | 240 Flux, 96 Matière exotique ; 1 105 PV ; 18 dégâts ; 1,6 case/s ; 61 s | Brise-coque, Lanceur relativiste |
+| 4 | Chantier galactique | Vaisseau-ligne (`line_ship`) | Remplace le Vaisseau-monde (repli) | 240 Flux, 96 Matière exotique ; 1 105 PV ; 18 dégâts ; 1,6 case/s ; 61 s | Brise-coque |
 
 Au prix de la Nanofabrique (2 Crédits pour 1 Matériau avancé) et du Pas de tir (2 Matériaux avancés pour 1 Masse orbitale), la Frégate clé en main et la Frégate laser valent toutes deux 800 Crédits : même prix, autre monnaie.
 
@@ -40,7 +40,9 @@ Au prix de la Nanofabrique (2 Crédits pour 1 Matériau avancé) et du Pas de ti
 ## Profil d'IA
 
 `NationAi(Rush: 72, Harass: 80, Timing: 120, Boom: 128, UniqueSharePercent: 60)` (poids 18, 20, 30, 32 multipliés par 4) : lente avant la 6e minute et riche ensuite, elle tire vers le développement et la grosse frappe, et rushe peu.
-60 % des Frégates du Chantier stellaire en Escorteurs d'hélium ; la Garde, la Frégate clé en main et le Vaisseau-ligne remplacent leur unité commune.
+`UniqueSharePercent` n'a d'effet que sur la Terre, où la Garde remplace déjà le Fantassin : il est sans effet pour cette nation.
+Dans le système, le choix de flotte des bots (`FleetMath.BestAgainst`) garde la Frégate à bouclier de glace à égalité de bonus ; l'Escorteur n'est formé que sans flotte ennemie en vue ou sans Flux.
+Les bots comptent un Crédit pour un tiers de point dans la valeur d'une flotte (`FleetMath.ShipValue`) : la Frégate clé en main vaut pour eux ce que vaut la Frégate laser.
 
 ## Modèles et voix
 
@@ -60,5 +62,5 @@ NATION-CHECK : voir le rapport de réalisation.
 - Crédits qui s'emballent (combustible -20 %, +1,5 Crédit/s, Marché à 20 %) : si la nation dépasse 60 %, `TradeFee -5` au lieu de -10 d'abord.
 - Ruée subie avant la 6e minute : si elle tombe sous 40 % en Très facile, Garde à 40 Nourriture et 45 Crédits.
 - Climat : un bot saoudien qui ne bascule jamais pousse les paliers plus tôt ; mesurer le palier +2,0 °C avec et sans elle (`--disasters`).
-- Frégate clé en main trop tôt (elle saute le goulet de la Nanofabrique) : surveiller la date de la première frappe sur un Dock en `--scenario orbite`.
+- Frégate clé en main trop tôt (elle demande moitié moins de Matériaux avancés) : surveiller la date de la première frappe sur un Dock en `--scenario orbite`.
 - Escorteurs qui vident l'Hélium-3 du Remorqueur : mesurer l'arrivée en galaxie (`--arrivals`).

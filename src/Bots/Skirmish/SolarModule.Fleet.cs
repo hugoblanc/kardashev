@@ -81,8 +81,8 @@ internal sealed partial class SolarModule
         {
             var def = c.Sim.UnitDef(u);
             int k = Array.IndexOf(ships, def);
-            if (k >= 0) have[k] += BotContext.Value(def.Cost);
-            total += BotContext.Value(def.Cost);
+            if (k >= 0) have[k] += FleetMath.ShipValue(def.Cost);
+            total += FleetMath.ShipValue(def.Cost);
         }
         foreach (var b in _buildings)
         {
@@ -106,8 +106,8 @@ internal sealed partial class SolarModule
             if (pick == null || PopFree(c) < pick.Pop) continue;
             c.Issue(Command.Train(c.Player, b.Id, pick.Index));
             c.Reserve(c.Price(pick));
-            have[Array.IndexOf(ships, pick)] += BotContext.Value(pick.Cost);
-            total += BotContext.Value(pick.Cost);
+            have[Array.IndexOf(ships, pick)] += FleetMath.ShipValue(pick.Cost);
+            total += FleetMath.ShipValue(pick.Cost);
         }
     }
 
@@ -121,7 +121,7 @@ internal sealed partial class SolarModule
         foreach (var e in _enemyFleet)
         {
             var def = c.Sim.UnitDef(e);
-            double v = BotContext.Value(def.Cost);
+            double v = FleetMath.ShipValue(def.Cost);
             wanted[FleetMath.BestAgainst(ships, def.Armor)] += v;
             sum += v;
         }

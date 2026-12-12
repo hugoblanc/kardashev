@@ -28,8 +28,8 @@ internal sealed partial class OrbitModule
         {
             var def = c.Sim.UnitDef(u);
             int k = System.Array.IndexOf(ships, def);
-            if (k >= 0) have[k] += BotContext.Value(def.Cost);
-            total += BotContext.Value(def.Cost);
+            if (k >= 0) have[k] += FleetMath.ShipValue(def.Cost);
+            total += FleetMath.ShipValue(def.Cost);
         }
         foreach (var d in _docks)
         {
@@ -46,8 +46,8 @@ internal sealed partial class OrbitModule
                 }
             if (pick == null || !PopRoom(c, pick.Pop) || !Affordable(c, c.Price(pick))) return;
             c.Issue(Command.Train(c.Player, d.Id, pick.Index));
-            have[System.Array.IndexOf(ships, pick)] += BotContext.Value(pick.Cost);
-            total += BotContext.Value(pick.Cost);
+            have[System.Array.IndexOf(ships, pick)] += FleetMath.ShipValue(pick.Cost);
+            total += FleetMath.ShipValue(pick.Cost);
         }
     }
 
@@ -71,7 +71,7 @@ internal sealed partial class OrbitModule
             foreach (var e in _enemyFleet)
             {
                 var def = c.Sim.UnitDef(e);
-                double v = BotContext.Value(def.Cost);
+                double v = FleetMath.ShipValue(def.Cost);
                 wanted[FleetMath.BestAgainst(ships, def.Armor)] += v;
                 sum += v;
             }

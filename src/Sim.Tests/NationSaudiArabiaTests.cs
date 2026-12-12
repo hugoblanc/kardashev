@@ -65,7 +65,8 @@ public class NationSaudiArabiaTests
         var p = sim.Players[0];
         var before = (p.Credits, p.AdvancedMaterials, p.OrbitalMass);
         sim.Run(1, Command.Train(0, dock.Id, frigate.Index));
-        Assert.True(p.Credits <= before.Credits - Fix.FromInt(240) + Fix.FromInt(2), $"Crédits {before.Credits} -> {p.Credits}");
+        var paid = before.Credits - p.Credits;
+        Assert.True(paid >= Fix.FromInt(238) && paid <= Fix.FromInt(240), $"Crédits payés : {paid}");
         Assert.Equal(before.AdvancedMaterials - Fix.FromInt(40), p.AdvancedMaterials);
         Assert.Equal(before.OrbitalMass - Fix.FromInt(120), p.OrbitalMass);
         sim.Run(frigate.TrainTicks + Seconds(2));
@@ -98,7 +99,7 @@ public class NationSaudiArabiaTests
     }
 
     [Fact]
-    public void From_the_orbit_on_the_fund_buys_the_factories_and_at_age_three_the_scoops()
+    public void From_the_orbit_on_the_fund_buys_the_factories_and_from_the_system_on_the_scoops()
     {
         var sim = Simulation.Create(new MatchSetup
         {
@@ -111,12 +112,22 @@ public class NationSaudiArabiaTests
         sim.Run(1);
         Assert.Equal(80, Simulation.BuildingInputPercent(sim.Players[0], nanofactory));
         Assert.Equal(100, Simulation.BuildingInputPercent(sim.Players[1], nanofactory));
-        var genius = sim.GeniusOf(0)!;
-        Assert.Equal([new Modifier(Stat.BuildingCost, -20, Building: GameContent.ScoopStationKey)], genius.Age3Modifiers);
+        var scoop = sim.Content.Buildings[GameContent.ScoopStationKey];
+        Assert.Equal(scoop.Cost, sim.BuildingCost(0, scoop));
+
+        var system = Simulation.Create(new MatchSetup
+        {
+            Seed = 5, MaxAge = 3, Scenario = ScenarioCatalog.SolarSystem.Key, Players = [new("saudi_arabia", 0), new("usa", 1)],
+        });
+        Host(system);
+        Assert.Equal(3, system.Players[0].Age);
+        system.Run(1);
+        Assert.Equal(scoop.Cost.Percent(80), system.BuildingCost(0, scoop));
+        Assert.Equal(scoop.Cost, system.BuildingCost(1, scoop));
     }
 
     [Fact]
-    public void The_diversification_plan_is_saudi_only_and_trades_the_thermal_rent_for_the_sun_for_good()
+    public void The_diversification_plan_is_saudi_only_waits_for_the_heatwaves_and_trades_the_thermal_rent_for_the_sun_for_good()
     {
         var sim = Bench();
         var tech = sim.Content.Techs[GameContent.DiversificationTechKey];
@@ -124,6 +135,11 @@ public class NationSaudiArabiaTests
         Assert.False(tech.Repeatable);
         sim.Give(0, 0, 1000, 1000);
         sim.Give(1, 0, 1000, 1000);
+        sim.Run(1);
+        Assert.Contains(sim.Content.ClimateTiers[0].Name, sim.ResearchBlocker(0, sim.Hq(0), tech));
+        sim.ClimateNanoDeg = sim.Content.ClimateTiers[0].ThresholdNanoDeg;
+        sim.Run(1);
+        Assert.Equal(1, sim.ClimateTier);
         Assert.NotNull(sim.ResearchBlocker(1, sim.Hq(1), tech));
         Assert.Null(sim.ResearchBlocker(0, sim.Hq(0), tech));
 
