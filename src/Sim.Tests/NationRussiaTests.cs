@@ -100,7 +100,7 @@ public class NationRussiaTests
         Assert.Equal(-5, sim.Players[0].Modifier(Stat.ResearchSpeed));
         Assert.Equal(-15, sim.Players[0].Modifier(Stat.LaunchCost));
         Assert.Equal(0, sim.Players[0].Modifier(Stat.CreditsCentiPerSecond));
-        Assert.True(genius.SignatureInService(launches: 3, age: 1) && !genius.SignatureInService(launches: 2, age: 4));
+        Assert.True(genius.SignatureLaunches == 3 && genius.SignatureAge == 0);
         Assert.Equal([new Modifier(Stat.CreditsCentiPerSecond, 250)], genius.SignatureModifiers);
         Assert.Equal([new Modifier(Stat.UnitCost, -15, Unit: GameContent.IcebreakerTugKey)], genius.Age3Modifiers);
     }
