@@ -139,17 +139,22 @@ Windows reste non signé (un certificat de signature Windows est un service paya
 
 `--sign-only` signe et vérifie sans notariser (`spctl` dit alors `Unnotarized Developer ID`).
 
-Les droits (`tools/sign-mac.entitlements`) sont les quatre que Godot pose sur ses exports .NET : `allow-jit` et `allow-unsigned-executable-memory` pour le compilateur à la volée de .NET, `allow-dyld-environment-variables` et `disable-library-validation` pour que `tools/godot.sh` puisse charger `tools/nofocus` dans l'application exportée.
+Les droits (`tools/sign-mac.entitlements`) se limitent à ceux du compilateur à la volée de .NET : `allow-jit` et `allow-unsigned-executable-memory`.
+Godot pose aussi `disable-library-validation` et `allow-dyld-environment-variables` sur ses exports .NET ; on ne les met pas : toutes les bibliothèques de .NET sont signées par la même équipe que l'application, et sans eux aucun autre programme ne peut injecter de code dans le jeu notarisé.
+Conséquence : `tools/godot.sh` refuse de lancer l'application signée avec une fenêtre (il ne peut pas y charger `tools/nofocus`) ; les contrôles d'un agent sur l'application signée se font `--headless`.
 Pas de bac à sable (sandbox) : il n'est exigé que sur l'App Store.
 
 En local, avec l'identité du trousseau d'Hugo (la clé API passe par un fichier, jamais par la ligne de commande) :
 
 ```sh
-umask 077; security find-generic-password -s 'Kardashev App Store Connect API key' -w | base64 -D > /tmp/AuthKey.p8
-APPLE_API_KEY_PATH=/tmp/AuthKey.p8 APPLE_API_KEY_ID=5WB5UV5TLW APPLE_API_ISSUER=<émetteur, dans le commentaire de l'élément du trousseau> \
+KEY=$(mktemp)   # créé en 0600
+security find-generic-password -s 'Kardashev App Store Connect API key' -w | base64 -D > "$KEY"
+APPLE_API_KEY_PATH="$KEY" APPLE_API_KEY_ID=5WB5UV5TLW APPLE_API_ISSUER=<émetteur, dans le commentaire de l'élément du trousseau> \
   tools/sign-mac.sh game/export/release/Kardashev-macos*.zip
-rm -f /tmp/AuthKey.p8
+rm -f "$KEY"
 ```
+
+Mesuré le 12/12/2026 : les trois archives signées, notarisées (acceptées toutes les trois) et agrafées en 5 minutes.
 
 Dans la CI, le job `sign-mac` :
 
@@ -172,7 +177,11 @@ La notarisation exige que le compte développeur ait accepté le dernier contrat
 
 #### Renouveler le certificat
 
-Le certificat de la CI expire le 8 février 2031 (`security find-certificate -c "Developer ID Application: Hugo Blanc" -p | openssl x509 -noout -enddate`).
+Il existe deux certificats « Developer ID Application: Hugo Blanc (3V5QFA3LEY) », à ne pas confondre (surtout pour révoquer) :
+
+- celui de la CI (portail Apple, id `PHZDXA6M3N`), dont la seule copie est le secret `MACOS_CERT_P12` : il expire le 11 janvier 2028 ; le job `sign-mac` écrit sa date d'expiration dans chaque journal et avertit à moins de 60 jours ;
+- celui du trousseau Système du Mac d'Hugo, pour signer en local : il expire le 8 février 2031 (`security find-certificate -c "Developer ID Application: Hugo Blanc" -p | openssl x509 -noout -enddate`).
+
 Les applications déjà signées et notarisées restent valides après son expiration : leur signature est horodatée.
 Quelques semaines avant :
 
@@ -186,7 +195,7 @@ Si Apple change d'intermédiaire, remplacer son URL et son sha256 dans l'étape 
 
 #### Révoquer
 
-- Certificat volé ou `.p12` fuité : developer.apple.com > Certificates > le certificat > Revoke, puis en refaire un (ci-dessus).
+- Certificat volé ou `.p12` fuité : developer.apple.com > Certificates > le certificat (celui de la CI : id `PHZDXA6M3N`) > Revoke, puis en refaire un (ci-dessus).
   Attention : révoquer un Developer ID peut aussi faire refuser par Gatekeeper les applications déjà signées avec lui ; republier aussitôt une version signée avec le nouveau certificat (les jeux installés se mettent à jour seuls, les autres joueurs retéléchargent depuis la page).
 - Clé API fuitée : App Store Connect > Utilisateurs et accès > Intégrations > la clé > Révoquer, en créer une (rôle Developer), puis `gh secret set APPLE_API_KEY --env release < AuthKey_XXXX.p8` et `gh secret set APPLE_API_KEY_ID --env release`, et mettre à jour l'élément du trousseau.
   Une clé API ne sert qu'à notariser : elle ne permet pas de signer.

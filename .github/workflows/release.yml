@@ -129,7 +129,7 @@ jobs:
           retention-days: 2
 
   sign-mac:
-    needs: export
+    needs: [test, export]
     # Same restriction as publish: the Apple secrets live in the release environment, limited to main.
     if: github.ref == 'refs/heads/main'
     environment: release
@@ -158,11 +158,11 @@ jobs:
           p12="$RUNNER_TEMP/developer-id.p12"
           ca="$RUNNER_TEMP/DeveloperIDG2CA.cer"
           trap 'rm -f "$p12" "$ca"' EXIT
-          # Random password, used for this step only: the keychain stays unlocked for the job (6 h), then is deleted.
+          # Random password, used for this step only: the keychain stays unlocked for the job (75 min), then is deleted.
           pass=$(openssl rand -hex 32)
           echo "::add-mask::$pass"
           security create-keychain -p "$pass" "$KEYCHAIN"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security set-keychain-settings -lut 4500 "$KEYCHAIN"
           security unlock-keychain -p "$pass" "$KEYCHAIN"
           printf '%s' "$MACOS_CERT_P12" | base64 -D > "$p12"
           security import "$p12" -k "$KEYCHAIN" -f pkcs12 -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign > /dev/null
@@ -177,6 +177,12 @@ jobs:
             echo "::error::Identité Developer ID absente du certificat importé."
             exit 1
           }
+          # Renewal reminder (docs/distribution.md): the CI certificate's expiry, in every run's log.
+          end=$(security find-certificate -c "Developer ID Application: Hugo Blanc" -p "$KEYCHAIN" | openssl x509 -noout -enddate | cut -d= -f2)
+          echo "Certificat Developer ID de la CI valable jusqu'au $end"
+          if ! security find-certificate -c "Developer ID Application: Hugo Blanc" -p "$KEYCHAIN" | openssl x509 -noout -checkend 5184000 > /dev/null; then
+            echo "::warning::Le certificat Developer ID de la CI expire dans moins de 60 jours : le renouveler (docs/distribution.md)."
+          fi
       - name: Signer, notariser et agrafer les archives Mac
         env:
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}

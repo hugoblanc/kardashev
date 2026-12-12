@@ -62,7 +62,7 @@ sign_app() {
     codesign --verify --deep --strict "$APP" || fail "$APP : signature invalide"
     INFO=$(codesign -dvv "$APP" 2>&1)
     echo "$INFO" | grep -q "^Authority=Developer ID Application:" || fail "$APP n'est pas signée Developer ID"
-    echo "$INFO" | grep -q "^flags=.*(runtime)" || fail "$APP n'a pas le runtime renforcé"
+    echo "$INFO" | grep -q "^CodeDirectory .*flags=0x[0-9a-f]*(runtime)" || fail "$APP n'a pas le runtime renforcé"
     echo "$INFO" | grep -q "^Timestamp=" || fail "$APP n'est pas horodatée"
     echo "  $(wc -l < "$WORK/macho.txt" | tr -d ' ') binaires internes puis l'application, signés Developer ID"
 }
@@ -90,7 +90,10 @@ check_app() {
     sed 's/^/  spctl : /' "$WORK/spctl.txt"
     [ "$NOTARIZE" = 1 ] || return 0
     xcrun stapler validate "$1" > /dev/null || fail "$2 : ticket de notarisation absent"
-    grep -q "source=Notarized Developer ID" "$WORK/spctl.txt" || fail "$2 : refusée par Gatekeeper"
+    grep -q "source=Notarized Developer ID" "$WORK/spctl.txt" && return 0
+    # A machine with Gatekeeper turned off (a CI image may be) cannot assess: the stapled ticket checked above stands.
+    grep -qi "disabled" "$WORK/spctl.txt" && { echo "  Gatekeeper désactivé sur cette machine : seul le ticket agrafé est vérifié"; return 0; }
+    fail "$2 : refusée par Gatekeeper"
 }
 
 # Each input has a working folder numbered like its argument; the app to sign is the input itself for an .app.
@@ -131,7 +134,13 @@ if [ "$NOTARIZE" = 1 ]; then
     i=0
     for IN in "$@"; do
         i=$((i + 1))
-        xcrun stapler staple "$(app_of "$IN" "$i")" > /dev/null || fail "agrafage du ticket de $IN"
+        # The ticket can take a moment to be served after the submission is accepted.
+        n=1
+        until xcrun stapler staple "$(app_of "$IN" "$i")" > "$WORK/staple.log" 2>&1; do
+            [ "$n" -lt 3 ] || { cat "$WORK/staple.log" >&2; fail "agrafage du ticket de $IN"; }
+            n=$((n + 1))
+            sleep 30
+        done
     done
 fi
 
