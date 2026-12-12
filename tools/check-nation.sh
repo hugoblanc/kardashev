@@ -1,10 +1,10 @@
 #!/bin/sh
 # Validates one civilisation before it is handed in (docs/design/civilisations/GABARIT.md, section 10):
-#   1. the build, then the nations' tests: framework, bench of every unique unit, guard of the balance (every pair, 40 to 60 %
-#      or within 3 standard deviations, NationBalance.IsImbalanced), real names, reference replays;
+#   1. the build, then the nations' tests: framework, bench of every unique unit, guard of the balance (every pair, 35 to 65 %
+#      or within 3 standard deviations, NationBalance.GuardThreshold), real names, reference replays;
 #   2. the bench of the nation's unique units at equal cost (--nation-bench), against their family, targets and counters;
 #   3. its games against every other nation, four levels, 20 games a pair (ten seeds, each nation once at each seat),
-#      judged by the same rule as the guard (--nation-check).
+#      judged on the band of 40 to 60 % (NationBalance.Threshold, --nation-check).
 # One line "NATION-CHECK <clé> ... OK|ÉCHEC" per part; exit code 0 only if everything passes.
 # Usage: tools/check-nation.sh <clé> [--games N]   (~4 min of tests, the balance guard being ~3 of them, then ~20 s per other nation for the games)
 set -e

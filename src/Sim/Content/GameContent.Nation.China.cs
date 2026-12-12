@@ -46,7 +46,7 @@ public sealed partial class GameContent
         {
             Key = ExosoldierKey, Name = "Exosoldat", Nation = "china", BaseUnit = "infantry",
             Description = "Fantassin en exosquelette : lent, il perce les blindés et consomme 1 MW.",
-            Cost = new(50, 30, 40), Hp = 120, Armor = ArmorClass.Infantry,
+            Cost = new(50, 30, 30), Hp = 120, Armor = ArmorClass.Infantry,
             Speed = TilesPerSecond(180), Radius = Fix.Cents(35), Damage = 9, Range = Fix.Cents(350), AttackCooldownTicks = 24,
             Bonuses = [new(ArmorClass.Vehicle, 250), new(ArmorClass.Air, 50), new(ArmorClass.Building, -25)],
             TrainTicks = Seconds(22), EnergyUpkeep = 1,

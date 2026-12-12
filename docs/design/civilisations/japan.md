@@ -55,13 +55,14 @@ Banc à coût égal de l'Androïde (`--nation-bench japan`, valeur adverse battu
 `tools/check-nation.sh japan` (12/12/2026, 20 parties par paire et par niveau) : `NATION-CHECK japan : OK`, 216 parties gagnées sur 398 décidées (54 %, 1,7 écart type), 2 nulles.
 Par niveau : Très facile 60 sur 100 (60 %, 2,0 écarts types), Facile 49 sur 100, Normale 52 sur 99, Difficile 55 sur 99.
 Paires les plus nettes : contre la Chine 9 sur 20 en Facile mais 4 sur 19 en Normale ; contre le Nigeria 15 sur 20 en Très facile.
-À surveiller : le Très facile (`MaterialsGather` est passé à +5 % le 12/12, paragraphe suivant).
+À surveiller : le Très facile (`MaterialsGather` est passé à +5 % le 12/12, paragraphe suivant, sans y changer le taux).
 
 Équilibrage d'ensemble à dix nations (12/12/2026) : Matériaux récoltés +5 % au lieu de +10 %.
-Avant : 57 % au total ; Très facile 66 %, Facile 61 %, Normale 44 %, Difficile 58 % (même mesure, avant ce réglage).
-Après : 54 % au total ; Très facile 66 %, Facile 57 %, Normale 42 %, Difficile 49 %.
-Mesure : `--nation-table --games 20` aux graines 1 et 2, chaque paire sur ses propres graines (1 440 parties par nation) ; rapport `rapport-equilibrage-nations.md` du dossier de session.
-Le Très facile reste à 66 %, à moins d'un écart type de la cible de 65 % ; les 79 à 82 % de l'ancienne série fixe venaient de sa rotation d'adversaires, pas du Japon.
+Avant : 58 % au total (833 sur 1 436) ; Très facile 67 %, Facile 60 %, Normale 45 %, Difficile 60 %.
+Après : 54 % au total (775 sur 1 435) ; Très facile 67 %, Facile 56 %, Normale 44 %, Difficile 48 %.
+Le total baisse de 4 points (2,2 écarts types de différence), mais le Très facile ne bouge pas : le levier ramène le total dans la cible, pas le Très facile, qui reste au-dessus de 65 % (question ouverte pour Hugo).
+Mesure : `--nation-table --games 20` à `--seed 1` et `--seed 2`, chaque paire sur ses propres graines, 1 440 parties par nation (écart type 1,3 point au total, 2,6 par niveau) ; rapport `rapport-equilibrage-nations.md` du dossier de session.
+Les 79 à 82 % de l'ancienne série fixe venaient surtout du bruit d'une série de 28 parties par nation, sur une vraie force en Très facile.
 
 ## Risques
 

@@ -84,8 +84,8 @@ public class NationFranceTests
         // The fossil fuel upgrade of the thermal plant must not cut the uranium bill.
         sim.SandboxGrantTech(0, "thermal_relaxed");
         sim.Run(1);
-        // 60 MW, +15 % from the Parc nucléaire: counted as fusion, so as clean energy for the Transition path.
-        Assert.Equal(before + 60 * 115 / 100, sim.Players[0].EnergyFusion);
+        // 70 MW, +15 % from the Parc nucléaire: counted as fusion, so as clean energy for the Transition path.
+        Assert.Equal(before + 70 * 115 / 100, sim.Players[0].EnergyFusion);
         Assert.True(sim.Players[0].CleanEnergyPercent > 0);
 
         var credits = sim.Players[0].Credits;

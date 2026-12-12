@@ -25,13 +25,22 @@ public sealed record NationRecord(string Nation, int Wins, int Losses, int Draws
 /// </summary>
 public static class NationBalance
 {
-    /// <summary>A nation above this rate wins too often (the guard, NationBalanceTests, and the tables of Headless).</summary>
+    /// <summary>
+    /// The band around an even split, for the wide measure (--nation-table, --nation-check): above this rate or below 1 - it,
+    /// a nation is out of balance.
+    /// </summary>
     public const double Threshold = 0.60;
-    /// <summary>The guard fails only past this gap from chance too, in standard deviations: a series of bot games is noisy.</summary>
+    /// <summary>
+    /// The wider band of the guard (NationBalanceTests): at 144 games a nation, the band of the wide measure would fail about
+    /// one change of simulation in six on nations that only drift by chance around 45 or 55 % (review of 12/12).
+    /// </summary>
+    public const double GuardThreshold = 0.65;
+    /// <summary>A verdict also needs this gap from chance, in standard deviations: a series of bot games is noisy.</summary>
     public const double Sigmas = 3.0;
 
-    /// <summary>Out of the band around an even split (both ways) and far enough from chance not to be noise: the guard's verdict.</summary>
-    public static bool IsImbalanced(NationRecord r) => (r.Rate > Threshold || r.Rate < 1 - Threshold) && r.Sigma > Sigmas;
+    /// <summary>Out of the band from 1 - <paramref name="threshold"/> to <paramref name="threshold"/>, and far enough from chance not to be noise.</summary>
+    public static bool IsImbalanced(NationRecord r, double threshold = Threshold) =>
+        (r.Rate > threshold || r.Rate < 1 - threshold) && r.Sigma > Sigmas;
 
     /// <summary>
     /// Every unordered pair of <paramref name="nations"/> (only those with <paramref name="focus"/> when given), <paramref name="games"/>

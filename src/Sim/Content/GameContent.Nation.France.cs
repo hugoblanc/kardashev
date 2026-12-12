@@ -98,7 +98,7 @@ public sealed partial class GameContent
         c.Add(new BuildingDef
         {
             Key = NuclearPlantKey, Name = "Centrale nucléaire", Nation = "france", Cost = new(0, 300, 150), Hp = 1000, Size = 3,
-            BuildTicks = Seconds(50), EnergyDelta = 60, RequiresBuildings = ["factory"], Source = EnergySource.Fusion, FuelCentiPerSecond = 30,
+            BuildTicks = Seconds(50), EnergyDelta = 70, RequiresBuildings = ["factory"], Source = EnergySource.Fusion, FuelCentiPerSecond = 30,
         });
     }
 }

@@ -5,8 +5,8 @@ Réalisée le 12/12/2026 dans le cadre de `GABARIT.md`, d'après le document de 
 ## Identité
 
 L'État stratège : une électricité nucléaire dense et propre, une Cohésion qui tient la maison, une défense dure près du Centre de gouvernement.
-Forces : la Centrale nucléaire donne 69 MW propres (60, +15 %) sans émission, donc la voie Transition du Projet planétaire, la moins chère ; la Cohésion +5 la met plus tôt au-dessus de 70 (production, recherche et collecte +10 %, bonus de défense à domicile).
-Faiblesses : collecte -5 % et recherche -10 % une fois le génie accueilli ; sa centrale est chère (300 Matériaux, 150 Crédits) et concentre 69 MW dans un seul bâtiment de 1 000 PV, une cible de raid.
+Forces : la Centrale nucléaire donne 80 MW propres (70, +15 %) sans émission, donc la voie Transition du Projet planétaire, la moins chère ; la Cohésion +5 la met plus tôt au-dessus de 70 (production, recherche et collecte +10 %, bonus de défense à domicile).
+Faiblesses : collecte -5 % et recherche -10 % une fois le génie accueilli ; sa centrale est chère (300 Matériaux, 150 Crédits) et concentre 80 MW dans un seul bâtiment de 1 000 PV, une cible de raid.
 Elle se joue différemment des États-Unis (course à la recherche et aux lancements) et de la Chine (beaucoup de Parcs solaires vite bâtis) : peu de centrales, chères et denses, et un milieu de partie fort derrière ses Chasseurs alpins.
 
 ## Bonus
@@ -22,7 +22,7 @@ Le génie a quatre modificateurs pour trois effets : la remise de -25 % vise deu
 
 ## Bâtiment propre : Centrale nucléaire (`nuclear_plant`)
 
-300 Matériaux et 150 Crédits, 1 000 PV, taille 3, chantier 50 s, Complexe industriel requis ; 60 MW de source `Fusion` (70 avant l'équilibrage d'ensemble du 12/12) (comptés propres pour la voie Transition), 0,3 Crédit/s de combustible, aucune émission.
+300 Matériaux et 150 Crédits, 1 000 PV, taille 3, chantier 50 s, Complexe industriel requis ; 70 MW de source `Fusion` (comptés propres pour la voie Transition), 0,3 Crédit/s de combustible, aucune émission.
 Sur la deuxième page de construction de l'ouvrier (touche S), à côté de la Tourelle : la première page est pleine.
 Les bots la construisent comme toute centrale : le planificateur d'énergie lit toutes les centrales du contenu que le joueur peut bâtir.
 Modèle : celui de la Centrale à fusion en attendant le sien.
@@ -53,7 +53,7 @@ La Forteresse du document contrait les Brise-coques (+200 %) et perdait contre l
 
 Poids du document 15/15/35/35 (Ruée, Harcèlement, Frappe, Développement), convertis par 4 : `NationAi(Rush: 60, Harass: 60, Timing: 140, Boom: 140, UniqueSharePercent: 50)`.
 Forte à domicile et au milieu de partie, elle se développe derrière ses défenses et frappe une fois sa Cohésion haute ; la moitié de son infanterie en Chasseurs alpins.
-Les comportements propres du document (décrets toujours vertueux, une Centrale nucléaire par tranche de 60 MW, escortes d'Avisos) ne passent pas par le profil : le cadre ne règle que les poids de stratégie et la part d'unités propres.
+Les comportements propres du document (décrets toujours vertueux, une Centrale nucléaire par tranche de 70 MW, escortes d'Avisos) ne passent pas par le profil : le cadre ne règle que les poids de stratégie et la part d'unités propres.
 
 ## Modèles et voix
 
@@ -76,17 +76,14 @@ Deux réglages viennent de la mesure.
 Le chantier de la centrale : à 60 s (le document), la France tombait à 25 % en Facile (3,2 écarts types) ; à 45 s elle y montait à 65 % ; la durée du chantier pèse beaucoup dans le choix de centrale des bots pendant la course au Projet (`RaceSiteMinute`), 50 s est retenu.
 Le coût du Chasseur alpin (section Unités propres) : la Cohésion ramenée à +3 n'y changeait rien (64 %), le coût oui.
 
-Équilibrage d'ensemble à dix nations (12/12/2026) : la Centrale nucléaire passe de 70 à 60 MW.
-La force de la France en Normale venait de la centrale : sans génie elle y restait à 62 %, sans bonus de nation à 72 %, sans Chasseur alpin à 76 %, mais à 56 % quand les bots ne bâtissaient plus la centrale.
-Ni le Chasseur alpin à 50 Crédits (banc en échec, Normale à 69 %), ni `FusionOutput` +10 %, ni l'export à +0,75 Crédit/s, ni la centrale à 225 Crédits ou à 0,5 Crédit/s de combustible ne descendaient sous 66 % ; à 65 MW, 66 %.
-Avant : 55 % au total, Normale 70 % (graines communes à toutes les paires, 720 parties).
-Après : 52 % au total ; Très facile 52 %, Facile 39 %, Normale 65 %, Difficile 52 %.
-Mesure : `--nation-table --games 20` aux graines 1 et 2, chaque paire sur ses propres graines (1 440 parties par nation) ; rapport `rapport-equilibrage-nations.md` du dossier de session.
-À surveiller : la Facile (39 %) ; ne pas remonter la centrale, chercher plutôt du côté du profil d'IA.
+Équilibrage d'ensemble à dix nations (12/12/2026) : pas de levier retenu.
+Mesure finale : 52 % au total (747 sur 1 440) ; Très facile 50 %, Facile 42 %, Normale 61 %, Difficile 54 %.
+Les 70 % de la Normale de la première mesure venaient de ses graines communes à toutes les paires ; sur des graines propres à chaque paire, la Normale est à 60-62 %, avec la centrale à 70 MW comme à 60 MW ; 60 MW a donc été retiré.
+Mesure : `--nation-table --games 20` à `--seed 1` et `--seed 2`, chaque paire sur ses propres graines, 1 440 parties par nation (écart type 1,3 point au total, 2,6 par niveau) ; rapport `rapport-equilibrage-nations.md` du dossier de session.
 
 ## Risques
 
-- Elle reste un peu plus forte en Difficile (60 %) qu'en Facile (42 %) : si une mesure la met au-dessus de 60 % au total, remonter le coût du Chasseur alpin (le levier le plus net mesuré) ; baisser `UniqueSharePercent` à 40 l'a au contraire renforcée.
-- Les trois améliorations de la Centrale à fusion (`FusionOutput` +25, +10 ou +30 %) touchent toutes les centrales de source fusion, donc aussi la Centrale nucléaire (jusqu'à 102 MW) et l'Étoile captive : il faut d'abord une Centrale à fusion (technologie à 1 000, 600 Matériaux), et les parties mesurées le comprennent ; leurs textes ne parlent que de la fusion.
-- Une Centrale nucléaire rasée lui enlève 69 MW d'un coup : les raids d'Éclaireurs sont son contre naturel.
+- Elle est plus forte en Normale (61 %) qu'en Facile (42 %), mesure du 12/12 : le Chasseur alpin à 50 Crédits fait échouer le banc ; baisser `UniqueSharePercent` à 40 l'a au contraire renforcée.
+- Les trois améliorations de la Centrale à fusion (`FusionOutput` +25, +10 ou +30 %) touchent toutes les centrales de source fusion, donc aussi la Centrale nucléaire (jusqu'à 119 MW) et l'Étoile captive : il faut d'abord une Centrale à fusion (technologie à 1 000, 600 Matériaux), et les parties mesurées le comprennent ; leurs textes ne parlent que de la fusion.
+- Une Centrale nucléaire rasée lui enlève 80 MW d'un coup : les raids d'Éclaireurs sont son contre naturel.
 - Le cumul Parc nucléaire et Étoile captive (+15 % de 400 MW à l'âge 2) : à surveiller dans `--series` à l'âge 2.

@@ -6,7 +6,7 @@ Conception d'origine : `civilisations/nigeria.md` du dossier de session `_sessio
 ## Identité
 
 Le nombre et le mouvement : un démarrage rapide sur des ouvriers bon marché, et une armée légère qui frappe partout à la fois.
-Forces : des Ouvriers 15 % moins chers (42 Nourriture au lieu de 50) ; un Marché moins cher pour changer de composition en cours de partie ; le Voltigeur à moto, qui rattrape les ouvriers et l'artillerie.
+Forces : des Ouvriers 20 % moins chers (40 Nourriture au lieu de 50) ; un Marché moins cher pour changer de composition en cours de partie ; le Voltigeur à moto, qui rattrape les ouvriers et l'artillerie.
 Faiblesses : des unités propres rapides mais plus fragiles, qui perdent un combat frontal contre une ligne qui tient (Blindés, Tireurs d'élite) ; aucun bonus militaire ni de recherche ; un génie qui rend la voie fossile tentante.
 Elle se joue différemment parce que son joueur se demande « que vendre au Marché » et « où frapper », pas « quoi rechercher » (États-Unis) ni « quoi bâtir » (Chine).
 
@@ -67,14 +67,15 @@ Le Nigeria est dans la borne, mais près de son plancher (40 %) : le Marché à 
 Une fois `TradeFee` branchée, relancer la mesure ; s'il reste sous 45 %, la première retouche est la part de Voltigeurs (`UniqueSharePercent`) ou le coût de l'Ouvrier (-20 %).
 
 Équilibrage d'ensemble à dix nations (12/12/2026) : Ouvriers -20 % au lieu de -15 %.
-Avant : 42 % au total, entre 40 et 44 % à chaque niveau (même mesure, avant ce réglage).
-Après : 45 % au total ; Très facile 43 %, Facile 46 %, Normale 42 %, Difficile 47 %.
-Mesure : `--nation-table --games 20` aux graines 1 et 2, chaque paire sur ses propres graines (1 440 parties par nation) ; rapport `rapport-equilibrage-nations.md` du dossier de session.
+Avant : 42 % au total (601 sur 1 438), entre 40 et 44 % à chaque niveau.
+Après : 44 % au total (636 sur 1 437) ; Très facile 44 %, Facile 45 %, Normale 41 %, Difficile 47 %.
+L'écart, 2,5 points, est à 1,4 écart type de différence : la direction est plausible, l'amplitude reste dans le bruit ; le levier sert à sortir le Nigeria du plancher de 42 %.
+Mesure : `--nation-table --games 20` à `--seed 1` et `--seed 2`, chaque paire sur ses propres graines, 1 440 parties par nation (écart type 1,3 point au total, 2,6 par niveau) ; rapport `rapport-equilibrage-nations.md` du dossier de session.
 À surveiller : avec les États-Unis, la nation la plus faible ; prochaine retouche, la part de Voltigeurs (`UniqueSharePercent`).
 
 ## Risques
 
-- Démarrage trop fort en Très facile et Facile (Ouvriers -20 % et bâtiments -10 % du génie) : garde `NationBalanceTests` ; si elle échoue, ramener les Ouvriers à -10 %.
+- Démarrage trop fort en Très facile et Facile (Ouvriers -20 % et bâtiments -10 % du génie) : garde `NationBalanceTests` ; si elle échoue, ramener les Ouvriers à -15 % d'abord.
 - Harcèlement contre les bots qui ne sonnent pas l'alerte des abris : surveiller la ligne Facile du tableau des nations.
 - Le Marché à 24 % une fois `TradeFee` branchée : surveiller les Crédits et les achats au Marché ; les parties de NATION-CHECK ont été jouées sans cet effet.
 - La Coursière demande 7 Matière exotique au lieu de 10 : elle reste battue par le Vaisseau-monde et le Bastion, mais une flotte plus nombreuse est à surveiller à `--bench-galaxy` et dans les parties de l'âge 4.

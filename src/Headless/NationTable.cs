@@ -6,7 +6,7 @@ namespace Kardashev.Headless;
 
 /// <summary>
 /// --nation-table veryeasy,easy,normal,hard: the civilisations' balance. Every pair of nations at each level, both sides
-/// played by the same level, seats swapped each game; a table per level, then each nation's record over all of them.
+/// played by the same level, each seed played once with each nation at each seat; a table per level, then each nation's record over all of them.
 /// --nations picks the nations (all of the content by default), --games the games per pair and level (20: ten seeds, each nation once at each seat).
 /// --nation-check KEY: what a civilisation's agent runs before handing it in (tools/check-nation.sh): the bench of each of
 /// its unique units, then its games against every other nation at the four levels; exit code 1 if a rule fails.

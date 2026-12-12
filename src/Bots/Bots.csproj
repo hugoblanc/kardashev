@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <RootNamespace>Kardashev.Bots</RootNamespace>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- Optimised in Debug too: the tests play hundreds of bot matches (NationBalanceTests), six times slower unoptimised. -->
+    <!-- Optimised in Debug too (so also in the Godot client's Debug build): the tests play hundreds of bot matches (NationBalanceTests), about seven times slower unoptimised. -->
     <Optimize>true</Optimize>
   </PropertyGroup>
 

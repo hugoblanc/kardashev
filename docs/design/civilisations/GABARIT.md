@@ -107,9 +107,13 @@ Toute valeur hors de ces bornes se justifie dans le document de la nation, avec 
 
 - Ce qui pourrait rendre la nation trop forte (un bonus qui se cumule avec un génie, une unité sans contre à un âge donné), et la mesure qui le surveille.
 - La garde : `NationBalanceTests` joue toutes les paires de nations aux quatre niveaux, deux graines par paire et par niveau, chaque graine une fois avec chaque nation à chaque siège (les parties de `--nation-table --games 4`, ~3 min à dix nations).
-  Elle échoue si une nation sort de 40 à 60 % de victoires et s'écarte du hasard de plus de 3 écarts types (`NationBalance.IsImbalanced`).
+  Elle échoue si une nation sort de 35 à 65 % de victoires et s'écarte du hasard de plus de 3 écarts types (`NationBalance.IsImbalanced` avec `GuardThreshold`), soit 94 victoires sur 144.
+  C'est un filet grossier : elle attrape une nation au-delà d'environ 68 % au total, pas un écart de quelques points ni un seul niveau.
+  Le hasard seul la fait échouer environ une fois sur vingt changements de simulation : si elle échoue sur un changement sans rapport avec les nations, mesurer avant de toucher une nation.
+  Elle se lit sur le Mac : les bots utilisent des fonctions trigonométriques en `double`, dont le dernier bit peut différer sous Linux ; si la CI échoue seule, regarder d'abord ce point.
   Chaque paire a ses propres graines, qui ne dépendent pas des autres nations : ajouter une nation équilibrée n'ajoute que ses parties au bilan des autres.
-- La mesure de la nation : `tools/check-nation.sh <clé>` (ses parties contre chaque autre nation, quatre niveaux, 20 parties par paire), à recopier dans le document de la nation.
+- La mesure de la nation : `tools/check-nation.sh <clé>` (ses parties contre chaque autre nation, quatre niveaux, 20 parties par paire), à recopier dans le document de la nation ; elle juge sur la bande de 40 à 60 %.
+- La mesure d'équilibrage : `--nation-table --games 20` à `--seed 1` puis `--seed 2` (~13 min chacune à dix nations), dont on additionne les tableaux (1 440 parties par nation) ; un levier se juge en comparant cette mesure avec et sans lui.
 
 ## 9. Règles de ton
 
