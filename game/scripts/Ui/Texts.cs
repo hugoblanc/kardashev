@@ -85,7 +85,7 @@ public static class Texts
         ["recon"] = "Le plus rapide au sol : harcèle les ouvriers, chasse l'artillerie et les tireurs. Perd les combats francs.",
         ["antiair"] = "Abat les drones de loin. Presque inoffensif contre le reste. Brouille les unités autonomes à 6 cases : les essaims tombent, les robots tirent mal.",
         // The AI's units (GameContent.ArtificialIntelligence.cs).
-        ["autonomous_swarm"] = "Drones autonomes, sans pilote : harcèlent fantassins, ouvriers et artillerie. Les blindés, les éclaireurs et surtout le brouillage d'une batterie antiaérienne les abattent.",
+        ["autonomous_swarm"] = "Drones autonomes, sans pilote : harcèlent ouvriers, tireurs d'élite, drones et artillerie. Les fantassins, les éclaireurs et surtout le brouillage d'une batterie antiaérienne les abattent.",
         ["combat_robot"] = "Machine de guerre sans moral ni infirmier, que les ouvriers réparent : broie l'infanterie et tient tête aux blindés. Les drones d'attaque la chassent ; une batterie antiaérienne la brouille.",
         // Age 2: the orbit and the ways back to a lost map.
         ["launch_pad"] = "Change deux matériaux avancés en une masse orbitale : cher, les astéroïdes de l'orbite en donnent pour rien. Lance aussi le Module de station si vous avez perdu l'orbite.",

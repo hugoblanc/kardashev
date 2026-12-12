@@ -98,7 +98,7 @@ public sealed class AiRules
 /// which change the war (Hugo, 12 December 2026). The Essaim de drones autonomes takes no population but dies under
 /// jamming; the Robot de combat is a heavy machine without morale nor medic, that workers repair. Both are trained at
 /// the Complexe industriel, take its army tiers, and are countered (the bench of 12 December 2026, CombatModel.cs): the
-/// Batterie antiaérienne jams them, the Essaim falls to it, to tanks and to scout cars, the Robot to the attack drones.
+/// Batterie antiaérienne jams them, the Essaim falls to it, to infantry and to scout cars, the Robot to the attack drones.
 /// Registered before the army tiers (which read what the Complexe industriel trains) and the civilisations.
 /// </summary>
 public sealed partial class GameContent
@@ -115,14 +115,14 @@ public sealed partial class GameContent
         c.Add(new UnitDef
         {
             // A cloud of small armed quadcopters flown by one model: no crew, but one population so that it stays bounded.
-            // Shreds workers, soldiers and guns; folds against vehicles, anti-air and any jammer.
-            Key = AutonomousSwarmKey, Name = "Essaim de drones autonomes", Cost = new(0, 30, 20, Compute: 10), Hp = 45, Armor = ArmorClass.Drone,
+            // Shreds workers, marksmen, drones and guns; folds against infantry, scout cars, anti-air and any jammer.
+            Key = AutonomousSwarmKey, Name = "Essaim de drones autonomes", Cost = new(0, 30, 20, Compute: 10), Hp = 45, Armor = ArmorClass.Air,
             Speed = TilesPerSecond(400), Radius = Fix.Cents(35), Damage = 6, Range = Fix.Cents(250), AttackCooldownTicks = 14,
             Bonuses = [new(ArmorClass.Civilian, 150), new(ArmorClass.Infantry, 80), new(ArmorClass.Siege, 50), new(ArmorClass.Vehicle, -60),
                        new(ArmorClass.Air, -30), new(ArmorClass.Building, -70)],
             Flying = true, Pop = 1, TrainTicks = Seconds(9), EnergyUpkeep = 1, SightTiles = 8,
             AiLevel = 2, Autonomous = true,
-            Description = "Essaim de petits drones pilotés par une IA : rapide et bon marché, redoutable contre l'infanterie, les ouvriers et l'artillerie. Les blindés et les éclaireurs l'abattent ; il tombe sous le brouillage des Batteries antiaériennes.",
+            Description = "Essaim de petits drones pilotés par une IA : rapide et bon marché, redoutable contre les ouvriers, les tireurs d'élite, les drones et l'artillerie. L'infanterie et les éclaireurs l'abattent ; il tombe sous le brouillage des Batteries antiaériennes.",
         });
         c.Add(new UnitDef
         {

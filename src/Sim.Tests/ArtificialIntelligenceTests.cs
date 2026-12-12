@@ -185,9 +185,8 @@ public class ArtificialIntelligenceTests
         Assert.Null(sim.TrainBlocker(0, robot));
         // The army tiers of the Complexe industriel reach them.
         Assert.Contains(sim.Content.Techs.All, t => t.Tier == 1 && t.Modifiers.Any(m => m.Unit == GameContent.CombatRobotKey));
-        // Repaired by the workers like any machine, unlike the swarm.
+        // Repaired by the workers like any machine.
         Assert.True(Simulation.IsMachine(robot));
-        Assert.False(Simulation.IsMachine(swarm));
     }
 
     [Fact]

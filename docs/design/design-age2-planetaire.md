@@ -303,12 +303,12 @@ Formées au Complexe industriel, elles reçoivent ses paliers d'armée ; elles n
 
 | Unité | Coût | Rôle | Ses contres |
 | --- | --- | --- | --- |
-| Essaim de drones autonomes (Agents) | 30 Mat., 20 Cr., 10 Calcul, 1 population | Volant, rapide, harcèle ouvriers, infanterie et artillerie | Brouillage, blindés, éclaireurs |
+| Essaim de drones autonomes (Agents) | 30 Mat., 20 Cr., 10 Calcul, 1 population | Volant, rapide, harcèle ouvriers, tireurs d'élite, drones et artillerie | Brouillage, infanterie, éclaireurs |
 | Robot de combat (IA générale) | 180 Mat., 100 Cr., 50 Calcul, 2 pop. | Machine lourde, réparée par les ouvriers, bat l'infanterie et tient tête aux blindés | Drones d'attaque, brouillage |
 
 Le **brouillage** : la Batterie antiaérienne brouille les unités autonomes ennemies à 6 cases.
 Un Essaim brouillé perd 25 % de sa vie par seconde ; un Robot brouillé ne tire plus qu'à 30 %.
-Banc à coût égal (le Calcul compté double) : la batterie bat l'Essaim à 9,8 contre 1, le blindé à 1,6 ; le drone d'attaque bat le Robot à 2,3 ; l'Essaim bat l'infanterie à 1,25 et l'artillerie largement.
+Banc à coût égal (le Calcul compté double) : la batterie bat l'Essaim à 9,8 contre 1, l'éclaireur à 1,2, l'infanterie à 1,15 ; le drone d'attaque bat le Robot à 2,3 ; l'Essaim bat les tireurs d'élite à 2,2 et l'artillerie largement.
 
 ### Course à l'IA des nations
 
