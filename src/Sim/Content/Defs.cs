@@ -67,6 +67,18 @@ public readonly record struct Cost(int Food, int Materials, int Credits,
         Compute * percent / 100, AdvancedMaterials * percent / 100, OrbitalMass * percent / 100, Helium3 * percent / 100, Flux * percent / 100,
         ExoticMatter * percent / 100);
 
+    public static Cost operator +(Cost a, Cost b) => new(a.Food + b.Food, a.Materials + b.Materials, a.Credits + b.Credits,
+        a.Compute + b.Compute, a.AdvancedMaterials + b.AdvancedMaterials, a.OrbitalMass + b.OrbitalMass, a.Helium3 + b.Helium3,
+        a.Flux + b.Flux, a.ExoticMatter + b.ExoticMatter);
+
+    /// <summary>Each amount times <paramref name="numerator"/> / <paramref name="denominator"/>, rounded down.</summary>
+    public Cost Fraction(long numerator, long denominator)
+    {
+        int Part(int amount) => (int)(amount * numerator / denominator);
+        return new(Part(Food), Part(Materials), Part(Credits), Part(Compute), Part(AdvancedMaterials), Part(OrbitalMass),
+            Part(Helium3), Part(Flux), Part(ExoticMatter));
+    }
+
     public static System.ArgumentOutOfRangeException UnknownKind(ResourceKind kind) =>
         new(nameof(kind), kind, "Unknown stock: add it to every switch on ResourceKind.");
 }

@@ -259,6 +259,7 @@ public sealed partial class Hud : Control
         ("Double-clic", "Même type à l'écran"),
         ("Maj + production", "Former 5 unités"),
         ("Clic sur la file", "Annuler cette unité"),
+        (CommandGrid.Label(CommandGrid.CancelSiteSlot) + " / " + CommandGrid.Label(CommandGrid.LoopSlot), "Annuler un chantier (remboursé) / production en boucle"),
         ("Espace", "Centrer sur la sélection"),
         ("Origine (Fn + ←)", "Aller à la dernière alerte"),
         ("Retour arrière", "Vue précédente"),
@@ -356,7 +357,8 @@ public sealed partial class Hud : Control
         {
             sb.Append(e.Id).Append(e.IsComplete ? 'c' : 'u');
             if (e.Kind == EntityKind.Building && e.Owner == _player)
-                sb.Append('q').Append(string.Join(",", e.ProductionQueue)).Append('r').Append(string.Join(",", e.ResearchQueue));
+                sb.Append('q').Append(string.Join(",", e.ProductionQueue)).Append('r').Append(string.Join(",", e.ResearchQueue))
+                  .Append(e.LoopsProduction ? 'l' : 'n').Append(string.Join(",", e.LoopWaiting));
             sb.Append(';');
         }
         return sb.Append(SystemsSignature()).ToString();
@@ -442,24 +444,26 @@ public sealed partial class Hud : Control
 
         // Production and research queues side by side: one row keeps the panel within its height.
         var queues = new List<QueueView>();
-        if (e.Kind == EntityKind.Building && e.Owner == _player && (e.ProductionQueue.Count > 0 || e.ResearchQueue.Count > 0))
+        if (e.Kind == EntityKind.Building && e.Owner == _player && (Simulation.QueueLength(e) > 0 || e.ResearchQueue.Count > 0))
         {
             var row2 = new HBoxContainer();
             row2.AddThemeConstantOverride("separation", 6);
             _info.AddChild(row2);
-            bool both = e.ProductionQueue.Count > 0 && e.ResearchQueue.Count > 0;
-            if (e.ProductionQueue.Count > 0)
+            bool both = Simulation.QueueLength(e) > 0 && e.ResearchQueue.Count > 0;
+            if (Simulation.QueueLength(e) > 0)
             {
-                var items = e.ProductionQueue.Select(u => _sim.Content.Units[u]).Select(u => ((Texture2D?)_icons.Get(u.Key, _player), (Control?)null, $"{u.Name}\nClic : annuler (remboursé)")).ToList();
+                var items = e.ProductionQueue.Select(u => _sim.Content.Units[u]).Select(u => ((Texture2D?)_icons.Get(u.Key, _player), (Control?)null, $"{u.Name}\nClic : annuler (remboursé)"))
+                    .Concat(e.LoopWaiting.Select(u => _sim.Content.Units[u]).Select(u => ((Texture2D?)_icons.Get(u.Key, _player), (Control?)null, $"{u.Name}\nEn attente de ressources pour la boucle\nClic : retirer de la boucle"))).ToList();
                 int id = e.Id;
                 queues.Add(AddQueue(row2, items, i => _input.CancelTrainAt(id, i), !both, cur =>
                 {
-                    if (cur.ProductionQueue.Count == 0) return (false, 0f, "", null);
+                    if (Simulation.QueueLength(cur) == 0) return (false, 0f, "", null);
+                    if (cur.ProductionQueue.Count == 0) return (true, 0f, LoopLabel(cur).TrimStart(), null);
                     var unit = _sim.Content.Units[cur.ProductionQueue[0]];
                     float frac = Mathf.Clamp(SimBridge.ToFloat(cur.ProductionProgress) / unit.TrainTicks, 0f, 1f);
                     var pace = QueuePace.Production(_sim, cur);
-                    return (cur.ProductionQueue.Count > 0, frac, $"{unit.Name} : {pace.LeftText}   ({cur.ProductionQueue.Count}/{Simulation.MaxQueue})", pace);
-                }));
+                    return (true, frac, $"{unit.Name} : {pace.LeftText}   ({Simulation.QueueLength(cur)}/{Simulation.MaxQueue}){LoopLabel(cur)}", pace);
+                }, dimFrom: e.ProductionQueue.Count));
             }
             if (both) row2.AddChild(new ColorRect { Color = new Color(1, 1, 1, 0.12f), CustomMinimumSize = new Vector2(1, 40), SizeFlagsVertical = SizeFlags.ShrinkCenter });
             if (e.ResearchQueue.Count > 0)
@@ -509,7 +513,7 @@ public sealed partial class Hud : Control
     /// for the current entity, whether the queue still runs, the progress of its first item and the label.
     /// </summary>
     private QueueView AddQueue(HBoxContainer into, List<(Texture2D? Icon, Control? Art, string Tooltip)> items, Action<int> cancelAt, bool withBar,
-                               Func<Entity, (bool Running, float Progress, string Label, QueuePace? Pace)> progress)
+                               Func<Entity, (bool Running, float Progress, string Label, QueuePace? Pace)> progress, int dimFrom = int.MaxValue)
     {
         ColorRect? firstFill = null;
         Button? firstSlot = null;
@@ -532,6 +536,8 @@ public sealed partial class Hud : Control
             content.SetAnchorsPreset(LayoutPreset.FullRect);
             if (art != null) { content.OffsetLeft = content.OffsetTop = 6; content.OffsetRight = content.OffsetBottom = -6; }
             slot.AddChild(content);
+            // Units of a loop waiting for stocks (M14): not paid yet, drawn faded.
+            if (i >= dimFrom) slot.Modulate = new Color(1, 1, 1, 0.45f);
             int index = i;
             slot.Pressed += () => cancelAt(index);
             into.AddChild(slot);
@@ -721,19 +727,20 @@ public sealed partial class Hud : Control
                 if (slot < 0 || !_sim.HasDeliveryMap(u)) continue;
                 grid[slot] = new CommandButton(_icons.Get(u.Key, _player), "", slot, ShortCost(_sim.UnitCost(_player, u)), TrainTooltip(u, slot), shift => TrainFrom(buildings, u.Index, shift ? 5 : 1))
                 {
-                    Blocker = () => !buildings.Any(b => b.IsComplete) ? "Bâtiment en construction" : buildings.All(b => b.ProductionQueue.Count >= Simulation.MaxQueue) ? "File pleine"
+                    Blocker = () => !buildings.Any(b => b.IsComplete) ? "Bâtiment en construction" : buildings.All(b => Simulation.QueueLength(b) >= Simulation.MaxQueue) ? "File pleine"
                         : _sim.TrainBlocker(_player, u) ?? SystemsInfo.Unaffordable(me, _sim.UnitCost(_player, u)),
                     Price = () => _sim.UnitCost(_player, u), Payer = me,
                     Badge = () => buildings.Sum(b => b.ProductionQueue.Count(q => q == u.Index)) is > 0 and var n ? n.ToString() : "",
                     TooltipSource = u.Delivers != Delivery.None ? () => DeliveryTooltip(u, slot) : null,
                 };
             }
-            if (buildings.Count == 1 && buildings[0].ProductionQueue.Count > 0)
+            if (buildings.Count == 1 && Simulation.QueueLength(buildings[0]) > 0)
             {
                 var b = buildings[0];
                 grid[CommandGrid.CancelTrainSlot] = new CommandButton(null, "✕", CommandGrid.CancelTrainSlot, UiTheme.Caption("unité"), $"Annuler le dernier de la file, remboursé ({CommandGrid.Label(CommandGrid.CancelTrainSlot)})", _ => _input.CancelTrain(b.Id));
             }
             AddShelterButton(grid, buildings);
+            AddProductionLoopButtons(grid, buildings);
         }
 
         if (units.Count > 0)
@@ -870,6 +877,7 @@ public sealed partial class Hud : Control
         {
             HandleSystemsEvent(ev); HandleTheatreEvent(ev); OfferGovernor(ev);
             if (ev.Type is SimEventType.RuinStudied or SimEventType.RuinPillaged) OnRuinEvent(ev);
+            OnSiteCancelled(ev);
         }
         EnergyDeficits();
     }

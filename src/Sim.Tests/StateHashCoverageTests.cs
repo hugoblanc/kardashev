@@ -62,6 +62,7 @@ public class StateHashCoverageTests
     {
         ["<ShelteredIn>k__BackingField"] = "only set on a unit that went into a building this tick, removed with the dead before any hash",
         ["<HiddenFrom>k__BackingField"] = "camouflage, derived from hashed state (positions, paths, last shots, trees) after each step",
+        ["<SitePaid>k__BackingField"] = "price paid for a site (M14), only read when the site is cancelled, which adds it to the hashed stocks: a divergence shows on that tick; hashing it would change every reference replay (a modifier changes the price of the sites under way)",
     };
 
     [Fact]

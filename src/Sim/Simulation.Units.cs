@@ -617,6 +617,7 @@ public sealed partial class Simulation
         {
             site.BuildProgress = total;
             site.IsComplete = true;
+            site.SitePaid = Kardashev.Sim.Content.Cost.None;
             site.Hp = System.Math.Max(site.Hp, bdef.Hp);
             Emit(SimEventType.BuildingCompleted, site, site.Owner);
         }

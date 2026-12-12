@@ -248,7 +248,7 @@ public sealed partial class PlayerInput : Node
     /// <summary>Queue length counting the orders sent but not applied yet; they are dropped once the queue has moved.</summary>
     private int Pending(Entity b)
     {
-        int now = b.ProductionQueue.Count;
+        int now = Simulation.QueueLength(b);
         if (!_pendingTrain.TryGetValue(b.Id, out var p) || p.Seen != now) _pendingTrain[b.Id] = p = (now, 0);
         return now + p.Pending;
     }
