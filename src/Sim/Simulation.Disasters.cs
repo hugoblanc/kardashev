@@ -14,7 +14,8 @@ public readonly record struct DisasterZone(int Player, FixVec2 Centre, int Radiu
 /// Climate disasters of the Earth (biomes v2, rapport-biomes-v2.md). One at a time for the whole match: a warning names it
 /// and draws one zone around a building of every player still on the Earth, the same rule for each, then it strikes for a
 /// while. The shared climate sets how often (<see cref="DisasterRules.IntervalTicks"/>) and how hard
-/// (<see cref="DisasterRules.SeverityPercent"/>), so that a polluter punishes every player, itself included. A disaster
+/// (<see cref="DisasterRules.SeverityPercent"/>), so that a polluter punishes every player, itself included, and itself the
+/// most: each player takes a share of the harm by its own emissions (<see cref="DisasterLiabilityPercent"/>). A disaster
 /// damages, slows and kills workers, but never the Centre de gouvernement nor the Centre spatial: it cannot eliminate a player.
 /// </summary>
 public sealed partial class Simulation
@@ -281,13 +282,13 @@ public sealed partial class Simulation
 
     /// <summary>
     /// Percent of the disaster's damage that reaches this owner: what its countermeasure technology leaves, times its own
-    /// resistance (<see cref="Stat.DisasterDamage"/>).
+    /// resistance (<see cref="Stat.DisasterDamage"/>) and its share of the blame (<see cref="DisasterLiabilityPercent"/>).
     /// </summary>
-    private int DamageShare(DisasterDef def, int owner)
+    public int DamageShare(DisasterDef def, int owner)
     {
         if (owner < 0) return 100;
         int share = def.CounterTech == null || !HasTech(owner, def.CounterTech) ? 100 : 100 - def.CounterTechPercent;
-        return share * OwnDisasterPercent(owner) / 100;
+        return share * OwnDisasterPercent(owner) / 100 * DisasterLiabilityPercent(owner) / 100;
     }
 
     /// <summary>Percent of the disasters' harm this player takes by its own rules (<see cref="Stat.DisasterDamage"/>), never below zero.</summary>
@@ -315,9 +316,13 @@ public sealed partial class Simulation
     /// <summary>Percent of its speed a ground unit keeps where a disaster strikes (100 elsewhere).</summary>
     private int DisasterSpeedPercent(Entity u) => Exposed(u, out var def) ? def.SpeedPercent : 100;
 
-    /// <summary>A worker's gathering in a heatwave, unsheltered.</summary>
-    private Fix DisasterGather(Entity worker, Fix amount) =>
-        Exposed(worker, out var def) && def.GatherPercent < 100 ? amount * def.GatherPercent / 100 : amount;
+    /// <summary>A worker's gathering in a heatwave, unsheltered: the loss shrinks with its owner's share of the blame.</summary>
+    private Fix DisasterGather(Entity worker, Fix amount)
+    {
+        if (!Exposed(worker, out var def) || def.GatherPercent >= 100) return amount;
+        int lost = (100 - def.GatherPercent) * DisasterLiabilityPercent(worker.Owner) / 100;
+        return amount * (100 - lost) / 100;
+    }
 
     /// <summary>One pulse of damage to the buildings and forests of the zones; each one is hit once even where zones overlap.</summary>
     private void DisasterPulse(DisasterDef def)
@@ -379,7 +384,7 @@ public sealed partial class Simulation
             var udef = UnitDef(u);
             if (udef.Flying || udef.Armor != ArmorClass.Civilian || !Exposed(u, out _)) continue;
             // The draw comes first, for every exposed worker: a resistance changes who dies, never the draws of the others.
-            if (rng.Next(1000) >= perMille * OwnDisasterPercent(u.Owner) / 100) continue;
+            if (rng.Next(1000) >= perMille * OwnDisasterPercent(u.Owner) / 100 * DisasterLiabilityPercent(u.Owner) / 100) continue;
             u.Hp = 0;
             _players[u.Owner].UnitsLost++;
             Emit(SimEventType.DisasterKilled, u, u.Owner, (int)EntityKind.Unit);

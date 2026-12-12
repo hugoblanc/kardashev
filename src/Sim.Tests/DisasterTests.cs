@@ -10,8 +10,13 @@ namespace Kardashev.Sim.Tests;
 /// <summary>Climate disasters of the Earth (biomes v2, rapport-biomes-v2.md).</summary>
 public class DisasterTests
 {
-    private static Simulation Match(MapType map, ulong seed = 7) =>
-        Simulation.Create(new MatchSetup { Seed = seed, MapSize = 96, MapType = map });
+    /// <summary>Every player an equal emitter: each takes the whole harm (the polluter pays is in PolluterPaysTests).</summary>
+    private static Simulation Match(MapType map, ulong seed = 7)
+    {
+        var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = 96, MapType = map });
+        foreach (var p in sim.Players) p.EmittedNanoDeg = 1;
+        return sim;
+    }
 
     /// <summary>Announces a disaster of this key with one zone of the given radius on each of these buildings.</summary>
     private static void Strike(Simulation sim, string key, params Entity[] on) =>

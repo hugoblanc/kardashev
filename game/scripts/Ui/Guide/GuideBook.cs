@@ -148,7 +148,7 @@ public static class GuideBook
                 new("climat", "Climat et Cohésion",
                 [
                     "Le Climat est partagé : chaque centrale thermique réchauffe la planète de tous, et chacun voit sa part.",
-                    "Il amène des catastrophes propres à chaque carte (inondation, canicule, incendie...), plus fréquentes et plus graves à +1,5, +2 et +2,5 °C ; chacune a sa parade.",
+                    $"Il amène des catastrophes propres à chaque carte, plus fréquentes et plus graves à +1,5, +2 et +2,5 °C, chacune avec sa parade ; le plus gros pollueur en subit 100 % des dégâts, un pays qui n'a rien émis {Content.DisasterRules.CleanDamagePercent} %.",
                     "La Cohésion est celle de votre pays : au-dessus de 70, bonus et défense renforcée ; sous 30, grèves.",
                 ], a => GuideVisuals.Scales(Content)),
                 new("projet", "Le Projet planétaire",

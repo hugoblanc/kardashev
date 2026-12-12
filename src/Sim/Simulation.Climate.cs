@@ -56,6 +56,21 @@ public sealed partial class Simulation
         return total == 0 ? 0 : (int)(_players[player].EmittedNanoDeg * 100 / total);
     }
 
+    /// <summary>
+    /// Percent of the disasters' harm this player takes for its own emissions (the polluter pays, decision of 12/12/2026):
+    /// 100 for the biggest emitter of the match so far, <see cref="DisasterRules.CleanDamagePercent"/> for a player who
+    /// emitted nothing, linear between the two on its emissions over the biggest emitter's. A defeated player's emissions
+    /// still count, it warmed the planet all the same. While nobody has emitted, every player is a clean one.
+    /// </summary>
+    public int DisasterLiabilityPercent(int player)
+    {
+        long most = 0;
+        foreach (var p in _players) most = System.Math.Max(most, p.EmittedNanoDeg);
+        int clean = Content.DisasterRules.CleanDamagePercent;
+        if (most == 0) return clean;
+        return clean + (int)((100 - clean) * _players[player].EmittedNanoDeg / most);
+    }
+
     /// <summary>Resource units a worker gathers this tick, with decrees, techs and climate applied.</summary>
     private Fix GatherAmount(Entity worker, UnitDef def, Entity source)
     {

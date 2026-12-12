@@ -24,6 +24,9 @@ public sealed partial class Hud
     /// <summary>The banner's title, for the self-test; empty when hidden.</summary>
     public string DisasterBannerText => _disasterPanel is { Visible: true } ? _disasterTitle.Text + "\n" + _disasterDetail.Text : "";
 
+    /// <summary>The climate gauge of the top bar, for the self-test.</summary>
+    public ClimateGauge Climate => _climate;
+
     private void UpdateDisasterBanner()
     {
         var def = _sim.Disaster;
@@ -42,7 +45,8 @@ public sealed partial class Hud
             ? $"{def.Name.ToUpperInvariant()} EN COURS : encore {SystemsInfo.Seconds(left)}  ·  {where}"
             : $"ALERTE {def.Name.ToUpperInvariant()} dans {SystemsInfo.Seconds(left)}  ·  {where}";
         string status = DisasterInfo.Status(_sim, def, _player) is { } covered ? $"Protégé : {covered}." : $"Parade : {DisasterInfo.Counter(_sim, def)}.";
-        _disasterDetail.Text = $"{Capitalized(DisasterInfo.Effect(_sim, def, _sim.DisasterSeverity))} ; {DisasterInfo.Severity(_sim)}.\n{status}";
+        string liability = Watching ? "" : $"\n{Capitalized(DisasterInfo.Liability(_sim, _player))} (le plus gros pollueur : 100 %).";
+        _disasterDetail.Text = $"{Capitalized(DisasterInfo.Effect(_sim, def, _sim.DisasterSeverity))} ; {DisasterInfo.Severity(_sim)}.\n{status}{liability}";
         int span = striking ? _sim.DisasterEndTick - _sim.DisasterStartTick : _sim.DisasterStartTick - _sim.DisasterWarnTick;
         _disasterBar.Value = 100.0 * left / System.Math.Max(1, span);
         ((StyleBoxFlat)_disasterBar.GetThemeStylebox("fill")).BgColor = color;

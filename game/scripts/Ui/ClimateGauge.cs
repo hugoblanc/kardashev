@@ -207,6 +207,8 @@ public sealed partial class ClimateGauge : HBoxContainer
         {
             Add(Section("Catastrophes de cette carte"));
             Add(Wrapped(disasters, 13, UiTheme.Text));
+            Add(Wrapped(LiabilityText, 13, UiTheme.Text));
+            Add(Wrapped(DisasterInfo.LiabilityRule(_sim), 13, UiTheme.TextDim));
         }
 
         Add(Section("Ce qui le fait monter"));
@@ -215,8 +217,11 @@ public sealed partial class ClimateGauge : HBoxContainer
 
         Add(Section("Part du réchauffement depuis le début"));
         foreach (var p in _sim.Players) Add(BlameRow(p));
-        Add(Wrapped("Celui qui pollue garde seul le gain ; tout le monde paie la facture.", 13, UiTheme.TextDim));
+        Add(Wrapped("Celui qui pollue garde seul le gain ; tout le monde paie la facture, lui plus que les autres.", 13, UiTheme.TextDim));
     }
+
+    /// <summary>The player's share of the warming and of the disasters' harm (the polluter pays); read by the self-test.</summary>
+    public string LiabilityText => Texts.Capitalized(DisasterInfo.Liability(_sim, _player)) + ".";
 
     private void Add(Control c) => _detailsBody.AddChild(c);
 
@@ -323,7 +328,7 @@ public sealed partial class ClimateGauge : HBoxContainer
     private string Causes()
     {
         var emitters = _sim.Content.Buildings.All.Where(b => b.EmissionsMilliDegPerMinute > 0).ToList();
-        var parts = emitters.Select(b => $"chaque {b.Name.ToLowerInvariant()} en service ajoute +{Texts.Number(b.EmissionsMilliDegPerMinute / 1000.0, "0.00")} °C par minute");
+        var parts = emitters.Select(b => $"chaque {b.Name.ToLowerInvariant()} en service ajoute +{Texts.Number(b.EmissionsMilliDegPerMinute / 1000.0, "0.00#")} °C par minute");
         string text = "Les combustibles brûlés : " + string.Join(", ", parts) + ".";
         var boosters = _sim.Content.Techs.All.Where(t => t.Modifiers.Any(m => m.Stat == Stat.Emissions && m.Value > 0)).ToList();
         foreach (var t in boosters)

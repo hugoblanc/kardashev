@@ -49,6 +49,17 @@ public static class DisasterInfo
         return null;
     }
 
+    /// <summary>
+    /// "Vos émissions : 12 % du réchauffement, vous subissez 56 % des dégâts": the polluter pays
+    /// (<see cref="Simulation.DisasterLiabilityPercent"/>), before the countermeasures.
+    /// </summary>
+    public static string Liability(Simulation sim, int player) =>
+        $"vos émissions : {sim.ClimateResponsibilityPercent(player)} % du réchauffement, vous subissez {sim.DisasterLiabilityPercent(player)} % des dégâts";
+
+    /// <summary>The rule behind <see cref="Liability"/>, in one sentence.</summary>
+    public static string LiabilityRule(Simulation sim) =>
+        $"Pollueur-payeur : le plus gros émetteur subit 100 % des dégâts des catastrophes, un pays qui n'a rien émis {sim.Content.DisasterRules.CleanDamagePercent} %.";
+
     /// <summary>"Gravité x2 (climat +2,1 °C)": the shared climate behind the disaster, the ethical lever made visible.</summary>
     public static string Severity(Simulation sim) =>
         $"gravité x{Texts.Number(sim.DisasterSeverity / 100.0, "0.#")} (climat +{Texts.Number(sim.ClimateNanoDeg / 1e9, "0.0")} °C)";

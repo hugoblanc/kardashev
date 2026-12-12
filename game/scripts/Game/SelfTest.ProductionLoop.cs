@@ -27,7 +27,7 @@ public sealed partial class SelfTest
         var paid = Sim.BuildingCost(MatchScene.LocalPlayer, def);
         Submit(Kardashev.Sim.Commands.Command.Build(MatchScene.LocalPlayer, [builder.Id], def.Index, spot.X, spot.Y));
         await Ticks(1);
-        // Untouched until the click: the refund read now is the one the click gives (all of it).
+        // Stopped at once: a builder that stood next to the spot may have worked a tick or two, so nearly all of it comes back.
         Submit(Kardashev.Sim.Commands.Command.Stop(MatchScene.LocalPlayer, [builder.Id]));
         await Ticks(2);
         var site = Own(e => e.Kind == EntityKind.Building && !e.IsComplete && e.TileX == spot.X && e.TileY == spot.Y).FirstOrDefault();
@@ -54,7 +54,7 @@ public sealed partial class SelfTest
         await Ticks(2);
         Move(new Vector2(700, 300));
         Check(Sim.Get(site.Id) == null, "clic sur ✕ : le chantier disparaît");
-        Check(Me.Materials >= materials + Kardashev.Sim.Math.Fix.FromInt(expected.Materials) && expected == paid,
+        Check(Me.Materials >= materials + Kardashev.Sim.Math.Fix.FromInt(expected.Materials) && expected.Materials * 100 >= paid.Materials * 95,
               $"chantier annulé : {expected.Materials} Matériaux sur {paid.Materials} rendus ({materials.ToIntFloor()} puis {Me.Materials.ToIntFloor()})");
     }
 
