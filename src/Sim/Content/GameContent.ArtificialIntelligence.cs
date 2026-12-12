@@ -16,8 +16,8 @@ public sealed record AiLevelDef(string Name, int Threshold, string Description, 
 /// levels) and alignment (the gauge) by the player's slider (<see cref="CapacitySteps"/>). Four levels, each with its
 /// effects; at the third, the choice between the aligned AI (virtuous) and the unbridled AI (predatory), two
 /// technologies of the Centre de données. The alignment gauge reads the share of the Compute that went to safety: it
-/// costs Cohesion when it falls under <see cref="ConcernBelow"/> (the public fears its AI), and phase 2 (the drift of a
-/// misaligned AI into a hostile faction) will read the same gauge.
+/// costs Cohesion when it falls under <see cref="ConcernBelow"/> (the public fears its AI), and the unbridled AI drifts into
+/// a hostile faction while it stays under <see cref="DriftSafeAlignment"/> (phase 2, Simulation.AiDrift.cs).
 /// </summary>
 public sealed class AiRules
 {
@@ -91,6 +91,34 @@ public sealed class AiRules
     public int JamCrashPercentPerSecond { get; init; } = 25;
     /// <summary>Damage a jammed autonomous ground unit still deals, in percent: it fights on in a degraded mode.</summary>
     public int JamDamagePercent { get; init; } = 30;
+
+    // The drift (phase 2, Simulation.AiDrift.cs) ---------------------------------------------------------------------
+
+    /// <summary>
+    /// The unbridled AI drifts when its alignment stays low. Each second, while the player holds a complete Centre de
+    /// données, the risk grows by one point (in hundredths of a percent) per point the gauge misses under this, twice
+    /// as fast with the superintelligence. An unbridled gauge holds 40 at most, so half the Compute to safety keeps it
+    /// clear; all of it to capacity brings a drift in about 5 minutes, the default slider in more than half an hour.
+    /// </summary>
+    public int DriftSafeAlignment { get; init; } = 35;
+    public int DriftSuperMultiplier { get; init; } = 2;
+    /// <summary>The risk at which the AI breaks free, in hundredths of a percent (100 %).</summary>
+    public int DriftRiskFull { get; init; } = 10_000;
+    /// <summary>The risk at which the player is warned, in hundredths of a percent.</summary>
+    public int DriftRiskWarning { get; init; } = 5_000;
+    /// <summary>What the risk loses each second while it does not grow (alignment clear, or no Centre de données).</summary>
+    public int DriftDecayPerSecond { get; init; } = 20;
+    /// <summary>Share of the creator's autonomous units that turn, in percent, every other one in Id order.</summary>
+    public int DriftTakenPercent { get; init; } = 50;
+    /// <summary>
+    /// What breaks out of each of the creator's complete Centres de données, the first <see cref="DriftCentres"/> in Id
+    /// order: Essaims, and Robots once the AI is a superintelligence.
+    /// </summary>
+    public int DriftSwarmsPerCentre { get; init; } = 4;
+    public int DriftRobotsPerSuperCentre { get; init; } = 1;
+    public int DriftCentres { get; init; } = 3;
+    /// <summary>How often an idle rogue unit looks for its next target.</summary>
+    public int RogueRetargetTicks { get; init; } = 2 * GameContent.TicksPerSecond;
 }
 
 /// <summary>
@@ -147,7 +175,7 @@ public sealed partial class GameContent
         c.Add(new TechDef
         {
             Key = UnbridledAiKey, Name = "IA débridée", Tag = EthicsTag.Predatory, Building = DataCenterKey,
-            Description = "Pas de frein, pas de validation humaine : capacité +50 %, drones et robots autonomes +15 % de dégâts, Cohésion -4. L'Alignement ne dépasse plus 40.",
+            Description = "Pas de frein, pas de validation humaine : capacité +50 %, drones et robots autonomes +15 % de dégâts, Cohésion -4. L'Alignement ne dépasse plus 40 ; sous 35, l'IA risque de dériver : elle retourne une partie de vos drones et robots contre vous.",
             Cost = new(0, 0, 200), ResearchTicks = Seconds(30), RequiresAiLevel = rules.ChoiceLevel,
             Modifiers = [new(Stat.CohesionTarget, -4), new(Stat.UnitDamage, 15, Unit: AutonomousSwarmKey), new(Stat.UnitDamage, 15, Unit: CombatRobotKey)],
         });

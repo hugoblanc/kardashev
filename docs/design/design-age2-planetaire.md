@@ -269,7 +269,7 @@ Le dilemme central : le climat est déjà abîmé, la géo-ingénierie est tenta
 
 Phase 1 réalisée le 12/12/2026 (décisions d'Hugo du 12/12 : investissement cher, proche du réacteur à fusion, Datacité renommée Centre de données, course à l'IA qui distingue les nations, robots tueurs qui changent la guerre).
 Les chiffres de vérité sont dans `src/Sim/Content/GameContent.ArtificialIntelligence.cs` (`AiRules`) ; la règle dans `src/Sim/Simulation.ArtificialIntelligence.cs`.
-La phase 2 (la dérive en faction hostile, plus bas) n'est pas construite : la jauge d'alignement qu'elle lira l'est.
+La phase 2 (la dérive en faction hostile, plus bas) est construite depuis le 12/12/2026.
 
 ### Centre de données et Programme d'IA
 
@@ -315,12 +315,20 @@ Banc à coût égal (le Calcul compté double) : la batterie bat l'Essaim à 9,8
 Chaque nation a deux leviers légers, en pour cent : capacité et alignement de son Calcul investi.
 États-Unis +20 / 0, Chine +15 / 0, Arabie saoudite +15 / -5, Corée du Sud +10 / +5, Japon +10 / +10, Russie +10 / -10, France +5 / +20, Inde +5 / +10, Nigeria +5 / +5, Brésil 0 / +15.
 
-### Dérive (phase 2, non construite)
+### Dérive (phase 2, réalisée le 12/12/2026)
 
-- Au niveau 3 ou 4, toutes les 2 min, si Alignement < 50 : chance de dérive = (50 - Alignement) %.
-- Dérive : l'IA prend le contrôle de 30 % de vos unités autonomes (Essaims, Robots, unités orbitales) et d'un Centre de données, et devient une **troisième faction neutre-hostile** sur la carte, qui attaque le plus fort des deux joueurs.
-- Contre-mesures : le brouillage (déjà là), détruire ses Centres de données, ou négocier (500 Calcul par minute pour la contenir).
-- Option éthique : **Droits des esprits** (décision, 300 Crédits) : reconnaître l'IA comme personne réduit la chance de dérive de moitié et donne +10 IBC, mais elle refuse ensuite de piloter des Lances orbitales.
+Règle dans `src/Sim/Simulation.AiDrift.cs`, chiffres dans `AiRules` (section « drift »).
+L'ancienne version (une chance de dérive tirée toutes les 2 min) est remplacée par un risque sans hasard : une dérive ne doit jamais être une loterie qui décide la partie.
+
+- Seule l'**IA débridée** y est exposée ; une IA alignée, ou sans choix, jamais.
+- Chaque seconde, tant que l'Alignement est sous **35** et qu'un Centre de données achevé fait tourner l'IA, le risque monte d'un centième de point par point manquant (deux fois plus vite pour une superintelligence) ; sinon il redescend de 0,2 point par seconde.
+  Tout à la capacité (jauge vers 0) : dérive en 5 min environ ; curseur par défaut (jauge vers 31) : plus d'une demi-heure ; moitié à l'alignement : jamais, la jauge débridée tient son plafond de 40.
+- Alerte à **50 %**, avec le temps restant ; le panneau du Programme d'IA montre le risque, le temps restant à ce rythme et les parades.
+- À **100 %**, l'IA s'échappe : une unité autonome sur deux du créateur (Essaims, Robots, dans l'ordre des Id) passe à l'**IA rebelle**, et 4 Essaims sortent de chacun de ses Centres de données (3 au plus), plus un Robot chacun pour une superintelligence. Le risque repart de zéro.
+- L'IA rebelle est une faction de la simulation, pas un joueur : ses unités ont un propriétaire négatif (« IA rebelle du joueur k »), ennemi de tous les joueurs, hors population et entretien. Elles vont au plus près de leur créateur d'abord (attaque en mouvement), puis de n'importe qui quand il n'a plus rien sur la carte. Couleur vert acide, qu'aucun siège ne porte.
+- Parades : remonter l'alignement (le risque cesse de monter dès 35), détruire ses Centres de données (Suppr, le risque redescend), le brouillage des Batteries antiaériennes (qui abat les Essaims rebelles comme ceux d'un ennemi).
+- Bots : Difficile et Extrême gardent un quart du Calcul à la sûreté avant le choix et la moitié après (jauge tenue à 40), tout à l'alignement si elle passe sous la ligne, et détruisent leurs Centres de données à 85 % en dernier recours ; Normal tourne tout à l'alignement à 40 % de risque, Facile à 70 %, Très facile jamais. Tous voient les unités rebelles comme des ennemis et défendent leur base.
+- Non retenus pour l'instant : la prise d'un Centre de données par l'IA (un bâtiment sans joueur aurait demandé de revoir toute l'économie), la négociation (500 Calcul par minute), les Droits des esprits.
 
 L'IA ennemie (l'adversaire solo) obéit aux mêmes règles : elle peut perdre le contrôle de sa propre IA, ce qui donne au joueur une fenêtre d'attaque.
 

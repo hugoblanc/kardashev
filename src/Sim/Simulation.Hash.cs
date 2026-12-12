@@ -151,6 +151,7 @@ public sealed partial class Simulation
         // Only once the AI programme ran: a match without it keeps the hash its reference replay recorded.
         if (p.AiPace != 0 || p.AiSpent.Raw != 0 || p.AiCapacity.Raw != 0 || p.AiAlignmentInvested.Raw != 0 || p.AiLevel != 0
             || p.AiCapacityStep != content.Ai.DefaultCapacityStep) { h.Add(p.AiPace); h.Add(p.AiCapacityStep); h.Add(p.AiCapacity); h.Add(p.AiAlignmentInvested); h.Add(p.AiSpent); h.Add(p.AiLevel); }
+        if (p.AiDriftRisk != 0 || p.AiDrifts != 0) { h.Add(p.AiDriftRisk); h.Add(p.AiDrifts); }
     }
 
     private static void HashOccupants(ref StateHasher h, Entity e)

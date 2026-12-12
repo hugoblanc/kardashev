@@ -213,6 +213,35 @@ public sealed partial class Simulation
         _players[player].TechTicks[Content.Techs[key].Index] = Tick;
     }
 
+    /// <summary>Sandbox only: the player loses this technology again (a self-test that staged it gives the match back as it was).</summary>
+    public void SandboxForgetTech(int player, string key)
+    {
+        RequireSandbox();
+        _players[player].TechTicks[Content.Techs[key].Index] = PlayerState.NotResearched;
+    }
+
+    /// <summary>
+    /// Sandbox only: the player's AI programme at a level (its capacity at the level's threshold, 0 for none), with this
+    /// Compute put into alignment and this drift risk (Simulation.AiDrift.cs), without the minutes it takes.
+    /// </summary>
+    public void SandboxSetAi(int player, int level, int alignmentInvested, int driftRisk)
+    {
+        RequireSandbox();
+        var p = _players[player];
+        p.AiLevel = level;
+        p.AiCapacity = Fix.FromInt(level == 0 ? 0 : Content.Ai.Levels[level - 1].Threshold);
+        p.AiAlignmentInvested = Fix.FromInt(alignmentInvested);
+        p.AiDriftRisk = driftRisk;
+    }
+
+    /// <summary>Sandbox only: the entity is destroyed now.</summary>
+    public void SandboxKill(Entity e)
+    {
+        RequireSandbox();
+        e.Hp = 0;
+        Emit(SimEventType.EntityDied, e, e.Owner);
+    }
+
     /// <summary>Sandbox only: the unit is left with these hit points, as if hit just now (its regeneration waits, Simulation.Recovery.cs).</summary>
     public void SandboxWound(Entity unit, int hp)
     {

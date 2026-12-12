@@ -287,7 +287,7 @@ public sealed partial class RangeRings : Control
     /// </summary>
     private void DrawTargetVerdict(Entity target)
     {
-        if (target.Owner < 0 || !_sim.AreEnemies(_player, target.Owner) || !Shown(target, out _)) return;
+        if (!_sim.AreEnemies(_player, target.Owner) || !Shown(target, out _)) return;
         if (_input.Mode is not (InputMode.Normal or InputMode.AttackMove)) return;
         int attackers = 0, reach = 0, tooClose = 0, hidden = 0;
         foreach (var id in _input.Selection)

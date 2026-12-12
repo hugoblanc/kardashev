@@ -137,8 +137,10 @@ public sealed partial class Simulation
     public BuildingDef BuildingDef(Entity e) => Content.Buildings[e.DefIndex];
     public ResourceNodeDef NodeDef(Entity e) => Content.Nodes[e.DefIndex];
 
+    /// <summary>Two players of different teams; a rogue AI (Simulation.AiDrift.cs) and any player. Never the nature, never two rogues.</summary>
     public bool AreEnemies(int playerA, int playerB) =>
-        playerA >= 0 && playerB >= 0 && playerA != playerB && _players[playerA].Team != _players[playerB].Team;
+        playerA >= 0 && playerB >= 0 ? playerA != playerB && _players[playerA].Team != _players[playerB].Team
+        : IsRogue(playerA) && playerB >= 0 || IsRogue(playerB) && playerA >= 0;
 
     public bool HasCompletedBuilding(int player, string key)
     {
@@ -539,6 +541,10 @@ public enum SimEventType : byte
     PortalExited,
     /// <summary>B = player, C = the level its AI programme just reached (1 is the first).</summary>
     AiLevelReached,
+    /// <summary>B = player, C = seconds left at the present rate: its unbridled AI's drift risk passed the warning (Simulation.AiDrift.cs).</summary>
+    AiDriftWarning,
+    /// <summary>A = its first Centre de données (0 without one), B = player, C = units the rogue AI took or released: its AI broke free.</summary>
+    AiDrifted,
 }
 
 /// <summary>

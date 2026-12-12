@@ -91,7 +91,9 @@ public sealed partial class Simulation
             InvestInAi(p);
             RaiseAiLevel(p);
             if (p.AiLevel >= Content.Ai.AutomationLevel && (Tick + p.Index) % Content.Ai.AutomationIntervalTicks == 0) SetIdleWorkersToWork(p);
+            UpdateAiDrift(p);
         }
+        UpdateRogues();
     }
 
     private void InvestInAi(PlayerState p)

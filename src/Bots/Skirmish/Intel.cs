@@ -131,7 +131,8 @@ internal sealed class Intel
         _seenNow.Clear();
         foreach (var e in sim.Entities)
         {
-            if (!e.Alive || e.Theatre != Simulation.Ground || e.Owner < 0 || e.Kind == EntityKind.ResourceNode) continue;
+            // A rogue AI's units (Simulation.AiDrift.cs) are enemies like any other; the nature is not.
+            if (!e.Alive || e.Theatre != Simulation.Ground || e.Owner == Simulation.NatureOwner || e.Kind == EntityKind.ResourceNode) continue;
             // A camouflaged unit stays out of sight like it does for a human (Simulation.Camouflage.cs).
             if (!sim.AreEnemies(player, e.Owner) || !Visible(e.Position) || sim.HiddenFrom(player, e)) continue;
             _visibleEnemies.Add(e);

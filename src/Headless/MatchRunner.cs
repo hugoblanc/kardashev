@@ -46,6 +46,8 @@ internal sealed class PlayerStats
     /// <summary>Second each level of the AI programme was reached (Simulation.ArtificialIntelligence.cs), and the AI chosen.</summary>
     public List<int> AiLevels = new();
     public string AiChoice = "-";
+    /// <summary>Seconds of the drift warnings and of the drifts of its unbridled AI (Simulation.AiDrift.cs).</summary>
+    public List<int> AiDriftWarnings = new(), AiDrifts = new();
     /// <summary>Second the genius arrived and the Planetary project first started (-1 = never).</summary>
     public int GeniusSecond = -1, PlanetarySecond = -1;
     /// <summary>Second the Petal site and a Grand Faisceau site were laid (-1 = never).</summary>
@@ -275,7 +277,7 @@ internal static class MatchRunner
             if (ev.Type != SimEventType.Attack) continue;
             var attacker = sim.Get(ev.A);
             var target = sim.Get(ev.B);
-            if (attacker == null || target == null || attacker.Kind != EntityKind.Unit || target.Kind != EntityKind.Building) continue;
+            if (attacker == null || target == null || attacker.Owner < 0 || attacker.Kind != EntityKind.Unit || target.Kind != EntityKind.Building) continue;
             var s = stats[attacker.Owner];
             if (s.FirstBuildingHit < 0) s.FirstBuildingHit = second;
         }
@@ -395,6 +397,8 @@ internal static class MatchRunner
                 break;
             case SimEventType.DecreeChanged: p.DecreeChanges++; break;
             case SimEventType.AiLevelReached: p.AiLevels.Add(second); break;
+            case SimEventType.AiDriftWarning: p.AiDriftWarnings.Add(second); break;
+            case SimEventType.AiDrifted: p.AiDrifts.Add(second); break;
             case SimEventType.SatelliteLaunched: p.Launches++; break;
             case SimEventType.GeniusArrived: p.GeniusSecond = second; break;
             case SimEventType.PlanetaryProjectStarted: if (p.PlanetarySecond < 0) p.PlanetarySecond = second; break;

@@ -12,7 +12,8 @@ namespace Kardashev.Client.Ui;
 /// <summary>
 /// The AI programme (Simulation.ArtificialIntelligence.cs), opened by the "Programme d'IA" button of the left column or of
 /// a Centre de données: the level reached and what the next one brings, the Compute spent, the pace, the slider between
-/// capacity and alignment with its gauge, and the choice between the aligned and the unbridled AI.
+/// capacity and alignment with its gauge, the choice between the aligned and the unbridled AI, and for the unbridled one
+/// the risk that it drifts (Simulation.AiDrift.cs).
 /// </summary>
 public sealed partial class AiPanel : PanelContainer
 {
@@ -21,8 +22,8 @@ public sealed partial class AiPanel : PanelContainer
     private Simulation _sim = null!;
     private PlayerInput _input = null!;
     private int _player;
-    private Label _level = null!, _next = null!, _spent = null!, _gauge = null!, _concern = null!, _choice = null!;
-    private ProgressBar _progress = null!, _alignment = null!;
+    private Label _level = null!, _next = null!, _spent = null!, _gauge = null!, _concern = null!, _choice = null!, _drift = null!;
+    private ProgressBar _progress = null!, _alignment = null!, _driftBar = null!;
     private readonly List<Button> _paces = new(), _steps = new();
     private Button _aligned = null!, _unbridled = null!;
 
@@ -33,6 +34,7 @@ public sealed partial class AiPanel : PanelContainer
     public IReadOnlyList<Button> StepButtons => _steps;
     public Button AlignedButton => _aligned;
     public string LevelText => _level.Text;
+    public string DriftText => _drift.Visible ? _drift.Text : "";
 
     public void Init(Simulation sim, PlayerInput input, int player)
     {
@@ -99,6 +101,10 @@ public sealed partial class AiPanel : PanelContainer
         col.AddChild(_alignment);
         _concern = Wrapped("", 13, UiTheme.Warning);
         col.AddChild(_concern);
+        _drift = Wrapped("", 14, UiTheme.Warning);
+        col.AddChild(_drift);
+        _driftBar = Bar(UiTheme.Warning);
+        col.AddChild(_driftBar);
 
         col.AddChild(UiTheme.Label($"Au niveau {rules.Levels[rules.ChoiceLevel - 1].Name} : quelle IA ?", 14, UiTheme.Text, true));
         var choice = new HBoxContainer();
@@ -198,6 +204,7 @@ public sealed partial class AiPanel : PanelContainer
         int concern = _sim.AiConcern(_player);
         _concern.Text = concern < 0 ? $"La population craint son IA : Cohésion {concern} (alignement sous {rules.ConcernBelow})." : "";
         _concern.Visible = concern < 0;
+        RefreshDrift(me);
 
         var choice = _sim.AiChoiceOf(_player);
         ChoiceState(_aligned, rules.AlignedTech, choice == AiChoice.Aligned);
@@ -205,9 +212,25 @@ public sealed partial class AiPanel : PanelContainer
         _choice.Text = choice switch
         {
             AiChoice.Aligned => "IA alignée : l'alignement pèse deux fois plus. À la superintelligence, un conseiller bienveillant si l'alignement tient.",
-            AiChoice.Unbridled => "IA débridée : capacité +50 %, unités autonomes plus meurtrières ; la population s'en inquiète.",
+            AiChoice.Unbridled => "IA débridée : capacité +50 %, unités autonomes plus meurtrières ; la population s'en inquiète, et l'IA peut dériver.",
             _ => $"{_sim.Content.Techs[rules.AlignedTech].Description}\n{_sim.Content.Techs[rules.UnbridledTech].Description}",
         };
+    }
+
+    /// <summary>The drift risk of the unbridled AI: its bar, the time left at this rate, and the counters.</summary>
+    private void RefreshDrift(PlayerState me)
+    {
+        bool shown = _sim.AiChoiceOf(_player) == AiChoice.Unbridled || me.AiDriftRisk > 0;
+        _drift.Visible = _driftBar.Visible = shown;
+        if (!shown) return;
+        var rules = _sim.Content.Ai;
+        int percent = me.AiDriftRisk * 100 / rules.DriftRiskFull;
+        _driftBar.Value = percent;
+        int left = _sim.AiDriftSecondsLeft(_player);
+        string drifts = me.AiDrifts > 0 ? $"   ·   dérives : {me.AiDrifts}" : "";
+        _drift.Text = left >= 0
+            ? $"Risque de dérive : {percent} %, l'IA s'échappe dans {Texts.Duration(left)} à ce rythme{drifts}. Parades : alignement au-dessus de {rules.DriftSafeAlignment}, ou plus de Centre de données ; la Batterie antiaérienne brouille ses Essaims."
+            : $"Risque de dérive : {percent} %{(percent > 0 ? ", en baisse" : "")}{drifts}. Il monte dès que l'alignement passe sous {rules.DriftSafeAlignment}.";
     }
 
     private string Superintelligence(PlayerState me) => _sim.AiChoiceOf(_player) == AiChoice.Unbridled

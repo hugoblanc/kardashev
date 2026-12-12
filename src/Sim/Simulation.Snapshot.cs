@@ -177,6 +177,7 @@ public sealed partial class Simulation
         w.Ints(p.ModifierTotals); w.Ints(p.BuildingTotals); w.Ints(p.UnitTotals); w.Ints(p.BuildingDamageTotals);
         w.Ints(p.MarketPrices);
         w.Int(p.AiPace); w.Int(p.AiCapacityStep); w.Fix(p.AiCapacity); w.Fix(p.AiAlignmentInvested); w.Fix(p.AiSpent); w.Int(p.AiLevel);
+        w.Int(p.AiDriftRisk); w.Int(p.AiDrifts);
         w.Int(p.Economies.Length);
         foreach (var m in p.Economies)
         {
@@ -210,6 +211,7 @@ public sealed partial class Simulation
             if (price < Content.Market.MinPrice || price > Content.Market.MaxPrice) throw StateReader.Bad($"market price {price}");
         p.AiPace = r.Int(0, Content.Ai.PacesPerMinute.Length); p.AiCapacityStep = r.Int(0, Content.Ai.CapacitySteps.Length);
         p.AiCapacity = r.Fixed(); p.AiAlignmentInvested = r.Fixed(); p.AiSpent = r.Fixed(); p.AiLevel = r.Int(0, Content.Ai.Levels.Length + 1);
+        p.AiDriftRisk = r.Int(0, Content.Ai.DriftRiskFull + 1); p.AiDrifts = r.Int(0, int.MaxValue);
         r.Expect(_theatres.Count, "economies");
         var economies = new MapEconomy[_theatres.Count];
         for (int t = 0; t < economies.Length; t++)
@@ -264,7 +266,7 @@ public sealed partial class Simulation
         int defs = kind switch { EntityKind.Unit => Content.Units.Count, EntityKind.Building => Content.Buildings.Count, _ => Content.Nodes.Count };
         var e = new Entity
         {
-            Id = id, Kind = kind, DefIndex = r.Index(defs), Owner = r.Index(_players.Count, noneAllowed: true), Theatre = r.Index(_theatres.Count),
+            Id = id, Kind = kind, DefIndex = r.Index(defs), Owner = r.Int(kind == EntityKind.Unit ? RogueOwnerOf(_players.Count - 1) : NatureOwner, _players.Count), Theatre = r.Index(_theatres.Count),
         };
         var map = _theatres[e.Theatre].Map;
         e.Position = OnMap(r.Vec(), map); e.Hp = r.Int(); e.Facing = r.Vec();

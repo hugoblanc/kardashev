@@ -17,4 +17,8 @@ public sealed partial class PlayerState
     public Fix AiSpent { get; internal set; }
     /// <summary>Level reached, 0 (none) to the number of levels; it never goes down.</summary>
     public int AiLevel { get; internal set; }
+    /// <summary>Risk that the unbridled AI breaks free, in hundredths of a percent (Simulation.AiDrift.cs).</summary>
+    public int AiDriftRisk { get; internal set; }
+    /// <summary>Times the AI broke free since the start.</summary>
+    public int AiDrifts { get; internal set; }
 }

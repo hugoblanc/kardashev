@@ -1,7 +1,9 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
+using Kardashev.Client.Render;
 using Kardashev.Client.Ui;
+using Kardashev.Sim;
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 
@@ -11,6 +13,8 @@ namespace Kardashev.Client.Game;
 /// The AI programme (Simulation.ArtificialIntelligence.cs, AiPanel.cs): the Centre de données of age 1, the
 /// "Programme d'IA" button it brings, the panel, a pace and a split chosen by a click, the AI's choice waiting for its
 /// level on the Centre de données's grid, and the Essaim and the Robot waiting for theirs at the Complexe industriel.
+/// Then, in a match of its own with the Sandbox helpers, the drift of an unbridled AI (Simulation.AiDrift.cs): the risk in
+/// the panel, the warning, the AI breaking free, its rogue units in their own colour. Captures ia-derive and ia-rebelle.
 /// </summary>
 public sealed partial class SelfTest
 {
@@ -80,6 +84,51 @@ public sealed partial class SelfTest
         var robot = Slot(CommandGrid.SlotOf[GameContent.CombatRobotKey]);
         Check(swarm?.Blocker?.Invoke() == "Nécessite l'IA au niveau Agents" && robot?.Blocker?.Invoke() == "Nécessite l'IA au niveau IA générale",
               $"Complexe industriel : Essaim et Robot en attente de leur niveau d'IA ({swarm?.Blocker?.Invoke()} | {robot?.Blocker?.Invoke()})");
+        Key(Godot.Key.Escape);
+        await Frames(2);
+    }
+
+    private async Task AiDriftChecks()
+    {
+        try { await AiDrift(); }
+        catch (System.Exception e) { Check(false, $"dérive de l'IA : exception {e.GetType().Name} : {e.Message}"); }
+        finally { if (_match.Options.Bench) await Restart(_match.Options with { Bench = false }); }
+    }
+
+    private async Task AiDrift()
+    {
+        await Restart(_match.Options with { Bench = true });
+        int me = MatchScene.LocalPlayer;
+        var rules = Sim.Content.Ai;
+        var hq = Own(e => e.Kind == EntityKind.Building && Sim.BuildingDef(e).IsHeadquarters).First();
+        Entity? centre = null;
+        for (int d = 6; d < 20 && centre == null; d++) centre = Sim.SandboxSpawnBuilding(GameContent.DataCenterKey, me, hq.TileX + d, hq.TileY);
+        Check(centre != null, "dérive de l'IA : un Centre de données");
+        if (centre == null) return;
+        Sim.SandboxGrantTech(me, GameContent.UnbridledAiKey);
+        Sim.SandboxSetAi(me, rules.ChoiceLevel, 0, rules.DriftRiskWarning - 60);
+        In.Select([centre.Id]);
+        In.CenterOnSelection();
+        Hud.OpenAi();
+        await Until(() => Message("risque de dériver") != null, 300, "alerte de dérive");
+        await Frames(4);
+        Check(Message("risque de dériver") != null && Hud.Ai.DriftText.StartsWith("Risque de dérive : 5"),
+              $"IA débridée sous la ligne : alerte, risque dans le panneau ({Hud.Ai.DriftText})");
+        Save(Shot("ia-derive"));
+        Hud.CloseAi();
+
+        Sim.SandboxSetAi(me, rules.ChoiceLevel, 0, rules.DriftRiskFull - 30);
+        await Until(() => Message("échappé à votre contrôle") != null, 300, "dérive de l'IA");
+        var rogues = Sim.Entities.Where(e => e.Alive && e.Kind == EntityKind.Unit && Simulation.IsRogue(e.Owner)).ToList();
+        Check(rogues.Count >= rules.DriftSwarmsPerCentre && rogues.All(e => e.Owner == Simulation.RogueOwnerOf(me)) && Me.AiDrifts == 1,
+              $"l'IA s'échappe : {rogues.Count} unités rebelles près du Centre de données");
+        Check(rogues.Count > 0 && Palette.TeamColor(rogues[0].Owner) == Palette.Rogue && Sim.AreEnemies(me, rogues[0].Owner),
+              "unités rebelles : ennemies de tous, dans leur couleur");
+        if (rogues.Count == 0) return;
+        In.Select([rogues[0].Id]);
+        await Frames(10);
+        Check(In.Selection.Count == 1, "une unité rebelle se sélectionne pour être regardée");
+        Save(Shot("ia-rebelle"));
         Key(Godot.Key.Escape);
         await Frames(2);
     }

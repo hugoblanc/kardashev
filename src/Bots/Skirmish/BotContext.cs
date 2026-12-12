@@ -126,7 +126,7 @@ internal sealed class BotContext
         int team = sim.Players[EnemyHq.Owner].Team;
         foreach (var u in Intel.Units)
         {
-            if (sim.Players[u.Owner].Team != team) continue;
+            if (u.Owner < 0 || sim.Players[u.Owner].Team != team) continue;
             if (u.Gatherer) TargetWorkers++;
             else TargetArmy.Add(u);
         }

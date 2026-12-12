@@ -56,7 +56,11 @@ public static class Palette
 
     public static StandardMaterial3D TeamMat(int player) => Mat(TeamColor(player), 0.55f, 0.1f);
     public static StandardMaterial3D TeamGlow(int player) => Mat(TeamColor(player).Lightened(0.15f), 0.4f, 0f, 1.3f);
-    public static Color TeamColor(int player) => player >= 0 ? _seatColors[player % _seatColors.Length] : new Color(0.8f, 0.8f, 0.8f);
+    public static Color TeamColor(int player) =>
+        player >= 0 ? _seatColors[player % _seatColors.Length] : Kardashev.Sim.Simulation.IsRogue(player) ? Rogue : new Color(0.8f, 0.8f, 0.8f);
+
+    /// <summary>A rogue AI's units (Simulation.AiDrift.cs): an acid green that no seat wears, whoever watches.</summary>
+    public static readonly Color Rogue = new(0.72f, 1.00f, 0.05f);
 
     private static Color[] _seatColors = Team;
     // Indexes into Team. Red means "enemy" everywhere else (rings, health bars, alerts), so allies take the cold colours first.

@@ -60,6 +60,7 @@ public sealed partial class SelfTest : Node
         if (Wants(Age1)) await DisasterChecks();
         if (Wants(Age1)) await DonationChecks();
         if (Wants(Age1)) await ObjectiveChecks();
+        if (Wants(Age1)) await AiDriftChecks();
         await Theatres();
         Section(null);
         if (!_saved) Save(_screenshot);

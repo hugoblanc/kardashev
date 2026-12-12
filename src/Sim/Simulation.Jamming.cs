@@ -26,7 +26,7 @@ public sealed partial class Simulation
     /// <summary>Whether an enemy jammer cuts this autonomous unit's link now (false for any other unit).</summary>
     public bool IsJammed(Entity u)
     {
-        if (_jammers.Count == 0 || u.Kind != EntityKind.Unit || u.Owner < 0 || !UnitDef(u).Autonomous) return false;
+        if (_jammers.Count == 0 || u.Kind != EntityKind.Unit || u.Owner == NatureOwner || !UnitDef(u).Autonomous) return false;
         foreach (var j in _jammers)
         {
             if (!j.Alive || j.Theatre != u.Theatre || !AreEnemies(j.Owner, u.Owner)) continue;
@@ -51,7 +51,7 @@ public sealed partial class Simulation
             if (u.Hp > 0) continue;
             u.Hp = 0;
             Emit(SimEventType.EntityDied, u, u.Owner);
-            _players[u.Owner].UnitsLost++;
+            if (u.Owner >= 0) _players[u.Owner].UnitsLost++;
         }
     }
 }

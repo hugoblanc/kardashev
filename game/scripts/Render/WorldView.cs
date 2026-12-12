@@ -24,7 +24,7 @@ public sealed partial class WorldView : Node3D
 
     /// <summary>Selection and health colour of an entity seen by <paramref name="player"/>: own, ally, enemy or neutral.</summary>
     public static Color RelationColor(Kardashev.Sim.Simulation sim, int player, int owner) =>
-        owner == player ? OwnColor : owner < 0 ? NeutralColor : sim.AreEnemies(player, owner) ? EnemyColor : AllyColor;
+        owner == player ? OwnColor : sim.AreEnemies(player, owner) ? EnemyColor : owner < 0 ? NeutralColor : AllyColor;
 
     public IReadOnlyDictionary<int, EntityVisual> Visuals => _visuals;
     /// <summary>
