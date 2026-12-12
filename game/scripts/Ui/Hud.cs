@@ -69,6 +69,7 @@ public sealed partial class Hud : Control
         var overlay = new WorldOverlay();
         AddChild(overlay);
         overlay.Init(sim, world, camera, input, player);
+        BuildObjectives(world, camera, input);
         BuildSignals();
 
         BuildTopBar();
@@ -870,6 +871,7 @@ public sealed partial class Hud : Control
         {
             HandleSystemsEvent(ev); HandleTheatreEvent(ev); OfferGovernor(ev);
             if (ev.Type is SimEventType.RuinStudied or SimEventType.RuinPillaged) OnRuinEvent(ev);
+            OnObjectiveEvent(ev);
         }
         EnergyDeficits();
     }
