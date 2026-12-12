@@ -16,20 +16,23 @@ public sealed class NationArt
     /// <summary>Pictures asked for and not found (client checks).</summary>
     public HashSet<string> Missing { get; } = new();
 
-    public Texture2D? Illustration(string nation) => Get($"{Folder}/{nation}.jpg");
+    public Texture2D? Illustration(string nation) => Get(nation, $"{Folder}/{nation}.jpg");
 
-    public Texture2D? Emblem(string nation) => Get($"{Folder}/{nation}-embleme.png");
+    public Texture2D? Emblem(string nation) => Get(nation, $"{Folder}/{nation}-embleme.png");
 
-    private Texture2D? Get(string path)
+    private Texture2D? Get(string nation, string path)
     {
+        if (!NationCatalog.Contains(nation)) return null;
         if (_cache.TryGetValue(path, out var cached)) return cached;
         var tex = Load(path);
         if (tex == null) Missing.Add(path);
         return _cache[path] = tex;
     }
 
-    /// <summary>One picture, uncached (a single emblem on a button).</summary>
-    public static Texture2D? Load(string path)
+    /// <summary>A nation's emblem, uncached (a single emblem on a button); none for a key that is not a nation's.</summary>
+    public static Texture2D? LoadEmblem(string nation) => NationCatalog.Contains(nation) ? Load($"{Folder}/{nation}-embleme.png") : null;
+
+    private static Texture2D? Load(string path)
     {
         var bytes = FileAccess.FileExists(path) ? FileAccess.GetFileAsBytes(path) : [];
         if (bytes.Length == 0) return null;
@@ -37,6 +40,4 @@ public sealed class NationArt
         var read = path.EndsWith(".jpg") ? img.LoadJpgFromBuffer(bytes) : img.LoadPngFromBuffer(bytes);
         return read == Error.Ok ? ImageTexture.CreateFromImage(img) : null;
     }
-
-    public static Texture2D? LoadEmblem(string nation) => Load($"{Folder}/{nation}-embleme.png");
 }
