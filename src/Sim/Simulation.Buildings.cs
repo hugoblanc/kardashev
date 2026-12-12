@@ -32,6 +32,7 @@ public sealed partial class Simulation
             if (def.FluxPerMinute > 0 && Tick % TicksPerSecond == 0) player.Flux += FluxPerSecond(b);
 
             if (b.ProductionQueue.Count > 0 && !player.Rioting) UpdateProduction(b, player);
+            if (b.LoopWaitingItems.Count > 0) RefillLoop(b, player);
             if (b.ResearchQueue.Count > 0) UpdateResearch(b, player);
         }
     }
@@ -55,6 +56,7 @@ public sealed partial class Simulation
             b.ProductionItems.RemoveAt(0);
             b.ProductionPaidItems.RemoveAt(0);
             b.ProductionProgress = Fix.Zero;
+            LoopBack(b, unit.Index);
             Deliver(b, player, unit, paid);
             return;
         }
@@ -67,6 +69,7 @@ public sealed partial class Simulation
         b.ProductionItems.RemoveAt(0);
         b.ProductionPaidItems.RemoveAt(0);
         b.ProductionProgress = Fix.Zero;
+        LoopBack(b, unit.Index);
         var spawned = SpawnUnitNear(unit.Index, b.Owner, b, b.RallyPoint);
         grid.PopUsed += unit.Pop;
         Emit(SimEventType.UnitTrained, spawned, b.Owner);

@@ -50,6 +50,7 @@ public sealed partial class Simulation
         {
             HashEntity(ref h, e);
             HashProductionPaid(ref h, e, age4);
+            HashLoop(ref h, e);
             // Only a building with units sheltered inside (Simulation.Garrison.cs): every other entity keeps its hash.
             if (e.Occupants.Count > 0) HashOccupants(ref h, e);
             if (!theatres) continue;
@@ -104,6 +105,17 @@ public sealed partial class Simulation
             h.Add(c.AdvancedMaterials); h.Add(c.OrbitalMass); h.Add(c.Helium3); h.Add(c.Flux);
             if (age4) h.Add(c.ExoticMatter);
         }
+    }
+
+    /// <summary>
+    /// M14: the production loop, only for a building that has one, so that a match without keeps its hash. The price paid
+    /// for a site is left out (StateHashCoverageTests says why).
+    /// </summary>
+    private static void HashLoop(ref StateHasher h, Entity e)
+    {
+        if (!e.LoopsProduction && e.LoopWaiting.Count == 0) return;
+        h.Add(e.LoopsProduction); h.Add(e.LoopWaiting.Count);
+        foreach (int u in e.LoopWaiting) h.Add(u);
     }
 
     /// <param name="ageCap">

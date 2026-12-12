@@ -45,6 +45,10 @@ public static class CommandGrid
     public const int PassiveSlot = 5;
     public const int CancelTrainSlot = 10;
     public const int CancelResearchSlot = 9;
+    /// <summary>A construction site's cancel button (M14): the key that cancels a unit on a working building, free on a site.</summary>
+    public const int CancelSiteSlot = CancelTrainSlot;
+    /// <summary>The production loop (M14): the bottom row, beside the shelter button, since rows 1 and 2 hold production and research.</summary>
+    public const int LoopSlot = OrdersRow + 1;
     /// <summary>The Planetary project button of the spaceport, after its two research slots.</summary>
     public const int PlanetarySlot = 2;
     /// <summary>
