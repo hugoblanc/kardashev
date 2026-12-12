@@ -235,6 +235,7 @@ public sealed partial class Simulation
         w.Int(e.ProductionPaidItems.Count);
         foreach (var c in e.ProductionPaidItems) w.Cost(c);
         w.Fix(e.ProductionProgress); w.OptVec(e.RallyPoint);
+        w.Bool(e.LoopsProduction); w.Ints(e.LoopWaitingItems); w.Cost(e.SitePaid);
         w.Ints(e.ResearchItems);
         w.Int(e.ResearchPaidItems.Count);
         foreach (var c in e.ResearchPaidItems) w.Cost(c);
@@ -279,6 +280,10 @@ public sealed partial class Simulation
         items = r.Count();
         for (int i = 0; i < items; i++) e.ProductionPaidItems.Add(r.Cost());
         e.ProductionProgress = r.Fixed(); e.RallyPoint = r.OptVec();
+        e.LoopsProduction = r.Bool();
+        items = r.Count(MaxQueue);
+        for (int i = 0; i < items; i++) e.LoopWaitingItems.Add(r.Index(Content.Units.Count));
+        e.SitePaid = r.Cost();
         items = r.Count();
         for (int i = 0; i < items; i++) e.ResearchItems.Add(r.Index(Content.Techs.Count));
         items = r.Count();

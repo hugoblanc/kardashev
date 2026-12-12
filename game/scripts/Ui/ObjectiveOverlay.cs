@@ -78,10 +78,13 @@ public sealed partial class ObjectiveOverlay : Control
         return ObjectiveView.HolderColor(-1);
     }
 
+    /// <summary>"la" for the Antenne relais, the feminine one; "le" for the others.</summary>
+    private static string Pronoun(Objective o) => o.Kind == ObjectiveKind.Relay ? "la" : "le";
+
     private void DrawCard(Objective o, ObjectiveView.Seen seen)
     {
         var def = _sim.ObjectiveDef(o);
-        string holder = seen.Holder < 0 ? "Libre" : $"Tenu par : {Texts.PlayerName(_sim, seen.Holder, _player)}";
+        string holder = seen.Holder < 0 ? "Libre" : $"{(o.Kind == ObjectiveKind.Relay ? "Tenue" : "Tenu")} par : {Texts.PlayerName(_sim, seen.Holder, _player)}";
         if (o.Kind == ObjectiveKind.Depot && seen.Emptied) holder = seen.Holder < 0 ? "Déjà fouillé" : $"Fouillé par : {Texts.PlayerName(_sim, seen.Holder, _player)}";
         if (!seen.Visible && seen.Holder >= 0 && _sim.AreEnemies(_player, seen.Holder)) holder += " (dernière fois vu)";
         string yields = o.Kind switch
@@ -92,8 +95,8 @@ public sealed partial class ObjectiveOverlay : Control
         };
         bool ours = seen.Holder >= 0 && !_sim.AreEnemies(_player, seen.Holder);
         string how = o.Kind == ObjectiveKind.Depot && seen.Emptied ? ""
-            : ours ? "Gardez des unités armées à côté : l'ennemi peut le reprendre."
-            : $"Unités armées seules dans le cercle pendant {def.CaptureSeconds} s : il est à vous.";
+            : ours ? $"Gardez des unités armées à côté : l'ennemi peut {Pronoun(o)} reprendre."
+            : $"Unités armées seules dans le cercle pendant {def.CaptureSeconds} s : {(o.Kind == ObjectiveKind.Relay ? "elle" : "il")} est à vous.";
         string[] lines = how.Length > 0 ? [holder, yields, how] : [holder, yields];
 
         var font = UiTheme.Font;

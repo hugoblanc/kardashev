@@ -248,7 +248,7 @@ public sealed partial class PlayerInput : Node
     /// <summary>Queue length counting the orders sent but not applied yet; they are dropped once the queue has moved.</summary>
     private int Pending(Entity b)
     {
-        int now = b.ProductionQueue.Count;
+        int now = Simulation.QueueLength(b);
         if (!_pendingTrain.TryGetValue(b.Id, out var p) || p.Seen != now) _pendingTrain[b.Id] = p = (now, 0);
         return now + p.Pending;
     }
@@ -271,7 +271,7 @@ public sealed partial class PlayerInput : Node
     }
 
     public void CancelTrain(int building) => _driver.Submit(Command.CancelTrain(_player, building));
-    public void CancelTrainAt(int building, int slot) => _driver.Submit(Command.CancelTrainAt(_player, building, slot));
+    public void CancelTrainAt(int building, int slot, int unitDef = -1) => _driver.Submit(Command.CancelTrainAt(_player, building, slot, unitDef));
     public void Research(int building, int tech) => _driver.Submit(Command.Research(_player, building, tech));
     public void CancelResearch(int building) => _driver.Submit(Command.CancelResearch(_player, building));
     public void StartPlanetaryProject(int spaceport) => _driver.Submit(Command.StartPlanetaryProject(_player, spaceport));

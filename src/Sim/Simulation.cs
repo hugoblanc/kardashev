@@ -517,6 +517,8 @@ public enum SimEventType : byte
     Sheltered,
     /// <summary>A = the giver, B = the ally, C = the stock and the amount, read by <see cref="Simulation.DonationOf"/>.</summary>
     Donated,
+    /// <summary>A = the construction site cancelled by its owner (M14), B = that player, C = the share of its price given back, in percent.</summary>
+    SiteCancelled,
     /// <summary>B = the player who took it (searched it, for a Depot), C = objective index (Simulation.Objectives.cs).</summary>
     ObjectiveCaptured,
     /// <summary>B = the player who held it, C = objective index: another team took it.</summary>

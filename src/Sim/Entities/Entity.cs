@@ -124,6 +124,16 @@ public sealed class Entity
     public IReadOnlyList<Content.Cost> ProductionPaid => ProductionPaidItems;
     internal readonly List<Content.Cost> ProductionPaidItems = new();
     public Fix ProductionProgress { get; internal set; }
+    /// <summary>
+    /// Production in a loop (Simulation.ProductionLoop.cs): each unit out goes back to the end of the queue, paid again when
+    /// the stocks allow.
+    /// </summary>
+    public bool LoopsProduction { get; internal set; }
+    /// <summary>Units of the loop out and not yet paid again, oldest first: they join the queue as soon as the stocks allow.</summary>
+    public IReadOnlyList<int> LoopWaiting => LoopWaitingItems;
+    internal readonly List<int> LoopWaitingItems = new();
+    /// <summary>Price paid for a construction site, given back in proportion of the work left if it is cancelled; nothing once complete.</summary>
+    public Content.Cost SitePaid { get; internal set; }
     public FixVec2? RallyPoint { get; internal set; }
     /// <summary>Technologies and launches queued in this building (indexes in GameContent.Techs).</summary>
     public IReadOnlyList<int> ResearchQueue => ResearchItems;

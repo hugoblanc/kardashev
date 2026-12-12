@@ -137,7 +137,7 @@ public sealed class SkirmishBot : IBot
         _solar.Think(_ctx, Profile.Solar);
         _army.Think(_ctx);
         // Before the tactics, which leave its squad alone (BotContext.Detached).
-        if (!Peaceful) _objectives.Think(_ctx, _tactics.Attacking, _tactics.Defending);
+        if (!Peaceful) _objectives.Think(_ctx, _tactics.Attacking, _tactics.Defending, _tactics.Holds);
         if (!Peaceful && sim.Tick >= _nextTactics)
         {
             _nextTactics = sim.Tick + Profile.TacticsInterval;

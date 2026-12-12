@@ -12,7 +12,7 @@ namespace Kardashev.Bots.Skirmish;
 /// back to retake one an enemy is taking from the bot. Like a human, the bot knows an objective's holder only as it last
 /// saw it, except its own, whose loss its alerts tell it (<see cref="Simulation.ObjectiveSight"/> shows it around them).
 /// It sends the squad only where the enemy it knows is weaker than the squad, never near an enemy base, gives up a fight
-/// it loses, and hands its units back while the base is attacked or the army attacks.
+/// it loses, and hands its units back while the base is attacked; no squad leaves while the army attacks.
 /// </summary>
 internal sealed class ObjectivesModule
 {
@@ -39,14 +39,18 @@ internal sealed class ObjectivesModule
     public int Sorties { get; private set; }
     public bool Out => _squad.Count > 0;
 
-    /// <param name="attacking">The army is out on an attack: no squad leaves it.</param>
+    /// <param name="attacking">The army is out on an attack: no new squad leaves it (one already out carries on).</param>
     /// <param name="defending">The base is attacked: the squad goes back to the army.</param>
-    public void Think(BotContext c, bool attacking, bool defending)
+    /// <param name="tactics">Units the tactics already use (harassment, rest, healing): never taken, and a squad unit sent home to heal leaves the squad.</param>
+    public void Think(BotContext c, bool attacking, bool defending, System.Func<int, bool> tactics)
     {
         var objectives = c.Sim.Objectives;
         if (objectives.Count == 0 || c.Hq == null) return;
         Remember(c);
-        _squad.RemoveAll(id => c.OnEarth(id) == null);
+        bool wasOut = _squad.Count > 0;
+        _squad.RemoveAll(id => c.OnEarth(id) == null || tactics(id));
+        // A squad wiped out waits like one that ran away: the next one does not walk into the same guns at once.
+        if (wasOut && _squad.Count == 0) { _target = -1; _cooldownUntil = c.Second + CooldownSeconds; }
         var p = c.Profile;
         if (p.ObjectiveSquadPop <= 0 || c.Minute < p.ObjectiveFromMinute || defending || c.Me.PlanetaryActive)
         {
@@ -58,7 +62,7 @@ internal sealed class ObjectivesModule
             if (_target >= 0 && Ours(c, objectives[_target])) Captures++;
             _target = Pick(c, SquadValue(c));
         }
-        if (_squad.Count == 0 && !attacking && c.Second >= _cooldownUntil) Form(c);
+        if (_squad.Count == 0 && !attacking && c.Second >= _cooldownUntil) Form(c, tactics);
         if (_squad.Count == 0) return;
         if (_target < 0) { Release(); return; }
         Lead(c, objectives[_target]);
@@ -132,7 +136,7 @@ internal sealed class ObjectivesModule
     /// A squad of the level's size leaves the army for the best objective, if the army left home keeps the level's share:
     /// the units nearest the objective that can take one, not in a fight.
     /// </summary>
-    private void Form(BotContext c)
+    private void Form(BotContext c, System.Func<int, bool> tactics)
     {
         var p = c.Profile;
         var free = new List<Entity>();
@@ -140,7 +144,7 @@ internal sealed class ObjectivesModule
         foreach (var u in c.Army)
         {
             armyPop += c.Sim.UnitDef(u).Pop;
-            if (!c.Busy.Contains(u.Id) && c.Sim.TakesObjectives(u) && u.Order is OrderKind.Idle or OrderKind.Move or OrderKind.AttackMove && !Fighting(c, u)) free.Add(u);
+            if (!c.Busy.Contains(u.Id) && !tactics(u.Id) && c.Sim.TakesObjectives(u) && u.Order is OrderKind.Idle or OrderKind.Move or OrderKind.AttackMove && !Fighting(c, u)) free.Add(u);
         }
         if (armyPop < p.ObjectiveSquadPop + p.ObjectiveArmyLeftPop) return;
         // The squad's value is not known before it is formed: the army's typical unit stands in for it.

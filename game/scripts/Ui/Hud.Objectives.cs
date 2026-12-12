@@ -32,6 +32,7 @@ public sealed partial class Hud
         bool fem = o.Kind == ObjectiveKind.Relay;
         string e = fem ? "e" : "";
         string ally = mine ? "" : $" de {Texts.PlayerName(_sim, ev.B, _player)}";
+        string by = mine ? "" : $" par {Texts.PlayerName(_sim, ev.B, _player)}";
         string name = mine ? $"Notre {Lower(def.Name)}" : fem ? $"L'{Lower(def.Name)}{ally}" : $"Le {Lower(def.Name)}{ally}";
         switch (ev.Type)
         {
@@ -42,17 +43,17 @@ public sealed partial class Hud
                 ObjectiveAlert(o, $"{name} est tombé{e} aux mains de l'ennemi.  Clic ou Origine : y aller", 0);
                 break;
             case SimEventType.ObjectiveCaptured:
-                ShowMessage(Captured(o, def, mine, ally), 0, null, UiTheme.Good);
+                ShowMessage(Captured(o, def, mine, by), 0, null, UiTheme.Good);
                 break;
         }
     }
 
-    private static string Captured(Objective o, ObjectiveDef def, bool mine, string ally) => o.Kind switch
+    private static string Captured(Objective o, ObjectiveDef def, bool mine, string by) => o.Kind switch
     {
-        ObjectiveKind.Deposit => $"{def.Name} pris{ally} : +{def.MaterialsPerMinute} matériaux par minute" + (mine ? "" : " pour lui"),
-        ObjectiveKind.Relay => $"{def.Name} prise{ally} : vous voyez loin autour",
+        ObjectiveKind.Deposit => $"{def.Name} pris{by} : +{def.MaterialsPerMinute} matériaux par minute" + (mine ? "" : " pour lui"),
+        ObjectiveKind.Relay => $"{def.Name} prise{by} : vous voyez loin autour",
         _ when o.Emptied && mine => $"{def.Name} fouillé : {StockStyle.Flow(def.Loot)} récupérés",
-        _ => $"{def.Name} fouillé{ally}",
+        _ => $"{def.Name} fouillé{by}",
     };
 
     private static string Lower(string name) => char.ToLowerInvariant(name[0]) + name[1..];

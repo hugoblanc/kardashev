@@ -63,15 +63,13 @@ public sealed partial class Simulation
                 ApplyTrain(cmd);
                 break;
             case CommandType.CancelTrain:
-                var b = OwnBuilding(cmd);
-                if (b == null || b.ProductionQueue.Count == 0) return;
-                int slot = cmd.TargetId > 0 ? cmd.TargetId - 1 : b.ProductionQueue.Count - 1;
-                if (slot >= b.ProductionQueue.Count) return;
-                var paid = b.ProductionPaid[slot];
-                b.ProductionItems.RemoveAt(slot);
-                b.ProductionPaidItems.RemoveAt(slot);
-                if (slot == 0) b.ProductionProgress = Fix.Zero;
-                _players[cmd.Player].Refund(paid);
+                ApplyCancelTrain(cmd);
+                break;
+            case CommandType.CancelBuild:
+                ApplyCancelBuild(cmd);
+                break;
+            case CommandType.SetProductionLoop:
+                ApplySetProductionLoop(cmd);
                 break;
             case CommandType.Stop:
                 foreach (var u in OwnUnits(cmd)) { u.PendingOrders.Clear(); ResetOrder(u); }
@@ -289,6 +287,7 @@ public sealed partial class Simulation
 
         player.Pay(cost);
         var site = SpawnBuilding(def.Index, cmd.Player, cmd.TileX, cmd.TileY, complete: false, theatre);
+        site.SitePaid = cost;
         AnnouncePetalSite(site);
         AnnounceGreatBeamSite(site);
         AnnounceLayeredBrainSite(site);
@@ -319,7 +318,7 @@ public sealed partial class Simulation
         if (b == null || !b.IsComplete || cmd.DefIndex < 0 || cmd.DefIndex >= Content.Units.Count) return;
         var unit = Content.Units[cmd.DefIndex];
         if (System.Array.IndexOf(Trains(b), unit.Key) < 0 || unit.Theatre != TheatreOf(b).Def.Key) return;
-        if (b.ProductionQueue.Count >= MaxQueue || TrainBlocker(cmd.Player, unit) != null) return;
+        if (QueueLength(b) >= MaxQueue || TrainBlocker(cmd.Player, unit) != null) return;
         var player = _players[cmd.Player];
         var cost = UnitCost(cmd.Player, unit);
         if (!player.CanAfford(cost))

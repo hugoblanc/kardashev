@@ -12,8 +12,6 @@ public sealed class ObjectiveDef
     public ObjectiveKind Kind { get; init; }
     public string Key { get; init; } = "";
     public string Name { get; init; } = "";
-    /// <summary>What it brings, for the tooltip and the guide.</summary>
-    public string Description { get; init; } = "";
     /// <summary>Seconds of armed units of one team alone in the zone to take it (to search it, for the Depot).</summary>
     public int CaptureSeconds { get; init; }
     /// <summary>Materials a minute to its holder.</summary>
@@ -41,17 +39,14 @@ public sealed partial class GameContent
         new()
         {
             Kind = ObjectiveKind.Deposit, Key = "deposit", Name = "Gisement de lithium", CaptureSeconds = 30, MaterialsPerMinute = 90, SightTiles = 6,
-            Description = "Un filon à ciel ouvert : tant que vous le tenez, il verse des Matériaux sans ouvrier.",
         },
         new()
         {
             Kind = ObjectiveKind.Relay, Key = "relay", Name = "Antenne relais", CaptureSeconds = 20, SightTiles = 16,
-            Description = "Une antenne de téléphonie : tant que vous la tenez, vous et vos alliés voyez loin autour.",
         },
         new()
         {
             Kind = ObjectiveKind.Depot, Key = "depot", Name = "Dépôt abandonné", CaptureSeconds = 25, SightTiles = 0, Loot = new(0, 150, 100),
-            Description = "Un entrepôt laissé à l'abandon : la première équipe qui le fouille emporte son stock, une seule fois.",
         },
     ];
 

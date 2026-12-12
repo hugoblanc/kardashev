@@ -53,6 +53,8 @@ internal sealed class TacticsModule
     public bool Attacking => _phase == Phase.Attack;
     /// <summary>The army is defending the base: the objectives' squad comes back to it.</summary>
     public bool Defending => _defending;
+    /// <summary>The unit is one the tactics hold apart from the army: harassing, resting, or gone home to heal.</summary>
+    public bool Holds(int id) => _harass.Contains(id) || _resting.Contains(id) || _regen.Resting(id);
     public int Attacks { get; private set; }
 
     /// <summary>

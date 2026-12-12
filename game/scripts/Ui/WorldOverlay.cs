@@ -74,6 +74,14 @@ public sealed partial class WorldOverlay : Control
                 DrawRect(pill, new Color(0.03f, 0.05f, 0.07f, 0.85f));
                 DrawRect(pill, new Color(UiTheme.Accent, 0.7f), false, 1f);
                 DrawString(UiTheme.Bold, new Vector2(pill.Position.X, pill.End.Y - 3), e.ProductionQueue.Count.ToString(), HorizontalAlignment.Center, pill.Size.X, 13, UiTheme.Accent);
+                if (e.LoopsProduction)
+                {
+                    // The loop's mark in a pill of its own beside the count, readable over any roof.
+                    var loop = new Rect2(pill.End.X + 2, pill.Position.Y, pill.Size.X, pill.Size.Y);
+                    DrawRect(loop, new Color(0.03f, 0.05f, 0.07f, 0.85f));
+                    DrawRect(loop, new Color(UiTheme.Accent, 0.7f), false, 1f);
+                    DrawString(UiTheme.Bold, new Vector2(loop.Position.X, loop.End.Y - 3), Hud.LoopGlyph, HorizontalAlignment.Center, loop.Size.X, 13, UiTheme.Accent);
+                }
             }
         }
 
@@ -112,7 +120,8 @@ public sealed partial class WorldOverlay : Control
         foreach (var e in _sim.Entities)
         {
             if (e.Kind != EntityKind.Building || e.Owner != _player) continue;
-            int n = e.Alive ? e.ProductionQueue.Count : 0;
+            // The queue and the loop's waiting units: a loop paying its next unit again is no new order.
+            int n = e.Alive ? Kardashev.Sim.Simulation.QueueLength(e) : 0;
             if (_queueSeen.TryGetValue(e.Id, out int before) && n > before) _pops.Add((e.Id, now));
             _queueSeen[e.Id] = n;
         }

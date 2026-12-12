@@ -17,7 +17,7 @@ public enum CommandType : byte
     Build = 4,
     /// <summary>Building Units[0] queues unit DefIndex.</summary>
     Train = 5,
-    /// <summary>Building Units[0] removes the last queued unit (refunded).</summary>
+    /// <summary>Building Units[0] removes queued unit TargetId - 1, or the last one with TargetId 0 (refunded if paid).</summary>
     CancelTrain = 6,
     Stop = 7,
     /// <summary>Building Units[0] sets its rally point to TargetPos.</summary>
@@ -72,6 +72,13 @@ public enum CommandType : byte
     Guard = 24,
     /// <summary>Reserved, lot D (element 23): Units take formation DefIndex.</summary>
     SetFormation = 25,
+    /// <summary>
+    /// The own construction sites of Units are cancelled: each is removed and its price given back in proportion of the work
+    /// left, all of it before any work (Simulation.ProductionLoop.cs, M14).
+    /// </summary>
+    CancelBuild = 26,
+    /// <summary>The own buildings of Units produce in a loop (DefIndex 1) or stop looping (DefIndex 0): M14.</summary>
+    SetProductionLoop = 27,
 }
 
 /// <summary>
@@ -133,8 +140,16 @@ public sealed class Command
         new() { Type = CommandType.Trade, Player = player, DefIndex = (int)good, TargetId = lots };
     public static Command Donate(int player, int ally, Content.ResourceKind stock, int amount) =>
         new() { Type = CommandType.Donate, Player = player, TargetId = ally, DefIndex = (int)stock, TileX = amount < 0 ? 0 : System.Math.Min(amount, Simulation.MaxDonation) };
-    /// <summary>Removes the unit at <paramref name="slot"/> of the production queue (TargetId = slot + 1; 0 means the last one).</summary>
-    public static Command CancelTrainAt(int player, int building, int slot) => new() { Type = CommandType.CancelTrain, Player = player, Units = [building], TargetId = slot + 1 };
+    public static Command CancelBuild(int player, int[] sites) => new() { Type = CommandType.CancelBuild, Player = player, Units = sites };
+    public static Command SetProductionLoop(int player, int[] buildings, bool on) =>
+        new() { Type = CommandType.SetProductionLoop, Player = player, Units = buildings, DefIndex = on ? 1 : 0 };
+    /// <summary>
+    /// Removes the unit at <paramref name="slot"/> of the production queue followed by the loop's waiting units
+    /// (<see cref="Entities.Entity.LoopWaiting"/>), refunded if paid (TargetId = slot + 1; 0 means the last one). With
+    /// <paramref name="unitDef"/>, only if that slot still holds that unit (DefIndex = unitDef + 1).
+    /// </summary>
+    public static Command CancelTrainAt(int player, int building, int slot, int unitDef = -1) =>
+        new() { Type = CommandType.CancelTrain, Player = player, Units = [building], TargetId = slot + 1, DefIndex = unitDef + 1 };
     public static Command CancelResearchAt(int player, int building, int slot) => new() { Type = CommandType.CancelResearch, Player = player, Units = [building], TargetId = slot + 1 };
 
     /// <summary>The same order, appended to the unit queues instead of replacing the current order.</summary>
