@@ -43,6 +43,12 @@ public static class Texts
             $"Merveille de l'âge 4, dans le disque d'une étoile tenue hors des zones de départ. Achevé, il attend les adversaires puis gagne en {SystemsInfo.Duration(content.LayeredBrainCountdownTicks)} : la transcendance.",
         GameContent.BeamLanceKey when content.Buildings.Contains(key) =>
             $"Tourelle à très longue portée, plus que tous les vaisseaux. Chaque tir coûte {content.Buildings[key].FluxPerShot} Flux : sans Flux, elle se tait.",
+        GameContent.WallKey when content.Buildings.Contains(key) =>
+            "Glissez de case en case pour tracer une ligne : les ouvriers choisis se la partagent.\n"
+            + "Les ennemis doivent l'abattre pour passer. Solide contre les fusils, fragile face à l'artillerie.",
+        GameContent.GateKey when content.Buildings.Contains(key) =>
+            "S'ouvre d'elle-même devant vos unités et celles de vos alliés, se referme derrière elles.\n"
+            + "Un ennemi peut s'y glisser tant qu'elle est ouverte. Se pose sur un de vos murs, qu'elle remplace.",
         GameContent.TowerKey when content.Buildings.Contains(key) =>
             $"Portée {GameContent.TowerRangeTiles} : contre l'infanterie, les éclaireurs et les drones.\n"
             + "Craint l'artillerie, qui la brise de plus loin, et les blindés en nombre.\n"

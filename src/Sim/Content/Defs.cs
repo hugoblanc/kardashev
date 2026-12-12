@@ -312,9 +312,14 @@ public sealed class BuildingDef
     [FingerprintSkipsDefault] public int GarrisonShotDamage { get; internal set; }
     /// <summary>Key of the only nation that raises it (a civilisation's unique building); null for a common building.</summary>
     [FingerprintSkipsDefault] public string? Nation { get; init; }
+    /// <summary>A wall or a gate (Simulation.Fortifications.cs); None for every other building.</summary>
+    [FingerprintSkipsDefault] public FortKind Fort { get; init; }
 
     public int Index { get; internal set; }
 }
+
+/// <summary>What a building is to the paths: an ordinary one, a wall, or a gate that opens for its side (M2).</summary>
+public enum FortKind : byte { None, Wall, Gate }
 
 public enum NodeKind : byte { Forest, Ore }
 

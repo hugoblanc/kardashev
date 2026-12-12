@@ -37,6 +37,10 @@ internal static class StateComparer
         ["Theatre.<Pathfinder>k__BackingField"] = "path search buffers and regions cache, derived from the grid and its version",
         ["Theatre.CellHead"] = "spatial index, rebuilt right before each use",
         ["Map.<Version>k__BackingField"] = "change counter of the grid, only compared with the pathfinder's cache key",
+        ["Simulation._breaches"] = "breach searches of the current tick, cleared when the tick changes and on a load",
+        ["Simulation._breachesTick"] = "cache key of _breaches",
+        ["Map._fort"] = "walls and gates layer, derived from their entities, rebuilt after a load",
+        ["Map.<GateVersion>k__BackingField"] = "change counter of the walls and gates layer, only compared with the pathfinder's cache key",
         ["Entity.<HiddenFrom>k__BackingField"] = "camouflage, derived from the rest of the state, recomputed after each step and after a load",
     };
 

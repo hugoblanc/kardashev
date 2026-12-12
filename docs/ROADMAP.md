@@ -37,7 +37,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Portée et fiche d'unité visibles (M7) | fait | |
 | Tourelle de défense (M2) | fait | retour d'Hugo du 11/12 : « ils rentrent comme dans du beurre » |
 | Garnison et alerte générale (M3) | fait | F7 et F8 ; 5 questions d'Hugo |
-| Murs et portes (M2) | à faire | attend Hugo : porte à la main ou automatique pour les alliés |
+| Murs et portes (M2) | fait | porte automatique pour soi et ses alliés, tracé par glisser, brèche par les vagues, IA à partir de Normal ; 3 questions dans rapport-murs |
 | IA sans triche d'information (M10) | fait sur Terre | orbite, système et galaxie encore vus en entier |
 | IA à stratégies tirées au sort, attaques d'essai (M15) | fait | 4 questions d'Hugo |
 | Cinq niveaux : Très facile à Extrême (M15) | fait | Extrême : +30 % de récolte |

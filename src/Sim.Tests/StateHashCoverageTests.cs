@@ -46,6 +46,8 @@ public class StateHashCoverageTests
         ["_shellGuns"] = "the gun object of each shell, whose id is hashed with the shell",
         ["_sheltersTick"] = "cache key of _shelters, a tick",
         ["_shelters"] = "countermeasure buildings, listed from the entities once per tick",
+        ["_breachesTick"] = "cache key of _breaches, a tick",
+        ["_breaches"] = "breach searches of the current tick, derived from the map and the walls",
     };
 
     // "Recomputed every step": from hashed state, after the commands. Commands read the previous step's

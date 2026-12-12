@@ -6,8 +6,8 @@
 #   tools/export-mac.sh            # export et vérification
 #   tools/export-mac.sh --no-check # export seul
 #
-# Pas de signature Apple payante : l'application est signée « ad hoc ». Sur un autre Mac, Gatekeeper la bloque à la
-# première ouverture ; la marche à suivre est dans docs/jouer-en-reseau.md.
+# L'application est signée « ad hoc » : sur un autre Mac, Gatekeeper la bloque à la première ouverture (marche à suivre
+# dans docs/jouer-en-reseau.md). Les releases passent ensuite par tools/sign-mac.sh (Developer ID et notarisation).
 set -eu
 cd "$(dirname "$0")/.."
 GODOT=${GODOT:-/Applications/Godot_mono.app/Contents/MacOS/Godot}

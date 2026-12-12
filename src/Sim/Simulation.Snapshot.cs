@@ -111,7 +111,9 @@ public sealed partial class Simulation
         _events.Clear();
         _stormsTick = -1;
         _sheltersTick = -1;
+        _breachesTick = -1;
         if (!r.AtEnd) throw StateReader.Bad("trailing bytes");
+        RebuildFortifications();
         UpdateCamouflage();
     }
 
@@ -242,7 +244,7 @@ public sealed partial class Simulation
         w.Ints(e.ResearchItems);
         w.Int(e.ResearchPaidItems.Count);
         foreach (var c in e.ResearchPaidItems) w.Cost(c);
-        w.Fix(e.ResearchProgress); w.Int(e.StrikeUntilTick); w.Int(e.ShieldUntilTick); w.Int(e.Amount);
+        w.Fix(e.ResearchProgress); w.Int(e.StrikeUntilTick); w.Int(e.ShieldUntilTick); w.Int(e.Amount); w.Int(e.GateOpenTicks);
         w.Int(e.Sheltered.Count);
         foreach (var o in e.Sheltered)
         {
@@ -292,6 +294,7 @@ public sealed partial class Simulation
         items = r.Count();
         for (int i = 0; i < items; i++) e.ResearchPaidItems.Add(r.Cost());
         e.ResearchProgress = r.Fixed(); e.StrikeUntilTick = r.Int(); e.ShieldUntilTick = r.Int(); e.Amount = r.Int();
+        e.GateOpenTicks = r.Int(0, GateHoldTicks);
         int sheltered = r.Count();
         for (int i = 0; i < sheltered; i++) e.Sheltered.Add(ReadOccupant(r));
         return e;

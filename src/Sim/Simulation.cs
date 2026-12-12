@@ -192,6 +192,7 @@ public sealed partial class Simulation
         UpdateJamming();
         UpdateRecovery();
         SeparateUnits();
+        UpdateGates();
         UpdateSeasons();
         UpdateRuins();
         UpdateObjectives();
@@ -242,6 +243,7 @@ public sealed partial class Simulation
             BuildProgress = complete ? Fix.FromInt(def.BuildTicks) : Fix.Zero,
         });
         _theatres[theatre].Map.Occupy(tileX, tileY, def.Size, e.Id);
+        if (def.Fort != FortKind.None) RefreshFortification(e);
         return e;
     }
 

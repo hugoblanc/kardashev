@@ -425,7 +425,7 @@ public sealed partial class Simulation
         var t = _theatres[theatre];
         var def = Content.Buildings[buildingDef];
         return def.Theatre == t.Def.Key
-            && t.Map.CanPlace(tileX, tileY, def.Size)
+            && (t.Map.CanPlace(tileX, tileY, def.Size) || WallUnderGate(player, theatre, def, tileX, tileY) != null)
             && !t.InOtherStartZone(player, tileX, tileY, def.Size)
             && SiteAllows(player, t, def, tileX, tileY)
             && CaptureAllows(player, t, def, tileX, tileY)

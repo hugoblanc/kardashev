@@ -46,6 +46,13 @@ public struct ModelState
     public bool Screening;
     /// <summary>A skinned character's clip asked by name (gallery, staged scenes: the genius talks or points), or null.</summary>
     public string? Gesture;
+    /// <summary>
+    /// A wall or gate: the sides of its tile where another wall or gate of its owner stands, as last seen (WallLinks bits:
+    /// 1 east +X, 2 west -X, 4 south +Z, 8 north -Z).
+    /// </summary>
+    public int Links;
+    /// <summary>A gate: 1 while open, 0 closed; the model swings its leaves toward it.</summary>
+    public float Open;
 
     public static ModelState Default => new() { Progress = 1f, Health = 1f, SinceShot = 999f, Dt = 1f / 60f };
     public readonly bool Moving => Speed > 0f;

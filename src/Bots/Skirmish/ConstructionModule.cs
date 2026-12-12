@@ -140,9 +140,19 @@ internal sealed class ConstructionModule
     /// <summary>A site whose builder died or got distracted gets the nearest worker; big sites get a second one.</summary>
     private static void KeepSitesStaffed(BotContext c)
     {
+        bool wallBuilt = false;
+        foreach (var w in c.Workers)
+            if (w.Order == OrderKind.Build && c.Sim.Get(w.TargetId) is { } s && WallModule.IsFortification(c.Sim, s.DefIndex)) { wallBuilt = true; break; }
         foreach (var b in c.Buildings)
         {
             if (b.IsComplete) continue;
+            // A wall line goes on from site to site with its builders (Simulation.Fortifications.cs): one worker brought back
+            // to it only when nobody builds any of it.
+            if (WallModule.IsFortification(c.Sim, b.DefIndex))
+            {
+                if (wallBuilt) continue;
+                wallBuilt = true;
+            }
             int builders = 0;
             foreach (var w in c.Workers) if (w.Order == OrderKind.Build && w.TargetId == b.Id) builders++;
             int wanted = c.Sim.BuildingDef(b).BuildTicks < 600 ? 1 : c.Profile.BuildersPerBigSite;
