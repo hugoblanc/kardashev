@@ -18,6 +18,7 @@ internal sealed class ArmyModule
     /// <summary>The first three keep a floor: a bot never drops the core of its army, whatever it sees.</summary>
     private const int CoreTypes = 3;
     private const int Artillery = 3, Sniper = 4, Recon = 5, Swarm = 7, Robot = 8;
+    private const double AiUnitFloor = 0.08;
     /// <summary>Pull of the counter matrix on the mix: the hand-written pulls it replaces were about this strong.</summary>
     private const double CounterScale = 0.8;
     private const int SoldiersPerMedic = 6;
@@ -62,9 +63,10 @@ internal sealed class ArmyModule
                 mix[i] += k * CounterScale * pull;
             }
         // The AI's units only once the programme unlocks them, so that the shares of the others (and the food the infantry
-        // asks for) stay those of a bot without them.
+        // asks for) stay those of a bot without them; once unlocked, a floor even when the counters rate them low: a bot
+        // that paid for its AI fields what it bought.
         for (int t = Swarm; t <= Robot; t++)
-            if (c.Sim.TrainBlocker(c.Player, c.Sim.Content.Units[CombatModel.Types[t]]) != null) mix[t] = 0;
+            mix[t] = c.Sim.TrainBlocker(c.Player, c.Sim.Content.Units[CombatModel.Types[t]]) != null ? 0 : System.Math.Max(mix[t], AiUnitFloor);
         double sum = 0;
         for (int i = 0; i < mix.Length; i++) { mix[i] = System.Math.Max(i < CoreTypes ? 0.05 : 0, mix[i]); sum += mix[i]; }
         for (int i = 0; i < mix.Length; i++) mix[i] /= sum;

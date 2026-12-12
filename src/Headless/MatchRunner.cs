@@ -43,6 +43,9 @@ internal sealed class PlayerStats
     public List<(int Second, string Key)> Tiers = new();
     /// <summary>Tourelles completed, and workers or soldiers who went into a shelter (Simulation.Garrison.cs).</summary>
     public int Towers, Sheltered;
+    /// <summary>Second each level of the AI programme was reached (Simulation.ArtificialIntelligence.cs), and the AI chosen.</summary>
+    public List<int> AiLevels = new();
+    public string AiChoice = "-";
     /// <summary>Second the genius arrived and the Planetary project first started (-1 = never).</summary>
     public int GeniusSecond = -1, PlanetarySecond = -1;
     /// <summary>Second the Petal site and a Grand Faisceau site were laid (-1 = never).</summary>
@@ -388,8 +391,10 @@ internal static class MatchRunner
             case SimEventType.ResearchCompleted:
                 p.Techs++;
                 if (ev.C >= 0 && ev.C < sim.Content.Techs.Count && sim.Content.Techs[ev.C].Tier > 0) p.Tiers.Add((second, sim.Content.Techs[ev.C].Key));
+                if (ev.C >= 0 && ev.C < sim.Content.Techs.Count && sim.Content.Techs[ev.C].RequiresAiLevel > 0) p.AiChoice = sim.Content.Techs[ev.C].Name;
                 break;
             case SimEventType.DecreeChanged: p.DecreeChanges++; break;
+            case SimEventType.AiLevelReached: p.AiLevels.Add(second); break;
             case SimEventType.SatelliteLaunched: p.Launches++; break;
             case SimEventType.GeniusArrived: p.GeniusSecond = second; break;
             case SimEventType.PlanetaryProjectStarted: if (p.PlanetarySecond < 0) p.PlanetarySecond = second; break;

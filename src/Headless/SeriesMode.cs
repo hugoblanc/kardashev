@@ -388,6 +388,8 @@ internal static class SeriesMode
                 Console.WriteLine($"      stratégie {s.Strategy} ; vagues {string.Join(" ", s.Waves.Select(w => $"{MatchRunner.Clock(w.Second).Trim()}:{w.Pop}"))} ; {s.StrategyLog}");
             Console.WriteLine($"      technos {s.Techs}, décrets {s.DecreeChanges}, génie {MatchRunner.Clock(s.GeniusSecond)}, lancements {s.Launches}, tourelles {s.Towers}, abrités {s.Sheltered}, " +
                               $"projet {MatchRunner.Clock(s.PlanetarySecond)}{(s.PlanetaryCancelled > 0 ? $" (annulé {s.PlanetaryCancelled})" : "")}, produit : {army}");
+            if (s.AiLevels.Count > 0)
+                Console.WriteLine($"      programme d'IA : niveaux {string.Join(" ", s.AiLevels.Select(t => MatchRunner.Clock(t).Trim()))}, choix {s.AiChoice}");
             if (s.Tiers.Count > 0)
                 Console.WriteLine($"      paliers d'armée : {string.Join(", ", s.Tiers.Select(t => $"{MatchRunner.Clock(t.Second).Trim()} {TierLabel(t.Key)}"))}");
             SystemReport.PrintPlayer(s, r.MapNames);

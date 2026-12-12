@@ -216,6 +216,13 @@ static void PrintStatus(Simulation sim)
                           $"gathered={p.TotalGathered.ToIntFloor()} kills={p.UnitsKilled} lost={p.UnitsLost}{(p.Defeated ? " DEFEATED" : "")}");
         Console.WriteLine($"      cohesion={p.Cohesion.ToIntFloor()}/{p.CohesionTarget.ToIntFloor()} K={sim.KardashevIndex(p.Index)} genius={p.GeniusGauge.ToIntFloor()}{(p.GeniusHosted ? "+" : "")} " +
                           $"launches={p.Launches} blame={sim.ClimateResponsibilityPercent(p.Index)}% project={(p.PlanetaryActive ? sim.PlanetaryProgressPercent(p.Index) + "%" : sim.PlanetaryBlocker(p.Index) ?? "prêt")}");
+        if (p.AiSpent.Raw != 0)
+        {
+            int swarms = sim.Entities.Count(e => e.Alive && e.Owner == p.Index && e.Kind == Kardashev.Sim.Entities.EntityKind.Unit && sim.UnitDef(e).Key == Kardashev.Sim.Content.GameContent.AutonomousSwarmKey);
+            int robots = sim.Entities.Count(e => e.Alive && e.Owner == p.Index && e.Kind == Kardashev.Sim.Entities.EntityKind.Unit && sim.UnitDef(e).Key == Kardashev.Sim.Content.GameContent.CombatRobotKey);
+            Console.WriteLine($"      ia: niveau={p.AiLevel} capacité={p.AiCapacity.ToIntFloor()} alignement={sim.AiAlignment(p.Index)} choix={sim.AiChoiceOf(p.Index)} " +
+                              $"calcul={p.Compute.ToIntFloor()} essaims={swarms} robots={robots}");
+        }
         if (p.Age >= 2)
             Console.WriteLine($"      age2: calcul={p.Compute.ToIntFloor()} matav={p.AdvancedMaterials.ToIntFloor()} masse={p.OrbitalMass.ToIntFloor()} he3={p.Helium3.ToIntFloor()} " +
                               $"thermal={sim.ThermalLoad(p.Index)}m°/min maps={p.EnteredTheatres}");

@@ -18,11 +18,11 @@ internal sealed class AiModule
     /// <summary>Paces are indexes in AiRules.PacesPerMinute (0, 30, 60, 120, 240 Compute a minute).</summary>
     private static Plan PlanOf(BotDifficulty level) => level switch
     {
-        BotDifficulty.VeryEasy => new(18, 22, 1, 1),
-        BotDifficulty.Easy => new(16, 22, 1, 2),
-        BotDifficulty.Normal => new(13, 24, 1, 3),
-        BotDifficulty.Hard => new(11, 26, 2, 3),
-        _ => new(10, 26, 2, 4),
+        BotDifficulty.VeryEasy => new(18, 14, 1, 1),
+        BotDifficulty.Easy => new(16, 16, 1, 2),
+        BotDifficulty.Normal => new(13, 18, 1, 3),
+        BotDifficulty.Hard => new(11, 18, 2, 3),
+        _ => new(10, 18, 3, 4),
     };
 
     /// <summary>At age 2 and beyond the Compute also pays the fleet and the wonders: the programme takes at most this pace.</summary>
@@ -34,7 +34,7 @@ internal sealed class AiModule
         var plan = PlanOf(c.Profile.Level);
         if (c.Minute < plan.FromMinute || c.Workers.Count < plan.MinWorkers) return null;
         if (c.CountBuildings("business", completeOnly: true) == 0 || c.CountBuildings("factory", completeOnly: true) == 0) return null;
-        int wanted = c.Me.AiLevel >= 2 ? plan.DataCenters : 1;
+        int wanted = plan.DataCenters;
         return c.CountBuildings(GameContent.DataCenterKey) < wanted ? GameContent.DataCenterKey : null;
     }
 
@@ -49,6 +49,8 @@ internal sealed class AiModule
     {
         int pace = PlanOf(c.Profile.Level).Pace;
         if (c.Me.Age >= 2) pace = System.Math.Min(pace, SpacePace);
+        // Once the AI's units are open, half the pace: the programme would otherwise eat the Compute they cost.
+        if (c.Me.AiLevel >= 2) pace = System.Math.Max(1, pace - 1);
         int step = CapacityStep(c);
         if (pace != c.Me.AiPace || step != c.Me.AiCapacityStep) c.Issue(Command.SetAiPolicy(c.Player, pace, step));
     }
