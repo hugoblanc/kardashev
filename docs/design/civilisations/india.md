@@ -79,7 +79,7 @@ Levier : signature « Cent millions d'abonnés » de +2,5 à +1,5 Crédit/s.
 | --- | --- | --- |
 | Âge 2 | 72 % | 72 % |
 | Âge 3 | 62 % | 52 % |
-| Âge 1 (graines 1 et 2) | 47 % | AGE1_INDIA |
+| Âge 1 (graines 1 et 2) | 47 % | 46,5 % |
 
 L'âge 3 est rentré dans la bande ; l'âge 2 non : l'Inde y gagne presque toutes ses parties par le Pétale, et six variantes (sans le bonus de Datacité, sans la Cohésion, Recrue au prix du Fantassin, Torpilleur au prix commun, profil d'IA neutre, ouvriers au prix commun) la laissent entre 88 et 100 % en Très facile.
 La cause n'est pas trouvée : suite à donner.

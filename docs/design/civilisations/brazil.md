@@ -88,7 +88,7 @@ Levier : signature de l'âge 2 (« Sommet de la forêt debout ») de +2 à +1 Cr
 | --- | --- | --- |
 | Âge 2 | 66 % | 60 % |
 | Âge 3 | 54 % | 42 % |
-| Âge 1 (graines 1 et 2) | 50 % | AGE1_BRAZIL |
+| Âge 1 (graines 1 et 2) | 50 % | 50,5 % |
 
 La signature ne joue qu'à partir de l'âge 2 : l'âge 1 ne bouge que par les autres nations.
 L'âge 3 a perdu douze points : le levier est sans doute trop fort pour lui, à revoir avec l'âge 3 seul.

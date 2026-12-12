@@ -60,7 +60,7 @@ Levier : âge 3, Segments d'essaim de -15 à -8 % (les segments s'achètent par 
 | --- | --- | --- |
 | Âge 2 | 50 % | 51 % |
 | Âge 3 | 62 % | 59 % |
-| Âge 1 (graines 1 et 2) | 56 % | AGE1_CHINA |
+| Âge 1 (graines 1 et 2) | 56 % | 57,6 % |
 
 L'âge 3 est encore un peu haut, dans le bruit de la limite.
 

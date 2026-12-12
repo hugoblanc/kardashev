@@ -80,7 +80,7 @@ Levier : la signature de l'âge 2 gagne +1 Crédit/s (le rabais des Nanofabrique
 | --- | --- | --- |
 | Âge 2 | 36 % | 42 % |
 | Âge 3 | 41 % | 39 % |
-| Âge 1 (graines 1 et 2) | 51 % | AGE1_SAUDI |
+| Âge 1 (graines 1 et 2) | 51 % | 51,2 % |
 
 L'âge 2 est rentré à la limite basse de la bande ; l'âge 3 reste bas, son bonus d'âge 3 (Stations d'écopage -20 %) pesant peu dans la course au Grand Faisceau.
 

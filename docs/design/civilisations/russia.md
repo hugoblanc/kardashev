@@ -75,7 +75,7 @@ Levier : âge 3, Segments d'essaim -10 % en plus du Brise-glace (son seul bonus 
 | --- | --- | --- |
 | Âge 2 | 47 % | 49 % |
 | Âge 3 | 34 % | 48 % |
-| Âge 1 (graines 1 et 2) | 53 % | AGE1_RUSSIA |
+| Âge 1 (graines 1 et 2) | 53 % | 54,0 % |
 
 L'âge 3 est rentré dans la bande.
 

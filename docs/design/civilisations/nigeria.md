@@ -85,10 +85,11 @@ Levier : signature (3 lancements) de +2 à +3 Crédits/s.
 | --- | --- | --- |
 | Âge 2 | 30 % | 32 % |
 | Âge 3 | 55 % | 61 % |
-| Âge 1 (graines 1 et 2) | 44 % | AGE1_NIGERIA |
+| Âge 1 (graines 1 et 2) | 44 % | 42,6 % |
 
 Le Nigeria reste très bas à l'âge 2 (8 conquêtes et 83 Pétales sur 288 parties) et passe au-dessus de la bande à l'âge 3 : les Crédits ne sont pas ce qui lui manque à l'âge 2.
 Suite à donner : chercher ce qui le retient dans la course au Pétale.
+À l'âge 1, le Nigeria reste dans la bande mais à son bord (42,6 %), malgré le Crédit de plus : la mesure d'après inclut les murs de `main`, qui ont pu le toucher ; à surveiller.
 
 ## Risques
 
