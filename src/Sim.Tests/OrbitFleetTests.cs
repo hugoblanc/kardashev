@@ -64,6 +64,9 @@ public class OrbitFleetTests
     // India's Torpilleur à guidage logiciel keeps the Torpilleur's place in the triangle (india.md).
     [InlineData(GameContent.SoftwareTorpedoKey, GameContent.FrigateKey)]
     [InlineData(GameContent.FighterKey, GameContent.SoftwareTorpedoKey)]
+    // Japan's Torpilleur de précision keeps the Torpilleur's place in the triangle (japan.md).
+    [InlineData(GameContent.PrecisionTorpedoKey, GameContent.FrigateKey)]
+    [InlineData(GameContent.FighterKey, GameContent.PrecisionTorpedoKey)]
     public void Each_ship_beats_the_next_one_of_the_triangle_at_equal_cost(string winner, string loser)
     {
         var (left, leftLoser) = EqualCostFight(winner, loser);

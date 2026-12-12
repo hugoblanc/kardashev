@@ -69,7 +69,7 @@ public sealed partial class SelfTest
         Check(line != null && line.Text.Contains("Armement I (dégâts +15 %)"), $"panneau : Armement I acquis ({line?.Text})");
         Save(Shot("paliers"));
 
-        var soldier = Own(e => e.Kind == EntityKind.Unit && Sim.UnitDef(e).Key is "infantry" or GameContent.SniperKey).FirstOrDefault();
+        var soldier = Own(e => e.Kind == EntityKind.Unit && (Sim.UnitDef(e).BaseUnit ?? Sim.UnitDef(e).Key) is "infantry" or GameContent.SniperKey).FirstOrDefault();
         Check(soldier != null, "un soldat de la Base militaire pour la fiche d'unité");
         if (soldier == null) return;
         In.Select([soldier.Id]);
