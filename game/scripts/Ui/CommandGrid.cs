@@ -142,6 +142,8 @@ public static class CommandGrid
         ["reusable_launchers"] = 0, ["launch"] = 1,
         // Climate countermeasures (biomes v2): the headquarters' row 2, free before the cancel buttons (F G); hidden where useless.
         ["firebreaks"] = 6, ["foundations"] = 7,
+        // Russia's unique technology (russia.md, section 4): the headquarters' D, after the climate countermeasures.
+        ["northern_sea_route"] = 8,
     };
 
     /// <summary>The key printed on the slot, in the player's keyboard layout.</summary>

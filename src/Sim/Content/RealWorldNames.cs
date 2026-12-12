@@ -16,6 +16,7 @@ public static class RealWorldNames
     public static string UsaName => "États-Unis";
     public static string ChinaName => "Chine";
     public static string NigeriaName => "Nigeria";
+    public static string RussiaName => "Russie";
 
     public static string UsaGeniusName => UseParodyNames ? Parody.UsaGeniusName : "Elon Musk";
     public static string UsaGeniusTitle => "le Magnat des fusées";
@@ -28,6 +29,11 @@ public static class RealWorldNames
     public static string NigeriaGeniusName => UseParodyNames ? Parody.NigeriaGeniusName : "Aliko Dangote";
     public static string NigeriaGeniusTitle => "le Baron du ciment";
     public static string NigeriaGeniusInspiration => "Industriel nigérian du ciment, du sucre et du raffinage.";
+    // The chief designer of the first rockets, whose name stayed a state secret until his death: the satire aims at the
+    // secrecy of the institution, never at the engineer.
+    public static string RussiaGeniusName => UseParodyNames ? Parody.RussiaGeniusName : "Sergueï Korolev";
+    public static string RussiaGeniusTitle => "le Constructeur en chef";
+    public static string RussiaGeniusInspiration => "Ingénieur en chef du premier programme spatial, dont le nom était un secret d'État.";
 
     public static string ConstellationName => "Constellation Halo";
 
@@ -37,5 +43,6 @@ public static class RealWorldNames
         public const string UsaGeniusName = "Etton Musk";
         public const string ChinaGeniusName = "Wang Chouanfou";
         public const string NigeriaGeniusName = "Alikou Dangotte";
+        public const string RussiaGeniusName = "Sergueï Karolov";
     }
 }

@@ -16,6 +16,7 @@ public class RealWorldNamesTests
         ("Elon Musk", RealWorldNames.Parody.UsaGeniusName),
         ("Wang Chuanfu", RealWorldNames.Parody.ChinaGeniusName),
         ("Aliko Dangote", RealWorldNames.Parody.NigeriaGeniusName),
+        ("Sergueï Korolev", RealWorldNames.Parody.RussiaGeniusName),
     ];
 
     /// <summary>Real people and companies the design documents draw on (genies and the 30 scandal cases).</summary>
@@ -24,7 +25,7 @@ public class RealWorldNamesTests
         "Elon Musk", "Elon", "Wang Chuanfu", "Karikó", "Pelé", "Zuckerberg", "Bernard Bigot", "Piketty", "Bocuse",
         "Ramanujan", "Nilekani", "Ritu Karidhal", "Marina Silva", "Kunle Afolayan", "Vandana Shiva",
         "Hassabis", "Wangari Maathai", "Yamanaka", "O'Neill", "Qian Xuesen", "Pan Jianwei", "Swaminathan",
-        "Chico Mendes", "Abacha", "Aliko Dangote", "Dangote",
+        "Chico Mendes", "Abacha", "Aliko Dangote", "Dangote", "Korolev",
         "Volkswagen", "Deepwater Horizon", "BP", "Purdue", "OxyContin", "Boeing", "Exxon", "ExxonMobil", "Facebook",
         "Cambridge Analytica", "Mossack Fonseca", "Apple", "Sanlu", "Ruihai", "Changsheng", "Evergrande",
         "Hengda", "Foxconn", "Servier", "Mediator", "Lafarge", "Monsanto", "Bayer", "Fujitsu", "Odebrecht",
@@ -40,6 +41,7 @@ public class RealWorldNamesTests
         Assert.Equal("Elon Musk", c.Geniuses["usa_genius"].Name);
         Assert.Equal("Wang Chuanfu", c.Geniuses["china_genius"].Name);
         Assert.Equal("Aliko Dangote", c.Geniuses["nigeria_genius"].Name);
+        Assert.Equal("Sergueï Korolev", c.Geniuses["russia_genius"].Name);
     }
 
     [Fact]

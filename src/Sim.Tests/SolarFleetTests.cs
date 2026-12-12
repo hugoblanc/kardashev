@@ -70,6 +70,7 @@ public class SolarFleetTests
     // A nation's version keeps its place in the triangle (Nigeria's Nuée de microdrones).
     [InlineData(GameContent.CorvetteKey, GameContent.MicroSwarmKey)]
     [InlineData(GameContent.MicroSwarmKey, GameContent.StellarFrigateKey)]
+    [InlineData(GameContent.CorvetteKey, GameContent.IcebreakerTugKey)] // Russia's version of the Remorqueur (russia.md)
     public void Each_ship_beats_the_one_it_counters_at_equal_cost(string winner, string loser)
     {
         var (left, leftLoser) = EqualCostFight(winner, loser);

@@ -68,7 +68,7 @@ public sealed partial class SelfTest
         // for China plays a Chinese file.
         string? nation = _match.Sound.Nation;
         bool off = !AudioSettings.NationVoices;
-        bool french = nation != null && audio.LastVoice is { } last && last.Nation == nation
+        bool french = audio.LastVoice is { } last && last.Nation == nation
             && AudioCatalog.Streams(AudioCatalog.Get(last.Cue)!).Contains(last.Stream);
         bool chinaOff = audio.Play("select_soldier", "china") && audio.LastVoice is { } fr
             && AudioCatalog.Streams(AudioCatalog.Get("select_soldier")!).Contains(fr.Stream);
