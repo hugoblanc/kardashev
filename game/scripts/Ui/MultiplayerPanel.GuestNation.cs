@@ -6,8 +6,8 @@ namespace Kardashev.Client.Ui;
 
 /// <summary>
 /// The nation a guest asks of the host, on the "Rejoindre" and "En ligne" pages: chosen before or while waiting, sent to the
-/// host at each change, and played if the host's content has it. "Au choix de l'hôte" leaves it to the host, who gives the
-/// next nation after its own, as before guests could choose.
+/// host at each change, and played if the host's content has it. "Au choix de l'hôte" leaves it to the host, who gives a
+/// nation nobody plays, following its own (NetHostSettings.Build).
 /// </summary>
 public sealed partial class MultiplayerPanel
 {
@@ -27,7 +27,7 @@ public sealed partial class MultiplayerPanel
     {
         var choice = MenuStyle.Choice(NationCatalog.All.Select(n => n.Name).Prepend(HostChooses), 0, 300);
         choice.Name = "GuestNation";
-        choice.SetItemTooltip(0, "L'hôte vous donne le pays qui suit le sien dans la liste.");
+        choice.SetItemTooltip(0, "L'hôte vous donne un pays que personne ne joue, parmi ceux qui suivent le sien dans la liste.");
         for (int i = 0; i < NationCatalog.All.Count; i++) choice.SetItemTooltip(i + 1, NationCatalog.Describe(NationCatalog.All[i].Key));
         choice.ItemSelected += i => { SetGuestNation(i == 0 ? null : NationCatalog.All[(int)i - 1].Key); SaveConfig(); };
         _guestNationChoices.Add(choice);

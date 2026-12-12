@@ -111,8 +111,10 @@ public sealed partial class SelfTest
         var lobby = new NetHostSettings { HostNation = "usa", Bots = 1 };
         var seated = lobby.Build(["france", null]).Match.Setup.Players.Select(p => p.Nation).ToList();
         string lobbyText = lobby.Describe("Hugo", [("Ada", "france"), ("Bob", null)]);
+        // Who leaves the choice to the host never gets a nation another guest chose.
+        var free = lobby.Build([null, NationCatalog.AtSeat("usa", 1)]).Match.Setup.Players.Select(p => p.Nation).ToList();
         Check(seated.Count == 4 && seated[0] == "usa" && seated[1] == "france" && seated[2] == NationCatalog.AtSeat("usa", 2) && !seated.Take(3).Contains(seated[3])
-              && lobbyText.Contains("Hugo (États-Unis)") && lobbyText.Contains("Ada (France)"),
+              && lobbyText.Contains("Hugo (États-Unis)") && lobbyText.Contains("Ada (France)") && free.Distinct().Count() == free.Count,
               $"réseau : chaque invité joue le pays choisi, celui qui n'a pas choisi reçoit le suivant, l'IA un pays libre ({string.Join(", ", seated)})");
 
         var host = new NetHostSettings { RandomMap = true, Seed = 42 };

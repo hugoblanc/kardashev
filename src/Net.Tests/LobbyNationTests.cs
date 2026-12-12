@@ -44,12 +44,34 @@ public class LobbyNationTests
         results.Add(second.Result!);
 
         foreach (var r in results) Assert.Equal(["usa", "france", "india"], r.Match.Setup.Players.Select(p => p.Nation));
+        Assert.Equal("france", first.Result!.Match.Setup.Players[first.Result.LocalSeat].Nation);
+        Assert.Equal("india", second.Result!.Match.Setup.Players[second.Result.LocalSeat].Nation);
         var peers = results.Select(r => new Peer(Simulation.Create(r.Match.Setup, content),
             LockstepSession.FromLobby(r, r.Match.PlayersOf(r.LocalSeat).Select(p => (IBot)new BasicBot(p)).ToList(), new LockstepConfig { ClockMs = () => net.NowMs }),
             r.Transport)).ToList();
         NetHarness.RunUntil(net, peers, 200);
         Assert.All(peers, p => Assert.Null(p.Session.Desync));
         Assert.All(peers, p => Assert.Equal(["usa", "france", "india"], Enumerable.Range(0, 3).Select(i => p.Sim.Players[i].Nation)));
+    }
+
+    [Fact]
+    public void A_guest_moved_up_a_seat_keeps_its_nation()
+    {
+        var net = new InMemoryNetwork();
+        var content = GameContent.CreateDefault();
+        var host = new HostLobby(net.CreateHost(), content);
+        var leavingLink = net.Connect();
+        var leaving = new ClientLobby(leavingLink, content, "Ada");
+        leaving.SetNation("france");
+        NetHarness.Pump(net, () => { host.Poll(); leaving.Poll(); return host.Guests.Count == 1 && host.Guests[0].Nation == "france"; });
+        var staying = new ClientLobby(net.Connect(), content, "Bob");
+        staying.SetNation("brazil");
+        NetHarness.Pump(net, () => { host.Poll(); staying.Poll(); return host.Guests.Count == 2 && host.Guests.Any(g => g.Nation == "brazil"); });
+        Assert.Equal(2, host.Guests.Single(g => g.Name == "Bob").Seat);
+
+        leavingLink.Disconnect(Peers.Host);
+        NetHarness.Pump(net, () => { host.Poll(); staying.Poll(); return host.Guests.Count == 1; });
+        Assert.Equal(new LobbyGuest(host.Guests[0].Peer, 1, "Bob", "brazil"), host.Guests[0]);
     }
 
     [Fact]

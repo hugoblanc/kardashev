@@ -58,7 +58,7 @@ Au premier lancement en réseau, macOS peut poser deux questions, à accepter to
 - Menu principal > Multijoueur, saisir son nom, puis « Rejoindre une partie ».
 - La partie de Hugo apparaît dans « Parties trouvées sur ce réseau » : cliquer dessus.
 - Si rien n'apparaît, saisir l'adresse affichée chez Hugo dans « Ou saisir l'adresse de l'hôte », puis « Se connecter ».
-- « Votre pays » choisit sa nation, avant de se connecter ou pendant l'attente, jusqu'au lancement ; « Au choix de l'hôte » donne le pays qui suit celui de Hugo dans la liste.
+- « Votre pays » choisit sa nation, avant de se connecter ou pendant l'attente, jusqu'au lancement ; « Au choix de l'hôte » donne un pays que personne ne joue, parmi ceux qui suivent celui de Hugo dans la liste.
 - L'écran montre les réglages choisis par Hugo, chaque joueur avec son pays, et attend qu'il lance.
 
 ## En cours de partie

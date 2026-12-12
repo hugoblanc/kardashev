@@ -168,6 +168,19 @@ grep -h "nettest\]" "$DIR"/nettest-*.log
 cat "$DIR"/nettest-*.txt 2>/dev/null
 FAILED=0
 for c in $CODES; do [ "$c" = 0 ] || FAILED=1; done
+# Chaque invité joue le pays choisi dans le salon, et chaque machine a reçu les mêmes pays.
+if [ -n "${GUEST_NATIONS:-}" ]; then
+    i=1
+    for n in $GUEST_NATIONS; do
+        if grep -h "partie réseau : siège 0," "$DIR/nettest-hote.log" | grep -Eq "pays ([a-z_]+ ){$i}$n( |$)"; then :; else
+            echo "[nettest] PAYS : l'invité $i devait jouer $n ($(grep -h 'partie réseau' "$DIR/nettest-hote.log"))"; FAILED=1
+        fi
+        i=$((i + 1))
+    done
+    [ "$(grep -h "partie réseau : siège [0-9]*, joueur [0-9]*, tick 0," "$DIR"/nettest-*.log | sed 's/.*pays //' | sort -u | wc -l | tr -d ' ')" = 1 ] \
+        || { echo "[nettest] PAYS : les machines n'ont pas reçu les mêmes pays"; FAILED=1; }
+    [ "$FAILED" = 0 ] && echo "[nettest] PAYS OK : invités $GUEST_NATIONS"
+fi
 
 # Étape 2 : l'hôte reprend la partie sauvegardée, de nouveaux invités la rejoignent.
 if [ "$FAILED" = 0 ] && [ "$RESUME" != 0 ]; then

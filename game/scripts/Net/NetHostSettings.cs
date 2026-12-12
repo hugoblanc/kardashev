@@ -41,15 +41,18 @@ public sealed record NetHostSettings
     public (NetMatch Match, List<BotLevel?> Levels) Build(int guests) => Build(new string?[guests]);
 
     /// <summary>
-    /// The match for these guests, in seat order, each with the nation it chose (null: the next one after the host's around
-    /// the table), and the level of each player (null for the humans). The AIs take the nations no human plays, while any is left.
+    /// The match for these guests, in seat order, each with the nation it chose, and the level of each player (null for the
+    /// humans). A guest who left the choice to the host, then each AI, takes the first nation after its seat around the table
+    /// that nobody plays yet (its seat's own when every nation is taken): with no choice at all, the nations follow the host's.
     /// </summary>
     public (NetMatch Match, List<BotLevel?> Levels) Build(IReadOnlyList<string?> guestNations)
     {
         int humans = guestNations.Count + 1;
-        var nations = Enumerable.Range(0, humans).Select(i => i == 0 ? NationAt(0) : guestNations[i - 1] ?? NationAt(i)).ToList();
-        for (int i = humans; i < humans + Bots; i++)
-            nations.Add(Enumerable.Range(i, Ui.NationCatalog.All.Count).Select(NationAt).FirstOrDefault(n => !nations.Contains(n)) ?? NationAt(i));
+        var nations = new string?[humans + Bots];
+        nations[0] = NationAt(0);
+        for (int g = 0; g < guestNations.Count; g++) nations[g + 1] = guestNations[g];
+        for (int i = 1; i < nations.Length; i++)
+            nations[i] ??= Enumerable.Range(i, Ui.NationCatalog.All.Count).Select(NationAt).FirstOrDefault(n => !nations.Contains(n)) ?? NationAt(i);
         var players = new List<PlayerSetup>();
         var slots = new List<PlayerSlot>();
         var levels = new List<BotLevel?>();
@@ -57,7 +60,7 @@ public sealed record NetHostSettings
         {
             bool bot = i >= humans;
             int team = Together ? (bot ? 1 : 0) : i;
-            players.Add(new PlayerSetup(nations[i], team, bot ? BotLevels.GatherBonusPercent(BotLevel) : 0));
+            players.Add(new PlayerSetup(nations[i]!, team, bot ? BotLevels.GatherBonusPercent(BotLevel) : 0));
             slots.Add(new PlayerSlot(bot ? 0 : i, bot));
             levels.Add(bot ? BotLevel : null);
         }

@@ -78,9 +78,18 @@ public sealed partial class SelfTest
         menu.Show(MainMenu.Page.Setup);
         await Frames(4);
         bool focusFollows = GetViewport().GuiGetFocusOwner() is Button { Text: "Chacun pour soi à 4" };
-        Check(presets.Count == 3 && firstOn && secondOn && ffaOn && focusFollows,
-              $"nouvelle partie : seul le bouton de la formation choisie est enfoncé et a le clavier, « 1 contre 1 » ne reste pas surligné ({firstOn}, {secondOn}, {ffaOn}, {focusFollows} ; {Pressed()})");
-        var add =menu.Setup.FindChildren("*", "Button", true, false).OfType<Button>().First(b => b.Text.StartsWith("+ Ajouter"));
+        // A click on the formation already set releases a toggle before "pressed": it must stay pressed.
+        var ffa = presets.First(b => b.Text.StartsWith("Chacun pour soi"));
+        ffa.SetPressedNoSignal(false);
+        ffa.EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(2);
+        bool stays = Pressed() == "Chacun pour soi à 4";
+        Check(presets.Count == 3 && firstOn && secondOn && ffaOn && focusFollows && stays,
+              $"nouvelle partie : seul le bouton de la formation choisie est enfoncé et a le clavier, « 1 contre 1 » ne reste pas surligné ({firstOn}, {secondOn}, {ffaOn}, {focusFollows}, {stays} ; {Pressed()})");
+        // Back to 1 against 1: the eight seats below add six AIs.
+        presets[0].EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(2);
+        var add = menu.Setup.FindChildren("*", "Button", true, false).OfType<Button>().First(b => b.Text.StartsWith("+ Ajouter"));
         for (int i = 0; i < Kardashev.Sim.MatchSetup.MaxPlayers - 2; i++) add.EmitSignal(BaseButton.SignalName.Pressed);
         await Frames(16);
         Check(screen.Encloses(menu.Setup.GetGlobalRect()), $"nouvelle partie à 8 joueurs : la page tient dans l'écran ({menu.Setup.GetGlobalRect()})");

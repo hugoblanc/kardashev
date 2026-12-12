@@ -135,6 +135,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         _addAi = new Button { Text = "+ Ajouter une IA", CustomMinimumSize = new Vector2(0, 40), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         _addAi.Pressed += () =>
         {
+            if (_seats.Count >= MatchSetup.MaxPlayers) return;
             int team = Enumerable.Range(0, MatchSetup.MaxPlayers).First(t => _seats.All(s => s.Team != t));
             _seats.Add(new SeatOptions(NextNation(), team, _seats.LastOrDefault(s => s.Bot != null)?.Bot ?? BotLevel.Easy));
             RebuildSeats();

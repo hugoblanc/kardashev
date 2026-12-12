@@ -288,7 +288,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         col.AddChild(Row("IA", _bots));
         _level = LevelTooltips.Describe(Choice(Levels.Select(l => l.Name), Array.FindIndex(Levels, l => l.Level == BotLevel.Easy)), BotLevels.Skirmish);
         col.AddChild(Row("Niveau des IA", _level));
-        _nation = NationCatalog.Describe(Choice(NationCatalog.All.Select(n => n.Name), 0), "Votre pays. Chaque invité choisit le sien ; ceux qui le laissent à votre choix reçoivent les suivants de la liste.");
+        _nation = NationCatalog.Describe(Choice(NationCatalog.All.Select(n => n.Name), 0), "Votre pays. Chaque invité choisit le sien ; ceux qui le laissent à votre choix reçoivent les pays libres qui suivent le vôtre dans la liste.");
         col.AddChild(Row("Votre pays", _nation));
         _size = Choice(Sizes.Select(s => $"{s.Name} ({s.Size} x {s.Size})"), 0);
         col.AddChild(Row("Taille", _size));
@@ -393,7 +393,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         for (int i = 0; i < guests.Count; i++)
         {
             var line = MenuStyle.Text($"{guests[i].Name}{nations[i + 1]} - connecté", 17, MenuStyle.Good, MenuStyle.StrongFont);
-            line.TooltipText = guests[i].Nation == null && hosting.ResumeMatch == null ? "Ce joueur n'a pas choisi : il reçoit le pays qui suit le vôtre." : "";
+            line.TooltipText = guests[i].Nation == null && hosting.ResumeMatch == null ? "Ce joueur n'a pas choisi : il reçoit le premier pays libre après le vôtre dans la liste." : "";
             line.MouseFilter = MouseFilterEnum.Pass;
             line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             _hostPlayers.AddChild(line);
