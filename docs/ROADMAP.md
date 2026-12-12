@@ -37,7 +37,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Portée et fiche d'unité visibles (M7) | fait | |
 | Tourelle de défense (M2) | fait | retour d'Hugo du 11/12 : « ils rentrent comme dans du beurre » |
 | Garnison et alerte générale (M3) | fait | F7 et F8 ; 5 questions d'Hugo |
-| Murs et portes (M2) | à faire | attend Hugo : porte à la main ou automatique pour les alliés |
+| Murs et portes (M2) | fait | porte automatique pour soi et ses alliés, tracé par glisser, brèche par les vagues, IA à partir de Normal ; 3 questions dans rapport-murs |
 | IA sans triche d'information (M10) | fait sur Terre | orbite, système et galaxie encore vus en entier |
 | IA à stratégies tirées au sort, attaques d'essai (M15) | fait | 4 questions d'Hugo |
 | Cinq niveaux : Très facile à Extrême (M15) | fait | Extrême : +30 % de récolte |
@@ -55,6 +55,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Annuler un chantier, production en boucle (M14) | fait | remboursement au prorata du travail restant, boucle sur X ; questions à Hugo dans rapport-m14 |
 | Réparer les véhicules (M13) | fait | les ouvriers réparent les machines terrestres (clic droit ou V), les IA aussi ; vaisseaux non ; 3 questions dans rapport-m13 |
 | Raisons de sortir de sa base : objectifs neutres (M18) | fait | gisement de lithium, antenne relais, dépôt abandonné entre chaque paire de sièges ; 3 questions dans rapport-m18 |
+| Écran de choix de nation (décision 108) | fait | fiches des 10 pays : avantages, inconvénients, conseils, unités propres ; images gpt-image-2.5 ; 4 questions dans rapport-choix-nation |
 | Nations qui se jouent différemment (M11) | fait : 10 nations (États-Unis, Chine, Nigeria, Russie, France, Inde, Japon, Brésil, Corée du Sud, Arabie saoudite), règles génériques, équilibrage d'ensemble (chaque nation entre 44 et 56 % au total, garde 35-65 % dans les tests) ; reste quatre écarts par niveau (Japon Très facile 67 %, Chine Difficile 66 %, Brésil 36-64 %, États-Unis Difficile 36 %) | 8 à 10 civilisations, unités uniques par bâtiment et par âge, IA par civilisation ; puis un agent Opus par civilisation |
 | Multijoueur : discussion, vitesse (M4) | à vérifier | pause et signaux aux alliés faits |
 

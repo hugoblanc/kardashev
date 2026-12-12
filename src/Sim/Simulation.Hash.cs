@@ -182,5 +182,7 @@ public sealed partial class Simulation
         h.Add((int)e.Stance); h.Add(e.Post); h.Add(e.AutoEngaged); h.Add(e.MarchSpeed);
         // Only a unit that regenerates keeps it (Simulation.Recovery.cs): every other entity keeps its hash.
         if (e.LastHurtTick != 0) h.Add(e.LastHurtTick);
+        // Only an open gate (Simulation.Fortifications.cs): every other entity keeps its hash.
+        if (e.GateOpenTicks != 0) h.Add(e.GateOpenTicks);
     }
 }

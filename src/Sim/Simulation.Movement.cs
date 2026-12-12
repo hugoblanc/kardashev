@@ -23,7 +23,7 @@ public sealed partial class Simulation
         u.Path.Clear();
         u.PathIndex = 0;
         if (UnitDef(u).Flying) return; // flyers go straight
-        var path = TheatreOf(u).Pathfinder.FindPath(u.Position.TileX, u.Position.TileY, goal.TileX, goal.TileY, ignoreOccupant);
+        var path = TheatreOf(u).Pathfinder.FindPath(u.Position.TileX, u.Position.TileY, goal.TileX, goal.TileY, ignoreOccupant, u.Owner);
         u.Path.AddRange(path);
     }
 
@@ -41,13 +41,15 @@ public sealed partial class Simulation
             waypoint = finalPos;
             last = true;
             // The final straight segment must stay on walkable ground.
-            if (!def.Flying && !map.IsWalkable(finalPos.TileX, finalPos.TileY) && u.Path.Count > 0)
+            if (!def.Flying && !map.CanStand(finalPos.TileX, finalPos.TileY, u.Owner) && u.Path.Count > 0)
                 return true;
+            // Never straight through a wall: pushed out of it, the unit would land on the far side.
+            if (!def.Flying && map.HasFortifications && CrossesWall(map, u.Position, finalPos, u.Owner)) return true;
         }
         else
         {
             var (tx, ty) = u.Path[u.PathIndex];
-            if (!map.IsWalkable(tx, ty) && (map.GetOccupant(tx, ty) == 0 || map.GetOccupant(tx, ty) != u.TargetId))
+            if (!map.CanStand(tx, ty, u.Owner) && (map.GetOccupant(tx, ty) == 0 || map.GetOccupant(tx, ty) != u.TargetId))
             {
                 // Something was built on the path: recompute. The target's footprint is crossed only when the
                 // goal lies inside it, never on the way to a work spot beside it (a lumberjack would cut through his tree).
@@ -71,7 +73,7 @@ public sealed partial class Simulation
             u.Position = waypoint;
             if (last) return true;
             u.PathIndex++;
-            if (u.PathIndex >= u.Path.Count && (!map.IsWalkable(finalPos.TileX, finalPos.TileY) && !def.Flying))
+            if (u.PathIndex >= u.Path.Count && (!map.CanStand(finalPos.TileX, finalPos.TileY, u.Owner) && !def.Flying))
                 return true;
             return false;
         }
@@ -81,7 +83,7 @@ public sealed partial class Simulation
             // the exact tile centre and it would never reach it, jamming the whole column.
             // Move on toward the next one in the same tick, so skipping a waypoint costs no time.
             u.PathIndex++;
-            if (u.PathIndex >= u.Path.Count && !map.IsWalkable(finalPos.TileX, finalPos.TileY) && !def.Flying) return true;
+            if (u.PathIndex >= u.Path.Count && !map.CanStand(finalPos.TileX, finalPos.TileY, u.Owner) && !def.Flying) return true;
             return FollowPath(u, def, finalPos);
         }
         var step = delta * (speed / dist);
@@ -111,6 +113,19 @@ public sealed partial class Simulation
     }
 
     private static readonly Fix CornerCheckStep = Fix.Cents(20);
+
+    /// <summary>The straight line from a to b passes over a wall or gate the player cannot stand on.</summary>
+    private static bool CrossesWall(Map map, FixVec2 a, FixVec2 b, int player)
+    {
+        var to = b - a;
+        int samples = (to.Length() / CornerCheckStep).ToIntFloor() + 1;
+        for (int i = 1; i <= samples; i++)
+        {
+            var p = a + to * Fix.Ratio(i, samples);
+            if (map.IsFortification(p.TileX, p.TileY) && !map.CanStand(p.TileX, p.TileY, player)) return true;
+        }
+        return false;
+    }
 
     /// <summary>
     /// Heading for the next waypoint early must not brush a tree or a wall: the body has to stay clear of
@@ -190,7 +205,7 @@ public sealed partial class Simulation
             var ad = UnitDef(a);
             var map = MapOf(a);
             var cellHead = TheatreOf(a).CellHead;
-            if (!ad.Flying && !map.IsWalkable(a.Position.TileX, a.Position.TileY)) { Unstick(a); continue; }
+            if (!ad.Flying && !map.CanStand(a.Position.TileX, a.Position.TileY, a.Owner)) { Unstick(a); continue; }
 
             int tx = a.Position.TileX, ty = a.Position.TileY;
             for (int cy = ty - 1; cy <= ty + 1; cy++)
@@ -243,7 +258,7 @@ public sealed partial class Simulation
     private void TryNudge(Entity u, UnitDef def, Fix dx, Fix dy)
     {
         var next = new FixVec2(u.Position.X + dx, u.Position.Y + dy);
-        if (def.Flying || MapOf(u).IsWalkable(next.TileX, next.TileY)) u.Position = next;
+        if (def.Flying || MapOf(u).CanStand(next.TileX, next.TileY, u.Owner)) u.Position = next;
     }
 
     /// <summary>

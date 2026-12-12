@@ -26,6 +26,7 @@ public static class ModelRegistry
         DikeModel.Spec, CoolingModel.Spec, // Parades climatiques (biomes v2)
         // Militaire et spatial
         BarracksModel.Spec, FactoryModel.Spec, SpaceportModel.Spec, TowerModel.Spec,
+        WallModel.Spec, GateModel.Spec, // Murs et portes (M2)
         // Nature
         ForestModel.Spec, OreModel.Spec,
         ForestModel.Desert, ForestModel.Tundra, ForestModel.Jungle, ForestModel.Savanna, // Earth biomes

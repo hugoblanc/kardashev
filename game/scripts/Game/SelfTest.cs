@@ -120,10 +120,12 @@ public sealed partial class SelfTest : Node
         await DeleteKey(workers[0]);
         // After every check that holds on to a worker: a sheltered worker comes out as a new unit.
         await Defenses(hq);
+        await Walls(hq);
         await ArmyTiers(hq);
         await GuideButton();
         await MapPickerChecks();
         await MenuChecks();
+        await NationPickerChecks();
 
         // Leave the HQ selected with its queues: that is the main screenshot.
         Key(Godot.Key.H);

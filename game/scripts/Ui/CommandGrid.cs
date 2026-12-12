@@ -126,6 +126,8 @@ public static class CommandGrid
         ["tower"] = 6,
         // A nation's own building of the Earth (Hud.Stocks.OnBuildPage): the second page too, beside the Tourelle (S).
         ["nuclear_plant"] = 7,
+        // Murs et portes (M2): the same page, after them (D F).
+        ["wall"] = 8, ["gate"] = 9,
     };
 
     /// <summary>

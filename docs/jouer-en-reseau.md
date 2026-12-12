@@ -22,7 +22,10 @@ tools/export-mac.sh
 
 ## 3. Ouvrir la première fois (Gatekeeper)
 
-L'application n'est pas signée par un compte développeur Apple payant.
+L'application téléchargée depuis la page du jeu (`https://kardashev.neverblunder.com`, releases GitHub) est signée « Developer ID » et notarisée par Apple : elle s'ouvre d'un double-clic, macOS demande seulement de confirmer l'ouverture d'une application téléchargée (`docs/distribution.md`, « Signature et notarisation Mac »).
+Le plus simple est donc d'envoyer à l'ami le lien de la page plutôt qu'un zip.
+
+Ce qui suit ne concerne que l'application exportée par `tools/export-mac.sh` sur le Mac d'Hugo, signée seulement « ad hoc ».
 Reçue par AirDrop ou téléchargée, elle porte une marque de quarantaine : macOS la lance puis la tue aussitôt (l'icône rebondit dans le Dock et disparaît, sans message, ou après une fenêtre d'avertissement).
 Le journal système le confirme : « Terminating process due to Gatekeeper rejection ».
 

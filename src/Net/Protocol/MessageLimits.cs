@@ -120,6 +120,7 @@ public static class MessageLimits
         foreach (int id in c.Units)
             if (id < 0) return $"Identifiant d'unité invalide ({id}).";
         if (!InBounds(c.TargetPos.X) || !InBounds(c.TargetPos.Y)) return "Position cible hors de toute carte.";
+        if (System.Math.Abs((long)c.TileX) > MaxCoordinate || System.Math.Abs((long)c.TileY) > MaxCoordinate) return "Case hors de toute carte.";
         return null;
     }
 

@@ -128,6 +128,7 @@ $GODOT --path game --autoplay --fast 12 --sim-seconds 180 --screenshot /tmp/3min
 game/tools/captures.sh /tmp/captures                                  # toute la série de captures de contrôle
 tools/lock.sh godot game/tools/mapshots.sh /tmp/cartes                # refait les vignettes du choix de carte (game/assets/ui/maps), vues choisies dans game/tools/mapshots.py
 $GODOT --path game --menu cartes --map desert --screenshot /tmp/c.png # grille du choix de carte (--menu setup|heberger --map TYPE|random : la carte affichée)
+$GODOT --path game --menu pays --nation japan --screenshot /tmp/p.png # écran de choix de nation sur la fiche de ce pays (Ui/Menu/NationPicker, fiches lues de src/Sim/Content/NationSheet et NationGuide)
 $GODOT --path game --gallery worker --screenshot /tmp/worker.png      # planche d'un modèle 3D (aussi : all, lineup, --anim)
 art/build.sh worker                                                   # régénère game/assets/models/worker.glb avec Blender
 $GODOT --path game --host [PORT] --name Hugo                          # héberge une partie réseau (47800), la lance dès qu'un invité arrive ; réglages : --seed, --map, --net-bots N, --level, --coop, --max-age, --guests N
@@ -143,6 +144,7 @@ dotnet run --project src/Server -- --urls http://127.0.0.1:8080                #
 dotnet run --project src/Headless -c Release -- --relay-ping http://127.0.0.1:8080   # latence ajoutée par le serveur en ligne
 tools/export-mac.sh                                                   # exporte game/export/macos/Kardashev.zip (signé ad hoc) et vérifie qu'il se lance et joue en réseau
 tools/export-release.sh                                               # les archives d'une release (Mac universel, Mac par processeur, Windows) dans game/export/release, comme la CI
+tools/sign-mac.sh game/export/release/Kardashev-macos*.zip            # signe Developer ID, notarise et agrafe les archives Mac, comme le job sign-mac (clé API : docs/distribution.md ; --sign-only sans notariser)
 $GODOT --path game --updatecheck /tmp/maj                             # mise à jour jouée sur un manifeste local signé : bandeau du menu et du Multijoueur, installation, captures
 ```
 
