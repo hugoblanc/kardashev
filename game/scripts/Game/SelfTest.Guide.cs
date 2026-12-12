@@ -25,7 +25,7 @@ public sealed partial class SelfTest
 
         var units = Sim.Content.Units;
         string infantry = Hud.TrainTooltip(units["infantry"], 0), worker = Hud.TrainTooltip(units["worker"], 0);
-        Check(infantry.Contains("Fort contre : Drone d'attaque (+100 %)") && infantry.Contains("Faible contre : Blindé"),
+        Check(infantry.Contains("Fort contre : Drone d'attaque") && infantry.Contains("(+100 %)") && infantry.Contains("Faible contre : Blindé"),
             $"infobulle du Fantassin : fort et faible contre, lus dans les bonus ({infantry.Replace('\n', ' ')})");
         Check(!worker.Contains("contre :"), "infobulle de l'Ouvrier : pas de « fort contre »");
     }

@@ -28,7 +28,7 @@ public sealed partial class Hud
         _aiButton = new Button
         {
             Text = "Programme d'IA", FocusMode = FocusModeEnum.None, MouseDefaultCursorShape = CursorShape.PointingHand,
-            TooltipText = "Programme d'IA : investir le Calcul des Centres de données dans les niveaux de l'IA,\nrégler sa sûreté, et choisir entre IA alignée et IA débridée",
+            TooltipText = "Programme d'IA : investir le Calcul des Centres de données dans les niveaux de l'IA,\nrégler sa sûreté, et choisir entre IA alignée et IA débridée. À l'âge 1, le nombre est le Calcul en stock.",
             CustomMinimumSize = new Vector2(IdleButtonWidth, 32), SizeFlagsHorizontal = SizeFlags.ShrinkBegin, Visible = false,
         };
         _aiButton.AddThemeFontSizeOverride("font_size", 14);
@@ -45,8 +45,15 @@ public sealed partial class Hud
     /// <summary>Shown once the programme means something: a Centre de données standing, or Compute already invested.</summary>
     private void RefreshAiButton()
     {
-        if (_aiButton.Visible || Watching) return;
         var me = _sim.Players[_player];
+        // The top bar keeps its two rows in age 1 (the Government panel fills the rest): the Compute in stock shows here.
+        if (_aiButton.Visible)
+        {
+            string text = me.Age < 2 ? $"Programme d'IA · {Texts.Count(me.Compute.ToIntFloor())}" : "Programme d'IA";
+            if (_aiButton.Text != text) _aiButton.Text = text;
+            return;
+        }
+        if (Watching) return;
         _aiButton.Visible = me.AiSpent.Raw != 0 || _sim.Entities.Any(e => e.Alive && e.Owner == _player && e.Kind == EntityKind.Building
             && _sim.BuildingDef(e).Key == GameContent.DataCenterKey);
     }
