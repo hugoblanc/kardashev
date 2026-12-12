@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kardashev.Sim.Commands;
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
 using Kardashev.Sim.Math;
@@ -139,7 +140,7 @@ public sealed partial class Simulation
     {
         u.PortalEntry = 0;
         u.PortalExit = 0;
-        if (OrderGoal(u) is not { } g) { ResetOrderKeepCargo(u); return; }
+        if (u.Order == OrderKind.Idle || OrderGoal(u) is not { } g) { ResetOrderKeepCargo(u); return; }
         GoTo(u, g.Goal, g.Ignore, UnitRoute(u, g.Goal));
     }
 
@@ -202,15 +203,17 @@ public sealed partial class Simulation
     /// <summary>The units that went in this tick leave the entity list, still alive; the dead stay for <see cref="CleanupDead"/>.</summary>
     private void MoveIntoPortals()
     {
+        // Units only: a TransitTicks on anything else can only come from a crafted save, and is ignored.
+        static bool GoesIn(Entity e) => e.TransitTicks > 0 && e.Alive && e.Kind == EntityKind.Unit;
         bool any = false;
         foreach (var e in _entities)
         {
-            if (e.TransitTicks <= 0 || !e.Alive) continue;
+            if (!GoesIn(e)) continue;
             any = true;
             _inTransit.Add(e);
             _byId.Remove(e.Id);
         }
-        if (any) _entities.RemoveAll(e => e.TransitTicks > 0 && e.Alive);
+        if (any) _entities.RemoveAll(GoesIn);
     }
 
     /// <summary>Before the units move: those whose transit is over come back into the world, beside the exit.</summary>
@@ -244,10 +247,35 @@ public sealed partial class Simulation
         {
             u.PortalEntry = 0;
             u.PortalExit = 0;
-            if (OrderGoal(u) is { } g) RequestPath(u, g.Goal, g.Ignore);
+            if (u.Order != OrderKind.Idle && OrderGoal(u) is { } g) RequestPath(u, g.Goal, g.Ignore);
             else ResetOrderKeepCargo(u);
         }
         else Reroute(u);
+    }
+
+    /// <summary>
+    /// An order given to units inside a Portal (off the entity list, so <see cref="OwnUnits"/> misses them): each comes out
+    /// at its planned exit, then obeys. A new order replaces what it was doing and its queue; a queued one waits behind them;
+    /// a stop leaves it idle at the exit.
+    /// </summary>
+    private void OrderInTransit(Command cmd, Entity? target = null)
+    {
+        if (_inTransit.Count == 0 || cmd.Units.Length == 0) return;
+        var ids = (int[])cmd.Units.Clone();
+        System.Array.Sort(ids);
+        foreach (var u in _inTransit)
+        {
+            if (u.Owner != cmd.Player || System.Array.BinarySearch(ids, u.Id) < 0) continue;
+            if (target != null && target.Theatre != u.Theatre) continue;
+            if (cmd.Type == CommandType.Stop || !cmd.Queued)
+            {
+                u.PendingOrders.Clear();
+                u.Order = OrderKind.Idle;
+                u.TargetId = 0;
+            }
+            if (cmd.Type == CommandType.Stop || u.PendingOrders.Count >= MaxOrderQueue) continue;
+            u.PendingOrders.Add(target != null ? new QueuedOrder(cmd.Type, target.Id, target.Position) : new QueuedOrder(cmd.Type, 0, cmd.TargetPos));
+        }
     }
 
     private sealed class IdOrder : IComparer<Entity>

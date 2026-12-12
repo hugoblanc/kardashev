@@ -313,7 +313,7 @@ public sealed partial class Simulation
         for (int i = 0; i < count; i++)
         {
             var e = ReadEntity(r);
-            if (e.Kind != EntityKind.Unit || e.TransitTicks <= 0 || e.Id >= _nextId || _byId.ContainsKey(e.Id) || _inTransit.Exists(t => t.Id == e.Id))
+            if (e.Kind != EntityKind.Unit || e.Owner < 0 || e.TransitTicks <= 0 || e.Id >= _nextId || _byId.ContainsKey(e.Id) || _inTransit.Exists(t => t.Id == e.Id))
                 throw StateReader.Bad($"unit in transit {e.Id}");
             _inTransit.Add(e);
         }

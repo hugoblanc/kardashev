@@ -64,7 +64,7 @@ public class PortalTests
     private static int RunUntilIdle(Simulation sim, Entity u, int max)
     {
         int start = sim.Tick;
-        while (sim.Tick - start < max && !(InWorld(sim, u) && u.Order == OrderKind.Idle)) sim.Step([]);
+        while (sim.Tick - start < max && !(InWorld(sim, u) && u.Order == OrderKind.Idle && u.OrderQueue.Count == 0)) sim.Step([]);
         return sim.Tick - start;
     }
 
@@ -225,6 +225,8 @@ public class PortalTests
         }
         Assert.NotNull(trained);
         Assert.Equal((west.Id, east.Id), (trained!.PortalEntry, trained.PortalExit));
+        RunUntilIdle(sim, trained, Seconds(40));
+        Assert.True(FixVec2.Distance(trained.Position, lane.At(LaneLength - 4, 9)) < Fix.FromInt(2), $"at {trained.Position}");
     }
 
     [Fact]
@@ -260,6 +262,47 @@ public class PortalTests
         for (int t = 0; t < Seconds(10) && InWorld(lane.Sim, ship); t++) lane.Sim.Step([]);
         Assert.False(InWorld(lane.Sim, ship));
         return ship;
+    }
+
+    [Fact]
+    public void An_order_given_in_transit_is_obeyed_once_out_of_the_planned_exit()
+    {
+        var lane = NewLane();
+        var sim = lane.Sim;
+        lane.Portal(2);
+        var east = lane.Portal(LaneLength - 6);
+        var ship = IntoTransit(lane);
+        // Called back west while inside: it still comes out east, then walks back.
+        var back = lane.At(LaneLength - 20, 6);
+        var then = lane.At(LaneLength - 26, 6);
+        sim.Step([Command.Move(0, [ship.Id], back), Command.Move(0, [ship.Id], then).AsQueued()]);
+        Assert.Equal(2, ship.OrderQueue.Count);
+        Assert.Equal(OrderKind.Idle, ship.Order);
+        for (int t = 0; t < sim.TransitTicks && !InWorld(sim, ship); t++) sim.Step([]);
+        Assert.True(FixVec2.Distance(ship.Position, east.Position) < Fix.FromInt(5), $"out at {ship.Position}, exit {east.Position}");
+        Assert.Equal(OrderKind.Move, ship.Order);
+        Assert.Equal(back, ship.TargetPos);
+        RunUntilIdle(sim, ship, Seconds(40));
+        Assert.True(FixVec2.Distance(ship.Position, then) < Fix.FromInt(2), $"at {ship.Position}, last order {then}");
+    }
+
+    [Fact]
+    public void A_stop_given_in_transit_leaves_the_unit_idle_at_the_exit()
+    {
+        var lane = NewLane();
+        var sim = lane.Sim;
+        lane.Portal(2);
+        var east = lane.Portal(LaneLength - 6);
+        var ship = IntoTransit(lane);
+        sim.Step([Command.Stop(0, [ship.Id])]);
+        for (int t = 0; t < sim.TransitTicks && !InWorld(sim, ship); t++) sim.Step([]);
+        Assert.True(InWorld(sim, ship));
+        Assert.Equal(OrderKind.Idle, ship.Order);
+        Assert.Empty(ship.OrderQueue);
+        var at = ship.Position;
+        for (int t = 0; t < Seconds(3); t++) sim.Step([]);
+        Assert.Equal(at, ship.Position);
+        Assert.True(FixVec2.Distance(at, east.Position) < Fix.FromInt(5));
     }
 
     [Fact]
@@ -364,6 +407,37 @@ public class PortalTests
         }
         Assert.Empty(sim.InTransit);
         Assert.Contains(sim.Entities, e => e.Id == ship.Id);
+    }
+
+    /// <summary>
+    /// A crafted save: a unit in transit with no owner is refused at loading; a building marked in transit stays where it
+    /// stands, only units go into a Portal.
+    /// </summary>
+    [Fact]
+    public void A_save_with_a_broken_transit_is_refused_or_harmless()
+    {
+        var setup = new MatchSetup { Seed = 5, MaxAge = 4, Scenario = ScenarioCatalog.Galaxy.Key };
+        var content = GameContent.CreateDefault();
+        var sim = Simulation.Create(setup, content);
+        var building = sim.Entities.First(e => e.Owner == 0 && e.Kind == EntityKind.Building);
+        building.TransitTicks = 10;
+        var loaded = Simulation.Create(setup, content);
+        loaded.LoadState(sim.SaveState());
+        loaded.Step([]);
+        Assert.Contains(loaded.Entities, e => e.Id == building.Id);
+        Assert.Empty(loaded.InTransit);
+        building.TransitTicks = 0;
+
+        var ship = sim.Entities.First(e => e.Owner == 0 && e.Kind == EntityKind.Unit);
+        ship.TransitTicks = 10;
+
+        var inTransit = (List<Entity>)typeof(Simulation).GetField("_inTransit", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(sim)!;
+        var entities = (List<Entity>)typeof(Simulation).GetField("_entities", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(sim)!;
+        entities.Remove(ship);
+        inTransit.Add(ship);
+        Simulation.Create(setup, content).LoadState(sim.SaveState());
+        ship.Owner = -1;
+        Assert.Throws<System.IO.InvalidDataException>(() => Simulation.Create(setup, content).LoadState(sim.SaveState()));
     }
 
     [Fact]

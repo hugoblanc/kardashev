@@ -48,6 +48,7 @@ public sealed partial class Simulation
             case CommandType.AttackMove:
             case CommandType.Patrol:
                 ApplyPositional(cmd);
+                OrderInTransit(cmd);
                 break;
             case CommandType.Interact:
                 var target = Get(cmd.TargetId);
@@ -58,6 +59,7 @@ public sealed partial class Simulation
                 foreach (var u in units)
                     if (!TryQueue(u, cmd.Queued, new QueuedOrder(cmd.Type, target.Id, target.Position)))
                         AssignInteraction(u, target, choice);
+                OrderInTransit(cmd, target);
                 break;
             case CommandType.Build:
                 ApplyBuild(cmd);
@@ -79,6 +81,7 @@ public sealed partial class Simulation
                 break;
             case CommandType.Stop:
                 foreach (var u in OwnUnits(cmd)) { u.PendingOrders.Clear(); ResetOrder(u); }
+                OrderInTransit(cmd);
                 break;
             case CommandType.SetRally:
                 var rb = OwnBuilding(cmd);

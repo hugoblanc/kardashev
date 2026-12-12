@@ -34,13 +34,15 @@ public static class StateDump
                      (sim.TopAge >= 3 ? $" flux={p.Flux.Raw} petalDone={p.PetalDone} greatBeam={p.GreatBeamId}:{p.GreatBeamTicksDone}:{p.GreatBeamWaitTicks} fluxYield={p.Modifier(Kardashev.Sim.Content.Stat.FluxYield)}" : "") +
                      (sim.TopAge >= 4 ? $" exotic={p.ExoticMatter.Raw} greatBeamDone={p.GreatBeamDone} stars={sim.StarsHeld(p.Index)}/{sim.TypeIIIThreshold}" +
                         $" typeIII={p.TypeIIIActive}:{p.TypeIIITicksDone}:{p.TypeIIIWaitTicks} brain={p.LayeredBrainId}:{p.LayeredBrainTicksDone}:{p.LayeredBrainWaitTicks}" : ""));
-        foreach (var e in sim.Entities)
-            Line(sb, $"entity #{e.Id} {e.Kind}[{e.DefIndex}] p{e.Owner} theatre={e.Theatre} pos=({e.Position.X.Raw},{e.Position.Y.Raw}) hp={e.Hp} " +
+        // The units inside a Portal (lot 6d) are off the entity list: listed after it, with their route and transit.
+        foreach (var (e, kind) in sim.Entities.Select(e => (e, "entity")).Concat(sim.InTransit.Select(e => (e, "transit"))))
+            Line(sb, $"{kind} #{e.Id} {e.Kind}[{e.DefIndex}] p{e.Owner} theatre={e.Theatre} pos=({e.Position.X.Raw},{e.Position.Y.Raw}) hp={e.Hp} " +
                      $"order={e.Order} target={e.TargetId} targetPos=({e.TargetPos.X.Raw},{e.TargetPos.Y.Raw}) queued={e.OrderQueue.Count} " +
                      $"carry={e.CarryKind}:{e.CarryAmount.Raw} gather={e.GatherTargetId} amount={e.Amount} " +
                      $"complete={e.IsComplete} build={e.BuildProgress.Raw} prod={e.ProductionProgress.Raw} queue=[{string.Join(",", e.ProductionQueue)}] " +
                      $"research=[{string.Join(",", e.ResearchQueue)}]:{e.ResearchProgress.Raw} paid=[{string.Join(",", e.ResearchPaid)}]{ProductionPaid(sim, e)} rally=({e.RallyPoint?.X.Raw},{e.RallyPoint?.Y.Raw}) strike={e.StrikeUntilTick} shield={e.ShieldUntilTick}" +
                      $" stance={e.Stance} post=({e.Post.X.Raw},{e.Post.Y.Raw}) auto={e.AutoEngaged} march={e.MarchSpeed.Raw}" +
+                     (e.PortalEntry != 0 || e.PortalExit != 0 || e.TransitTicks != 0 ? $" portal={e.PortalEntry}>{e.PortalExit}:{e.TransitTicks}" : "") +
                      (e.Occupants.Count > 0 ? $" occupants=[{string.Join(",", e.Occupants.Select(o => $"{o.UnitDef}:{o.Hp}:{(int)o.Stance}:{(int)o.CarryKind}:{o.CarryAmount.Raw}:{o.GatherTargetId}:{o.GatherSourceDef}:{o.GatherSourceIsFarm}:{o.GatherSourcePos.X.Raw},{o.GatherSourcePos.Y.Raw}"))}]" : ""));
         foreach (var r in sim.Ruins)
         {
