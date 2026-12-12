@@ -207,6 +207,7 @@ public sealed partial class ClimateGauge : HBoxContainer
         {
             Add(Section("Catastrophes de cette carte"));
             Add(Wrapped(disasters, 13, UiTheme.Text));
+            Add(Wrapped(DisasterInfo.LiabilityRule(_sim), 13, UiTheme.TextDim));
         }
 
         Add(Section("Ce qui le fait monter"));
@@ -215,8 +216,12 @@ public sealed partial class ClimateGauge : HBoxContainer
 
         Add(Section("Part du réchauffement depuis le début"));
         foreach (var p in _sim.Players) Add(BlameRow(p));
-        Add(Wrapped("Celui qui pollue garde seul le gain ; tout le monde paie la facture.", 13, UiTheme.TextDim));
+        Add(Wrapped("Celui qui pollue garde seul le gain ; tout le monde paie la facture, lui plus que les autres.", 13, UiTheme.TextDim));
     }
+
+    /// <summary>A country's share of the warming, and of the disasters' harm where they strike (the polluter pays); read by the self-test.</summary>
+    public string BlameText(int player) =>
+        $"{_sim.ClimateResponsibilityPercent(player)} %" + (_sim.DisastersOfMap.Any() ? $"  ·  dégâts {_sim.DisasterLiabilityPercent(player)} %" : "");
 
     private void Add(Control c) => _detailsBody.AddChild(c);
 
@@ -323,7 +328,7 @@ public sealed partial class ClimateGauge : HBoxContainer
     private string Causes()
     {
         var emitters = _sim.Content.Buildings.All.Where(b => b.EmissionsMilliDegPerMinute > 0).ToList();
-        var parts = emitters.Select(b => $"chaque {b.Name.ToLowerInvariant()} en service ajoute +{Texts.Number(b.EmissionsMilliDegPerMinute / 1000.0, "0.00")} °C par minute");
+        var parts = emitters.Select(b => $"chaque {b.Name.ToLowerInvariant()} en service ajoute +{Texts.Number(b.EmissionsMilliDegPerMinute / 1000.0, "0.00#")} °C par minute");
         string text = "Les combustibles brûlés : " + string.Join(", ", parts) + ".";
         var boosters = _sim.Content.Techs.All.Where(t => t.Modifiers.Any(m => m.Stat == Stat.Emissions && m.Value > 0)).ToList();
         foreach (var t in boosters)
@@ -359,14 +364,14 @@ public sealed partial class ClimateGauge : HBoxContainer
         var name = UiTheme.Label(Texts.Nation(p.Nation) + (p.Index == _player ? " (vous)" : ""), 14, color, true);
         name.CustomMinimumSize = new Vector2(150, 0);
         row.AddChild(name);
-        var bar = new Control { CustomMinimumSize = new Vector2(220, 12), SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
+        var bar = new Control { CustomMinimumSize = new Vector2(_sim.DisastersOfMap.Any() ? 120 : 220, 12), SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
         bar.Draw += () =>
         {
             bar.DrawRect(new Rect2(Vector2.Zero, bar.Size), new Color(0, 0, 0, 0.5f));
             bar.DrawRect(new Rect2(Vector2.Zero, new Vector2(bar.Size.X * share / 100f, bar.Size.Y)), Palette.TeamColor(p.Index));
         };
         row.AddChild(bar);
-        row.AddChild(UiTheme.Label($"{share} %", 14, UiTheme.Text, true));
+        row.AddChild(UiTheme.Label(BlameText(p.Index), 14, UiTheme.Text, true));
         return row;
     }
 

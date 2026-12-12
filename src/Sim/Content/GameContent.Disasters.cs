@@ -132,6 +132,11 @@ public sealed class DisasterRules
     public int[] IntervalTicks { get; init; } = [Minutes(9), Minutes(6), Minutes(4), Minutes(3)];
     /// <summary>Damage and death chances in percent of the definition's, per climate tier: benign at first, grave at the top.</summary>
     public int[] SeverityPercent { get; init; } = [50, 100, 150, 200];
+    /// <summary>
+    /// Percent of a disaster's harm a player who emitted nothing takes, the biggest emitter taking 100 (the polluter pays,
+    /// <see cref="Simulation.DisasterLiabilityPercent"/>): polluting the planet harms the polluter most.
+    /// </summary>
+    public int CleanDamagePercent { get; init; } = 50;
     /// <summary>A zone is drawn this many tiles around a building of the player at most (water, forest).</summary>
     public int SourceSearchTiles { get; init; } = 8;
 
