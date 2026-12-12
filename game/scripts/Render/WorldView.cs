@@ -297,7 +297,8 @@ public sealed partial class WorldView : Node3D
     /// <summary>A stretch of wall pulled down for a gate (Simulation.Fortifications.cs): it goes without a death.</summary>
     private bool ReplacedByGate(EntityVisual v)
     {
-        if (v.Key != GameContent.WallKey) return false;
+        // Out of sight, an enemy wall stays as last seen, whatever stands there now.
+        if (v.Key != GameContent.WallKey || !SeenNow(v)) return false;
         int x = Mathf.FloorToInt(v.Root.Position.X), y = Mathf.FloorToInt(v.Root.Position.Z);
         return Map.InBounds(x, y) && _sim.Get(Map.GetOccupant(x, y)) is { } g && _sim.IsGate(g) && g.Owner == v.Owner;
     }

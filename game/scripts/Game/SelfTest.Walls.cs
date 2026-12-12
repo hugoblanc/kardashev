@@ -34,9 +34,8 @@ public sealed partial class SelfTest
               $"page Défense : la Porte en {CommandGrid.Label(gateSlot)}, ouverte aux siens, un ennemi peut s'y glisser");
 
         // A straight line of seven tiles in the open, the camera above it.
-        var spot = OpenGround(hq, 7);
-        int y = spot.Y + 3, x0 = spot.X, x1 = spot.X + 6;
-        _match.Camera.LookAtPoint(new Vector3(x0 + 3.5f, 0, y + 0.5f));
+        var (x0, y) = WallSpot(hq);
+        int x1 = x0 + 6;
         await Frames(6);
         Key(CommandGrid.PhysicalKeys[wallSlot]);
         await Frames(2);
@@ -87,5 +86,34 @@ public sealed partial class SelfTest
         await Until(() => walker.Position.Y.ToIntFloor() > y + 1 && !Sim.IsGateOpen(gateEntity), 1500, "porte refermée derrière l'ouvrier");
         await Frames(40);
         Check(walker.Position.Y.ToIntFloor() > y && !Sim.IsGateOpen(gateEntity) && model != null && model.Openness < 0.05f, $"porte : l'ouvrier passe, elle se referme derrière lui (battants {model?.Openness:0.00})");
+    }
+
+    /// <summary>
+    /// The west end of a free, explored seven-tile row near the HQ, the camera centred on it, both ends clear of the
+    /// interface (the camera stops at the map's edge, so a row near it may fall under the bottom panel).
+    /// </summary>
+    private (int X, int Y) WallSpot(Entity hq)
+    {
+        var map = Sim.Theatres[Kardashev.Sim.Simulation.Ground].Map;
+        var view = GetViewport().GetVisibleRect().Size;
+        float top = 80, bottom = view.Y - Hud.BottomHeight - 40;
+        bool Clear(Vector2 p) => p.X > 120 && p.X < view.X - 120 && p.Y > top && p.Y < bottom;
+        (int, int)? fallback = null;
+        for (int r = 4; r < 24; r++)
+            for (int dy = -r; dy <= r; dy++)
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    if (System.Math.Max(System.Math.Abs(dx), System.Math.Abs(dy)) != r) continue;
+                    int x = hq.TileX + dx, y = hq.TileY + dy;
+                    if (!map.CanPlace(x - 1, y - 4, 9) || !_match.World.Fog.IsExplored(x, y) || !_match.World.Fog.IsExplored(x + 6, y)) continue;
+                    fallback ??= (x, y);
+                    _match.Camera.LookAtPoint(new Vector3(x + 3.5f, 0, y + 0.5f));
+                    if (Clear(Ground(x + 0.5f, y + 0.5f)) && Clear(Ground(x + 6.5f, y + 0.5f)) && Clear(Ground(x + 3.5f, y - 3f)) && Clear(Ground(x + 3.5f, y + 4f)))
+                        return (x, y);
+                }
+        Check(false, "murs : aucune rangée libre à l'écran");
+        var (fx, fy) = fallback ?? (hq.TileX + 8, hq.TileY + 8);
+        _match.Camera.LookAtPoint(new Vector3(fx + 3.5f, 0, fy + 0.5f));
+        return (fx, fy);
     }
 }

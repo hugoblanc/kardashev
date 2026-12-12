@@ -551,6 +551,9 @@ public sealed partial class PlayerInput : Node
         var to = FootprintAt(g, 1);
         var line = WallLineTiles(from, to);
         if (!line.Any(t => t.Valid)) { Message?.Invoke("Emplacement impossible"); return; }
+        // The simulation lays a site on every free tile, even unexplored or under a building remembered in the fog: such a
+        // line would build where the preview shows red, and tell what the fog hides.
+        if (line.Any(t => !t.Valid && _sim.CanBuildAt(_player, Theatre, BuildDef, t.X, t.Y))) { Message?.Invoke("Le tracé passe par une zone inconnue"); return; }
         var def = _sim.Content.Buildings[BuildDef];
         if (SystemsInfo.Unaffordable(_sim.Players[_player], _sim.BuildingCost(_player, def)) is { } poor) { Message?.Invoke(poor); return; }
         var workers = BuilderIds();

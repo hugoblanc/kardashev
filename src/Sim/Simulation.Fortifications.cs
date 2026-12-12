@@ -99,8 +99,9 @@ public sealed partial class Simulation
                     if (!u.Alive || UnitDef(u).Flying) continue;
                     bool inside = u.Position.TileX == gx && u.Position.TileY == gy;
                     bool side = map.FortificationAllows(gx, gy, u.Owner);
-                    occupied |= inside;
-                    if (side && (inside || HeadsThrough(u, gx, gy))) wanted = true;
+                    // An enemy in the gate jams it open (it would be shut in a closed one); one of ours standing there does not.
+                    occupied |= inside && !side;
+                    if (side && (inside && u.PathIndex < u.Path.Count || HeadsThrough(u, gx, gy))) wanted = true;
                 }
             }
         return (wanted, occupied);
@@ -123,13 +124,15 @@ public sealed partial class Simulation
     public static List<(int X, int Y)> WallLine(int x0, int y0, int x1, int y1)
     {
         var tiles = new List<(int, int)> { (x0, y0) };
-        int dx = System.Math.Abs(x1 - x0), dy = System.Math.Abs(y1 - y0);
+        // In long: the ends come from the network, and |int.MinValue| overflows.
+        long dx = System.Math.Abs((long)x1 - x0), dy = System.Math.Abs((long)y1 - y0);
         int sx = x1 >= x0 ? 1 : -1, sy = y1 >= y0 ? 1 : -1;
-        int x = x0, y = y0, ix = 0, iy = 0;
+        int x = x0, y = y0;
+        long ix = 0, iy = 0;
         while ((ix < dx || iy < dy) && tiles.Count < GameContent.MaxWallLine)
         {
             // Step along x while the centre of the next column stays closer to the start than the next row's.
-            if (iy >= dy || ix < dx && (long)(1 + 2 * ix) * dy < (long)(1 + 2 * iy) * dx) { x += sx; ix++; }
+            if (iy >= dy || ix < dx && (1 + 2 * ix) * dy < (1 + 2 * iy) * dx) { x += sx; ix++; }
             else { y += sy; iy++; }
             tiles.Add((x, y));
         }
@@ -149,6 +152,8 @@ public sealed partial class Simulation
         var builders = OwnUnits(cmd).FindAll(u => UnitDef(u).CanBuild && (!cmd.Queued || u.OrderQueue.Count < MaxOrderQueue));
         if (builders.Count == 0) return;
         int theatre = builders[0].Theatre;
+        var map = _theatres[theatre].Map;
+        if (!map.InBounds(cmd.TileX, cmd.TileY) || !map.InBounds(cmd.TargetPos.TileX, cmd.TargetPos.TileY)) return;
         var player = _players[cmd.Player];
         var sites = new List<Entity>();
         foreach (var (x, y) in WallLine(cmd.TileX, cmd.TileY, cmd.TargetPos.TileX, cmd.TargetPos.TileY))
@@ -240,11 +245,13 @@ public sealed partial class Simulation
         if (_breachesTick != Tick) { _breaches.Clear(); _breachesTick = Tick; }
         int region = pf.RegionOf(sx, sy, u.Owner);
         if (region != 0 && WallUnderFire(u, pf, map, region) is { } focus) return focus;
+        // A unit on no region (in a gate, on a site) is keyed by its tile, so that it does not search again every tick.
+        if (region == 0) region = -1 - (sy * map.Width + sx);
         // The goal's region, as one key for every goal in it; a goal standing on none is keyed by its tile.
         int beyond = ignore == 0 ? pf.RegionOf(gx, gy, u.Owner) : 0;
         var (kx, ky) = beyond != 0 ? (-beyond, -1) : (gx, gy);
         foreach (var b in _breaches)
-            if (b.Theatre == u.Theatre && b.Player == u.Owner && b.Region == region && region != 0 && b.Gx == kx && b.Gy == ky && b.Ignore == ignore)
+            if (b.Theatre == u.Theatre && b.Player == u.Owner && b.Region == region && b.Gx == kx && b.Gy == ky && b.Ignore == ignore)
                 return Get(b.Wall);
         int wall = 0;
         foreach (var (x, y) in pf.FindPath(sx, sy, gx, gy, ignore, u.Owner, breach: true))
@@ -263,15 +270,23 @@ public sealed partial class Simulation
     private Entity? WallUnderFire(Entity u, Pathfinder pf, Map map, int region)
     {
         Entity? best = null;
-        var near = Fix.FromInt(BreachFocusTiles);
-        foreach (var e in _entities)
-        {
-            if (!e.Alive || e.Kind != EntityKind.Unit || e == u || e.Owner != u.Owner || e.Theatre != u.Theatre || e.Order != OrderKind.Attack) continue;
-            if (FixVec2.DistanceSquared(e.Position, u.Position) > near * near) continue;
-            if (Get(e.TargetId) is not { } wall || !IsFortification(wall) || !map.IsHostileFortification(wall.TileX, wall.TileY, u.Owner)) continue;
-            if (best != null && wall.Hp >= best.Hp || !Borders(pf, wall, region, u.Owner)) continue;
-            best = wall;
-        }
+        var theatre = TheatreOf(u);
+        if (theatre.CellHead.Length != map.Width * map.Height) return null;
+        int ux = u.Position.TileX, uy = u.Position.TileY;
+        for (int cy = uy - BreachFocusTiles; cy <= uy + BreachFocusTiles; cy++)
+            for (int cx = ux - BreachFocusTiles; cx <= ux + BreachFocusTiles; cx++)
+            {
+                if (!map.InBounds(cx, cy)) continue;
+                for (int j = theatre.CellHead[cy * map.Width + cx]; j != -1; j = _cellNext[j])
+                {
+                    var e = _cellUnits[j]!;
+                    if (!e.Alive || e == u || e.Owner != u.Owner || e.Order != OrderKind.Attack) continue;
+                    if (Get(e.TargetId) is not { } wall || !IsFortification(wall) || !map.IsHostileFortification(wall.TileX, wall.TileY, u.Owner)) continue;
+                    // Weakest first, then lowest id: the same wall whatever the order of the cells.
+                    if (best != null && (wall.Hp > best.Hp || wall.Hp == best.Hp && wall.Id >= best.Id) || !Borders(pf, wall, region, u.Owner)) continue;
+                    best = wall;
+                }
+            }
         return best;
     }
 

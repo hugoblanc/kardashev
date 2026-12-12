@@ -184,8 +184,13 @@ public sealed class Map
     internal void SetFortification(int x, int y, int value)
     {
         if (_fort == null && value == 0) return;
-        (_fort ??= new int[Width * Height])[y * Width + x] = value;
+        var fort = _fort ??= new int[Width * Height];
+        int old = fort[y * Width + x];
+        fort[y * Width + x] = value;
         GateVersion++;
+        // A wall or gate built or gone changes the regions too (a gate is none): the pathfinder floods them again, as
+        // after a load. Only opening and closing keeps them.
+        if ((old & ~OpenBit) != (value & ~OpenBit)) Version++;
     }
 
     internal void ClearFortifications()

@@ -209,6 +209,51 @@ public class FortificationTests
         Assert.False(sim.IsGateOpen(gate));
     }
 
+    [Fact]
+    public void One_of_ours_standing_in_the_gate_does_not_hold_it_open()
+    {
+        var (sim, gate) = Walled();
+        var soldier = sim.SandboxSpawnUnit("infantry", 0, At(26.5, GateY + 0.5));
+        sim.Run(10 * Second, Command.Move(0, [soldier.Id], At(WallX + 0.5, GateY + 0.5)));
+        Assert.Equal(WallX, soldier.Position.X.ToIntFloor());
+        Assert.False(sim.IsGateOpen(gate), "shut with our soldier standing in it");
+        var enemy = sim.SandboxSpawnUnit(GameContent.WorkerKey, 1, At(38.5, GateY + 0.5));
+        sim.Run(20 * Second, Command.Move(1, [enemy.Id], At(20.5, GateY + 0.5)));
+        Assert.False(West(enemy), "no enemy walks in");
+    }
+
+    [Fact]
+    public void A_line_from_far_off_coordinates_is_refused()
+    {
+        var sim = Simulation.CreateSandbox();
+        sim.SandboxGive(0, new Cost(0, 1000, 0));
+        var worker = sim.SandboxSpawnUnit(GameContent.WorkerKey, 0, At(20.5, 18.5));
+        int wallDef = sim.Content.Buildings.IndexOf(GameContent.WallKey);
+        sim.Step([Command.BuildLine(0, [worker.Id], wallDef, int.MinValue, int.MinValue, 20, 20)]);
+        sim.Step([Command.BuildLine(0, [worker.Id], wallDef, 20, 20, 20, 20)]);
+        Assert.Single(sim.Entities, e => e.Alive && e.DefIndex == wallDef);
+        Assert.Equal(2, Simulation.WallLine(int.MaxValue - 1, 0, int.MaxValue, 0).Count);
+    }
+
+    [Fact]
+    public void A_gate_built_in_play_gives_the_regions_a_resumed_match_finds()
+    {
+        var a = TestUtil.NewMatch(seed: 5);
+        var hq = a.Hq(0);
+        var workers = a.UnitsOf(0, GameContent.WorkerKey).Select(u => u.Id).ToArray();
+        int gateDef = a.Content.Buildings.IndexOf(GameContent.GateKey);
+        int x = hq.TileX + 6, y = hq.TileY - 3;
+        a.Step([Command.Build(0, workers[..1], gateDef, x, y)]);
+        for (int t = 0; t < 60 * Second && !a.Entities.Any(e => e.Alive && e.DefIndex == gateDef && e.IsComplete); t++) a.Step([]);
+        var b = Simulation.Create(a.Setup);
+        b.LoadState(a.SaveState());
+        var pa = a.Theatres[0].Pathfinder;
+        var pb = b.Theatres[0].Pathfinder;
+        for (int dy = -2; dy <= 2; dy++)
+            for (int dx = -2; dx <= 2; dx++)
+                Assert.Equal(pb.RegionOf(x + dx, y + dy, 0) == pb.RegionOf(x - 1, y, 0), pa.RegionOf(x + dx, y + dy, 0) == pa.RegionOf(x - 1, y, 0));
+    }
+
     // State ---------------------------------------------------------------------------------------------------------
 
     /// <summary>A real match (snapshots need one): player 0 walls a line by its base with a gate, its workers come and go.</summary>

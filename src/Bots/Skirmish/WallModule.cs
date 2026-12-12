@@ -37,6 +37,8 @@ internal sealed class WallModule
         var content = c.Sim.Content;
         if (!content.Buildings.Contains(GameContent.WallKey) || c.Minute < FirstMinute(c) || c.Workers.Count < 16) return;
         if (c.CountBuildings("barracks", completeOnly: true) == 0) return;
+        // A bot made again (a resumed match) finds its wall standing.
+        if (HasWall(c)) { _laid = true; return; }
         var wall = content.Buildings[GameContent.WallKey];
         var gate = content.Buildings[GameContent.GateKey];
         var price = c.Sim.BuildingCost(c.Player, wall).Materials * (2 * HalfLengthTiles + 1) + c.Sim.BuildingCost(c.Player, gate).Materials;
@@ -82,4 +84,11 @@ internal sealed class WallModule
 
     /// <summary>A wall or gate: kept out of the count of sites (a line is many) and of the targets worth a siege.</summary>
     public static bool IsFortification(Simulation sim, int buildingDef) => sim.Content.Buildings[buildingDef].Fort != FortKind.None;
+
+    private static bool HasWall(BotContext c)
+    {
+        foreach (var e in c.Sim.Entities)
+            if (e.Alive && e.Owner == c.Player && e.Kind == EntityKind.Building && c.Sim.IsFortification(e)) return true;
+        return false;
+    }
 }
