@@ -19,8 +19,9 @@ public sealed partial class SelfTest
     {
         var rings = Hud.Rings;
         Move(new Vector2(700, 300));
-        var snipers = Own(e => e.Kind == EntityKind.Unit && Sim.UnitDef(e).Key == GameContent.SniperKey).ToList();
-        var sniper = Sim.Content.Units[GameContent.SniperKey];
+        // The local nation's version when it replaces the Tireur (Japan's Androïde).
+        var sniper = Sim.Content.Units[Sim.UnitFor(MatchScene.LocalPlayer, GameContent.SniperKey)];
+        var snipers = Own(e => e.Kind == EntityKind.Unit && Sim.UnitDef(e) == sniper).ToList();
         float reach = SimBridge.ToFloat(sniper.Radius) + UnitSheet.Range(sniper);
         In.Select(snipers.Select(e => e.Id));
         await Frames(4);
