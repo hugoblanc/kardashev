@@ -104,6 +104,9 @@ public class GalaxyFleetTests
     [InlineData(GameContent.WorldShipKey, GameContent.StarCourierKey)]
     [InlineData(GameContent.StarCourierKey, GameContent.RelativisticLauncherKey)]
     [InlineData(GameContent.StarFortressKey, GameContent.RelativisticLauncherKey)]
+    // Japan's Sentinelle sans équipage keeps the Sentinelle's place in the triangle (japan.md).
+    [InlineData(GameContent.CrewlessSentinelKey, GameContent.HullBreakerKey)]
+    [InlineData(GameContent.WorldShipKey, GameContent.CrewlessSentinelKey)]
     // South Korea's Vaisseau-chantier (south_korea.md).
     [InlineData(GameContent.HullBreakerKey, GameContent.YardShipKey)]
     [InlineData(GameContent.YardShipKey, GameContent.SentinelKey)]
@@ -162,6 +165,12 @@ public class GalaxyFleetTests
         [InlineData(GameContent.FragmentationLauncherKey, GameContent.WorldShipKey)]
         [InlineData(GameContent.HullBreakerKey, GameContent.StarFortressKey)]
         [InlineData(GameContent.StarFortressKey, GameContent.SentinelKey)]
+        // India's Sentinelle de série keeps the Sentinelle's place in the triangle (india.md).
+        [InlineData(GameContent.SeriesSentinelKey, GameContent.HullBreakerKey)]
+        [InlineData(GameContent.WorldShipKey, GameContent.SeriesSentinelKey)]
+        // Japan's Sentinelle sans équipage (japan.md).
+        [InlineData(GameContent.CrewlessSentinelKey, GameContent.HullBreakerKey)]
+        [InlineData(GameContent.WorldShipKey, GameContent.CrewlessSentinelKey)]
         [InlineData(GameContent.HullBreakerKey, GameContent.YardShipKey)]
         [InlineData(GameContent.YardShipKey, GameContent.SentinelKey)]
         public void Each_counter_of_the_triangle_beats_one_and_a_half_to_twice_its_price(string counter, string victim)

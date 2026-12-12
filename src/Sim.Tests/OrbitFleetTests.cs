@@ -61,6 +61,12 @@ public class OrbitFleetTests
     // The nations' versions keep their family's place in the triangle (GameContent.Nation.*.cs).
     [InlineData(GameContent.TorpedoKey, GameContent.AvisoKey)]
     [InlineData(GameContent.AvisoKey, GameContent.FighterKey)]
+    // India's Torpilleur à guidage logiciel keeps the Torpilleur's place in the triangle (india.md).
+    [InlineData(GameContent.SoftwareTorpedoKey, GameContent.FrigateKey)]
+    [InlineData(GameContent.FighterKey, GameContent.SoftwareTorpedoKey)]
+    // Japan's Torpilleur de précision keeps the Torpilleur's place in the triangle (japan.md).
+    [InlineData(GameContent.PrecisionTorpedoKey, GameContent.FrigateKey)]
+    [InlineData(GameContent.FighterKey, GameContent.PrecisionTorpedoKey)]
     // South Korea's Frégate de série (south_korea.md).
     [InlineData(GameContent.SeriesFrigateKey, GameContent.FighterKey)]
     [InlineData(GameContent.TorpedoKey, GameContent.SeriesFrigateKey)]

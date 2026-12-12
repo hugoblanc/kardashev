@@ -19,6 +19,8 @@ public sealed partial class GameContent
         (DefineNigeria, AddNigeriaUnique),
         (DefineRussia, AddRussiaUnique),
         (DefineFrance, AddFranceUnique),
+        (DefineIndia, AddIndiaUnique),
+        (DefineJapan, AddJapanUnique),
         (DefineSouthKorea, AddSouthKoreaUnique),
     ];
 

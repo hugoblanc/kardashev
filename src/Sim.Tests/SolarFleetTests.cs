@@ -74,6 +74,9 @@ public class SolarFleetTests
     [InlineData(GameContent.CorvetteKey, GameContent.MicroSwarmKey)]
     [InlineData(GameContent.MicroSwarmKey, GameContent.StellarFrigateKey)]
     [InlineData(GameContent.CorvetteKey, GameContent.IcebreakerTugKey)] // Russia's version of the Remorqueur (russia.md)
+    // Japan's Nuée d'assemblage keeps the Nuée's place in the triangle (japan.md).
+    [InlineData(GameContent.CorvetteKey, GameContent.AssemblySwarmKey)]
+    [InlineData(GameContent.AssemblySwarmKey, GameContent.StellarFrigateKey)]
     // South Korea's Nuée synchronisée (south_korea.md).
     [InlineData(GameContent.CorvetteKey, GameContent.SyncedSwarmKey)]
     [InlineData(GameContent.SyncedSwarmKey, GameContent.StellarFrigateKey)]
@@ -152,6 +155,9 @@ public class SolarFleetTests
         [InlineData(GameContent.MicroSwarmKey, GameContent.StellarFrigateKey)]
         [InlineData(GameContent.DroneSwarmKey, GameContent.TokamakFrigateKey)]
         [InlineData(GameContent.TokamakFrigateKey, GameContent.CorvetteKey)]
+        // Japan's Nuée d'assemblage (japan.md).
+        [InlineData(GameContent.CorvetteKey, GameContent.AssemblySwarmKey)]
+        [InlineData(GameContent.AssemblySwarmKey, GameContent.StellarFrigateKey)]
         [InlineData(GameContent.CorvetteKey, GameContent.SyncedSwarmKey)]
         [InlineData(GameContent.SyncedSwarmKey, GameContent.StellarFrigateKey)]
         public void Each_counter_of_the_triangle_beats_one_and_a_half_to_twice_its_price(string counter, string victim)

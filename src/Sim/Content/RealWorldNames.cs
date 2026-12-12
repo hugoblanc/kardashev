@@ -18,6 +18,8 @@ public static class RealWorldNames
     public static string NigeriaName => "Nigeria";
     public static string RussiaName => "Russie";
     public static string FranceName => "France";
+    public static string IndiaName => "Inde";
+    public static string JapanName => "Japon";
     public static string SouthKoreaName => "Corée du Sud";
 
     public static string UsaGeniusName => UseParodyNames ? Parody.UsaGeniusName : "Elon Musk";
@@ -41,6 +43,16 @@ public static class RealWorldNames
     public static string FranceGeniusTitle => "le Grand Commis de l'atome";
     public static string FranceGeniusInspiration => "Haut fonctionnaire de l'énergie atomique, puis directeur du chantier international de fusion ITER.";
 
+    // The conglomerate that runs from the refinery to the mobile plan: the satire aims at the tycoon's public role (cheap data
+    // to win a whole market, real estate that follows his ambitions), never at his private life.
+    public static string IndiaGeniusName => UseParodyNames ? Parody.IndiaGeniusName : "Mukesh Ambani";
+    public static string IndiaGeniusTitle => "le Baron du forfait illimité";
+    public static string IndiaGeniusInspiration => "Patron d'un conglomérat indien qui va de la raffinerie au forfait mobile.";
+    // The roboticist who built an android in his own image: the satire aims at the star scientist's ego and at the
+    // institutional communication of a look-alike that answers for him, never at the research.
+    public static string JapanGeniusName => UseParodyNames ? Parody.JapanGeniusName : "Hiroshi Ishiguro";
+    public static string JapanGeniusTitle => "le Roboticien et son sosie";
+    public static string JapanGeniusInspiration => "Roboticien qui a construit un androïde à sa propre image et l'envoie parfois parler à sa place.";
     // The founder of a conglomerate of building sites, shipyards and cars: the satire aims at the magnate's bluff and ego,
     // never at a people (south_korea.md).
     public static string SouthKoreaGeniusName => UseParodyNames ? Parody.SouthKoreaGeniusName : "Chung Ju-yung";
@@ -57,6 +69,8 @@ public static class RealWorldNames
         public const string NigeriaGeniusName = "Alikou Dangotte";
         public const string RussiaGeniusName = "Sergueï Karolov";
         public const string FranceGeniusName = "Bernhard Bigaut";
+        public const string IndiaGeniusName = "Moukesh Ambanni";
+        public const string JapanGeniusName = "Hiroshy Ishigouro";
         public const string SouthKoreaGeniusName = "Choung Ju-young";
     }
 }

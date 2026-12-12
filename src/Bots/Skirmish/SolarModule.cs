@@ -86,6 +86,7 @@ internal sealed partial class SolarModule
         BuildFleet(c, p, pursuit);
         Upgrade(c, p);
         Steer(c, p, pursuit);
+        Tend(c);
         _scout.Think(c, _solar, Home(), _swarms.Count, PopFree(c));
     }
 
@@ -93,7 +94,7 @@ internal sealed partial class SolarModule
 
     private void Refresh(BotContext c)
     {
-        _swarms.Clear(); _forges.Clear(); _buildings.Clear(); _fleet.Clear(); _raiders.Clear(); _enemyFleet.Clear(); _enemySwarms.Clear(); _enemyForges.Clear();
+        _swarms.Clear(); _forges.Clear(); _buildings.Clear(); _fleet.Clear(); _raiders.Clear(); _tenders.Clear(); _enemyFleet.Clear(); _enemySwarms.Clear(); _enemyForges.Clear();
         _enemyBuildings.Clear(); _nodes.Clear(); _gatherers.Clear();
         CompleteSegments = 0;
         foreach (var e in c.Sim.Entities)
@@ -117,6 +118,7 @@ internal sealed partial class SolarModule
                 if (e.Order is OrderKind.Gather or OrderKind.ReturnCargo) _gatherers[e.GatherTargetId] = _gatherers.GetValueOrDefault(e.GatherTargetId) + 1;
             }
             else if (!mine && def.CanGather) _enemySwarms.Add(e);
+            else if (mine && FleetMath.IsTender(def)) _tenders.Add(e);
             else if (FleetMath.IsWarship(def)) (mine ? (def.BaseUnit ?? def.Key) == GameContent.SolarSailKey ? _raiders : _fleet : _enemyFleet).Add(e);
         }
     }
