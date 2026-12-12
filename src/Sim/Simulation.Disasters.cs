@@ -106,7 +106,7 @@ public sealed partial class Simulation
         if (Tick >= _disasterStartTick && Tick < _disasterEndTick)
         {
             int elapsed = Tick - _disasterStartTick;
-            if (elapsed % rules.PulseTicks == 0) DisasterPulse(def);
+            if (elapsed % rules.PulseTicks == 0) DisasterPulse(def, elapsed / rules.PulseTicks);
             if (def.DeathChancePercent > 0 && elapsed % rules.DeathPulseTicks == 0) HeatDeaths(def);
         }
         if (Tick < _disasterEndTick) return;
@@ -325,14 +325,14 @@ public sealed partial class Simulation
     }
 
     /// <summary>One pulse of damage to the buildings and forests of the zones; each one is hit once even where zones overlap.</summary>
-    private void DisasterPulse(DisasterDef def)
+    private void DisasterPulse(DisasterDef def, int pulse)
     {
         int pulses = System.Math.Max(1, def.DurationTicks / Content.DisasterRules.PulseTicks);
         foreach (var e in _entities)
         {
             if (!e.Alive || e.Theatre != Ground || !InDisasterZone(e.Position)) continue;
             if (e.Kind == EntityKind.Building && def.BuildingDamagePercent > 0) DamageBuilding(e, def, pulses);
-            else if (e.Kind == EntityKind.ResourceNode && def.ForestBurnPercent > 0 && NodeDef(e).Kind == NodeKind.Forest) BurnForest(e, def, pulses);
+            else if (e.Kind == EntityKind.ResourceNode && def.ForestBurnPercent > 0 && NodeDef(e).Kind == NodeKind.Forest) BurnForest(e, def, pulses, pulse);
         }
     }
 
@@ -352,7 +352,7 @@ public sealed partial class Simulation
     }
 
     /// <summary>A fire takes a share of the wood a forest started with; the firebreaks of the zone's owner spare most of it.</summary>
-    private void BurnForest(Entity forest, DisasterDef def, int pulses)
+    private void BurnForest(Entity forest, DisasterDef def, int pulses, int pulse)
     {
         int share = 100;
         foreach (var z in _disasterZones)
@@ -361,7 +361,10 @@ public sealed partial class Simulation
             if (FixVec2.DistanceSquared(z.Centre, forest.Position) <= r * r) share = System.Math.Min(share, DamageShare(def, z.Player));
         }
         long total = (long)NodeDef(forest).Amount * def.ForestBurnPercent * _disasterSeverity / 100 / 100 * share / 100;
-        int burnt = (int)System.Math.Max(1, total / pulses);
+        // Spread evenly over the pulses, remainder included: a small forest's burn is not rounded up to one unit a pulse,
+        // which would erase the gap between a polluter's forest and a clean player's.
+        int burnt = (int)(total * (pulse + 1) / pulses - total * pulse / pulses);
+        if (burnt <= 0) return;
         forest.Amount -= burnt;
         if (forest.Amount > 0) return;
         forest.Amount = 0;
