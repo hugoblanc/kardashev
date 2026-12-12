@@ -180,7 +180,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
     /// <summary>The keyboard lands on the formation set (the first one when none is), never on another one.</summary>
     public void FocusFormation() => Callable.From(() =>
     {
-        if (IsVisibleInTree() && _presets.Count > 0) (_presets.FirstOrDefault(p => p.Button.ButtonPressed).Button ?? _presets[0].Button).GrabFocus();
+        if (IsVisibleInTree() && _presets.Count > 0 && GetNodeOrNull("NationPicker") == null) (_presets.FirstOrDefault(p => p.Button.ButtonPressed).Button ?? _presets[0].Button).GrabFocus();
     }).CallDeferred();
 
     /// <summary>The next nations of the content around the table, starting from the player's.</summary>
@@ -252,17 +252,20 @@ public sealed partial class MatchSetupPanel : PanelContainer
         return b;
     }
 
-    /// <summary>The choice-of-nation screen for the player's seat (also --menu pays); the nation confirmed takes seat 0.</summary>
+    /// <summary>
+    /// The choice-of-nation screen for the player's seat, on <paramref name="shown"/>'s sheet or the seat's own (--menu pays
+    /// --nation KEY); the nation confirmed is the player's.
+    /// </summary>
     public NationPicker? OpenNationPicker(string? shown = null)
     {
-        if (_seats.Count == 0 || GetNodeOrNull<NationPicker>("NationPicker") != null) return null;
-        var picker = NationPicker.Open(this, _seats[0].Nation, "Votre pays pour cette partie", key =>
+        int p = _seats.FindIndex(s => s.Bot == null);
+        if (p < 0 || GetNodeOrNull<NationPicker>("NationPicker") != null) return null;
+        var picker = NationPicker.Open(this, shown ?? _seats[p].Nation, "Votre pays pour cette partie", key =>
         {
-            _seats[0] = _seats[0] with { Nation = key };
+            _seats[p] = _seats[p] with { Nation = key };
             RebuildSeats();
         });
         picker.FocusAfter = () => FindChild("NationButton", true, false) as Control;
-        if (shown != null) picker.Ready += () => picker.ShowNation(shown);
         return picker;
     }
 

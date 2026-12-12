@@ -18,7 +18,8 @@ public sealed partial class NationPicker : CanvasLayer
     public event Action<string>? Chosen;
     public event Action? Cancelled;
 
-    private static readonly Vector2 SheetSize = new(1540, 0);
+    /// <summary>One size for every nation, so that the window does not jump from one sheet to the next.</summary>
+    private static readonly Vector2 SheetSize = new(1540, 800);
     private const float LeftWidth = 560;
     private static readonly Color Demanding = new(1f, 0.72f, 0.36f);
 
@@ -30,6 +31,7 @@ public sealed partial class NationPicker : CanvasLayer
     private IconFactory _icons = null!;
     private Control _sheet = null!;
     private VBoxContainer _left = null!, _right = null!;
+    private HBoxContainer _units = null!;
     private Button _confirm = null!;
     private bool _closed;
 
@@ -70,7 +72,7 @@ public sealed partial class NationPicker : CanvasLayer
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
         root.AddChild(_icons = new IconFactory { Name = "Icons" });
-        var veil = new ColorRect { Color = new Color(MenuStyle.Void, 0.78f), MouseFilter = Control.MouseFilterEnum.Ignore };
+        var veil = new ColorRect { Color = new Color(MenuStyle.Void, 0.88f), MouseFilter = Control.MouseFilterEnum.Ignore };
         veil.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         root.AddChild(veil);
         var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -90,12 +92,24 @@ public sealed partial class NationPicker : CanvasLayer
         sheet.AddChild(col);
         col.AddChild(Header());
         var body = MenuStyle.Bar(30);
+        body.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
         col.AddChild(body);
         _left = MenuStyle.Column(12, LeftWidth);
         body.AddChild(_left);
         _right = MenuStyle.Column(12);
         _right.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         body.AddChild(_right);
+        col.AddChild(MenuStyle.Heading("Unités propres", 19));
+        _units = MenuStyle.Bar(14);
+        _units.Name = "Units";
+        _units.CustomMinimumSize = new Vector2(0, 92);
+        col.AddChild(_units);
+        var back = MenuStyle.Back();
+        back.Name = "PickerBack";
+        back.Pressed += Cancel;
+        _confirm = MenuStyle.Primary(new Button { Name = "Confirm", CustomMinimumSize = new Vector2(320, 54) });
+        _confirm.Pressed += Confirm;
+        col.AddChild(MenuStyle.Footer(back, _confirm));
 
         ShowNation(_initial);
         MenuStyle.Reveal(sheet);
@@ -181,19 +195,18 @@ public sealed partial class NationPicker : CanvasLayer
         bar.AddChild(titles);
         var tiles = MenuStyle.Bar(6);
         bar.AddChild(tiles);
-        var group = new ButtonGroup();
         foreach (var n in NationCatalog.All)
         {
-            var tile = Tile(n, group);
+            var tile = Tile(n);
             tiles.AddChild(tile);
             _tiles.Add((n.Key, tile));
         }
         return bar;
     }
 
-    private Button Tile(NationDef n, ButtonGroup group)
+    private Button Tile(NationDef n)
     {
-        var b = new Button { Name = "Tile_" + n.Key, ToggleMode = true, ButtonGroup = group, CustomMinimumSize = new Vector2(112, 96), TooltipText = n.Identity };
+        var b = new Button { Name = "Tile_" + n.Key, ToggleMode = true, CustomMinimumSize = new Vector2(112, 96), TooltipText = n.Identity };
         b.AddThemeStyleboxOverride("normal", MenuStyle.Box(new Color(MenuStyle.Plate, 0.25f), MenuStyle.Line, 12));
         b.AddThemeStyleboxOverride("hover", MenuStyle.Box(new Color(MenuStyle.Plate, 0.7f), new Color(MenuStyle.Cyan, 0.5f), 12));
         var on = MenuStyle.Box(MenuStyle.Blue.Darkened(0.35f), MenuStyle.Cyan, 12);
@@ -218,7 +231,13 @@ public sealed partial class NationPicker : CanvasLayer
         // The keyboard shows a nation as it reaches its tile; a click shows it on release (Pressed), so that the press of
         // a click never also confirms it.
         b.FocusEntered += () => { if (!Input.IsMouseButtonPressed(MouseButton.Left)) ShowNation(n.Key); };
-        b.Pressed += () => { if (Shown == n.Key && _shownBefore) Confirm(); else ShowNation(n.Key); };
+        // No button group: a grouped toggle already down may swallow the second press, which is the one that confirms.
+        b.Pressed += () =>
+        {
+            if (Shown == n.Key && _shownBefore) Confirm();
+            else ShowNation(n.Key);
+            b.SetPressedNoSignal(Shown == n.Key);
+        };
         b.ButtonDown += () => _shownBefore = Shown == n.Key;
         return b;
     }
@@ -234,15 +253,23 @@ public sealed partial class NationPicker : CanvasLayer
         if (!NationCatalog.Contains(key) || key == Shown) return;
         Shown = key;
         _shownBefore = true;
-        foreach (var (k, tile) in _tiles) tile.SetPressedNoSignal(k == key);
+        bool keyboard = _tiles.Any(t => t.Tile.HasFocus());
+        foreach (var (k, tile) in _tiles)
+        {
+            tile.SetPressedNoSignal(k == key);
+            if (k == key && keyboard) tile.GrabFocus();
+        }
         var sheet = NationSheet.Build(Guide.GuideBook.Content, key);
         Clear(_left);
         Clear(_right);
+        Clear(_units);
         _left.AddChild(Banner(sheet));
         _left.AddChild(GeniusBlock(sheet));
         if (Own(sheet) is { } own) _left.AddChild(own);
-        _left.AddChild(UnitsBlock(sheet));
         FillRight(sheet);
+        foreach (var u in sheet.Units.Where(u => Math.Max(1, u.Unit.Age) <= MatchSetupPanel.ClientMaxAge))
+            _units.AddChild(UnitCard(key, u));
+        _confirm.Text = $"Choisir : {sheet.Nation.Name}";
     }
 
     private static void Clear(Control c)
@@ -252,7 +279,7 @@ public sealed partial class NationPicker : CanvasLayer
 
     private Control Banner(NationSheet s)
     {
-        var banner = new Control { Name = "Banner", CustomMinimumSize = new Vector2(LeftWidth, 262), ClipContents = true };
+        var banner = new Control { Name = "Banner", CustomMinimumSize = new Vector2(LeftWidth, 236), ClipContents = true };
         var picture = new TextureRect
         {
             Texture = _art.Illustration(s.Nation.Key), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
@@ -351,25 +378,23 @@ public sealed partial class NationPicker : CanvasLayer
         return l;
     }
 
-    /// <summary>Its own units that a match of this build can reach (ages up to the menu's last), each beside its family.</summary>
-    private Control UnitsBlock(NationSheet s)
+    /// <summary>One of its own units, as a card: its model (or its age when the unit has none yet), where it comes from, and how it differs from its family.</summary>
+    private Control UnitCard(string nation, UniqueUnitSheet u)
     {
-        var col = MenuStyle.Column(8);
-        col.Name = "Units";
-        col.AddChild(MenuStyle.Heading("Unités propres", 19));
-        foreach (var u in s.Units.Where(u => Math.Max(1, u.Unit.Age) <= MatchSetupPanel.ClientMaxAge))
-            col.AddChild(UnitRow(s.Nation.Key, u));
-        return col;
-    }
-
-    private Control UnitRow(string nation, UniqueUnitSheet u)
-    {
-        var row = MenuStyle.Bar(12);
-        row.Name = "Unit_" + u.Unit.Key;
-        row.MouseFilter = Control.MouseFilterEnum.Pass;
-        row.TooltipText = $"{u.Unit.Description}\nCoût : {Texts.CostText(u.Unit.Cost)} ({u.Family.Name} : {Texts.CostText(u.Family.Cost)}).";
-        var frame = new PanelContainer { CustomMinimumSize = new Vector2(60, 60), SizeFlagsVertical = Control.SizeFlags.ShrinkBegin, MouseFilter = Control.MouseFilterEnum.Ignore };
-        var plate = MenuStyle.Box(new Color(MenuStyle.Plate, 0.45f), MenuStyle.Line, 10);
+        var card = new PanelContainer { Name = "Unit_" + u.Unit.Key, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Pass };
+        var box = MenuStyle.Box(new Color(MenuStyle.Plate, 0.22f), MenuStyle.Line, 12);
+        box.ContentMarginLeft = box.ContentMarginRight = 10;
+        box.ContentMarginTop = box.ContentMarginBottom = 8;
+        card.AddThemeStyleboxOverride("panel", box);
+        card.TooltipText = $"{u.Unit.Description}\nCoût : {Texts.CostText(u.Unit.Cost)} ({u.Family.Name} : {Texts.CostText(u.Family.Cost)}).";
+        var inside = MenuStyle.Column(6);
+        inside.MouseFilter = Control.MouseFilterEnum.Ignore;
+        card.AddChild(inside);
+        var row = MenuStyle.Bar(10);
+        row.MouseFilter = Control.MouseFilterEnum.Ignore;
+        inside.AddChild(row);
+        var frame = new PanelContainer { CustomMinimumSize = new Vector2(54, 54), SizeFlagsVertical = Control.SizeFlags.ShrinkBegin, MouseFilter = Control.MouseFilterEnum.Ignore };
+        var plate = MenuStyle.Box(new Color(MenuStyle.Plate, 0.5f), MenuStyle.Line, 10);
         plate.ContentMarginLeft = plate.ContentMarginRight = plate.ContentMarginTop = plate.ContentMarginBottom = 2;
         frame.AddThemeStyleboxOverride("panel", plate);
         if (IconFactory.HasModel(u.Unit.Key, nation))
@@ -382,26 +407,24 @@ public sealed partial class NationPicker : CanvasLayer
             frame.AddChild(age);
         }
         row.AddChild(frame);
-        var words = MenuStyle.Column(1);
+        var words = MenuStyle.Column(2);
         words.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         words.MouseFilter = Control.MouseFilterEnum.Ignore;
         row.AddChild(words);
-        var head = MenuStyle.Bar(8);
-        head.MouseFilter = Control.MouseFilterEnum.Ignore;
-        words.AddChild(head);
-        head.AddChild(MenuStyle.Text(u.Unit.Name, 16, MenuStyle.Chalk, MenuStyle.StrongFont));
-        string how = u.Replaces ? $"à la place de l'unité {u.Family.Name}" : $"en plus de l'unité {u.Family.Name}";
-        var where = MenuStyle.Text($"âge {Math.Max(1, u.Unit.Age)}, {u.Building.Name}, {how}", 13, MenuStyle.Faint, MenuStyle.StrongFont);
-        where.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        where.ClipText = true;
-        where.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        where.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        head.AddChild(where);
-        var good = string.Join("   ", u.Better.Select(t => $"[color=#{MenuStyle.Good.ToHtml(false)}]+ {t}[/color]"));
-        var bad = string.Join("   ", u.Worse.Select(t => $"[color=#{Demanding.ToHtml(false)}]- {t}[/color]"));
-        words.AddChild(Rich(string.Join("   ", new[] { good, bad }.Where(x => x.Length > 0)), 13, LeftWidth - 72));
-        return row;
+        words.AddChild(MenuStyle.Text(u.Unit.Name, 16, MenuStyle.Chalk, MenuStyle.StrongFont));
+        string how = u.Replaces ? "à la place de" : "en plus de";
+        words.AddChild(MenuStyle.Paragraph($"Âge {Math.Max(1, u.Unit.Age)}, {u.Building.Name}, {how} : {u.Family.Name}", 13, MenuStyle.Faint));
+        // One label per difference: a line breaks between two of them, never inside one.
+        var flow = new HFlowContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        flow.AddThemeConstantOverride("h_separation", 12);
+        flow.AddThemeConstantOverride("v_separation", 0);
+        foreach (var t in u.Better) flow.AddChild(MenuStyle.Text("+ " + t, 13, MenuStyle.Good, MenuStyle.StrongFont));
+        foreach (var t in u.Worse) flow.AddChild(MenuStyle.Text("- " + t, 13, Demanding, MenuStyle.StrongFont));
+        inside.AddChild(flow);
+        return card;
     }
+
+    private static string Glue(string s) => Escape(s).Replace(' ', '\u00A0');
 
     private void FillRight(NationSheet s)
     {
@@ -410,7 +433,7 @@ public sealed partial class NationPicker : CanvasLayer
         _right.AddChild(lists);
         lists.AddChild(LineList("Avantages", "Advantages", MenuStyle.Good, "+", s.Advantages, ""));
         lists.AddChild(LineList("Inconvénients", "Drawbacks", Demanding, "-", s.Drawbacks,
-            "Aucun malus de pays ni de génie : ses faiblesses sont dans ses unités propres, à gauche."));
+            "Aucun malus de pays ni de génie : ses faiblesses sont dans ses unités propres, plus bas."));
         _right.AddChild(new HSeparator());
         var tips = MenuStyle.Column(8);
         tips.Name = "Tips";
@@ -428,39 +451,38 @@ public sealed partial class NationPicker : CanvasLayer
             row.AddChild(tip);
             tips.AddChild(row);
         }
-        _right.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
-        var back = MenuStyle.Back();
-        back.Name = "PickerBack";
-        back.Pressed += Cancel;
-        _confirm = MenuStyle.Primary(new Button { Name = "Confirm", Text = $"Choisir : {s.Nation.Name}", CustomMinimumSize = new Vector2(320, 54) });
-        _confirm.Pressed += Confirm;
-        _right.AddChild(MenuStyle.Footer(back, _confirm));
     }
 
+    /// <summary>Advantages or drawbacks: one line each, its source dimmed after it, a wrapped line indented under its text.</summary>
     private static Control LineList(string title, string name, Color color, string mark, IReadOnlyList<SheetLine> lines, string empty)
     {
         var col = MenuStyle.Column(6);
         col.Name = name;
         col.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        col.SizeFlagsStretchRatio = 1;
         col.AddChild(MenuStyle.Text(title, 19, color, MenuStyle.HeadingFont));
         if (lines.Count == 0) col.AddChild(MenuStyle.Paragraph(empty, 14, MenuStyle.Soft));
         string faint = MenuStyle.Faint.ToHtml(false);
-        string tint = color.ToHtml(false);
         foreach (var l in lines)
-            col.AddChild(Rich($"[color=#{tint}]{mark}[/color]  {Escape(l.Text)}  [color=#{faint}][font_size=13]{Escape(l.Source)}[/font_size][/color]", 15, 0));
+        {
+            var row = MenuStyle.Bar(8);
+            var sign = MenuStyle.Text(mark, 15, color, MenuStyle.StrongFont);
+            sign.CustomMinimumSize = new Vector2(10, 0);
+            sign.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+            row.AddChild(sign);
+            row.AddChild(Rich($"{Escape(l.Text)}  [color=#{faint}][font_size=13]{Glue(l.Source)}[/font_size][/color]", 15));
+            col.AddChild(row);
+        }
         return col;
     }
 
     private static string Escape(string s) => s.Replace("[", "[lb]");
 
-    private static RichTextLabel Rich(string bbcode, int size, float width)
+    private static RichTextLabel Rich(string bbcode, int size)
     {
         var r = new RichTextLabel
         {
             BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            Text = bbcode, MouseFilter = Control.MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(width, 0),
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            Text = bbcode, MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
         };
         r.AddThemeFontOverride("normal_font", MenuStyle.BodyFont);
         r.AddThemeFontOverride("bold_font", MenuStyle.StrongFont);
