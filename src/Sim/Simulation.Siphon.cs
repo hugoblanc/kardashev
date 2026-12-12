@@ -55,9 +55,21 @@ public sealed partial class Simulation
         int star = StarOf(collector);
         if (star < 0) return "Ce Collecteur n'est dans le disque d'aucune étoile";
         if (SiphonOf(collector.Theatre, star) is { } s) return s.Extinct ? "Étoile éteinte" : "Étoile déjà siphonnée";
+        if (BrainInDisk(collector.Theatre, star)) return "Un Cerveau en couches se tient dans ce disque : son étoile ne se siphonne pas";
         int holder = StarHolders(collector.Theatre)[star];
         if (holder == Disputed) return "Étoile disputée : rasez d'abord les Collecteurs ennemis de son disque";
         return holder == _players[player].Team ? null : "Votre camp ne tient pas cette étoile";
+    }
+
+    /// <summary>
+    /// Whether a Cerveau en couches, complete or not, stands in this star's disk: a star gone out is never held again, so a
+    /// siphon would put its Transcendence on hold for good, the siphoner's or an ally's.
+    /// </summary>
+    private bool BrainInDisk(int theatre, int star)
+    {
+        foreach (var e in _entities)
+            if (e.Alive && e.Theatre == theatre && IsLayeredBrain(e) && StarOf(e) == star) return true;
+        return false;
     }
 
     /// <summary>Collector <see cref="Command.TargetId"/> siphons its star; a refused order (<see cref="SiphonBlocker"/>) is ignored.</summary>
@@ -91,15 +103,13 @@ public sealed partial class Simulation
         }
     }
 
-    /// <summary>The star goes out: a deposit of Exotic matter on the nearest free tile beside its body.</summary>
+    /// <summary>The star goes out: a deposit of Exotic matter on the nearest free tile beside its body, if the disk has one.</summary>
     private void Extinguish(StarSiphon s)
     {
         var t = _theatres[s.Theatre];
-        var star = t.Stars[s.Star];
-        int node = Content.Nodes.IndexOf(GameContent.ExtinctStarMatterKey);
-        if (DepositSpot(t, star) is not { } spot) return;
-        var deposit = SpawnNode(node, spot.X, spot.Y, s.Theatre);
-        Emit(SimEventType.StarExtinguished, deposit, s.Player, s.Star);
+        int deposit = DepositSpot(t, t.Stars[s.Star]) is { } spot
+            ? SpawnNode(Content.Nodes.IndexOf(GameContent.ExtinctStarMatterKey), spot.X, spot.Y, s.Theatre).Id : 0;
+        _events.Add(new SimEvent(SimEventType.StarExtinguished, deposit, s.Player, Tick, s.Star, s.Theatre));
     }
 
     /// <summary>
@@ -126,12 +136,12 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// Flux of a capturing building on a star being siphoned or gone out: more while its siphoner's team holds it, none once
-    /// it is out. <paramref name="flux"/> elsewhere.
+    /// Flux of a Collector on a star being siphoned or gone out: more while its siphoner's team holds it, none once it is
+    /// out. <paramref name="flux"/> elsewhere, and for every other building (a Citadel makes its Flux of its own).
     /// </summary>
     private Fix SiphonedFlux(Entity b, Fix flux)
     {
-        if (_siphons.Count == 0) return flux;
+        if (_siphons.Count == 0 || BuildingDef(b).Key != GameContent.StellarCollectorKey) return flux;
         int star = StarOf(b);
         if (star < 0 || SiphonOf(b.Theatre, star) is not { } s) return flux;
         if (s.Extinct) return Fix.Zero;

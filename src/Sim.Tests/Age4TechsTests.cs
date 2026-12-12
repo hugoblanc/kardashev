@@ -316,7 +316,11 @@ public class Age4TechsTests
         sim.Run(1, Command.SiphonStar(0, second.Id));
         Assert.Single(sim.Siphons);
 
-        events = sim.RunCollect(Seconds(sim.Content.SiphonReserveSeconds));
+        // Still lit a second short of its reserve (one second already run since the order, one more counted below).
+        sim.Run(Seconds(sim.Content.SiphonReserveSeconds - 2));
+        Assert.False(sim.StarExtinct(galaxy, star));
+        Assert.Equal(plain * 160 / 100, sim.FluxPerSecond(collector));
+        events = sim.RunCollect(Seconds(2));
         var gone = Assert.Single(events, e => e.Type == SimEventType.StarExtinguished);
         Assert.True(sim.StarExtinct(galaxy, star));
         Assert.Equal(Fix.Zero, sim.FluxPerSecond(collector));
@@ -331,6 +335,25 @@ public class Age4TechsTests
         // Nobody builds there any more: an out star is no star to hold.
         Assert.Empty(DiskSpots(sim, 1, star, GameContent.StellarCollectorKey));
         Assert.Equal("Étoile éteinte", sim.SiphonBlocker(0, second));
+    }
+
+    [Fact]
+    public void A_star_with_a_layered_brain_in_its_disk_is_never_siphoned()
+    {
+        var sim = GalaxyStart();
+        int star = FreeStars(sim, 0)[0];
+        var collector = Collect(sim, 0, star);
+        var brain = sim.Content.Buildings[GameContent.LayeredBrainKey];
+        var s = sim.Theatres[Galaxy(sim)].Stars[star];
+        var spot = Enumerable.Range(s.Centre.TileY - s.Outer, 2 * s.Outer + 1)
+            .SelectMany(y => Enumerable.Range(s.Centre.TileX - s.Outer, 2 * s.Outer + 1).Select(x => (x, y)))
+            .Where(p => sim.CanPlaceBuilding(Galaxy(sim), brain.Index, p.x, p.y))
+            .OrderBy(p => System.Math.Abs((p.x - s.Centre.TileX) * (p.x - s.Centre.TileX) + (p.y - s.Centre.TileY) * (p.y - s.Centre.TileY) - s.Inner * s.Inner)).First();
+        var site = sim.SpawnBuilding(brain.Index, 0, spot.x, spot.y, complete: false, Galaxy(sim));
+        Assert.Equal(star, sim.StarOf(site));
+        Assert.StartsWith("Un Cerveau en couches", sim.SiphonBlocker(0, collector));
+        sim.Run(2, Command.SiphonStar(0, collector.Id));
+        Assert.Empty(sim.Siphons);
     }
 
     [Fact]
@@ -386,9 +409,11 @@ public class Age4TechsTests
             Players = [new PlayerSetup("usa", 0), new PlayerSetup("china", 1)],
         };
         var sim = Simulation.Create(setup);
+        var twin = Simulation.Create(setup);
         var collector = Collect(sim, 0, FreeStars(sim, 0)[0]);
-        ulong without = sim.ComputeHash();
+        Collect(twin, 0, FreeStars(twin, 0)[0]);
         sim.Run(Seconds(3), Command.SiphonStar(0, collector.Id));
+        twin.Run(Seconds(3));
         Assert.Single(sim.Siphons);
         var copy = Simulation.Create(setup);
         copy.LoadState(sim.SaveState());
@@ -397,7 +422,9 @@ public class Age4TechsTests
         sim.Run(Seconds(20));
         copy.Run(Seconds(20));
         Assert.Equal(sim.ComputeHash(), copy.ComputeHash());
-        Assert.NotEqual(without, sim.ComputeHash());
+        // The siphon is in the hash: the same match without it, at the same tick, differs.
+        twin.Run(Seconds(20));
+        Assert.NotEqual(twin.ComputeHash(), sim.ComputeHash());
     }
 
     // Geniuses ----------------------------------------------------------------------------------------------------

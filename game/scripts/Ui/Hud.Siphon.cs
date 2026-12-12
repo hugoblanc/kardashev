@@ -8,7 +8,7 @@ namespace Kardashev.Client.Ui;
 
 /// <summary>
 /// The Siphon stellaire in the command panel (lot 6e of plan-technique-age4.md; design-age4-galactique.md, section 4.2): a
-/// selection of our Collectors offers to siphon the star of the first one (A), the Collector's panel tells the reserve
+/// selection of our Collectors offers to siphon the star of the first one that may (CommandGrid.SiphonSlot), the Collector's panel tells the reserve
 /// left, and the player hears when a star of theirs is siphoned and when one goes out.
 /// </summary>
 public partial class Hud
@@ -56,7 +56,8 @@ public partial class Hud
         if (ev.Type == SimEventType.StarSiphoned && ev.B == _player)
             ShowMessage($"Étoile siphonnée : +{c.SiphonFluxPercent} % de Flux pendant {c.SiphonReserveSeconds / 60} minutes, Cohésion {c.SiphonCohesionPerStar}", 0, null, UiTheme.Warning);
         else if (ev.Type == SimEventType.StarExtinguished && ev.B == _player)
-            ShowMessage($"Une étoile siphonnée s'est éteinte : un gisement de {GameContent.ExtinctStarMatter} Matière exotique est apparu près d'elle", 0, null, UiTheme.Warning);
+            ShowMessage(ev.A == 0 ? "Une étoile siphonnée s'est éteinte : son disque est trop encombré pour un gisement"
+                : $"Une étoile siphonnée s'est éteinte : un gisement de {GameContent.ExtinctStarMatter} Matière exotique est apparu près d'elle", 0, null, UiTheme.Warning);
         else if (ev.Type == SimEventType.StarExtinguished && !_sim.AreEnemies(_player, ev.B))
             ShowMessage("Un allié a éteint une étoile en la siphonnant", 0, null, UiTheme.Warning);
     }

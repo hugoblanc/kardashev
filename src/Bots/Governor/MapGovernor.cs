@@ -224,8 +224,9 @@ public sealed class MapGovernor
             if (ready.Count == 0) return;
             if (!IsOwnBuilding(sim, b) || !b.IsComplete || repairing.Contains(b.Id)) continue;
             var def = sim.BuildingDef(b);
-            if (b.Hp * 100 >= def.Hp * RepairBelowPercent || EnemyNear(sim, b)) continue;
-            var cost = RepairCost(def, b.Hp);
+            int full = sim.MaxHp(b);
+            if (b.Hp * 100 >= full * RepairBelowPercent || EnemyNear(sim, b)) continue;
+            var cost = RepairCost(def, b.Hp, full);
             if (!CanSpend(sim, cost)) continue;
             if (TakeBuilder(sim, ready, b.Position) is not { } builder) return;
             commands.Add(Command.Interact(Player, [builder.Id], b.Id));
@@ -233,10 +234,13 @@ public sealed class MapGovernor
         }
     }
 
-    /// <summary>What a full repair costs (Simulation.UpdateRepair: half the building's materials for all its hit points).</summary>
-    public static Cost RepairCost(BuildingDef def, int hp)
+    /// <summary>
+    /// What a repair up to <paramref name="full"/> hit points costs (Simulation.UpdateRepair: half the building's materials
+    /// for its base hit points, whatever an upgrade made of its maximum).
+    /// </summary>
+    public static Cost RepairCost(BuildingDef def, int hp, int full)
     {
-        int missing = Math.Max(0, def.Hp - hp);
+        int missing = Math.Max(0, full - hp);
         int Part(int amount) => (amount * missing + 2 * def.Hp - 1) / (2 * def.Hp);
         return new Cost(0, Part(def.Cost.Materials), 0, AdvancedMaterials: Part(def.Cost.AdvancedMaterials));
     }

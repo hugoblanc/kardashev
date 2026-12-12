@@ -541,7 +541,7 @@ public enum SimEventType : byte
     AiLevelReached,
     /// <summary>A = the Collector the order came from, B = the player who siphons, C = the star (index in its map's stars), lot 6e.</summary>
     StarSiphoned,
-    /// <summary>A = the deposit it left, B = the player who siphoned it, C = the star: its siphon ran dry, it is out for everyone.</summary>
+    /// <summary>A = the deposit it left (0 when its disk had no free tile), B = the player who siphoned it, C = the star: its siphon ran dry, it is out for everyone.</summary>
     StarExtinguished,
 }
 

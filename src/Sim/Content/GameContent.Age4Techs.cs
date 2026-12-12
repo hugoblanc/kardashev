@@ -87,7 +87,7 @@ public sealed partial class GameContent
             VirtuousPrice, 40, [new(Stat.BuildingOutput, 10, Building: StellarCollectorKey), new(Stat.CohesionPerHeldStars, 1)],
             excludes: "collector_bare");
         Upgrade4(c, StellarCollectorKey, "collector_bare", "Coques nues", EthicsTag.Predatory,
-            "Des Collecteurs sans blindage ni marge, posés vite et partout : Collecteurs stellaires -30 % de coût et -30 % de PV, Cohésion -3.",
+            "Des Collecteurs sans blindage ni marge, posés à bas prix : Collecteurs stellaires -30 % de coût et -30 % de PV, Cohésion -3.",
             PredatoryPrice, 25,
             [new(Stat.BuildingCost, -30, Building: StellarCollectorKey), new(Stat.BuildingHealth, -30, Building: StellarCollectorKey), new(Stat.CohesionTarget, -3)]);
     }
