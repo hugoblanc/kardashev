@@ -74,6 +74,9 @@ public class SolarFleetTests
     [InlineData(GameContent.CorvetteKey, GameContent.MicroSwarmKey)]
     [InlineData(GameContent.MicroSwarmKey, GameContent.StellarFrigateKey)]
     [InlineData(GameContent.CorvetteKey, GameContent.IcebreakerTugKey)] // Russia's version of the Remorqueur (russia.md)
+    // Saudi Arabia's Escorteur d'hélium keeps the Frégate à bouclier de glace's place (saudi_arabia.md).
+    [InlineData(GameContent.DroneSwarmKey, GameContent.HeliumEscortKey)]
+    [InlineData(GameContent.HeliumEscortKey, GameContent.CorvetteKey)]
     public void Each_ship_beats_the_one_it_counters_at_equal_cost(string winner, string loser)
     {
         var (left, leftLoser) = EqualCostFight(winner, loser);

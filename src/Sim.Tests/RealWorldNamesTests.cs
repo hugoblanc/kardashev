@@ -18,6 +18,7 @@ public class RealWorldNamesTests
         ("Aliko Dangote", RealWorldNames.Parody.NigeriaGeniusName),
         ("Sergueï Korolev", RealWorldNames.Parody.RussiaGeniusName),
         ("Bernard Bigot", RealWorldNames.Parody.FranceGeniusName),
+        ("Yasir Al-Rumayyan", RealWorldNames.Parody.SaudiGeniusName),
     ];
 
     /// <summary>Real people and companies the design documents draw on (genies and the 30 scandal cases).</summary>
@@ -31,7 +32,7 @@ public class RealWorldNamesTests
         "Cambridge Analytica", "Mossack Fonseca", "Apple", "Sanlu", "Ruihai", "Changsheng", "Evergrande",
         "Hengda", "Foxconn", "Servier", "Mediator", "Lafarge", "Monsanto", "Bayer", "Fujitsu", "Odebrecht",
         "Braskem", "Vale", "Satyam", "Shell", "TEPCO", "Deutsche Bank", "DWS", "NSO Group", "Pegasus",
-        "WhatsApp", "SpaceX", "Starlink", "Tesla", "BYD",
+        "WhatsApp", "SpaceX", "Starlink", "Tesla", "BYD", "Rumayyan", "Aramco",
     ];
 
     [Fact]
@@ -44,6 +45,7 @@ public class RealWorldNamesTests
         Assert.Equal("Aliko Dangote", c.Geniuses["nigeria_genius"].Name);
         Assert.Equal("Sergueï Korolev", c.Geniuses["russia_genius"].Name);
         Assert.Equal("Bernard Bigot", c.Geniuses["france_genius"].Name);
+        Assert.Equal("Yasir Al-Rumayyan", c.Geniuses["saudi_genius"].Name);
     }
 
     [Fact]

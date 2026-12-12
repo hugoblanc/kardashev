@@ -146,6 +146,8 @@ public static class CommandGrid
         ["firebreaks"] = 6, ["foundations"] = 7,
         // Russia's unique technology (russia.md, section 4): the headquarters' D, after the climate countermeasures.
         ["northern_sea_route"] = 8,
+        // Saudi Arabia's Plan de diversification (saudi_arabia.md, section 4): the same D, one nation technology per player.
+        ["saudi_diversification"] = 8,
     };
 
     /// <summary>The key printed on the slot, in the player's keyboard layout.</summary>

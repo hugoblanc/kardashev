@@ -34,7 +34,7 @@ public static class SystemsInfo
     /// <summary>Building whose model stands for a technology in the HUD.</summary>
     public static string IconKey(TechDef tech) => tech.IsUpgrade ? tech.Building : tech.Key switch
     {
-        "solar_learning" => "solar",
+        "solar_learning" or "saudi_diversification" => "solar",
         "fracking" => "thermal",
         "northern_sea_route" => "business",
         "agroecology" or "fertilizers" => "farm",

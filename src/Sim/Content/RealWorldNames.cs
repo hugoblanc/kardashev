@@ -18,6 +18,7 @@ public static class RealWorldNames
     public static string NigeriaName => "Nigeria";
     public static string RussiaName => "Russie";
     public static string FranceName => "France";
+    public static string SaudiName => "Arabie saoudite";
 
     public static string UsaGeniusName => UseParodyNames ? Parody.UsaGeniusName : "Elon Musk";
     public static string UsaGeniusTitle => "le Magnat des fusées";
@@ -40,7 +41,15 @@ public static class RealWorldNames
     public static string FranceGeniusTitle => "le Grand Commis de l'atome";
     public static string FranceGeniusInspiration => "Haut fonctionnaire de l'énergie atomique, puis directeur du chantier international de fusion ITER.";
 
+    // The governor of the sovereign wealth fund rather than a head of state (saudi_arabia.md, question 1): the satire aims at
+    // the oil rent placed everywhere, never at a people nor a faith.
+    public static string SaudiGeniusName => UseParodyNames ? Parody.SaudiGeniusName : "Yasir Al-Rumayyan";
+    public static string SaudiGeniusTitle => "le Gérant du Fonds souverain";
+    public static string SaudiGeniusInspiration => "Gouverneur du fonds souverain saoudien et président de la compagnie pétrolière nationale, qui place la rente dans le football, le golf et des villes sur plan.";
+
     public static string ConstellationName => "Constellation Halo";
+    /// <summary>The national oil company, a brand: parodic either way, like the constellation.</summary>
+    public static string SaudiOilCompanyName => "Aranko";
 
     /// <summary>The parody names (two or three letters changed), used when <see cref="UseParodyNames"/> is on.</summary>
     public static class Parody
@@ -50,5 +59,6 @@ public static class RealWorldNames
         public const string NigeriaGeniusName = "Alikou Dangotte";
         public const string RussiaGeniusName = "Sergueï Karolov";
         public const string FranceGeniusName = "Bernhard Bigaut";
+        public const string SaudiGeniusName = "Yassir Al-Roumayan";
     }
 }

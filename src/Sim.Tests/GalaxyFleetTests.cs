@@ -158,6 +158,9 @@ public class GalaxyFleetTests
         [InlineData(GameContent.FragmentationLauncherKey, GameContent.WorldShipKey)]
         [InlineData(GameContent.HullBreakerKey, GameContent.StarFortressKey)]
         [InlineData(GameContent.StarFortressKey, GameContent.SentinelKey)]
+        // Saudi Arabia's Vaisseau-ligne keeps the Vaisseau-monde's place (saudi_arabia.md).
+        [InlineData(GameContent.HullBreakerKey, GameContent.LineShipKey)]
+        [InlineData(GameContent.LineShipKey, GameContent.SentinelKey)]
         public void Each_counter_of_the_triangle_beats_one_and_a_half_to_twice_its_price(string counter, string victim)
         {
             var (low, high) = BreakEven(counter, victim);
