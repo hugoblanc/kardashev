@@ -13,9 +13,23 @@ public sealed partial class IconFactory : Node
 {
     private readonly Dictionary<(string, int), Texture2D> _icons = new();
 
+    /// <summary>A unit as this nation draws it, outside any match (the choice-of-nation screen): its own model, else its family's.</summary>
+    public Texture2D GetForNation(string key, string nation, int owner = 0) =>
+        Render(key + "@" + nation, owner, () => ModelRegistry.Create(ModelFactory.ModelKey(key, nation), ModelKind.Unit, owner, 0).Root, key);
+
+    /// <summary>Whether a unit of this nation has a model to show (its own or its family's), not a placeholder box.</summary>
+    public static bool HasModel(string key, string nation) => ModelRegistry.Find(ModelFactory.ModelKey(key, nation)) != null;
+
     public Texture2D Get(string key, int owner)
     {
-        if (_icons.TryGetValue((key, owner), out var tex)) return tex;
+        bool unit = ModelRegistry.Find(ModelFactory.ModelKey(key))?.Kind == ModelKind.Unit;
+        bool node = ModelRegistry.Find(ModelFactory.ModelKey(key))?.Kind == ModelKind.Node;
+        return Render(key, owner, () => unit ? ModelFactory.Unit(key, owner) : node ? ModelFactory.Node(key, 3) : ModelFactory.Building(key, owner), key);
+    }
+
+    private Texture2D Render(string cacheKey, int owner, System.Func<Node3D> create, string key)
+    {
+        if (_icons.TryGetValue((cacheKey, owner), out var tex)) return tex;
         var vp = new SubViewport
         {
             Size = new Vector2I(160, 160),
@@ -27,9 +41,7 @@ public sealed partial class IconFactory : Node
         AddChild(vp);
         bool unit = ModelRegistry.Find(ModelFactory.ModelKey(key))?.Kind == ModelKind.Unit;
         bool node = ModelRegistry.Find(ModelFactory.ModelKey(key))?.Kind == ModelKind.Node;
-        Node3D model = unit ? ModelFactory.Unit(key, owner)
-                     : node ? ModelFactory.Node(key, 3)
-                     : ModelFactory.Building(key, owner);
+        Node3D model = create();
         foreach (var n in model.FindChildren("Smoke*", "CPUParticles3D", true, false)) ((Node3D)n).Visible = false;
         if (key == "drone") model.Position = new Vector3(0, -1.2f, 0);
         vp.AddChild(model);
@@ -61,7 +73,7 @@ public sealed partial class IconFactory : Node
         };
         vp.AddChild(new WorldEnvironment { Environment = env });
         tex = vp.GetTexture();
-        _icons[(key, owner)] = tex;
+        _icons[(cacheKey, owner)] = tex;
         return tex;
     }
 

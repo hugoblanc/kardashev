@@ -289,7 +289,12 @@ public sealed partial class MultiplayerPanel : PanelContainer
         _level = LevelTooltips.Describe(Choice(Levels.Select(l => l.Name), Array.FindIndex(Levels, l => l.Level == BotLevel.Easy)), BotLevels.Skirmish);
         col.AddChild(Row("Niveau des IA", _level));
         _nation = NationCatalog.Describe(Choice(NationCatalog.All.Select(n => n.Name), 0), "Votre pays. Chaque invité choisit le sien ; ceux qui le laissent à votre choix reçoivent les pays libres qui suivent le vôtre dans la liste.");
-        col.AddChild(Row("Votre pays", _nation));
+        col.AddChild(Row("Votre pays", WithSheets(_nation, () => NationCatalog.All[_nation.Selected].Key, "Votre pays, l'hôte de la partie", key =>
+        {
+            int i = NationCatalog.All.ToList().FindIndex(n => n.Key == key);
+            _nation.Select(i);
+            _nation.EmitSignal(OptionButton.SignalName.ItemSelected, i);
+        })));
         _size = Choice(Sizes.Select(s => $"{s.Name} ({s.Size} x {s.Size})"), 0);
         col.AddChild(Row("Taille", _size));
         col.AddChild(Row("Graine", _seed = new SeedField()));

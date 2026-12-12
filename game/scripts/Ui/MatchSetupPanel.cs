@@ -221,7 +221,9 @@ public sealed partial class MatchSetupPanel : PanelContainer
         row.GetChild<Control>(1).CustomMinimumSize = new Vector2(56, 0);
 
         var nations = NationCatalog.All;
-        row.AddChild(NationCatalog.Describe(Choice(nations.Select(n => n.Name), Math.Max(0, nations.ToList().FindIndex(n => n.Key == seat.Nation)), 168,
+        // The player's own nation opens the choice-of-nation screen, with each nation's sheet; the AIs keep a list.
+        if (seat.Bot == null) row.AddChild(NationButton(p));
+        else row.AddChild(NationCatalog.Describe(Choice(nations.Select(n => n.Name), Math.Max(0, nations.ToList().FindIndex(n => n.Key == seat.Nation)), 168,
             i => { _seats[p] = _seats[p] with { Nation = nations[i].Key }; ShowNation(); })));
         row.AddChild(Choice(Enumerable.Range(1, MatchSetup.MaxPlayers).Select(t => $"Équipe {t}"), seat.Team, 112,
             i => { _seats[p] = _seats[p] with { Team = i }; Refresh(); }));
@@ -239,6 +241,29 @@ public sealed partial class MatchSetupPanel : PanelContainer
             }
         }
         return row;
+    }
+
+    /// <summary>The player's nation: its emblem and name, opening the choice-of-nation screen.</summary>
+    private Button NationButton(int p)
+    {
+        var b = NationPicker.ChoiceButton(_seats[p].Nation, 168);
+        b.Name = "NationButton";
+        b.Pressed += () => OpenNationPicker();
+        return b;
+    }
+
+    /// <summary>The choice-of-nation screen for the player's seat (also --menu pays); the nation confirmed takes seat 0.</summary>
+    public NationPicker? OpenNationPicker(string? shown = null)
+    {
+        if (_seats.Count == 0 || GetNodeOrNull<NationPicker>("NationPicker") != null) return null;
+        var picker = NationPicker.Open(this, _seats[0].Nation, "Votre pays pour cette partie", key =>
+        {
+            _seats[0] = _seats[0] with { Nation = key };
+            RebuildSeats();
+        });
+        picker.FocusAfter = () => FindChild("NationButton", true, false) as Control;
+        if (shown != null) picker.Ready += () => picker.ShowNation(shown);
+        return picker;
     }
 
     // Map and rules -----------------------------------------------------------------------------
