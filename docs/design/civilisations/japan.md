@@ -16,7 +16,7 @@ Il se joue différemment parce que son anti-infanterie ne mange pas : un joueur 
 | Source | Effet |
 | --- | --- |
 | Nation | Kaizen : Matériaux récoltés +10 %. Normes parasismiques : dégâts des catastrophes -20 % (`Stat.DisasterDamage`). Peu de terres arables : Fermes -10 %. |
-| Génie (Hiroshi Ishiguro, le Roboticien et son double) | Chaînes robotisées : unités de combat formées 15 % plus vite ; usine sans lumière : Complexes industriels -5 MW ; défaut, vallée de l'étrange : Cohésion -3. Accueil 275 Crédits ; accéléré par deux Complexes industriels achevés (`GeniusCondition.Buildings`). |
+| Génie (Hiroshi Ishiguro, le Roboticien et son sosie) | Chaînes robotisées : unités de combat formées 15 % plus vite ; usine sans lumière : Complexes industriels -5 MW ; défaut, vallée de l'étrange : Cohésion -3. Accueil 275 Crédits ; accéléré par deux Complexes industriels achevés (`GeniusCondition.Buildings`). |
 | Signature (2 lancements) | « Contrats de reconstruction » : +1,5 Crédit/s et 150 Crédits chaque fois qu'une catastrophe frappe la Terre, où qu'elle tombe (`Stat.DisasterIncome`). |
 | Âge 3 | Fonderies automatisées : Fonderies solaires -20 %. |
 

@@ -42,9 +42,9 @@ public static class RealWorldNames
     public static string FranceGeniusInspiration => "Haut fonctionnaire de l'énergie atomique, puis directeur du chantier international de fusion ITER.";
 
     // The roboticist who built an android in his own image: the satire aims at the star scientist's ego and at the
-    // institutional communication of a double that answers for him, never at the research.
+    // institutional communication of a look-alike that answers for him, never at the research.
     public static string JapanGeniusName => UseParodyNames ? Parody.JapanGeniusName : "Hiroshi Ishiguro";
-    public static string JapanGeniusTitle => "le Roboticien et son double";
+    public static string JapanGeniusTitle => "le Roboticien et son sosie";
     public static string JapanGeniusInspiration => "Roboticien qui a construit un androïde à sa propre image et l'envoie parfois parler à sa place.";
 
     public static string ConstellationName => "Constellation Halo";
