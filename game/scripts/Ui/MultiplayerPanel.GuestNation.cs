@@ -33,9 +33,29 @@ public sealed partial class MultiplayerPanel
         choice.ItemSelected += i => { SetGuestNation(i == 0 ? null : NationCatalog.All[(int)i - 1].Key); SaveConfig(); };
         _guestNationChoices.Add(choice);
         ShowGuestNation(choice);
-        var row = Row("Votre pays", choice, 300);
-        if (fill) choice.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var field = WithSheets(choice, () => _guestNation ?? NationCatalog.Default, "Votre pays, envoyé à l'hôte", key => { SetGuestNation(key); SaveConfig(); });
+        var row = Row("Votre pays", field, 300);
+        if (fill) field.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         return row;
+    }
+
+    /// <summary>
+    /// A nation list with a "Fiches" button beside it, which opens the choice-of-nation screen on the current nation; the
+    /// nation confirmed there is given to <paramref name="chosen"/>.
+    /// </summary>
+    private Control WithSheets(OptionButton choice, System.Func<string> current, string who, System.Action<string> chosen)
+    {
+        var bar = MenuStyle.Bar(8);
+        choice.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        bar.AddChild(choice);
+        var sheets = new Button { Name = "NationSheets", Text = "Fiches", CustomMinimumSize = new Vector2(92, 40),
+            TooltipText = "Voir les pays, leurs avantages et inconvénients, et comment en tirer parti." };
+        sheets.Pressed += () =>
+        {
+            if (GetNodeOrNull<NationPicker>("NationPicker") == null) NationPicker.Open(this, current(), who, chosen);
+        };
+        bar.AddChild(sheets);
+        return bar;
     }
 
     /// <summary>Chooses the guest's nation (null: the host's choice) on every page, and tells the host now if connected.</summary>

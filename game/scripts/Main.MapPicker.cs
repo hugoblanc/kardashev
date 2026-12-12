@@ -3,7 +3,7 @@ using Kardashev.Client.Ui;
 
 namespace Kardashev.Client;
 
-/// <summary>Captures of the map type picker: --menu setup|heberger --map TYPE|random shows that choice, --menu cartes opens the grid.</summary>
+/// <summary>Captures of the map type picker: --menu setup|heberger --map TYPE|random shows that choice, --menu cartes opens the grid; --menu pays [--nation KEY] opens the choice of nation.</summary>
 public sealed partial class Main
 {
     private bool _mapPickerArgsShown;
@@ -21,5 +21,6 @@ public sealed partial class Main
             (page == "heberger" ? menu.MultiplayerPage.Map : menu.Setup.Map).Select(choice);
         }
         if (page == "cartes") menu.Setup.Map.Open();
+        if (page == "pays") menu.Setup.OpenNationPicker(_args.GetValueOrDefault("nation"));
     }
 }

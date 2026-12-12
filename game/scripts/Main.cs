@@ -149,7 +149,7 @@ public sealed partial class Main : Node
         Swap(null);
         var page = _args.GetValueOrDefault("menu", "home") switch
         {
-            "setup" or "cartes" => MainMenu.Page.Setup, "settings" => MainMenu.Page.Settings,
+            "setup" or "cartes" or "pays" => MainMenu.Page.Setup, "settings" => MainMenu.Page.Settings,
             "multijoueur" or "heberger" or "rejoindre" or "en-ligne" => MainMenu.Page.Multiplayer, "regarder" => MainMenu.Page.Watch, _ => MainMenu.Page.Home,
         };
         if (WantsNetLobby) page = MainMenu.Page.Multiplayer;
