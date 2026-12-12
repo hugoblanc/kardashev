@@ -155,7 +155,11 @@ public sealed class NationSheet
     /// <summary>What a modifier applies to, by name: its unit, its building, or the power plants of its energy source.</summary>
     private static List<string> Subjects(GameContent c, string nation, Modifier m)
     {
-        if (m.Unit != null) return [c.Units[m.Unit].Name];
+        if (m.Unit != null)
+        {
+            int n = c.Nations.Contains(nation) ? c.Nations.IndexOf(nation) : -1;
+            return [c.Units[c.UnitFor(n, m.Unit, MatchSetup.MaxSupportedAge)].Name];
+        }
         if (m.Building != null) return [c.Buildings[m.Building].Name];
         EnergySource? source = m.Stat switch
         {
@@ -184,7 +188,7 @@ public sealed class NationSheet
         string value = i.Shown switch
         {
             Shown.Percent => $"{Signed(shown)} %",
-            Shown.Points when m.Stat == Stat.TradeFee => $"{c.Market.CommissionPercent + shown} % au lieu de {c.Market.CommissionPercent} %",
+            Shown.Points when m.Stat == Stat.TradeFee => $"{c.Market.Commission(m.Value)} % au lieu de {c.Market.CommissionPercent} %",
             Shown.Points => Signed(shown),
             Shown.CentiCredits => $"{SignedHundredths(shown)} Crédit{(System.Math.Abs(shown) >= 200 ? "s" : "")}/s",
             Shown.Credits => $"{Signed(shown)} Crédits",
@@ -249,7 +253,6 @@ public sealed class NationSheet
             (u.Range > f.Range ? better : worse).Add($"Portée {Tiles(u.Range)} au lieu de {Tiles(f.Range)}");
         Compare("Vitesse", u.Speed.Raw, f.Speed.Raw, true);
         if (u.SightTiles != f.SightTiles) (u.SightTiles > f.SightTiles ? better : worse).Add($"Vue {u.SightTiles} cases au lieu de {f.SightTiles}");
-        // No cost line: a price in other stocks than the family's has no honest percentage; the screen shows both prices.
         Compare("Temps de formation", u.TrainTicks, f.TrainTicks, false);
         if (u.Pop != f.Pop) (u.Pop < f.Pop ? better : worse).Add($"Population {u.Pop} au lieu de {f.Pop}");
         if (u.EnergyUpkeep > f.EnergyUpkeep) worse.Add($"Consomme {u.EnergyUpkeep} MW");
@@ -259,8 +262,63 @@ public sealed class NationSheet
         if (u.CamouflageForestTiles > f.CamouflageForestTiles) better.Add("Camouflé immobile près des arbres");
         if (u.SplashRadius > f.SplashRadius) better.Add("Dégâts de zone");
         if (u.MinRange > f.MinRange) worse.Add($"Portée minimale {Tiles(u.MinRange)}");
+        bool shells = u.ShellSpeed > Fix.Zero && f.ShellSpeed <= Fix.Zero;
+        if (shells) worse.Add("Tire des obus : ne touche pas les unités volantes");
+        // Only a change of role: a bonus that moves by half the damage or more (a shell already says it misses the air).
+        foreach (var armor in System.Enum.GetValues<ArmorClass>())
+        {
+            int mine = Bonus(u, armor), theirs = Bonus(f, armor);
+            if (System.Math.Abs(mine - theirs) < RoleChange || shells && armor == ArmorClass.Air) continue;
+            string was = theirs == 0 ? "" : $" au lieu de {Signed(theirs)} %";
+            (mine > theirs ? better : worse).Add($"Contre {Against(armor)} {Signed(mine)} %{was}");
+        }
+        foreach (var k in Cost.Kinds)
+        {
+            int mine = u.Cost[k], theirs = f.Cost[k];
+            if (mine == theirs) continue;
+            (mine < theirs ? better : worse).Add(theirs == 0 ? $"Coûte aussi {mine} {StockName(k)}"
+                : mine == 0 ? $"Ne coûte plus de {StockName(k)}" : $"Coût : {mine} {StockName(k)} au lieu de {theirs}");
+        }
         return new UniqueUnitSheet(u, f, c.Buildings[nu.Building], nu.Replaces, better, worse);
     }
+
+    private const int RoleChange = 50;
+
+    private static int Bonus(UnitDef u, ArmorClass armor)
+    {
+        foreach (var b in u.Bonuses) if (b.Against == armor) return b.Percent;
+        return 0;
+    }
+
+    private static string Against(ArmorClass armor) => armor switch
+    {
+        ArmorClass.Civilian => "les civils",
+        ArmorClass.Infantry => "l'infanterie",
+        ArmorClass.Vehicle => "les véhicules",
+        ArmorClass.Air => "les unités aériennes",
+        ArmorClass.Siege => "les unités de siège",
+        ArmorClass.Building => "les bâtiments",
+        ArmorClass.Ship => "les vaisseaux",
+        ArmorClass.Fighter => "les chasseurs",
+        ArmorClass.Torpedo => "les torpilleurs",
+        ArmorClass.Drone => "les drones",
+        _ => armor.ToString(),
+    };
+
+    /// <summary>A stock as the player reads it in a price, like the client's StockStyle.Lower.</summary>
+    private static string StockName(ResourceKind k) => k switch
+    {
+        ResourceKind.Food => "nourriture",
+        ResourceKind.Materials => "matériaux",
+        ResourceKind.Credits => "Crédits",
+        ResourceKind.Compute => "calcul",
+        ResourceKind.AdvancedMaterials => "matériaux avancés",
+        ResourceKind.OrbitalMass => "masse orbitale",
+        ResourceKind.Helium3 => "hélium-3",
+        ResourceKind.Flux => "flux",
+        ResourceKind.ExoticMatter => "matière exotique",
+        _ => k.ToString(),
+    };
 
     /// <summary>A distance in tiles, French style: "4", "3,5".</summary>
     private static string Tiles(Fix f) => Unsigned((int)(f.Raw * 100 / Fix.OneRaw));

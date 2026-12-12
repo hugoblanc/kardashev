@@ -1,6 +1,6 @@
 # Provenance des images des nations
 
-Images de l'écran de choix de nation (`game/scripts/Ui/NationPicker.cs`), générées le 12/12/2026 avec l'outil MCP de génération d'images OpenAI.
+Images de l'écran de choix de nation (`game/scripts/Ui/Menu/NationPicker.cs`), générées le 12/12/2026 avec l'outil MCP de génération d'images OpenAI.
 Modèle : `gpt-image-2.5-sunburst`, qualité `high`.
 Onze générations au total, sans reprise : dix illustrations et une planche de dix emblèmes.
 Originaux en pleine taille dans `_sessions/2026-12-07-rts-futuriste-mvp/images-nations/` (hors dépôt).

@@ -19,7 +19,7 @@ public sealed partial class NationPicker : CanvasLayer
     public event Action? Cancelled;
 
     /// <summary>One size for every nation, so that the window does not jump from one sheet to the next.</summary>
-    private static readonly Vector2 SheetSize = new(1540, 800);
+    private static readonly Vector2 SheetSize = new(1540, 820);
     private const float LeftWidth = 560;
     private static readonly Color Demanding = new(1f, 0.72f, 0.36f);
 
@@ -34,6 +34,7 @@ public sealed partial class NationPicker : CanvasLayer
     private HBoxContainer _units = null!;
     private Button _confirm = null!;
     private bool _closed;
+    private Control.FocusBehaviorRecursiveEnum _pageFocus = Control.FocusBehaviorRecursiveEnum.Inherited;
 
     /// <param name="page">The menu page below, which gives the keyboard back when the picker closes.</param>
     /// <param name="who">Whose nation is chosen, under the title ("Votre pays", "Votre pays, envoyé à l'hôte").</param>
@@ -67,7 +68,11 @@ public sealed partial class NationPicker : CanvasLayer
     public override void _Ready()
     {
         _opener = GetViewport().GuiGetFocusOwner();
-        if (_page != null) _page.FocusBehaviorRecursive = Control.FocusBehaviorRecursiveEnum.Disabled;
+        if (_page != null)
+        {
+            _pageFocus = _page.FocusBehaviorRecursive;
+            _page.FocusBehaviorRecursive = Control.FocusBehaviorRecursiveEnum.Disabled;
+        }
         var root = new Control { Theme = MenuStyle.Theme, MouseFilter = Control.MouseFilterEnum.Stop };
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
@@ -118,7 +123,7 @@ public sealed partial class NationPicker : CanvasLayer
 
     public override void _ExitTree()
     {
-        if (_page != null && IsInstanceValid(_page)) _page.FocusBehaviorRecursive = Control.FocusBehaviorRecursiveEnum.Inherited;
+        if (_page != null && IsInstanceValid(_page)) _page.FocusBehaviorRecursive = _pageFocus;
     }
 
     /// <summary>Échap cancels here, before the menu page reads it as its own "Retour".</summary>
@@ -154,7 +159,7 @@ public sealed partial class NationPicker : CanvasLayer
         var page = _page;
         var opener = _opener;
         var after = FocusAfter;
-        if (page != null && IsInstanceValid(page)) page.FocusBehaviorRecursive = Control.FocusBehaviorRecursiveEnum.Inherited;
+        if (page != null && IsInstanceValid(page)) page.FocusBehaviorRecursive = _pageFocus;
         Callable.From(() =>
         {
             var target = after?.Invoke() ?? (opener != null && IsInstanceValid(opener) && opener.IsVisibleInTree() ? opener : null);

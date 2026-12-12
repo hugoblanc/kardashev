@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Text.RegularExpressions;
 using Kardashev.Sim.Content;
+using Kardashev.Sim.Math;
 
 namespace Kardashev.Sim.Tests;
 
@@ -85,7 +86,8 @@ public class NationSheetTests
     {
         var s = NationSheet.Build(Content, "south_korea");
         var line = Assert.Single(s.Advantages, l => l.Text.Contains("Blindé") && l.Text.EndsWith("coût -15 %"));
-        Assert.Contains("Artillerie", line.Text);
+        Assert.Contains("Obusier automoteur", line.Text);
+        Assert.DoesNotContain("Artillerie", line.Text);
         Assert.Equal("Génie", line.Source);
     }
 
@@ -109,6 +111,21 @@ public class NationSheetTests
         Assert.Contains("Camouflé immobile près des arbres", NationSheet.Build(Content, "brazil").Units.Single(u => u.Unit.Key == GameContent.JungleFighterKey).Better);
     }
 
+    /// <summary>What a unit is for (its bonus by armour class), what it cannot do (shells) and what it costs, beside its family.</summary>
+    [Fact]
+    public void Unique_units_show_their_bonuses_shells_and_price()
+    {
+        var exo = NationSheet.Build(Content, "china").Units.Single();
+        Assert.Contains("Contre les véhicules +250 % au lieu de -40 %", exo.Better);
+        Assert.Contains("Coûte aussi 30 matériaux", exo.Worse);
+        var guard = NationSheet.Build(Content, "saudi_arabia").Units.Single(u => u.Family.Key == "infantry");
+        Assert.Contains("Coût : 40 nourriture au lieu de 50", guard.Better);
+        Assert.Contains("Coût : 30 Crédits au lieu de 20", guard.Worse);
+        var grenadier = NationSheet.Build(Content, "russia").Units.Single(u => u.Unit.Age <= 1);
+        Assert.True(grenadier.Unit.ShellSpeed > Fix.Zero);
+        Assert.Contains("Tire des obus : ne touche pas les unités volantes", grenadier.Worse);
+    }
+
     [Fact]
     public void Nation_techs_and_buildings_are_on_their_sheet()
     {
@@ -126,7 +143,7 @@ public class NationSheetTests
     public void Advice_names_only_what_the_nation_has_and_writes_no_figure()
     {
         var names = Content.Units.All.Select(u => u.Name).Concat(Content.Buildings.All.Select(b => b.Name)).Concat(Content.Techs.All.Select(t => t.Name))
-            .Distinct().Select(n => (Name: n, Regex: new Regex($@"(?<!\p{{L}}){Regex.Escape(n)}"))).ToList();
+            .Distinct().Select(n => (Name: n, Regex: new Regex($@"(?<!\p{{L}}){Regex.Escape(n)}", RegexOptions.IgnoreCase))).ToList();
         foreach (var entry in NationGuide.Entries)
         {
             Assert.True(Content.Nations.Contains(entry.Nation), $"conseils pour une nation inconnue {entry.Nation}");

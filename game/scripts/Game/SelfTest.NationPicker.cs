@@ -7,12 +7,6 @@ namespace Kardashev.Client.Game;
 
 public sealed partial class SelfTest
 {
-    /// <summary>
-    /// The choice-of-nation screen from "Nouvelle partie": opened by the player's nation button, every sheet inside the
-    /// screen with its pictures and no text too small (one capture each), Échap that cancels without leaving the page, the
-    /// keyboard (arrow, Entrée on the nation shown) and the mouse (a click shows, a second one confirms) that reach the
-    /// setup, and the "Fiches" buttons of the multiplayer pages.
-    /// </summary>
     /// <summary>A menu action (ui_cancel, ui_accept, ui_right) as the keyboard gives it, through the test's isolation.</summary>
     private static void UiAction(string action)
     {
@@ -20,6 +14,12 @@ public sealed partial class SelfTest
         Send(new InputEventAction { Action = action, Pressed = false });
     }
 
+    /// <summary>
+    /// The choice-of-nation screen from "Nouvelle partie": opened by the player's nation button, every sheet inside the
+    /// screen with its pictures and no text too small (one capture each), Échap that cancels without leaving the page, the
+    /// keyboard (arrow, Entrée on the nation shown) and the mouse (a click shows, a second one confirms) that reach the
+    /// setup, and the "Fiches" buttons of the multiplayer pages.
+    /// </summary>
     private async Task NationPickerChecks()
     {
         var layer = new CanvasLayer { Layer = 10 };

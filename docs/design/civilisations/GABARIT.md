@@ -103,6 +103,14 @@ Toute valeur hors de ces bornes se justifie dans le document de la nation, avec 
 - Le ton de l'annonceur et des unités, la langue, trois répliques d'exemple en français.
 - Lister ce qui est à produire et dans quel ordre ; aucune génération ElevenLabs sans accord d'Hugo.
 
+### Fiche du choix de nation (obligatoire)
+
+L'écran de choix de nation du menu (`game/scripts/Ui/Menu/NationPicker.cs`) montre une fiche par nation.
+Ses avantages, inconvénients et unités propres sont lus du contenu (`src/Sim/Content/NationSheet.cs`) : rien à écrire.
+Le reste est à fournir, sinon les tests et l'autotest échouent :
+- une entrée dans `src/Sim/Content/NationGuide.cs` : la difficulté de prise en main (Facile, Moyenne, Exigeante) et 3 à 5 conseils « Comment en tirer parti », sans chiffre, chaque unité, bâtiment ou technologie nommé par `{u:clé}`, `{b:clé}` ou `{t:clé}` et le génie par `{genie}` (`NationSheetTests` le vérifie) ;
+- deux images dans `game/assets/ui/nations/` : `<clé>.jpg` (illustration 1200 x 500) et `<clé>-embleme.png` (emblème rond 192 x 192, fond transparent), avec leur fichier `.import` (`importer="keep"`) et leur ligne dans `PROVENANCE.md` (outil, modèle, date, consigne), dans le style des dix premières : pas de visage réel, pas de logo, pas de drapeau recopié.
+
 ## 8. Risques d'équilibre
 
 - Ce qui pourrait rendre la nation trop forte (un bonus qui se cumule avec un génie, une unité sans contre à un âge donné), et la mesure qui le surveille.
@@ -132,7 +140,7 @@ Toute valeur hors de ces bornes se justifie dans le document de la nation, avec 
 5. Ajouter un test de scénario dans `src/Sim.Tests/NationTests.cs` ou un fichier `Nation<Clé>Tests.cs` : ce que ses bâtiments forment (`TrainsFor`), et chaque capacité qui n'existait pas.
 6. Régler chaque unité propre avec `dotnet run --project src/Headless -c Release -- --nation-bench <clé>` (quelques secondes), puis lancer `tools/check-nation.sh <clé>` : il doit finir par `NATION-CHECK <clé> : OK` ; recopier son tableau dans le document de la nation.
 7. Si les parties de référence changent (`ReferenceReplayTests`), les réenregistrer (`KARDASHEV_RECORD_REFERENCE=1`) et le dire : l'empreinte du contenu change à chaque nation ajoutée.
-8. Vérifier l'image : `tools/verify.sh quick age1`, la capture du menu (`--menu setup --screenshot`) et une partie avec la nation (`--autostart --nation <clé>`).
+8. Vérifier l'image : `tools/verify.sh quick age1`, la capture du menu (`--menu setup --screenshot`), sa fiche (`--menu pays --nation <clé> --screenshot`) et une partie avec la nation (`--autostart --nation <clé>`).
 
 ## 11. Ce que le cadre ne fait pas encore
 

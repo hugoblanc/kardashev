@@ -291,9 +291,7 @@ public sealed partial class MultiplayerPanel : PanelContainer
         _nation = NationCatalog.Describe(Choice(NationCatalog.All.Select(n => n.Name), 0), "Votre pays. Chaque invité choisit le sien ; ceux qui le laissent à votre choix reçoivent les pays libres qui suivent le vôtre dans la liste.");
         col.AddChild(Row("Votre pays", WithSheets(_nation, () => NationCatalog.All[_nation.Selected].Key, "Votre pays, l'hôte de la partie", key =>
         {
-            int i = NationCatalog.All.ToList().FindIndex(n => n.Key == key);
-            _nation.Select(i);
-            _nation.EmitSignal(OptionButton.SignalName.ItemSelected, i);
+            _nation.Select(NationCatalog.All.ToList().FindIndex(n => n.Key == key));
         })));
         _size = Choice(Sizes.Select(s => $"{s.Name} ({s.Size} x {s.Size})"), 0);
         col.AddChild(Row("Taille", _size));
