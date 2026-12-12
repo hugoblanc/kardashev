@@ -410,4 +410,121 @@ public class GenericRulesTests
         }
         Assert.True(sentHome, "the bot sends its wounded swarm home");
     }
+
+    [Fact]
+    public void The_retreat_holds_a_wounded_regenerating_unit_until_it_is_almost_whole()
+    {
+        var c = Content(Variant(GameContent.CreateDefault().Units["tank"], "swarm", regen: 3, regenDelay: 8 * Simulation.TicksPerSecond));
+        var sim = Simulation.CreateSandbox(2, 64, c);
+        var swarm = sim.SandboxSpawnUnit("swarm", 0, At(30, 30));
+        var plain = sim.SandboxSpawnUnit("tank", 0, At(32, 30));
+        swarm.Hp = sim.MaxHp(swarm) / 4;
+        plain.Hp = sim.MaxHp(plain) / 4;
+        var ctx = new BotContext();
+        var retreat = new RegenerationRetreat();
+        var army = new List<Entity> { swarm, plain };
+        ctx.Refresh(sim, 0, new List<Command>());
+        retreat.Think(ctx, army, At(10, 10));
+        Assert.True(retreat.Resting(swarm.Id));
+        Assert.False(retreat.Resting(plain.Id)); // it would never heal
+        Assert.Contains(ctx.Out, o => o.Type == CommandType.Move && o.Units.Contains(swarm.Id));
+
+        swarm.Hp = sim.MaxHp(swarm) * 9 / 10;
+        retreat.Think(ctx, army, At(10, 10));
+        Assert.True(retreat.Resting(swarm.Id));
+        swarm.Hp = sim.MaxHp(swarm);
+        retreat.Think(ctx, army, At(10, 10));
+        Assert.False(retreat.Resting(swarm.Id));
+    }
+
+    // Review of 12 December ------------------------------------------------------------------------
+
+    [Fact]
+    public void A_sale_bought_back_at_once_loses_too_even_at_the_lowest_commission()
+    {
+        var sim = NationMatch([new Modifier(Stat.TradeFee, -25)]);
+        sim.Run(1);
+        var p = sim.Players[0];
+        p.Credits = Fix.Zero;
+        p.Food = Fix.FromInt(1000);
+        var food = p.Food;
+        sim.Run(1, Command.Trade(0, ResourceKind.Food, -10));
+        var earned = p.Credits;
+        sim.Run(1, Command.Trade(0, ResourceKind.Food, 10));
+        Assert.Equal(food, p.Food);
+        Assert.True(p.Credits < earned - Fix.FromInt(0) && p.Credits >= Fix.Zero, $"left with {p.Credits} of {earned}");
+        Assert.True(p.Credits < Fix.FromInt(5), $"a sale bought back left {p.Credits} credits");
+    }
+
+    [Fact]
+    public void An_ally_that_spots_a_camouflaged_unit_shows_it_to_the_whole_team_and_a_tower_never_shoots_it_hidden()
+    {
+        var c = Content(Variant(GameContent.CreateDefault().Units["infantry"], "ranger", camouflage: 4));
+        var sim = Simulation.Create(new MatchSetup { Seed = 1, Players = [new("usa", 0), new("china", 1), new("china", 1)] }, c);
+        var map = sim.Theatres[Simulation.Ground].Map;
+        var spot = sim.CoverNear(Simulation.Ground, At(map.Width / 2, map.Height / 2), 30, 2)!.Value;
+        var ranger = sim.SpawnUnit(c.Units.IndexOf("ranger"), 0, spot, Simulation.Ground);
+        var recon = c.Units.IndexOf(GameContent.ReconKey);
+        var far = sim.SpawnUnit(recon, 1, spot + new FixVec2(Fix.FromInt(6), Fix.Zero), Simulation.Ground);
+        sim.Step([Command.SetStance(0, [ranger.Id], UnitStance.StandGround), Command.SetStance(1, [far.Id], UnitStance.StandGround)]);
+        sim.Run(Seconds(4));
+        Assert.True(sim.HiddenFrom(1, ranger) && sim.HiddenFrom(2, ranger));
+
+        var near = sim.SpawnUnit(recon, 2, spot + new FixVec2(Fix.Zero, Fix.FromInt(2)), Simulation.Ground);
+        sim.Step([Command.SetStance(2, [near.Id], UnitStance.Passive)]);
+        Assert.False(sim.HiddenFrom(1, ranger));
+        Assert.False(sim.HiddenFrom(2, ranger));
+        Assert.True(sim.HiddenFrom(0, ranger) == false);
+
+        // A tower within its range but beyond the spotting distance does not fire at it.
+        var sandbox = Simulation.CreateSandbox(2, 64, c);
+        sandbox.SandboxSpawnNode("forest", 31, 29);
+        var hidden = sandbox.SandboxSpawnUnit("ranger", 0, At(30, 30));
+        sandbox.SandboxSpawnBuilding(GameContent.TowerKey, 1, 36, 30);
+        sandbox.Run(1, Command.SetStance(0, [hidden.Id], UnitStance.StandGround));
+        sandbox.Run(Seconds(6));
+        Assert.True(sandbox.HiddenFrom(1, hidden));
+        Assert.Equal(sandbox.MaxHp(hidden), hidden.Hp);
+    }
+
+    [Fact]
+    public void A_nation_resistant_to_disasters_loses_fewer_workers_to_a_heatwave()
+    {
+        int Lost(Modifier[] modifiers)
+        {
+            var sim = NationMatch(modifiers, map: MapType.Desert);
+            sim.ClimateNanoDeg = 2_600_000_000;
+            sim.Run(1);
+            var farm = sim.Place(0, "farm");
+            int worker = sim.Content.Units.IndexOf(GameContent.WorkerKey);
+            for (int i = 0; i < 60; i++) sim.SpawnUnitNear(worker, 0, farm);
+            int before = sim.UnitsOf(0, GameContent.WorkerKey).Count;
+            var def = sim.Content.Disasters["heatwave"];
+            sim.Announce(def, [new DisasterZone(0, farm.Position, def.RadiusTiles)]);
+            sim.Run(sim.Content.DisasterRules.WarningTicks + def.DurationTicks + 2);
+            return before - sim.UnitsOf(0, GameContent.WorkerKey).Count;
+        }
+        int plain = Lost([]), sturdy = Lost([new Modifier(Stat.DisasterDamage, -100)]);
+        Assert.True(plain > 0);
+        Assert.Equal(0, sturdy);
+    }
+
+    [Fact]
+    public void A_predatory_decree_also_costs_more_cohesion()
+    {
+        var content = GameContent.CreateDefault();
+        int decree = -1, option = -1, penalty = 0;
+        for (int d = 0; d < content.Decrees.Count && decree < 0; d++)
+            for (int o = 0; o < content.Decrees[d].Options.Length; o++)
+            {
+                var opt = content.Decrees[d].Options[o];
+                int sum = opt.Modifiers.Where(m => m.Stat == Stat.CohesionTarget && m.Value < 0 && m.PerMinute == 0 && m.Building == null && m.Unit == null).Sum(m => m.Value);
+                if (opt.Tag == EthicsTag.Predatory && sum < 0) { decree = d; option = o; penalty = sum; break; }
+            }
+        Assert.True(decree >= 0, "a predatory decree with a cohesion penalty");
+        var plain = NationMatch();
+        var harsh = NationMatch([new Modifier(Stat.PredatoryCohesion, 50)]);
+        foreach (var s in new[] { plain, harsh }) s.Run(2, Command.SetDecree(0, decree, option));
+        Assert.Equal(penalty * 50 / 100, harsh.Players[0].Modifier(Stat.CohesionTarget) - plain.Players[0].Modifier(Stat.CohesionTarget));
+    }
 }

@@ -83,9 +83,13 @@ public sealed partial class Simulation
         return best;
     }
 
-    /// <summary>A wounded unit of the carer's owner, on its map, of an armour class it tends (<see cref="Tends"/>), never itself.</summary>
+    /// <summary>
+    /// A wounded unit of the carer's owner (or of an ally, for a repairer: « le vaisseau allié le plus abîmé »), on its map,
+    /// of an armour class it tends (<see cref="Tends"/>), never itself.
+    /// </summary>
     private bool IsWounded(Entity carer, UnitDef def, Entity e) =>
-        e.Alive && e.Kind == EntityKind.Unit && e.Id != carer.Id && e.Owner == carer.Owner && e.Theatre == carer.Theatre
+        e.Alive && e.Kind == EntityKind.Unit && e.Id != carer.Id && e.Theatre == carer.Theatre
+        && (e.Owner == carer.Owner || def.RepairPerSecond > 0 && e.Owner >= 0 && !AreEnemies(carer.Owner, e.Owner))
         && Tends(def, UnitDef(e).Armor) && e.Hp < MaxHp(e);
 
     /// <summary>Lower share of its hit points left, compared without rounding.</summary>

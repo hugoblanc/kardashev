@@ -26,7 +26,8 @@ public sealed partial class Simulation
     {
         if (u.Kind != EntityKind.Unit || !u.Alive) return false;
         var def = UnitDef(u);
-        return def.CamouflageForestTiles > 0 && u.Path.Count == 0 && u.Order != OrderKind.Move
+        // Still means idle: a unit on any order may walk even without a path (a short step, a flying unit).
+        return def.CamouflageForestTiles > 0 && !def.Flying && u.Order == OrderKind.Idle && u.Path.Count == 0
             && Tick - u.LastAttackTick > def.CamouflageRevealTicks && NearTree(u.Theatre, u.Position.TileX, u.Position.TileY, def.CamouflageForestTiles);
     }
 
@@ -70,6 +71,7 @@ public sealed partial class Simulation
     /// </summary>
     private void UpdateCamouflage()
     {
+        if (!Content.HasCamouflage) return;
         foreach (var u in _entities)
         {
             if (u.Kind != EntityKind.Unit) continue;

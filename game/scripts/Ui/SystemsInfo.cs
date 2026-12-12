@@ -258,19 +258,19 @@ public static class SystemsInfo
         Sim.Content.GeniusCondition.HasSpaceport => "avoir un Centre spatial",
         Sim.Content.GeniusCondition.ThreeRenewableParks => "avoir 3 parcs solaires",
         Sim.Content.GeniusCondition.Workers => $"avoir {g.AcceleratorCount} ouvriers",
-        Sim.Content.GeniusCondition.Buildings => $"avoir {Buildings(content, g)} achevés",
+        Sim.Content.GeniusCondition.Buildings => $"avoir {Buildings(content, g)}",
         _ => "aucune condition",
     };
 
     /// <summary>What <see cref="Sim.Content.GeniusCondition.Buildings"/> counts, with its number: « 2 × Complexe industriel ».</summary>
     private static string Buildings(GameContent content, GeniusDef g)
     {
-        string what = g.AcceleratorBuilding is { } key ? content.Buildings[key].Name : g.AcceleratorSource switch
+        string what = g.AcceleratorBuilding is { } key ? content.Buildings[key].Name + " achevé" : g.AcceleratorSource switch
         {
-            EnergySource.Fossil => "centrales thermiques",
-            EnergySource.Renewable => "centrales renouvelables",
-            EnergySource.Fusion => "centrales nucléaires ou à fusion",
-            _ => "bâtiments",
+            EnergySource.Fossil => "centrales thermiques achevées",
+            EnergySource.Renewable => "centrales renouvelables achevées",
+            EnergySource.Fusion => "centrales nucléaires ou à fusion achevées",
+            _ => "bâtiments achevés",
         };
         return g.AcceleratorBuilding != null ? $"{g.AcceleratorCount} × {what}" : $"{g.AcceleratorCount} {what}";
     }

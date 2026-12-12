@@ -152,7 +152,7 @@ public sealed class MapGovernor
         {
             if (!IsOwnBuilding(sim, e) || e.ProductionQueue.Count == 0) continue;
             var unit = sim.Content.Units[e.ProductionQueue[0]];
-            if (unit.Delivers == Delivery.None && eco.PopUsed + unit.Pop > eco.PopCap) return true;
+            if (unit.Delivers == Delivery.None && unit.Pop > 0 && eco.PopUsed + unit.Pop > eco.PopCap) return true;
         }
         return false;
     }
@@ -251,7 +251,7 @@ public sealed class MapGovernor
         var reach = Fix.FromInt(def.SightTiles + def.Size);
         var reach2 = reach * reach;
         foreach (var e in sim.Entities)
-            if (e.Alive && e.Kind == EntityKind.Unit && e.Theatre == Theatre && sim.AreEnemies(Player, e.Owner)
+            if (e.Alive && e.Kind == EntityKind.Unit && e.Theatre == Theatre && sim.AreEnemies(Player, e.Owner) && !sim.HiddenFrom(Player, e)
                 && IsWarUnit(sim.UnitDef(e)) && FixVec2.DistanceSquared(e.Position, b.Position) <= reach2) return true;
         return false;
     }

@@ -20,8 +20,7 @@ internal sealed class TacticsModule
     private int _gatherWaitSince = -1;
     private readonly List<int> _harass = new();
     private readonly List<int> _resting = new();
-    /// <summary>Units that heal by themselves (UnitDef.RegenPerSecond) sent back home until they are whole again.</summary>
-    private readonly List<int> _regenerating = new();
+    private readonly RegenerationRetreat _regen = new();
     private int _harassCooldownUntil;
     private readonly List<Entity> _fighters = new();
     private readonly List<Entity> _threats = new();
@@ -70,14 +69,14 @@ internal sealed class TacticsModule
         Prune(c, _harass);
         Prune(c, _resting);
         Prune(c, _wave);
-        SendHomeToRegenerate(c);
+        _regen.Think(c, c.Army, StagingPoint(c));
         // A partial wave wiped out entirely: the units kept home stay home.
         if (_phase == Phase.Attack && _partialWave && _wave.Count == 0) SetPhase(c, Phase.Gather);
         _fighters.Clear();
         _home.Clear();
         foreach (var u in c.Army)
         {
-            if (_harass.Contains(u.Id) || _resting.Contains(u.Id) || _regenerating.Contains(u.Id)) continue;
+            if (_harass.Contains(u.Id) || _resting.Contains(u.Id) || _regen.Resting(u.Id)) continue;
             if (_phase == Phase.Attack && _wave.Count > 0 && !_wave.Contains(u.Id)) _home.Add(u);
             else _fighters.Add(u);
         }
@@ -292,22 +291,6 @@ internal sealed class TacticsModule
         // A unit that hides near the trees (UnitDef.CamouflageForestTiles) waits under the nearest cover instead.
         int forest = c.Sim.UnitDef(u).CamouflageForestTiles;
         return forest > 0 && c.Sim.CoverNear(Kardashev.Sim.Simulation.Ground, slot, 5, forest) is { } cover ? cover : slot;
-    }
-
-    /// <summary>
-    /// A unit that heals by itself (UnitDef.RegenPerSecond) and has lost more than 60 % of its hit points walks back to the
-    /// staging point and stays out of the army until it is back above 95 %: a few seconds out of the fight save it.
-    /// </summary>
-    private void SendHomeToRegenerate(BotContext c)
-    {
-        _regenerating.RemoveAll(id => c.OnEarth(id) is not { } u || u.Hp * 20 >= c.Sim.MaxHp(u) * 19);
-        var staging = StagingPoint(c);
-        foreach (var u in c.Army)
-        {
-            if (c.Sim.UnitDef(u).RegenPerSecond <= 0 || _regenerating.Contains(u.Id) || u.Hp * 10 >= c.Sim.MaxHp(u) * 4) continue;
-            c.Issue(Command.Move(c.Player, [u.Id], staging));
-            _regenerating.Add(u.Id);
-        }
     }
 
     private static FixVec2 Slot(BotContext c, FixVec2 staging, int id)

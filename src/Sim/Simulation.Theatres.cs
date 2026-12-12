@@ -277,7 +277,7 @@ public sealed partial class Simulation
         int target = DeliveryTheatre(unit);
         if (target < 0 || !p.InTheatre(target) || FirstAnchor(p.Index, target) is not { } anchor) return null;
         var grid = p.EconomyIn(target);
-        return grid.PopUsed + SupplyPop(unit) > grid.PopCap ? anchor : null;
+        return SupplyPop(unit) > 0 && grid.PopUsed + SupplyPop(unit) > grid.PopCap ? anchor : null;
     }
 
     /// <summary>Population the units of a supply take on the map they land on.</summary>

@@ -18,12 +18,12 @@ public sealed partial class Simulation
             AddNationModifiers(p);
             int predatory = AddTechModifiers(p) + AddDecreeModifiers(p);
             AddGeniusModifiers(p);
-            AddPredatoryCohesion(p, predatory);
             for (int t = 0; t < ClimateTier; t++) AddModifiers(p, Content.ClimateTiers[t].Modifiers, 0);
             AddCohesionBonus(p);
             p.ModifierTotals[(int)Stat.GatherRate] += Setup.Players[p.Index].GatherBonusPercent;
             AddCohesionFromBuildings(p);
             AddRuinModifiers(p);
+            AddPredatoryCohesion(p, predatory);
             ApplyNewHealthUpgrades(p);
         }
         ApplyLightShade();

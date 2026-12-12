@@ -135,6 +135,20 @@ Un document de conception peut demander ce qui suit ; c'est alors une règle gé
 - Une unité propre qui n'est pas une unité de combat (ouvrier, cargo, essaim de construction) : refusée au démarrage (`CheckNations`), les bots ne forment pas les autres.
 - Une unité propre qui s'ajoute en orbite ou dans la galaxie : refusée, les bots y forment une flotte fixe ; un remplacement y marche (`UnitFor`).
 - Un bâtiment propre : la simulation l'accepte, mais aucun bot ne le construit et il n'a pas de modèle de repli.
-- Un comportement d'IA propre (retraite pour se réparer, garnisons, engagement sous condition) : le profil ne règle que les poids de stratégie et la part d'unités propres.
+- Un comportement d'IA propre (garnisons, engagement sous condition) : le profil ne règle que les poids de stratégie et la part d'unités propres ; seules la retraite pour se régénérer (Terre et système) et l'attente sous les arbres d'une unité camouflée (Terre) sont jouées.
 - Les âges 2 à 4 n'ont pas de banc par nation ni de mesure de parties propre ; `--nation-check` joue des parties qui commencent à l'âge 1.
-- Règles demandées par les documents et absentes : régénération et réparation (`RegenPerSecond`, réparation de vaisseaux), `Stat.TradeFee` (déclarée, lue par rien), camouflage près des arbres, `Stat.DisasterDamage`, soin d'autres armures que l'infanterie, nouvelles conditions de génie (ouvriers, centrale à fusion, deux Complexes).
+- Règles demandées par les documents et encore absentes : la condition de génie du Brésil (part de forêt restée debout autour du Centre de gouvernement), la stat « émissions de tous -5 % ».
+- Une unité de population 0 marche (`Pop = 0`), mais une unité propre ajoutée dans la galaxie reste refusée (ligne plus haut).
+
+## 12. Règles génériques disponibles
+
+Chacune se déclare par les données, avec son test dans `src/Sim.Tests/GenericRulesTests.cs`.
+
+- Régénération hors combat : `UnitDef.RegenPerSecond`, `RegenDelayTicks` (ticks sans dégât avant de régénérer).
+- Réparation : `UnitDef.RepairPerSecond`, `RepairRange`, `HealArmor` (classes réparées) ; l'unité la plus abîmée à portée, du joueur ou d'un allié, deux réparateurs au plus par cible, jamais soi-même ni un bâtiment ; sans arme, l'unité va d'elle-même vers les blessés. `HealArmor` sert aussi à l'infirmier (`Heal`).
+- Commission du marché : `Stat.TradeFee` en points ajoutés à la commission (-6 : 30 % devient 24 %), plancher 10 %.
+- Camouflage près des arbres : `UnitDef.CamouflageForestTiles`, `CamouflageSpotTiles`, `CamouflageRevealTicks` ; une unité au repos près d'un arbre n'est vue d'un ennemi qu'à la distance de repérage, ni par la simulation, ni par les bots, ni par le client.
+- Catastrophes : `Stat.DisasterDamage` (points de pourcentage des dégâts et du risque de mort), `Stat.DisasterIncome` (crédits à chaque catastrophe).
+- Génie : `GeniusCondition.Buildings` (`AcceleratorCount` bâtiments de la clé `AcceleratorBuilding` ou de la source `AcceleratorSource`), `GeniusCondition.Workers` (`AcceleratorCount` ouvriers vivants), `SignatureWorkers` (record d'ouvriers), `SignatureTech` (technologie recherchée).
+- Technologie liée au Climat : `TechDef.RequiresClimateTier` (1 Canicules, 2 Dérèglement).
+- Choix prédateurs : `Stat.PredatoryCohesion` (+50 : les pénalités de cohésion des technologies et décrets prédateurs coûtent 50 % de plus).

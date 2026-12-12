@@ -71,8 +71,8 @@ public static class UnitSheet
         list.Add(new("Pop", u.Pop.ToString()));
         // The generic rules of the civilisations (Simulation.Recovery.cs, Simulation.Camouflage.cs), only on the units that have them.
         if (u.RegenPerSecond > 0) list.Add(new("Régénère", $"{u.RegenPerSecond}/s après {Texts.Number((float)u.RegenDelayTicks / Simulation.TicksPerSecond)} s"));
-        if (u.RepairPerSecond > 0) list.Add(new("Répare", $"{u.RepairPerSecond}/s à {Texts.Number(SimBridge.ToFloat(u.RepairRange))}"));
-        if (u.CamouflageForestTiles > 0) list.Add(new("Camouflage", $"vue à {u.CamouflageSpotTiles} près des arbres"));
+        if (u.RepairPerSecond > 0) list.Add(new("Répare", $"{u.RepairPerSecond}/s à {Texts.Number(SimBridge.ToFloat(u.RepairRange))} cases"));
+        if (u.CamouflageForestTiles > 0) list.Add(new("Camouflage", $"vue à {u.CamouflageSpotTiles} cases près des arbres"));
         return list;
     }
 

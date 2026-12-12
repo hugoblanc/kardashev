@@ -10,6 +10,16 @@ namespace Kardashev.Sim.Content;
 /// </summary>
 public sealed partial class GameContent
 {
+    /// <summary>Whether a unit of the content hides near the trees: without one, the camouflage costs nothing per tick.</summary>
+    public bool HasCamouflage
+    {
+        get
+        {
+            foreach (var u in Units.All) if (u.CamouflageForestTiles > 0) return true;
+            return false;
+        }
+    }
+
     internal static void CheckGenericRules(GameContent c)
     {
         foreach (var u in c.Units.All)
@@ -19,6 +29,11 @@ public sealed partial class GameContent
             if (u.CamouflageForestTiles < 0 || u.CamouflageForestTiles > 0 && (u.CamouflageSpotTiles <= 0 || u.CamouflageRevealTicks < 0))
                 throw Bad(u.Key, "camouflage sans distance de repérage (CamouflageSpotTiles)");
         }
+        // A round trip must always lose, sold then bought back included, even at the lowest commission (Market.cs).
+        var m = c.Market;
+        // Selling at p and buying back at p - step gains when step * (100 + c) > 2 * c * p; the lowest p is the floor price.
+        if (m.PriceStep * (100 + MarketRules.MinCommissionPercent) >= 2 * MarketRules.MinCommissionPercent * m.MinPrice)
+            throw new InvalidOperationException($"marché : un aller-retour gagnerait à {MarketRules.MinCommissionPercent} % de commission (pas {m.PriceStep}, prix plancher {m.MinPrice}).");
         foreach (var t in c.Techs.All)
             if (t.RequiresClimateTier < 0 || t.RequiresClimateTier > c.ClimateTiers.Count) throw Bad(t.Key, $"palier de Climat {t.RequiresClimateTier} inconnu");
         foreach (var g in c.Geniuses.All)
