@@ -26,6 +26,7 @@ public class StateHashCoverageTests
         ["_players"] = "covered field by field below",
         ["_entities"] = "covered field by field below",
         ["_byId"] = "lookup index of _entities",
+        ["_inTransit"] = "each unit in transit field by field, as _entities (HashTransits; PortalTests)",
         ["_cellNext"] = "spatial index rebuilt every step",
         ["_cellUnits"] = "spatial index rebuilt every step",
         ["_pushX"] = "separation scratch buffer",

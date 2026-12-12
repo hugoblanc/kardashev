@@ -120,6 +120,8 @@ public static class CommandGrid
         // Chantier (S), the Bastion beside it where the Essaim has its Lance-faisceau (D). The Chantier trains the triangle
         // on Q W E and the Lanceur on S, like the Remorqueur, clear of the upgrades (R T Y, lot 6e).
         ["galactic_yard"] = 7, ["bastion"] = 8,
+        // The Portal (lot 6d), beside the Bastion on the Replicator's row 2 (F).
+        ["portal"] = 9,
         ["sentinel"] = 0, ["hull_breaker"] = 1, ["world_ship"] = 2, ["relativistic_launcher"] = 7,
         // The Tourelle de défense: the first page of a worker is full from age 1, so it opens the second one (N) at age 1
         // already, under the age 2 buildings (Q W E R) and the climate's countermeasures (T Y).

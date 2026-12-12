@@ -38,6 +38,7 @@ public class StateSnapshotTests
         ["Simulation._ruins"] = "each ruin field by field",
         ["Simulation._objectives"] = "each objective field by field",
         ["Simulation._byId"] = "lookup index of _entities, rebuilt from them",
+        ["Simulation._inTransit"] = "each unit in transit field by field, as _entities (ReadTransits; PortalTests)",
         ["Simulation._shellGuns"] = "checked with the shells (Shells_in_flight_keep_their_gun)",
         ["Entity.ShelteredIn"] = "only set on a unit that went into a shelter this tick, removed with the dead before the tick ends",
         ["PlayerState.Index"] = "constant", ["PlayerState.Nation"] = "constant, from the setup", ["PlayerState.Team"] = "constant, from the setup",

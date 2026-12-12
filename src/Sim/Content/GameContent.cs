@@ -169,6 +169,8 @@ public sealed partial class GameContent
         AddNationContent(c);
         // Walls and gates (M2): last again, so that no index moves.
         AddFortifications(c);
+        // Lot 6d of plan-technique-age4.md: the galaxy's Portal, last again.
+        AddAge4Portals(c);
         return c;
     }
 

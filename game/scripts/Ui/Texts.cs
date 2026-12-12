@@ -136,6 +136,8 @@ public static class Texts
         ["hull_breaker"] = "Torpilles à singularité : brise les Vaisseaux-mondes, mais trop lent pour viser une Sentinelle.",
         ["world_ship"] = "Ligne de bataille : lent, encaisse et brûle les Sentinelles, mais cède aux torpilles des Brise-coques.",
         ["relativistic_launcher"] = "Tire de plus loin que le Bastion et la Citadelle : c'est lui qui abat une base. Sans défense contre les Sentinelles.",
+        // Age 4: the Portals (lot 6d).
+        ["portal"] = "Relié à vos autres Portails : un ordre lointain y passe tout seul quand c'est plus court. Six au plus.",
     };
 
     /// <summary>A map's name where room is short (end screen columns): "Orbite" for "Orbite terrestre".</summary>

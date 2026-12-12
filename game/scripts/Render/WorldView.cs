@@ -354,6 +354,8 @@ public sealed partial class WorldView : Node3D
         {
             // Gone into a building, not dead: its visual leaves without a death (Simulation.Garrison.cs).
             if (ev.Type == SimEventType.Sheltered) { _sheltered.Add(ev.A); continue; }
+            // Gone into a Portal (Simulation.Portals.cs): it leaves without a death, and comes back as a new visual.
+            if (ev.Type == SimEventType.PortalEntered) { _sheltered.Add(ev.A); continue; }
             if (ev.Type is not (SimEventType.Attack or SimEventType.Healed)) continue;
             if (!_visuals.TryGetValue(ev.A, out var from) || !_visuals.TryGetValue(ev.B, out var to)) continue;
             // A shell is drawn in flight and where it lands (ShellView), not as a beam to each unit of its blast.
