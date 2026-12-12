@@ -18,6 +18,7 @@ public static class RealWorldNames
     public static string NigeriaName => "Nigeria";
     public static string RussiaName => "Russie";
     public static string FranceName => "France";
+    public static string IndiaName => "Inde";
     public static string BrazilName => "Brésil";
 
     public static string UsaGeniusName => UseParodyNames ? Parody.UsaGeniusName : "Elon Musk";
@@ -41,6 +42,12 @@ public static class RealWorldNames
     public static string FranceGeniusTitle => "le Grand Commis de l'atome";
     public static string FranceGeniusInspiration => "Haut fonctionnaire de l'énergie atomique, puis directeur du chantier international de fusion ITER.";
 
+    // The conglomerate that runs from the refinery to the mobile plan: the satire aims at the tycoon's public role (cheap data
+    // to win a whole market, real estate that follows his ambitions), never at his private life.
+    public static string IndiaGeniusName => UseParodyNames ? Parody.IndiaGeniusName : "Mukesh Ambani";
+    public static string IndiaGeniusTitle => "le Baron du forfait illimité";
+    public static string IndiaGeniusInspiration => "Patron d'un conglomérat indien qui va de la raffinerie au forfait mobile.";
+
     // A minister of the environment, twice: the satire aims at the summits and their non-binding declarations, never at her.
     public static string BrazilGeniusName => UseParodyNames ? Parody.BrazilGeniusName : "Marina Silva";
     public static string BrazilGeniusTitle => "l'Écologue des forêts";
@@ -56,6 +63,7 @@ public static class RealWorldNames
         public const string NigeriaGeniusName = "Alikou Dangotte";
         public const string RussiaGeniusName = "Sergueï Karolov";
         public const string FranceGeniusName = "Bernhard Bigaut";
+        public const string IndiaGeniusName = "Moukesh Ambanni";
         public const string BrazilGeniusName = "Marina Selvah";
     }
 }

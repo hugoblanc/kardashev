@@ -133,6 +133,7 @@ Toute valeur hors de ces bornes se justifie dans le document de la nation, avec 
 Un document de conception peut demander ce qui suit ; c'est alors une règle générique à écrire avec son test, ou un repli à prendre.
 
 - Une unité propre qui n'est pas une unité de combat (ouvrier, cargo, essaim de construction) : refusée au démarrage (`CheckNations`), les bots ne forment pas les autres.
+  Exception : une version sans arme d'une unité de combat qui répare (`RepairPerSecond`), comme le Vaisseau-atelier indien ; dans le système, le bot en forme une pour six vaisseaux qu'elle répare et la garde près de sa ligne.
 - Une unité propre qui s'ajoute en orbite ou dans la galaxie : refusée, les bots y forment une flotte fixe ; un remplacement y marche (`UnitFor`).
 - Un bâtiment propre : la simulation l'accepte, mais aucun bot ne le construit, sauf une centrale (le planificateur d'énergie lit toutes les centrales que le joueur peut bâtir, comme la Centrale nucléaire de la France) ; il lui faut un modèle de repli (`ModelFactory.StandIns`) et une touche (`CommandGrid.SlotOf`) ; sur Terre, il va sur la deuxième page de construction.
 - Un comportement d'IA propre (garnisons, engagement sous condition) : le profil ne règle que les poids de stratégie et la part d'unités propres ; seules la retraite pour se régénérer (Terre et système) et l'attente sous les arbres d'une unité camouflée (Terre) sont jouées.

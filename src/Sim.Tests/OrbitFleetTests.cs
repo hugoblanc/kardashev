@@ -61,6 +61,9 @@ public class OrbitFleetTests
     // The nations' versions keep their family's place in the triangle (GameContent.Nation.*.cs).
     [InlineData(GameContent.TorpedoKey, GameContent.AvisoKey)]
     [InlineData(GameContent.AvisoKey, GameContent.FighterKey)]
+    // India's Torpilleur à guidage logiciel keeps the Torpilleur's place in the triangle (india.md).
+    [InlineData(GameContent.SoftwareTorpedoKey, GameContent.FrigateKey)]
+    [InlineData(GameContent.FighterKey, GameContent.SoftwareTorpedoKey)]
     // Brazil's Chasseur équatorial keeps the Chasseur orbital's place (brazil.md).
     [InlineData(GameContent.EquatorialFighterKey, GameContent.TorpedoKey)]
     [InlineData(GameContent.FrigateKey, GameContent.EquatorialFighterKey)]
