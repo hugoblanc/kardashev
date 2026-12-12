@@ -76,7 +76,7 @@ public sealed partial class SelfTest
         var walker = Sim.Get(workers[0]);
         if (walker == null) return;
         _match.Driver.Submit(Command.Move(MatchScene.LocalPlayer, [walker.Id], Kardashev.Sim.Math.FixVec2.TileCenter(x0 + 3, y - 3)));
-        await Until(() => walker.TileY == y - 3 && walker.Order == OrderKind.Idle, 1500, "ouvrier devant la porte");
+        await Until(() => walker.Position.Y.ToIntFloor() == y - 3 && walker.Order == OrderKind.Idle, 1500, "ouvrier devant la porte");
         var model = _match.World.Visuals.TryGetValue(gateEntity.Id, out var gv) ? gv.Model as GateModel : null;
         Check(!Sim.IsGateOpen(gateEntity) && model is { Openness: < 0.05f }, "porte : fermée quand personne ne passe");
         _match.Driver.Submit(Command.Move(MatchScene.LocalPlayer, [walker.Id], Kardashev.Sim.Math.FixVec2.TileCenter(x0 + 3, y + 3)));
@@ -84,8 +84,8 @@ public sealed partial class SelfTest
         await Frames(30);
         Check(Sim.IsGateOpen(gateEntity) && model != null && model.Openness > 0.5f, $"porte : s'ouvre d'elle-même devant notre ouvrier (battants {model?.Openness:0.00})");
         Save(Shot("mur-porte-ouverte"));
-        await Until(() => walker.TileY > y + 1 && !Sim.IsGateOpen(gateEntity), 1500, "porte refermée derrière l'ouvrier");
+        await Until(() => walker.Position.Y.ToIntFloor() > y + 1 && !Sim.IsGateOpen(gateEntity), 1500, "porte refermée derrière l'ouvrier");
         await Frames(40);
-        Check(walker.TileY > y && !Sim.IsGateOpen(gateEntity) && model != null && model.Openness < 0.05f, $"porte : l'ouvrier passe, elle se referme derrière lui (battants {model?.Openness:0.00})");
+        Check(walker.Position.Y.ToIntFloor() > y && !Sim.IsGateOpen(gateEntity) && model != null && model.Openness < 0.05f, $"porte : l'ouvrier passe, elle se referme derrière lui (battants {model?.Openness:0.00})");
     }
 }

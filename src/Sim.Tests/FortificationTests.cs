@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Linq;
+using Kardashev.Bots.Skirmish;
 using Kardashev.Sim.Commands;
 using Kardashev.Sim.Content;
 using Kardashev.Sim.Entities;
@@ -185,6 +187,28 @@ public class FortificationTests
         Assert.True(sim.Theatres[0].Map.IsGate(20, 20));
     }
 
+    [Fact]
+    public void A_worker_crosses_the_gate_it_laid_in_its_line()
+    {
+        var sim = Simulation.CreateSandbox();
+        sim.SandboxGive(0, new Cost(0, 1000, 0));
+        var workers = Enumerable.Range(0, 3).Select(i => sim.SandboxSpawnUnit(GameContent.WorkerKey, 0, At(20.5 + i, 24.5)).Id).ToArray();
+        int wallDef = sim.Content.Buildings.IndexOf(GameContent.WallKey), gateDef = sim.Content.Buildings.IndexOf(GameContent.GateKey);
+        sim.Step([Command.BuildLine(0, workers, wallDef, 17, 20, 23, 20), Command.Build(0, workers, gateDef, 20, 20).AsQueued()]);
+        sim.Run(60 * Second);
+        var gate = sim.Entities.Single(e => e.Alive && e.DefIndex == gateDef);
+        Assert.True(gate.IsComplete);
+        var walker = sim.Get(workers[0])!;
+        sim.Run(15 * Second, Command.Move(0, [walker.Id], At(20.5, 17.5)));
+        Assert.Equal(17, walker.Position.Y.ToIntFloor());
+        bool opened = false;
+        sim.Step([Command.Move(0, [walker.Id], At(20.5, 23.5))]);
+        for (int t = 0; t < 15 * Second; t++) { sim.Step([]); opened |= sim.IsGateOpen(gate); }
+        Assert.True(opened);
+        Assert.True(walker.Position.Y.ToIntFloor() == 23, $"walker at {walker.Position.X},{walker.Position.Y}, order {walker.Order}");
+        Assert.False(sim.IsGateOpen(gate));
+    }
+
     // State ---------------------------------------------------------------------------------------------------------
 
     /// <summary>A real match (snapshots need one): player 0 walls a line by its base with a gate, its workers come and go.</summary>
@@ -231,5 +255,25 @@ public class FortificationTests
         var a = WalledMatch();
         var b = WalledMatch();
         Assert.Equal(a.ComputeHash(), b.ComputeHash());
+    }
+
+    [Fact]
+    public void Normal_bot_closes_its_base_with_a_wall_and_a_gate()
+    {
+        var sim = Simulation.Create(new MatchSetup { Seed = 3 });
+        var bots = new[] { new SkirmishBot(0, BotDifficulty.Normal, 3), new SkirmishBot(1, BotDifficulty.Normal, 3) };
+        var commands = new List<Command>();
+        while (!sim.IsOver && sim.Tick < 16 * 60 * Simulation.TicksPerSecond)
+        {
+            commands.Clear();
+            foreach (var bot in bots) commands.AddRange(bot.Think(sim));
+            sim.Step(commands);
+        }
+        for (int p = 0; p < 2; p++)
+        {
+            var forts = sim.Entities.Where(e => e.Alive && e.Owner == p && e.Kind == EntityKind.Building && sim.IsFortification(e)).ToList();
+            Assert.True(forts.Count(e => !sim.IsGate(e)) >= 6, $"joueur {p} : {forts.Count} murs et portes");
+            Assert.Contains(forts, sim.IsGate);
+        }
     }
 }
