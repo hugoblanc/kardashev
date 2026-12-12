@@ -26,7 +26,7 @@ Elle se joue différemment des États-Unis (peu de soldats chers, la recherche) 
 | --- | --- | --- | --- | --- | --- |
 | 1 | Base militaire | Recrue territoriale (`territorial`) | Remplace le Fantassin | 35 Nourriture, 10 Crédits ; 35 PV ; 2,2 cases/s ; 4 dégâts toutes les 0,9 s, portée 4 ; +100 % contre les drones, -40 % contre les véhicules, -50 % contre les bâtiments ; 11 s ; 1 de population | Blindé, Tireur d'élite, Artillerie, Tourelle |
 | 2 | Dock orbital | Torpilleur à guidage logiciel (`software_torpedo`) | Remplace le Torpilleur cinétique | 50 Calcul, 45 Matériaux avancés, 90 Masse orbitale ; 170 PV ; dégâts 45, portée 9 ; +75 % contre les Frégates et les bâtiments, -50 % contre les Chasseurs ; 28 s | Chasseur orbital, Plateforme de défense |
-| 3 | Chantier stellaire | Vaisseau-atelier (`repair_tender`) | S'ajoute | 20 Calcul, 60 Matériaux avancés, 90 Flux ; 150 PV, armure civile ; 4 cases/s ; sans arme ; répare de 8 PV par seconde le vaisseau allié le plus abîmé à 4 cases (toutes les coques sauf civiles) ; 25 s | Voile photonique, Corvette, le tir concentré |
+| 3 | Chantier stellaire | Vaisseau-atelier (`repair_tender`) | S'ajoute | 20 Calcul, 60 Matériaux avancés, 90 Flux ; 150 PV, coque légère (armure Chasseur, celle de sa famille) ; 4 cases/s ; sans arme ; répare de 8 PV par seconde le gros vaisseau allié le plus abîmé à 4 cases (Frégate, Remorqueur, Nuée) ; 25 s | Frégate à bouclier de glace, Corvette, le tir concentré |
 | 4 | Chantier galactique | Sentinelle de série (`series_sentinel`) | Remplace la Sentinelle | 60 Flux, 5 Matière exotique ; 100 PV ; 6 cases/s ; 8 dégâts, portée 4 ; mêmes bonus que la Sentinelle ; 13 s ; 1 de population | Vaisseau-monde, Bastion |
 
 Banc à coût égal de la Recrue (`--nation-bench india`) : contre le Fantassin 0,99 (famille, borne 0,67 à 1,5) ; le Blindé la bat de 2,06, le Tireur d'élite de 1,74 ; le drone 2,63 (sa cible).
@@ -37,7 +37,9 @@ Les unités des âges 2 à 4 n'ont pas de banc par nation (section 11 du gabarit
 
 Écarts à la conception :
 - Le Vaisseau-atelier a la famille de la Corvette (`BaseUnit`), parce que le cadre demande une unité commune de combat sur la même carte ; il ne prend pas les rôles de la Corvette chez les bots, qui le traitent comme un réparateur (ci-dessous).
-- Il répare les coques Vaisseau, Chasseur, Siège et Drone, pas les civiles : deux ateliers ne se gardent pas en vie l'un l'autre.
+- Armure Chasseur au lieu de civile : le cadre veut qu'une version porte l'armure de sa famille (test `Unique_units_come_after_every_common_unit_and_each_belongs_to_a_family`).
+  Ce sont donc les Frégates à bouclier de glace (+110 % contre les Chasseurs) qui le brûlent, et les Voiles photoniques (-50 % contre les Chasseurs) ne le chassent plus.
+- Il répare les coques lourdes (Vaisseau, Siège, Drone), pas les légères (Chasseur) : deux ateliers ne se gardent pas en vie l'un l'autre, et les Corvettes et les Voiles ne sont pas réparées.
 - Le plafond de deux réparateurs par cible est la règle générique (`MaxRepairersPerTarget`).
 
 ## Profil d'IA
@@ -63,6 +65,6 @@ Le tableau de `tools/check-nation.sh india` est dans le rapport de réalisation 
 - Ruée de Recrues avant toute contre-mesure : surveiller la première attaque et le taux de victoire en Normale et Difficile ; contres communs Tourelle, Blindé, Tireur d'élite.
 - Recrues en garnison : chaque abrité ajoute le même bonus de tir quel que soit son prix ; si la mesure le montre, une règle générique qui lit le bonus dans les dégâts de l'unité.
 - Population au plafond de 500 : une armée de Recrues y vaut moins qu'une armée de Fantassins ; voulu en fin de partie.
-- Réparation qui rend une flotte immortelle : un soin par atelier sur une seule cible, deux ateliers au plus par cible, armure civile chassée par les Voiles et les Corvettes.
+- Réparation qui rend une flotte immortelle : un soin par atelier sur une seule cible, deux ateliers au plus par cible, une coque légère que les Frégates brûlent, et aucun atelier ne répare un autre atelier.
 - Sentinelle de série : si l'Inde domine l'âge 4 par la masse, monter son coût en Flux plutôt qu'en Matière exotique.
 - Calcul et Torpilleur : le Chasseur orbital et la Plateforme de défense restent les contres.

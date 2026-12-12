@@ -10,7 +10,7 @@ namespace Kardashev.Sim.Tests;
 /// <summary>
 /// India (docs/design/civilisations/india.md): what its yards train at each age, its cheap workers and its Datacités, the
 /// Recrue territoriale that a tank shell kills in one shot, the Vaisseau-atelier that repairs the line of the system, and
-/// its genius, quickened by 25 workers and signed at 40.
+/// its genius, quickened by 20 workers and signed at 30.
 /// </summary>
 public class NationIndiaTests
 {
@@ -35,7 +35,7 @@ public class NationIndiaTests
         var sim = Simulation.CreateBench(new MatchSetup { Seed = 3, Players = [new("india", 0), new("usa", 1)] });
         sim.Run(1);
         var worker = sim.Content.Units[GameContent.WorkerKey];
-        Assert.Equal(worker.Cost.Percent(85), sim.UnitCost(0, worker));
+        Assert.Equal(worker.Cost.Percent(80), sim.UnitCost(0, worker));
         Assert.Equal(worker.Cost, sim.UnitCost(1, worker));
         int datacity = sim.Content.Buildings.IndexOf(GameContent.DatacityKey);
         Assert.Equal(15, sim.Players[0].BuildingModifier(datacity, Stat.BuildingOutput));
@@ -63,15 +63,19 @@ public class NationIndiaTests
         var tender = sim.SandboxSpawnUnit(GameContent.RepairTenderKey, 0, At(x, y), solar);
         var other = sim.SandboxSpawnUnit(GameContent.RepairTenderKey, 0, At(x + 1, y), solar);
         var frigate = sim.SandboxSpawnUnit(GameContent.StellarFrigateKey, 0, At(x + 2, y), solar);
+        var tug = sim.SandboxSpawnUnit(GameContent.TugKey, 0, At(x + 1, y + 1), solar);
         var corvette = sim.SandboxSpawnUnit(GameContent.CorvetteKey, 0, At(x, y + 2), solar);
         tender.Hp = 50;
         other.Hp = 50;
         frigate.Hp = 100;
-        corvette.Hp = 120;
+        tug.Hp = 200;
+        corvette.Hp = 20;
         sim.Run(1);
-        // Both tenders on the frigate, the most wounded; neither on the other tender.
+        // Both tenders on the frigate, the most wounded of the hulls they mend; neither on the tug, the light Corvette
+        // nor the other tender.
         Assert.Equal(100 + 2 * 8, frigate.Hp);
-        Assert.Equal(120, corvette.Hp);
+        Assert.Equal(200, tug.Hp);
+        Assert.Equal(20, corvette.Hp);
         Assert.Equal(50, tender.Hp);
         Assert.Equal(50, other.Hp);
     }
@@ -109,7 +113,7 @@ public class NationIndiaTests
     /// <summary>
     /// india.md, section 3: a weaponless unit has no bench at equal cost, so the line with tenders meets the line without.
     /// Twelve Frégates and two tenders (2,860) beat twelve Frégates from either side, and hold against thirteen (2,730),
-    /// about their price: measured 12/12/2026, a win and an unfinished fight at two minutes.
+    /// about their price (measured 12/12/2026: a win and an unfinished fight at two minutes), but lose to fifteen.
     /// </summary>
     [Theory]
     [InlineData(false)]
@@ -120,6 +124,9 @@ public class NationIndiaTests
         Assert.True(even.A > 0 && even.B == 0, $"12 Frégates et 2 ateliers contre 12 : {even}");
         var dearer = Fight(12, 2, 13, swap);
         Assert.True(dearer.A > 0, $"12 Frégates et 2 ateliers contre 13 : {dearer}");
+        // Not an immortal line: two Frégates more than their price win.
+        var bigger = Fight(12, 2, 15, swap);
+        Assert.True(bigger.A == 0 && bigger.B > 0, $"12 Frégates et 2 ateliers contre 15 : {bigger}");
     }
 
     [Fact]
@@ -129,14 +136,14 @@ public class NationIndiaTests
         var genius = sim.GeniusOf(0)!;
         Assert.Equal("india_genius", genius.Key);
         Assert.Equal(GeniusCondition.Workers, genius.Accelerator);
-        Assert.Equal(25, genius.AcceleratorCount);
-        Assert.Equal(40, genius.SignatureWorkers);
+        Assert.Equal(20, genius.AcceleratorCount);
+        Assert.Equal(30, genius.SignatureWorkers);
         sim.Players[0].GeniusGauge = Fix.FromInt(100);
         sim.Give(0, 0, 0, 1000);
         sim.Run(1, Command.HostGenius(0));
         Assert.True(sim.Players[0].GeniusHosted);
         var housing = sim.Content.Buildings["housing"];
-        Assert.Equal(housing.Cost.Percent(120), sim.BuildingCost(0, housing));
+        Assert.Equal(housing.Cost.Percent(110), sim.BuildingCost(0, housing));
         Assert.Equal(5, sim.Players[0].Modifier(Stat.CohesionTarget));
         Assert.Equal(100, sim.Players[0].Modifier(Stat.CreditsCentiPerSecond));
         Assert.Equal([new Modifier(Stat.CreditsCentiPerSecond, 250)], genius.SignatureModifiers);

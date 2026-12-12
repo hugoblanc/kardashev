@@ -20,22 +20,23 @@ public sealed partial class GameContent
         {
             Key = "india_genius", Name = RealWorldNames.IndiaGeniusName, Title = RealWorldNames.IndiaGeniusTitle,
             Inspiration = RealWorldNames.IndiaGeniusInspiration,
-            Description = "Données à prix cassé : Cohésion +5, +1 Crédit/s. Promoteur dans l'âme : Quartiers résidentiels +20 %. À 40 ouvriers, cent millions d'abonnés : +2,5 Crédits/s.",
-            // "A mass market": the gauge runs faster with 25 living workers on the Earth.
-            HostCost = new(0, 0, 250), Accelerator = GeniusCondition.Workers, AcceleratorCount = 25,
-            // The flaw hits where the nation is weak: its light army takes more places, so more housing.
-            Modifiers = [new(Stat.CohesionTarget, 5), new(Stat.CreditsCentiPerSecond, 100), new(Stat.BuildingCost, 20, Building: "housing")],
-            SignatureWorkers = 40,
+            Description = "Données à prix cassé : Cohésion +5, +1 Crédit/s. Tout passe par le groupe : Quartiers résidentiels +10 %. À 30 ouvriers, cent millions d'abonnés : +2,5 Crédits/s.",
+            // "A mass market": the gauge runs faster with 20 living workers on the Earth, within reach of the bots from the Easy
+            // level (their workers stop at 24 to 40); the signature at 30, which the Hard and Extreme bots reach.
+            HostCost = new(0, 0, 250), Accelerator = GeniusCondition.Workers, AcceleratorCount = 20,
+            // The flaw hits where the nation is weak: its light army takes more places, and the group builds the housing.
+            Modifiers = [new(Stat.CohesionTarget, 5), new(Stat.CreditsCentiPerSecond, 100), new(Stat.BuildingCost, 10, Building: "housing")],
+            SignatureWorkers = 30,
             SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 250)],
             Age3Modifiers = [new(Stat.BuildingCost, -25, Building: SolarHabitatKey)],
-            Age3Description = "Âge 3 : il a fini par construire plus haut que tout le monde, Anneaux d'habitat -25 %.",
+            Age3Description = "Âge 3 : le groupe loge ses abonnés en orbite, Anneaux d'habitat -25 %.",
         });
         c.Add(new NationDef
         {
             Key = "india", Name = RealWorldNames.IndiaName, Genius = "india_genius",
             Identity = "Le nombre et la durée : une économie qui grossit vite, une armée nombreuse et bon marché, des flottes qu'on répare au lieu de les remplacer.",
-            Description = "Main-d'œuvre abondante : Ouvriers -15 %. Back-office du monde : Datacités +15 % de Calcul.",
-            Modifiers = [new(Stat.UnitCost, -15, Unit: WorkerKey), new(Stat.BuildingOutput, 15, Building: DatacityKey)],
+            Description = "Formation de masse : Ouvriers -20 %. Parcs informatiques : Datacités +15 % de Calcul.",
+            Modifiers = [new(Stat.UnitCost, -20, Unit: WorkerKey), new(Stat.BuildingOutput, 15, Building: DatacityKey)],
             ExtraStartingWorkers = 0,
             UniqueUnits =
             [
@@ -56,7 +57,7 @@ public sealed partial class GameContent
         c.Add(new UnitDef
         {
             Key = TerritorialKey, Name = "Recrue territoriale", Nation = "india", BaseUnit = "infantry",
-            Description = "Infanterie de masse : moins chère et plus vite formée que le Fantassin, mais un Blindé ou un Tireur d'élite la tue d'un tir.",
+            Description = "Infanterie de masse : moins chère et plus vite formée que le Fantassin, mais un obus de Blindé ou une balle de Tireur d'élite la met à terre bien plus vite.",
             Cost = new(35, 0, 10), Hp = 35, Armor = ArmorClass.Infantry,
             Speed = TilesPerSecond(220), Damage = 4, Range = Fix.FromInt(4), AttackCooldownTicks = 18,
             Bonuses = [new(ArmorClass.Air, 100), new(ArmorClass.Vehicle, -40), new(ArmorClass.Building, -50)], TrainTicks = Seconds(11),
@@ -79,7 +80,7 @@ public sealed partial class GameContent
             Key = RepairTenderKey, Name = "Vaisseau-atelier", Nation = "india", BaseUnit = CorvetteKey, Theatre = SolarTheatre, Age = 3,
             Description = "Sans arme : répare de 8 PV par seconde le gros vaisseau allié le plus abîmé à 4 cases (Frégate, Remorqueur, Nuée). Les Frégates le brûlent.",
             Cost = new(0, 0, 0, Compute: 20, AdvancedMaterials: 60, Flux: 90), Hp = 150, Armor = ArmorClass.Fighter,
-            Speed = TilesPerSecond(400), Radius = Fix.Cents(45), Damage = 0, Range = Fix.FromInt(4),
+            Speed = TilesPerSecond(400), Radius = Fix.Cents(45), Damage = 0,
             RepairPerSecond = 8, RepairRange = Fix.FromInt(4), HealArmor = [ArmorClass.Ship, ArmorClass.Siege, ArmorClass.Drone],
             TrainTicks = Seconds(25), Pop = 2, SightTiles = 10,
         });

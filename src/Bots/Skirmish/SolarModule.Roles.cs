@@ -21,6 +21,8 @@ internal sealed partial class SolarModule
 
     /// <summary>Line ships per repairer the bot keeps beside its fleet (india.md, section 6: one for six).</summary>
     private const int LinePerTender = 6;
+    /// <summary>Tiles from the nearest line ship beyond which a repairer is called back: beyond the sight it walks to the wounded within.</summary>
+    private const int TenderLeash = 12;
 
     /// <summary>Remorqueurs held at most: a few are enough to fell a Forge once the line has cleared its guard.</summary>
     private const int MaxTugs = 3;
@@ -48,29 +50,30 @@ internal sealed partial class SolarModule
         foreach (var key in trains)
         {
             var def = c.Sim.Content.Units[key];
-            if (FleetMath.IsTender(def) && _tenders.Count + Queued(c, key) < line / LinePerTender) return def;
+            if (!FleetMath.IsTender(def)) continue;
+            int mended = 0;
+            foreach (var u in _fleet) if (Mends(def, c.Sim.UnitDef(u))) mended++;
+            if (_tenders.Count + Queued(c, key) < mended / LinePerTender) return def;
         }
         return null;
     }
 
+    private static bool Mends(UnitDef tender, UnitDef ship) => tender.HealArmor == null || System.Array.IndexOf(tender.HealArmor, ship.Armor) >= 0;
+
     /// <summary>
-    /// Repairers keep to the middle of the line, or wait at home without one; near it, the simulation walks them to the
-    /// wounded by itself, so an order is given only to one that strayed.
+    /// Repairers keep to the nearest ship of the line, or wait at home without one; near it, the simulation walks them to
+    /// the wounded by itself, so an order is given only to one that strayed beyond its sight.
     /// </summary>
     private void Tend(BotContext c)
     {
         if (_tenders.Count == 0) return;
-        FixVec2 at;
-        if (_fleet.Count > 0)
-        {
-            long x = 0, y = 0;
-            foreach (var u in _fleet) { x += u.Position.TileX; y += u.Position.TileY; }
-            at = FixVec2.TileCenter((int)(x / _fleet.Count), (int)(y / _fleet.Count));
-        }
-        else if (Home() is { } home) at = home.Position;
-        else return;
+        var home = Home();
         foreach (var u in _tenders)
-            if (!c.Busy.Contains(u.Id) && !BotContext.Within(u.Position, at, 7)) c.Issue(Command.Move(c.Player, [u.Id], at));
+        {
+            var at = c.Nearest(_fleet, u.Position)?.Position ?? home?.Position;
+            if (at is not { } goal || c.Busy.Contains(u.Id) || BotContext.Within(u.Position, goal, TenderLeash)) continue;
+            c.Issue(Command.Move(c.Player, [u.Id], goal));
+        }
     }
 
     /// <summary>Units of this key in the production queues of the bot's buildings of the system.</summary>
