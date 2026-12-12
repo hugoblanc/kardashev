@@ -117,7 +117,7 @@ Toute valeur hors de ces bornes se justifie dans le document de la nation, avec 
 - Les âges 2 à 4 (décision du 12/12) : `--nation-table --start-age N --games 8` part du départ de l'âge N (`ScenarioCatalog.ForAge` : la Terre et les cartes d'avant développées, les unités propres de la nation, le génie accueilli) et finit avec cet âge ; 288 parties par nation, ~15 min aux âges 2 et 3.
   À l'âge 4, aucun bot ne joue encore la galaxie (lot 7b) : les parties s'arrêtent à la limite (`--minutes 40`) et se décident aux points (`NationBalance.Adjudicate` : la valeur des bâtiments et unités debout gagnée depuis le départ, un dixième de la base de départ de plus que l'autre).
   Une nation se mesure à un âge avec `tools/check-nation.sh <clé> --start-age N`.
-  La garde de l'âge 2 (`No_nation_is_far_from_even_from_the_age_2_start`, 360 parties, ~3 min) est un filet aussi grossier que celle de l'âge 1.
+  La garde de l'âge 2 (`No_nation_is_far_from_even_from_the_age_2_start`, 360 parties, ~3 min) est écrite mais suspendue (`Skip`) : l'Inde et le Nigeria y sont hors de la bande (rapport du 12/12) ; la rétablir une fois l'écart corrigé.
 
 ## 9. Règles de ton
 

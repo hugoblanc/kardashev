@@ -81,7 +81,7 @@ internal static class NationTable
     private static void PrintVictoryKinds(IReadOnlyList<string> nations, IReadOnlyList<NationDuel> duels)
     {
         var kinds = duels.Where(d => d.Winner != 0).Select(VictoryLabel).Distinct().OrderBy(k => k).ToList();
-        if (kinds.Count < 2) return;
+        if (kinds.Count == 0) return;
         Console.WriteLine();
         Console.WriteLine("-- Victoires par type (tous niveaux)");
         Console.WriteLine($"{"nation",-13}" + string.Concat(kinds.Select(k => $"{k,12}")));

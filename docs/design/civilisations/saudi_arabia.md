@@ -17,7 +17,7 @@ Elle se joue autrement parce qu'elle achète plutôt qu'elle ne produit, et parc
 | --- | --- |
 | Nation | Centrales thermiques +15 % de MW et -20 % de combustible ; Fermes -10 %. |
 | Génie (Yasir Al-Rumayyan, le Gérant du Fonds souverain) | Commission du Marché 20 % au lieu de 30 % (`TradeFee -10`), dividendes d'Aranko +1,5 Crédit/s ; défaut, rendus 3D : Cohésion -5. Accueil 300 Crédits ; accéléré par trois Centrales thermiques achevées (`GeniusCondition.Buildings`, source `Fossil`, 3). |
-| Signature (dès l'âge 2) | Le Fonds rachète les usines : Nanofabriques -20 % de Crédits consommés (`BuildingInput -20`), environ +0,8 Crédit/s par Nanofabrique à plein régime. |
+| Signature (dès l'âge 2) | Le Fonds rachète les usines : +1 Crédit/s et Nanofabriques -20 % de Crédits consommés (`BuildingInput -20`), environ +0,8 Crédit/s par Nanofabrique à plein régime. |
 | Âge 3 | La rente change de puits : Stations d'écopage -20 %. |
 | Technologie propre | Plan de diversification (Centre de gouvernement, touche D, vertueuse, 150 Matériaux et 300 Crédits, 60 s, dès le palier Canicules +1,5 °C) : annule les deux bonus thermiques, Parcs solaires -20 % de coût et +15 % de MW, Centres d'affaires +10 %, Cohésion +5. Sans retour. |
 
@@ -67,6 +67,22 @@ Triangles : la Frégate clé en main bat les Chasseurs et perd contre les Torpil
 | Difficile | 10 / 20 | 9 / 20 | 14 / 20 | 10 / 20 | 9 / 20 | 12 / 20 | 64 / 120 |
 
 À surveiller : la Normale (35 %, surtout contre la France et la Russie) ; si une nouvelle mesure la met sous 40 % au total, la première retouche est la Garde (35 Nourriture, 30 Crédits).
+
+
+### Départ à un âge avancé (12/12/2026)
+
+Mesure : `--nation-table --start-age N --games 8 --seed 1`, quatre niveaux, 288 parties par nation et par âge (écart type ~3 points).
+Avant sur `main` d41825a (âge 1 : la mesure finale de `rapport-equilibrage-nations.md`), après sur `main` bd539d4 (murs et portes) avec le levier ; le détail est dans `rapport-depart-age.md` du dossier de session.
+
+Levier : la signature de l'âge 2 gagne +1 Crédit/s (le rabais des Nanofabriques ne joue qu'avec des Nanofabriques, que le départ de l'âge 2 n'a pas encore).
+
+| Départ | Avant | Après |
+| --- | --- | --- |
+| Âge 2 | 36 % | 42 % |
+| Âge 3 | 41 % | 39 % |
+| Âge 1 (graines 1 et 2) | 51 % | AGE1_SAUDI |
+
+L'âge 2 est rentré à la limite basse de la bande ; l'âge 3 reste bas, son bonus d'âge 3 (Stations d'écopage -20 %) pesant peu dans la course au Grand Faisceau.
 
 ## Risques
 
