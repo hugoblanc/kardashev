@@ -158,6 +158,9 @@ public class GalaxyFleetTests
         [InlineData(GameContent.FragmentationLauncherKey, GameContent.WorldShipKey)]
         [InlineData(GameContent.HullBreakerKey, GameContent.StarFortressKey)]
         [InlineData(GameContent.StarFortressKey, GameContent.SentinelKey)]
+        // India's Sentinelle de série keeps the Sentinelle's place in the triangle (india.md).
+        [InlineData(GameContent.SeriesSentinelKey, GameContent.HullBreakerKey)]
+        [InlineData(GameContent.WorldShipKey, GameContent.SeriesSentinelKey)]
         // Saudi Arabia's Vaisseau-ligne keeps the Vaisseau-monde's place (saudi_arabia.md).
         [InlineData(GameContent.HullBreakerKey, GameContent.LineShipKey)]
         [InlineData(GameContent.LineShipKey, GameContent.SentinelKey)]

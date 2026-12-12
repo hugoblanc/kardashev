@@ -17,6 +17,9 @@ internal static class FleetMath
     /// <summary>A unit that fights and moves, and does not gather: a warship of the orbit or the system.</summary>
     public static bool IsWarship(UnitDef def) => def.Damage > 0 && !def.CanGather && def.Speed > Fix.Zero;
 
+    /// <summary>A weaponless ship that repairs the others (india.md, Vaisseau-atelier): it follows the line, it never fights.</summary>
+    public static bool IsTender(UnitDef def) => def.Damage <= 0 && def.RepairPerSecond > 0 && !def.CanGather && def.Speed > Fix.Zero;
+
     /// <summary>Sum of what the ships cost (<see cref="ShipValue"/>).</summary>
     public static int Value(BotContext c, List<Entity> ships)
     {

@@ -65,6 +65,9 @@ public class OrbitFleetTests
     // The nations' versions keep their family's place in the triangle (GameContent.Nation.*.cs).
     [InlineData(GameContent.TorpedoKey, GameContent.AvisoKey)]
     [InlineData(GameContent.AvisoKey, GameContent.FighterKey)]
+    // India's Torpilleur à guidage logiciel keeps the Torpilleur's place in the triangle (india.md).
+    [InlineData(GameContent.SoftwareTorpedoKey, GameContent.FrigateKey)]
+    [InlineData(GameContent.FighterKey, GameContent.SoftwareTorpedoKey)]
     [InlineData(GameContent.TorpedoKey, GameContent.TurnkeyFrigateKey)]
     [InlineData(GameContent.TurnkeyFrigateKey, GameContent.FighterKey)]
     public void Each_ship_beats_the_next_one_of_the_triangle_at_equal_cost(string winner, string loser)
