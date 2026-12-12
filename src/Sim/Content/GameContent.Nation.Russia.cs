@@ -35,8 +35,8 @@ public sealed partial class GameContent
         {
             Key = "russia", Name = RealWorldNames.RussiaName, Genius = "russia_genius",
             Identity = "Rente et rouleau : une énergie fossile abondante, des matériaux en masse, et une armée lente qui tient la ligne puis écrase ce qui s'y entasse.",
-            Description = "Gaz et charbon domestiques : Centrales thermiques +15 % de MW, Matériaux récoltés +10 %. Économie de rente : Centres d'affaires -15 %.",
-            Modifiers = [new(Stat.FossilOutput, 15), new(Stat.MaterialsGather, 10), new(Stat.BusinessIncome, -15)],
+            Description = "Gaz et charbon domestiques : Centrales thermiques +15 % de MW, Matériaux récoltés +5 %. Économie de rente : Centres d'affaires -15 %.",
+            Modifiers = [new(Stat.FossilOutput, 15), new(Stat.MaterialsGather, 5), new(Stat.BusinessIncome, -15)],
             ExtraStartingWorkers = 0,
             UniqueUnits =
             [

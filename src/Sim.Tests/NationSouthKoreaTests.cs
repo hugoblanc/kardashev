@@ -10,7 +10,7 @@ namespace Kardashev.Sim.Tests;
 /// <summary>
 /// South Korea (GameContent.Nation.SouthKorea.cs, docs/design/civilisations/south_korea.md): what its buildings train at each
 /// age, its nation bonuses, its genius (two Complexes industriels accelerate it, everything the Complexe trains is cheaper,
-/// its versions included), the Vaisseau-chantier that repairs a ship while it fires, and the Grâce pour l'économie that only
+/// its versions included), the Vaisseau-chantier that repairs a ship while it fires, and the Assouplissement réglementaire that only
 /// South Korea researches. The place of its ships in each triangle is in OrbitFleetTests, SolarFleetTests and GalaxyFleetTests.
 /// </summary>
 public class NationSouthKoreaTests
@@ -58,6 +58,13 @@ public class NationSouthKoreaTests
         Assert.Equal(2, genius.SignatureAge);
         Assert.Equal([new Modifier(Stat.CreditsCentiPerSecond, 250)], genius.SignatureModifiers);
 
+        sim.Place(0, "factory");
+        sim.Run(1);
+        Assert.False(sim.GeniusAccelerated(0));
+        sim.Place(0, "factory");
+        sim.Run(1);
+        Assert.True(sim.GeniusAccelerated(0));
+
         sim.Players[0].GeniusGauge = Fix.FromInt(100);
         sim.Give(0, 0, 0, 1000);
         sim.Run(1, Command.HostGenius(0));
@@ -91,16 +98,16 @@ public class NationSouthKoreaTests
     }
 
     [Fact]
-    public void The_economic_pardon_is_researched_by_south_korea_only_and_trades_cohesion_for_business()
+    public void The_regulatory_easing_is_researched_by_south_korea_only_and_trades_cohesion_for_business()
     {
         var sim = Bench();
-        var tech = sim.Content.Techs[GameContent.EconomicPardonTechKey];
+        var tech = sim.Content.Techs[GameContent.RegulatoryEasingTechKey];
         Assert.Equal(EthicsTag.Predatory, tech.Tag);
         sim.Give(0, 0, 0, 1000);
         sim.Give(1, 0, 0, 1000);
-        Assert.NotNull(sim.ResearchBlocker(1, sim.Hq(1), tech));
+        Assert.Equal("Réservée à une autre nation", sim.ResearchBlocker(1, sim.Hq(1), tech));
         Assert.Null(sim.ResearchBlocker(0, sim.Hq(0), tech));
-        sim.SandboxGrantTech(0, GameContent.EconomicPardonTechKey);
+        sim.SandboxGrantTech(0, GameContent.RegulatoryEasingTechKey);
         sim.Run(1);
         Assert.Equal(20, sim.Players[0].Modifier(Stat.BusinessIncome));
         Assert.Equal(-6, sim.Players[0].Modifier(Stat.CohesionTarget));

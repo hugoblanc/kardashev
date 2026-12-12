@@ -14,7 +14,7 @@ public sealed partial class GameContent
     public const string SeriesFrigateKey = "series_frigate";
     public const string SyncedSwarmKey = "synced_swarm";
     public const string YardShipKey = "yard_ship";
-    public const string EconomicPardonTechKey = "economic_pardon";
+    public const string RegulatoryEasingTechKey = "regulatory_easing";
 
     private static void DefineSouthKorea(GameContent c)
     {
@@ -22,7 +22,7 @@ public sealed partial class GameContent
         {
             Key = "south_korea_genius", Name = RealWorldNames.SouthKoreaGeniusName, Title = RealWorldNames.SouthKoreaGeniusTitle,
             Inspiration = RealWorldNames.SouthKoreaGeniusInspiration,
-            Description = "Vous avez essayé ? Unités du Complexe industriel -15 %, Complexes industriels -25 %. Ego : Cohésion -5. Dès l'orbite ouverte (âge 2), son carnet de commandes de navires rapporte +2,5 Crédits/s. Il a obtenu le prêt de son premier chantier naval en montrant un billet de banque, avant d'avoir le chantier.",
+            Description = "Vous avez essayé ? Unités du Complexe industriel -15 %, Complexes industriels -25 %. Ego : Cohésion -5. Dès l'orbite ouverte (âge 2), son carnet de commandes de navires rapporte +2,5 Crédits/s. Pour financer son premier chantier naval, il a montré un billet de banque à ses prêteurs, avant d'avoir le chantier.",
             HostCost = new(0, 0, 275),
             Accelerator = GeniusCondition.Buildings, AcceleratorBuilding = "factory", AcceleratorCount = 2,
             // One price cut on everything the Complexe industriel trains (their versions follow, VersionsOf).
@@ -63,7 +63,7 @@ public sealed partial class GameContent
         {
             Key = ConnectedInfantryKey, Name = "Fantassin connecté", Nation = "south_korea", BaseUnit = "infantry",
             Description = "Fantassin relié au réseau : voit et tire plus loin, mais plus fragile et plus cher.",
-            Cost = new(60, 0, 25), Hp = 54, Armor = ArmorClass.Infantry,
+            Cost = new(55, 0, 25), Hp = 57, Armor = ArmorClass.Infantry,
             Speed = TilesPerSecond(220), Damage = 6, Range = Fix.FromInt(5), AttackCooldownTicks = 20, SightTiles = 10,
             Bonuses = [new(ArmorClass.Air, 100), new(ArmorClass.Vehicle, -40), new(ArmorClass.Building, -50)], TrainTicks = Seconds(17),
         });
@@ -72,17 +72,18 @@ public sealed partial class GameContent
         {
             Key = SpHowitzerKey, Name = "Obusier automoteur", Nation = "south_korea", BaseUnit = "artillery",
             Description = "Artillerie sur chenilles : des obus un peu moins lourds, mais elle se replace aussi vite qu'un Blindé.",
-            Cost = new(0, 170, 90), Hp = 120, Armor = ArmorClass.Siege,
-            Speed = TilesPerSecond(170), Radius = Fix.Cents(55), Damage = 27, Range = Fix.FromInt(10), AttackCooldownTicks = 70,
+            Cost = new(0, 160, 80), Hp = 120, Armor = ArmorClass.Siege,
+            Speed = TilesPerSecond(170), Radius = Fix.Cents(55), Damage = 28, Range = Fix.FromInt(10), AttackCooldownTicks = 70,
             Bonuses = [new(ArmorClass.Building, 300)], TrainTicks = Seconds(33), Pop = 2, SightTiles = 9, EnergyUpkeep = 1,
             MinRange = Fix.FromInt(3), SplashRadius = Fix.Cents(100), SplashEdgePercent = 25, ShellSpeed = TilesPerSecond(600),
         });
-        // The Frégate laser's place at the Dock: a little lighter and cheaper, a quarter faster to build.
+        // The Frégate laser's place at the Dock: a little lighter and cheaper, a quarter faster to build. At -5 % of cost it
+        // keeps about the Frégate laser's value per cost (review, finding 3): its edge is the yard's output, not the ship.
         c.Add(new UnitDef
         {
             Key = SeriesFrigateKey, Name = "Frégate de série", Nation = "south_korea", BaseUnit = FrigateKey, Theatre = OrbitTheatre, Age = 2,
             Description = "Frégate sortie à la chaîne : un peu moins solide, moins chère, et beaucoup plus vite construite.",
-            Cost = new(0, 0, 0, AdvancedMaterials: 72, OrbitalMass: 144), Hp = 290, Armor = ArmorClass.Ship,
+            Cost = new(0, 0, 0, AdvancedMaterials: 76, OrbitalMass: 152), Hp = 290, Armor = ArmorClass.Ship,
             Speed = TilesPerSecond(300), Radius = Fix.Cents(60), Damage = 20, Range = Fix.FromInt(6), AttackCooldownTicks = 25,
             Bonuses = [new(ArmorClass.Fighter, 50)], TrainTicks = Seconds(23), Pop = 2, SightTiles = 10,
         });
@@ -108,11 +109,12 @@ public sealed partial class GameContent
         });
 
         // Optional technology (south_korea.md, section 4): a predatory road to Credits, for a nation pushed to the Market by
-        // its farms. The satire aims at an institution (pardons granted to the powerful), never at a person.
+        // its farms. The design's "Grâce pour l'économie" spoke of convicted leaders pardoned; beside a genius under his real
+        // name it could read as a judicial fact about him, so it takes the design's softened name and aims at an institution.
         c.Add(new TechDef
         {
-            Key = EconomicPardonTechKey, Name = "Grâce pour l'économie", Nation = "south_korea", Tag = EthicsTag.Predatory,
-            Description = "Les dirigeants condamnés des grands conglomérats sont graciés au nom de l'économie : Centres d'affaires +20 %, Cohésion -6.",
+            Key = RegulatoryEasingTechKey, Name = "Assouplissement réglementaire", Nation = "south_korea", Tag = EthicsTag.Predatory,
+            Description = "Les règles qui gênaient les grands conglomérats sont assouplies au nom de la croissance : Centres d'affaires +20 %, Cohésion -6.",
             Cost = new(0, 0, 200), ResearchTicks = Seconds(30), Building = "hq",
             Modifiers = [new(Stat.BusinessIncome, 20), new(Stat.CohesionTarget, -6)],
         });
