@@ -15,7 +15,7 @@ Elle se joue différemment parce que sa voie fossile lui coûte moins cher qu'au
 
 | Source | Effet |
 | --- | --- |
-| Nation | Centrales thermiques +15 % de MW, Matériaux récoltés +10 %, Centres d'affaires -15 %. |
+| Nation | Centrales thermiques +15 % de MW, Matériaux récoltés +5 % (+10 % à la conception, ramené à +5 % le 12/12 par le levier prévu ci-dessous : la Russie gagnait 71 % de la garde à six nations, et 60 % des parties Très facile et Facile à +5 %), Centres d'affaires -15 %. |
 | Génie (Sergueï Korolev, le Constructeur en chef) | Centre spatial -20 %, lancements -15 % ; défaut, secret d'État : recherche -5 %. Accueil 250 Crédits ; accéléré par un Centre spatial. |
 | Signature (3 lancements) | « Sièges à vendre » : +2,5 Crédits/s. |
 | Âge 3 | L'héritier de la fusée : Brise-glace d'astéroïdes -15 %. |
