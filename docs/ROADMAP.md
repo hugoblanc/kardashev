@@ -49,7 +49,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Améliorations d'armée par paliers (M8) | fait | infanterie et véhicules, 3 paliers d'attaque et d'armure ; 5 questions d'Hugo |
 | Voix des unités : une voix fixe par unité, beaucoup moins de répliques | fait | réglage Toutes, Réduites, Aucune ; 4 questions d'Hugo | retour d'Hugo du 11/12 : la même réplique revient avec une autre voix, et c'est saoulant à la longue |
 | Biais du joueur 0 entre IA de même niveau | fait : pas de biais de siège | c'était le pays : les États-Unis gagnent 74 % des miroirs contre la Chine |
-| Équilibrage des nations (États-Unis contre Chine) | à faire | attend Hugo |
+| Équilibrage des nations | fait | voir la ligne M11 |
 | Marché, échange et don (M9) | fait | au Centre de gouvernement ; 4 questions d'Hugo | Hugo a fini une partie avec 13 709 Crédits inutilisés |
 | Voir son économie : répartition des ouvriers, file globale (M12) | fait (répartition) | file globale à faire | |
 | Annuler un chantier, production en boucle (M14) | à faire | |
