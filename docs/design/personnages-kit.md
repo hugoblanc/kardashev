@@ -16,6 +16,18 @@ Le style général et les budgets : `docs/design/direction-artistique.md`.
   Le rôle doit être dans `RigCatalog.Roles` (ouvrier, fantassin, tireur d'élite, infirmier, génie, piquet de grève y sont déjà) et la nation dans le contenu du jeu (`usa`, `china`...) : un autre nom avec un tiret bas reste un modèle rigide.
   L'éclaireur est une voiture : il n'a pas de personnage pour l'instant.
 
+### Personnages en tenue libre (prototype, décembre 2026)
+
+L'ouvrier et le fantassin américains (`art/models/worker_usa.py`, `art/models/infantry_usa.py`) ne sont plus des figurines `Humanoid` : ce sont des tenues Quaternius Ultimate Modular Men (CC0, `art/third_party/quaternius/umm_men.glb`) portées par `art/lib/outfit.py` (classe `Outfit`).
+- `Outfit(clé, mailles)` charge les mailles UMM choisies, ferme les doigts en poings, construit le squelette du jeu (les 21 os de `Humanoid` sans les orteils) sur les articulations UMM et y transfère les poids.
+  Le personnage mesure une unité du jeu, environ 30 % de plus que la figurine, avec ses vraies proportions.
+- `k.dress(paint)` repeint les matériaux UMM par zone (`paint(matériau, zone, point)` rend un nom de la palette, ou `None` pour retirer la face), puis réduit la maille à 2300 triangles.
+  La couleur d'équipe ne va que sur le gilet et le couvre-casque ; l'uniforme garde la couleur de la nation.
+- `k.animations(clips)` prend les clips Mesh2Motion (CC0, `art/third_party/mesh2motion/m2m_human.glb`) sous la forme `"m2m:<clip>"` ; un nom sans préfixe désigne un clip de la UAL (chemin prévu, aucun modèle ne s'en sert encore).
+  Ils sont reciblés sur notre squelette par rotations du monde, puis la marche, la course et la charge sont recalées dans le temps à la foulée du client.
+- Le fusil du fantassin se pose entre les deux poings d'un clip au fusil (`k.hold_between_hands`), et `k.level` réoriente la main droite image par image pour que le canon vise toujours le poing gauche : les clips Mesh2Motion tiennent une arme invisible, pas tous de la même façon.
+- Les clips du rôle sont dans `CLIPS_M2M` (`art/lib/gear/worker.py`) et `gear_outfit` (`art/lib/gear/infantry.py`) ; les accessoires rigides (casque, fusil, outils, charges) restent faits maison et accrochés à un os.
+
 ## 2. Fichiers
 
 Un agent de personnage **crée** :
