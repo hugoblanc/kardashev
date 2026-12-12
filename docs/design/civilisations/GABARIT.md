@@ -114,6 +114,10 @@ Toute valeur hors de ces bornes se justifie dans le document de la nation, avec 
   Chaque paire a ses propres graines, qui ne dépendent pas des autres nations : ajouter une nation équilibrée n'ajoute que ses parties au bilan des autres.
 - La mesure de la nation : `tools/check-nation.sh <clé>` (ses parties contre chaque autre nation, quatre niveaux, 20 parties par paire), à recopier dans le document de la nation ; elle juge sur la bande de 40 à 60 %.
 - La mesure d'équilibrage : `--nation-table --games 20` à `--seed 1` puis `--seed 2` (~13 min chacune à dix nations), dont on additionne les tableaux (1 440 parties par nation) ; un levier se juge en comparant cette mesure avec et sans lui.
+- Les âges 2 à 4 (décision du 12/12) : `--nation-table --start-age N --games 8` part du départ de l'âge N (`ScenarioCatalog.ForAge` : la Terre et les cartes d'avant développées, les unités propres de la nation, le génie accueilli) et finit avec cet âge ; 288 parties par nation, ~15 min aux âges 2 et 3.
+  À l'âge 4, aucun bot ne joue encore la galaxie (lot 7b) : les parties s'arrêtent à la limite (`--minutes 40`) et se décident aux points (`NationBalance.Adjudicate` : la valeur des bâtiments et unités debout, 125 % de l'autre).
+  Une nation se mesure à un âge avec `tools/check-nation.sh <clé> --start-age N`.
+  La garde de l'âge 2 (`No_nation_is_far_from_even_from_the_age_2_start`, 360 parties, ~3 min) est un filet aussi grossier que celle de l'âge 1.
 
 ## 9. Règles de ton
 
@@ -143,7 +147,7 @@ Un document de conception peut demander ce qui suit ; c'est alors une règle gé
 - Une unité propre qui s'ajoute en orbite ou dans la galaxie : refusée, les bots y forment une flotte fixe ; un remplacement y marche (`UnitFor`).
 - Un bâtiment propre : la simulation l'accepte, mais aucun bot ne le construit, sauf une centrale (le planificateur d'énergie lit toutes les centrales que le joueur peut bâtir, comme la Centrale nucléaire de la France) ; il lui faut un modèle de repli (`ModelFactory.StandIns`) et une touche (`CommandGrid.SlotOf`) ; sur Terre, il va sur la deuxième page de construction.
 - Un comportement d'IA propre (garnisons, engagement sous condition) : le profil ne règle que les poids de stratégie et la part d'unités propres ; seules la retraite pour se régénérer (Terre et système) et l'attente sous les arbres d'une unité camouflée (Terre) sont jouées.
-- Les âges 2 à 4 n'ont pas de banc par nation ni de mesure de parties propre ; `--nation-check` joue des parties qui commencent à l'âge 1.
+- Les âges 2 à 4 n'ont pas de banc par nation ; leurs parties se mesurent depuis le départ de chaque âge (`--start-age`, section 8).
 - Un génie qui part en cours de partie : absent ; le Brésil a pris l'exclusion entre son génie et une technologie (`TechDef.ExcludesGenius`).
 - Une unité de population 0 marche (`Pop = 0`), mais une unité propre ajoutée dans la galaxie reste refusée (ligne plus haut).
 

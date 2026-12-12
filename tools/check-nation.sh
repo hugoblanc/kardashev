@@ -6,7 +6,9 @@
 #   3. its games against every other nation, four levels, 20 games a pair (ten seeds, each nation once at each seat),
 #      judged on the band of 40 to 60 % (NationBalance.Threshold, --nation-check).
 # One line "NATION-CHECK <clé> ... OK|ÉCHEC" per part; exit code 0 only if everything passes.
-# Usage: tools/check-nation.sh <clé> [--games N]   (~4 min of tests, the balance guard being ~3 of them, then ~20 s per other nation for the games)
+# Usage: tools/check-nation.sh <clé> [--games N] [--start-age 2|3|4]   (~4 min of tests, the balance guards being most of them, then ~20 s per other nation for the games)
+#   --start-age N: the games start at age N (the menu's « Âge de départ », ScenarioCatalog.ForAge) and end with it, on seeds of their own;
+#   at age 4 no bot plays the galaxy yet (lot 7b): the games stop at the time limit and are decided on points (NationBalance.Adjudicate).
 set -e
 cd "$(dirname "$0")/.."
 key=${1:?usage: tools/check-nation.sh <clé> [--games N]}

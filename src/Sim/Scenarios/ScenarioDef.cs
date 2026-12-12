@@ -115,7 +115,7 @@ public static class ScenarioCatalog
         Key = "orbite", Name = "Orbite",
         Description = "Âge 2 : Projet planétaire achevé chez chacun, orbite ouverte avec Dock orbital et deux Cargos ; sur Terre, 30 ouvriers, deux bases militaires, une petite armée, les technologies neutres de l'âge 1 et le premier palier d'armée.",
         Stock = new(1000, 2000, 1500),
-        Buildings = [.. EndOfAge1.Buildings, "housing", "housing", "housing", "farm", "farm", "mine", "mine", "barracks", "factory", "business", GameContent.TowerKey, GameContent.TowerKey],
+        Buildings = [.. EndOfAge1.Buildings, "housing", "housing", "housing", "housing", "housing", "farm", "farm", "mine", "mine", "barracks", "factory", "business", GameContent.TowerKey, GameContent.TowerKey],
         Workers = 30, OreWorkers = 8,
         Army = [new("infantry", 12), new("tank", 6), new("drone", 4), new(GameContent.SniperKey, 3), new(GameContent.MedicKey, 3), new(GameContent.AntiAirKey, 3), new("artillery", 1)],
         NeutralTechsBelowAge = 2, ArmyTier = 1,

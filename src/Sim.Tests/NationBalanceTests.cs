@@ -37,4 +37,26 @@ public class NationBalanceTests(ITestOutputHelper output)
             Assert.False(NationBalance.IsImbalanced(r, NationBalance.GuardThreshold),
                 $"{r.Nation} gagne {r.Wins} parties sur {r.Decided} ({r.Rate:P0}, {r.Sigma:0.0} σ) : hors de {1 - NationBalance.GuardThreshold:P0} à {NationBalance.GuardThreshold:P0} au-delà de {NationBalance.Sigmas} écarts types");
     }
+
+    /// <summary>
+    /// The same guard from the age 2 start (menu « Âge de départ », ScenarioCatalog.Orbit): the matches open with the orbit
+    /// and end with age 2 (the Petal or a conquest), on seeds of their own (NationBalance.PairSeed with the age). One seed a
+    /// pair and a level, played from both seats: the games of Headless --nation-table --start-age 2 --games 2, 360 games,
+    /// 72 a nation, so a coarser net still (about 68 % and beyond). ~3 min alone. Ages 3 and 4 have no guard: their tables
+    /// take a quarter of an hour (rapport-depart-age.md), and no age 4 match ends by a victory before lot 7b.
+    /// </summary>
+    [Fact]
+    public void No_nation_is_far_from_even_from_the_age_2_start()
+    {
+        var nations = GameContent.CreateDefault().Nations.All.Select(n => n.Key).ToList();
+        var duels = new[] { BotLevel.VeryEasy, BotLevel.Easy, BotLevel.Normal, BotLevel.Hard }
+            .SelectMany(level => NationBalance.RoundRobin(nations, level, seed: 1, games: 2, minutes: 60, startAge: 2))
+            .ToList();
+        var records = NationBalance.Records(nations, duels);
+        foreach (var r in records) output.WriteLine($"{r.Nation}: {r.Wins} / {r.Decided}, {r.Draws} nulles ({r.Rate:P0}, {r.Sigma:0.0} σ)");
+        Assert.True(records.Sum(r => r.Decided) >= duels.Count * 3 / 2, "trop de parties nulles : la série ne mesure rien");
+        foreach (var r in records)
+            Assert.False(NationBalance.IsImbalanced(r, NationBalance.GuardThreshold),
+                $"âge 2 : {r.Nation} gagne {r.Wins} parties sur {r.Decided} ({r.Rate:P0}, {r.Sigma:0.0} σ) : hors de {1 - NationBalance.GuardThreshold:P0} à {NationBalance.GuardThreshold:P0} au-delà de {NationBalance.Sigmas} écarts types");
+    }
 }

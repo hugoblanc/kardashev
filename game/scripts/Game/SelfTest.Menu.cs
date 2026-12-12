@@ -55,6 +55,7 @@ public sealed partial class SelfTest
         menu.Show(MainMenu.Page.Setup);
         var ages = menu.Setup.FindChildren("*", "OptionButton", true, false).OfType<OptionButton>().FirstOrDefault(o => o.ItemCount == MatchSetupPanel.Ages.Length && o.GetItemText(0) == MatchSetupPanel.Ages[0]);
         Check(ages != null && ages.IsItemDisabled(3) && ages.GetItemTooltip(3).StartsWith("Bientôt"), "nouvelle partie : l'âge 4 reste grisé, avec sa bulle « Bientôt »");
+        await AgeStartChecks(menu, ages);
         var seed = menu.Setup.FindChildren("*", "", true, false).OfType<SeedField>().First();
         ulong first = menu.Setup.Options.Seed;
         bool redrawn = Enumerable.Range(0, 5).Any(_ => { seed.Redraw(); return menu.Setup.Options.Seed != first; });
