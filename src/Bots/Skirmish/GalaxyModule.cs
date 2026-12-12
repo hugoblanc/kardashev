@@ -33,6 +33,15 @@ internal sealed partial class GalaxyModule
     private readonly GalaxyVictoryModule _victory = new();
     private readonly Scout _scout = new(GameContent.GalacticProbeKey);
     private int _galaxy = -1;
+    /// <summary>The bot's Cerveau en couches and the first enemy one, rising or complete, read with the lists.</summary>
+    private Entity? _brain, _enemyBrain;
+    /// <summary>Tick of the last <see cref="Refresh"/>: <see cref="SaveForGalaxy"/> reads the lists before <see cref="Think"/> in the same think.</summary>
+    private int _refreshedAt = -1;
+    /// <summary>The Cerveau the bot goes for this think (<see cref="GalaxyVictoryModule.Wanted"/>), asked once, and whether its price is held back.</summary>
+    private BuildingDef? _wantedBrain;
+    private bool _brainSaved;
+    /// <summary>One building saved for a think: two savings of the same Flux would hold back more than the stock.</summary>
+    private bool _saving;
 
     /// <summary>Flux in stock from which a Condenseur turns the surplus into Exotic matter (design, section 3.1).</summary>
     private const int SpareFlux = 2500;
@@ -49,7 +58,8 @@ internal sealed partial class GalaxyModule
     {
         _galaxy = c.Galaxy;
         if (_galaxy < 0 || !c.Me.GreatBeamDone) return;
-        Refresh(c);
+        if (_refreshedAt != c.Sim.Tick) Refresh(c);
+        _saving = false;
         if (!c.Me.InTheatre(_galaxy))
         {
             _attacking = false;
@@ -65,7 +75,7 @@ internal sealed partial class GalaxyModule
         Gather(c, p);
         StaffSites(c);
         // Before the stars and the fleet: a Cerveau whose price is in hand goes first.
-        _victory.Think(c, this, p);
+        _victory.Think(c, this, _brainSaved ? _wantedBrain : null);
         ClaimStars(c, p);
         Dispute(c, p);
         BuildRefinery(c, p);
@@ -85,6 +95,8 @@ internal sealed partial class GalaxyModule
 
     private void Refresh(BotContext c)
     {
+        _refreshedAt = c.Sim.Tick;
+        _brain = _enemyBrain = null;
         _replicators.Clear(); _citadels.Clear(); _buildings.Clear(); _fleet.Clear(); _enemyFleet.Clear(); _enemyReplicators.Clear();
         _enemyBuildings.Clear(); _enemyCitadels.Clear(); _nodes.Clear(); _gatherers.Clear();
         foreach (var e in c.Sim.Entities)
@@ -96,7 +108,9 @@ internal sealed partial class GalaxyModule
             if (e.Kind == EntityKind.Building)
             {
                 (mine ? _buildings : _enemyBuildings).Add(e);
-                if (c.Sim.BuildingDef(e).Key == GameContent.CitadelKey) (mine ? _citadels : _enemyCitadels).Add(e);
+                var key = c.Sim.BuildingDef(e).Key;
+                if (key == GameContent.CitadelKey) (mine ? _citadels : _enemyCitadels).Add(e);
+                else if (key == GameContent.LayeredBrainKey) { if (mine) _brain = e; else _enemyBrain ??= e; }
                 continue;
             }
             var def = c.Sim.UnitDef(e);
@@ -118,8 +132,11 @@ internal sealed partial class GalaxyModule
         return null;
     }
 
-    /// <summary>Minutes since the bot came into the galaxy (its last arrival).</summary>
-    private int MinutesIn(BotContext c)
+    /// <summary>
+    /// Minutes since the bot came into the galaxy, from its last arrival: a bot driven out and back by a Galactic seed starts
+    /// its level's waits again, as a player who rebuilds.
+    /// </summary>
+    internal int MinutesIn(BotContext c)
     {
         int at = c.Me.ArrivedAt(_galaxy);
         return at < 0 ? 0 : (c.Sim.Tick - at) / (60 * Simulation.TicksPerSecond);
@@ -153,12 +170,29 @@ internal sealed partial class GalaxyModule
     /// <summary>
     /// Called right after <see cref="SolarModule.SaveForSolar"/>: the part already in stock of the Galactic seed's price, or of
     /// the Cerveau en couches' (<see cref="GalaxyVictoryModule.Saving"/>), is kept from the Earth, the orbit and the system.
+    /// Not the Cerveau's while enemy ships strike the bot's stars: the fleet and the Collectors are rebuilt first.
     /// </summary>
-    public static void SaveForGalaxy(BotContext c)
+    public void SaveForGalaxy(BotContext c)
     {
-        if (c.Galaxy < 0 || !c.Me.GreatBeamDone) return;
-        if (WantedSeed(c) is { } seed) c.Reserve(c.InStock(c.Price(seed)));
-        else if (GalaxyVictoryModule.Saving(c) is { } brain) c.Reserve(c.InStock(c.Sim.BuildingCost(c.Player, brain)));
+        _galaxy = c.Galaxy;
+        _wantedBrain = null;
+        _brainSaved = false;
+        if (_galaxy < 0 || !c.Me.GreatBeamDone) return;
+        if (WantedSeed(c) is { } seed) { c.Reserve(c.InStock(c.Price(seed))); return; }
+        if (!c.Me.InTheatre(_galaxy)) return;
+        Refresh(c);
+        _wantedBrain = _victory.Wanted(c, this);
+        if (_wantedBrain is not { } brain || _threats.Count > 0 || !GalaxyVictoryModule.Saving(c, brain)) return;
+        c.Reserve(c.InStock(c.Sim.BuildingCost(c.Player, brain)));
+        _brainSaved = true;
+    }
+
+    /// <summary>Holds back what is in stock of a price the bot cannot pay yet, for the first such building of the think only.</summary>
+    private void SaveFor(BotContext c, Cost cost)
+    {
+        if (_saving) return;
+        _saving = true;
+        c.Reserve(c.InStock(cost));
     }
 
     /// <summary>The galaxy is lost while the system holds: a Galactic seed from an idle Forge.</summary>
@@ -202,7 +236,7 @@ internal sealed partial class GalaxyModule
         int queued = Queued(c, unit.Key);
         if (_replicators.Count + queued >= p.Replicators || PopFree(c) < unit.Pop) return;
         foreach (var f in _citadels)
-            if (f.IsComplete && f.ProductionQueue.Count == 0 && Affordable(c, c.Price(unit)))
+            if (f.IsComplete && f.ProductionQueue.Count == 0 && c.CanPay(c.Price(unit)))
             {
                 c.Issue(Command.Train(c.Player, f.Id, unit.Index));
                 c.Reserve(c.Price(unit));
@@ -352,7 +386,7 @@ internal sealed partial class GalaxyModule
         var def = c.Sim.Content.Buildings[key];
         var cost = c.Sim.BuildingCost(c.Player, def);
         if (!c.Sim.MeetsRequirements(c.Player, def)) return;
-        if (!Affordable(c, cost)) { c.Reserve(c.InStock(cost)); return; }
+        if (!c.CanPay(cost)) { SaveFor(c, cost); return; }
         var spot = c.Sim.FindSite(c.Player, _galaxy, def.Index, at.X.ToIntFloor(), at.Y.ToIntFloor(), fromRing);
         if (spot == null || FreeReplicator(c, at) is not { } builder) return;
         c.Issue(Command.Build(c.Player, [builder.Id], def.Index, spot.Value.X, spot.Value.Y));
@@ -372,7 +406,4 @@ internal sealed partial class GalaxyModule
         foreach (var b in _buildings) if (!b.IsComplete && c.Sim.BuildingDef(b).Key == key) return true;
         return false;
     }
-
-    /// <summary>Every stock the price needs, on top of what other modules reserved.</summary>
-    internal static bool Affordable(BotContext c, Cost cost) => c.Me.CanAfford(cost) && c.CanAfford(cost);
 }

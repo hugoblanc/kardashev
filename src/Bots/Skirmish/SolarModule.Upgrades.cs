@@ -61,7 +61,7 @@ internal static class MapUpgrades
     /// <summary>
     /// A Cohesion loss that would take the target under the strike threshold, counted on the planning target (research
     /// under way, climate tiers to come) so that two predatory upgrades are not each judged on the same target. Also for
-    /// the Siphon's point per star and a plunder (lot 7b).
+    /// a plunder of the galaxy (lot 7b).
     /// </summary>
     /// <param name="pending">Cohesion already on its way that the planning target does not count (research queued off the Earth).</param>
     public static bool BringsStrikes(BotContext c, double loss, double pending = 0) =>

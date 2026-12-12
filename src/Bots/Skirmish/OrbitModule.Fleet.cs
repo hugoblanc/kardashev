@@ -44,7 +44,7 @@ internal sealed partial class OrbitModule
                     double g = wanted[k] - have[k] / total;
                     if (g > gap) { gap = g; pick = ships[k]; }
                 }
-            if (pick == null || !PopRoom(c, pick.Pop) || !Affordable(c, c.Price(pick))) return;
+            if (pick == null || !PopRoom(c, pick.Pop) || !c.CanPay(c.Price(pick))) return;
             c.Issue(Command.Train(c.Player, d.Id, pick.Index));
             have[System.Array.IndexOf(ships, pick)] += FleetMath.ShipValue(pick.Cost);
             total += FleetMath.ShipValue(pick.Cost);

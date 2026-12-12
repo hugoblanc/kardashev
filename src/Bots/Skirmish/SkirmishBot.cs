@@ -119,7 +119,7 @@ public sealed class SkirmishBot : IBot
         if (_ctx.Hq == null)
         {
             SolarModule.SaveForSolar(_ctx);
-            GalaxyModule.SaveForGalaxy(_ctx);
+            _galaxy.SaveForGalaxy(_ctx);
             _orbit.Think(_ctx, Profile.Orbit);
             _galaxy.Think(_ctx, Profile.Galaxy);
             _solar.Think(_ctx, Profile.Solar);
@@ -133,7 +133,7 @@ public sealed class SkirmishBot : IBot
         _walls.Think(_ctx);
         _disasters.Think(_ctx);
         SolarModule.SaveForSolar(_ctx);
-        GalaxyModule.SaveForGalaxy(_ctx);
+        _galaxy.SaveForGalaxy(_ctx);
         _systems.Think(_ctx);
         _ai.Think(_ctx);
         // Before the economy: the workers it sends to repair are not re-tasked to gather.

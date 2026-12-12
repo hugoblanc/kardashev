@@ -93,7 +93,7 @@ internal sealed partial class GalaxyModule
             if (!b.IsComplete || b.ProductionQueue.Count >= p.ShipQueue) continue;
             var trains = c.Sim.Trains(b);
             if (siege && launchers < Math.Min(p.Launchers, 1 + line / 5) && Array.IndexOf(trains, launcher.Key) >= 0
-                && Affordable(c, c.Price(launcher)) && PopFree(c) >= launcher.Pop)
+                && c.CanPay(c.Price(launcher)) && PopFree(c) >= launcher.Pop)
             {
                 c.Issue(Command.Train(c.Player, b.Id, launcher.Index));
                 c.Reserve(c.Price(launcher));
@@ -104,7 +104,7 @@ internal sealed partial class GalaxyModule
             double gap = double.MinValue;
             for (int k = 0; k < ships.Length; k++)
             {
-                if (Array.IndexOf(trains, ships[k].Key) < 0 || !Affordable(c, c.Price(ships[k]))) continue;
+                if (Array.IndexOf(trains, ships[k].Key) < 0 || !c.CanPay(c.Price(ships[k]))) continue;
                 double g = wanted[k] - have[k] / total;
                 if (g > gap) { gap = g; pick = ships[k]; }
             }
@@ -156,33 +156,35 @@ internal sealed partial class GalaxyModule
             if (HoldsStar(c, b) && c.Sim.StarOf(b) is var s and >= 0 && _mine[s] > 0 && !c.Sim.IsShielded(b)) _threats.Add(b);
     }
 
-    /// <summary>An enemy Cerveau en couches, rising or complete: the first target of the fleet, whatever its caution.</summary>
-    private Entity? EnemyBrain(BotContext c)
+    /// <summary>An enemy Cerveau en couches, rising or complete, that can be hit.</summary>
+    private Entity? EnemyBrain(BotContext c) => _enemyBrain != null && !c.Sim.IsShielded(_enemyBrain) ? _enemyBrain : null;
+
+    private bool BrainThreatened()
     {
-        foreach (var b in _enemyBuildings)
-            if (c.Sim.BuildingDef(b).Key == GameContent.LayeredBrainKey && !c.Sim.IsShielded(b)) return b;
-        return null;
+        if (_brain == null) return false;
+        foreach (var t in _threats) if (BotContext.Within(t.Position, _brain.Position, 16)) return true;
+        return false;
     }
 
     /// <summary>
-    /// Guard first, unless an enemy Cerveau stands: every ship goes for the nearest threat. Then the enemy's Cerveau, or the
-    /// stars of an enemy near its Type III, at once; otherwise, once strong enough, the enemy's stars out of its start zone and
-    /// then its nearest Citadel (at once against an enemy left with only the galaxy). Otherwise the fleet waits by the bot's
-    /// Cerveau, or between its home Citadel and the black hole.
+    /// Guard first, unless a complete enemy Cerveau counts down while the bot's own is safe: every ship goes for the nearest
+    /// threat. Then a complete enemy Cerveau, or the stars of an enemy near its Type III, at once; otherwise, once strong
+    /// enough, a rising enemy Cerveau, the enemy's stars out of its start zone and then its nearest Citadel (at once against an
+    /// enemy left with only the galaxy). Otherwise the fleet waits by the bot's Cerveau, or between its home Citadel and the black hole.
     /// </summary>
     private void Steer(BotContext c, GalaxyProfile p, bool pursuit)
     {
         if (Home() is not { } home || _fleet.Count == 0) { _attacking = false; return; }
         var brain = EnemyBrain(c);
-        if (_threats.Count > 0 && brain == null && !(_attacking && pursuit))
+        bool urgent = brain is { IsComplete: true };
+        if (_threats.Count > 0 && (!urgent || BrainThreatened()) && !(_attacking && pursuit))
         {
             _attacking = false;
             foreach (var u in _fleet) FleetMath.AttackMove(c, u, c.Nearest(_threats, u.Position)!.Position);
             return;
         }
-        var own = c.Sim.FindLayeredBrain(c.Player);
+        var own = _brain;
         Entity? target = brain;
-        bool urgent = brain != null;
         if (target == null && DisputeTeam(c) is { } team && FleetMath.Value(c, _fleet) >= p.AttackValue / 3)
         {
             target = ExposedStarBuilding(c, home.Position, team);
@@ -255,7 +257,7 @@ internal sealed partial class GalaxyModule
         int portals = Count(c, GameContent.PortalKey);
         if (portals >= p.Portals || Rising(c, GameContent.PortalKey) || Home() is not { } home || FleetMath.Value(c, _fleet) < p.AttackValue / 2) return;
         if (portals == 0) { PlaceNear(c, GameContent.PortalKey, BotContext.Toward(home.Position, Centre(c), 6), 0); return; }
-        if (c.Sim.FindLayeredBrain(c.Player) is { } brain && !PortalNear(c, brain.Position))
+        if (_brain is { } brain && !PortalNear(c, brain.Position))
         {
             PlaceNear(c, GameContent.PortalKey, BotContext.Toward(brain.Position, home.Position, 8), 0);
             return;
@@ -281,7 +283,7 @@ internal sealed partial class GalaxyModule
     /// <summary>Bastions beside the bot's Cerveau en couches: its defence while the fleet is away (design, section 10).</summary>
     private void BuildBastions(BotContext c, GalaxyProfile p)
     {
-        if (c.Sim.FindLayeredBrain(c.Player) is not { } brain || Home() is not { } home || Rising(c, GameContent.BastionKey)) return;
+        if (_brain is not { } brain || Home() is not { } home || Rising(c, GameContent.BastionKey)) return;
         int near = 0;
         foreach (var b in _buildings)
             if (c.Sim.BuildingDef(b).Key == GameContent.BastionKey && BotContext.Within(b.Position, brain.Position, 12)) near++;

@@ -49,8 +49,10 @@ public class BotGalaxyPlayTests(ITestOutputHelper output)
                     Assert.True(map < 0 || e!.Theatre == map, $"{c} at tick {sim.Tick} mixes units of two maps");
                     map = e!.Theatre;
                 }
-                if (c.Type == CommandType.Interact)
-                    Assert.True(sim.Get(c.TargetId) is { } t && t.Theatre == map, $"{c} at tick {sim.Tick} targets entity {c.TargetId} on another map");
+                // A target already gone is an order the simulation ignores (as in BotOrbitTests).
+                if (c.Type == CommandType.Interact && sim.Get(c.TargetId) is { } t)
+                    Assert.True(t.Theatre == map,
+                        $"{c} at tick {sim.Tick} targets entity {c.TargetId} on another map ({Describe(sim, c.Units[0])} to {Describe(sim, c.TargetId)})");
                 if (c.Type == CommandType.Build)
                     Assert.Equal(sim.Theatres[map].Def.Key, sim.Content.Buildings[c.DefIndex].Theatre);
                 if (map >= 0) perTheatre[map]++;
@@ -61,6 +63,9 @@ public class BotGalaxyPlayTests(ITestOutputHelper output)
         }
         return perTheatre;
     }
+
+    private static string Describe(Simulation sim, int id) => sim.Get(id) is not { } e ? $"#{id} gone"
+        : $"#{id} {(e.Kind == EntityKind.Building ? sim.BuildingDef(e).Key : e.Kind == EntityKind.Unit ? sim.UnitDef(e).Key : e.Kind.ToString())} of p{e.Owner} on {sim.Theatres[e.Theatre].Def.Key}";
 
     /// <summary>
     /// Two Normal bots: within three minutes each holds the three stars of its start zone, within ten more than that, and

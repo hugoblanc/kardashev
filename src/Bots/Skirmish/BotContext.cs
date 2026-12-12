@@ -233,6 +233,9 @@ internal sealed class BotContext
 
     // Resources -----------------------------------------------------------------------------------
 
+    /// <summary>The player holds the price, and it fits in what the modules that ran before left (<see cref="CanAfford"/>).</summary>
+    public bool CanPay(Cost cost) => Me.CanAfford(cost) && CanAfford(cost);
+
     /// <summary>
     /// Every stock, on top of what the modules that ran before reserved, in three budgets: the age 1 stocks, the age 2
     /// ones and the Flux of the solar system. A reserve in one never blocks a price paid only in the others (a Dock paid

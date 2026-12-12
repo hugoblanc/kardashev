@@ -134,7 +134,7 @@ internal sealed partial class SolarModule
     /// An enemy that holds nothing but the system (no Centre de gouvernement, no Dock): the match ends only if its Forges
     /// fall, so the fleet goes for them whatever the level's caution. Its galaxy is not looked at (lot 7a of
     /// plan-technique-age4.md): one that also holds it is hunted here all the same, and is then left with the galaxy, where
-    /// no bot goes before lot 7b.
+    /// GalaxyModule hunts its Citadels.
     /// </summary>
     private bool EnemyOnlyInSystem(BotContext c)
     {
@@ -244,7 +244,7 @@ internal sealed partial class SolarModule
         foreach (var f in _forges) foreach (int q in f.ProductionQueue) if (q == swarm.Index) queued++;
         if (_swarms.Count + queued >= p.Swarms || PopFree(c) < swarm.Pop) return;
         foreach (var f in _forges)
-            if (f.IsComplete && f.ProductionQueue.Count == 0 && Affordable(c, c.Price(swarm)))
+            if (f.IsComplete && f.ProductionQueue.Count == 0 && c.CanPay(c.Price(swarm)))
             {
                 c.Issue(Command.Train(c.Player, f.Id, swarm.Index));
                 c.Reserve(c.Price(swarm));
@@ -371,7 +371,7 @@ internal sealed partial class SolarModule
         int segments = Count(c, GameContent.SwarmSegmentKey), rising = Count(c, GameContent.SwarmSegmentKey) - CompleteSegments;
         if (segments >= p.Segments || rising >= p.SegmentSites || Home() is not { } home) return;
         var cost = c.Sim.BuildingCost(c.Player, def);
-        if (!Affordable(c, cost)) { c.Reserve(cost); return; }
+        if (!c.CanPay(cost)) { c.Reserve(cost); return; }
         if (CaptureSpot(c, def, home.Position) is not { } spot || FreeSwarm(c, FixVec2.TileCenter(spot.X, spot.Y)) is not { } builder) return;
         c.Issue(Command.Build(c.Player, [builder.Id], def.Index, spot.X, spot.Y));
         c.Reserve(cost);
@@ -477,7 +477,7 @@ internal sealed partial class SolarModule
         var def = c.Sim.Content.Buildings[key];
         var cost = c.Sim.BuildingCost(c.Player, def);
         if (!c.Sim.MeetsRequirements(c.Player, def)) return;
-        if (!Affordable(c, cost)) { c.Reserve(cost); return; }
+        if (!c.CanPay(cost)) { c.Reserve(cost); return; }
         var spot = c.Sim.FindSite(c.Player, _solar, def.Index, at.X.ToIntFloor(), at.Y.ToIntFloor(), fromRing);
         if (spot == null || FreeSwarm(c, at) is not { } builder) return;
         c.Issue(Command.Build(c.Player, [builder.Id], def.Index, spot.Value.X, spot.Value.Y));
@@ -504,6 +504,4 @@ internal sealed partial class SolarModule
         return false;
     }
 
-    /// <summary>Every stock the price needs, on top of what other modules reserved.</summary>
-    private static bool Affordable(BotContext c, Cost cost) => c.Me.CanAfford(cost) && c.CanAfford(cost);
 }
