@@ -123,7 +123,7 @@ public static class NationBalance
     }
 
     /// <summary>A side wins on points when it gained this share of the starting holdings more than the other, in percent.</summary>
-    public const int PointsMarginPercent = 25;
+    public const int PointsMarginPercent = 10;
 
     /// <summary>
     /// The seat (team) of a two-player match still running at its time limit that came out clearly ahead: what each seat

@@ -115,7 +115,7 @@ Toute valeur hors de ces bornes se justifie dans le document de la nation, avec 
 - La mesure de la nation : `tools/check-nation.sh <clé>` (ses parties contre chaque autre nation, quatre niveaux, 20 parties par paire), à recopier dans le document de la nation ; elle juge sur la bande de 40 à 60 %.
 - La mesure d'équilibrage : `--nation-table --games 20` à `--seed 1` puis `--seed 2` (~13 min chacune à dix nations), dont on additionne les tableaux (1 440 parties par nation) ; un levier se juge en comparant cette mesure avec et sans lui.
 - Les âges 2 à 4 (décision du 12/12) : `--nation-table --start-age N --games 8` part du départ de l'âge N (`ScenarioCatalog.ForAge` : la Terre et les cartes d'avant développées, les unités propres de la nation, le génie accueilli) et finit avec cet âge ; 288 parties par nation, ~15 min aux âges 2 et 3.
-  À l'âge 4, aucun bot ne joue encore la galaxie (lot 7b) : les parties s'arrêtent à la limite (`--minutes 40`) et se décident aux points (`NationBalance.Adjudicate` : la valeur des bâtiments et unités debout gagnée depuis le départ, un quart de la base de départ de plus que l'autre).
+  À l'âge 4, aucun bot ne joue encore la galaxie (lot 7b) : les parties s'arrêtent à la limite (`--minutes 40`) et se décident aux points (`NationBalance.Adjudicate` : la valeur des bâtiments et unités debout gagnée depuis le départ, un dixième de la base de départ de plus que l'autre).
   Une nation se mesure à un âge avec `tools/check-nation.sh <clé> --start-age N`.
   La garde de l'âge 2 (`No_nation_is_far_from_even_from_the_age_2_start`, 360 parties, ~3 min) est un filet aussi grossier que celle de l'âge 1.
 
