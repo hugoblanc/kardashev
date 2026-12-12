@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using Kardashev.Sim;
 using Kardashev.Sim.Entities;
+using Kardashev.Sim.Content;
 using Kardashev.Sim.World;
 
 namespace Kardashev.Headless;
@@ -43,9 +44,23 @@ internal static class MapDump
             else if (e.Kind == EntityKind.Building)
                 Fill(rgb, size * scale, e.TileX * scale, e.TileY * scale, sim.BuildingDef(e).Size * scale, 200, 30, 200);
         }
+        // Neutral objectives (M18): a ring around each zone, yellow Gisement, cyan Antenne relais, white Dépôt abandonné.
+        int zone = sim.Content.ObjectiveZoneTiles;
+        foreach (var o in sim.Objectives)
+        {
+            var (r, g, b) = o.Kind switch { ObjectiveKind.Deposit => ((byte)250, (byte)210, (byte)40), ObjectiveKind.Relay => ((byte)60, (byte)230, (byte)250), _ => ((byte)250, (byte)250, (byte)250) };
+            for (int y = o.TileY - zone; y <= o.TileY + zone; y++)
+                for (int x = o.TileX - zone; x <= o.TileX + zone; x++)
+                {
+                    int d2 = (x - o.TileX) * (x - o.TileX) + (y - o.TileY) * (y - o.TileY);
+                    if (d2 <= zone * zone + zone && d2 >= (zone - 1) * (zone - 1)) Fill(rgb, size * scale, x * scale, y * scale, scale, r, g, b);
+                }
+            Fill(rgb, size * scale, o.TileX * scale, o.TileY * scale, scale, r, g, b);
+        }
         var path = opts["mapdump"];
         File.WriteAllBytes(path, Png(size * scale, size * scale, rgb));
-        Console.WriteLine($"{path} : {type} {size}x{size}, {players} joueurs, relief {(map.HasRelief ? "oui" : "non")}");
+        string kinds = string.Join(" ", sim.Objectives.GroupBy(o => o.Kind).Select(k => $"{k.Key}={k.Count()}"));
+        Console.WriteLine($"{path} : {type} {size}x{size}, {players} joueurs, relief {(map.HasRelief ? "oui" : "non")}, objectifs {kinds}");
         return 0;
     }
 

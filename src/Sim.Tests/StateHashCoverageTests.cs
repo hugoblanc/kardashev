@@ -40,6 +40,8 @@ public class StateHashCoverageTests
         ["_stormsTick"] = "cache key of _storms, a tick",
         ["_storms"] = "sandstorm centres, a function of the tick cached once per tick",
         ["_ruins"] = "covered field by field below (the galaxy's ruins)",
+        ["_objectives"] = "covered field by field below (the neutral objectives of the Earth)",
+        ["_zoneCounts"] = "objective zone counts, cleared before each use",
         ["_shellGuns"] = "the gun object of each shell, whose id is hashed with the shell",
         ["_sheltersTick"] = "cache key of _shelters, a tick",
         ["_shelters"] = "countermeasure buildings, listed from the entities once per tick",
@@ -142,6 +144,21 @@ public class StateHashCoverageTests
         Assert.Empty(MatchOfAge(3).Ruins);
     }
 
+    /// <summary>Every changing field of a neutral objective of the Earth (M18) is in the hash.</summary>
+    [Fact]
+    public void Every_objective_field_changes_the_hash()
+    {
+        var failures = new List<string>();
+        string[] constant = ["Index", "Kind", "TileX", "TileY", "Centre"];
+        foreach (var f in StateFields(typeof(Objective)))
+        {
+            if (constant.Contains(Name(f))) continue;
+            var sim = MatchOfAge(1);
+            Check(sim, sim.Objectives[0], f, failures);
+        }
+        Assert.True(failures.Count == 0, string.Join("\n", failures));
+    }
+
     /// <summary>The stock <see cref="Different"/> changes in a price; set by the entity test before each check (tests of one class run one at a time).</summary>
     private static ResourceKind _costKind = ResourceKind.Credits;
 
@@ -176,7 +193,7 @@ public class StateHashCoverageTests
     public void State_is_read_only_outside_the_simulation()
     {
         var leaks = new List<string>();
-        foreach (var t in new[] { typeof(Simulation), typeof(Entity), typeof(PlayerState), typeof(MapEconomy), typeof(World.Map), typeof(World.Theatre), typeof(Ruin) })
+        foreach (var t in new[] { typeof(Simulation), typeof(Entity), typeof(PlayerState), typeof(MapEconomy), typeof(World.Map), typeof(World.Theatre), typeof(Ruin), typeof(Objective) })
         {
             foreach (var p in t.GetProperties(BindingFlags.Instance | BindingFlags.Public))
             {

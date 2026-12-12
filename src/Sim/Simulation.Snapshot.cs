@@ -49,6 +49,7 @@ public sealed partial class Simulation
         foreach (var e in _entities) WriteEntity(w, e);
         foreach (var t in _theatres) t.WriteState(w);
         foreach (var r in _ruins) WriteRuin(w, r);
+        foreach (var o in _objectives) WriteObjective(w, o);
         w.Int(_debris.Count);
         foreach (var d in _debris) { w.Int(d.Id); w.Int(d.Theatre); w.Vec(d.Position); w.Int(d.Mass); w.Int(d.BornTick); w.Int(d.ExpiresTick); }
         WriteShells(w);
@@ -97,6 +98,7 @@ public sealed partial class Simulation
         }
         foreach (var t in _theatres) t.ReadState(r, _players.Count, _byId.ContainsKey);
         foreach (var ruin in _ruins) ReadRuin(r, ruin);
+        foreach (var o in _objectives) ReadObjective(r, o);
         _debris.Clear();
         count = r.Count();
         for (int i = 0; i < count; i++)
@@ -116,7 +118,7 @@ public sealed partial class Simulation
     /// <summary>What the snapshot must agree on with the simulation it is loaded into: players, maps and content sizes.</summary>
     private void WriteShape(StateWriter w)
     {
-        w.Int(_players.Count); w.Int(_theatres.Count); w.Int(_ruins.Count);
+        w.Int(_players.Count); w.Int(_theatres.Count); w.Int(_ruins.Count); w.Int(_objectives.Count);
         foreach (var t in _theatres) { w.Int(t.Map.Width); w.Int(t.Map.Height); }
         w.Int(Content.Units.Count); w.Int(Content.Buildings.Count); w.Int(Content.Nodes.Count);
         w.Int(Content.Techs.Count); w.Int(Content.Decrees.Count);
@@ -124,7 +126,7 @@ public sealed partial class Simulation
 
     private void ReadShape(StateReader r)
     {
-        r.Expect(_players.Count, "players"); r.Expect(_theatres.Count, "maps"); r.Expect(_ruins.Count, "ruins");
+        r.Expect(_players.Count, "players"); r.Expect(_theatres.Count, "maps"); r.Expect(_ruins.Count, "ruins"); r.Expect(_objectives.Count, "objectives");
         foreach (var t in _theatres) { r.Expect(t.Map.Width, "map width"); r.Expect(t.Map.Height, "map height"); }
         r.Expect(Content.Units.Count, "units"); r.Expect(Content.Buildings.Count, "buildings"); r.Expect(Content.Nodes.Count, "nodes");
         r.Expect(Content.Techs.Count, "technologies"); r.Expect(Content.Decrees.Count, "decrees");
@@ -305,6 +307,21 @@ public sealed partial class Simulation
     private static FixVec2 OnMap(FixVec2 p, Map map) =>
         p.X >= Fix.Zero && p.Y >= Fix.Zero && p.X <= Fix.FromInt(map.Width) && p.Y <= Fix.FromInt(map.Height)
             ? p : throw StateReader.Bad($"position {p} off the map");
+
+    // Objectives -----------------------------------------------------------------------------------------------------
+
+    private static void WriteObjective(StateWriter w, Objective o)
+    {
+        w.Int(o.Holder); w.Int(o.CapturingTeam); w.Int(o.Progress); w.Bool(o.Contested); w.Bool(o.Emptied);
+    }
+
+    private void ReadObjective(StateReader r, Objective o)
+    {
+        o.Holder = r.Index(_players.Count, noneAllowed: true);
+        o.CapturingTeam = r.Int(-1, MatchSetup.MaxPlayers);
+        o.Progress = r.Int(0, ObjectiveDef(o).CaptureSeconds);
+        o.Contested = r.Bool(); o.Emptied = r.Bool();
+    }
 
     // Ruins and shells ------------------------------------------------------------------------------------------------
 

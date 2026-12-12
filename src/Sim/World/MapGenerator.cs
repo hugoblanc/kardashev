@@ -24,7 +24,8 @@ internal static partial class MapGenerator
     public sealed record NodePlacement(string NodeKey, int X, int Y);
 
     /// <param name="Starts">In player order.</param>
-    public sealed record Result(Map Map, List<(int X, int Y)> Starts, List<NodePlacement> Nodes, StartKit Kit);
+    /// <param name="Objectives">The neutral objectives (MapGenerator.Objectives.cs), by kind then by ring slot.</param>
+    public sealed record Result(Map Map, List<(int X, int Y)> Starts, List<NodePlacement> Nodes, StartKit Kit, List<ObjectiveSite> Objectives);
 
     public static Result Generate(MatchSetup setup, DetRandom rng)
     {
@@ -79,7 +80,9 @@ internal static partial class MapGenerator
 
         // 4. Every base must reach every other on foot.
         ConnectStarts(map, nodes, ring);
-        return new Result(map, starts, nodes, kit);
+        // 5. The neutral objectives, on open ground every base reaches, between every two neighbouring seats.
+        var objectives = PlaceObjectives(map, nodes, ring, layout.FirstAngle);
+        return new Result(map, starts, nodes, kit, objectives);
     }
 
     /// <summary>
@@ -123,19 +126,24 @@ internal static partial class MapGenerator
     /// <summary>The ring's slots, in ring order, the first one at <paramref name="first"/> (thousandths of a degree).</summary>
     private static List<(int X, int Y)> RingPositions(int size, int n, long first)
     {
-        var half = Fix.Ratio(size - 1 - 2 * StartInset, 2);
         var centre = Fix.Ratio(size - 1, 2);
         var angles = SlotAngles(n, first);
-        // The ring radius is set by the slot that hits the inset square first.
-        var widest = Fix.Zero;
-        foreach (long a in angles)
-            widest = Fix.Max(widest, Fix.Max(Fix.Abs(FixTrig.Cos(a)), Fix.Abs(FixTrig.Sin(a))));
-        var radius = half / widest;
+        var radius = RingRadius(size, angles);
 
         var ring = new List<(int X, int Y)>(n);
         foreach (long a in angles)
             ring.Add(((centre + radius * FixTrig.Cos(a)).ToIntRound(), (centre + radius * FixTrig.Sin(a)).ToIntRound()));
         return ring;
+    }
+
+    /// <summary>Distance from the map centre to the ring's slots: set by the slot that hits the inset square first.</summary>
+    private static Fix RingRadius(int size, long[] angles)
+    {
+        var half = Fix.Ratio(size - 1 - 2 * StartInset, 2);
+        var widest = Fix.Zero;
+        foreach (long a in angles)
+            widest = Fix.Max(widest, Fix.Max(Fix.Abs(FixTrig.Cos(a)), Fix.Abs(FixTrig.Sin(a))));
+        return half / widest;
     }
 
     /// <summary>The start of each player, in player order: the team order of <see cref="SeatsByTeam"/>, turned and maybe read backward.</summary>
