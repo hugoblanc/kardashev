@@ -30,6 +30,7 @@ public sealed partial class GameContent
             [
                 new(Stat.UnitCost, -15, Unit: "tank"), new(Stat.UnitCost, -15, Unit: "drone"), new(Stat.UnitCost, -15, Unit: "artillery"),
                 new(Stat.UnitCost, -15, Unit: ReconKey), new(Stat.UnitCost, -15, Unit: AntiAirKey),
+                new(Stat.UnitCost, -15, Unit: AutonomousSwarmKey), new(Stat.UnitCost, -15, Unit: CombatRobotKey),
                 new(Stat.BuildingCost, -25, Building: "factory"), new(Stat.CohesionTarget, -5),
             ],
             SignatureAge = 2,

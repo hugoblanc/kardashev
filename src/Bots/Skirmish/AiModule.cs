@@ -25,8 +25,11 @@ internal sealed class AiModule
         _ => new(10, 18, 3, 4),
     };
 
-    /// <summary>At age 2 and beyond the Compute also pays the fleet and the wonders: the programme takes at most this pace.</summary>
-    private const int SpacePace = 2;
+    /// <summary>
+    /// At age 2 and beyond the Compute pays the fleet and the wonders first (the Petal, the Torpilleurs): the programme
+    /// takes the slowest pace, and only out of a stock above this.
+    /// </summary>
+    private const int SpaceReserve = 800;
 
     /// <summary>A Centre de données to raise on the Earth, or null: after the core buildings, once the economy stands.</summary>
     public static string? Wish(BotContext c)
@@ -48,7 +51,7 @@ internal sealed class AiModule
     private static void SetPolicy(BotContext c)
     {
         int pace = PlanOf(c.Profile.Level).Pace;
-        if (c.Me.Age >= 2) pace = System.Math.Min(pace, SpacePace);
+        if (c.Me.Age >= 2) pace = c.Me.Compute > Kardashev.Sim.Math.Fix.FromInt(SpaceReserve) ? 1 : 0;
         // Once the AI's units are open, at most half the Compute its Centres de données make: the rest pays the units.
         if (c.Me.AiLevel >= 2)
         {

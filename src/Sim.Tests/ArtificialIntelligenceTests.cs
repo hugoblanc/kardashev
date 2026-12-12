@@ -100,6 +100,7 @@ public class ArtificialIntelligenceTests
         var sim = WithCompute(0);
         var p = sim.Players[0];
         var dc = sim.Place(0, GameContent.DataCenterKey);
+        sim.Place(0, "solar"); sim.Place(0, "solar"); sim.Place(0, "solar");
         var aligned = sim.Content.Techs[GameContent.AlignedAiKey];
         sim.Give(0, Each(5000));
         SetLevel(sim, 0, 2);
@@ -256,9 +257,12 @@ public class ArtificialIntelligenceTests
     [Fact]
     public void The_programme_survives_a_snapshot()
     {
-        var sim = WithCompute(2000);
+        var setup = new MatchSetup { Seed = 5, Players = [new PlayerSetup("france", 0), new PlayerSetup("russia", 1)] };
+        var sim = Simulation.Create(setup);
+        sim.Players[0].Compute = Fix.FromInt(2000);
         sim.Run(Minutes(2), Policy(3, 1));
-        var copy = Simulation.CreateSandbox(2, 64);
+        Assert.True(sim.Players[0].AiSpent > Fix.Zero);
+        var copy = Simulation.Create(setup);
         copy.LoadState(sim.SaveState());
         var a = sim.Players[0];
         var b = copy.Players[0];
