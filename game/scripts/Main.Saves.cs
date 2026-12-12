@@ -13,6 +13,9 @@ public sealed partial class Main
 {
     private string ScenarioArg()
     {
+        // --start-age N: the menu's « Âge de départ », the start of that age.
+        if (!_args.ContainsKey("scenario") && int.TryParse(_args.GetValueOrDefault("start-age", ""), out int age))
+            return ScenarioCatalog.ForAge(age).Key;
         string key = _args.GetValueOrDefault("scenario", ScenarioCatalog.Default);
         if (ScenarioCatalog.Find(key) != null) return key;
         GD.PushWarning($"--scenario {key} inconnu ({ScenarioCatalog.Keys}) : {ScenarioCatalog.Default}");
@@ -29,7 +32,7 @@ public sealed partial class Main
     /// </summary>
     private MatchOptions WithScenarioArg(MatchOptions chosen)
     {
-        if (!_args.ContainsKey("scenario")) return chosen;
+        if (!_args.ContainsKey("scenario") && !_args.ContainsKey("start-age")) return chosen;
         string key = ScenarioArg();
         int minAge = ScenarioCatalog.Find(key)!.MinAge;
         return chosen with { Scenario = key, MaxAge = _args.ContainsKey("max-age") ? chosen.MaxAge : System.Math.Max(chosen.MaxAge, minAge) };

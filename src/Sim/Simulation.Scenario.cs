@@ -46,6 +46,8 @@ public sealed partial class Simulation
             foreach (var hq in hqs) OpenGalaxyAtStart(_players[hq.Owner]);
             RecomputePlayerStats();
         }
+        DevelopTheatre(hqs, GameContent.OrbitTheatre, scenario.OrbitBuildings, scenario.OrbitUnits);
+        DevelopTheatre(hqs, GameContent.SolarTheatre, scenario.SolarBuildings, scenario.SolarUnits);
         if (!scenario.PlanetaryStarted || !Setup.PlanetaryVictory) return;
         foreach (var hq in hqs)
         {
@@ -134,6 +136,7 @@ public sealed partial class Simulation
         }
 
         foreach (var tech in s.Techs) p.TechTicks[Content.Techs.IndexOf(tech)] = Tick;
+        GrantStartTechs(p, s);
         p.Launches = s.Launches;
         if (s.GeniusReady || s.GeniusHosted) p.GeniusGauge = Fix.FromInt(Content.Rules.GeniusGaugeMax);
         if (s.GeniusHosted && GeniusOf(p) is { } genius)
@@ -158,13 +161,113 @@ public sealed partial class Simulation
         while (workers.Count < s.Workers) workers.Add(SpawnUnitNear(workerDef, hq.Owner, hq));
         PutWorkersToWork(frame, s, hq, workers);
 
-        foreach (var (common, count) in s.Army)
+        SpawnGroups(hq, s.Army);
+    }
+
+    /// <summary>
+    /// Each group by its nation's version: the unit that replaces the common one, or for a combat unit the nation adds
+    /// beside it, its <see cref="NationAi.UniqueSharePercent"/> of the count, as its bots would train them. Beside the
+    /// first building that trains it on the anchor's map, else beside the anchor.
+    /// </summary>
+    private void SpawnGroups(Entity anchor, IReadOnlyList<ArmyGroup> groups)
+    {
+        var p = _players[anchor.Owner];
+        foreach (var (common, count) in groups)
         {
-            string unit = UnitFor(hq.Owner, common);
-            var def = Content.Units[unit];
-            var home = FirstProducer(hq, unit) ?? hq;
-            for (int i = 0; i < count; i++) SpawnUnitNear(def.Index, hq.Owner, home);
+            string unit = UnitFor(p.Index, common);
+            int own = 0;
+            string? added = unit == common ? AddedVersion(p, common) : null;
+            if (added != null) own = (count * Content.Nations[p.NationIndex].Ai.UniqueSharePercent + 50) / 100;
+            for (int i = 0; i < count; i++)
+            {
+                string key = i < own ? added! : unit;
+                var home = FirstProducer(anchor, key) ?? anchor;
+                SpawnUnitNear(Content.Units[key].Index, p.Index, home);
+            }
         }
+    }
+
+    /// <summary>The combat unit this player's nation adds beside the common one (Replaces: false) at its age, or null.</summary>
+    private string? AddedVersion(PlayerState p, string common)
+    {
+        if (p.NationIndex < 0) return null;
+        foreach (var nu in Content.Nations[p.NationIndex].UniqueUnits)
+        {
+            var def = Content.Units[nu.Unit];
+            if (!nu.Replaces && def.BaseUnit == common && def.Age <= p.Age && def.Damage > 0) return nu.Unit;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// The technologies of <see cref="ScenarioDef.NeutralTechsBelowAge"/> and <see cref="ScenarioDef.ArmyTier"/>: common
+    /// (or this nation's) neutral ones with no exclusion, climate, genius or launch about them, whose prerequisite is granted too.
+    /// </summary>
+    private void GrantStartTechs(PlayerState p, ScenarioDef s)
+    {
+        if (s.NeutralTechsBelowAge <= 0 && s.ArmyTier <= 0) return;
+        foreach (var t in Content.Techs.All)
+        {
+            bool wanted = t.Tier > 0 ? t.Tier <= s.ArmyTier : t.Age < s.NeutralTechsBelowAge;
+            if (!wanted || t.Tag != EthicsTag.Neutral || t.Excludes != null || t.Repeatable || t.IsLaunch || t.ExcludesGenius
+                || t.RequiresClimateTier > 0 || !GameContent.ForNation(t.Nation, p.Nation)) continue;
+            if (t.Requires != null && !p.HasTech(Content.Techs.IndexOf(t.Requires))) continue;
+            p.TechTicks[t.Index] = Tick;
+        }
+    }
+
+    /// <summary>
+    /// A map opened "before" tick 0 and already developed: its buildings, then its units, every player in turn one building
+    /// at a time so that none takes the best spots of a shared place (the capture disk) first.
+    /// </summary>
+    private void DevelopTheatre(List<Entity> hqs, string theatreKey, IReadOnlyList<string> buildings, IReadOnlyList<ArmyGroup> units)
+    {
+        if (buildings.Count == 0 && units.Count == 0) return;
+        int theatre = TheatreIndex(theatreKey);
+        if (theatre < 0) return;
+        var anchors = new List<Entity>();
+        foreach (var hq in hqs)
+            if (FirstAnchor(hq.Owner, theatre) is { } anchor) anchors.Add(anchor);
+        foreach (var key in buildings)
+            foreach (var anchor in anchors) PlaceNearAnchor(anchor, Content.Buildings[key]);
+        foreach (var anchor in anchors) SpawnGroups(anchor, units);
+        RecomputePlayerStats();
+    }
+
+    /// <summary>
+    /// A completed building near this anchor (a Dock, a Forge): in its capture disk for a Segment, else on the nearest spot
+    /// the player may build on with a free tile all around. Distances and ties are measured in the frame of the anchor seen
+    /// from the map's centre, which turns with the seats (SeatRotation): every seat gets the same layout.
+    /// </summary>
+    private void PlaceNearAnchor(Entity anchor, BuildingDef def)
+    {
+        int theatre = anchor.Theatre;
+        if (StandsInStarDisk(def))
+        {
+            var (sx, sy) = NearestStarSite(anchor.Owner, theatre, def, anchor.TileX, anchor.TileY)
+                ?? throw new System.InvalidOperationException($"No room for {def.Key} of player {anchor.Owner} in scenario {Scenario.Key}.");
+            SpawnBuilding(def.Index, anchor.Owner, sx, sy, complete: true, theatre);
+            return;
+        }
+        var map = _theatres[theatre].Map;
+        int anchorSize = BuildingDef(anchor).Size;
+        long ax = 2L * anchor.TileX + anchorSize, ay = 2L * anchor.TileY + anchorSize;
+        long dx = ax - map.Width, dy = ay - map.Height;
+        (long D, long Cross, long Dot) best = (long.MaxValue, 0, 0);
+        (int X, int Y)? at = null;
+        int r = ScenarioPlacementRadius + anchorSize;
+        for (int y = anchor.TileY - r; y <= anchor.TileY + r; y++)
+            for (int x = anchor.TileX - r; x <= anchor.TileX + r; x++)
+            {
+                long ox = 2L * x + def.Size - ax, oy = 2L * y + def.Size - ay;
+                var score = (ox * ox + oy * oy, dx * oy - dy * ox, dx * ox + dy * oy);
+                if (score.CompareTo(best) >= 0) continue;
+                if (!map.CanPlace(x - 1, y - 1, def.Size + 2) || !CanBuildAt(anchor.Owner, theatre, def.Index, x, y)) continue;
+                best = score;
+                at = (x, y);
+            }
+        if (at is not { } spot) throw new System.InvalidOperationException($"No room for {def.Key} of player {anchor.Owner} in scenario {Scenario.Key}.");
+        SpawnBuilding(def.Index, anchor.Owner, spot.X, spot.Y, complete: true, theatre);
     }
 
     /// <summary>Farms take three workers each, then <see cref="ScenarioDef.OreWorkers"/> go to ore, the rest to the forest.</summary>

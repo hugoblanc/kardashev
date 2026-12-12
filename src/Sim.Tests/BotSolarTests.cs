@@ -22,6 +22,12 @@ public class BotSolarTests(ITestOutputHelper output)
     private static Simulation SystemStart(GameContent? content = null, ulong seed = 7) =>
         Simulation.Create(new MatchSetup { Seed = seed, MaxAge = 3, Scenario = ScenarioCatalog.SolarSystem.Key }, content);
 
+    private static void WithoutDatacity(Simulation sim)
+    {
+        foreach (var e in sim.Entities.Where(e => e.Alive && e.Owner == 0 && e.Kind == EntityKind.Building && sim.BuildingDef(e).Key == GameContent.DatacityKey)) e.Hp = 0;
+        sim.Step([]);
+    }
+
     private static int Solar(Simulation sim) => sim.TheatreIndex(GameContent.SolarTheatre);
 
     private static int Segments(Simulation sim, int player, bool completeOnly) => sim.Entities.Count(e =>
@@ -210,6 +216,7 @@ public class BotSolarTests(ITestOutputHelper output)
     public void A_bot_that_lost_the_system_without_compute_wants_a_datacity()
     {
         var sim = SystemStart();
+        WithoutDatacity(sim); // the age 3 start gives one: this bot never raised it
         Assert.Null(Bots.Skirmish.SolarModule.EarthWish(sim, 0));
         foreach (var e in sim.Entities.Where(e => e.Alive && e.Owner == 0 && e.Theatre == Solar(sim) && e.Kind == EntityKind.Building)) e.Hp = 0;
         sim.Step([]);
@@ -353,6 +360,7 @@ public class BotSolarTests(ITestOutputHelper output)
     public void A_bot_near_twenty_segments_wants_a_datacity_for_the_great_beam()
     {
         var sim = SystemStart();
+        WithoutDatacity(sim);
         sim.Players[0].Compute = Fix.Zero;
         RaiseSegments(sim, 0, 14);
         Assert.Null(Bots.Skirmish.SolarModule.EarthWish(sim, 0));

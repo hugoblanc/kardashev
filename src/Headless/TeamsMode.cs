@@ -157,6 +157,40 @@ internal static class TeamsMode
         if (sim.TheatreIndex(GameContent.OrbitTheatre) >= 0) PrintOrbitFairness(sim);
         if (sim.TheatreIndex(GameContent.SolarTheatre) >= 0) PrintSystemFairness(sim);
         if (sim.TheatreIndex(GameContent.GalaxyTheatre) >= 0) PrintGalaxyFairness(sim);
+        if (sim.Scenario.Key != Kardashev.Sim.Scenarios.ScenarioCatalog.Default) PrintStartFairness(sim);
+    }
+
+    /// <summary>
+    /// What an advanced start (--scenario, --start-age) gave each player on each map: its buildings, its units, how far its
+    /// buildings stand from its anchor on average (tenths of a tile), and its technologies. The units are each nation's
+    /// versions, so only their count compares; equal columns mean the same base for every seat.
+    /// </summary>
+    private static void PrintStartFairness(Simulation sim)
+    {
+        var maps = sim.Theatres.Where(t => sim.Players.Any(p => p.InTheatre(t.Index))).ToList();
+        Console.WriteLine($"   départ {sim.Scenario.Key} : par carte, bâtiments, unités, distance moyenne des bâtiments à l'ancre (dixièmes de case) ; technologies");
+        var rows = new List<int[]>();
+        foreach (var p in sim.Players)
+        {
+            var figures = new List<int>();
+            foreach (var t in maps)
+            {
+                var mine = sim.Entities.Where(e => e.Alive && e.Owner == p.Index && e.Theatre == t.Index && e.Kind != EntityKind.ResourceNode).ToList();
+                var buildings = mine.Where(e => e.Kind == EntityKind.Building).ToList();
+                var anchor = buildings.FirstOrDefault(e => sim.BuildingDef(e).Key == t.Def.AnchorBuilding || sim.BuildingDef(e).IsHeadquarters) ?? buildings.FirstOrDefault();
+                double spread = anchor == null || buildings.Count < 2 ? 0 : buildings.Where(b => b != anchor).Average(b =>
+                    Math.Sqrt(Math.Pow((b.Position.X - anchor.Position.X).Raw / (double)Kardashev.Sim.Math.Fix.OneRaw, 2) + Math.Pow((b.Position.Y - anchor.Position.Y).Raw / (double)Kardashev.Sim.Math.Fix.OneRaw, 2)));
+                figures.AddRange([buildings.Count, mine.Count - buildings.Count, (int)Math.Round(spread * 10)]);
+            }
+            figures.Add(sim.Content.Techs.All.Count(t => p.HasTech(t.Index)));
+            rows.Add([.. figures]);
+            Console.WriteLine($"   p{p.Index} {p.Nation,-13}" + string.Concat(maps.Select((t, i) => $"  {t.Def.Key} {figures[3 * i]}/{figures[3 * i + 1]}/{figures[3 * i + 2]}")) + $"  technologies {figures[^1]}");
+        }
+        var gap = Enumerable.Range(0, rows[0].Length).Select(i => rows.Max(r => r[i]) - rows.Min(r => r[i])).ToArray();
+        Console.WriteLine($"   écart        " + string.Concat(maps.Select((t, i) => $"  {t.Def.Key} {gap[3 * i]}/{gap[3 * i + 1]}/{gap[3 * i + 2]}")) + $"  technologies {gap[^1]}");
+        // Counts must match exactly; the mean distance is in tenths of a tile, rounded from seats turned in fixed point.
+        FairnessSpreads.Add(("départ (bâtiments, unités, technologies)", gap.Where((_, i) => i == gap.Length - 1 || i % 3 != 2).Max()));
+        FairnessSpreads.Add(("départ (distance moyenne à l'ancre, dixièmes)", gap.Where((_, i) => i < gap.Length - 1 && i % 3 == 2).Max()));
     }
 
     /// <summary>

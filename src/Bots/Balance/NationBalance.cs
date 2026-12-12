@@ -2,11 +2,17 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Kardashev.Sim;
 using Kardashev.Sim.Commands;
+using Kardashev.Sim.Content;
+using Kardashev.Sim.Entities;
+using Kardashev.Sim.Scenarios;
 
 namespace Kardashev.Bots.Balance;
 
-/// <summary>One match between two nations played by bots of the same level. <see cref="Winner"/>: +1 A, -1 B, 0 draw.</summary>
-public sealed record NationDuel(ulong Seed, string NationA, string NationB, bool ASeat0, int Winner, int Ticks);
+/// <summary>
+/// One match between two nations played by bots of the same level. <see cref="Winner"/>: +1 A, -1 B, 0 draw.
+/// <see cref="OnPoints"/>: no victory before the time limit, the winner is the side that held clearly more (<see cref="NationBalance.Adjudicate"/>).
+/// </summary>
+public sealed record NationDuel(ulong Seed, string NationA, string NationB, bool ASeat0, int Winner, int Ticks, bool OnPoints = false);
 
 /// <summary>A nation's record over a series: its wins, losses and draws, against every other nation.</summary>
 public sealed record NationRecord(string Nation, int Wins, int Losses, int Draws)
@@ -48,45 +54,55 @@ public static class NationBalance
     /// neither the map nor the seat favours one side of the pair. Each pair and level has its own seeds (<see cref="PairSeed"/>):
     /// a map that suits one nation counts in one pair only, and adding a nation adds its games and changes none of the others.
     /// </summary>
-    public static List<NationDuel> RoundRobin(IReadOnlyList<string> nations, BotLevel level, ulong seed, int games, int minutes, int mapSize = 96, string? focus = null)
+    /// <param name="startAge">
+    /// Age the matches start in (<see cref="ScenarioCatalog.ForAge"/>) and end with: from 2 on, every player starts with the
+    /// same developed base and the match's last age is this one, so its own victory (Petal, Grand Faisceau) ends it.
+    /// </param>
+    /// <param name="onPoints">A match still running at the time limit is decided by <see cref="Adjudicate"/> instead of a draw.</param>
+    public static List<NationDuel> RoundRobin(IReadOnlyList<string> nations, BotLevel level, ulong seed, int games, int minutes, int mapSize = 96, string? focus = null,
+        int startAge = MatchSetup.FirstAge, bool onPoints = false)
     {
         var plan = new List<(string A, string B, ulong Seed, bool ASeat0)>();
         for (int i = 0; i < nations.Count; i++)
             for (int j = i + 1; j < nations.Count; j++)
             {
                 if (focus != null && nations[i] != focus && nations[j] != focus) continue;
-                ulong first = PairSeed(seed, nations[i], nations[j], level);
+                ulong first = PairSeed(seed, nations[i], nations[j], level, startAge);
                 for (int g = 0; g < (games + 1) / 2 * 2; g++) plan.Add((nations[i], nations[j], first + (ulong)(g / 2), g % 2 == 0));
             }
-        return PlayAll(plan, level, minutes, mapSize);
+        return PlayAll(plan, level, minutes, mapSize, startAge, onPoints);
     }
 
     /// <summary>
     /// The first seed of a pair at a level: <paramref name="seed"/> mixed with both keys (in either order) and the level, by
     /// FNV-1a, so that it is the same on every machine and run (string.GetHashCode is not).
     /// </summary>
-    public static ulong PairSeed(ulong seed, string a, string b, BotLevel level)
+    public static ulong PairSeed(ulong seed, string a, string b, BotLevel level, int startAge = MatchSetup.FirstAge)
     {
         string key = string.CompareOrdinal(a, b) < 0 ? $"{a}|{b}|{(int)level}" : $"{b}|{a}|{(int)level}";
+        // The age 1 seeds stay those of the guard and of every measure before the age starts; a later age gets its own.
+        if (startAge > MatchSetup.FirstAge) key += $"|age{startAge}";
         ulong h = 14695981039346656037UL ^ seed;
         foreach (char c in key) h = (h ^ c) * 1099511628211UL;
         return h % 1_000_000_000UL;
     }
 
-    private static List<NationDuel> PlayAll(List<(string A, string B, ulong Seed, bool ASeat0)> plan, BotLevel level, int minutes, int mapSize)
+    private static List<NationDuel> PlayAll(List<(string A, string B, ulong Seed, bool ASeat0)> plan, BotLevel level, int minutes, int mapSize, int startAge, bool onPoints)
     {
         var duels = new NationDuel[plan.Count];
-        Parallel.For(0, plan.Count, k => duels[k] = Play(plan[k].A, plan[k].B, plan[k].ASeat0, level, plan[k].Seed, minutes, mapSize));
+        Parallel.For(0, plan.Count, k => duels[k] = Play(plan[k].A, plan[k].B, plan[k].ASeat0, level, plan[k].Seed, minutes, mapSize, startAge, onPoints));
         return [.. duels];
     }
 
-    public static NationDuel Play(string a, string b, bool aSeat0, BotLevel level, ulong seed, int minutes, int mapSize = 96)
+    public static NationDuel Play(string a, string b, bool aSeat0, BotLevel level, ulong seed, int minutes, int mapSize = 96,
+        int startAge = MatchSetup.FirstAge, bool onPoints = false)
     {
         string first = aSeat0 ? a : b, second = aSeat0 ? b : a;
         int bonus = BotLevels.GatherBonusPercent(level);
         var sim = Simulation.Create(new MatchSetup
         {
             Seed = seed, MapSize = mapSize, Players = [new(first, 0, bonus), new(second, 1, bonus)],
+            Scenario = ScenarioCatalog.ForAge(startAge).Key, MaxAge = startAge,
         });
         var bots = new[] { BotFactory.CreateBot(level, 0, seed: seed), BotFactory.CreateBot(level, 1, seed: seed) };
         var commands = new List<Command>();
@@ -98,8 +114,32 @@ public static class NationBalance
             sim.Step(commands);
         }
         int seatWon = sim.WinningTeam;
+        bool points = false;
+        if (seatWon < 0 && onPoints) { seatWon = Adjudicate(sim); points = seatWon >= 0; }
         int winner = seatWon < 0 ? 0 : (seatWon == 0) == aSeat0 ? 1 : -1;
-        return new NationDuel(seed, a, b, aSeat0, winner, sim.Tick);
+        return new NationDuel(seed, a, b, aSeat0, winner, sim.Tick, points);
+    }
+
+    /// <summary>A side wins on points when what it holds is worth this many times the other's, in percent.</summary>
+    public const int PointsMarginPercent = 125;
+
+    /// <summary>
+    /// The seat (team) of a two-player match still running at its time limit that holds clearly more: the price of its
+    /// buildings and units still standing on every map, at least <see cref="PointsMarginPercent"/> % of the other's; -1 when
+    /// neither does. The age 4 matches need it: no bot plays the galaxy yet (lot 7b), so none ends by a victory.
+    /// </summary>
+    public static int Adjudicate(Simulation sim)
+    {
+        var held = new long[2];
+        foreach (var e in sim.Entities)
+        {
+            if (!e.Alive || e.Owner is < 0 or > 1 || e.Kind == EntityKind.ResourceNode) continue;
+            var cost = e.Kind == EntityKind.Unit ? sim.UnitDef(e).Cost : sim.BuildingDef(e).Cost;
+            foreach (var kind in Cost.Kinds) held[e.Owner] += cost[kind];
+        }
+        if (held[0] * 100 >= held[1] * PointsMarginPercent) return sim.Players[0].Team;
+        if (held[1] * 100 >= held[0] * PointsMarginPercent) return sim.Players[1].Team;
+        return -1;
     }
 
     /// <summary>Each nation's record over the duels, in the order of <paramref name="nations"/>.</summary>
