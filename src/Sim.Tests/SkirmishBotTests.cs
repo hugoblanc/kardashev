@@ -134,10 +134,14 @@ public class SkirmishBotTests(ITestOutputHelper output)
             Assert.NotEmpty(lost);
         }
 
+        /// <summary>
+        /// 35 minutes, as Hard against Hard: over seeds 1 to 8, Hard wins between minutes 20 and 31 since the repairs of M13
+        /// (between 21 and 27 before).
+        /// </summary>
         [Fact]
         public void Hard_beats_easy_on_the_orbit_start()
         {
-            var sim = Run(Orbit(2), 30, null, new SkirmishBot(0, BotDifficulty.VeryEasy, 2), new SkirmishBot(1, BotDifficulty.Hard, 2));
+            var sim = Run(Orbit(2), 35, null, new SkirmishBot(0, BotDifficulty.VeryEasy, 2), new SkirmishBot(1, BotDifficulty.Hard, 2));
             Assert.Equal(1, sim.WinningTeam);
         }
 

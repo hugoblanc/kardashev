@@ -174,7 +174,8 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// Right-click semantics: enemy = attack, resource or own farm = gather, own unfinished building = build.
+    /// Right-click semantics: enemy = attack, resource or own farm = gather, own unfinished building = build, own damaged
+    /// building or machine (worker) = repair.
     /// A target on another theatre is ignored: nothing crosses maps unless a rule says so.
     /// </summary>
     private void AssignInteraction(Entity u, Entity target)
@@ -228,6 +229,11 @@ public sealed partial class Simulation
                 StartGarrison(u, target);
                 return;
             }
+        }
+        if (def.CanBuild && target.Id != u.Id && NeedsMachineRepair(u.Owner, target))
+        {
+            StartMachineRepair(u, target);
+            return;
         }
         // Anything else: walk there.
         ResetOrder(u);

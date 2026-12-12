@@ -589,9 +589,11 @@ public sealed partial class PlayerInput : Node
         var units = OwnUnitIds();
         if (units.Length > 0)
         {
-            // Same target as the hover hint: an own worker standing in front of a site or damaged building is see-through.
-            if (target is { Kind: EntityKind.Unit } mate && mate.Owner == _player && EntityAt(screen, skipUnits: true) is { } behind && NeedsWork(behind)) target = behind;
-            if (target != null && !(target.Kind == EntityKind.Unit && target.Owner == _player))
+            // Same target as the hover hint (WorkTargetAt): for workers, a damaged own machine is repaired
+            // (Simulation.MachineRepair.cs); any other own unit in front of a site or damaged building is see-through.
+            bool repair = BuilderIds().Length > 0 && target is { Kind: EntityKind.Unit } && NeedsWork(target);
+            if (!repair && target is { Kind: EntityKind.Unit } mate && mate.Owner == _player && EntityAt(screen, skipUnits: true) is { } behind && NeedsWork(behind)) target = behind;
+            if (target != null && (repair || !(target.Kind == EntityKind.Unit && target.Owner == _player)))
             {
                 Submit(Command.Interact(_player, units, target.Id), shift);
                 _world.SpawnMarker(SimBridge.ToWorld(target.Position), _sim.AreEnemies(_player, target.Owner) ? WorldView.EnemyColor : WorldView.NeutralColor);
@@ -643,10 +645,18 @@ public sealed partial class PlayerInput : Node
     /// <summary>What a right click would do under the pointer, shown beside it; null when nothing special.</summary>
     public string? HoverHint { get; private set; }
 
-    /// <summary>An own building the workers can work on: a site to finish or a damaged building to repair.</summary>
+    /// <summary>
+    /// What the workers can work on: an own site to finish, an own damaged building, or an own damaged vehicle, artillery
+    /// piece or drone (Simulation.MachineRepair.cs).
+    /// </summary>
     private bool NeedsWork(Entity? e) =>
         e is { Kind: EntityKind.Building } b && b.Owner == _player
-        && (!b.IsComplete || b.Hp < _sim.BuildingDef(b).Hp && !_sim.BuildingDef(b).IsFarm);
+        && (!b.IsComplete || b.Hp < _sim.BuildingDef(b).Hp && !_sim.BuildingDef(b).IsFarm)
+        || e is { Kind: EntityKind.Unit } u && _sim.NeedsMachineRepair(_player, u);
+
+    /// <summary>What a worker would work on under the pointer: a damaged machine first, else the building behind the units.</summary>
+    private Entity? WorkTargetAt(Vector2 screen) =>
+        EntityAt(screen) is { Kind: EntityKind.Unit } u && _sim.NeedsMachineRepair(_player, u) ? u : EntityAt(screen, skipUnits: true);
 
     private void UpdateHoverHint()
     {
@@ -655,10 +665,11 @@ public sealed partial class PlayerInput : Node
         bool onTarget = false;
         if (Mode == InputMode.Repair && !overUi)
         {
-            onTarget = EntityAt(MousePos, skipUnits: true) is { } r && NeedsWork(r);
-            hint = onTarget ? WorkHint(EntityAt(MousePos, skipUnits: true)!, true) : "Réparer : cliquez un bâtiment endommagé";
+            var r = WorkTargetAt(MousePos);
+            onTarget = NeedsWork(r);
+            hint = onTarget ? WorkHint(r!, true) : "Réparer : cliquez un bâtiment ou un véhicule endommagé";
         }
-        else if (Mode == InputMode.Normal && !_dragging && !overUi && BuilderIds().Length > 0 && EntityAt(MousePos, skipUnits: true) is { } t && NeedsWork(t))
+        else if (Mode == InputMode.Normal && !_dragging && !overUi && BuilderIds().Length > 0 && WorkTargetAt(MousePos) is { } t && NeedsWork(t))
         {
             onTarget = true;
             hint = WorkHint(t, false);
@@ -669,11 +680,16 @@ public sealed partial class PlayerInput : Node
     }
 
     /// <summary>
-    /// "Construire" on a site; on a damaged building, "Réparer" with the materials a full repair costs
-    /// (the simulation charges half the building's materials for its whole health).
+    /// "Construire" on a site; on a damaged building or machine, "Réparer" with the materials a full repair costs
+    /// (the simulation charges half the building's or the machine's materials for its whole health).
     /// </summary>
     private string WorkHint(Entity b, bool repairMode)
     {
+        if (b.Kind == EntityKind.Unit)
+        {
+            var price = Ui.StockStyle.Flow(_sim.MachineRepairCost(b));
+            return price.Length > 0 ? $"{RepairHint} : {price}" : RepairHint;
+        }
         if (!b.IsComplete) return repairMode ? RepairHint : BuildHint;
         var def = _sim.BuildingDef(b);
         int Half(int amount) => (int)Math.Ceiling(amount * (def.Hp - b.Hp) / (2.0 * def.Hp));
@@ -685,9 +701,9 @@ public sealed partial class PlayerInput : Node
     private void RepairAt(Vector2 screen, bool shift)
     {
         var builders = BuilderIds();
-        var target = EntityAt(screen, skipUnits: true);
+        var target = WorkTargetAt(screen);
         if (builders.Length == 0) { CancelMode(); return; }
-        if (!NeedsWork(target)) { Message?.Invoke("Cliquez un bâtiment endommagé ou un chantier"); return; }
+        if (!NeedsWork(target)) { Message?.Invoke("Cliquez un bâtiment ou un véhicule endommagé, ou un chantier"); return; }
         Submit(Command.Interact(_player, builders, target!.Id), shift);
         _world.SpawnMarker(SimBridge.ToWorld(target.Position), WorldView.OwnColor);
         if (!shift) CancelMode();
