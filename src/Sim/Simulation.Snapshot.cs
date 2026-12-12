@@ -159,7 +159,7 @@ public sealed partial class Simulation
         w.Fix(p.Cohesion); w.Fix(p.CohesionTarget); w.Bool(p.Rioting); w.Bool(p.Defeated);
         w.Fix(p.TotalGathered); w.Int(p.UnitsLost); w.Int(p.UnitsKilled);
         w.Fix(p.GeniusGauge); w.Bool(p.GeniusHosted); w.Int(p.GeniusHostedTick); w.Bool(p.GeniusReadyAnnounced);
-        w.Int(p.Launches); w.Int(p.PeakWorkers); w.Long(p.EmittedNanoDeg); w.OptVec(p.Home);
+        w.Int(p.Launches); w.Int(p.PeakWorkers); w.Int(p.StartForest); w.Bool(p.StartForestCounted); w.Long(p.EmittedNanoDeg); w.OptVec(p.Home);
         w.Byte((byte)p.PlanetaryPath); w.Int(p.PlanetarySpaceportId); w.Int(p.PlanetaryTicksDone); w.Bool(p.PlanetaryDone);
         w.Int(p.PetalId); w.Int(p.PetalTicksDone); w.Bool(p.PetalDone);
         w.Int(p.GreatBeamId); w.Int(p.GreatBeamTicksDone); w.Int(p.GreatBeamWaitTicks); w.Bool(p.GreatBeamDone);
@@ -183,7 +183,8 @@ public sealed partial class Simulation
         p.Cohesion = r.Fixed(); p.CohesionTarget = r.Fixed(); p.Rioting = r.Bool(); p.Defeated = r.Bool();
         p.TotalGathered = r.Fixed(); p.UnitsLost = r.Int(); p.UnitsKilled = r.Int();
         p.GeniusGauge = r.Fixed(); p.GeniusHosted = r.Bool(); p.GeniusHostedTick = r.Int(); p.GeniusReadyAnnounced = r.Bool();
-        p.Launches = r.Int(); p.PeakWorkers = r.Int(0, int.MaxValue); p.EmittedNanoDeg = r.Long(); p.Home = r.OptVec();
+        p.Launches = r.Int(); p.PeakWorkers = r.Int(0, int.MaxValue); p.StartForest = r.Int(0, int.MaxValue); p.StartForestCounted = r.Bool();
+        p.EmittedNanoDeg = r.Long(); p.Home = r.OptVec();
         p.PlanetaryPath = r.Enum<PlanetaryPath>(); p.PlanetarySpaceportId = r.Int(); p.PlanetaryTicksDone = r.Int(); p.PlanetaryDone = r.Bool();
         p.PetalId = r.Int(); p.PetalTicksDone = r.Int(); p.PetalDone = r.Bool();
         p.GreatBeamId = r.Int(); p.GreatBeamTicksDone = r.Int(); p.GreatBeamWaitTicks = r.Int(); p.GreatBeamDone = r.Bool();

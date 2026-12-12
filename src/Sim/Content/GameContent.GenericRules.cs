@@ -41,6 +41,8 @@ public sealed partial class GameContent
             if (g.Accelerator is GeniusCondition.Buildings or GeniusCondition.Workers && g.AcceleratorCount <= 0) throw Bad(g.Key, "condition sans seuil (AcceleratorCount)");
             if (g.Accelerator == GeniusCondition.Buildings && (g.AcceleratorBuilding is { } key ? !c.Buildings.Contains(key) : g.AcceleratorSource == EnergySource.Grid))
                 throw Bad(g.Key, "condition de bâtiments sans bâtiment connu ni source d'énergie");
+            if (g.Accelerator == GeniusCondition.ForestStanding && (g.AcceleratorCount is <= 0 or > 100 || g.AcceleratorRadiusTiles <= 0))
+                throw Bad(g.Key, "condition de forêt sans part de 1 à 100 % (AcceleratorCount) ou sans rayon (AcceleratorRadiusTiles)");
             if (g.SignatureWorkers < 0) throw Bad(g.Key, "signature à un nombre d'ouvriers négatif");
             if (g.SignatureTech is { } tech && !c.Techs.Contains(tech)) throw Bad(g.Key, $"signature à une technologie inconnue {tech}");
         }

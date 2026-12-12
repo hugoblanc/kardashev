@@ -18,6 +18,7 @@ public class RealWorldNamesTests
         ("Aliko Dangote", RealWorldNames.Parody.NigeriaGeniusName),
         ("Sergueï Korolev", RealWorldNames.Parody.RussiaGeniusName),
         ("Bernard Bigot", RealWorldNames.Parody.FranceGeniusName),
+        ("Marina Silva", RealWorldNames.Parody.BrazilGeniusName),
     ];
 
     /// <summary>Real people and companies the design documents draw on (genies and the 30 scandal cases).</summary>
@@ -44,6 +45,7 @@ public class RealWorldNamesTests
         Assert.Equal("Aliko Dangote", c.Geniuses["nigeria_genius"].Name);
         Assert.Equal("Sergueï Korolev", c.Geniuses["russia_genius"].Name);
         Assert.Equal("Bernard Bigot", c.Geniuses["france_genius"].Name);
+        Assert.Equal("Marina Silva", c.Geniuses["brazil_genius"].Name);
     }
 
     [Fact]

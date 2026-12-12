@@ -37,6 +37,7 @@ public static class SystemsInfo
         "solar_learning" => "solar",
         "fracking" => "thermal",
         "northern_sea_route" => "business",
+        "pioneer_front" => "forest",
         "agroecology" or "fertilizers" => "farm",
         "fusion" => "fusion",
         "firebreaks" => "forest",
@@ -261,6 +262,7 @@ public static class SystemsInfo
         Sim.Content.GeniusCondition.ThreeMines => "avoir 3 Mines achevées",
         Sim.Content.GeniusCondition.Workers => $"avoir {g.AcceleratorCount} ouvriers",
         Sim.Content.GeniusCondition.Buildings => $"avoir {Buildings(content, g)}",
+        Sim.Content.GeniusCondition.ForestStanding => $"garder debout {g.AcceleratorCount} % des arbres qui entouraient votre Centre de gouvernement au départ ({g.AcceleratorRadiusTiles} cases)",
         _ => "aucune condition",
     };
 

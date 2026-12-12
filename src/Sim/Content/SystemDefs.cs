@@ -103,6 +103,11 @@ public enum Stat : byte
     /// stronger, in percent (+50: Paradis fiscal -15 gives -22).
     /// </summary>
     PredatoryCohesion,
+    /// <summary>
+    /// Added to the <see cref="Emissions"/> of every player still in the match, its owner included, the strongest only,
+    /// never cumulated (the Brazilian genius' Sommet de la forêt debout, brazil.md): one summit is enough, two do not count twice.
+    /// </summary>
+    AllEmissions,
 }
 
 /// <summary>
@@ -154,6 +159,11 @@ public sealed class TechDef
     /// 1 is Canicules, 2 Dérèglement); 0 for none. A technology that profits from the warming its owner helped cause.
     /// </summary>
     [FingerprintSkipsDefault] public int RequiresClimateTier { get; init; }
+    /// <summary>
+    /// The nation's genius and this technology exclude each other: refused while the genius is hosted, and once researched
+    /// (or queued) the genius can no longer be hosted (Brazil's Front pionnier, brazil.md section 4).
+    /// </summary>
+    [FingerprintSkipsDefault] public bool ExcludesGenius { get; init; }
 
     public int Index { get; internal set; }
 }
@@ -190,6 +200,11 @@ public enum GeniusCondition : byte
     Buildings,
     /// <summary>At least AcceleratorCount living workers on the Earth.</summary>
     Workers,
+    /// <summary>
+    /// At least AcceleratorCount percent of the trees that stood within AcceleratorRadiusTiles of the player's Centre de
+    /// gouvernement when first counted are still standing (Brazil's, brazil.md): a share, so fair on a desert as in a jungle.
+    /// </summary>
+    ForestStanding,
 }
 
 public sealed class GeniusDef
@@ -208,6 +223,8 @@ public sealed class GeniusDef
     [FingerprintSkipsDefault] public string? AcceleratorBuilding { get; init; }
     /// <summary>The energy source <see cref="GeniusCondition.Buildings"/> counts when no building key is given (power plants).</summary>
     [FingerprintSkipsDefault] public EnergySource AcceleratorSource { get; init; }
+    /// <summary>The radius, in tiles around the Centre de gouvernement, of <see cref="GeniusCondition.ForestStanding"/>.</summary>
+    [FingerprintSkipsDefault] public int AcceleratorRadiusTiles { get; init; }
     /// <summary>Passive effects while hosted.</summary>
     public Modifier[] Modifiers { get; init; } = [];
     /// <summary>Satellite launches needed to complete the genius' signature project (0 = none).</summary>

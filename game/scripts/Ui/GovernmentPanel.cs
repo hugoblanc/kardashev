@@ -293,6 +293,9 @@ public sealed partial class GovernmentPanel : PanelContainer
             if (_sim.GeniusBrainDrain(_player)) lines.Add($"Fuite des cerveaux : la jauge est arrêtée tant que la Cohésion reste sous {rules.GeniusBlockedBelowCohesion}.");
             else lines.Add($"La jauge monte d'un point toutes les {SystemsInfo.Duration(rules.GeniusTicksPerPoint)} par Centre de gouvernement, deux fois plus vite si vous parvenez à {SystemsInfo.GeniusCondition(_sim.Content, genius)}" +
                            (_sim.GeniusAccelerated(_player) ? " (c'est le cas)." : " (pas encore)."));
+            if (genius.Accelerator == Kardashev.Sim.Content.GeniusCondition.ForestStanding)
+                lines.Add($"Arbres encore debout autour du Centre de gouvernement : {_sim.ForestStandingPercent(_player)} %.");
+            if (_sim.GeniusRefusedBy(_player) is { } choice) lines.Add($"{genius.Name} refuse de venir : vous avez choisi {choice.Name}.");
             lines.Add("Requis pour le Projet planétaire.");
             status.Text = string.Join("\n", lines);
             status.Visible = true;
@@ -300,7 +303,8 @@ public sealed partial class GovernmentPanel : PanelContainer
             bool full = gauge >= rules.GeniusGaugeMax;
             HostButton.Text = $"  Accueillir {genius.Name} : {Texts.CostText(genius.HostCost)}  ";
             HostButton.Disabled = !_sim.GeniusCanBeHosted(_player);
-            HostButton.TooltipText = !full ? "La jauge d'émergence doit être pleine." : HostButton.Disabled ? $"Ressources insuffisantes : {SystemsInfo.Missing(me, genius.HostCost)}." : "Il reste toute la partie.";
+            HostButton.TooltipText = _sim.GeniusRefusedBy(_player) is { } refused ? $"{genius.Name} ne viendra pas : vous avez choisi {refused.Name}."
+                : !full ? "La jauge d'émergence doit être pleine." : HostButton.Disabled ? $"Ressources insuffisantes : {SystemsInfo.Missing(me, genius.HostCost)}." : "Il reste toute la partie.";
         });
     }
 

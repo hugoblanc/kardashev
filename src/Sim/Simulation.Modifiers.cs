@@ -27,6 +27,20 @@ public sealed partial class Simulation
             ApplyNewHealthUpgrades(p);
         }
         ApplyLightShade();
+        ApplySharedEmissions();
+    }
+
+    /// <summary>
+    /// <see cref="Stat.AllEmissions"/>: every player still in the match, its owner included, takes the strongest of these
+    /// (one summit's declaration is enough, two do not count twice). Runs once the totals of every player are summed.
+    /// </summary>
+    private void ApplySharedEmissions()
+    {
+        int shared = 0;
+        foreach (var p in _players)
+            if (!p.Defeated) shared = System.Math.Min(shared, p.Modifier(Stat.AllEmissions));
+        if (shared == 0) return;
+        foreach (var p in _players) p.ModifierTotals[(int)Stat.Emissions] += shared;
     }
 
     /// <summary>

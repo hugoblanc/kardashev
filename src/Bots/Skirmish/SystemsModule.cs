@@ -130,7 +130,9 @@ internal sealed class SystemsModule
                 // The army tiers have their own module (ArmyTierModule): a payback in resources per minute cannot value them.
                 if (tech.Building != key || tech.IsLaunch || tech.Tier > 0 || tech.Age > BotContext.LastAge || tech.Key == c.Sim.Content.Rules.RequiredTech
                     || c.Me.HasTech(tech.Index) || QueuedAnywhere(c, tech.Index)
-                    || System.Array.IndexOf(c.ForbiddenTechs, tech.Key) >= 0) continue;
+                    || System.Array.IndexOf(c.ForbiddenTechs, tech.Key) >= 0
+                    // Giving up the genius gives up the Planetary project: only a predator makes that trade (brazil.md, section 6).
+                    || tech.ExcludesGenius && (c.Stance != BotProfile.Predator || c.Me.GeniusHosted)) continue;
                 double bias = SystemValuation.Bias(c, tech.Tag, e);
                 if (double.IsNegativeInfinity(bias)) continue;
                 double value = SystemValuation.Modifiers(c, tech.Modifiers, e) + SystemValuation.Unlocks(c, tech) + bias
