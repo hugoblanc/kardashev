@@ -155,6 +155,8 @@ public sealed class Entity
     /// an entity removed at the end of the same tick.
     /// </summary>
     public int ShelteredIn { get; internal set; }
+    /// <summary>A gate stays open this many ticks more (Simulation.Fortifications.cs); 0 when closed, and for any other entity.</summary>
+    public int GateOpenTicks { get; internal set; }
 
     // Resource node state ---------------------------------------------------------------
     public int Amount { get; internal set; }

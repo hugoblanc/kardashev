@@ -167,6 +167,8 @@ public sealed partial class GameContent
         AddArmyTiers(c);
         // The civilisations' unique units, buildings and technologies (GameContent.Nations.cs): last, so that no index moves.
         AddNationContent(c);
+        // Walls and gates (M2): last again, so that no index moves.
+        AddFortifications(c);
         return c;
     }
 

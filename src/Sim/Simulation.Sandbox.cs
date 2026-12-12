@@ -13,11 +13,12 @@ namespace Kardashev.Sim;
 /// </summary>
 public sealed partial class Simulation
 {
-    public static Simulation CreateSandbox(int playerCount = 2, int mapSize = 64, GameContent? content = null, ulong seed = 1)
+    /// <param name="teams">Team of each player; by default each player alone in its own.</param>
+    public static Simulation CreateSandbox(int playerCount = 2, int mapSize = 64, GameContent? content = null, ulong seed = 1, int[]? teams = null)
     {
         content ??= GameContent.CreateDefault();
         var players = new System.Collections.Generic.List<PlayerSetup>();
-        for (int p = 0; p < playerCount; p++) players.Add(new PlayerSetup("sandbox", p));
+        for (int p = 0; p < playerCount; p++) players.Add(new PlayerSetup("sandbox", teams?[p] ?? p));
         var setup = new MatchSetup { Seed = seed, MapSize = mapSize, Players = players };
         var sim = new Simulation(content, setup, OpenMap(mapSize, mapSize), new DetRandom(seed)) { IsSandbox = true };
         var hqDef = content.Buildings["hq"];
@@ -26,7 +27,7 @@ public sealed partial class Simulation
         (int X, int Y)[] corners = [(2, 2), (far, far), (far, 2), (2, far), (mid, 2), (mid, far), (2, mid), (far, mid)];
         for (int p = 0; p < playerCount; p++)
         {
-            var ps = new PlayerState(p, "sandbox", p); // no nation: no bonus on either side
+            var ps = new PlayerState(p, "sandbox", teams?[p] ?? p); // no nation: no bonus on either side
             sim.InitPlayerSystems(ps);
             sim._players.Add(ps);
             sim.SpawnBuilding(hqDef.Index, p, corners[p % corners.Length].X, corners[p % corners.Length].Y, complete: true, Ground);

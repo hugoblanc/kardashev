@@ -165,6 +165,7 @@ internal sealed class BotContext
         long nearestAny = long.MaxValue;
         foreach (var b in EnemyBuildings)
         {
+            if (WallModule.IsFortification(sim, b.DefIndex)) continue;
             long d = Dist2(b.Position, home);
             if (b.IsHeadquarters) nearest = System.Math.Min(nearest, d);
             if (d < nearestAny) { nearestAny = d; nearestBuilding = b; }
@@ -218,7 +219,8 @@ internal sealed class BotContext
     public int UnderConstruction()
     {
         int n = 0;
-        foreach (var b in Buildings) if (!b.IsComplete) n++;
+        // A wall line is many sites, built by its own two workers (WallModule): it does not hold the other sites back.
+        foreach (var b in Buildings) if (!b.IsComplete && !WallModule.IsFortification(Sim, b.DefIndex)) n++;
         return n;
     }
 

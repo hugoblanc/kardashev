@@ -521,6 +521,8 @@ internal sealed class TacticsModule
         long bestD = BotContext.Tiles2(14);
         foreach (var b in c.EnemyBuildings)
         {
+            // A wall in the way is broken by the simulation's breach; one elsewhere is not worth a shell.
+            if (WallModule.IsFortification(c.Sim, b.DefIndex)) continue;
             long d = BotContext.Dist2(b.Position, art.Position);
             if (d < bestD) { bestD = d; best = b; }
         }
