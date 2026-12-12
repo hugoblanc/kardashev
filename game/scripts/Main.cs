@@ -39,6 +39,7 @@ public sealed partial class Main : Node
         "--max-age N              âge maximal de la partie : 1 (le Projet planétaire gagne), 2 (il ouvre l'orbite, le Pétale gagne)\n" +
         "                         ou 3 (le Pétale ouvre le système solaire, le Grand Faisceau gagne)\n" +
         "--scenario NOM           point de départ : debut, eco, militaire, spatial, fin-age1, orbite (âge 2), systeme (âge 3) (voir ScenarioCatalog)\n" +
+        "--start-age N            âge de départ (menu « Âge de départ ») : 1 à 4, le départ de cet âge (orbite, systeme, galaxie)\n" +
         "--theatre CARTE          carte affichée au départ : ground, orbit (vraie partie d'âge 2, départ « orbite » sauf --scenario),\n" +
         "                         orbit-test (bac à sable : la vraie orbite et des flottes), solar (bac à sable : la Terre, l'orbite\n" +
         "                         et le système solaire, des vaisseaux d'essai), galaxy (bac à sable : les quatre cartes, la vraie\n" +

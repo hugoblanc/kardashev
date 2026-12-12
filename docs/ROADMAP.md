@@ -57,6 +57,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Raisons de sortir de sa base : objectifs neutres (M18) | fait | gisement de lithium, antenne relais, dépôt abandonné entre chaque paire de sièges ; 3 questions dans rapport-m18 |
 | Écran de choix de nation (décision 108) | fait | fiches des 10 pays : avantages, inconvénients, conseils, unités propres ; images gpt-image-2.5 ; 4 questions dans rapport-choix-nation |
 | Catastrophes : le pollueur paie (décision 118) | fait | plus gros émetteur 100 % des dégâts, émetteur nul 50 %, linéaire entre ; bots inchangés ; 2 questions dans rapport-pollueur-payeur |
+| Âge de départ et équilibrage des âges 2-4 (décision 113) | fait | réglage « Âge de départ » (1 à 3, 4 en ligne de commande), départs développés par nation, tableaux par âge ; écarts restants : âge 2 Inde 72 % / Nigeria 32 %, âge 3 Nigeria 61 % / Arabie 39 %, âge 4 à refaire après 7b ; 3 questions dans rapport-depart-age |
 | Nations qui se jouent différemment (M11) | fait : 10 nations (États-Unis, Chine, Nigeria, Russie, France, Inde, Japon, Brésil, Corée du Sud, Arabie saoudite), règles génériques, équilibrage d'ensemble (chaque nation entre 44 et 56 % au total, garde 35-65 % dans les tests) ; reste quatre écarts par niveau (Japon Très facile 67 %, Chine Difficile 66 %, Brésil 36-64 %, États-Unis Difficile 36 %) | 8 à 10 civilisations, unités uniques par bâtiment et par âge, IA par civilisation ; puis un agent Opus par civilisation |
 | Multijoueur : discussion, vitesse (M4) | à vérifier | pause et signaux aux alliés faits |
 
@@ -69,7 +70,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | 6c | victoires Type III et Transcendance | fait, 5 questions d'Hugo |
 | Trou de ver, sortie près d'un allié | | fait (décision 92) |
 | 6b | guerre dans la galaxie | fait, 5 questions d'Hugo |
-| 6d | Portails | attend Hugo (question 4 du plan) |
+| 6d | Portails | en cours (passage automatique, décision 111) |
 | 6e | améliorations, Siphon, génies d'âge 4 | à faire |
 | 7b | les IA jouent la galaxie | à faire, après la refonte des IA |
 | 9 | modèles 3D de la galaxie | attend Hugo (validation du plateau) |

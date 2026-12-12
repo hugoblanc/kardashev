@@ -62,12 +62,24 @@ public class ScenarioTests
         {
             Assert.Equal(1, Count(sim, p, "barracks"));
             Assert.Equal(1, Count(sim, p, "factory"));
-            Assert.Equal(8, Count(sim, p, sim.UnitFor(p, "infantry"))); // the nation's version: Marines for the United States
+            // The nation's versions: Marines for the United States, and beside the Fantassins 40 % of Exosoldiers for China (its bots' share).
+            Assert.Equal(8, Count(sim, p, sim.UnitFor(p, "infantry")) + Count(sim, p, GameContent.ExosoldierKey));
             Assert.Equal(2, Count(sim, p, "tank"));
             Assert.Equal(2, Count(sim, p, "drone"));
             Assert.True(sim.Players[p].PopUsed <= sim.Players[p].PopCap, $"pop {sim.Players[p].PopUsed}/{sim.Players[p].PopCap}");
             Assert.True(sim.Players[p].EnergyProduced >= sim.Players[p].EnergyConsumed, $"{sim.Players[p].EnergyProduced}/{sim.Players[p].EnergyConsumed} MW");
         }
+    }
+
+    [Fact]
+    public void A_nation_that_adds_a_unit_gets_its_share_of_it_in_the_scenario_army()
+    {
+        var sim = Start("militaire");
+        Assert.Equal("china", sim.Players[1].Nation);
+        Assert.Equal(3, Count(sim, 1, GameContent.ExosoldierKey)); // 8 x 40 %, rounded
+        Assert.Equal(5, Count(sim, 1, "infantry"));
+        Assert.Equal(8, Count(sim, 0, GameContent.MarineKey));
+        Assert.Equal(0, Count(sim, 0, "infantry"));
     }
 
     [Fact]

@@ -77,6 +77,8 @@ dotnet run --project src/Headless -c Release -- --games 40 --profiles virtuous,p
 dotnet run --project src/Headless -c Release -- --series veryeasy,easy,normal,hard,extreme --games 20 --minutes 45  # équilibrage des cinq niveaux, équité des coins, première attaque par stratégie, ce que l'IA croyait de l'ennemi
 dotnet run --project src/Headless -c Release -- --series veryeasy,easy,normal,hard --games 40   # garde du biais de siège (~3 min) : tableau « Équité des sièges et des pays », ligne « miroirs » ; pays tournés sur les sièges, ÉCART au-delà de 2,5 écarts types (le même tableau avec --players 4 --bots normal --games 80)
 dotnet run --project src/Headless -c Release -- --scenario spatial --minutes 5   # même chose depuis un point de départ (debut, eco, militaire, spatial, fin-age1 ; orbite avec --max-age 2)
+dotnet run --project src/Headless -c Release -- --start-age 3 --series normal,hard --games 6   # parties qui commencent à l'âge 2, 3 ou 4 (menu « Âge de départ ») : le départ de cet âge (orbite, systeme, galaxie), cartes d'avant développées, âge maximal N sauf --max-age
+dotnet run --project src/Headless -c Release -- --checkpoint-probe 3 --scenario orbite --max-age 3 --games 24   # ce que possèdent les bots quand ils ouvrent l'âge 3 (stocks, bâtiments et unités par carte, technologies) : le calibrage des départs d'âge
 dotnet run --project src/Headless -c Release -- --max-age 3 --scenario systeme --series normal,hard --games 6 --minutes 20  # âge 3 depuis le système ouvert : tableaux Segments, Flux, stocks et ancres par carte
 dotnet run --project src/Headless -c Release -- --max-age 4 --scenario galaxie --series normal,hard --games 4   # âge 4 depuis la galaxie ouverte : tableaux par carte à quatre cartes et tableau Galaxie ; parties plafonnées à 30 min par défaut (aucune ne finit avant les lots 6c et 7b)
 dotnet run --project src/Headless -c Release -- --arrivals --max-age 4 --scenario systeme --games 6   # course à la galaxie par le Grand Faisceau (et à l'orbite, au système), plafonnée comme ci-dessus
@@ -93,9 +95,11 @@ dotnet run --project src/Headless -c Release -- --save-bench --max-age 4 --scena
 dotnet run --project src/Headless -c Release -- --teams 2v2 --map highlands --games 8   # 2 à 8 joueurs, équipes (2v2, 3v3, ffa avec --players N), types de carte
 dotnet run --project src/Headless -c Release -- --players 6 --fairness                  # équité des départs seulement (ressources, marche vers le centre et l'ennemi)
 dotnet run --project src/Headless -c Release -- --players 4 --fairness --max-age 4 --games 6   # la même chose avec l'orbite, le système et la galaxie (étoiles, géante, étoile morte, accrétion, ruine)
+dotnet run --project src/Headless -c Release -- --players 4 --fairness --start-age 4 --games 6  # et ce que le départ d'âge donne à chaque siège : bâtiments, unités, distance à l'ancre par carte, technologies
 tools/check-nation.sh france                                                 # LA commande qu'un agent de civilisation lance avant de rendre : build, tests des nations (garde d'équilibre, ~3 min), banc de ses unités propres, ses parties contre chaque autre nation ; code de sortie 0 si tout passe (docs/design/civilisations/GABARIT.md)
 dotnet run --project src/Headless -c Release -- --nation-bench france       # le banc seul, en quelques secondes, pour régler une unité propre (contre sa famille, ses cibles, ses contres, à coût égal)
 dotnet run --project src/Headless -c Release -- --nation-table veryeasy,easy,normal,hard --games 20   # équilibre des civilisations : toutes les paires de nations, même niveau des deux côtés, chaque graine dans les deux sièges, graines propres à chaque paire (~13 min à dix nations) ; DÉSÉQUILIBRE hors de 40 à 60 % au-delà de 3 écarts types (la garde NationBalanceTests : 35 à 65 %) ; --seed 2 pour une mesure indépendante
+dotnet run --project src/Headless -c Release -- --nation-table --start-age 2 --games 8   # la même table au départ de l'âge 2, 3 ou 4 (graines propres, âge maximal N ; ~15 min à l'âge 2 ou 3) ; âge 4 avec --minutes 40 : personne ne finit avant le lot 7b, parties décidées aux points (NationBalance.Adjudicate) ; tools/check-nation.sh <clé> --start-age N pour une nation
 ```
 
 Godot .NET : `/Applications/Godot_mono.app/Contents/MacOS/Godot` (version 4.7.2), qu'un agent ne lance jamais directement : toujours `tools/godot.sh` (voir plus bas).
@@ -109,6 +113,7 @@ $GODOT --path game                                                    # menu pri
 $GODOT --path game --autostart --seed 3 --nation china                # partie directe
 $GODOT --path game --level veryeasy|easy|normal|hard|extreme|basic --autostart   # niveau de l'IA adverse (easy par défaut, comme le menu ; noms français acceptés : tres-facile, facile, normale, difficile, extreme)
 $GODOT --path game --autostart --scenario spatial                     # démarre dans un état avancé : debut, eco, militaire, spatial, fin-age1
+$GODOT --path game --autostart --start-age 3                          # partie qui commence à l'âge 3 (menu « Âge de départ » : 1 à 3 ; 4 en ligne de commande seulement)
 $GODOT --path game --load rapide                                      # reprend la sauvegarde rapide (F5 en partie, F9 pour la recharger), ou --load FICHIER.kdsave
 $GODOT --path game --selftest /tmp/autotest.png                       # joue les contrôles, vérifie, capture
 $GODOT --path game --resolution 1280x720 --selftest /tmp/a.png        # idem dans la plus petite résolution supportée

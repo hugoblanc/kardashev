@@ -28,6 +28,7 @@ public class GalaxyReturnStockTests(ITestOutputHelper output)
     private static int FirstSegmentAfterReturn(bool keepStock)
     {
         var sim = Simulation.Create(new MatchSetup { Seed = 7, MaxAge = 4, Scenario = ScenarioCatalog.Galaxy.Key, Players = [new("usa", 0), new("china", 1)] });
+        sim.RemoveIndustry(0);
         var p = sim.Players[0];
         int solar = sim.TheatreIndex(GameContent.SolarTheatre), galaxy = sim.TheatreIndex(GameContent.GalaxyTheatre);
         Entity? Anchor(int theatre) => sim.Entities.FirstOrDefault(e => e.Alive && e.Owner == 0 && e.Theatre == theatre && e.Kind == EntityKind.Building

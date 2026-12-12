@@ -18,7 +18,7 @@ Elle se joue différemment parce que sa voie fossile lui coûte moins cher qu'au
 | Nation | Centrales thermiques +15 % de MW, Matériaux récoltés +10 %, Centres d'affaires -15 %. |
 | Génie (Sergueï Korolev, le Constructeur en chef) | Centre spatial -20 %, lancements -15 % ; défaut, secret d'État : recherche -5 %. Accueil 250 Crédits ; accéléré par un Centre spatial. |
 | Signature (3 lancements) | « Sièges à vendre » : +2,5 Crédits/s. |
-| Âge 3 | L'héritier de la fusée : Brise-glace d'astéroïdes -15 %. |
+| Âge 3 | L'héritier de la fusée : Brise-glace d'astéroïdes -15 %, Segments d'essaim -10 %. |
 | Technologie propre | Route maritime du Nord (Centre de gouvernement, touche D, prédatrice, 400 Crédits, 60 s) : Centres d'affaires +25 %, émissions +15 %, Cohésion -3. |
 
 ## Unités propres
@@ -62,6 +62,22 @@ Banc à coût égal du Grenadier (`--nation-bench russia`, valeur adverse battue
 Par niveau : Très facile 28 sur 40 (70 %, 2,5 écarts types), Facile 18 sur 40, Normale 16 sur 40, Difficile 19 sur 40.
 À surveiller : le Très facile, où la Russie bat la Chine 16 fois sur 20 ; si une nouvelle mesure la met au-dessus de 60 % au total, baisser `MaterialsGather` à +5 % d'abord.
 La part de parties où les bots prennent la Route maritime du Nord n'est pas mesurée.
+
+
+### Départ à un âge avancé (12/12/2026)
+
+Mesure : `--nation-table --start-age N --games 8 --seed 1`, quatre niveaux, 288 parties par nation et par âge (écart type ~3 points).
+Avant sur `main` d41825a (âge 1 : la mesure finale de `rapport-equilibrage-nations.md`), après sur `main` bd539d4 (murs et portes) avec le levier ; le détail est dans `rapport-depart-age.md` du dossier de session.
+
+Levier : âge 3, Segments d'essaim -10 % en plus du Brise-glace (son seul bonus d'âge 3 était une unité de guerre).
+
+| Départ | Avant | Après |
+| --- | --- | --- |
+| Âge 2 | 47 % | 49 % |
+| Âge 3 | 34 % | 48 % |
+| Âge 1 (graines 1 et 2) | 53 % | 54,0 % |
+
+L'âge 3 est rentré dans la bande.
 
 ## Risques
 

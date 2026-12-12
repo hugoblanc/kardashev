@@ -16,7 +16,7 @@ Elle se joue différemment parce que son réseau électrique nourrit aussi son a
 | Nation | Construction +15 %. |
 | Génie (Roi des batteries) | Parcs solaires +25 % de MW et -15 % de coût, véhicules -30 % de consommation. |
 | Signature (âge 2) | +2 Crédits/s. |
-| Âge 3 | Segments d'essaim -15 %. |
+| Âge 3 | Segments d'essaim -8 %. |
 
 ## Unités propres
 
@@ -47,6 +47,22 @@ Mesure finale : 56 % au total (806 sur 1 439) ; Très facile 46 %, Facile 49 %, 
 L'Exosoldat à 40 Crédits a été essayé : le total restait à 56 % et la Difficile passait de 64 à 62 %, dans le bruit ; le banc contre le Blindé tombait sur sa borne (1,00) ; retiré.
 Mesure : `--nation-table --games 20` à `--seed 1` et `--seed 2`, chaque paire sur ses propres graines, 1 440 parties par nation (écart type 1,3 point au total, 2,6 par niveau) ; rapport `rapport-equilibrage-nations.md` du dossier de session.
 À surveiller : la Difficile (66 %), au-dessus de la cible de 65 % ; prochaine retouche, `VehicleUpkeep` -20 % au lieu de -30 %, qui ne touche pas au banc de l'Exosoldat.
+
+
+### Départ à un âge avancé (12/12/2026)
+
+Mesure : `--nation-table --start-age N --games 8 --seed 1`, quatre niveaux, 288 parties par nation et par âge (écart type ~3 points).
+Avant sur `main` d41825a (âge 1 : la mesure finale de `rapport-equilibrage-nations.md`), après sur `main` bd539d4 (murs et portes) avec le levier ; le détail est dans `rapport-depart-age.md` du dossier de session.
+
+Levier : âge 3, Segments d'essaim de -15 à -8 % (les segments s'achètent par dizaines : c'était le plus gros rabais de l'âge 3).
+
+| Départ | Avant | Après |
+| --- | --- | --- |
+| Âge 2 | 50 % | 51 % |
+| Âge 3 | 62 % | 59 % |
+| Âge 1 (graines 1 et 2) | 56 % | 57,6 % |
+
+L'âge 3 est encore un peu haut, dans le bruit de la limite.
 
 ## Risques
 

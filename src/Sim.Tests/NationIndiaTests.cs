@@ -146,7 +146,7 @@ public class NationIndiaTests
         Assert.Equal(housing.Cost.Percent(110), sim.BuildingCost(0, housing));
         Assert.Equal(5, sim.Players[0].Modifier(Stat.CohesionTarget));
         Assert.Equal(100, sim.Players[0].Modifier(Stat.CreditsCentiPerSecond));
-        Assert.Equal([new Modifier(Stat.CreditsCentiPerSecond, 250)], genius.SignatureModifiers);
+        Assert.Equal([new Modifier(Stat.CreditsCentiPerSecond, 150)], genius.SignatureModifiers);
         Assert.Equal([new Modifier(Stat.BuildingCost, -25, Building: GameContent.SolarHabitatKey)], genius.Age3Modifiers);
     }
 }

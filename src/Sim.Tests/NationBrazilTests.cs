@@ -92,7 +92,7 @@ public class NationBrazilTests
 
         sim.SandboxCompletePlanetary(0); // age 2: the summit's signature
         sim.Run(1);
-        Assert.Equal(300, p.Modifier(Stat.CreditsCentiPerSecond));
+        Assert.Equal(200, p.Modifier(Stat.CreditsCentiPerSecond));
         Assert.Equal(-5, sim.Players[1].Modifier(Stat.Emissions));
         Assert.Equal(-5, p.Modifier(Stat.Emissions));
         // Its own thermal plants: the bioethanol's -10 on top.

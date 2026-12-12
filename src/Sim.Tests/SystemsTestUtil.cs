@@ -32,6 +32,17 @@ internal static class SystemsTestUtil
         p.Credits += Fix.FromInt(credits);
     }
 
+    /// <summary>
+    /// Removes every building of the player that makes a stock on its own (Nanofabriques, Centre de données, Fonderie...): the age 3
+    /// and 4 starts come with that industry, and a test that counts a stock to the unit must not see it grow meanwhile.
+    /// </summary>
+    public static void RemoveIndustry(this Simulation sim, int player)
+    {
+        foreach (var e in sim.Entities)
+            if (e.Alive && e.Owner == player && e.Kind == EntityKind.Building && sim.BuildingDef(e).ProducesPerMinute != Content.Cost.None) e.Hp = 0;
+        sim.Step([]);
+    }
+
     /// <summary>Adds <paramref name="stock"/> to the player's stocks, age 2 ones included.</summary>
     public static void Give(this Simulation sim, int player, Content.Cost stock) => sim.Players[player].Refund(stock);
 

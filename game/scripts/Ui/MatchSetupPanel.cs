@@ -106,7 +106,7 @@ public sealed partial class MatchSetupPanel : PanelContainer
         MaxAge = _maxAge.Selected + 1,
         RevealMap = !_fog.ButtonPressed,
         Speed = Speeds[_speed.Selected].Speed,
-        Scenario = ScenarioCatalog.All[_start.Selected].Key,
+        Scenario = StartChoices.All[_start.Selected].Key,
     };
 
     private ulong Seed => _seed.Value;
@@ -290,17 +290,16 @@ public sealed partial class MatchSetupPanel : PanelContainer
         col.AddChild(Row("Ressources", _stock));
         _speed = Choice(Speeds.Select(s => s.Name), 1, 0, null);
         col.AddChild(Row("Vitesse", _speed));
-        _start = Choice(ScenarioCatalog.All.Select(s => s.Name), 0, 0, i =>
+        _start = Choice(StartChoices.All.Select(StartChoices.Label), 0, 0, i =>
         {
-            _start.TooltipText = ScenarioCatalog.All[i].Description;
-            // "Orbite" needs age 2: picking it raises the last age rather than refusing the start.
-            if (ScenarioCatalog.All[i].MinAge > _maxAge.Selected + 1) _maxAge.Selected = ScenarioCatalog.All[i].MinAge - 1;
+            _start.TooltipText = StartChoices.Tooltip(StartChoices.All[i]);
+            // Starting at age 2 needs a last age of 2 at least: picking it raises the last age rather than refusing the start.
+            if (StartChoices.All[i].MinAge > _maxAge.Selected + 1) _maxAge.Selected = StartChoices.All[i].MinAge - 1;
             Refresh();
         });
-        _start.TooltipText = ScenarioCatalog.All[0].Description;
-        for (int i = 0; i < ScenarioCatalog.All.Count; i++)
-            if (ScenarioCatalog.All[i].MinAge > ClientMaxAge) _start.SetItemDisabled(i, true);
-        col.AddChild(Row("Point de départ", _start));
+        _start.TooltipText = StartChoices.Tooltip(StartChoices.All[0]);
+        StartChoices.Decorate(_start);
+        col.AddChild(Row("Âge de départ", _start));
         col.AddChild(Row("Âge maximal", MaxAgeChoice()));
         col.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
         var conquest = _conquest = Toggle("Victoire par conquête (toujours active)", true, "Détruire le Centre de gouvernement de chaque adversaire.");
@@ -399,9 +398,9 @@ public sealed partial class MatchSetupPanel : PanelContainer
     {
         if (_seats.Select(s => s.Team).Distinct().Count() < 2) return "Tous les joueurs sont dans la même équipe : mettez au moins une IA dans une autre équipe.";
         int age = _maxAge.Selected + 1;
-        var start = ScenarioCatalog.All[_start.Selected];
-        if (start.MinAge > age) return $"Le départ « {start.Name} » demande l'âge maximal {start.MinAge} ou plus.";
-        if (start.OrbitOpen && !_planetary.ButtonPressed) return $"Le départ « {start.Name} » ouvre l'orbite par le Projet planétaire : cochez-le.";
+        var start = StartChoices.All[_start.Selected];
+        if (start.MinAge > age) return $"Le départ « {StartChoices.Label(start)} » demande l'âge maximal {start.MinAge} ou plus.";
+        if (start.OrbitOpen && !_planetary.ButtonPressed) return $"Le départ « {StartChoices.Label(start)} » ouvre l'orbite par le Projet planétaire : cochez-le.";
         return null;
     }
 
@@ -470,8 +469,8 @@ public sealed partial class MatchSetupPanel : PanelContainer
         _planetary.ButtonPressed = cfg.GetValue("match", "planetary", true).AsBool();
         _fog.ButtonPressed = cfg.GetValue("match", "fog", true).AsBool();
         string scenario = cfg.GetValue("match", "scenario", ScenarioCatalog.Default).AsString();
-        _start.Selected = Math.Max(0, ScenarioCatalog.All.ToList().FindIndex(s => s.Key == scenario && s.MinAge <= ClientMaxAge));
-        _start.TooltipText = ScenarioCatalog.All[_start.Selected].Description;
+        _start.Selected = StartChoices.IndexOf(scenario);
+        _start.TooltipText = StartChoices.Tooltip(StartChoices.All[_start.Selected]);
         // An age this build cannot play (a newer build wrote it) falls back to the first one.
         int maxAge = cfg.GetValue("match", "max-age", MatchSetup.FirstAge).AsInt32();
         _maxAge.Selected = maxAge >= MatchSetup.FirstAge && maxAge <= ClientMaxAge ? maxAge - 1 : 0;

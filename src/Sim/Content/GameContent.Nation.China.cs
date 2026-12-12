@@ -24,8 +24,8 @@ public sealed partial class GameContent
             SignatureAge = 2,
             SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 200)],
             // Age 3 (design-age3-stellaire.md, section 8): mass energy storage.
-            Age3Modifiers = [new(Stat.BuildingCost, -15, Building: SwarmSegmentKey)],
-            Age3Description = "Âge 3 : stockage d'énergie en masse, Segments d'essaim -15 %.",
+            Age3Modifiers = [new(Stat.BuildingCost, -8, Building: SwarmSegmentKey)],
+            Age3Description = "Âge 3 : stockage d'énergie en masse, Segments d'essaim -8 %.",
         });
         c.Add(new NationDef
         {

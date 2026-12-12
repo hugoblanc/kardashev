@@ -17,7 +17,7 @@ Elle se joue différemment des États-Unis (peu de soldats chers, la recherche) 
 | --- | --- |
 | Nation | Formation de masse : Ouvriers -20 % (50 Nourriture devient 40) ; parcs informatiques : Centres de données +15 % de Calcul. |
 | Génie (Mukesh Ambani, le Baron du forfait illimité) | Données à prix cassé : Cohésion +5, +1 Crédit/s ; défaut, tout passe par le groupe : Quartiers résidentiels +10 %. Accueil 250 Crédits ; accéléré par 20 ouvriers vivants (`GeniusCondition.Workers`). |
-| Signature (30 ouvriers atteints une fois, `SignatureWorkers`) | « Cent millions d'abonnés » : +2,5 Crédits/s. |
+| Signature (30 ouvriers atteints une fois, `SignatureWorkers`) | « Cent millions d'abonnés » : +1,5 Crédit/s. |
 | Âge 3 | Le groupe loge ses abonnés en orbite : Anneaux d'habitat -25 %. |
 
 ## Unités propres
@@ -66,6 +66,23 @@ Non réalisés, faute de règle dans le cadre : le planificateur de logement qui
 ## Équilibre
 
 Résultat final de `tools/check-nation.sh india` : voir le rapport de réalisation dans le dossier de session (`rapport-nation-india.md`) et la ligne ci-dessous.
+
+
+### Départ à un âge avancé (12/12/2026)
+
+Mesure : `--nation-table --start-age N --games 8 --seed 1`, quatre niveaux, 288 parties par nation et par âge (écart type ~3 points).
+Avant sur `main` d41825a (âge 1 : la mesure finale de `rapport-equilibrage-nations.md`), après sur `main` bd539d4 (murs et portes) avec le levier ; le détail est dans `rapport-depart-age.md` du dossier de session.
+
+Levier : signature « Cent millions d'abonnés » de +2,5 à +1,5 Crédit/s.
+
+| Départ | Avant | Après |
+| --- | --- | --- |
+| Âge 2 | 72 % | 72 % |
+| Âge 3 | 62 % | 52 % |
+| Âge 1 (graines 1 et 2) | 47 % | 46,5 % |
+
+L'âge 3 est rentré dans la bande ; l'âge 2 non : l'Inde y gagne presque toutes ses parties par le Pétale, et six variantes (sans le bonus de Datacité, sans la Cohésion, Recrue au prix du Fantassin, Torpilleur au prix commun, profil d'IA neutre, ouvriers au prix commun) la laissent entre 88 et 100 % en Très facile.
+La cause n'est pas trouvée : suite à donner.
 
 ## Risques
 

@@ -56,14 +56,16 @@ fi
 
 # quick on a branch that changes nothing under src/ since main (committed or not): only the tests that read game/
 # (RealWorldNamesTests scans the texts shown to the player) can see the change.
+# quick also leaves out the guard of the nations from the age 2 start (~3 min, trait AgeBalance): full runs it.
 FILTER=""
+[ "$LEVEL" = quick ] && FILTER="Category!=AgeBalance"
 if [ "$LEVEL" = quick ] && BASE=$(git merge-base HEAD main 2>/dev/null); then
     [ -z "$(git diff --name-only "$BASE" -- src; git ls-files --others --exclude-standard -- src)" ] && FILTER="FullyQualifiedName~RealWorldNames"
 fi
 if [ "$OK" = 1 ]; then
     T=$(date +%s)
     caffeinate -i "$ROOT/tools/lock.sh" tests dotnet test Kardashev.slnx --no-build ${FILTER:+--filter "$FILTER"} >"$LOGS/tests.log" 2>&1 || OK=0
-    [ -n "$FILTER" ] && note "rien sous src/ depuis main : seulement les tests qui lisent game/"
+    [ "$FILTER" = "FullyQualifiedName~RealWorldNames" ] && note "rien sous src/ depuis main : seulement les tests qui lisent game/"
     # The French summary puts a non-breaking space before the colons: match digits, not spaces.
     TESTS=$(grep -E '(ussite|Passed)' "$LOGS/tests.log" | LC_ALL=C sed -E 's/.*(ussite|Passed)[^0-9]*([0-9]+).*total[^0-9]*([0-9]+).* - ([A-Za-z.]+)\.Tests\.dll.*/\4 \2\/\3/' | tr '\n' ' ')
     [ -n "$TESTS" ] || OK=0

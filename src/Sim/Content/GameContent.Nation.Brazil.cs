@@ -21,13 +21,13 @@ public sealed partial class GameContent
         {
             Key = "brazil_genius", Name = RealWorldNames.BrazilGeniusName, Title = RealWorldNames.BrazilGeniusTitle,
             Inspiration = RealWorldNames.BrazilGeniusInspiration,
-            Description = "Bioéconomie : +1 Crédit/s, Cohésion +5, pertes agricoles climatiques divisées par deux. Dès l'orbite ouverte (âge 2), le Sommet de la forêt debout : +2 Crédits/s, et les émissions de tous -5 % (déclaration non contraignante).",
+            Description = "Bioéconomie : +1 Crédit/s, Cohésion +5, pertes agricoles climatiques divisées par deux. Dès l'orbite ouverte (âge 2), le Sommet de la forêt debout : +1 Crédit/s, et les émissions de tous -5 % (déclaration non contraignante).",
             HostCost = new(0, 0, 250),
             // Doubled while 60 % of the trees that stood within 16 tiles of the Centre de gouvernement still stand.
             Accelerator = GeniusCondition.ForestStanding, AcceleratorCount = 60, AcceleratorRadiusTiles = 16,
             Modifiers = [new(Stat.CreditsCentiPerSecond, 100), new(Stat.CohesionTarget, 5), new(Stat.ClimateFarmResilience, 50)],
             SignatureAge = 2,
-            SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 200), new(Stat.AllEmissions, -5)],
+            SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 100), new(Stat.AllEmissions, -5)],
             Age3Modifiers = [new(Stat.BuildingCost, -20, Building: SolarHabitatKey)],
             Age3Description = "Âge 3 : biosphères embarquées, Anneaux d'habitat -20 %.",
         });
