@@ -10,8 +10,16 @@ namespace Kardashev.Sim.Tests;
 /// <summary>Climate disasters of the Earth (biomes v2, rapport-biomes-v2.md).</summary>
 public class DisasterTests
 {
-    private static Simulation Match(MapType map, ulong seed = 7) =>
-        Simulation.Create(new MatchSetup { Seed = seed, MapSize = 96, MapType = map });
+    /// <summary>
+    /// Every player an equal emitter: each takes the whole harm (the polluter pays is in PolluterPaysTests). A test that
+    /// makes one player emit more during the run lowers the others' share: set the emissions it needs instead.
+    /// </summary>
+    private static Simulation Match(MapType map, ulong seed = 7)
+    {
+        var sim = Simulation.Create(new MatchSetup { Seed = seed, MapSize = 96, MapType = map });
+        foreach (var p in sim.Players) p.EmittedNanoDeg = 1;
+        return sim;
+    }
 
     /// <summary>Announces a disaster of this key with one zone of the given radius on each of these buildings.</summary>
     private static void Strike(Simulation sim, string key, params Entity[] on) =>
@@ -195,6 +203,8 @@ public class DisasterTests
             Assert.Contains(content.Disasters.All, d => d.Maps.Contains(map));
         foreach (var d in content.Disasters.All)
             Assert.True(d.CounterBuilding != null && content.Buildings.Contains(d.CounterBuilding) || d.CounterTech != null && content.Techs.Contains(d.CounterTech), d.Key);
+        // The polluter pays: a clean player never takes more than the biggest emitter.
+        Assert.InRange(content.DisasterRules.CleanDamagePercent, 0, 100);
     }
 
     [Fact]

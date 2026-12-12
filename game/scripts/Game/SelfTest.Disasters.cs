@@ -56,6 +56,16 @@ public sealed partial class SelfTest
         Check(enemyZones.Count > 0 && enemyZones.All(z => !view!.Shown(z)) && view!.ZonesShown == Sim.DisasterZones.Count - enemyZones.Count,
               $"alerte : la zone de l'adversaire n'est pas dessinée, elle dirait où est sa base ({view?.ZonesShown} zones dessinées sur {Sim.DisasterZones.Count})");
         Check(Hud.MinimapControl.ActivePings > 0, "alerte : la mini-carte signale notre zone");
+        string liability = Texts.Capitalized(DisasterInfo.Liability(Sim, MatchScene.LocalPlayer));
+        Check(Hud.DisasterBannerText.Contains(liability) && liability.Contains("% du réchauffement") && liability.Contains("% des dégâts"),
+              $"alerte : le bandeau dit notre part du réchauffement et des dégâts ({liability})");
+        Hud.Climate.DetailsPinned = true;
+        await Frames(6);
+        string blame = Hud.Climate.BlameText(MatchScene.LocalPlayer);
+        Check(Hud.Climate.DetailsVisible && blame.EndsWith($"dégâts {Sim.DisasterLiabilityPercent(MatchScene.LocalPlayer)} %"), $"jauge Climat : part des dégâts de chaque pays ({blame})");
+        Save(Shot("climat-pollueur-payeur"));
+        Hud.Climate.DetailsPinned = false;
+        await Frames(3);
         In.Select([]);
         Hud.ShowDisasterZone();
         await Frames(10);

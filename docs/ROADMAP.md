@@ -56,6 +56,7 @@ On ne commence pas un jalon tant que le précédent a un trou critique : J2 pass
 | Réparer les véhicules (M13) | fait | les ouvriers réparent les machines terrestres (clic droit ou V), les IA aussi ; vaisseaux non ; 3 questions dans rapport-m13 |
 | Raisons de sortir de sa base : objectifs neutres (M18) | fait | gisement de lithium, antenne relais, dépôt abandonné entre chaque paire de sièges ; 3 questions dans rapport-m18 |
 | Écran de choix de nation (décision 108) | fait | fiches des 10 pays : avantages, inconvénients, conseils, unités propres ; images gpt-image-2.5 ; 4 questions dans rapport-choix-nation |
+| Catastrophes : le pollueur paie (décision 118) | fait | plus gros émetteur 100 % des dégâts, émetteur nul 50 %, linéaire entre ; bots inchangés ; 2 questions dans rapport-pollueur-payeur |
 | Nations qui se jouent différemment (M11) | fait : 10 nations (États-Unis, Chine, Nigeria, Russie, France, Inde, Japon, Brésil, Corée du Sud, Arabie saoudite), règles génériques, équilibrage d'ensemble (chaque nation entre 44 et 56 % au total, garde 35-65 % dans les tests) ; reste quatre écarts par niveau (Japon Très facile 67 %, Chine Difficile 66 %, Brésil 36-64 %, États-Unis Difficile 36 %) | 8 à 10 civilisations, unités uniques par bâtiment et par âge, IA par civilisation ; puis un agent Opus par civilisation |
 | Multijoueur : discussion, vitesse (M4) | à vérifier | pause et signaux aux alliés faits |
 

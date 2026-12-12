@@ -13,8 +13,8 @@ public static partial class ProgressionGuide
     {
         var p = sim.Players[player];
         var rules = sim.Content.Ai;
-        if (p.AiPace == 0 && SystemsInfo.OwnBuilding(sim, player, GameContent.DataCenterKey, complete: true) != null)
-            return step("Lancez le Programme d'IA", "Votre Centre de données calcule pour rien : choisissez un rythme, et la part de sûreté. Niveau "
+        if (p.AiPace == 0 && p.AiSpent.Raw == 0 && SystemsInfo.OwnBuilding(sim, player, GameContent.DataCenterKey, complete: true) != null)
+            return step("Lancez le Programme d'IA", "Votre Centre de données n'a encore rien donné au programme : choisissez un rythme, et la part de sûreté. Niveau "
                 + $"{rules.Levels[0].Name} à {rules.Levels[0].Threshold} de capacité.", GuideAction.OpenAi, null);
         if (p.AiLevel >= rules.ChoiceLevel && sim.AiChoiceOf(player) == AiChoice.None
             && SystemsInfo.QueuedCount(sim, player, sim.Content.Techs[rules.AlignedTech].Index) == 0

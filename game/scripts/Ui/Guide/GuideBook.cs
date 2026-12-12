@@ -148,7 +148,7 @@ public static class GuideBook
                 new("climat", "Climat et Cohésion",
                 [
                     "Le Climat est partagé : chaque centrale thermique réchauffe la planète de tous, et chacun voit sa part.",
-                    "Il amène des catastrophes propres à chaque carte (inondation, canicule, incendie...), plus fréquentes et plus graves à +1,5, +2 et +2,5 °C ; chacune a sa parade.",
+                    $"Il amène des catastrophes propres à chaque carte, plus fréquentes et plus graves à +1,5, +2 et +2,5 °C, chacune avec sa parade ; le plus gros pollueur en subit les dégâts en entier, un joueur propre la moitié.",
                     "La Cohésion est celle de votre pays : au-dessus de 70, bonus et défense renforcée ; sous 30, grèves.",
                 ], a => GuideVisuals.Scales(Content)),
                 new("projet", "Le Projet planétaire",
@@ -169,6 +169,7 @@ public static class GuideBook
                 [
                     "Chaque nation a ses unités : une version d'une unité commune, à sa place ou en plus d'elle.",
                     "Une version reçoit les améliorations de son unité commune, et se contre comme elle : un Marine reste un fantassin.",
+                    "Le choix du pays, dans le menu, détaille chacune : ce qu'elle remplace, ses forces et ses faiblesses, son prix.",
                 ], a => GuideVisuals.NationUnits(Content)),
                 new("qui-bat-qui-orbite", "Qui bat qui en orbite",
                 [

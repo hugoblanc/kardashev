@@ -432,15 +432,15 @@ public static class GuideVisuals
     {
         var col = new VBoxContainer { CustomMinimumSize = Size };
         col.AddThemeConstantOverride("separation", 4);
+        // Ten nations no longer fit with descriptions: one line each, the details are on the nation sheets of the menu.
         foreach (var nation in content.Nations.All)
         {
-            col.AddChild(Wrapped(nation.Name, 18, UiTheme.Accent, Size.X, true));
-            foreach (var nu in nation.UniqueUnits)
-            {
-                var u = content.Units[nu.Unit];
-                col.AddChild(Wrapped($"{u.Name} : {u.Description}", 15, UiTheme.Text, Size.X));
-                col.AddChild(Wrapped(string.Join("   ", Matchups.Lines(content, u)), 14, UiTheme.TextDim, Size.X));
-            }
+            var units = nation.UniqueUnits.Select(nu => content.Units[nu.Unit].Name);
+            var row = new HBoxContainer();
+            row.AddThemeConstantOverride("separation", 12);
+            row.AddChild(Wrapped(nation.Name, 17, UiTheme.Accent, 170, true));
+            row.AddChild(Wrapped(string.Join("  ·  ", units), 16, UiTheme.Text, Size.X - 182));
+            col.AddChild(row);
         }
         return col;
     }
