@@ -64,7 +64,7 @@ public class NationBalanceTests(ITestOutputHelper output)
     /// and end with age 2 (the Petal or a conquest), on seeds of their own (NationBalance.PairSeed with the age). One seed a
     /// pair and a level, played from both seats: the games of Headless --nation-table --start-age 2 --games 2, 360 games,
     /// 72 a nation, so a coarser net still (about 68 % and beyond). ~3 min alone. Ages 3 and 4 have no guard: their tables
-    /// take a quarter of an hour (rapport-depart-age.md), and no age 4 match ends by a victory before lot 7b.
+    /// take a quarter of an hour or more (rapport-depart-age.md, rapport-lot-7b.md).
     /// </summary>
     [Fact(Skip = "Inde à 72 % et Nigeria à 32 % au départ de l'âge 2, cause non trouvée (rapport-depart-age.md) : à rétablir une fois l'écart corrigé")]
     [Trait("Category", "AgeBalance")] // left out of tools/verify.sh quick, run by full, dotnet test and tools/check-nation.sh

@@ -129,8 +129,8 @@ public static class NationBalance
     /// The seat (team) of a two-player match still running at its time limit that came out clearly ahead: what each seat
     /// holds (<see cref="Held"/>) minus what it held at the start, the start of age given to both; a seat wins when its gain
     /// beats the other's by <see cref="PointsMarginPercent"/> % of the mean starting holdings, else -1. Counting from the
-    /// start leaves out the base both got, and the dearer own units some nations start with. The age 4 matches need it: no
-    /// bot plays the galaxy yet (lot 7b), so none ends by a victory.
+    /// start leaves out the base both got, and the dearer own units some nations start with. The age 4 matches needed it
+    /// before the bots played the galaxy (lot 7b); since, it decides only the few still running at the limit.
     /// </summary>
     public static int Adjudicate(Simulation sim, long[] start)
     {

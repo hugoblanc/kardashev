@@ -204,8 +204,6 @@ internal sealed partial class OrbitModule
         return false;
     }
 
-    /// <summary>Every stock the price needs (the orbit's own resources included), on top of what other modules reserved.</summary>
-    private static bool Affordable(BotContext c, Cost cost) => c.Me.CanAfford(cost) && c.CanAfford(cost);
 
     // Economy -------------------------------------------------------------------------------------------
 
@@ -218,7 +216,7 @@ internal sealed partial class OrbitModule
         bool outgunned = FleetMath.Strength(c, _enemyFleet, _fleet) > FleetMath.Strength(c, _fleet, _enemyFleet) && _cargos.Count > 0;
         if (!outgunned && _cargos.Count + queued < p.Cargos && HasOre() && PopRoom(c, cargo.Pop))
             foreach (var d in _docks)
-                if (d.IsComplete && d.ProductionQueue.Count == 0 && Affordable(c, c.Price(cargo)))
+                if (d.IsComplete && d.ProductionQueue.Count == 0 && c.CanPay(c.Price(cargo)))
                 {
                     c.Issue(Command.Train(c.Player, d.Id, cargo.Index));
                     break;
@@ -341,7 +339,7 @@ internal sealed partial class OrbitModule
         if (key == null) return;
         var def = c.Sim.Content.Buildings[key];
         var cost = c.Sim.BuildingCost(c.Player, def);
-        if (!Affordable(c, cost)) return;
+        if (!c.CanPay(cost)) return;
         var spot = c.Sim.FindSite(c.Player, _orbit, def.Index, home.TileX, home.TileY, fromRing: def.Size + 2);
         var builder = spot == null ? null : FreeCargo(c, home.Position);
         if (builder == null) return;
@@ -379,7 +377,7 @@ internal sealed partial class OrbitModule
         foreach (var d in _docks) if (!d.IsComplete) return;
         var def = c.Sim.Content.Buildings[GameContent.DefensePlatformKey];
         var cost = c.Sim.BuildingCost(c.Player, def);
-        if (!Affordable(c, cost)) return;
+        if (!c.CanPay(cost)) return;
         var toward = c.Nearest(_enemyDocks, home.Position)?.Position ?? home.Position;
         var front = BotContext.Toward(home.Position, toward, 6);
         var spot = c.Sim.FindSite(c.Player, _orbit, def.Index, front.X.ToIntFloor(), front.Y.ToIntFloor());

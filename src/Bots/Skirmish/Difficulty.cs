@@ -127,6 +127,8 @@ public sealed record DifficultyProfile
     public required OrbitProfile Orbit { get; init; }
     /// <summary>How the bot plays the solar system once its Petal opened it (see <see cref="SolarModule"/>).</summary>
     public required SolarProfile Solar { get; init; }
+    /// <summary>How the bot plays the galaxy once its Grand Faisceau opened it (see <see cref="GalaxyModule"/>).</summary>
+    public required GalaxyProfile Galaxy { get; init; }
 
     public static DifficultyProfile For(BotDifficulty level) => level switch
     {
@@ -146,6 +148,7 @@ public sealed record DifficultyProfile
             Regroup = false, FocusFire = false, WoundedRetreat = false, Harass = false, RecallToDefend = false,
             Orbit = OrbitProfile.Easy,
             Solar = SolarProfile.Easy,
+            Galaxy = GalaxyProfile.VeryEasy,
         },
         BotDifficulty.Easy => new DifficultyProfile
         {
@@ -163,6 +166,7 @@ public sealed record DifficultyProfile
             Regroup = true, FocusFire = false, WoundedRetreat = false, Harass = false, RecallToDefend = true,
             Orbit = OrbitProfile.Easy,
             Solar = SolarProfile.Easy,
+            Galaxy = GalaxyProfile.Easy,
         },
         BotDifficulty.Normal => new DifficultyProfile
         {
@@ -177,6 +181,7 @@ public sealed record DifficultyProfile
             PlanetaryPrepMinute = 13, PlanetaryCommitMinute = 18, PlanetaryRace = true,
             Orbit = OrbitProfile.Normal,
             Solar = SolarProfile.Normal,
+            Galaxy = GalaxyProfile.Normal,
         },
         BotDifficulty.Extreme => new DifficultyProfile
         {
@@ -193,6 +198,7 @@ public sealed record DifficultyProfile
             PlanetaryPrepMinute = 12, PlanetaryCommitMinute = 16, PlanetaryRace = true,
             Orbit = OrbitProfile.Hard,
             Solar = SolarProfile.Hard,
+            Galaxy = GalaxyProfile.Hard,
         },
         _ => new DifficultyProfile
         {
@@ -207,6 +213,7 @@ public sealed record DifficultyProfile
             PlanetaryPrepMinute = 12, PlanetaryCommitMinute = 16, PlanetaryRace = true,
             Orbit = OrbitProfile.Hard,
             Solar = SolarProfile.Hard,
+            Galaxy = GalaxyProfile.Hard,
         },
     };
 }

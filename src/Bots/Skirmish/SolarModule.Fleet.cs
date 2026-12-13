@@ -88,7 +88,7 @@ internal sealed partial class SolarModule
         {
             if (!b.IsComplete || b.ProductionQueue.Count > 0) continue;
             var role = RolePick(c, p, b);
-            if (role != null && (!full || (role.BaseUnit ?? role.Key) == GameContent.SolarSailKey) && Affordable(c, c.Price(role)) && PopFree(c) >= role.Pop)
+            if (role != null && (!full || (role.BaseUnit ?? role.Key) == GameContent.SolarSailKey) && c.CanPay(c.Price(role)) && PopFree(c) >= role.Pop)
             {
                 c.Issue(Command.Train(c.Player, b.Id, role.Index));
                 c.Reserve(c.Price(role));
@@ -99,7 +99,7 @@ internal sealed partial class SolarModule
             double gap = double.MinValue;
             for (int k = 0; k < ships.Length; k++)
             {
-                if (Array.IndexOf(c.Sim.Trains(b), ships[k].Key) < 0 || !Affordable(c, c.Price(ships[k]))) continue;
+                if (Array.IndexOf(c.Sim.Trains(b), ships[k].Key) < 0 || !c.CanPay(c.Price(ships[k]))) continue;
                 double g = wanted[k] - have[k] / total;
                 if (g > gap) { gap = g; pick = ships[k]; }
             }

@@ -192,9 +192,8 @@ internal sealed class BotContext
     public Entity? OnEarth(int id) => Sim.Get(id) is { Theatre: Simulation.Ground } e ? e : null;
 
     /// <summary>
-    /// Index of the galaxy of age 4, or -1 in a match without it. No bot plays it yet (plan-technique-age4.md, lot 7a; lot 7b
-    /// gives it its module): every module keeps its own lists of the Earth, the orbit or the system, and the only scan over
-    /// every map (<see cref="Returns.Underway"/>) skips it, so no bot reads or orders an entity of the galaxy.
+    /// Index of the galaxy of age 4, or -1 in a match without it. Played by <see cref="GalaxyModule"/> (plan-technique-age4.md,
+    /// lot 7b), with its own lists, as every module keeps its own of the Earth, the orbit or the system.
     /// </summary>
     public int Galaxy => Sim.TheatreIndex(GameContent.GalaxyTheatre);
 
@@ -234,6 +233,9 @@ internal sealed class BotContext
 
     // Resources -----------------------------------------------------------------------------------
 
+    /// <summary>The player holds the price, and it fits in what the modules that ran before left (<see cref="CanAfford"/>).</summary>
+    public bool CanPay(Cost cost) => Me.CanAfford(cost) && CanAfford(cost);
+
     /// <summary>
     /// Every stock, on top of what the modules that ran before reserved, in three budgets: the age 1 stocks, the age 2
     /// ones and the Flux of the solar system. A reserve in one never blocks a price paid only in the others (a Dock paid
@@ -258,7 +260,7 @@ internal sealed class BotContext
 
     /// <summary>
     /// 0 for the age 1 stocks, 1 for those of age 2 (Compute, Advanced materials, Orbital mass, Helium-3), 2 for the Flux,
-    /// 3 for the Exotic matter of age 4: a saving in it never blocks a purchase in Flux (no bot spends it before lot 7b).
+    /// 3 for the Exotic matter of age 4: a saving in it never blocks a purchase in Flux.
     /// Every stock has its budget: a stock added later throws here (<see cref="Cost.UnknownKind"/>) instead of joining one silently.
     /// </summary>
     internal static int BudgetOf(ResourceKind kind) => kind switch

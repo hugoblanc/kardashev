@@ -115,7 +115,6 @@ internal static class SaveBench
                                   $"({slowest:0.0} s au pire depuis l'instantané, {slowestCpu:0.0} s de processeur)");
             else
                 Console.WriteLine($"cible du lot 8 (âge 4) non mesurée : elle porte sur {TargetMinutes} min de jeu (--minutes {TargetMinutes})");
-            Console.WriteLine("   les bots ne jouent pas la galaxie avant le lot 7b : la galaxie de cette partie reste presque vide.");
         }
         return failures == 0 ? 0 : 1;
     }

@@ -37,6 +37,7 @@ public sealed class SkirmishBot : IBot
     private readonly OrbitModule _orbit = new();
     private readonly PetalModule _petal = new();
     private readonly SolarModule _solar = new();
+    private readonly GalaxyModule _galaxy = new();
     private readonly DisasterModule _disasters = new();
     private readonly ScoutModule _scout = new();
     private StrategyPlan? _plan;
@@ -79,6 +80,8 @@ public sealed class SkirmishBot : IBot
     public int OrbitAttacks => _orbit.Attacks;
     /// <summary>Strikes launched on an enemy Forge in the solar system.</summary>
     public int SolarAttacks => _solar.Attacks;
+    /// <summary>Strikes launched in the galaxy (on enemy stars, a Cerveau en couches or a Citadel).</summary>
+    public int GalaxyAttacks => _galaxy.Attacks;
     public string Phase => _tactics.PhaseName;
     /// <summary>The strategy drawn at the start, and the one played now (it changes with what the bot sees).</summary>
     public StrategyKind DrawnStrategy => _strategy.Drawn;
@@ -112,12 +115,13 @@ public sealed class SkirmishBot : IBot
         _ctx.Rng = _rng;
         _ctx.Strategy = _strategy;
         _ctx.Refresh(sim, Player, _out, _scout.Ids);
-        // Without the Earth, the bot still plays the orbit and the system, from where the ways back bring it home. Left with
-        // only the galaxy, it waits: no module plays that map before lot 7b of plan-technique-age4.md.
+        // Without the Earth, the bot still plays the orbit, the system and the galaxy, from where the ways back bring it home.
         if (_ctx.Hq == null)
         {
             SolarModule.SaveForSolar(_ctx);
+            _galaxy.SaveForGalaxy(_ctx);
             _orbit.Think(_ctx, Profile.Orbit);
+            _galaxy.Think(_ctx, Profile.Galaxy);
             _solar.Think(_ctx, Profile.Solar);
             return _out;
         }
@@ -129,6 +133,7 @@ public sealed class SkirmishBot : IBot
         _walls.Think(_ctx);
         _disasters.Think(_ctx);
         SolarModule.SaveForSolar(_ctx);
+        _galaxy.SaveForGalaxy(_ctx);
         _systems.Think(_ctx);
         _ai.Think(_ctx);
         // Before the economy: the workers it sends to repair are not re-tasked to gather.
@@ -143,6 +148,8 @@ public sealed class SkirmishBot : IBot
         // orbit's fleet is full they still rise as fast.
         _petal.Think(_ctx);
         _orbit.Think(_ctx, Profile.Orbit);
+        // The galaxy before the system: at age 4 its stars and its Cerveau decide the match, and both spend the same Flux.
+        _galaxy.Think(_ctx, Profile.Galaxy);
         _solar.Think(_ctx, Profile.Solar);
         _army.Think(_ctx);
         // Before the tactics, which leave its squad alone (BotContext.Detached).
