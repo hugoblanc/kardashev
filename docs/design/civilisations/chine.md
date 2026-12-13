@@ -5,7 +5,7 @@ Réalisée le 11/12/2026 dans le cadre de `GABARIT.md` ; contenu dans `src/Sim/C
 ## Identité
 
 Bâtisseur électrique : chantiers rapides, énergie abondante, et une infanterie lourde qui tient tête aux blindés.
-Forces : construction +15 %, Parcs solaires plus puissants et moins chers ; l'Exosoldat, qui perce les blindés.
+Forces : construction +10 %, Parcs solaires plus puissants et moins chers ; l'Exosoldat, qui perce les blindés.
 Faiblesses : l'Exosoldat est lent, consomme 1 MW et craint les tireurs d'élite ; le génie ne paie qu'à partir de l'orbite.
 Elle se joue différemment parce que son réseau électrique nourrit aussi son armée, et que son infanterie oblige l'adversaire à repenser ses blindés.
 
@@ -13,7 +13,7 @@ Elle se joue différemment parce que son réseau électrique nourrit aussi son a
 
 | Source | Effet |
 | --- | --- |
-| Nation | Construction +15 %. |
+| Nation | Construction +10 % (+15 % avant le 13/12). |
 | Génie (Roi des batteries) | Parcs solaires +25 % de MW et -15 % de coût, véhicules -30 % de consommation. |
 | Signature (âge 2) | +2 Crédits/s. |
 | Âge 3 | Segments d'essaim -8 %. |
@@ -63,6 +63,27 @@ Levier : âge 3, Segments d'essaim de -15 à -8 % (les segments s'achètent par 
 | Âge 1 (graines 1 et 2) | 56 % | 57,6 % |
 
 L'âge 3 est encore un peu haut, dans le bruit de la limite.
+
+### Équilibrage de l'âge 1 (13/12/2026)
+
+Levier retenu : construction +15 % → +10 % (`BuildSpeed`).
+Diagnostic : en Normale et Difficile, la Chine gagne par des conquêtes avant la 20e minute (66 sur 90 parties finies avant 20 min) ; à armées égales jusqu'à la 12e minute, elle gagne le combat de la 12e à la 15e.
+Deux essais sur l'Exosoldat ont été retirés, sans effet mesurable sur le total : formé en 26 s au lieu de 22 (56,4 %), puis 110 PV au lieu de 120 sans le bonus contre les drones (55,8 %), comme l'Exosoldat à 40 Crédits du 12/12.
+La construction plus lente touche tous les niveaux et aussi les âges suivants, où la Chine était déjà haute.
+
+| Niveau | Avant | Après |
+| --- | --- | --- |
+| Très facile | 43,3 % | 45,6 % |
+| Facile | 56,8 % | 50,6 % |
+| Normale | 59,9 % | 55,0 % |
+| Difficile | 63,1 % | 60,0 % (3,8 σ) |
+| Tous niveaux | 55,8 % (801 / 1 436, 4,4 σ) | 52,8 % (759 / 1 438, 2,1 σ) |
+| Âge 2, Normale | 70 % | 69 % |
+| Âge 3, Normale | 63 % | 62 % |
+
+Mesuré à l'itération 3, le levier fait passer la Chine de 55,8 à 53,7 % (environ 1,1 écart type de différence) : direction plausible, amplitude dans le bruit.
+Reste : la Difficile à 60 % ; prochaine retouche, `VehicleUpkeep` du génie -20 % au lieu de -30 %.
+Mesure : `--nation-table veryeasy,easy,normal,hard --games 20` à `--seed 1` et `--seed 2`, 1 440 parties par nation (écart type 1,3 point au total, 2,6 par niveau) ; âges 2 et 3 : `--nation-table normal --start-age N --games 20 --seed 1`, 180 parties par nation (écart type 3,7 points). Avant : pointe 77838bb de la branche ; après : les quatre leviers du 13/12 (Nigeria, Chine, Russie, États-Unis) ensemble. Détail et diagnostic : `rapport-equilibrage-age1.md` du dossier de session `_sessions/2026-12-12-equilibrage-age1/` du worktree.
 
 ## Risques
 

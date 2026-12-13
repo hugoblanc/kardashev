@@ -41,15 +41,15 @@ public sealed partial class GameContent
 
     private static void AddUsaUnique(GameContent c)
     {
-        // The Fantassin's place at the Base militaire: a third dearer, a third tougher, slower to train. Same bonuses, so the
+        // The Fantassin's place at the Base militaire: a third dearer, a third tougher, as fast to train. Same bonuses, so the
         // same counters, and every infantry upgrade (BaseUnit).
         c.Add(new UnitDef
         {
             Key = MarineKey, Name = "Marine", Nation = "usa", BaseUnit = "infantry",
-            Description = "Fantassin d'élite : plus cher et plus long à former, mais plus solide et mieux armé.",
+            Description = "Fantassin d'élite : plus cher, mais plus solide et mieux armé.",
             Cost = new(65, 0, 35), Hp = 80, Armor = ArmorClass.Infantry,
             Speed = TilesPerSecond(220), Damage = 7, Range = Fix.FromInt(4), AttackCooldownTicks = 20, SightTiles = 8,
-            Bonuses = [new(ArmorClass.Air, 100), new(ArmorClass.Vehicle, -40), new(ArmorClass.Building, -50)], TrainTicks = Seconds(18),
+            Bonuses = [new(ArmorClass.Air, 100), new(ArmorClass.Vehicle, -40), new(ArmorClass.Building, -50)], TrainTicks = Seconds(15),
         });
     }
 }

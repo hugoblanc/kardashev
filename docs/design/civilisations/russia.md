@@ -7,7 +7,7 @@ Le ton reste celui de la conception : aucune unité nommée d'après une force r
 ## Identité
 
 Rente et rouleau : une énergie fossile abondante, des matériaux en masse, et une armée lente qui tient la ligne puis écrase ce qui s'y entasse.
-Forces : Centrales thermiques +15 % de MW et Matériaux +10 %, donc un Complexe industriel plus tôt ; le Grenadier, dont la grenade touche tout un paquet ; des vaisseaux de ligne qui encaissent.
+Forces : Centrales thermiques +10 % de MW et Matériaux +10 %, donc un Complexe industriel plus tôt ; le Grenadier, dont la grenade touche tout un paquet ; des vaisseaux de ligne qui encaissent.
 Faiblesses : Centres d'affaires -15 % ; des unités propres plus lentes que leur famille, dont les obus ratent ce qui bouge ; le Grenadier ne vise jamais un drone.
 Elle se joue différemment parce que sa voie fossile lui coûte moins cher qu'aux autres, et que ses Grenadiers punissent l'adversaire qui avance en masse.
 
@@ -15,7 +15,7 @@ Elle se joue différemment parce que sa voie fossile lui coûte moins cher qu'au
 
 | Source | Effet |
 | --- | --- |
-| Nation | Centrales thermiques +15 % de MW, Matériaux récoltés +10 %, Centres d'affaires -15 %. |
+| Nation | Centrales thermiques +10 % de MW (+15 % avant le 13/12), Matériaux récoltés +10 %, Centres d'affaires -15 %. |
 | Génie (Sergueï Korolev, le Constructeur en chef) | Centre spatial -20 %, lancements -15 % ; défaut, secret d'État : recherche -5 %. Accueil 250 Crédits ; accéléré par un Centre spatial. |
 | Signature (3 lancements) | « Sièges à vendre » : +2,5 Crédits/s. |
 | Âge 3 | L'héritier de la fusée : Brise-glace d'astéroïdes -15 %, Segments d'essaim -10 %. |
@@ -78,6 +78,25 @@ Levier : âge 3, Segments d'essaim -10 % en plus du Brise-glace (son seul bonus 
 | Âge 1 (graines 1 et 2) | 53 % | 54,0 % |
 
 L'âge 3 est rentré dans la bande.
+
+### Équilibrage de l'âge 1 (13/12/2026)
+
+Levier : Centrales thermiques +15 → +10 % de MW (`FossilOutput`).
+Diagnostic : le même que celui du Nigeria, vu de l'autre côté ; en Très facile et Facile, la course au Projet planétaire se gagne à qui atteint le premier 400 MW, et la Russie y était à 60 %.
+
+| Niveau | Avant | Après |
+| --- | --- | --- |
+| Très facile | 60,0 % | 53,1 % |
+| Facile | 59,6 % | 57,9 % (3,0 σ) |
+| Normale | 52,2 % | 53,1 % |
+| Difficile | 46,1 % | 49,4 % |
+| Tous niveaux | 54,5 % (784 / 1 439, 3,4 σ) | 53,4 % (768 / 1 439, 2,6 σ) |
+| Âge 2, Normale | 41 % | 37 % |
+| Âge 3, Normale | 47 % | 46 % |
+
+Mesuré à l'itération 4 seul contre l'itération 3, le levier retire 1,3 point au total (moins d'un écart type de différence) ; le Très facile baisse de 7 points.
+L'âge 2 passe de 41 à 37 % sur une seule graine (180 parties, moins d'un écart type de différence) : à remesurer avec une seconde graine.
+Mesure : `--nation-table veryeasy,easy,normal,hard --games 20` à `--seed 1` et `--seed 2`, 1 440 parties par nation (écart type 1,3 point au total, 2,6 par niveau) ; âges 2 et 3 : `--nation-table normal --start-age N --games 20 --seed 1`, 180 parties par nation (écart type 3,7 points). Avant : pointe 77838bb de la branche ; après : les quatre leviers du 13/12 (Nigeria, Chine, Russie, États-Unis) ensemble. Détail et diagnostic : `rapport-equilibrage-age1.md` du dossier de session `_sessions/2026-12-12-equilibrage-age1/` du worktree.
 
 ## Risques
 

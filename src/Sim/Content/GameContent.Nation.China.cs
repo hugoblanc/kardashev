@@ -31,8 +31,8 @@ public sealed partial class GameContent
         {
             Key = "china", Name = RealWorldNames.ChinaName, Genius = "china_genius",
             Identity = "Bâtisseur électrique : chantiers rapides, énergie abondante, et une infanterie lourde qui tient tête aux blindés.",
-            Description = "Planification : construction +15 % plus rapide.",
-            Modifiers = [new(Stat.BuildSpeed, 15)], ExtraStartingWorkers = 0,
+            Description = "Planification : construction +10 % plus rapide.",
+            Modifiers = [new(Stat.BuildSpeed, 10)], ExtraStartingWorkers = 0,
             UniqueUnits = [new(ExosoldierKey, "barracks", Replaces: false)],
             Ai = new NationAi(Rush: 90, Harass: 80, Timing: 100, Boom: 130, UniqueSharePercent: 40),
             // Its place in the AI race (Simulation.ArtificialIntelligence.cs), apart from its bonuses.

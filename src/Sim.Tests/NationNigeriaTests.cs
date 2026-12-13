@@ -41,6 +41,20 @@ public class NationNigeriaTests
     }
 
     [Fact]
+    public void Its_thermal_plants_give_ten_percent_more_power()
+    {
+        var sim = Match();
+        sim.Run(1);
+        int nigeria = sim.Players[0].EnergyFossil, usa = sim.Players[1].EnergyFossil;
+        sim.Place(0, "thermal");
+        sim.Place(1, "thermal");
+        sim.Run(1);
+        Assert.Equal(10, sim.Players[0].Modifier(Stat.FossilOutput));
+        Assert.Equal(40, sim.Players[1].EnergyFossil - usa);
+        Assert.Equal(44, sim.Players[0].EnergyFossil - nigeria);
+    }
+
+    [Fact]
     public void Three_complete_mines_double_the_genius_gauge_and_two_do_not()
     {
         // Two Nigerias: the other seat's mines never count for the first.

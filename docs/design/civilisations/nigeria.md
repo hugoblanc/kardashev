@@ -6,7 +6,7 @@ Conception d'origine : `civilisations/nigeria.md` du dossier de session `_sessio
 ## Identité
 
 Le nombre et le mouvement : un démarrage rapide sur des ouvriers bon marché, et une armée légère qui frappe partout à la fois.
-Forces : des Ouvriers 20 % moins chers (40 Nourriture au lieu de 50) ; un Marché moins cher pour changer de composition en cours de partie ; le Voltigeur à moto, qui rattrape les ouvriers et l'artillerie.
+Forces : des Ouvriers 20 % moins chers (40 Nourriture au lieu de 50) ; des Centrales thermiques qui donnent 10 % de MW en plus ; un Marché moins cher pour changer de composition en cours de partie ; le Voltigeur à moto, qui rattrape les ouvriers et l'artillerie.
 Faiblesses : des unités propres rapides mais plus fragiles, qui perdent un combat frontal contre une ligne qui tient (Blindés, Tireurs d'élite) ; aucun bonus militaire ni de recherche ; un génie qui rend la voie fossile tentante.
 Elle se joue différemment parce que son joueur se demande « que vendre au Marché » et « où frapper », pas « quoi rechercher » (États-Unis) ni « quoi bâtir » (Chine).
 
@@ -14,7 +14,7 @@ Elle se joue différemment parce que son joueur se demande « que vendre au Marc
 
 | Source | Effet |
 | --- | --- |
-| Nation | Ouvriers -20 % (`UnitCost`, `worker` ; -15 % avant l'équilibrage d'ensemble du 12/12) ; commission du Marché 24 % au lieu de 30 % (`TradeFee -6`, en points de commission). |
+| Nation | Ouvriers -20 % (`UnitCost`, `worker` ; -15 % avant l'équilibrage d'ensemble du 12/12) ; commission du Marché 24 % au lieu de 30 % (`TradeFee -6`, en points de commission) ; Centrales thermiques +10 % de MW (`FossilOutput`, ajouté le 13/12). |
 | Génie (Baron du ciment) | Bâtiments -10 %, combustible des Centrales thermiques -30 %, Cohésion -4 (monopole). |
 | Accélération du génie | 3 Mines achevées (`GeniusCondition.ThreeMines`, règle générique). |
 | Signature (3 lancements) | +3 Crédits/s, Projet planétaire -10 %. |
@@ -90,6 +90,27 @@ Levier : signature (3 lancements) de +2 à +3 Crédits/s.
 Le Nigeria reste très bas à l'âge 2 (8 conquêtes et 83 Pétales sur 288 parties) et passe au-dessus de la bande à l'âge 3 : les Crédits ne sont pas ce qui lui manque à l'âge 2.
 Suite à donner : chercher ce qui le retient dans la course au Pétale.
 À l'âge 1, le Nigeria reste dans la bande mais à son bord (42,6 %), malgré le Crédit de plus : la mesure d'après inclut les murs de `main`, qui ont pu le toucher ; à surveiller.
+
+### Équilibrage de l'âge 1 (13/12/2026)
+
+Levier : Centrales thermiques +10 % de MW (`FossilOutput`), troisième bonus de nation, dans la borne du gabarit.
+Diagnostic : en Très facile et Facile, aucune partie ne finit par conquête, c'est une course au Projet planétaire ; son dernier prérequis est d'atteindre 400 MW produits.
+Le Nigeria, sans aucun bonus de production électrique, y arrivait dans 143 parties sur 180 en Très facile contre 162 pour son adversaire, et perdait 78 % des parties où l'adversaire tirait la stratégie Développement.
+La Russie et l'Arabie saoudite (thermique +15 %), en tête à ces niveaux, y arrivent le plus souvent.
+
+| Niveau | Avant | Après |
+| --- | --- | --- |
+| Très facile | 37,2 % | 57,5 % |
+| Facile | 44,4 % | 54,2 % |
+| Normale | 43,3 % | 45,0 % |
+| Difficile | 46,4 % | 52,2 % |
+| Tous niveaux | 42,8 % (617 / 1 440, 5,4 σ) | 52,2 % (752 / 1 440, 1,7 σ) |
+| Âge 2, Normale | 33 % | 35 % |
+| Âge 3, Normale | 69 % | 70 % |
+
+Mesuré seul (itération 1), le levier donne 51,1 % au total, soit +8 points, environ 5 écarts types de différence : c'est le levier le plus net de la série.
+Le Très facile passe un peu haut (57,5 %, 2,8 σ) : s'il dépasse 60 % à une prochaine mesure, ramener le bonus à +5 %.
+Mesure : `--nation-table veryeasy,easy,normal,hard --games 20` à `--seed 1` et `--seed 2`, 1 440 parties par nation (écart type 1,3 point au total, 2,6 par niveau) ; âges 2 et 3 : `--nation-table normal --start-age N --games 20 --seed 1`, 180 parties par nation (écart type 3,7 points). Avant : pointe 77838bb de la branche ; après : les quatre leviers du 13/12 (Nigeria, Chine, Russie, États-Unis) ensemble. Détail et diagnostic : `rapport-equilibrage-age1.md` du dossier de session `_sessions/2026-12-12-equilibrage-age1/` du worktree.
 
 ## Risques
 

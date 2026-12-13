@@ -77,6 +77,7 @@ public class NationRussiaTests
 
         sim.Run(1);
         Assert.Equal(-15, sim.Players[0].Modifier(Stat.BusinessIncome));
+        Assert.Equal(10, sim.Players[0].Modifier(Stat.FossilOutput));
         sim.SandboxGrantTech(0, GameContent.NorthernRouteTechKey);
         sim.Run(1);
         Assert.Equal(10, sim.Players[0].Modifier(Stat.BusinessIncome));
