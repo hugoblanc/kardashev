@@ -34,7 +34,7 @@ public static class NationGuide
         new("nigeria", NationDifficulty.Demanding,
         [
             "Vos {u:worker}s coûtent moins cher : formez-en beaucoup dès le début pour prendre de l'avance.",
-            "Des {b:mine}s achevées accélèrent {genie}, qui rend vos bâtiments moins chers ; vos {b:thermal}s produisent plus et, avec lui, brûlent moins.",
+            "Des {b:mine}s achevées accélèrent {genie}, qui rend ensuite vos bâtiments moins chers.",
             "Le {u:moto_rifleman} rattrape les {u:worker}s et l'{u:artillery} adverses : frappez les arrières, puis repartez avant la riposte.",
             "Évitez le combat de face : un {u:tank} ou un {u:sniper} bien placé bat vos unités légères.",
             "Le Marché vous coûte moins cher : vendez votre surplus pour changer d'armée selon ce qu'aligne l'adversaire.",
