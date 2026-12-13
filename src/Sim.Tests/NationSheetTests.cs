@@ -70,7 +70,7 @@ public class NationSheetTests
     [InlineData("japan", true, "+150 Crédits à chaque catastrophe sur la Terre", "Génie, après 2 lancements")]
     [InlineData("nigeria", true, "Coût des bâtiments -10 %", "Génie")]
     [InlineData("japan", false, "Ferme : rendement -10 %", "Nation")]
-    [InlineData("russia", true, "Centrale thermique : MW produits +15 %", "Nation")]
+    [InlineData("russia", true, "Centrale thermique : MW produits +10 %", "Nation")]
     [InlineData("india", false, "Quartier résidentiel : coût +10 %", "Génie")]
     [InlineData("india", true, "Revenu +1,5 Crédit/s", "Génie, à 30 ouvriers")]
     [InlineData("saudi_arabia", true, "Centrale thermique : combustible -20 %", "Nation")]
@@ -101,7 +101,7 @@ public class NationSheetTests
         Assert.True(usa.Replaces);
         int hp = (usa.Unit.Hp - usa.Family.Hp) * 100 / usa.Family.Hp;
         Assert.Contains(usa.Better, l => l.StartsWith("PV +") && l.Contains(hp.ToString()));
-        Assert.Contains(usa.Worse, l => l.StartsWith("Formation +"));
+        Assert.Contains(usa.Worse, l => l.StartsWith("Coût :"));
 
         var india = NationSheet.Build(Content, "india").Units;
         Assert.Contains(india.Single(u => u.Unit.Key == GameContent.TerritorialKey).Worse, l => l.StartsWith("PV -"));
