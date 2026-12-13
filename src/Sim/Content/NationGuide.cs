@@ -37,7 +37,6 @@ public static class NationGuide
             "Des {b:mine}s achevées accélèrent {genie}, qui rend ensuite vos bâtiments moins chers.",
             "Le {u:moto_rifleman} rattrape les {u:worker}s et l'{u:artillery} adverses : frappez les arrières, puis repartez avant la riposte.",
             "Évitez le combat de face : un {u:tank} ou un {u:sniper} bien placé bat vos unités légères.",
-            "Le Marché vous coûte moins cher : vendez votre surplus pour changer d'armée selon ce qu'aligne l'adversaire.",
         ]),
         new("russia", NationDifficulty.Easy,
         [
