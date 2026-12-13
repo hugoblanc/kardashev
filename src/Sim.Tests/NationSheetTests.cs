@@ -102,6 +102,7 @@ public class NationSheetTests
         int hp = (usa.Unit.Hp - usa.Family.Hp) * 100 / usa.Family.Hp;
         Assert.Contains(usa.Better, l => l.StartsWith("PV +") && l.Contains(hp.ToString()));
         Assert.Contains(usa.Worse, l => l.StartsWith("Coût :"));
+        Assert.DoesNotContain(usa.Worse, l => l.StartsWith("Formation"));
 
         var india = NationSheet.Build(Content, "india").Units;
         Assert.Contains(india.Single(u => u.Unit.Key == GameContent.TerritorialKey).Worse, l => l.StartsWith("PV -"));

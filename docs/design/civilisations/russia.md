@@ -94,8 +94,10 @@ Diagnostic : le même que celui du Nigeria, vu de l'autre côté ; en Très faci
 | Âge 2, Normale | 41 % | 37 % |
 | Âge 3, Normale | 47 % | 46 % |
 
-Mesuré à l'itération 4 seul contre l'itération 3, le levier retire 1,3 point au total (moins d'un écart type de différence) ; le Très facile baisse de 7 points.
-L'âge 2 passe de 41 à 37 % sur une seule graine (180 parties, moins d'un écart type de différence) : à remesurer avec une seconde graine.
+Le levier seul n'a pas d'effet mesurable : à l'itération 4, qui change aussi la Marine américaine, la Russie perd 1,3 point au total contre l'itération 3 (moins d'un écart type de différence) et 4,4 points en Très facile ; à l'itération 1, encore à +15 %, elle était déjà à 53,4 % au total.
+Sa baisse depuis la mesure de départ vient donc surtout du Nigeria renforcé ; le levier garde la Russie au niveau du Nigeria sur le même bonus thermique plutôt qu'au-dessus.
+Aux départs des âges 2 et 3, le bonus thermique ne change aucune partie : les paires de la Russie contre les six nations non touchées sont identiques à la partie près.
+La baisse de 41 à 37 % à l'âge 2 vient de ses parties contre les États-Unis (8 puis 3 victoires sur 20) et la Chine (6 puis 4 sur 20), donc des leviers américain et chinois.
 Mesure : `--nation-table veryeasy,easy,normal,hard --games 20` à `--seed 1` et `--seed 2`, 1 440 parties par nation (écart type 1,3 point au total, 2,6 par niveau) ; âges 2 et 3 : `--nation-table normal --start-age N --games 20 --seed 1`, 180 parties par nation (écart type 3,7 points). Avant : pointe 77838bb de la branche ; après : les quatre leviers du 13/12 (Nigeria, Chine, Russie, États-Unis) ensemble. Détail et diagnostic : `rapport-equilibrage-age1.md` du dossier de session `_sessions/2026-12-12-equilibrage-age1/` du worktree.
 
 ## Risques

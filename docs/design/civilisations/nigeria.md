@@ -96,7 +96,7 @@ Suite à donner : chercher ce qui le retient dans la course au Pétale.
 Levier : Centrales thermiques +10 % de MW (`FossilOutput`), troisième bonus de nation, dans la borne du gabarit.
 Diagnostic : en Très facile et Facile, aucune partie ne finit par conquête, c'est une course au Projet planétaire ; son dernier prérequis est d'atteindre 400 MW produits.
 Le Nigeria, sans aucun bonus de production électrique, y arrivait dans 143 parties sur 180 en Très facile contre 162 pour son adversaire, et perdait 78 % des parties où l'adversaire tirait la stratégie Développement.
-La Russie et l'Arabie saoudite (thermique +15 %), en tête à ces niveaux, y arrivent le plus souvent.
+La Russie (thermique +15 % jusqu'au 13/12, +10 % depuis) et l'Arabie saoudite (thermique +15 %), en tête à ces niveaux, y arrivent le plus souvent.
 
 | Niveau | Avant | Après |
 | --- | --- | --- |
@@ -108,7 +108,8 @@ La Russie et l'Arabie saoudite (thermique +15 %), en tête à ces niveaux, y arr
 | Âge 2, Normale | 33 % | 35 % |
 | Âge 3, Normale | 69 % | 70 % |
 
-Mesuré seul (itération 1), le levier donne 51,1 % au total, soit +8 points, environ 5 écarts types de différence : c'est le levier le plus net de la série.
+À l'itération 1, où il n'était accompagné que d'un essai sur la formation de l'Exosoldat chinois (retiré ensuite), le levier donne 51,1 % au total, soit +8,3 points, 4,5 écarts types de différence : c'est le levier le plus net de la série.
+Aux départs des âges 2 et 3, le bonus thermique ne change aucune partie : les paires du Nigeria contre les six nations non touchées sont identiques à la partie près, et l'écart de la ligne âge 2 (33 puis 35 %) vient seulement de ses parties contre les États-Unis et la Chine.
 Le Très facile passe un peu haut (57,5 %, 2,8 σ) : s'il dépasse 60 % à une prochaine mesure, ramener le bonus à +5 %.
 Mesure : `--nation-table veryeasy,easy,normal,hard --games 20` à `--seed 1` et `--seed 2`, 1 440 parties par nation (écart type 1,3 point au total, 2,6 par niveau) ; âges 2 et 3 : `--nation-table normal --start-age N --games 20 --seed 1`, 180 parties par nation (écart type 3,7 points). Avant : pointe 77838bb de la branche ; après : les quatre leviers du 13/12 (Nigeria, Chine, Russie, États-Unis) ensemble. Détail et diagnostic : `rapport-equilibrage-age1.md` du dossier de session `_sessions/2026-12-12-equilibrage-age1/` du worktree.
 

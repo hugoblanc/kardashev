@@ -41,7 +41,7 @@ public class ReferenceReplayTests
         new("1v1-militaire-seed5", new MatchSetup { Seed = 5, Scenario = "militaire", MapSize = MapSizes.Medium },
             [(BotLevel.Hard, BotProfile.Virtuous), (BotLevel.Normal, BotProfile.Predator)], 10),
         // Age 2 guard, on the orbit drawn from the seed (lot E1): a player loses the Earth, lands a Capsule back, and the
-        // Petal ends the match (25 min; seed 24 lost its return to the Earth with the market, seed 26 its Petal with the
+        // Petal ends the match (25 min; seed 24, which lost its return to the Earth with the market, has it again since; seed 26 its Petal with the
         // civilisations, whose Marine replaces the American Fantassin, seed 30 with the army tiers, seed 22 its Petal with the polluter pays, seed 23 its Petal with the age 1 balance of 13/12).
         new("1v1-orbite-seed24", new MatchSetup { Seed = 24, Scenario = "orbite", MaxAge = 2 },
             [(BotLevel.Normal, BotProfile.Balanced), (BotLevel.Normal, BotProfile.Balanced)], 30, VictoryKind.Petal, EarthReturn: true),
