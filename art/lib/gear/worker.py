@@ -19,10 +19,23 @@ CLIPS = {
     "death_once": "Death01",
 }
 
+# Ouvrier habillé d'une tenue Quaternius (art/lib/outfit.py) : les gestes de travail de Mesh2Motion.
+CLIPS_M2M = {
+    "idle": "m2m:Idle_A",
+    "walk": "m2m:Walk",
+    "run": "m2m:Jog",
+    "carry": Clip("m2m:Jog", anim.carry),
+    "chop": "m2m:Chop_Tree",
+    "mine": "m2m:Mining",
+    "farm": "m2m:Farm_Harvest",
+    "build": "m2m:Hammering",
+    "death_once": "m2m:Death_A",
+}
 
-def gear(k):
+
+def gear(k, clips=CLIPS):
     """Outils dans la main droite (montrés pendant leur clip), chargements tenus devant la poitrine, clips."""
-    k.animations(CLIPS)
+    k.animations(clips)
 
     # Le manche traverse le poing (axe a du point d'accroche) ; le fer frappe du côté du dos de la main (axe b).
     with k.attach("hand_r", group="tool_hammer__build") as s:
