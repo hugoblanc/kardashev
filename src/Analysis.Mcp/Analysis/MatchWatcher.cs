@@ -19,8 +19,14 @@ internal sealed class MatchWatcher
     /// <summary>Two deaths further apart than this (in time) belong to two fights.</summary>
     private const int FightGapTicks = 20 * TicksPerSecond;
     private const int FightReachTiles = 25;
-    /// <summary>A death this close to a building happened in its owner's base.</summary>
-    private const int BaseReachTiles = 12;
+    /// <summary>Two buildings of one owner this close belong to the same group (a base, or an outpost).</summary>
+    private const int LinkTiles = 8;
+    /// <summary>A point this close to a building of a base is in that base.</summary>
+    private const int BaseReachTiles = 6;
+    /// <summary>A point this close to a building out of every base is near that outpost.</summary>
+    private const int OutpostReachTiles = 8;
+    /// <summary>A point this close to a neutral objective of the Earth (zone of 4 tiles, fights a few tiles around) is near it.</summary>
+    private const int ObjectiveReachTiles = 15;
     /// <summary>A fight longer than this is told as continuous fighting, not one battle.</summary>
     private const int LongFightTicks = 2 * TicksPerMinute;
 
@@ -33,8 +39,22 @@ internal sealed class MatchWatcher
         public int X, Y;
     }
 
-    /// <param name="Base">Owner of the nearest building when it died (whose base it fell in), -1 when none was near.</param>
-    private sealed record Death(int Tick, int Theatre, int X, int Y, int Owner, int Value, bool Worker, int Base);
+    /// <summary>Where a point of a map is: in the base of <paramref name="Base"/>, or out of every base (-1) <paramref name="Near"/> something.</summary>
+    private sealed record Spot(int Base, string Near);
+
+    private sealed record Death(int Tick, int Theatre, int X, int Y, int Owner, int Value, bool Worker, Spot Spot);
+
+    /// <summary>A building standing at the last second. InBase: linked to an anchor (headquarters, dock...) of its owner by a chain of its buildings.</summary>
+    private sealed class Standing(int theatre, int x, int y, int owner, int def, bool anchor)
+    {
+        public int Theatre { get; } = theatre;
+        public int X { get; } = x;
+        public int Y { get; } = y;
+        public int Owner { get; } = owner;
+        public int Def { get; } = def;
+        public bool Anchor { get; } = anchor;
+        public bool InBase { get; set; }
+    }
 
     private sealed class Disaster(int tick, string name)
     {
@@ -48,7 +68,17 @@ internal sealed class MatchWatcher
     private readonly Dictionary<int, Known> _known = new();
     private int _lastKnownId;
     /// <summary>Buildings standing at the last second: where each base is.</summary>
-    private readonly List<(int Theatre, int X, int Y, int Owner)> _buildings = new();
+    private readonly List<Standing> _buildings = new();
+    /// <summary>Whether <see cref="Standing.InBase"/> is still to be worked out for the buildings of the last second.</summary>
+    private bool _basesDirty;
+    /// <summary>Anchor building of each map (TheatreDef.AnchorBuilding), -1 when the content has none.</summary>
+    private readonly int[] _anchorDefs;
+    /// <summary>Players who sent Resign in the step being read: their defeat of this tick is an abandon.</summary>
+    private readonly HashSet<int> _resigning = new();
+    /// <summary>Players defeated in the step being read, and whether they resigned: how the match ended.</summary>
+    private readonly List<(int Seat, bool Resigned)> _defeatedNow = new();
+    /// <summary>Every player at the last second: what a player who resigns still had.</summary>
+    private PlayerSample[] _lastRows = [];
     private readonly List<Death> _deaths = new();
     private readonly List<GameEvent> _events = new();
     private readonly List<(int Tick, int Owner, string Name)> _buildingsLost = new();
@@ -78,6 +108,7 @@ internal sealed class MatchWatcher
         _workerUnit = units.All.Select(u => u.CanGather).ToArray();
         _armyUnit = units.All.Select(u => !u.CanGather && (u.Damage > 0 || u.Heal > 0)).ToArray();
         (_workerProducer, _armyProducer, _defence) = Roles(sim.Content);
+        _anchorDefs = sim.Theatres.Select(t => sim.Content.Buildings.Contains(t.Def.AnchorBuilding) ? sim.Content.Buildings.IndexOf(t.Def.AnchorBuilding) : -1).ToArray();
         LearnNewEntities();
         Sweep(minute: true);
     }
@@ -101,11 +132,18 @@ internal sealed class MatchWatcher
     public void AfterStep(IReadOnlyList<Command> commands)
     {
         // What a player destroys itself (Delete) was not lost in a fight.
+        // A Resign kills everything the player had at once, through the same defeat as a lost last Centre
+        // (Simulation.Commands.cs): only the command tells the two apart.
         foreach (var cmd in commands)
+        {
             if (cmd.Type == CommandType.Delete) foreach (int id in cmd.Units) _deleted.Add(id);
+            else if (cmd.Type == CommandType.Resign && Seat(cmd.Player)) _resigning.Add(cmd.Player);
+        }
         LearnNewEntities();
         foreach (var ev in _sim.Events) Read(ev);
         _deleted.Clear();
+        _resigning.Clear();
+        _defeatedNow.Clear();
         if (_sim.Tick % TicksPerSecond == 0) Sweep(minute: _sim.Tick % TicksPerMinute == 0);
     }
 
@@ -172,10 +210,15 @@ internal sealed class MatchWatcher
                 if (!Seat(ev.B)) break;
                 _wiped.Add((ev.B, ev.Tick));
                 Totals[ev.B].DefeatedTick = ev.Tick;
-                Add(ev.Tick, "defaite", [ev.B], $"J{ev.B} est vaincu");
+                bool resigned = _resigning.Contains(ev.B);
+                _defeatedNow.Add((ev.B, resigned));
+                if (resigned) OnResign(ev.B, ev.Tick);
+                else Add(ev.Tick, "defaite", [ev.B], $"J{ev.B} est vaincu");
                 break;
             case SimEventType.MatchOver:
-                Add(ev.Tick, "fin", [], $"Fin de la partie : victoire de l'équipe {ev.B} ({string.Join(", ", _sim.Players.Where(p => p.Team == ev.B).Select(p => $"J{p.Index}"))})");
+                Add(ev.Tick, "fin", [], ev.B < 0
+                    ? "Fin de la partie : aucun vainqueur"
+                    : $"Fin de la partie : victoire de l'équipe {ev.B} ({string.Join(", ", _sim.Players.Where(p => p.Team == ev.B).Select(p => $"J{p.Index}"))}){HowWon()}");
                 break;
             case SimEventType.ClimateTierCrossed:
                 Add(ev.Tick, "climat", [], $"Le réchauffement franchit son palier {ev.C + 1}");
@@ -196,6 +239,25 @@ internal sealed class MatchWatcher
 
     private bool Seat(int player) => player >= 0 && player < _players;
 
+    private void OnResign(int seat, int tick)
+    {
+        Totals[seat].ResignedTick = tick;
+        // What it still had at the last second: it vanishes now, and none of it is a loss in a fight.
+        var left = seat < _lastRows.Length ? _lastRows[seat] : new PlayerSample();
+        var parts = new List<string> { Plural(left.Workers, "ouvrier"), $"{Plural(left.Army, "unité")} d'armée" };
+        if (left.OtherUnits > 0) parts.Add($"{Plural(left.OtherUnits, "autre unité")}");
+        parts.Add(Plural(left.Buildings + left.Sites, "bâtiment"));
+        Add(tick, "defaite", [seat], $"J{seat} abandonne la partie : ce qui lui restait disparaît d'un coup ({string.Join(", ", parts)}), ce ne sont pas des pertes au combat");
+    }
+
+    /// <summary>How the match just ended: the kind of victory, or the abandon of the last opponents.</summary>
+    private string HowWon()
+    {
+        if (_sim.Victory == VictoryKind.Conquest && _defeatedNow.Count > 0 && _defeatedNow.All(d => d.Resigned))
+            return $" par abandon de {string.Join(", ", _defeatedNow.Select(d => $"J{d.Seat}"))}";
+        return Report.VictoryName(_sim.Victory) is { Length: > 0 } name ? " " + name : "";
+    }
+
     private void OnAttack(int attackerId, int targetId, int tick)
     {
         var attacker = _sim.Get(attackerId);
@@ -210,9 +272,9 @@ internal sealed class MatchWatcher
         if (Totals[target].FirstAttackedTick < 0) Totals[target].FirstAttackedTick = tick;
         int x = attacker.Position.X.ToIntFloor(), y = attacker.Position.Y.ToIntFloor();
         if (_firstContacts.Add((attacker.Owner, target)))
-            Add(tick, "attaque", [attacker.Owner, target], $"Premier coup de J{attacker.Owner} contre J{target} : {_sim.UnitDef(attacker).Name}, {Place(attacker.Theatre, BaseNear(attacker.Theatre, x, y))}");
+            Add(tick, "attaque", [attacker.Owner, target], $"Premier coup de J{attacker.Owner} contre J{target} : {_sim.UnitDef(attacker).Name}, {Place(attacker.Theatre, [SpotAt(attacker.Theatre, x, y)])}");
         if (kind == EntityKind.Building && _firstOnBuildings.Add((attacker.Owner, target)))
-            Add(tick, "attaque", [attacker.Owner, target], $"Première attaque de J{attacker.Owner} sur un bâtiment de J{target}, {Place(attacker.Theatre, BaseNear(attacker.Theatre, x, y))}");
+            Add(tick, "attaque", [attacker.Owner, target], $"Première attaque de J{attacker.Owner} sur un bâtiment de J{target}, {Place(attacker.Theatre, [SpotAt(attacker.Theatre, x, y)])}");
     }
 
     private void OnDeath(int id, int owner, int tick)
@@ -235,8 +297,7 @@ internal sealed class MatchWatcher
             return;
         }
         if (wiped) return;
-        _deaths.Add(new Death(tick, k.Theatre, k.X, k.Y, owner, Value(_sim.Content.Units[k.Def].Cost), _workerUnit[k.Def], BaseNear(k.Theatre, k.X, k.Y)));
-    }
+        _deaths.Add(new Death(tick, k.Theatre, k.X, k.Y, owner, Value(_sim.Content.Units[k.Def].Cost), _workerUnit[k.Def], SpotAt(k.Theatre, k.X, k.Y)));    }
 
     private (int Units, List<string> Buildings) Loss(int owner)
     {
@@ -278,6 +339,7 @@ internal sealed class MatchWatcher
     {
         var c = new Count[_players];
         _buildings.Clear();
+        _basesDirty = true;
         foreach (var e in _sim.Entities)
         {
             if (e.Kind == EntityKind.ResourceNode || !e.Alive) continue;
@@ -291,7 +353,8 @@ internal sealed class MatchWatcher
                 if (_workerUnit[e.DefIndex] && e.Order == OrderKind.Idle && e.OrderQueue.Count == 0) n.Idle++;
                 continue;
             }
-            _buildings.Add((e.Theatre, e.Position.X.ToIntFloor(), e.Position.Y.ToIntFloor(), e.Owner));
+            _buildings.Add(new Standing(e.Theatre, e.Position.X.ToIntFloor(), e.Position.Y.ToIntFloor(), e.Owner, e.DefIndex,
+                e.DefIndex == _anchorDefs[e.Theatre] || _sim.BuildingDef(e).IsHeadquarters));
             foreach (var o in e.Occupants) CountUnit(ref n, o.UnitDef, o.Hp);
             if (!e.IsComplete) { n.Sites++; continue; }
             n.Buildings++;
@@ -335,6 +398,7 @@ internal sealed class MatchWatcher
             if (n.ArmyValue > t.PeakArmyValue) { t.PeakArmyValue = n.ArmyValue; t.PeakArmy = n.Army; t.PeakArmyTick = _sim.Tick; }
             _capped[i] = false;
         }
+        _lastRows = rows;
         if (minute) Minutes.Add(new MinuteSample(_sim.Tick, rows));
     }
 
@@ -383,23 +447,113 @@ internal sealed class MatchWatcher
             $"Catastrophe : {d.Name}, {Report.Duration(tick - d.Tick)}{(losses.Count > 0 ? " ; " + string.Join(" ; ", losses) : ", sans perte")}");
     }
 
-    /// <summary>Whose base a point of a map is in: the owner of the nearest building within reach, or -1.</summary>
-    private int BaseNear(int theatre, int x, int y)
+    /// <summary>
+    /// Where a point of a map is. In a base: within reach of a building linked to its owner's headquarters (or the anchor
+    /// of that map) by a chain of buildings, so that a lone barracks or tower far ahead is an outpost, not a base. Out of
+    /// every base: near a neutral objective, else near an outpost, else on the side of the nearest headquarters.
+    /// </summary>
+    private Spot SpotAt(int theatre, int x, int y)
     {
-        int best = -1, bestDistance = BaseReachTiles + 1;
+        if (_basesDirty) FindBases();
+        Standing? inBase = null, outpost = null;
+        int baseDistance = BaseReachTiles + 1, outpostDistance = OutpostReachTiles + 1;
         foreach (var b in _buildings)
         {
             if (b.Theatre != theatre) continue;
-            int d = System.Math.Max(System.Math.Abs(b.X - x), System.Math.Abs(b.Y - y));
-            if (d < bestDistance) { bestDistance = d; best = b.Owner; }
+            int d = Chebyshev(b.X, b.Y, x, y);
+            if (b.InBase) { if (d < baseDistance) { baseDistance = d; inBase = b; } }
+            else if (d < outpostDistance) { outpostDistance = d; outpost = b; }
         }
-        return best;
+        if (inBase != null) return new Spot(inBase.Owner, "");
+        if (theatre == 0)
+        {
+            Objective? objective = null;
+            int objectiveDistance = ObjectiveReachTiles + 1;
+            foreach (var o in _sim.Objectives)
+            {
+                int d = Chebyshev(o.TileX, o.TileY, x, y);
+                if (d < objectiveDistance) { objectiveDistance = d; objective = o; }
+            }
+            if (objective != null)
+            {
+                string name = _sim.ObjectiveDef(objective).Name;
+                return new Spot(-1, $"près {(IsVowel(name[0]) ? "de l'" : "du ")}{name} {(Direction(theatre, objective.TileX, objective.TileY) is { Length: > 0 } d ? $"du {d}" : "du centre")}");
+            }
+        }
+        if (outpost != null) return new Spot(-1, $"près d'un avant-poste de J{outpost.Owner} ({_sim.Content.Buildings[outpost.Def].Name})");
+        return new Spot(-1, Side(theatre, x, y));
     }
 
-    private string Place(int theatre, int baseOwner)
+    /// <summary>Marks the buildings of the last second that belong to a base: a flood from every anchor over buildings of the same owner.</summary>
+    private void FindBases()
+    {
+        _basesDirty = false;
+        // Cells of LinkTiles: two linked buildings are in the same cell or in neighbouring ones.
+        var cells = new Dictionary<(int Theatre, int Owner, int X, int Y), List<Standing>>();
+        var queue = new Queue<Standing>();
+        foreach (var b in _buildings)
+        {
+            var key = (b.Theatre, b.Owner, b.X / LinkTiles, b.Y / LinkTiles);
+            if (!cells.TryGetValue(key, out var list)) cells[key] = list = new List<Standing>();
+            list.Add(b);
+            b.InBase = b.Anchor;
+            if (b.Anchor) queue.Enqueue(b);
+        }
+        while (queue.Count > 0)
+        {
+            var b = queue.Dequeue();
+            for (int cx = b.X / LinkTiles - 1; cx <= b.X / LinkTiles + 1; cx++)
+            for (int cy = b.Y / LinkTiles - 1; cy <= b.Y / LinkTiles + 1; cy++)
+            {
+                if (!cells.TryGetValue((b.Theatre, b.Owner, cx, cy), out var list)) continue;
+                foreach (var n in list)
+                    if (!n.InBase && Chebyshev(n.X, n.Y, b.X, b.Y) <= LinkTiles) { n.InBase = true; queue.Enqueue(n); }
+            }
+        }
+    }
+
+    /// <summary>
+    /// "au nord-est de la carte, plus près de la base de J1", or "..., à mi-chemin entre les bases de J0 et J1" when the
+    /// two nearest headquarters are about as far.
+    /// </summary>
+    private string Side(int theatre, int x, int y)
+    {
+        string area = Direction(theatre, x, y) is { Length: > 0 } d ? $"au {d} de la carte" : "au centre de la carte";
+        var nearest = _buildings.Where(b => b.Theatre == theatre && b.Anchor && Seat(b.Owner))
+            .GroupBy(b => b.Owner).Select(g => (Owner: g.Key, Distance: g.Min(b => Chebyshev(b.X, b.Y, x, y))))
+            .OrderBy(h => h.Distance).ThenBy(h => h.Owner).Take(2).ToList();
+        if (nearest.Count == 0) return area;
+        if (nearest.Count == 2 && nearest[0].Distance * 4 >= nearest[1].Distance * 3)
+            return $"{area}, à mi-chemin entre les bases de J{System.Math.Min(nearest[0].Owner, nearest[1].Owner)} et J{System.Math.Max(nearest[0].Owner, nearest[1].Owner)}";
+        return $"{area}, plus près de la base de J{nearest[0].Owner}";
+    }
+
+    /// <summary>
+    /// Where a point lies from the centre of its map, as the minimap shows it (north at the top, y growing downward):
+    /// "nord-ouest", "est"..., or "" near the middle (a tenth of the map around it).
+    /// </summary>
+    private string Direction(int theatre, int x, int y)
+    {
+        var map = _sim.Theatres[theatre].Map;
+        int dx = 2 * x - map.Width, dy = 2 * y - map.Height;
+        int size = System.Math.Max(map.Width, map.Height);
+        if (System.Math.Abs(dx) * 100 < size * 20 && System.Math.Abs(dy) * 100 < size * 20) return "";
+        string ns = 2 * System.Math.Abs(dy) >= System.Math.Abs(dx) ? (dy < 0 ? "nord" : "sud") : "";
+        string ew = 2 * System.Math.Abs(dx) >= System.Math.Abs(dy) ? (dx < 0 ? "ouest" : "est") : "";
+        return ns.Length > 0 && ew.Length > 0 ? $"{ns}-{ew}" : ns + ew;
+    }
+
+    private static bool IsVowel(char c) => "AEIOUYÉÈÊaeiouyéèê".Contains(c);
+    private static int Chebyshev(int ax, int ay, int bx, int by) => System.Math.Max(System.Math.Abs(ax - bx), System.Math.Abs(ay - by));
+
+    /// <summary>The places of one moment, in the order they came: "dans la base de J0 (sur Terre)", or "hors des bases, près de..., puis ... (sur Terre)".</summary>
+    private string Place(int theatre, IReadOnlyList<Spot> spots)
     {
         string where = theatre >= 0 && theatre < _sim.Theatres.Count ? _sim.Theatres[theatre].Def.Where : "";
-        return baseOwner >= 0 ? $"dans la base de J{baseOwner} ({where})" : $"hors des bases ({where})";
+        string text = spots.All(s => s.Base < 0)
+            ? "hors des bases, " + string.Join(", puis ", spots.Select(s => s.Near))
+            : string.Join(", puis ", spots.Select(s => s.Base >= 0 ? $"dans la base de J{s.Base}" : $"hors des bases, {s.Near}"));
+        return $"{text} ({where})";
     }
 
     /// <summary>Every moment, fights and lost buildings included, in time order.</summary>
@@ -437,13 +591,22 @@ internal sealed class MatchWatcher
                 int w = mine.Count(d => d.Worker);
                 return $"J{s} perd {Plural(mine.Count, "unité")}{(w > 0 ? $" dont {Plural(w, "ouvrier")}" : "")} (valeur {Report.Number(mine.Sum(d => d.Value))})";
             });
-            // The base most of the deaths fell in, if at least a third of them fell in one.
-            var inBase = f.Where(d => d.Base >= 0).GroupBy(d => d.Base).OrderByDescending(g => g.Count()).FirstOrDefault();
-            int baseOwner = inBase != null && inBase.Count() * 3 >= f.Count ? inBase.Key : -1;
             string what = f.Count < 8 ? "Raid sur des ouvriers" : f[^1].Tick - f[0].Tick > LongFightTicks ? "Combats continus" : "Bataille";
             yield return new GameEvent(f[0].Tick, "bataille", seats,
-                $"{what} {Place(f[0].Theatre, baseOwner)}, de {Report.Clock(f[0].Tick)} à {Report.Clock(f[^1].Tick)} : {string.Join(" ; ", losses)}");
+                $"{what} {Place(f[0].Theatre, Spots(f))}, de {Report.Clock(f[0].Tick)} à {Report.Clock(f[^1].Tick)} : {string.Join(" ; ", losses)}");
         }
+    }
+
+    /// <summary>
+    /// Where a fight took place: each place that saw a fifth of its deaths or more, in the order the fight reached it
+    /// (a fight that moves is told as it moved), or else the place that saw the most.
+    /// </summary>
+    private static IReadOnlyList<Spot> Spots(List<Death> fight)
+    {
+        var places = fight.GroupBy(d => d.Spot).Select(g => (Spot: g.Key, Count: g.Count(), First: g.Min(d => d.Tick))).ToList();
+        var main = places.Where(p => p.Count * 5 >= fight.Count).OrderBy(p => p.First).Take(3).ToList();
+        if (main.Count == 0) main = places.OrderByDescending(p => p.Count).ThenBy(p => p.First).Take(1).ToList();
+        return main.Select(p => p.Spot).ToList();
     }
 
     private static bool Near(List<Death> fight, Death d)

@@ -39,11 +39,38 @@ public static class Report
     public static string Outcome(GameAnalysis a)
     {
         if (!a.Finished) return $"quittée à {Clock(a.FinalTick)}, avant la fin";
+        if (a.WinningTeam < 0) return "fin sans vainqueur";
         var winners = a.Seats.Where(s => s.Team == a.WinningTeam).ToList();
         string who = string.Join(", ", winners.Select(s => s.Label));
-        if (a.PlayerSeat < 0) return $"victoire de {who}";
-        return winners.Any(s => s.IsPlayer) ? $"victoire ({who})" : $"défaite, victoire de {who}";
+        string how = HowWon(a) is { Length: > 0 } h ? " " + h : "";
+        if (a.PlayerSeat < 0) return $"victoire de {who}{how}";
+        if (winners.Any(s => s.IsPlayer)) return $"victoire ({who}){how}";
+        int resigned = a.Totals[a.PlayerSeat].ResignedTick;
+        return resigned >= 0 ? $"défaite par abandon à {Clock(resigned)}, victoire de {who}" : $"défaite, victoire de {who}{how}";
     }
+
+    /// <summary>
+    /// "par abandon de J1" when the players whose defeat ended the match all resigned, else the kind of victory. A resign
+    /// goes through the same defeat as a lost last Centre (Simulation.Commands.cs): only the recorded command tells them apart.
+    /// </summary>
+    private static string HowWon(GameAnalysis a)
+    {
+        var last = a.Seats.Where(s => s.Team != a.WinningTeam && a.Totals[s.Seat].DefeatedTick == a.FinalTick).ToList();
+        if (a.Victory == VictoryKind.Conquest && last.Count > 0 && last.All(s => a.Totals[s.Seat].ResignedTick >= 0))
+            return $"par abandon de {string.Join(", ", last.Select(s => s.Short))}";
+        return VictoryName(a.Victory);
+    }
+
+    public static string VictoryName(VictoryKind kind) => kind switch
+    {
+        VictoryKind.Conquest => "par conquête",
+        VictoryKind.Planetary => "par le Projet planétaire",
+        VictoryKind.Petal => "par le Premier Pétale",
+        VictoryKind.GreatBeam => "par le Grand Faisceau",
+        VictoryKind.TypeIII => "par les étoiles du bras galactique",
+        VictoryKind.Transcendence => "par la transcendance",
+        _ => "",
+    };
 
     // Summary -----------------------------------------------------------------------------------
 
@@ -62,7 +89,7 @@ public static class Report
         sb.AppendLine();
         var last = a.Minutes[^1];
         Table(sb, a, [
-            ("Issue", (s, t, l) => t.DefeatedTick >= 0 ? $"vaincu à {Clock(t.DefeatedTick)}" : s.Team == a.WinningTeam ? "vainqueur" : a.Finished ? "vaincu" : "en jeu"),
+            ("Issue", (s, t, l) => t.ResignedTick >= 0 ? $"abandon à {Clock(t.ResignedTick)}" : t.DefeatedTick >= 0 ? $"vaincu à {Clock(t.DefeatedTick)}" : s.Team == a.WinningTeam ? "vainqueur" : a.Finished ? "vaincu" : "en jeu"),
             ("Âge atteint", (s, t, l) => $"{l.Age}{AgeTimes(t)}"),
             ("Récolté (total)", (s, t, l) => Number(l.Gathered)),
             ("Unités tuées / perdues", (s, t, l) => $"{l.Kills} / {l.Losses}"),
@@ -141,6 +168,8 @@ public static class Report
         sb.AppendLine($"Joueurs : {string.Join(" ; ", who.Select(s => s.Label))}. Un relevé toutes les {(step == 1 ? "minutes" : $"{step} minutes")}, plus le dernier instant.");
         sb.AppendLine("Ouvriers (dont inactifs) ; armée = unités qui combattent ou soignent, avec leurs PV et leur valeur (coût total) ; bât. = bâtiments finis (+ chantiers) ;");
         sb.AppendLine("N, M, C = nourriture, matériaux, crédits en stock ; espace = stocks des âges 2 et plus ; récolte/min depuis le relevé précédent ; tués, perdus = unités, cumulés.");
+        foreach (var s in who.Where(s => a.Totals[s.Seat].ResignedTick >= 0))
+            sb.AppendLine($"{s.Short} abandonne à {Clock(a.Totals[s.Seat].ResignedTick)} (ABANDON) : tout ce qui lui restait disparaît d'un coup, sans compter dans ses pertes ni dans ses bâtiments perdus.");
         sb.AppendLine();
         sb.AppendLine("| temps | joueur | ouvriers | armée | PV armée | valeur armée | bât. | tourelles | N | M | C | espace | récolte/min | tués | perdus | bât. perdus | âge | techs | pop |");
         sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
@@ -155,7 +184,7 @@ public static class Report
                 var p = m.Players[s.Seat];
                 string rate = previous < 0 ? "-" : Number((p.Gathered - a.Minutes[previous].Players[s.Seat].Gathered) * (long)TicksPerMinute / System.Math.Max(1, m.Tick - a.Minutes[previous].Tick));
                 sb.AppendLine($"| {Clock(m.Tick)} | {s.Short} | {p.Workers} ({p.IdleWorkers}) | {p.Army} | {Number(p.ArmyHp)} | {Number(p.ArmyValue)} | {p.Buildings}{(p.Sites > 0 ? $" (+{p.Sites})" : "")} | {p.Towers} | " +
-                              $"{Number(p.Food)} | {Number(p.Materials)} | {Number(p.Credits)} | {Number(p.SpaceStock)} | {rate} | {p.Kills} | {p.Losses} | {p.BuildingsLost} | {p.Age} | {p.Techs} | {p.PopUsed}/{p.PopCap}{(p.Defeated ? " VAINCU" : "")} |");
+                              $"{Number(p.Food)} | {Number(p.Materials)} | {Number(p.Credits)} | {Number(p.SpaceStock)} | {rate} | {p.Kills} | {p.Losses} | {p.BuildingsLost} | {p.Age} | {p.Techs} | {p.PopUsed}/{p.PopCap}{(!p.Defeated ? "" : a.Totals[s.Seat].ResignedTick >= 0 ? " ABANDON" : " VAINCU")} |");
             }
             previous = i;
         }
@@ -177,6 +206,8 @@ public static class Report
         sb.AppendLine();
         sb.AppendLine($"Joueurs : {string.Join(" ; ", a.Seats.Select(s => s.Label))}.");
         sb.AppendLine("Une bataille regroupe les morts proches dans le temps (moins de 20 s d'écart) et dans l'espace ; elle n'est citée qu'à partir de 8 unités tuées, ou 4 ouvriers pour un raid.");
+        sb.AppendLine("Lieu : une base est faite des bâtiments reliés de proche en proche à un Centre de gouvernement (ou à l'ancre de la carte) ; un bâtiment isolé en avant est un avant-poste. " +
+                      "Hors des bases, le lieu est l'objectif neutre, l'avant-poste ou la base le plus proche ; directions comme sur la minicarte, nord en haut.");
         sb.AppendLine();
         foreach (var e in picked.Take(MaxEvents)) sb.AppendLine($"- {Clock(e.Tick)} [{e.Kind}] {e.Text}");
         if (picked.Count == 0) sb.AppendLine("- Aucun moment de ce type.");

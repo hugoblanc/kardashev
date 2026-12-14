@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Kardashev.Sim;
 
 namespace Kardashev.Analysis;
 
@@ -78,6 +79,8 @@ public sealed class PlayerTotals
     public int Age3Tick { get; set; } = -1;
     public int Age4Tick { get; set; } = -1;
     public int DefeatedTick { get; set; } = -1;
+    /// <summary>When the player resigned (its defeat then), -1 when it did not: what it had left vanished, it was not lost in a fight.</summary>
+    public int ResignedTick { get; set; } = -1;
     public int RiotSeconds { get; set; }
 
     public long Spent => SpentWorkers + SpentArmy + SpentOtherUnits + SpentBuildings + SpentResearch;
@@ -100,6 +103,8 @@ public sealed record GameAnalysis
     public required bool Finished { get; init; }
     /// <summary>The winning team, -1 when the match was left before its end.</summary>
     public required int WinningTeam { get; init; }
+    /// <summary>How the match was won (conquest, a great project...), None when left or without a winner.</summary>
+    public required VictoryKind Victory { get; init; }
     public required string ClimateEnd { get; init; }
     public required IReadOnlyList<MinuteSample> Minutes { get; init; }
     public required IReadOnlyList<PlayerTotals> Totals { get; init; }
