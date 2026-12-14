@@ -31,6 +31,9 @@ public sealed partial class SelfTest
         var variants = HqModel.Regional.Concat(HousingModel.Regional).ToList();
         var unreadable = variants.Where(s => { var m = s.Create(0, 1); m.Root.Free(); return GlbModel.Unreadable.Contains(s.Key); })
             .Select(s => s.Key).ToList();
-        Check(unreadable.Count == 0, $"{variants.Count} variantes régionales lues{(unreadable.Count > 0 ? " ; illisibles : " + string.Join(", ", unreadable) : "")}");
+        // Every regional style but the common one has its Centre and its housing: a missing .glb would silently fall back on the common model.
+        int expected = 2 * ArchitectureStyles.All.Count(s => s.Key != ArchitectureStyles.Common);
+        Check(unreadable.Count == 0 && variants.Count == expected,
+              $"{variants.Count}/{expected} variantes régionales lues{(unreadable.Count > 0 ? " ; illisibles : " + string.Join(", ", unreadable) : "")}");
     }
 }

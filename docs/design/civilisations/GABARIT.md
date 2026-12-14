@@ -102,6 +102,7 @@ Toute valeur hors de ces bornes se justifie dans le document de la nation, avec 
 - Les voix de la nation (`tools/gen-sfx.py`), en option : les voix françaises jouent en attendant.
 - Le ton de l'annonceur et des unités, la langue, trois répliques d'exemple en français.
 - Lister ce qui est à produire et dans quel ordre ; aucune génération ElevenLabs sans accord d'Hugo.
+- Un style d'architecture (obligatoire) : la clé de la nation dans une ligne de `ArchitectureStyles.All` (`game/scripts/Render/Models/Core/ArchitectureStyles.cs`), sinon l'autotest échoue (« Chaque nation bâtit dans un style régional ») ; la nation garde les modèles communs si elle rejoint le style Europe.
 
 ### Fiche du choix de nation (obligatoire)
 
