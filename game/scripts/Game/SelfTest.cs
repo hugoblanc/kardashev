@@ -111,6 +111,7 @@ public sealed partial class SelfTest : Node
         await GroundUnits();
         await Stances();
         await Characters();
+        await Architecture();
         await Readability(hq);
         await Recycling(hq);
         await Market();

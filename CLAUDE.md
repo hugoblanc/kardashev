@@ -135,6 +135,7 @@ tools/lock.sh godot game/tools/mapshots.sh /tmp/cartes                # refait l
 $GODOT --path game --menu cartes --map desert --screenshot /tmp/c.png # grille du choix de carte (--menu setup|heberger --map TYPE|random : la carte affichée)
 $GODOT --path game --menu pays --nation japan --screenshot /tmp/p.png # écran de choix de nation sur la fiche de ce pays (Ui/Menu/NationPicker, fiches lues de src/Sim/Content/NationSheet et NationGuide)
 $GODOT --path game --gallery worker --screenshot /tmp/worker.png      # planche d'un modèle 3D (aussi : all, lineup, --anim)
+$GODOT --path game --gallery styles --screenshot /tmp/styles.png      # styles régionaux des bâtiments (essai : hq, housing) ; en partie : --theatre test --reveal --style-nations usa,china --styleshots /tmp/s.png
 art/build.sh worker                                                   # régénère game/assets/models/worker.glb avec Blender
 $GODOT --path game --host [PORT] --name Hugo                          # héberge une partie réseau (47800), la lance dès qu'un invité arrive ; réglages : --seed, --map, --net-bots N, --level, --coop, --max-age, --guests N
 $GODOT --path game --join 127.0.0.1:47800 --name Ami                  # rejoint une partie réseau

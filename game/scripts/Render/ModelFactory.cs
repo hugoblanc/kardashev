@@ -85,12 +85,14 @@ public static class ModelFactory
     private static Kardashev.Sim.Content.GameContent DefaultContent => Ui.Guide.GuideBook.Content;
 
     /// <summary>
-    /// The owner's nation's own model when there is one (key "&lt;key&gt;_&lt;nation&gt;", like worker_china), else <see cref="ModelKey(string)"/>.
+    /// The owner's nation's own model when there is one (key "&lt;key&gt;_&lt;nation&gt;", like worker_china), else its
+    /// regional style's (a building "&lt;key&gt;_&lt;style&gt;", like hq_eastasia, <see cref="ArchitectureStyles"/>), else <see cref="ModelKey(string)"/>.
     /// <see cref="NationModels"/> off draws every nation with the shared model (comparisons, --perf-models old).
     /// </summary>
     public static string ModelKey(string key, string? nation)
     {
         if (NationModels && nation != null && ModelRegistry.Find($"{key}_{nation}") != null) return $"{key}_{nation}";
+        if (NationModels && ArchitectureStyles.VariantKey(key, nation) is { } styled && ModelRegistry.Find(styled)?.Kind == ModelKind.Building) return styled;
         return ModelRegistry.Find(key) == null && !StandIns.ContainsKey(key) && CommonUnit(key) is { } common ? ModelKey(common, nation) : ModelKey(key);
     }
 
@@ -109,7 +111,8 @@ public static class ModelFactory
     /// <summary>Height of the top of the model, for health bars.</summary>
     public static float HeightOf(string key) => ModelRegistry.Find(ModelKey(key))?.Height ?? 1f;
 
-    public static Node3D Building(string key, int owner) => ModelRegistry.Create(ModelKey(key), ModelKind.Building, owner, 0).Root;
+    /// <summary>A building as its owner's nation draws it (placement ghost, HUD icons).</summary>
+    public static Node3D Building(string key, int owner) => ModelRegistry.Create(ModelKey(key, OwnerNation(owner)), ModelKind.Building, owner, 0).Root;
 
     /// <summary>A unit as its owner's nation draws it (HUD portraits).</summary>
     public static Node3D Unit(string key, int owner) => ModelRegistry.Create(ModelKey(key, OwnerNation(owner)), ModelKind.Unit, owner, 0).Root;

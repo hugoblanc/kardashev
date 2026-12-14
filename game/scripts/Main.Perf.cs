@@ -21,6 +21,7 @@ public sealed partial class Main
     private void ProbePerf(double delta)
     {
         ProbeRigShots(delta);
+        ProbeStyleShots(delta);
         if (_perfSpan == 0 || _match == null) return;
         if (_perfSpan < 0)
         {
