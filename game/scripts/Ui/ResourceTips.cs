@@ -72,7 +72,7 @@ public sealed class ResourceTips
     public string Food() =>
         "Nourriture\n" +
         $"Vient des fermes (inépuisables, {_sim.Content.Buildings["farm"].FarmWorkerSlots} ouvriers par ferme), rapportée au Centre de gouvernement.\n" +
-        "Sert à former les ouvriers et les fantassins. En surplus : le Centre de recyclage la change en Matériaux.\n" +
+        "Sert à former les ouvriers et les fantassins, et paie l'équipage des véhicules. En surplus : le Centre de recyclage la change en Matériaux.\n" +
         (HasOrbit ? "À l'âge 2, le Ravitaillement orbital du Centre spatial l'envoie en orbite, puis celui du Dock vers le système.\n" : "") +
         $"Ouvriers sur la nourriture : {Gatherers(ResourceKind.Food)}\n" +
         Net(r => r.Food);
@@ -81,7 +81,7 @@ public sealed class ResourceTips
         "Matériaux\n" +
         "Viennent des forêts et des gisements de métaux, déposés au Centre de gouvernement ou à une mine proche.\n" +
         "Gisements épuisés ? Le Centre de recyclage change Nourriture ou Crédits en Matériaux, sans ouvrier.\n" +
-        "Servent à construire les bâtiments et à former blindés, drones et artillerie.\n" +
+        "Servent à construire les bâtiments et à former blindés, drones et artillerie (leur équipage se paie en Nourriture).\n" +
         $"Ouvriers sur les matériaux : {Gatherers(ResourceKind.Materials)}\n" +
         Net(r => r.Materials);
 

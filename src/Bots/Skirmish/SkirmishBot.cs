@@ -138,7 +138,7 @@ public sealed class SkirmishBot : IBot
         _ai.Think(_ctx);
         // Before the economy: the workers it sends to repair are not re-tasked to gather.
         _repair.Think(_ctx);
-        _economy.Think(_ctx, _army.InfantryShare);
+        _economy.Think(_ctx, _army.FoodShare(_ctx));
         // After the modules that reserve, before the ones that spend on units.
         if (!NoMarket) _market.Think(_ctx);
         // After the market's trades, before the units: a tier takes what the modules that reserve left, with a margin.

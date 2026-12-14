@@ -62,11 +62,14 @@ Un bâtiment défensif est volontairement absent : l'infanterie retranchée prè
 | **Ouvrier** | Civil | 50 Nou | 30 | Collecte, construit, répare | - | Tout |
 | **Ingénieur** | Civil | 60 Nou + 40 Cr | 35 | Construit 2x plus vite, répare véhicules, double le rendement d'un parc renouvelable s'il y est affecté | - | Tout |
 | **Fantassin** | Infanterie | 50 Nou + 20 Cr | 60 | Polyvalent, peu cher, capture les villes neutres | **Drones** (brouilleur portatif, +100% de dégâts) | Blindés |
-| **Blindé** | Véhicule | 120 Mat + 60 Cr, 3 MW | 250 | Ligne de front, écrase l'infanterie | **Fantassins** (+100%) | Drones |
-| **Drone d'attaque** | Aérien | 60 Mat + 50 Cr, 1 MW | 40 | Rapide, attaque par le haut | **Blindés** (+150%) | Fantassins |
+| **Blindé** | Véhicule | 40 Nou + 80 Mat + 60 Cr, 3 MW | 250 | Ligne de front, écrase l'infanterie | **Fantassins** (+100%) | Drones |
+| **Drone d'attaque** | Aérien | 20 Nou + 40 Mat + 50 Cr, 1 MW | 40 | Rapide, attaque par le haut | **Blindés** (+150%) | Fantassins |
 | **Escouade antichar** | Infanterie spécialisée | 70 Nou + 50 Cr | 50 | Contre spécialisé des blindés, lent | Blindés (+120%) | Fantassins, drones |
-| **Artillerie** | Siège | 150 Mat + 80 Cr | 100 | Portée 12, dégâts x3 contre bâtiments | Bâtiments | Drones, tout au corps à corps |
+| **Artillerie** | Siège | 50 Nou + 100 Mat + 80 Cr | 100 | Portée 12, dégâts x3 contre bâtiments | Bâtiments | Drones, tout au corps à corps |
 | **Unité cyber** | Support | 40 Nou + 120 Cr | 30 | Invisible hors de portée de 5, coupe un bâtiment ennemi 20 s ou prend le contrôle d'un drone 15 s | Bâtiments, drones | Fantassins |
+
+Les véhicules (Blindé, Drone, Artillerie, Éclaireur, Batterie antiaérienne) paient leur équipage en Nourriture, environ un tiers de leurs anciens Matériaux, au même total (décision 123 du 14 décembre 2026).
+Les machines du programme d'IA n'ont pas d'équipage : Matériaux seulement.
 
 ### Le triangle principal
 

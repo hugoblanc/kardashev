@@ -36,7 +36,7 @@ public sealed partial class GameContent
         c.Add(new UnitDef
         {
             // The fastest ground unit: raids workers, runs down artillery and marksmen, loses any fair fight against an army.
-            Key = ReconKey, Name = "Éclaireur", Cost = new(0, 70, 30), Hp = 100, Armor = ArmorClass.Vehicle,
+            Key = ReconKey, Name = "Éclaireur", Cost = new(25, 45, 30), Hp = 100, Armor = ArmorClass.Vehicle,
             Speed = TilesPerSecond(360), Radius = Fix.Cents(45), Damage = 8, Range = Fix.FromInt(4), AttackCooldownTicks = 16,
             Bonuses = [new(ArmorClass.Siege, 200), new(ArmorClass.Civilian, 120), new(ArmorClass.Infantry, -70), new(ArmorClass.Vehicle, -60),
                        new(ArmorClass.Air, -60), new(ArmorClass.Building, -70)],
@@ -45,7 +45,7 @@ public sealed partial class GameContent
         c.Add(new UnitDef
         {
             // Shreds drones from beyond their reach, and is nearly harmless against everything that drives or walks.
-            Key = AntiAirKey, Name = "Batterie antiaérienne", Cost = new(0, 110, 40), Hp = 140, Armor = ArmorClass.Vehicle,
+            Key = AntiAirKey, Name = "Batterie antiaérienne", Cost = new(35, 75, 40), Hp = 140, Armor = ArmorClass.Vehicle,
             Speed = TilesPerSecond(180), Radius = Fix.Cents(50), Damage = 8, Range = Fix.FromInt(7), AttackCooldownTicks = 15,
             Bonuses = [new(ArmorClass.Air, 400), new(ArmorClass.Infantry, -75), new(ArmorClass.Civilian, -50), new(ArmorClass.Vehicle, -60),
                        new(ArmorClass.Siege, -50), new(ArmorClass.Building, -80)],

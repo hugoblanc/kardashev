@@ -22,8 +22,8 @@ Quatre trous en sortaient :
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Tireur d'élite | `sniper` | Base militaire | 55 Nou + 40 Cr | 45 | Infanterie | 2,0 | 9 | Abat les fantassins de loin, 16 dégâts toutes les 1,75 s, +200 % contre l'infanterie |
 | Infirmier | `medic` | Base militaire | 40 Nou + 25 Cr | 50 | Infanterie | 2,2 | 3 (soin) | Sans arme, rend 6 PV par seconde à l'infanterie blessée |
-| Éclaireur | `recon` | Complexe industriel | 70 Mat + 30 Cr, 1 MW | 100 | Véhicule | 3,6 | 4 | Le plus rapide au sol : chasse l'artillerie (+200 %), les tireurs et les ouvriers (+120 %) |
-| Batterie antiaérienne | `antiair` | Complexe industriel | 110 Mat + 40 Cr, 2 MW, pop 2 | 140 | Véhicule | 1,8 | 7 | Abat les drones de plus loin qu'ils ne tirent (+400 % contre l'aérien) |
+| Éclaireur | `recon` | Complexe industriel | 25 Nou + 45 Mat + 30 Cr, 1 MW | 100 | Véhicule | 3,6 | 4 | Le plus rapide au sol : chasse l'artillerie (+200 %), les tireurs et les ouvriers (+120 %) |
+| Batterie antiaérienne | `antiair` | Complexe industriel | 35 Nou + 75 Mat + 40 Cr, 2 MW, pop 2 | 140 | Véhicule | 1,8 | 7 | Abat les drones de plus loin qu'ils ne tirent (+400 % contre l'aérien) |
 
 Chaque unité a un rôle net et des malus qui l'empêchent de déborder sur celui d'une autre :
 

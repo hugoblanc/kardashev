@@ -76,7 +76,7 @@ public sealed partial class GameContent
         {
             Key = SpHowitzerKey, Name = "Obusier automoteur", Nation = "south_korea", BaseUnit = "artillery",
             Description = "Artillerie sur chenilles : des obus un peu moins lourds, mais elle se replace aussi vite qu'un Blindé.",
-            Cost = new(0, 160, 80), Hp = 120, Armor = ArmorClass.Siege,
+            Cost = new(55, 105, 80), Hp = 120, Armor = ArmorClass.Siege,
             Speed = TilesPerSecond(170), Radius = Fix.Cents(55), Damage = 28, Range = Fix.FromInt(10), AttackCooldownTicks = 70,
             Bonuses = [new(ArmorClass.Building, 300)], TrainTicks = Seconds(33), Pop = 2, SightTiles = 9, EnergyUpkeep = 1,
             MinRange = Fix.FromInt(3), SplashRadius = Fix.Cents(100), SplashEdgePercent = 25, ShellSpeed = TilesPerSecond(600),

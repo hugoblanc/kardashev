@@ -30,11 +30,11 @@ internal sealed class EconomyModule
     /// <summary>With this many Materials in stock, a new Centre de recyclage is not worth its price yet.</summary>
     private const int PlentyMaterials = 1000;
 
-    public void Think(BotContext c, double infantryShare)
+    public void Think(BotContext c, double armyFoodShare)
     {
         CountSources(c);
         TrainWorkers(c);
-        Balance(c, infantryShare);
+        Balance(c, armyFoodShare);
     }
 
     private void TrainWorkers(BotContext c)
@@ -96,7 +96,7 @@ internal sealed class EconomyModule
         return src != null ? src.Kind == EntityKind.Building : w.CarryKind == ResourceKind.Food;
     }
 
-    private void Balance(BotContext c, double infantryShare)
+    private void Balance(BotContext c, double armyFoodShare)
     {
         int food = 0, materials = 0;
         foreach (var w in c.Workers)
@@ -107,7 +107,7 @@ internal sealed class EconomyModule
         int gatherers = food + materials;
         foreach (var w in c.Workers) if (w.Order == OrderKind.Idle && !c.Busy.Contains(w.Id)) gatherers++;
 
-        DesiredFoodWorkers = (int)System.Math.Round(gatherers * FoodShare(c, infantryShare));
+        DesiredFoodWorkers = (int)System.Math.Round(gatherers * FoodShare(c, armyFoodShare));
 
         int moves = 0;
         foreach (var w in c.Workers)
@@ -140,11 +140,13 @@ internal sealed class EconomyModule
     private const int SpareFood = 800;
 
     /// <summary>Share of gatherers on food, from planned spending, corrected by the stockpiles.</summary>
-    private static double FoodShare(BotContext c, double infantryShare)
+    private static double FoodShare(BotContext c, double armyFoodShare)
     {
         bool trainingWorkers = c.Workers.Count < c.Profile.MaxWorkers;
         if (!trainingWorkers && c.Me.Food > Fix.FromInt(FoodForArmy(c) + SpareFood)) return MinFoodShare;
-        double share = (trainingWorkers ? 0.35 : 0.15) + 0.35 * infantryShare;
+        // 0.25 of the army's Food share (0.35 of its infantry share before the crews of decision 123): about as much Food
+        // as before for the usual mix, so the crews eat the Food that lay idle rather than call more farmers.
+        double share = (trainingWorkers ? 0.35 : 0.15) + 0.25 * armyFoodShare;
         double f = c.Me.Food.ToIntFloor(), m = c.Me.Materials.ToIntFloor();
         if (f > 2 * m + 300) share -= 0.15;
         else if (m > 2 * f + 300) share += 0.15;

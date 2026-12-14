@@ -50,21 +50,24 @@ public sealed partial class GameContent
             Speed = TilesPerSecond(220), Damage = 6, Range = Fix.FromInt(4), AttackCooldownTicks = 20,
             Bonuses = [new(ArmorClass.Air, 100), new(ArmorClass.Vehicle, -40), new(ArmorClass.Building, -50)], TrainTicks = Seconds(15),
         });
+        // Every crewed vehicle (Blindé, Drone, Artillerie, Éclaireur, Batterie antiaérienne and their national versions) pays
+        // its crew in Food, about a third of what was its Materials, at the same total (decision 123: in Hugo's match of
+        // 14 December, 3 400 Food lay idle while Materials capped his tanks). The AI's machines have no crew: Materials only.
         c.Add(new UnitDef
         {
-            Key = "tank", Name = "Blindé", Cost = new(0, 120, 60), Hp = 250, Armor = ArmorClass.Vehicle,
+            Key = "tank", Name = "Blindé", Cost = new(40, 80, 60), Hp = 250, Armor = ArmorClass.Vehicle,
             Speed = TilesPerSecond(170), Radius = Fix.Cents(55), Damage = 14, Range = Fix.FromInt(5), AttackCooldownTicks = 30,
             Bonuses = [new(ArmorClass.Infantry, 150), new(ArmorClass.Civilian, 100), new(ArmorClass.Air, -60), new(ArmorClass.Building, -25)], TrainTicks = Seconds(24), Pop = 2, EnergyUpkeep = 3,
         });
         c.Add(new UnitDef
         {
-            Key = "drone", Name = "Drone d'attaque", Cost = new(0, 60, 50), Hp = 40, Armor = ArmorClass.Air,
+            Key = "drone", Name = "Drone d'attaque", Cost = new(20, 40, 50), Hp = 40, Armor = ArmorClass.Air,
             Speed = TilesPerSecond(400), Radius = Fix.Cents(35), Damage = 8, Range = Fix.FromInt(3), AttackCooldownTicks = 20,
             Bonuses = [new(ArmorClass.Vehicle, 300), new(ArmorClass.Siege, 100), new(ArmorClass.Building, -50)], Flying = true, TrainTicks = Seconds(17), EnergyUpkeep = 1, SightTiles = 9,
         });
         c.Add(new UnitDef
         {
-            Key = "artillery", Name = "Artillerie", Cost = new(0, 150, 80), Hp = 100, Armor = ArmorClass.Siege,
+            Key = "artillery", Name = "Artillerie", Cost = new(50, 100, 80), Hp = 100, Armor = ArmorClass.Siege,
             Speed = TilesPerSecond(120), Radius = Fix.Cents(55), Damage = 30, Range = Fix.FromInt(11), AttackCooldownTicks = 70,
             Bonuses = [new(ArmorClass.Building, 300)], TrainTicks = Seconds(30), Pop = 2, SightTiles = 9,
             // A shell that lands where its target stood, over a small blast: it breaks a packed army and the buildings, misses

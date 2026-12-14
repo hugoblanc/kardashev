@@ -8,7 +8,8 @@ namespace Kardashev.Sim.Tests;
 
 /// <summary>
 /// Easy calmed down after Hugo's 2026-12-11 match (42 Easy units at minute 10 against his 13): its army grows at a ramp
-/// and stops lower; the other levels keep theirs.
+/// and stops lower. Normal got a ramp of its own after his 2026-12-14 match (decision 123), without a ceiling; the other
+/// levels keep theirs.
 /// </summary>
 public class EasyArmyTests
 {
@@ -20,11 +21,25 @@ public class EasyArmyTests
         Assert.Equal(28, easy.ArmyCeiling(10));
         Assert.Equal(easy.MaxArmyPop, easy.ArmyCeiling(30));
         Assert.True(easy.MaxArmyPop < 70);
-        foreach (var level in new[] { BotDifficulty.VeryEasy, BotDifficulty.Normal, BotDifficulty.Hard, BotDifficulty.Extreme })
+        foreach (var level in new[] { BotDifficulty.VeryEasy, BotDifficulty.Hard, BotDifficulty.Extreme })
         {
             var p = DifficultyProfile.For(level);
             Assert.Equal(p.MaxArmyPop, p.ArmyCeiling(5));
         }
+    }
+
+    [Fact]
+    public void Normal_army_ramps_slower_than_easy_at_first_then_above_it_without_its_ceiling()
+    {
+        // Decision 123: Hugo's match of 14 December, 8 Normal units against his 1 at 5:00 and 79 against 13 at 13:00.
+        var easy = DifficultyProfile.For(BotDifficulty.Easy);
+        var normal = DifficultyProfile.For(BotDifficulty.Normal);
+        Assert.Equal(0, normal.ArmyCeiling(4));
+        Assert.True(normal.ArmyCeiling(5) <= 6, $"Normal à 5 min : {normal.ArmyCeiling(5)}");
+        for (int minute = 9; minute <= 30; minute++)
+            Assert.True(normal.ArmyCeiling(minute) >= easy.ArmyCeiling(minute), $"minute {minute}");
+        Assert.True(normal.ArmyCeiling(20) > easy.MaxArmyPop);
+        Assert.True(normal.EarliestAttackMinute >= 7);
     }
 
     [Fact]

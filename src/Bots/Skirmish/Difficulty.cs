@@ -170,10 +170,14 @@ public sealed record DifficultyProfile
         },
         BotDifficulty.Normal => new DifficultyProfile
         {
+            // Decision 123 (Hugo's match of 14 December: a first Normal soldier at 1:18, 8 units against his 1 at 5:00, 79
+            // against 13 at 13:00): the army of a bot left in peace grows at a ramp from minute 4, above Easy's from minute 9
+            // and without its ceiling; facing an army that may be bigger, it trains as before (ArmyModule).
             Level = level, ThinkInterval = 20, ConstructionSites = 2, MaxWorkers = 28, UnitQueue = 2, MaxBarracks = 2, MaxFactories = 2, MaxBusiness = 2,
             MarketIntervalSeconds = 30, CounterAttackMinute = 10, ArmyTierMax = 2, ArmyTierFromMinute = 8,
+            ArmyRampPerMinute = 5, ArmyRampFromMinute = 4,
             ObjectiveSquadPop = 6, ObjectiveFromMinute = 5, ObjectiveArmyLeftPop = 10,
-            CounterStrength = 0.6, CompositionRefreshSeconds = 45, EarliestAttackMinute = 6, ProbePop = 6, RushPop = 9,
+            CounterStrength = 0.6, CompositionRefreshSeconds = 45, EarliestAttackMinute = 7, ProbePop = 6, RushPop = 9,
             FirstScoutSecond = 90, ScoutIntervalSeconds = 150,
             AttackValueBase = 1500, AttackValuePerMinute = 80, AttackAdvantage = 1.1, RetreatRatio = 0.55, HouseMargin = 4,
             Regroup = true, FocusFire = false, WoundedRetreat = false, Harass = false, BuildMines = true, RecallToDefend = true,

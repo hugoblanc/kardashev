@@ -30,8 +30,22 @@ internal sealed class ArmyModule
     private const int EarthGuardPop = 30;
     private const int SeenArmyFactor = 2;
 
-    /// <summary>Share of infantry in the army, which sets the bot's food gathering (marksmen and medics cost little food on top).</summary>
-    public double InfantryShare => _target[0];
+    /// <summary>
+    /// Share of Food in what the target mix costs in Food and Materials, the nation's versions counted: it sets the bot's food
+    /// gathering. The infantry is all Food, the crewed vehicles about a third (decision 123), the AI's machines none.
+    /// </summary>
+    public double FoodShare(BotContext c)
+    {
+        double food = 0;
+        for (int t = 0; t < _target.Length; t++)
+        {
+            if (_target[t] <= 0) continue;
+            var cost = c.Sim.Content.Units[c.Sim.UnitFor(c.Player, CombatModel.Types[t])].Cost;
+            int stocks = cost.Food + cost.Materials;
+            if (stocks > 0) food += _target[t] * cost.Food / stocks;
+        }
+        return food;
+    }
 
     public void Think(BotContext c)
     {
