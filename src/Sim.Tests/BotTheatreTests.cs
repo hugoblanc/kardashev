@@ -26,14 +26,20 @@ public class BotTheatreTests(ITestOutputHelper output)
     private static readonly (int X, int Y)[] Decoy = [(4, 40), (56, 20)];
 
     /// <summary>
-    /// Sandbox of 64 tiles with a second theatre. The Earth: a small working economy per player, and a large
-    /// army for player 0 so that it attacks within the test. The other map: for each player, workers and soldiers
+    /// Sandbox of 64 tiles with a second theatre. The Earth: a small working economy per player, a large
+    /// army and larger stocks for player 0 so that it attacks within the test. The other map: for each player, workers and soldiers
     /// on the tiles of its Earth base, enemy soldiers among them, an enemy headquarters (the decoy) and resources.
     /// </summary>
     private static (Simulation Sim, int Other) Setup()
     {
         var sim = Simulation.CreateSandbox(2, 64);
-        foreach (var p in sim.Players) { p.Food = Fix.FromInt(3000); p.Materials = Fix.FromInt(3000); p.Credits = Fix.FromInt(3000); }
+        // Player 1 starts poor: with the stocks of player 0, a bot facing 40 soldiers trains as many (the ramp of Easy and
+        // Normal only holds a bot left in peace) and the attack of player 0 turns back before the middle of the map.
+        foreach (var p in sim.Players)
+        {
+            int stock = p.Index == 0 ? 3000 : 600;
+            p.Food = Fix.FromInt(stock); p.Materials = Fix.FromInt(stock); p.Credits = Fix.FromInt(stock);
+        }
         int other = sim.SandboxAddTheatre(64, 64);
         for (int p = 0; p < 2; p++)
         {
