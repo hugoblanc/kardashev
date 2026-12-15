@@ -20,12 +20,12 @@ public sealed partial class GameContent
         {
             Key = "japan_genius", Name = RealWorldNames.JapanGeniusName, Title = RealWorldNames.JapanGeniusTitle,
             Inspiration = RealWorldNames.JapanGeniusInspiration,
-            Description = "Chaînes robotisées : unités de combat formées 15 % plus vite, Complexes industriels -5 MW. Après 2 lancements, les contrats de reconstruction : +1,5 Crédit/s et 150 Crédits à chaque catastrophe sur la Terre. Vallée de l'étrange : Cohésion -3.",
+            Description = "Chaînes robotisées : unités de combat formées 15 % plus vite, Complexes industriels -5 MW. Après 2 lancements, les contrats de reconstruction : +1,5 Crédit/s, 150 Crédits à chaque catastrophe sur la Terre et Centres de données +10 % de Calcul. Vallée de l'étrange : Cohésion -3.",
             HostCost = new(0, 0, 275),
             Accelerator = GeniusCondition.Buildings, AcceleratorBuilding = "factory", AcceleratorCount = 2,
             Modifiers = [new(Stat.MilitaryProductionSpeed, 15), new(Stat.BuildingEnergy, 5, Building: "factory"), new(Stat.CohesionTarget, -3)],
             SignatureLaunches = 2,
-            SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 150), new(Stat.DisasterIncome, 150)],
+            SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 150), new(Stat.DisasterIncome, 150), new(Stat.BuildingOutput, 10, Building: DataCenterKey)],
             // Not the Nuée d'assemblage (japan.md, section 5): a cheaper swarm that also repairs itself would stack too much.
             Age3Modifiers = [new(Stat.BuildingCost, -20, Building: SolarFoundryKey)],
             Age3Description = "Âge 3 : fonderies automatisées, Fonderies solaires -20 %.",

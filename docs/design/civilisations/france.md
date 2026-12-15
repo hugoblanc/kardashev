@@ -15,7 +15,7 @@ Elle se joue différemment des États-Unis (course à la recherche et aux lancem
 | --- | --- |
 | Nation | Parc nucléaire : centrales nucléaires, à fusion et Étoiles captives +15 % de MW (`FusionOutput`). Modèle social : Cohésion +5. Code du travail : collecte -5 %. |
 | Génie (Bernard Bigot, le Grand Commis de l'atome) | Centrales nucléaires et à fusion -25 %, export d'électricité +1,5 Crédit/s ; Comités de pilotage : recherche -10 %. Accueil 275 Crédits, accéléré par un Centre spatial. |
-| Signature (3 lancements) | Projet planétaire -20 %. |
+| Signature (3 lancements) | Projet planétaire -20 % ; Centres de données +15 % de Calcul (depuis le 14/12). |
 | Âge 3 | Stations d'écopage -20 %. |
 
 Le génie a quatre modificateurs pour trois effets : la remise de -25 % vise deux bâtiments (la Centrale nucléaire et la Centrale à fusion), ce qui fait deux lignes.
@@ -80,6 +80,23 @@ Le coût du Chasseur alpin (section Unités propres) : la Cohésion ramenée à 
 Mesure finale : 52 % au total (747 sur 1 440) ; Très facile 50 %, Facile 42 %, Normale 61 %, Difficile 54 %.
 Les 70 % de la Normale de la première mesure venaient de ses graines communes à toutes les paires ; sur des graines propres à chaque paire, la Normale est à 60-62 %, avec la centrale à 70 MW comme à 60 MW ; 60 MW a donc été retiré.
 Mesure : `--nation-table --games 20` à `--seed 1` et `--seed 2`, chaque paire sur ses propres graines, 1 440 parties par nation (écart type 1,3 point au total, 2,6 par niveau) ; rapport `rapport-equilibrage-nations.md` du dossier de session.
+
+### Équilibrage des âges 2 à 4 (14/12/2026)
+
+Levier retenu : signature (3 lancements) Centres de données +15 % de Calcul.
+Diagnostic : à l'âge 2, la France manquait de Calcul en Très facile (27 %), comme le Nigeria et la Russie.
+
+| Départ | Avant | Après | Après par niveau (TF / F / N / D) |
+| --- | --- | --- | --- |
+| Âge 2 | 39,6 % | 57,4 % | 60 / 67 / 49 / 53 |
+| Âge 3 | 41,9 % | 43,7 % | 57 / 57 / 29 / 33 |
+| Âge 4 | 46,0 % | 50,2 % | 51 / 48 / 49 / 52 |
+| Âge 1 (`--games 20`) | 46,7 % | 46,4 % | 37 / 42 / 65 / 42 |
+
+Mesure : `--nation-table veryeasy,easy,normal,hard --start-age N --games 8` à `--seed 1` et `--seed 2`, 576 parties par nation et par âge (écart type ~2 points au total, ~4 par niveau).
+Avant : `main` 5fa1e41 ; après : les leviers du 14/12 sur les sept nations ensemble.
+Âge 1 : avant, l'après de l'équilibrage de l'âge 1 ; après, mesuré sans les deux derniers leviers (Russie +15 au lieu de +10, Brésil), qui ne jouent pas avant la toute fin de l'âge 1.
+Détail : `rapport-equilibrage-ages-2-4.md` du dossier de session `_sessions/2026-12-13-equilibrage-ages-2-4/` du worktree.
 
 ## Risques
 

@@ -17,7 +17,7 @@ Elle se joue différemment parce que sa voie fossile lui coûte moins cher qu'au
 | --- | --- |
 | Nation | Centrales thermiques +10 % de MW (+15 % avant le 13/12), Matériaux récoltés +10 %, Centres d'affaires -15 %. |
 | Génie (Sergueï Korolev, le Constructeur en chef) | Centre spatial -20 %, lancements -15 % ; défaut, secret d'État : recherche -5 %. Accueil 250 Crédits ; accéléré par un Centre spatial. |
-| Signature (3 lancements) | « Sièges à vendre » : +2,5 Crédits/s. |
+| Signature (3 lancements) | « Sièges à vendre » : +2,5 Crédits/s ; calculateurs balistiques : Centres de données +15 % de Calcul (depuis le 14/12). |
 | Âge 3 | L'héritier de la fusée : Brise-glace d'astéroïdes -15 %, Segments d'essaim -10 %. |
 | Technologie propre | Route maritime du Nord (Centre de gouvernement, touche D, prédatrice, 400 Crédits, 60 s) : Centres d'affaires +25 %, émissions +15 %, Cohésion -3. |
 
@@ -99,6 +99,24 @@ Sa baisse depuis la mesure de départ vient donc surtout du Nigeria renforcé ; 
 Aux départs des âges 2 et 3, le bonus thermique ne change aucune partie : les paires de la Russie contre les six nations non touchées sont identiques à la partie près.
 La baisse de 41 à 37 % à l'âge 2 vient de ses parties contre les États-Unis (8 puis 3 victoires sur 20) et la Chine (6 puis 4 sur 20), donc des leviers américain et chinois.
 Mesure : `--nation-table veryeasy,easy,normal,hard --games 20` à `--seed 1` et `--seed 2`, 1 440 parties par nation (écart type 1,3 point au total, 2,6 par niveau) ; âges 2 et 3 : `--nation-table normal --start-age N --games 20 --seed 1`, 180 parties par nation (écart type 3,7 points). Avant : pointe 77838bb de la branche ; après : les quatre leviers du 13/12 (Nigeria, Chine, Russie, États-Unis) ensemble. Détail et diagnostic : `rapport-equilibrage-age1.md` du dossier de session `_sessions/2026-12-12-equilibrage-age1/` du worktree.
+
+### Équilibrage des âges 2 à 4 (14/12/2026)
+
+Levier retenu : signature (3 lancements) Centres de données +15 % de Calcul (« calculateurs balistiques »).
+Diagnostic : à l'âge 2, la Russie perdait la course au Pétale faute de Calcul en Très facile et Facile (24 et 30 %).
++20 % la portait à 58 % au total (trop), +10 % à 39 %.
+
+| Départ | Avant | Après | Après par niveau (TF / F / N / D) |
+| --- | --- | --- | --- |
+| Âge 2 | 34,9 % | 48,9 % | 58 / 49 / 48 / 40 |
+| Âge 3 | 49,6 % | 51,4 % | 45 / 50 / 52 / 58 |
+| Âge 4 | 40,6 % | 41,1 % | 44 / 51 / 40 / 30 |
+| Âge 1 (`--games 20`) | 53,4 % | 53,7 % | 53 / 58 / 54 / 50 |
+
+Mesure : `--nation-table veryeasy,easy,normal,hard --start-age N --games 8` à `--seed 1` et `--seed 2`, 576 parties par nation et par âge (écart type ~2 points au total, ~4 par niveau).
+Avant : `main` 5fa1e41 ; après : les leviers du 14/12 sur les sept nations ensemble.
+Âge 1 : avant, l'après de l'équilibrage de l'âge 1 ; après, mesuré sans les deux derniers leviers (Russie +15 au lieu de +10, Brésil), qui ne jouent pas avant la toute fin de l'âge 1.
+Détail : `rapport-equilibrage-ages-2-4.md` du dossier de session `_sessions/2026-12-13-equilibrage-ages-2-4/` du worktree.
 
 ## Risques
 

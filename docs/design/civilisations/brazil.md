@@ -17,7 +17,7 @@ Il se joue autrement parce qu'il a un choix propre, visible sur la carte : garde
 | --- | --- |
 | Nation | Fermes +10 % ; Centrales thermiques : combustible -20 %, émissions -10 % ; Centres d'affaires -10 %. |
 | Génie (Marina Silva, l'Écologue des forêts) | +1 Crédit/s (+1,5 avant l'équilibrage d'ensemble du 12/12), Cohésion +5, pertes agricoles dues au climat -50 %. Accueil 250 Crédits ; accéléré tant que 60 % des arbres présents au départ à 16 cases du Centre de gouvernement sont debout. |
-| Signature (dès l'âge 2) | « Sommet de la forêt debout » : +1 Crédit/s, et émissions de tous les joueurs -5 % (la plus forte seulement, jamais cumulée). |
+| Signature (dès l'âge 2) | « Sommet de la forêt debout » : +1 Crédit/s, et émissions de tous les joueurs -5 % (la plus forte seulement, jamais cumulée) ; ses engagements divisent : Cohésion -2 (depuis le 14/12). |
 | Âge 3 | Biosphères embarquées : Anneaux d'habitat -20 %. |
 | Technologie propre | Front pionnier (Centre de gouvernement, touche D, prédatrice, 150 Crédits, 30 s) : matériaux récoltés +20 %, Fermes +10 %, émissions +15 %, Cohésion -5 ; exclut le génie dans les deux sens ; le Projet planétaire demande alors la jauge pleine au lieu du génie. |
 
@@ -92,6 +92,25 @@ Levier : signature de l'âge 2 (« Sommet de la forêt debout ») de +2 à +1 Cr
 
 La signature ne joue qu'à partir de l'âge 2 : l'âge 1 ne bouge que par les autres nations.
 L'âge 3 a perdu douze points : le levier est sans doute trop fort pour lui, à revoir avec l'âge 3 seul.
+
+### Équilibrage des âges 2 à 4 (14/12/2026)
+
+Levier retenu : signature (âge 2) Cohésion -2 (« ses engagements divisent »).
+Diagnostic : même mécanique que l'Inde, une fois l'Inde corrigée : 90 % en Très facile et Facile à l'âge 2 (Cohésion 65 de départ, +5 du génie, au-dessus du seuil de 70).
+Essais (deux graines de 144 parties) : Cohésion -5, 33 % ; -5 avec +2 Crédits/s, 35 % ; -3, 57 et 55 % ; -2, 45 et 45 %.
+L'effet n'est pas monotone, à cause du seuil de 70 : à revoir si la Cohésion change.
+
+| Départ | Avant | Après | Après par niveau (TF / F / N / D) |
+| --- | --- | --- | --- |
+| Âge 2 | 60,0 % | 44,3 % | 45 / 62 / 34 / 36 |
+| Âge 3 | 43,4 % | 43,0 % | 54 / 47 / 45 / 26 |
+| Âge 4 | 49,3 % | 52,3 % | 52 / 54 / 50 / 53 |
+| Âge 1 (`--games 20`) | 52,2 % | 52,0 % | 41 / 44 / 67 / 56 |
+
+Mesure : `--nation-table veryeasy,easy,normal,hard --start-age N --games 8` à `--seed 1` et `--seed 2`, 576 parties par nation et par âge (écart type ~2 points au total, ~4 par niveau).
+Avant : `main` 5fa1e41 ; après : les leviers du 14/12 sur les sept nations ensemble.
+Âge 1 : avant, l'après de l'équilibrage de l'âge 1 ; après, mesuré sans les deux derniers leviers (Russie +15 au lieu de +10, Brésil), qui ne jouent pas avant la toute fin de l'âge 1.
+Détail : `rapport-equilibrage-ages-2-4.md` du dossier de session `_sessions/2026-12-13-equilibrage-ages-2-4/` du worktree.
 
 ## Risques
 

@@ -439,6 +439,8 @@ public class Age4TechsTests
             Assert.NotEmpty(g.Age4Modifiers);
             foreach (var m in g.Age4Modifiers)
             {
+                // The one exception, measured (chine.md, 14/12/2026): China's building speed, which won it the race to the stars.
+                if (g.Key == "china_genius" && m == new Modifier(Stat.BuildSpeed, -10)) continue;
                 string? galaxy = m.Building != null ? c.Buildings[m.Building].Theatre : m.Unit != null ? c.Units[m.Unit].Theatre : null;
                 Assert.Equal(GameContent.GalaxyTheatre, galaxy);
                 Assert.InRange(m.Value, -25, 33);
@@ -461,10 +463,13 @@ public class Age4TechsTests
         Assert.Equal(collector.Cost.Percent(85), sim.BuildingCost(1, collector));
         Assert.Equal(collector.Cost, sim.BuildingCost(0, collector));
         Assert.Equal(33, sim.Players[0].BuildingModifier(portal.Index, Stat.BuildSpeed));
+        Assert.Equal(0, sim.Players[1].Modifier(Stat.BuildSpeed));
 
         sim.Players[0].GreatBeamDone = false;
+        sim.Players[1].GreatBeamDone = false;
         sim.Run(1);
         Assert.Equal(portal.Cost, sim.BuildingCost(0, portal));
+        Assert.Equal(10, sim.Players[1].Modifier(Stat.BuildSpeed));
     }
 
     [Fact]

@@ -15,8 +15,9 @@ Elle se joue différemment parce que son réseau électrique nourrit aussi son a
 | --- | --- |
 | Nation | Construction +10 % (+15 % avant le 13/12). |
 | Génie (Roi des batteries) | Parcs solaires +25 % de MW et -15 % de coût, véhicules -30 % de consommation. |
-| Signature (âge 2) | +2 Crédits/s. |
+| Signature (âge 2) | +1 Crédit/s (+2 avant le 14/12). |
 | Âge 3 | Segments d'essaim -8 %. |
+| Âge 4 | Collecteurs stellaires -15 %, vitesse de construction -10 % (depuis le 14/12), qui annule celle de la nation. |
 
 ## Unités propres
 
@@ -84,6 +85,26 @@ La construction plus lente touche tous les niveaux et aussi les âges suivants, 
 Mesuré à l'itération 3, le levier fait passer la Chine de 55,8 à 53,7 % (environ 1,1 écart type de différence) : direction plausible, amplitude dans le bruit.
 Reste : la Difficile à 60 % ; prochaine retouche, `VehicleUpkeep` du génie -20 % au lieu de -30 %.
 Mesure : `--nation-table veryeasy,easy,normal,hard --games 20` à `--seed 1` et `--seed 2`, 1 440 parties par nation (écart type 1,3 point au total, 2,6 par niveau) ; âges 2 et 3 : `--nation-table normal --start-age N --games 20 --seed 1`, 180 parties par nation (écart type 3,7 points). Avant : pointe 77838bb de la branche ; après : les quatre leviers du 13/12 (Nigeria, Chine, Russie, États-Unis) ensemble. Détail et diagnostic : `rapport-equilibrage-age1.md` du dossier de session `_sessions/2026-12-12-equilibrage-age1/` du worktree.
+
+### Équilibrage des âges 2 à 4 (14/12/2026)
+
+Levier retenu : signature (âge 2) +1 Crédit/s au lieu de +2, et à l'âge 4 vitesse de construction -10 % (`Age4Modifiers`, ligne cachée de la fiche comme tout l'âge 4).
+Diagnostic : à l'âge 4 (Type III, tenir 8 étoiles), la Chine gagnait la course en Très facile et Facile par sa construction +10 %, et en Normale et Difficile par les Crédits de sa signature.
+Essais écartés (diagnostic de 144 parties, écart type ~4 points) : Collecteurs stellaires remplacés par des Condenseurs, sans effet (74 %) ; vitesse de construction -10 % limitée aux Collecteurs, 59 % en Très facile et Facile ; signature +2 avec Crédits -1/s à l'âge 4, 60 % à l'âge 4 et 58 % à l'âge 2.
+La signature à +1 coûte à la Chine les âges 2 et 3, où elle était haute (57 et 58 %).
+À surveiller : à l'âge 2, la Chine tombe à 29 et 27 % en Très facile et Facile (course au Calcul), compensés par la Normale et la Difficile (57 et 63 %).
+
+| Départ | Avant | Après | Après par niveau (TF / F / N / D) |
+| --- | --- | --- | --- |
+| Âge 2 | 57,5 % | 44,0 % | 29 / 27 / 57 / 63 |
+| Âge 3 | 58,5 % | 53,0 % | 42 / 56 / 47 / 67 |
+| Âge 4 | 71,7 % | 54,5 % | 55 / 40 / 59 / 64 |
+| Âge 1 (`--games 20`) | 52,8 % | 52,8 % | 46 / 51 / 55 / 60 |
+
+Mesure : `--nation-table veryeasy,easy,normal,hard --start-age N --games 8` à `--seed 1` et `--seed 2`, 576 parties par nation et par âge (écart type ~2 points au total, ~4 par niveau).
+Avant : `main` 5fa1e41 ; après : les leviers du 14/12 sur les sept nations ensemble.
+Âge 1 : avant, l'après de l'équilibrage de l'âge 1 ; après, mesuré sans les deux derniers leviers (Russie +15 au lieu de +10, Brésil), qui ne jouent pas avant la toute fin de l'âge 1.
+Détail : `rapport-equilibrage-ages-2-4.md` du dossier de session `_sessions/2026-12-13-equilibrage-ages-2-4/` du worktree.
 
 ## Risques
 

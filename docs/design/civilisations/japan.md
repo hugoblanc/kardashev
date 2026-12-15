@@ -17,7 +17,7 @@ Il se joue différemment parce que son anti-infanterie ne mange pas : un joueur 
 | --- | --- |
 | Nation | Kaizen : Matériaux récoltés +5 % (+10 % avant l'équilibrage d'ensemble du 12/12). Normes parasismiques : dégâts des catastrophes -20 % (`Stat.DisasterDamage`). Peu de terres arables : Fermes -10 %. |
 | Génie (Hiroshi Ishiguro, le Roboticien et son sosie) | Chaînes robotisées : unités de combat formées 15 % plus vite ; usine sans lumière : Complexes industriels -5 MW ; défaut, vallée de l'étrange : Cohésion -3. Accueil 275 Crédits ; accéléré par deux Complexes industriels achevés (`GeniusCondition.Buildings`). |
-| Signature (2 lancements) | « Contrats de reconstruction » : +1,5 Crédit/s et 150 Crédits chaque fois qu'une catastrophe frappe la Terre, où qu'elle tombe (`Stat.DisasterIncome`). |
+| Signature (2 lancements) | « Contrats de reconstruction » : +1,5 Crédit/s et 150 Crédits chaque fois qu'une catastrophe frappe la Terre, où qu'elle tombe (`Stat.DisasterIncome`) ; Centres de données +10 % de Calcul (depuis le 14/12). |
 | Âge 3 | Fonderies automatisées : Fonderies solaires -20 %. |
 
 ## Unités propres
@@ -63,6 +63,23 @@ Après : 54 % au total (775 sur 1 435) ; Très facile 67 %, Facile 56 %, Normale
 Le total baisse de 4 points (2,2 écarts types de différence), mais le Très facile ne bouge pas : le levier ramène le total dans la cible, pas le Très facile, qui reste au-dessus de 65 % (question ouverte pour Hugo).
 Mesure : `--nation-table --games 20` à `--seed 1` et `--seed 2`, chaque paire sur ses propres graines, 1 440 parties par nation (écart type 1,3 point au total, 2,6 par niveau) ; rapport `rapport-equilibrage-nations.md` du dossier de session.
 Les 79 à 82 % de l'ancienne série fixe venaient surtout du bruit d'une série de 28 parties par nation, sur une vraie force en Très facile.
+
+### Équilibrage des âges 2 à 4 (14/12/2026)
+
+Levier retenu : signature (2 lancements) Centres de données +10 % de Calcul.
+Diagnostic : à l'âge 2, le Japon manquait de Calcul (43 %) ; +15 % le portait à 58 % au diagnostic.
+
+| Départ | Avant | Après | Après par niveau (TF / F / N / D) |
+| --- | --- | --- | --- |
+| Âge 2 | 43,2 % | 54,7 % | 65 / 65 / 39 / 51 |
+| Âge 3 | 45,6 % | 47,1 % | 54 / 54 / 36 / 44 |
+| Âge 4 | 56,2 % | 56,2 % | 57 / 54 / 51 / 63 |
+| Âge 1 (`--games 20`) | 49,3 % | 49,3 % | 55 / 51 / 37 / 54 |
+
+Mesure : `--nation-table veryeasy,easy,normal,hard --start-age N --games 8` à `--seed 1` et `--seed 2`, 576 parties par nation et par âge (écart type ~2 points au total, ~4 par niveau).
+Avant : `main` 5fa1e41 ; après : les leviers du 14/12 sur les sept nations ensemble.
+Âge 1 : avant, l'après de l'équilibrage de l'âge 1 ; après, mesuré sans les deux derniers leviers (Russie +15 au lieu de +10, Brésil), qui ne jouent pas avant la toute fin de l'âge 1.
+Détail : `rapport-equilibrage-ages-2-4.md` du dossier de session `_sessions/2026-12-13-equilibrage-ages-2-4/` du worktree.
 
 ## Risques
 

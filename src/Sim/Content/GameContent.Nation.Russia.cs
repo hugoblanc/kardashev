@@ -21,13 +21,13 @@ public sealed partial class GameContent
         {
             Key = "russia_genius", Name = RealWorldNames.RussiaGeniusName, Title = RealWorldNames.RussiaGeniusTitle,
             Inspiration = RealWorldNames.RussiaGeniusInspiration,
-            Description = "Centre spatial -20 %, lancements -15 %. Secret d'État : recherche -5 %. Après 3 lancements, ses capsules se louent à l'étranger : +2,5 Crédits/s.",
+            Description = "Centre spatial -20 %, lancements -15 %. Secret d'État : recherche -5 %. Après 3 lancements, ses capsules se louent à l'étranger : +2,5 Crédits/s, et ses calculateurs balistiques aussi : Centres de données +15 % de Calcul.",
             // The design asks for a new condition (a finished Complexe industriel); the shared one of the space programme
             // stands in until a generic condition exists (russia.md, section 5).
             HostCost = new(0, 0, 250), Accelerator = GeniusCondition.HasSpaceport,
             Modifiers = [new(Stat.BuildingCost, -20, Building: "spaceport"), new(Stat.LaunchCost, -15), new(Stat.ResearchSpeed, -5)],
             SignatureLaunches = 3,
-            SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 250)],
+            SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 250), new(Stat.BuildingOutput, 15, Building: DataCenterKey)],
             Age3Modifiers = [new(Stat.UnitCost, -15, Unit: IcebreakerTugKey), new(Stat.BuildingCost, -10, Building: SwarmSegmentKey)],
             Age3Description = "Âge 3 : l'héritier de la fusée, Brise-glace d'astéroïdes -15 %, et les segments sortent de chaîne comme des lanceurs, Segments d'essaim -10 %.",
         });
