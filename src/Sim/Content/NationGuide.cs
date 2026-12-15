@@ -78,7 +78,7 @@ public static class NationGuide
             "Bâtissez tôt un deuxième {b:factory} : il accélère {genie}, qui rend ensuite usines et véhicules moins chers.",
             "L'{u:sp_howitzer} assiège une base défendue puis se replace aussi vite qu'un {u:tank} : tirez, bougez, recommencez.",
             "Votre moment fort est la deuxième et la troisième vague : attaquez quand vos usines tournent à plein.",
-            "Vos {b:farm}s rendent moins : préférez les véhicules, dont seul l'équipage mange, à une grande infanterie, ou achetez la nourriture au Marché.",
+            "Vos {b:farm}s rendent moins : préférez les véhicules à une grande infanterie, ou achetez la nourriture au Marché.",
         ]),
         new("saudi_arabia", NationDifficulty.Medium,
         [
