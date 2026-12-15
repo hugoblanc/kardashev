@@ -45,6 +45,8 @@ public static class GameAnalyzer
             FinalTick = sim.Tick,
             Finished = sim.IsOver,
             WinningTeam = sim.IsOver ? sim.WinningTeam : -1,
+            EndTick = watcher.EndTick,
+            HowWon = watcher.HowWon,
             ClimateEnd = $"+{sim.ClimateDeg.ToString().Replace('.', ',')} °C",
             Minutes = watcher.Minutes,
             Totals = watcher.Totals,
