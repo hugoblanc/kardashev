@@ -47,7 +47,7 @@ public static class BotLevels
         BotLevel.VeryEasy => "Pour découvrir le jeu : petites attaques rares, à partir de la 11e minute environ, sans tactique.",
         BotLevel.Easy => "Un peu de pression : des attaques moyennes vers la 10e minute, qui reculent quand elles perdent.",
         BotLevel.Normal => "Une stratégie tirée au hasard (ruée, harcèlement, grosse attaque ou développement), " +
-                           "des éclaireurs, une première attaque entre la 6e et la 13e minute.",
+                           "des éclaireurs, une armée qui grandit sans se presser et une première attaque entre la 7e et la 13e minute.",
         BotLevel.Hard => "Une grosse économie, des contres, des tirs concentrés et des raids sur vos ouvriers.",
         BotLevel.Extreme => $"Au-dessus du Difficile : réactions et micro plus rapides, éclaireurs plus fréquents, et un bonus : +{ExtremeGatherBonus} % de récolte. " +
                             "Comme toutes les IA, ne voit sur la Terre que ce que voient ses unités.",

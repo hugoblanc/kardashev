@@ -136,8 +136,12 @@ internal sealed class SystemsModule
                     || tech.ExcludesGenius && (c.Stance != BotProfile.Predator || c.Me.GeniusHosted)) continue;
                 double bias = SystemValuation.Bias(c, tech.Tag, e);
                 if (double.IsNegativeInfinity(bias)) continue;
+                // Never knowingly into the strikes: a bot left in peace (Normal's ramp, decision 123) piles up enough to buy
+                // every predatory upgrade within a minute, and the climate bills to come then end below the threshold.
+                double points = SystemValuation.CohesionPoints(tech.Modifiers);
+                if (points < 0 && target + points < c.Sim.Content.Rules.StrikesBelow) continue;
                 double value = SystemValuation.Modifiers(c, tech.Modifiers, e) + SystemValuation.Unlocks(c, tech) + bias
-                               + SystemValuation.Cohesion(c, target + SystemValuation.CohesionPoints(tech.Modifiers), e) - cohesionNow;
+                               + SystemValuation.Cohesion(c, target + points, e) - cohesionNow;
                 if (value <= 0) continue;
                 double payback = SystemValuation.Value(c.Sim.TechCost(c.Player, tech)) / value;
                 // Only what can start now: the bot cannot tell a missing prerequisite from a missing

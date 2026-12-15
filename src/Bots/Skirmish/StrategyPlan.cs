@@ -104,7 +104,8 @@ internal sealed class StrategyPlan
     {
         switch (Current)
         {
-            case StrategyKind.Rush: Plan(Between(6 * 60, 9 * 60), WaveKind.Rush); break;
+            // No earlier than the level's first minute of attack (Normal: 7 since decision 123, Easy: 8), counted from there.
+            case StrategyKind.Rush: Plan(System.Math.Max(Between(6 * 60, 9 * 60), DifficultyProfile.For(_level).EarliestAttackMinute * 60), WaveKind.Rush); break;
             case StrategyKind.Harass: Plan(Between(9 * 60, 12 * 60) + EasyDelay, WaveKind.Main); break;
             case StrategyKind.Timing: Plan(System.Math.Min(Between(10 * 60, 13 * 60) + EasyDelay, 14 * 60 - 1), WaveKind.Main); break;
             default: Plan(Between(10 * 60, 14 * 60), WaveKind.Probe); break;

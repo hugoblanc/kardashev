@@ -25,14 +25,19 @@ public sealed partial class Simulation
     public bool NeedsMachineRepair(int player, Entity target) =>
         target.Alive && target.Kind == EntityKind.Unit && target.Owner == player && IsMachine(UnitDef(target)) && target.Hp < MaxHp(target);
 
-    /// <summary>What repairing the whole damage of a machine costs: half its Materials, in proportion of the hit points lost.</summary>
+    /// <summary>
+    /// What repairing the whole damage of a machine costs: half its Materials, in proportion of the hit points lost. The
+    /// crew's Food counts as Materials (decision 123 moved a third of a vehicle's Materials to its crew): the repair keeps its price.
+    /// </summary>
     public Cost MachineRepairCost(Entity target)
     {
         int lost = System.Math.Max(0, MaxHp(target) - target.Hp);
         var price = UnitDef(target).Cost;
         int Half(int amount) => (int)(((long)amount * lost + 2L * MaxHp(target) - 1) / (2L * MaxHp(target)));
-        return new Cost(0, Half(price.Materials), 0, AdvancedMaterials: Half(price.AdvancedMaterials));
+        return new Cost(0, Half(RepairMaterials(price)), 0, AdvancedMaterials: Half(price.AdvancedMaterials));
     }
+
+    private static int RepairMaterials(Cost price) => price.Materials + price.Food;
 
     /// <summary>Hit points one worker gives back each second: the machine's full health over its training time.</summary>
     private int MachineRepairPerSecond(Entity target) =>
@@ -72,7 +77,7 @@ public sealed partial class Simulation
         if (Tick % TicksPerSecond != 0 || RepairersAhead(u, target) >= MaxRepairersPerTarget) return;
         int hp = System.Math.Min(MachineRepairPerSecond(target), MaxHp(target) - target.Hp);
         var price = UnitDef(target).Cost;
-        var materials = Fix.Ratio(price.Materials * hp, 2 * MaxHp(target));
+        var materials = Fix.Ratio(RepairMaterials(price) * hp, 2 * MaxHp(target));
         var advanced = Fix.Ratio(price.AdvancedMaterials * hp, 2 * MaxHp(target));
         var player = _players[u.Owner];
         if (player.Materials < materials || player.AdvancedMaterials < advanced)

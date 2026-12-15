@@ -81,7 +81,7 @@ public sealed class ResourceTips
         "Matériaux\n" +
         "Viennent des forêts et des gisements de métaux, déposés au Centre de gouvernement ou à une mine proche.\n" +
         "Gisements épuisés ? Le Centre de recyclage change Nourriture ou Crédits en Matériaux, sans ouvrier.\n" +
-        "Servent à construire les bâtiments et à former blindés, drones et artillerie (leur équipage se paie en Nourriture).\n" +
+        "Servent à construire les bâtiments et à former les véhicules (blindés, drones, artillerie, éclaireurs, batteries antiaériennes), dont l'équipage se paie en Nourriture.\n" +
         $"Ouvriers sur les matériaux : {Gatherers(ResourceKind.Materials)}\n" +
         Net(r => r.Materials);
 

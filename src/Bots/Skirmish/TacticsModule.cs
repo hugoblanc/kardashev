@@ -348,8 +348,7 @@ internal sealed class TacticsModule
         if (baseSeen && ArmyModule.KnownPop(c, c.TargetArmy) * WeakEnemyFactor <= pop && armyValue >= threshold
             && plan.Current != StrategyKind.Boom && c.Minute >= p.EarliestAttackMinute && sinceLast)
             plan.Advance(c.Second);
-        // The planned date too (a rush may be drawn from minute 6): no attack before the level's first minute.
-        if (c.Second < plan.NextAttackSecond || !sinceLast || c.Minute < p.EarliestAttackMinute) return null;
+        if (c.Second < plan.NextAttackSecond || !sinceLast) return null;
         int late = c.Second - plan.DueSince;
         threshold = System.Math.Max(threshold, (int)(BeatenGrowth * _beatenValue));
         switch (plan.NextKind)

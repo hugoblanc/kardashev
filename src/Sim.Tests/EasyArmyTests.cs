@@ -42,13 +42,15 @@ public class EasyArmyTests
         Assert.True(normal.EarliestAttackMinute >= 7);
     }
 
-    [Fact]
-    public void An_easy_bot_left_in_peace_keeps_to_its_ramp()
+    [Theory]
+    [InlineData(BotDifficulty.Easy)]
+    [InlineData(BotDifficulty.Normal)]
+    public void A_bot_left_in_peace_keeps_to_its_ramp(BotDifficulty level)
     {
         const ulong seed = 3;
         var sim = Simulation.Create(new MatchSetup { Seed = seed, Players = [new("usa", 0), new("china", 1)] });
-        var bots = new IBot[] { new SkirmishBot(0, BotDifficulty.Easy, seed) { Peaceful = true }, new SkirmishBot(1, BotDifficulty.Easy, seed) { Peaceful = true } };
-        var profile = DifficultyProfile.For(BotDifficulty.Easy);
+        var bots = new IBot[] { new SkirmishBot(0, level, seed) { Peaceful = true }, new SkirmishBot(1, level, seed) { Peaceful = true } };
+        var profile = DifficultyProfile.For(level);
         var commands = new List<Command>();
         int peak = 0;
         for (int t = 1; t <= 12 * 60 * Simulation.TicksPerSecond; t++)
@@ -63,7 +65,7 @@ public class EasyArmyTests
             Assert.True(pop <= profile.ArmyCeiling(minute) + 4, $"minute {minute} : armée {pop} pour un plafond de {profile.ArmyCeiling(minute)}");
             peak = System.Math.Max(peak, pop);
         }
-        // The ramp slows the army, it does not stop it: at minute 12 the Easy bot has a real army.
+        // The ramp slows the army, it does not stop it: at minute 12 the bot has a real army.
         Assert.True(peak >= profile.ArmyCeiling(12) / 2, $"armée à 12 min : {peak}");
     }
 

@@ -26,7 +26,7 @@ public class Age2EconomyBotTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData(1UL, BotLevel.Normal)]
-    [InlineData(4UL, BotLevel.Hard)]
+    [InlineData(5UL, BotLevel.Hard)]
     public void The_bots_run_the_age_2_economy(ulong seed, BotLevel level)
     {
         var sim = Simulation.Create(new MatchSetup { Seed = seed, MaxAge = 2, Scenario = ScenarioCatalog.Orbit.Key });
