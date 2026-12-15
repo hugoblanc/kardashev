@@ -74,7 +74,7 @@ public sealed class AnalysisTools(AnalysisCache cache)
         Run(() => Report.Timeline(cache.Get(game, cancel), step_minutes, from_minute, to_minute, players));
 
     [McpServerTool(Name = "game_events", Title = "Moments clés", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
-    [Description("Les moments clés d'une partie, dans l'ordre : premiers coups portés entre joueurs, batailles et raids (avec les pertes de chacun et le lieu), bâtiments perdus, catastrophes climatiques, changements d'âge et arrivées sur une nouvelle carte, recherches terminées, génies, émeutes, Projet planétaire, défaites et fin de partie. Types : age, attaque, bataille, batiment_perdu, catastrophe, climat, defaite, emeutes, fin, genie, projet, recherche.")]
+    [Description("Les moments clés d'une partie, dans l'ordre : premiers coups portés entre joueurs, batailles et raids (avec les pertes de chacun et le lieu), bâtiments perdus, catastrophes climatiques, changements d'âge et arrivées sur une nouvelle carte, recherches terminées, génies, émeutes, Projet planétaire, défaites (un abandon est dit comme tel) et fin de partie. Types : age, attaque, bataille, batiment_perdu, catastrophe, climat, defaite, emeutes, fin, genie, projet, recherche.")]
     public string GameEvents(
         [Description(GameParameter)] string game = "",
         [Description("Types de moments à garder (par exemple [\"bataille\", \"batiment_perdu\"]) ; vide : tous.")] string[]? kinds = null,
@@ -105,5 +105,6 @@ public sealed class AnalysisTools(AnalysisCache cache)
         "Il ne modifie aucun fichier et ne contacte aucun réseau. " +
         "Il montre l'état de tous les joueurs, adversaires compris, ce qui n'est possible qu'une fois la partie finie. " +
         "Pour un bilan : list_games, puis game_summary, game_timeline et compare_players sur la même partie ; game_events pour les moments clés. " +
-        "Les joueurs sont nommés J0, J1... par siège ; « vous » est le joueur humain.";
+        "Les joueurs sont nommés J0, J1... par siège ; « vous » est le joueur humain. " +
+        "Un abandon fait disparaître d'un coup tout ce qui restait au joueur (ABANDON dans game_timeline) : ce ne sont ni des pertes au combat ni une base détruite.";
 }

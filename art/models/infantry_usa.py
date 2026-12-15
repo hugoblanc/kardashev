@@ -1,67 +1,45 @@
-"""Fantassin américain d'aujourd'hui, squeletté (art/lib/humanoid.py ; fiche : docs/design/personnages-nations.md).
+"""Fantassin américain d'aujourd'hui, habillé du treillis « Swat » de Quaternius et de la tête de son ouvrier
+(art/lib/outfit.py, CC0).
 
-Brief : soldat de l'US Army en tenue de combat, massif et chargé.
-- Silhouette : buste carré élargi par le gilet porte-plaques, casque rond qui descend sur les oreilles, longue carabine.
-- Couvre-chef : casque de combat recouvert de toile sable, support de jumelles de vision nocturne sur le front.
-- Tenue : treillis coyote (OCP) aux manches et aux jambes, gilet porte-plaques aux couleurs de l'équipe chargé de
-  trois porte-chargeurs, gants et rangers sable foncé.
+Brief : soldat de l'US Army en tenue de combat.
+- Silhouette : gilet porte-plaques, genouillères, rangers ; casque de combat rond sur une tête rasée de près.
+- Couvre-chef (fait maison) : casque recouvert de toile sable, couvre-casque aux couleurs de l'équipe sur le dessus.
+- Tenue : treillis coyote (OCP), gilet aux couleurs de l'équipe, gants, genouillères et rangers coyote foncé.
 - Palette : sable, coyote, couleur d'équipe, noir de l'arme.
-- Accessoire distinctif : la carabine longue à lunette et le support du casque ; de loin, un dôme sable sur un pavé
-  aux couleurs de l'équipe (le chinois : un dôme vert à rebord et un fusil court).
+- Accessoire (fait maison, art/lib/gear/infantry.py) : la carabine, posée là où les clips Mesh2Motion tiennent la leur.
 """
 
 import os
 import sys
 
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib"))
-from gear.infantry import carbine, gear, hide  # noqa: E402
-from humanoid import Humanoid  # noqa: E402
+from gear.infantry import carbine, gear_outfit, hide  # noqa: E402
 from nations import USA  # noqa: E402
+from outfit import Outfit  # noqa: E402
 
-k = Humanoid("infantry_usa")
-k.inflate({"chest": 0.06, "belly": 0.05, "upperarm": 0.02, "forearm": 0.014, "thigh": 0.018, "calf": 0.012, "foot": 0.02})
+k = Outfit("infantry_usa", ["Swat_Body", "Swat_Legs", "Swat_Feet", "Worker_Head"])
 
-# Limites de tenue (mètres du mannequin) : le gilet s'arrête à l'épaule et au-dessus de la ceinture, les rangers à la cheville.
-SHOULDER, WAIST, BOOT = k.mark("shoulder") - 0.01, k.mark("waist") - 0.05, k.mark("ankle") + 0.04
-# Brassard aux couleurs de l'équipe en haut du bras : de loin, la couleur se lit aussi de côté et de dessus.
-BAND = (SHOULDER + 0.03, SHOULDER + 0.08)
-k.cut_x(SHOULDER, *BAND)
-k.cut_z(WAIST, BOOT)
+# Matériau Quaternius -> palette. Le noir du Swat habille à la fois le gilet (couleur d'équipe), les gants, les
+# genouillères et les rangers : la zone du corps les sépare. La tête est celle de l'ouvrier, sans casque de chantier
+# ni moustache.
+GEAR = {"chest": "team", "belly": "team", "neck": "team"}
 
 
-def paint(zone, p):
-    if zone in ("head", "neck"):
-        return "skin"
-    if zone == "hand":
-        return USA["uniform_dark"]
-    if zone == "foot" or (zone == "calf" and p.z < BOOT):
-        return USA["uniform_dark"]
-    if zone == "upperarm" and BAND[0] < abs(p.x) < BAND[1]:
-        return "team"
-    if zone in ("chest", "belly", "hips") and p.z > WAIST and abs(p.x) < SHOULDER:
-        return "team"
-    return USA["uniform"]
+def paint(mat, zone, p):
+    if mat == "Swat_Black":
+        return GEAR.get(zone, USA["uniform_dark"])
+    if mat in ("Worker_Yellow", "Moustache"):
+        return None
+    return {"Swat": USA["uniform"], "Skin": "skin", "Eyebrows": "hair", "Eye": "hair"}[mat]
 
 
-k.outfit(paint)
-k.face(helmet=True)
-k.collar("collar", USA["uniform"], thick=0.016)
+k.dress(paint)
 
-# Casque de combat : coque qui descend bas sur la nuque et les tempes, couvre-casque aux couleurs de l'équipe,
-# support de jumelles sur le front.
+# Casque de combat : coque qui descend sur les tempes et la nuque, couvre-casque aux couleurs de l'équipe.
 c, w, h, d = k.head_box()
-r = w / 2
-base = c.z + h * 0.1
-k.helmet("helmet", r * 1.32, (c.x - r * 0.06, c.y, base), USA["helmet"], height=r * 1.3)
-k.cyl("helmet_edge", r * 1.34, 0.03, (c.x - r * 0.06, c.y, base + 0.008), USA["helmet"], segments=14, bevel=0.006, bone="Head")
-k.box("nvg_mount", (0.022, 0.05, 0.04), (c.x + r * 1.22, c.y, base + r * 0.7), "rubber", bevel=0.006, bone="Head")
+r = max(w, d) / 2
+k.helmet("helmet", r * 1.35, (c.x - d * 0.05, c.y, c.z), USA["helmet"], height=r * 1.3, cover_from=0.5)
 
-# Trois porte-chargeurs sur le devant du gilet, une radio dans le dos.
-with k.attach("chest") as s:
-    for i in (-1, 0, 1):
-        k.box(f"mag_pouch_{i}", s.size(0.06, 0.028, 0.04), s.p(-0.07, 0.012, i * 0.045), USA["uniform_dark"], bevel=0.006)
-with k.attach("back") as s:
-    k.box("radio", s.size(0.1, 0.04, 0.08), s.p(-0.02, 0.016, 0.0), USA["uniform_dark"], bevel=0.01)
-
-gear(k, rifle=carbine)
+gear_outfit(k, rifle=carbine)
 k.build(hide=hide())

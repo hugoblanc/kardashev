@@ -27,11 +27,11 @@ def clips(geom):
     }
 
 
-def carbine(k, body="metal", furniture="rubber"):
+def carbine(k, body="metal", furniture="rubber", socket="hand_r"):
     """Carabine à crosse (M4 et ses cousines) : longue, chargeur droit devant la poignée, lunette.
     Rend la géométrie lue par les clips (unités du jeu, le long du canon depuis le poing)."""
     geom = {"rail": 0.045, "butt": -0.2, "fore": 0.15, "muzzle": 0.36}
-    with k.attach("hand_r") as s:
+    with k.attach(socket) as s:
         r = geom["rail"]
         k.beam("rifle_stock", s.p(r - 0.012, geom["butt"]), s.p(r - 0.004, -0.03), (0.048, 0.032), furniture)
         k.beam("rifle_body", s.p(r, -0.035), s.p(r, 0.12), (0.054, 0.034), body)
@@ -42,11 +42,11 @@ def carbine(k, body="metal", furniture="rubber"):
     return geom
 
 
-def bullpup(k, body="metal", furniture="rubber"):
+def bullpup(k, body="metal", furniture="rubber", socket="hand_r"):
     """Fusil bullpup (QBZ-95 et ses cousins) : court, chargeur derrière la poignée, poignée de transport au-dessus.
     La crosse est plus loin derrière le poing, le garde-main plus court devant."""
     geom = {"rail": 0.05, "butt": -0.27, "fore": 0.1, "muzzle": 0.28}
-    with k.attach("hand_r") as s:
+    with k.attach(socket) as s:
         r = geom["rail"]
         k.beam("rifle_body", s.p(r - 0.006, geom["butt"]), s.p(r, 0.16), (0.06, 0.036), body)
         k.beam("rifle_barrel", s.p(r + 0.004, 0.15), s.p(r + 0.004, geom["muzzle"]), 0.016, body)
@@ -66,6 +66,27 @@ def gear(k, rifle=carbine, **colours):
     geom = rifle(k, **colours)
     k.animations(clips(geom))
     k.aims("rifle", ["aim", "fire"], reach=geom["muzzle"])
+    return geom
+
+
+def gear_outfit(k, rifle=carbine, **colours):
+    """Fantassin habillé d'une tenue Quaternius (art/lib/outfit.py) : les clips au fusil de Mesh2Motion, et le fusil
+    posé là où ils tiennent leur arme invisible, la poignée dans le poing droit, le canon vers le poing gauche
+    (Outfit.hold_between_hands, mesuré au repos). Là où les deux mains tiennent l'arme (repos, joue, tir), la main
+    droite est réorientée image par image pour que le canon vise toujours le poing gauche (Outfit.level)."""
+    k.hold_between_hands("rifle", "m2m:Rifle_Idle")
+    level = k.level("rifle")
+    k.animations({
+        "idle": Clip("m2m:Rifle_Idle", level),
+        "walk": "m2m:Rifle_Walk",
+        "run": "m2m:Rifle_Run",
+        "aim": Clip("m2m:Rifle_Idle", level),
+        "fire": Clip("m2m:Rifle_Fire", level),
+        "reload": "m2m:Rifle_Reload",
+        "death_once": "m2m:Death_A",
+    })
+    geom = rifle(k, socket="rifle", **colours)
+    k.aims("rifle", ["aim", "fire"], reach=geom["muzzle"], socket="rifle")
     return geom
 
 

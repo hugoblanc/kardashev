@@ -120,7 +120,7 @@ public sealed partial class Main : Node
     /// <summary>Automated runs keep the window size they were given instead of the player's display settings.</summary>
     private bool IsTestRun => _args.ContainsKey("screenshot") || _args.ContainsKey("selftest") || _args.ContainsKey("endcheck")
         || _args.ContainsKey("teamcheck") || _args.ContainsKey("gallery") || _args.ContainsKey("guideshots") || _args.ContainsKey("guidecheck")
-        || _args.ContainsKey("nettest") || _args.ContainsKey("galaxyshots") || _args.ContainsKey("watchcheck") || _args.ContainsKey("updatecheck")
+        || _args.ContainsKey("nettest") || _args.ContainsKey("galaxyshots") || _args.ContainsKey("watchcheck") || _args.ContainsKey("updatecheck") || _args.ContainsKey("styleshots") || _args.ContainsKey("rigshots")
         // Godot consumes --resolution itself: it is not in OS.GetCmdlineArgs.
         || System.Environment.GetCommandLineArgs().Contains("--resolution");
 

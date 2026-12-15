@@ -48,6 +48,10 @@ Couleurs de la nation dans `art/lib/nations.py` (`USA`).
 | Accessoire distinctif | Ouvrier : moustache, poche à outils en cuir sur la hanche ; soldat : carabine longue à lunette (M4) |
 | De loin | Ouvrier : un disque jaune large au-dessus d'épaules grises ; soldat : un corps sable et une carabine longue qui dépasse |
 
+Prototype des tenues libres (décembre 2026, `docs/design/personnages-kit.md` section 1) : l'ouvrier et le soldat américains portent les tenues Quaternius « Worker » et « Swat », repeintes aux couleurs ci-dessus, et s'écartent de cette fiche.
+L'ouvrier garde casque jaune, gilet d'équipe à bandes réfléchissantes et moustache, mais n'a plus la poche à outils ; le soldat garde treillis coyote, gilet et couvre-casque aux couleurs de l'équipe et carabine, sans support de vision nocturne, porte-chargeurs ni radio.
+La fiche sera mise à jour si Hugo retient ces tenues pour toutes les nations.
+
 ## 5. Chine (`china`)
 
 Couleurs de la nation dans `art/lib/nations.py` (`CHINA`).

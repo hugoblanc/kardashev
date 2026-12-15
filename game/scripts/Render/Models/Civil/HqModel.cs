@@ -9,7 +9,12 @@ namespace Kardashev.Client.Render.Models;
 /// </summary>
 public sealed class HqModel : GlbModel
 {
-    public static readonly ModelSpec Spec = new("hq", ModelKind.Building, 3.35f, 4, (owner, seed) => new HqModel(owner, seed),
+    public static readonly ModelSpec Spec = SpecFor("hq");
+
+    /// <summary>The regional variants (hq_&lt;style&gt;, <see cref="ArchitectureStyles"/>): same parts, same animation.</summary>
+    public static readonly ModelSpec[] Regional = ArchitectureStyles.Variants("hq", SpecFor);
+
+    private static ModelSpec SpecFor(string key) => new(key, ModelKind.Building, 3.35f, 4, (owner, seed) => new HqModel(key, owner, seed),
     [
         new("Chantier 30 %", ModelState.Default with { Progress = 0.3f }),
         new("Chantier 70 %", ModelState.Default with { Progress = 0.7f }),
@@ -26,7 +31,7 @@ public sealed class HqModel : GlbModel
     private readonly Vector3 _flagRoot;
     private float _dish;
 
-    private HqModel(int owner, int seed) : base("hq", owner, seed)
+    private HqModel(string key, int owner, int seed) : base(key, owner, seed)
     {
         for (int i = 0; i < FlagStrips; i++) _flag[i] = Part($"flag_{i}");
         _flagRoot = _flag[0]?.Position ?? Vector3.Zero;

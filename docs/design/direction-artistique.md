@@ -211,6 +211,12 @@ Le contrat (`Render/Models/Core/Model.cs`) :
 - `ModelSpec` donne la clé de contenu, le type, la hauteur (barres de vie, icônes), l'emprise et, en option, les poses montrées par la galerie.
 - `GlbModel` charge le `.glb`, peint `team` et `team_glow`, et offre `Play(clip, dt, speed)`, `Show(pièce, visible)` et `Part(nom)`.
 
+### Styles régionaux des bâtiments (essai du 12/12/2026)
+
+Quelques bâtiments ont une variante par style régional, partagé entre nations comme dans Age of Empires : même emprise, même silhouette, mêmes pièces animées, d'autres toits, façades et détails.
+Le modèle commun est le style Europe ; `art/models/<clé>.py` prend un style (`build(style)`), `art/models/<clé>_<style>.py` produit la variante, couleurs et arbres des styles dans `art/lib/architecture.py`.
+La table nation vers style et le choix de la variante sont côté client (`Models/Core/ArchitectureStyles.cs`, `ModelFactory.ModelKey(clé, nation)`) ; planche : `--gallery styles`.
+
 ### Répartition entre les familles
 
 | Famille | Scripts Blender | Fichiers C# |
@@ -240,5 +246,6 @@ Une couleur manquante s'ajoute à la fin de sa section dans `palette.py` (et dan
 
 - Le squelette scripté des modèles figés est rigide (pas de pliage de genou ni de coude) : c'est voulu pour le style figurine et cela reste robuste à générer.
   Les personnages à déformations souples partent du mannequin CC0 de Quaternius, repeint à notre palette : `docs/design/personnages-kit.md` et `docs/design/personnages-nations.md`.
+  Prototype de décembre 2026 : l'ouvrier et le fantassin américains portent des tenues Quaternius Ultimate Modular Men (CC0) et des clips Mesh2Motion (CC0) sur notre squelette, une unité de haut et environ 3000 triangles (`art/lib/outfit.py`, `docs/design/personnages-kit.md` section 1).
 - Les `.glb` sont lus à l'exécution par `GltfDocument`, sans l'import de l'éditeur ; pour un export du jeu, il faudra inclure `assets/models/*.glb` dans le filtre d'export.
 - Les icônes du HUD (`Ui/IconFactory.cs`) cadrent le modèle entier : l'ouvrier y paraît petit, un cadrage en buste serait plus lisible.
