@@ -463,10 +463,13 @@ public class Age4TechsTests
         Assert.Equal(collector.Cost.Percent(85), sim.BuildingCost(1, collector));
         Assert.Equal(collector.Cost, sim.BuildingCost(0, collector));
         Assert.Equal(33, sim.Players[0].BuildingModifier(portal.Index, Stat.BuildSpeed));
+        Assert.Equal(0, sim.Players[1].Modifier(Stat.BuildSpeed));
 
         sim.Players[0].GreatBeamDone = false;
+        sim.Players[1].GreatBeamDone = false;
         sim.Run(1);
         Assert.Equal(portal.Cost, sim.BuildingCost(0, portal));
+        Assert.Equal(10, sim.Players[1].Modifier(Stat.BuildSpeed));
     }
 
     [Fact]

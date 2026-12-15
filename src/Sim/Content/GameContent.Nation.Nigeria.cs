@@ -26,7 +26,7 @@ public sealed partial class GameContent
             SignatureLaunches = 3,
             SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 300), new(Stat.PlanetaryCost, -10), new(Stat.BuildingOutput, 15, Building: DataCenterKey)],
             Age3Modifiers = [new(Stat.BuildingCost, 10, Building: SwarmSegmentKey)],
-            Age3Description = "Âge 3 : le ciment ne monte pas jusqu'au Soleil, Segments d'essaim +10 %.",
+            Age3Description = "Âge 3 : le ciment ne monte pas jusqu'au Soleil, les Segments d'essaim perdent son rabais (+10 %).",
         });
         c.Add(new NationDef
         {

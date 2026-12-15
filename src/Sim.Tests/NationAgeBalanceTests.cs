@@ -5,8 +5,8 @@ using Kardashev.Sim.Math;
 namespace Kardashev.Sim.Tests;
 
 /// <summary>
-/// The levers of the balancing of ages 2 to 4 (14/12/2026, docs/design/civilisations/): effects that start with the genius'
-/// launches, so at the very end of age 1, or at age 4 only.
+/// The levers of the balancing of ages 2 to 4 (14/12/2026, docs/design/civilisations/): genius effects that start with its
+/// signature (launches, 30 workers or age 2), so at the very end of age 1 at the earliest, or at age 3.
 /// </summary>
 public class NationAgeBalanceTests
 {
@@ -68,11 +68,11 @@ public class NationAgeBalanceTests
         var forge = sim.Content.Buildings[GameContent.StellarForgeKey];
         sim.SandboxCompletePlanetary(0);
         sim.Run(1);
-        Assert.NotEqual(segment.Cost, sim.BuildingCost(0, segment));
+        Assert.Equal(segment.Cost.Percent(90), sim.BuildingCost(0, segment));
         sim.SandboxCompletePetal(0);
         sim.Run(1);
         Assert.Equal(segment.Cost, sim.BuildingCost(0, segment));
-        Assert.NotEqual(forge.Cost, sim.BuildingCost(0, forge));
+        Assert.Equal(forge.Cost.Percent(90), sim.BuildingCost(0, forge));
     }
 
     private static void Host(Simulation sim, int player, string nation)

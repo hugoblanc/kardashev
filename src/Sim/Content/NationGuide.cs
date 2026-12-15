@@ -49,7 +49,7 @@ public static class NationGuide
         [
             "Visez tôt la {b:nuclear_plant}, après un {b:factory} : chère mais propre, elle ouvre la voie Transition du Projet planétaire.",
             "Elle concentre votre électricité dans un seul bâtiment : défendez-la, c'est la cible des raids.",
-            "Gardez la Cohésion haute : au-dessus du seuil, production, recherche, collecte et défense montent.",
+            "Gardez la Cohésion haute : production, recherche, collecte et défense près du {b:hq} montent.",
             "Le {u:alpine_chasseur} tire plus loin que le {u:infantry} et punit l'{u:artillery} qui approche ; contre les drones, gardez des {u:infantry}s.",
         ]),
         new("india", NationDifficulty.Medium,

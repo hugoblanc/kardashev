@@ -21,6 +21,7 @@ public sealed partial class GameContent
             Modifiers = [new(Stat.RenewableOutput, 25), new(Stat.RenewableCost, -15), new(Stat.VehicleUpkeep, -30)],
             // The age 2 counterpart of the American Constellation (+3 Credits/s): from the orbit on, Credits buy Advanced
             // materials (Nanofabrique), so without it the United States dominate age 2. Measurements: critique-gameplay-age2.md.
+            // +1 since 14/12/2026 (chine.md): at +2 it also won the race to the stars of age 4.
             SignatureAge = 2,
             SignatureModifiers = [new(Stat.CreditsCentiPerSecond, 100)],
             // Age 3 (design-age3-stellaire.md, section 8): mass energy storage.

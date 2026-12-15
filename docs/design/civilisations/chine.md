@@ -17,7 +17,7 @@ Elle se joue différemment parce que son réseau électrique nourrit aussi son a
 | Génie (Roi des batteries) | Parcs solaires +25 % de MW et -15 % de coût, véhicules -30 % de consommation. |
 | Signature (âge 2) | +1 Crédit/s (+2 avant le 14/12). |
 | Âge 3 | Segments d'essaim -8 %. |
-| Âge 4 | Collecteurs stellaires -15 %, construction -10 % (depuis le 14/12). |
+| Âge 4 | Collecteurs stellaires -15 %, vitesse de construction -10 % (depuis le 14/12), qui annule celle de la nation. |
 
 ## Unités propres
 
@@ -88,10 +88,11 @@ Mesure : `--nation-table veryeasy,easy,normal,hard --games 20` à `--seed 1` et 
 
 ### Équilibrage des âges 2 à 4 (14/12/2026)
 
-Levier retenu : signature (âge 2) +1 Crédit/s au lieu de +2, et à l'âge 4 construction -10 % (`Age4Modifiers`, ligne cachée de la fiche comme tout l'âge 4).
+Levier retenu : signature (âge 2) +1 Crédit/s au lieu de +2, et à l'âge 4 vitesse de construction -10 % (`Age4Modifiers`, ligne cachée de la fiche comme tout l'âge 4).
 Diagnostic : à l'âge 4 (Type III, tenir 8 étoiles), la Chine gagnait la course en Très facile et Facile par sa construction +10 %, et en Normale et Difficile par les Crédits de sa signature.
-Essais écartés (diagnostic de 144 parties, écart type ~4 points) : Collecteurs stellaires remplacés par des Condenseurs, sans effet (74 %) ; construction -10 % limitée aux Collecteurs, 59 % en Très facile et Facile ; signature +2 avec Crédits -1/s à l'âge 4, 60 % à l'âge 4 et 58 % à l'âge 2.
+Essais écartés (diagnostic de 144 parties, écart type ~4 points) : Collecteurs stellaires remplacés par des Condenseurs, sans effet (74 %) ; vitesse de construction -10 % limitée aux Collecteurs, 59 % en Très facile et Facile ; signature +2 avec Crédits -1/s à l'âge 4, 60 % à l'âge 4 et 58 % à l'âge 2.
 La signature à +1 coûte à la Chine les âges 2 et 3, où elle était haute (57 et 58 %).
+À surveiller : à l'âge 2, la Chine tombe à 29 et 27 % en Très facile et Facile (course au Calcul), compensés par la Normale et la Difficile (57 et 63 %).
 
 | Départ | Avant | Après | Après par niveau (TF / F / N / D) |
 | --- | --- | --- | --- |
