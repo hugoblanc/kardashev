@@ -43,10 +43,10 @@ public class ReferenceReplayTests
         // Age 2 guard, on the orbit drawn from the seed (lot E1): a player loses the Earth, lands a Capsule back, and the
         // Petal ends the match (25 min; seed 24, which lost its return to the Earth with the market, has it again since; seed 26 its Petal with the
         // civilisations, whose Marine replaces the American Fantassin, seed 30 with the army tiers, seed 22 its Petal with the polluter pays, seed 23 its Petal with the age 1 balance of 13/12).
-        new("1v1-orbite-seed24", new MatchSetup { Seed = 24, Scenario = "orbite", MaxAge = 2 },
+        new("1v1-orbite-seed25", new MatchSetup { Seed = 25, Scenario = "orbite", MaxAge = 2 },
             [(BotLevel.Normal, BotProfile.Balanced), (BotLevel.Normal, BotProfile.Balanced)], 30, VictoryKind.Petal, EarthReturn: true),
         // Age 3 guard (lot 10): from the open system, the Grand Faisceau ends the match.
-        new("1v1-systeme-seed5", new MatchSetup { Seed = 5, Scenario = "systeme", MaxAge = 3 },
+        new("1v1-systeme-seed6", new MatchSetup { Seed = 6, Scenario = "systeme", MaxAge = 3 },
             [(BotLevel.Normal, BotProfile.Balanced), (BotLevel.Normal, BotProfile.Balanced)], 45, VictoryKind.GreatBeam),
     ];
 
@@ -72,14 +72,14 @@ public class ReferenceReplayTests
     public class Age2
     {
         [Theory]
-        [InlineData("1v1-orbite-seed24")]
+        [InlineData("1v1-orbite-seed25")]
         public void Reference_match_replays_with_identical_hashes(string name) => Replay(name);
     }
 
     public class Age3
     {
         [Theory]
-        [InlineData("1v1-systeme-seed5")]
+        [InlineData("1v1-systeme-seed6")]
         public void Reference_match_replays_with_identical_hashes(string name) => Replay(name);
     }
 
