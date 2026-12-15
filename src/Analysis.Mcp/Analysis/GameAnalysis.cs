@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using Kardashev.Sim;
 
 namespace Kardashev.Analysis;
 
@@ -103,8 +102,10 @@ public sealed record GameAnalysis
     public required bool Finished { get; init; }
     /// <summary>The winning team, -1 when the match was left before its end.</summary>
     public required int WinningTeam { get; init; }
-    /// <summary>How the match was won (conquest, a great project...), None when left or without a winner.</summary>
-    public required VictoryKind Victory { get; init; }
+    /// <summary>Tick of the end of the match, -1 when it was left before.</summary>
+    public required int EndTick { get; init; }
+    /// <summary>"par abandon de J1", "par conquête", "par le Projet planétaire"...; "" when left or without a winner.</summary>
+    public required string HowWon { get; init; }
     public required string ClimateEnd { get; init; }
     public required IReadOnlyList<MinuteSample> Minutes { get; init; }
     public required IReadOnlyList<PlayerTotals> Totals { get; init; }

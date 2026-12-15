@@ -42,35 +42,14 @@ public static class Report
         if (a.WinningTeam < 0) return "fin sans vainqueur";
         var winners = a.Seats.Where(s => s.Team == a.WinningTeam).ToList();
         string who = string.Join(", ", winners.Select(s => s.Label));
-        string how = HowWon(a) is { Length: > 0 } h ? " " + h : "";
+        string how = a.HowWon.Length > 0 ? " " + a.HowWon : "";
         if (a.PlayerSeat < 0) return $"victoire de {who}{how}";
         if (winners.Any(s => s.IsPlayer)) return $"victoire ({who}){how}";
         int resigned = a.Totals[a.PlayerSeat].ResignedTick;
-        return resigned >= 0 ? $"défaite par abandon à {Clock(resigned)}, victoire de {who}" : $"défaite, victoire de {who}{how}";
+        if (resigned < 0) return $"défaite, victoire de {who}{how}";
+        // A player who resigned while its allies played on lost with them, later: its abandon did not end the match.
+        return resigned == a.EndTick ? $"défaite par abandon à {Clock(resigned)}, victoire de {who}" : $"défaite, victoire de {who}{how} (abandon de {a.Seats[a.PlayerSeat].Short} à {Clock(resigned)})";
     }
-
-    /// <summary>
-    /// "par abandon de J1" when the players whose defeat ended the match all resigned, else the kind of victory. A resign
-    /// goes through the same defeat as a lost last Centre (Simulation.Commands.cs): only the recorded command tells them apart.
-    /// </summary>
-    private static string HowWon(GameAnalysis a)
-    {
-        var last = a.Seats.Where(s => s.Team != a.WinningTeam && a.Totals[s.Seat].DefeatedTick == a.FinalTick).ToList();
-        if (a.Victory == VictoryKind.Conquest && last.Count > 0 && last.All(s => a.Totals[s.Seat].ResignedTick >= 0))
-            return $"par abandon de {string.Join(", ", last.Select(s => s.Short))}";
-        return VictoryName(a.Victory);
-    }
-
-    public static string VictoryName(VictoryKind kind) => kind switch
-    {
-        VictoryKind.Conquest => "par conquête",
-        VictoryKind.Planetary => "par le Projet planétaire",
-        VictoryKind.Petal => "par le Premier Pétale",
-        VictoryKind.GreatBeam => "par le Grand Faisceau",
-        VictoryKind.TypeIII => "par les étoiles du bras galactique",
-        VictoryKind.Transcendence => "par la transcendance",
-        _ => "",
-    };
 
     // Summary -----------------------------------------------------------------------------------
 
@@ -207,7 +186,7 @@ public static class Report
         sb.AppendLine($"Joueurs : {string.Join(" ; ", a.Seats.Select(s => s.Label))}.");
         sb.AppendLine("Une bataille regroupe les morts proches dans le temps (moins de 20 s d'écart) et dans l'espace ; elle n'est citée qu'à partir de 8 unités tuées, ou 4 ouvriers pour un raid.");
         sb.AppendLine("Lieu : une base est faite des bâtiments reliés de proche en proche à un Centre de gouvernement (ou à l'ancre de la carte) ; un bâtiment isolé en avant est un avant-poste. " +
-                      "Hors des bases, le lieu est l'objectif neutre, l'avant-poste ou la base le plus proche ; directions comme sur la minicarte, nord en haut.");
+                      "Hors des bases, le lieu est l'avant-poste ou l'objectif neutre le plus proche, sinon la base la plus proche ; directions comme sur la minicarte, nord en haut.");
         sb.AppendLine();
         foreach (var e in picked.Take(MaxEvents)) sb.AppendLine($"- {Clock(e.Tick)} [{e.Kind}] {e.Text}");
         if (picked.Count == 0) sb.AppendLine("- Aucun moment de ce type.");

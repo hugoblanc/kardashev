@@ -137,6 +137,10 @@ public sealed class ResignTests(ResignedMatch match) : IClassFixture<ResignedMat
         Assert.DoesNotContain("VAINCU", timeline);
     }
 
+    /// <summary>
+    /// Non-regression guard: the simulation's defeat emits no death and counts no loss (Simulation.Defeat), so a resign never
+    /// changed the figures; only the story told about them was wrong.
+    /// </summary>
     [Fact]
     public void What_vanishes_with_a_resign_is_not_counted_as_lost()
     {
@@ -160,5 +164,59 @@ public sealed class ResignTests(ResignedMatch match) : IClassFixture<ResignedMat
             Assert.Contains("hors des bases", b.Text);
             Assert.DoesNotContain("dans la base", b.Text);
         }
+    }
+}
+
+/// <summary>Who resigns, and when: the outcome of the winner's side, and of a team that plays on without its player.</summary>
+public sealed class ResignOutcomeTests : IDisposable
+{
+    private const string Id = "partie-2026-01-04_10-00-00";
+    private readonly string _folder = Directory.CreateTempSubdirectory("kardashev-analyse-").FullName;
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    /// <summary>A match where nobody plays but the given seats resign at the given seconds, in that order; seat 0 is the player.</summary>
+    private GameAnalysis Play(MatchSetup setup, params (int Second, int Seat)[] resigns)
+    {
+        var content = GameContent.CreateDefault();
+        var sim = Simulation.Create(setup, content);
+        var recorder = new ReplayRecorder(setup, content);
+        foreach (var (second, seat) in resigns)
+        {
+            while (sim.Tick < second * Simulation.TicksPerSecond) { recorder.Record(sim.Tick, []); sim.Step([]); }
+            List<Command> resign = [Command.Resign(seat)];
+            recorder.Record(sim.Tick, resign);
+            sim.Step(resign);
+        }
+        Assert.True(sim.IsOver);
+        new SaveGame
+        {
+            Replay = recorder.Snapshot(sim),
+            Options = { ["levels"] = string.Join(",", setup.Players.Select((_, i) => i == 0 ? "human" : "Normal")), ["version"] = SimBuild.Current, ["speed"] = "1" },
+        }.Save(Path.Combine(_folder, Id + GameLibrary.Extension));
+        return new AnalysisCache(new GameLibrary(_folder)).Get(Id);
+    }
+
+    [Fact]
+    public void The_winner_is_told_its_opponent_resigned()
+    {
+        var a = Play(new MatchSetup { Seed = 3 }, (20, 1));
+        Assert.Equal("par abandon de J1", a.HowWon);
+        Assert.Equal("victoire (J0 (États-Unis, vous)) par abandon de J1", Report.Outcome(a));
+        Assert.Contains(a.Events, e => e.Kind == "fin" && e.Text.EndsWith("victoire de l'équipe 0 (J0) par abandon de J1"));
+    }
+
+    [Fact]
+    public void A_player_who_resigns_while_its_ally_plays_on_loses_with_its_team()
+    {
+        var setup = new MatchSetup { Seed = 3, Players = [new("usa", 0), new("china", 0), new("france", 1), new("japan", 1)] };
+        var a = Play(setup, (20, 0), (40, 1));
+        // The match ended when the ally resigned: the player's own abandon, earlier, did not end it.
+        Assert.Equal("par abandon de J1", a.HowWon);
+        Assert.Equal(20 * Simulation.TicksPerSecond, a.Totals[0].ResignedTick);
+        Assert.StartsWith("défaite, victoire de J2 ", Report.Outcome(a));
+        Assert.EndsWith("par abandon de J1 (abandon de J0 à 0:20)", Report.Outcome(a));
+        Assert.Single(a.Events, e => e.Kind == "defaite" && e.Text.StartsWith("J0 abandonne"));
+        Assert.DoesNotContain(a.Events, e => e.Text.Contains("est vaincu"));
     }
 }

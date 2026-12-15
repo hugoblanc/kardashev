@@ -21,12 +21,18 @@ internal sealed class MatchWatcher
     private const int FightReachTiles = 25;
     /// <summary>Two buildings of one owner this close belong to the same group (a base, or an outpost).</summary>
     private const int LinkTiles = 8;
-    /// <summary>A point this close to a building of a base is in that base.</summary>
-    private const int BaseReachTiles = 6;
-    /// <summary>A point this close to a building out of every base is near that outpost.</summary>
-    private const int OutpostReachTiles = 8;
-    /// <summary>A point this close to a neutral objective of the Earth (zone of 4 tiles, fights a few tiles around) is near it.</summary>
-    private const int ObjectiveReachTiles = 15;
+    /// <summary>
+    /// A point this close to a building of a base is in that base: the gathering lines around it included (the start kit
+    /// puts ore and wood 9 to 17 tiles from the Centre, MapGenerator.StartKit.cs).
+    /// </summary>
+    private const int BaseReachTiles = 10;
+    /// <summary>
+    /// The reach of a barracks, a factory or a tower of a base: they stand on its front, often well ahead (replay
+    /// partie-2026-12-14_18-17-08: a Base militaire chained to its base by mines, a fight 8 tiles beyond it was not in the base).
+    /// </summary>
+    private const int FrontReachTiles = 6;
+    /// <summary>Out of every base, a point this close to a building out of every base is near that outpost, or to a neutral objective near it.</summary>
+    private const int LandmarkReachTiles = 12;
     /// <summary>A fight longer than this is told as continuous fighting, not one battle.</summary>
     private const int LongFightTicks = 2 * TicksPerMinute;
 
@@ -39,13 +45,17 @@ internal sealed class MatchWatcher
         public int X, Y;
     }
 
-    /// <summary>Where a point of a map is: in the base of <paramref name="Base"/>, or out of every base (-1) <paramref name="Near"/> something.</summary>
-    private sealed record Spot(int Base, string Near);
+    /// <summary>
+    /// Where a point of a map is: in the base of <paramref name="Base"/>, or out of every base (-1) <paramref name="Near"/>
+    /// something. <paramref name="Key"/> is the kind of place (a base, an objective, an outpost, open ground on one side),
+    /// what the places of a fight are grouped by, whatever the words.
+    /// </summary>
+    private sealed record Spot(string Key, int Base, string Near);
 
     private sealed record Death(int Tick, int Theatre, int X, int Y, int Owner, int Value, bool Worker, Spot Spot);
 
     /// <summary>A building standing at the last second. InBase: linked to an anchor (headquarters, dock...) of its owner by a chain of its buildings.</summary>
-    private sealed class Standing(int theatre, int x, int y, int owner, int def, bool anchor)
+    private sealed class Standing(int theatre, int x, int y, int owner, int def, bool anchor, bool front)
     {
         public int Theatre { get; } = theatre;
         public int X { get; } = x;
@@ -53,6 +63,8 @@ internal sealed class MatchWatcher
         public int Owner { get; } = owner;
         public int Def { get; } = def;
         public bool Anchor { get; } = anchor;
+        /// <summary>Trains soldiers or defends: a base reaches only <see cref="FrontReachTiles"/> beyond it.</summary>
+        public bool Front { get; } = front;
         public bool InBase { get; set; }
     }
 
@@ -203,12 +215,13 @@ internal sealed class MatchWatcher
                 break;
             case SimEventType.TheatreLost:
                 if (!Seat(ev.B)) break;
+                // Driven out of a map, the player loses everything there through EntityDied (Simulation.Theatres.cs): not a fight.
+                // A defeat (Simulation.Defeat) and so a resign emit no EntityDied at all.
                 _wiped.Add((ev.B, ev.Tick));
                 if (ev.C >= 0 && ev.C < _sim.Theatres.Count) Add(ev.Tick, "defaite", [ev.B], $"J{ev.B} perd sa dernière base {_sim.Theatres[ev.C].Def.Where} : tout ce qu'il y avait est détruit");
                 break;
             case SimEventType.PlayerDefeated:
                 if (!Seat(ev.B)) break;
-                _wiped.Add((ev.B, ev.Tick));
                 Totals[ev.B].DefeatedTick = ev.Tick;
                 bool resigned = _resigning.Contains(ev.B);
                 _defeatedNow.Add((ev.B, resigned));
@@ -216,9 +229,11 @@ internal sealed class MatchWatcher
                 else Add(ev.Tick, "defaite", [ev.B], $"J{ev.B} est vaincu");
                 break;
             case SimEventType.MatchOver:
+                EndTick = ev.Tick;
+                HowWon = WonHow();
                 Add(ev.Tick, "fin", [], ev.B < 0
                     ? "Fin de la partie : aucun vainqueur"
-                    : $"Fin de la partie : victoire de l'équipe {ev.B} ({string.Join(", ", _sim.Players.Where(p => p.Team == ev.B).Select(p => $"J{p.Index}"))}){HowWon()}");
+                    : $"Fin de la partie : victoire de l'équipe {ev.B} ({string.Join(", ", _sim.Players.Where(p => p.Team == ev.B).Select(p => $"J{p.Index}"))}){(HowWon.Length > 0 ? " " + HowWon : "")}");
                 break;
             case SimEventType.ClimateTierCrossed:
                 Add(ev.Tick, "climat", [], $"Le réchauffement franchit son palier {ev.C + 1}");
@@ -242,20 +257,38 @@ internal sealed class MatchWatcher
     private void OnResign(int seat, int tick)
     {
         Totals[seat].ResignedTick = tick;
-        // What it still had at the last second: it vanishes now, and none of it is a loss in a fight.
+        // What it had at the last whole second (all is gone by now): it vanishes, and none of it is a loss in a fight.
         var left = seat < _lastRows.Length ? _lastRows[seat] : new PlayerSample();
         var parts = new List<string> { Plural(left.Workers, "ouvrier"), $"{Plural(left.Army, "unité")} d'armée" };
         if (left.OtherUnits > 0) parts.Add($"{Plural(left.OtherUnits, "autre unité")}");
         parts.Add(Plural(left.Buildings + left.Sites, "bâtiment"));
-        Add(tick, "defaite", [seat], $"J{seat} abandonne la partie : ce qui lui restait disparaît d'un coup ({string.Join(", ", parts)}), ce ne sont pas des pertes au combat");
+        Add(tick, "defaite", [seat], $"J{seat} abandonne la partie : ce qui lui restait disparaît d'un coup ({string.Join(", ", parts)} à la dernière seconde), ce ne sont pas des pertes au combat");
     }
 
-    /// <summary>How the match just ended: the kind of victory, or the abandon of the last opponents.</summary>
-    private string HowWon()
+    /// <summary>Tick of the end of the match (its MatchOver), -1 while it runs.</summary>
+    public int EndTick { get; private set; } = -1;
+    /// <summary>"par abandon de J1", "par conquête", "par le Projet planétaire"..., "" while it runs or without a winner.</summary>
+    public string HowWon { get; private set; } = "";
+
+    /// <summary>
+    /// How the match just ended, read at its MatchOver: the abandon of the players whose defeat ended it when they all
+    /// resigned (the same Defeat as a lost last Centre in the simulation: only the command tells them apart), else the kind of victory.
+    /// </summary>
+    private string WonHow()
     {
+        if (_sim.WinningTeam < 0) return "";
         if (_sim.Victory == VictoryKind.Conquest && _defeatedNow.Count > 0 && _defeatedNow.All(d => d.Resigned))
-            return $" par abandon de {string.Join(", ", _defeatedNow.Select(d => $"J{d.Seat}"))}";
-        return Report.VictoryName(_sim.Victory) is { Length: > 0 } name ? " " + name : "";
+            return $"par abandon de {string.Join(", ", _defeatedNow.Select(d => $"J{d.Seat}"))}";
+        return _sim.Victory switch
+        {
+            VictoryKind.Conquest => "par conquête",
+            VictoryKind.Planetary => "par le Projet planétaire",
+            VictoryKind.Petal => "par le Premier Pétale",
+            VictoryKind.GreatBeam => "par le Grand Faisceau",
+            VictoryKind.TypeIII => "par les étoiles du bras galactique",
+            VictoryKind.Transcendence => "par la transcendance",
+            _ => "",
+        };
     }
 
     private void OnAttack(int attackerId, int targetId, int tick)
@@ -297,7 +330,8 @@ internal sealed class MatchWatcher
             return;
         }
         if (wiped) return;
-        _deaths.Add(new Death(tick, k.Theatre, k.X, k.Y, owner, Value(_sim.Content.Units[k.Def].Cost), _workerUnit[k.Def], SpotAt(k.Theatre, k.X, k.Y)));    }
+        _deaths.Add(new Death(tick, k.Theatre, k.X, k.Y, owner, Value(_sim.Content.Units[k.Def].Cost), _workerUnit[k.Def], SpotAt(k.Theatre, k.X, k.Y)));
+    }
 
     private (int Units, List<string> Buildings) Loss(int owner)
     {
@@ -354,7 +388,7 @@ internal sealed class MatchWatcher
                 continue;
             }
             _buildings.Add(new Standing(e.Theatre, e.Position.X.ToIntFloor(), e.Position.Y.ToIntFloor(), e.Owner, e.DefIndex,
-                e.DefIndex == _anchorDefs[e.Theatre] || _sim.BuildingDef(e).IsHeadquarters));
+                e.DefIndex == _anchorDefs[e.Theatre] || _sim.BuildingDef(e).IsHeadquarters, _armyProducer[e.DefIndex] || _defence[e.DefIndex]));
             foreach (var o in e.Occupants) CountUnit(ref n, o.UnitDef, o.Hp);
             if (!e.IsComplete) { n.Sites++; continue; }
             n.Buildings++;
@@ -450,38 +484,35 @@ internal sealed class MatchWatcher
     /// <summary>
     /// Where a point of a map is. In a base: within reach of a building linked to its owner's headquarters (or the anchor
     /// of that map) by a chain of buildings, so that a lone barracks or tower far ahead is an outpost, not a base. Out of
-    /// every base: near a neutral objective, else near an outpost, else on the side of the nearest headquarters.
+    /// every base: near the nearest outpost or neutral objective, else on the side of the nearest headquarters.
     /// </summary>
     private Spot SpotAt(int theatre, int x, int y)
     {
         if (_basesDirty) FindBases();
         Standing? inBase = null, outpost = null;
-        int baseDistance = BaseReachTiles + 1, outpostDistance = OutpostReachTiles + 1;
+        int baseDistance = BaseReachTiles + 1, landmarkDistance = LandmarkReachTiles + 1;
         foreach (var b in _buildings)
         {
             if (b.Theatre != theatre) continue;
             int d = Chebyshev(b.X, b.Y, x, y);
-            if (b.InBase) { if (d < baseDistance) { baseDistance = d; inBase = b; } }
-            else if (d < outpostDistance) { outpostDistance = d; outpost = b; }
+            if (b.InBase) { if (d <= (b.Front ? FrontReachTiles : BaseReachTiles) && d < baseDistance) { baseDistance = d; inBase = b; } }
+            else if (d < landmarkDistance) { landmarkDistance = d; outpost = b; }
         }
-        if (inBase != null) return new Spot(inBase.Owner, "");
-        if (theatre == 0)
-        {
-            Objective? objective = null;
-            int objectiveDistance = ObjectiveReachTiles + 1;
+        if (inBase != null) return new Spot($"base {inBase.Owner}", inBase.Owner, "");
+        Objective? objective = null;
+        if (theatre == Simulation.Ground)
             foreach (var o in _sim.Objectives)
             {
                 int d = Chebyshev(o.TileX, o.TileY, x, y);
-                if (d < objectiveDistance) { objectiveDistance = d; objective = o; }
+                if (d < landmarkDistance) { landmarkDistance = d; objective = o; }
             }
-            if (objective != null)
-            {
-                string name = _sim.ObjectiveDef(objective).Name;
-                return new Spot(-1, $"près {(IsVowel(name[0]) ? "de l'" : "du ")}{name} {(Direction(theatre, objective.TileX, objective.TileY) is { Length: > 0 } d ? $"du {d}" : "du centre")}");
-            }
+        if (objective != null)
+        {
+            string where = Direction(theatre, objective.TileX, objective.TileY) is { Length: > 0 } d ? $"du {d}" : "du centre";
+            return new Spot($"objectif {objective.Index}", -1, $"près de l'objectif {_sim.ObjectiveDef(objective).Name} {where}");
         }
-        if (outpost != null) return new Spot(-1, $"près d'un avant-poste de J{outpost.Owner} ({_sim.Content.Buildings[outpost.Def].Name})");
-        return new Spot(-1, Side(theatre, x, y));
+        if (outpost != null) return new Spot($"avant-poste {outpost.Owner}", -1, $"près d'un avant-poste de J{outpost.Owner} ({_sim.Content.Buildings[outpost.Def].Name})");
+        return Side(theatre, x, y);
     }
 
     /// <summary>Marks the buildings of the last second that belong to a base: a flood from every anchor over buildings of the same owner.</summary>
@@ -516,16 +547,16 @@ internal sealed class MatchWatcher
     /// "au nord-est de la carte, plus près de la base de J1", or "..., à mi-chemin entre les bases de J0 et J1" when the
     /// two nearest headquarters are about as far.
     /// </summary>
-    private string Side(int theatre, int x, int y)
+    private Spot Side(int theatre, int x, int y)
     {
         string area = Direction(theatre, x, y) is { Length: > 0 } d ? $"au {d} de la carte" : "au centre de la carte";
-        var nearest = _buildings.Where(b => b.Theatre == theatre && b.Anchor && Seat(b.Owner))
+        var nearest = _buildings.Where(b => b.Theatre == theatre && b.Anchor)
             .GroupBy(b => b.Owner).Select(g => (Owner: g.Key, Distance: g.Min(b => Chebyshev(b.X, b.Y, x, y))))
             .OrderBy(h => h.Distance).ThenBy(h => h.Owner).Take(2).ToList();
-        if (nearest.Count == 0) return area;
+        if (nearest.Count == 0) return new Spot("terrain", -1, area);
         if (nearest.Count == 2 && nearest[0].Distance * 4 >= nearest[1].Distance * 3)
-            return $"{area}, à mi-chemin entre les bases de J{System.Math.Min(nearest[0].Owner, nearest[1].Owner)} et J{System.Math.Max(nearest[0].Owner, nearest[1].Owner)}";
-        return $"{area}, plus près de la base de J{nearest[0].Owner}";
+            return new Spot("terrain", -1, $"{area}, à mi-chemin entre les bases de J{System.Math.Min(nearest[0].Owner, nearest[1].Owner)} et J{System.Math.Max(nearest[0].Owner, nearest[1].Owner)}");
+        return new Spot($"terrain {nearest[0].Owner}", -1, $"{area}, plus près de la base de J{nearest[0].Owner}");
     }
 
     /// <summary>
@@ -543,7 +574,6 @@ internal sealed class MatchWatcher
         return ns.Length > 0 && ew.Length > 0 ? $"{ns}-{ew}" : ns + ew;
     }
 
-    private static bool IsVowel(char c) => "AEIOUYÉÈÊaeiouyéèê".Contains(c);
     private static int Chebyshev(int ax, int ay, int bx, int by) => System.Math.Max(System.Math.Abs(ax - bx), System.Math.Abs(ay - by));
 
     /// <summary>The places of one moment, in the order they came: "dans la base de J0 (sur Terre)", or "hors des bases, près de..., puis ... (sur Terre)".</summary>
@@ -598,12 +628,14 @@ internal sealed class MatchWatcher
     }
 
     /// <summary>
-    /// Where a fight took place: each place that saw a fifth of its deaths or more, in the order the fight reached it
-    /// (a fight that moves is told as it moved), or else the place that saw the most.
+    /// Where a fight took place: each kind of place that saw a fifth of its deaths or more, in the order the fight reached
+    /// it (a fight that moves is told as it moved), or else the one that saw the most; each told in its most frequent words.
     /// </summary>
     private static IReadOnlyList<Spot> Spots(List<Death> fight)
     {
-        var places = fight.GroupBy(d => d.Spot).Select(g => (Spot: g.Key, Count: g.Count(), First: g.Min(d => d.Tick))).ToList();
+        var places = fight.GroupBy(d => d.Spot.Key).Select(g => (
+            Spot: g.GroupBy(d => d.Spot).OrderByDescending(w => w.Count()).ThenBy(w => w.Min(d => d.Tick)).First().Key,
+            Count: g.Count(), First: g.Min(d => d.Tick))).ToList();
         var main = places.Where(p => p.Count * 5 >= fight.Count).OrderBy(p => p.First).Take(3).ToList();
         if (main.Count == 0) main = places.OrderByDescending(p => p.Count).ThenBy(p => p.First).Take(1).ToList();
         return main.Select(p => p.Spot).ToList();
