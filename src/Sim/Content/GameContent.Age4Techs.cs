@@ -163,7 +163,7 @@ public sealed partial class GameContent
         // Building time -25 %: a building speed of +33 % (100 / 133).
         Set("usa_genius", "Âge 4 : le réseau de transport, Portails -25 % de coût et de temps de construction.",
             [new(Stat.BuildingCost, -25, Building: PortalKey), new(Stat.BuildSpeed, 33, Building: PortalKey)]);
-        Set("china_genius", "Âge 4 : stockage d'énergie en masse, Collecteurs stellaires -15 %.", [new(Stat.BuildingCost, -15, Building: StellarCollectorKey)]);
+        Set("china_genius", "Âge 4 : stockage d'énergie en masse, Collecteurs stellaires -15 %, mais la planification ne suit plus à cette échelle, construction -10 %.", [new(Stat.BuildingCost, -15, Building: StellarCollectorKey), new(Stat.BuildSpeed, -10)]);
         Set("nigeria_genius", "Âge 4 : béton d'étoile morte, Bastions -20 %.", [new(Stat.BuildingCost, -20, Building: BastionKey)]);
         Set("russia_genius", "Âge 4 : l'héritier de la fusée, Lanceurs relativistes -15 %.", [new(Stat.UnitCost, -15, Unit: RelativisticLauncherKey)]);
         Set("france_genius", "Âge 4 : la matière condensée comme un combustible, Condenseurs -20 %.", [new(Stat.BuildingCost, -20, Building: CondenserKey)]);

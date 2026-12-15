@@ -17,8 +17,8 @@ Elle se joue différemment parce que son joueur se demande « que vendre au Marc
 | Nation | Ouvriers -20 % (`UnitCost`, `worker` ; -15 % avant l'équilibrage d'ensemble du 12/12) ; commission du Marché 24 % au lieu de 30 % (`TradeFee -6`, en points de commission) ; Centrales thermiques +10 % de MW (`FossilOutput`, ajouté le 13/12). |
 | Génie (Baron du ciment) | Bâtiments -10 %, combustible des Centrales thermiques -30 %, Cohésion -4 (monopole). |
 | Accélération du génie | 3 Mines achevées (`GeniusCondition.ThreeMines`, règle générique). |
-| Signature (3 lancements) | +3 Crédits/s, Projet planétaire -10 %. |
-| Âge 3 | Forges stellaires -15 %. |
+| Signature (3 lancements) | +3 Crédits/s, Projet planétaire -10 %, Centres de données +15 % de Calcul (depuis le 14/12). |
+| Âge 3 | Segments d'essaim +10 %, ce qui annule pour eux le ciment du génie (Forges stellaires -15 % avant le 14/12). |
 
 `Stat.TradeFee` est branchée sur le Marché par un autre lot ; la nation la déclare seulement, en points ajoutés à `MarketRules.CommissionPercent` (30 - 6 = 24), comme le propose aussi le document de l'Arabie saoudite.
 
@@ -112,6 +112,26 @@ La Russie (thermique +15 % jusqu'au 13/12, +10 % depuis) et l'Arabie saoudite (t
 Aux départs des âges 2 et 3, le bonus thermique ne change aucune partie : les paires du Nigeria contre les six nations non touchées sont identiques à la partie près, et l'écart de la ligne âge 2 (33 puis 35 %) vient seulement de ses parties contre les États-Unis et la Chine.
 Le Très facile passe un peu haut (57,5 %, 2,8 σ) : s'il dépasse 60 % à une prochaine mesure, ramener le bonus à +5 %.
 Mesure : `--nation-table veryeasy,easy,normal,hard --games 20` à `--seed 1` et `--seed 2`, 1 440 parties par nation (écart type 1,3 point au total, 2,6 par niveau) ; âges 2 et 3 : `--nation-table normal --start-age N --games 20 --seed 1`, 180 parties par nation (écart type 3,7 points). Avant : pointe 77838bb de la branche ; après : les quatre leviers du 13/12 (Nigeria, Chine, Russie, États-Unis) ensemble. Détail et diagnostic : `rapport-equilibrage-age1.md` du dossier de session `_sessions/2026-12-12-equilibrage-age1/` du worktree.
+
+### Équilibrage des âges 2 à 4 (14/12/2026)
+
+Leviers retenus : signature (3 lancements) Centres de données +15 % de Calcul ; à l'âge 3, Segments d'essaim +10 % au lieu de Forges stellaires -15 %.
+Âge 2 : la course au Pétale se joue au Calcul des Centres de données, où le Nigeria était court (31 %) ; +25 % le portait à 56 % au diagnostic, +15 % à 49 %.
+Âge 3 : il gagnait le Grand Faisceau par les Segments d'essaim (19,5 contre 7 à la 13e minute en Normale), payés moins cher par le ciment du génie (bâtiments -10 %).
+Sans effet au diagnostic : Forge retirée, Calcul -5 % à l'âge 3, Nuée de microdrones affaiblie (72 % en Normale et Difficile) ; Segments +10 % : 41 et 51 % sur deux graines.
+La Forge retirée garde aussi la fiche à la hauteur commune : la ligne des Segments passe dans les inconvénients.
+
+| Départ | Avant | Après | Après par niveau (TF / F / N / D) |
+| --- | --- | --- | --- |
+| Âge 2 | 31,3 % | 45,9 % | 58 / 54 / 35 / 36 |
+| Âge 3 | 58,8 % | 54,4 % | 61 / 46 / 59 / 51 |
+| Âge 4 | 50,7 % | 52,6 % | 53 / 51 / 53 / 52 |
+| Âge 1 (`--games 20`) | 52,2 % | 52,6 % | 58 / 54 / 45 / 53 |
+
+Mesure : `--nation-table veryeasy,easy,normal,hard --start-age N --games 8` à `--seed 1` et `--seed 2`, 576 parties par nation et par âge (écart type ~2 points au total, ~4 par niveau).
+Avant : `main` 5fa1e41 ; après : les leviers du 14/12 sur les sept nations ensemble.
+Âge 1 : avant, l'après de l'équilibrage de l'âge 1 ; après, mesuré sans les deux derniers leviers (Russie +15 au lieu de +10, Brésil), qui ne jouent pas avant la toute fin de l'âge 1.
+Détail : `rapport-equilibrage-ages-2-4.md` du dossier de session `_sessions/2026-12-13-equilibrage-ages-2-4/` du worktree.
 
 ## Risques
 

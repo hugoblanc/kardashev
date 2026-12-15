@@ -17,7 +17,7 @@ Elle se joue différemment des États-Unis (peu de soldats chers, la recherche) 
 | --- | --- |
 | Nation | Formation de masse : Ouvriers -20 % (50 Nourriture devient 40) ; parcs informatiques : Centres de données +15 % de Calcul. |
 | Génie (Mukesh Ambani, le Baron du forfait illimité) | Données à prix cassé : Cohésion +5, +1 Crédit/s ; défaut, tout passe par le groupe : Quartiers résidentiels +10 %. Accueil 250 Crédits ; accéléré par 20 ouvriers vivants (`GeniusCondition.Workers`). |
-| Signature (30 ouvriers atteints une fois, `SignatureWorkers`) | « Cent millions d'abonnés » : +1,5 Crédit/s. |
+| Signature (30 ouvriers atteints une fois, `SignatureWorkers`) | « Cent millions d'abonnés » : +1,5 Crédit/s, mais le monopole inquiète : Cohésion -5 (depuis le 14/12). |
 | Âge 3 | Le groupe loge ses abonnés en orbite : Anneaux d'habitat -25 %. |
 
 ## Unités propres
@@ -83,6 +83,24 @@ Levier : signature « Cent millions d'abonnés » de +2,5 à +1,5 Crédit/s.
 
 L'âge 3 est rentré dans la bande ; l'âge 2 non : l'Inde y gagne presque toutes ses parties par le Pétale, et six variantes (sans le bonus de Datacité, sans la Cohésion, Recrue au prix du Fantassin, Torpilleur au prix commun, profil d'IA neutre, ouvriers au prix commun) la laissent entre 88 et 100 % en Très facile.
 La cause n'est pas trouvée : suite à donner.
+
+### Équilibrage des âges 2 à 4 (14/12/2026)
+
+Levier retenu : signature (30 ouvriers) Cohésion -5 (« le monopole inquiète »).
+Diagnostic : à l'âge 2, l'Inde gagnait 99 % de ses parties en Très facile et 89 % en Facile ; partie à 65 de Cohésion, elle prend les décrets vertueux, passe 70 (production et recherche +10 %) et peut se payer la récolte de données (Centres de données +35 %).
+Essais : Centres de données -5 %, sans effet ; Cohésion du génie à 0, 58 % ; signature retirée, 57 % ; signature Cohésion -5, 52 %.
+
+| Départ | Avant | Après | Après par niveau (TF / F / N / D) |
+| --- | --- | --- | --- |
+| Âge 2 | 70,0 % | 57,1 % | 65 / 66 / 53 / 45 |
+| Âge 3 | 52,2 % | 51,1 % | 54 / 49 / 67 / 35 |
+| Âge 4 | 43,4 % | 44,1 % | 49 / 45 / 44 / 38 |
+| Âge 1 (`--games 20`) | 47,4 % | 47,9 % | 45 / 49 / 49 / 49 |
+
+Mesure : `--nation-table veryeasy,easy,normal,hard --start-age N --games 8` à `--seed 1` et `--seed 2`, 576 parties par nation et par âge (écart type ~2 points au total, ~4 par niveau).
+Avant : `main` 5fa1e41 ; après : les leviers du 14/12 sur les sept nations ensemble.
+Âge 1 : avant, l'après de l'équilibrage de l'âge 1 ; après, mesuré sans les deux derniers leviers (Russie +15 au lieu de +10, Brésil), qui ne jouent pas avant la toute fin de l'âge 1.
+Détail : `rapport-equilibrage-ages-2-4.md` du dossier de session `_sessions/2026-12-13-equilibrage-ages-2-4/` du worktree.
 
 ## Risques
 

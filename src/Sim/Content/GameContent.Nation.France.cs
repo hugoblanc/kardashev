@@ -21,7 +21,7 @@ public sealed partial class GameContent
         {
             Key = "france_genius", Name = RealWorldNames.FranceGeniusName, Title = RealWorldNames.FranceGeniusTitle,
             Inspiration = RealWorldNames.FranceGeniusInspiration,
-            Description = "Centrales nucléaires et à fusion -25 %, export d'électricité +1,5 Crédit/s. Après 3 lancements, Projet planétaire -20 %. Comités de pilotage : recherche -10 %.",
+            Description = "Centrales nucléaires et à fusion -25 %, export d'électricité +1,5 Crédit/s. Après 3 lancements, Projet planétaire -20 % et Centres de données +15 % de Calcul. Comités de pilotage : recherche -10 %.",
             // france.md asks for a fusion-source plant as the accelerator and the Fusion compacte as the signature; until those
             // generic rules exist, the fallbacks of its sections 5 and 9: the spaceport, and three launches like the United States.
             HostCost = new(0, 0, 275), Accelerator = GeniusCondition.HasSpaceport,
@@ -31,7 +31,7 @@ public sealed partial class GameContent
                 new(Stat.CreditsCentiPerSecond, 150), new(Stat.ResearchSpeed, -10),
             ],
             SignatureLaunches = 3,
-            SignatureModifiers = [new(Stat.PlanetaryCost, -20)],
+            SignatureModifiers = [new(Stat.PlanetaryCost, -20), new(Stat.BuildingOutput, 15, Building: DataCenterKey)],
             // Age 3: the fuel of its Frégates à tokamak.
             Age3Modifiers = [new(Stat.BuildingCost, -20, Building: ScoopStationKey)],
             Age3Description = "Âge 3 : Stations d'écopage -20 %, l'Hélium-3 de ses Frégates à tokamak.",

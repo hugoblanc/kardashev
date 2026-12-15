@@ -208,6 +208,10 @@ public sealed class NationSheet
         if (m.PerMinute != 0) value += $" ({Signed(m.PerMinute)} par minute)";
         // "Coût" reads "coût" after its subject; an acronym ("MW", "PV") keeps its capitals.
         string after = i.Label.Length > 1 && char.IsUpper(i.Label[1]) ? i.Label : $"{char.ToLowerInvariant(i.Label[0])}{i.Label[1..]}";
+        // A building that makes Compute only (the Centre de données): "calcul" says what grows, in a line short enough not to wrap.
+        if (m.Stat == Stat.BuildingOutput && m.Building != null && c.Buildings[m.Building].ProducesPerMinute is var made
+            && made.Compute > 0 && made == new Cost(0, 0, 0, Compute: made.Compute))
+            after = "calcul";
         string label = subjects.Count > 0 ? $"{string.Join(", ", subjects)} : {after}" : m.Stat switch
         {
             Stat.UnitCost => "Coût des unités",
